@@ -38,8 +38,8 @@
 
 use crate::conflict::conflict_side_state::conflicted_paths;
 /// Where the landing a run serves writes the step it is inside.
-use crate::foundation::current_step_record::CurrentStepRecord;
-use crate::foundation::diagnostic_log::{
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
     debug,
     warn,
 };
@@ -208,7 +208,7 @@ pub(crate) fn resolve_after(
         AttributeSource::Invocation
     };
     // The pass and the write of its files await every Git start they make, so the person's command reaches them through one entry of the runtime.
-    let parts: SecondPassParts = match crate::foundation::lazy_runtime::run_on_runtime(
+    let parts: SecondPassParts = match crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
         second_pass_parts(
             &runner,
             conflicts.as_slice(),
@@ -243,7 +243,7 @@ pub(crate) fn resolve_after(
         .saturating_sub(installed.len());
     // Every conflicted file resolved: end the operation the way a clean run does, if the options say how.
     let planned = if remaining == 0 {
-        match crate::foundation::lazy_runtime::run_on_runtime(branch_merge_options(
+        match crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(branch_merge_options(
             &runner,
             layout.git_dir.as_path(),
             &forward.command,
@@ -376,9 +376,9 @@ async fn branch_merge_options(
     if !matches!(command.word(), b"merge" | b"pull") {
         return Some(Vec::new());
     }
-    let head: String = crate::foundation::plain_file::read_plain_text_at(
+    let head: String = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text_at(
         git_dir.join("HEAD").as_path(),
-        crate::foundation::plain_file::SMALL_FILE_LIMIT,
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::SMALL_FILE_LIMIT,
     )
     .ok()?;
     let Some(branch) = head.trim().strip_prefix("ref: refs/heads/") else {

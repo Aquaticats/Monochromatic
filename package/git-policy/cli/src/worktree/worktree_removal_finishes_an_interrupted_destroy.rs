@@ -33,11 +33,11 @@
 //! const problems: string[] = await finishInterruptedDestroys(commonDir); // what a person still has to act on
 //! ```
 
-use crate::foundation::diagnostic_log::{
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
     debug,
     warn,
 };
-use crate::foundation::plain_file::read_plain_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file;
 use crate::process::process_identity::process_birth_identity;
 use crate::subvolume::fs_beneath_entries::remove_at;
 use crate::subvolume::fs_beneath_identity::{

@@ -22,8 +22,8 @@ use crate::commit::native_commit_waiting_notice::{
     NoticeStart,
     refuse_the_next_notice_thread,
 };
-use crate::foundation::lazy_runtime::run_on_runtime;
 use crate::invocation::forwarding::ChildOutcome;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use crate::process::child_awaited_through_a_pidfd::adopt;
 use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::{
     Ceilings,

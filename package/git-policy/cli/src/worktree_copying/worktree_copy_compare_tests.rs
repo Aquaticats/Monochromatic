@@ -172,7 +172,7 @@ fn unchanged_source_passes_final_check() {
 /// The bound is made once for the whole process and is never resized,
 /// so a hold that comes after another test's blocking job decides nothing,
 /// and this body runs in a child of its own
-/// (`foundation/blocking_jobs_within_the_budget.rs`,
+/// (`parallel_work_within_a_budget/running_independent_jobs_side_by_side/blocking_jobs_within_the_budget.rs`,
 /// issue 6477).
 #[test]
 fn the_source_walk_takes_a_place_of_the_processs_bound() {

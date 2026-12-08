@@ -199,7 +199,7 @@ impl Fixture {
             checkout_state: ReadyState::Ready,
             sweep_nonce: None,
             sweep_state: SweepState::Never,
-            time: git_policy_cli::foundation::iso_time::now_iso(),
+            time: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),
         };
         file.publish(&record).expect("the readiness report");
     }

@@ -87,12 +87,12 @@ use crate::clone_holder_scan::holder_scan::{
     scan_holders,
     the_machines_own_root,
 };
-use crate::foundation::iso_time::now_iso;
-use crate::foundation::plain_file::{
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::{
     MOUNT_TABLE_LIMIT,
     read_plain_text_at,
 };
-use crate::foundation::the_holders_a_forced_removal_hands_over::AHolderTheScanNamed;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::finding_who_holds_a_zfs_clone_folder::the_holders_a_forced_removal_hands_over::AHolderTheScanNamed;
 use crate::worktree_clone_unmount::unmount_turn_answers::UnmountOutcome;
 use crate::worktree_clone_unmount::unmount_turn_preflight::{
     ThePreflightBeforeTheBind,
@@ -233,7 +233,7 @@ impl ThePreflightTheForcedArmMakes<'_> {
         }
         let unfinished: usize = scan.incomplete_reads();
         if unfinished > 0 {
-            crate::foundation::diagnostic_log::debug(
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "thePreflightTheForcedArmMakes",
                 format!(
                     "the holder scan of `{}` could not finish {unfinished} reads, and no unfinished read of the scan stops a two-force removal",

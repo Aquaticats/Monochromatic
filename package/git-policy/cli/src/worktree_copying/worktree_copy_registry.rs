@@ -30,9 +30,9 @@
 // and a path may hold any other byte.
 //
 // The answer is the shared one: `is_nul_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
-use crate::foundation::json_record::quote;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
 use crate::repo_read::git_metadata::path_from_git_bytes;
 use crate::transaction::transaction_git::run_git;
 use crate::transaction::transaction_git_request_and_reply_types::{
@@ -472,7 +472,7 @@ pub(crate) fn command_token(
 ) -> Result<String, WorktreeCopyError> {
     let name: String = match recorded {
         Some(claim) => claim.identifier(),
-        None => match crate::foundation::random_id::random_uuid() {
+        None => match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid() {
             Ok(made) => made,
             Err(error) => {
                 let message: String = format!(

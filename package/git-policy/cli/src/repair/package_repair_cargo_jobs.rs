@@ -149,7 +149,7 @@ impl ConcurrentAwaitingWork<Workspace, Done> for RepairWorkspaceJob {
 type ThePreparation = (
     Option<OsString>,
     PathBuf,
-    crate::foundation::start_directory::StartDirectory,
+    crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory,
 );
 
 /// What:

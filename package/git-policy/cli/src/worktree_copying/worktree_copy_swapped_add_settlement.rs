@@ -41,8 +41,8 @@
 //! const settlement = settleSwappedAdd(claim, container);
 //! ```
 
-use crate::foundation::json_record::quote;
-use crate::foundation::plain_file::read_plain_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file;
 use crate::subvolume::fs_beneath_entries::remove_at;
 use crate::subvolume::fs_beneath_identity::ObjectId;
 use crate::subvolume::fs_beneath_open::{

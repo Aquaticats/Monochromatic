@@ -19,7 +19,7 @@
 //   A named predicate keeps the search free of closures.
 //
 // The answer is the shared one: `is_line_feed_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
 use crate::transaction::transaction_git::run_git;
 /// Running real Git.
@@ -71,7 +71,7 @@ pub fn parse_batch_header(header: &str) -> Result<(String, usize), String> {
         None
     };
     if let Some(found) = parsed
-        && found <= crate::foundation::json_record::MAX_SAFE_INTEGER
+        && found <= crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::MAX_SAFE_INTEGER
         && let Ok(size) = usize::try_from(found)
     {
         return Ok((String::from(oid), size));
@@ -172,7 +172,7 @@ fn requested_object_names(oids: &[String]) -> Vec<String> {
     let mut requested: Vec<String> = Vec::with_capacity(oids.len());
     let mut seen: HashSet<&str> = HashSet::with_capacity(oids.len());
     for oid in oids {
-        crate::foundation::collected_elements_looked_at::note_looked_at(1);
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::note_looked_at(1);
         if seen.insert(oid.as_str()) {
             requested.push(oid.clone());
         }

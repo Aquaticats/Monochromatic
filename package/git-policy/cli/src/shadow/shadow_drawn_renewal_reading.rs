@@ -32,10 +32,10 @@
 //! ```
 
 /// The one rename that publishes a record whole.
-use crate::foundation::private_storage_replacing_a_record::replace_private_file_unsynced;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced;
 /// The call that sets an entry's modification time to now,
 /// which every release before this reading reads.
-use crate::foundation::scratch_location_renewal::renew;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::renew;
 /// The reading of the clocks a renewal writes.
 use crate::landing::claim_time::ClaimTime;
 /// The age a tree nothing renewed is removed at.
@@ -89,7 +89,7 @@ pub(crate) fn mark_a_held_tree(drawn: &Path) {
     if let Err(error) =
         replace_private_file_unsynced(renewed_record_of(drawn).as_path(), at.encode().as_bytes())
     {
-        crate::foundation::diagnostic_log::debug(
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "shadowDrawn",
             format!(
                 "the renewal of the drawn shadow {} was not written: {error}",
@@ -118,7 +118,7 @@ pub(crate) fn mark_a_held_tree(drawn: &Path) {
 /// ```
 pub(crate) fn renewed_at(drawn: &Path) -> Option<ClaimTime> {
     let Ok(text) =
-        crate::foundation::plain_file::read_plain_text(renewed_record_of(drawn).as_path())
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text(renewed_record_of(drawn).as_path())
     else {
         return None;
     };
@@ -257,7 +257,7 @@ pub(crate) fn remove_a_renewal_reading(record: &Path) {
     if error.kind() == std::io::ErrorKind::NotFound {
         return;
     }
-    crate::foundation::diagnostic_log::warn(
+    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
         "shadowDrawn",
         format!(
             "the reading {} of a drawn shadow was not removed: {error}",

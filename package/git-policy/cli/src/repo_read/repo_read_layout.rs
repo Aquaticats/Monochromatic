@@ -40,7 +40,7 @@
 //! const layout: RepoLayout | undefined = readLayout({ globalPrefix, overlay }); // undefined: ask Git
 //! ```
 
-use crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
 use crate::repo_read::repo_read_config_scan::{
     ScopeEnvironment,
     discovery_key,
@@ -164,7 +164,7 @@ fn finish(
         return None;
     }
     let common_dir: PathBuf =
-        match crate::foundation::common_directory_of_a_git_directory::bytes_named(git_dir.as_path())
+        match crate::reading_what_git_saved_on_disk::finding_the_git_folders::common_directory_of_a_git_directory::bytes_named(git_dir.as_path())
         {
             // Git strips every trailing carriage return and line feed here too (`get_common_dir_noenv` in `path.c`).
             Ok(Some(bytes)) => std::fs::canonicalize(

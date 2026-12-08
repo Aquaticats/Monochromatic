@@ -16,7 +16,7 @@ fn findings_of(
     context: &GitContext,
     cwd: &Path,
 ) -> ConfigFindings {
-    return crate::foundation::lazy_runtime::run_on_runtime(config_findings(context, cwd))
+    return crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(config_findings(context, cwd))
         .expect("the runtime");
 }
 

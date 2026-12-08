@@ -10,7 +10,7 @@
 //! ```
 
 /// The wait at the end of this process for the diagnostic lines it handed to their own thread.
-use git_policy_cli::foundation::diagnostic_lines_off_the_calling_thread::write_what_waits as write_every_diagnostic_line_that_waits;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::write_what_waits as write_every_diagnostic_line_that_waits;
 /// The wait at the end of this process for the log lines it handed to their own thread.
 use git_policy_cli::service::service_log_lines_off_the_calling_thread::{
     WAIT_BEFORE_AN_EXIT,
@@ -59,9 +59,9 @@ fn main() {
     // ```ts
     // stateTheWords({ messagePrefix: MESSAGE_PREFIX.current, longestWait: WAIT_BEFORE_AN_EXIT });
     // ```
-    git_policy_cli::foundation::diagnostic_lines_off_the_calling_thread::state_the_words(
-        git_policy_cli::foundation::diagnostic_lines_off_the_calling_thread::DiagnosticWords {
-            message_prefix: git_policy_cli::foundation::wrapper_names_old_and_new::MESSAGE_PREFIX
+    git_policy_cli::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::state_the_words(
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::DiagnosticWords {
+            message_prefix: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::MESSAGE_PREFIX
                 .current,
             longest_wait: WAIT_BEFORE_AN_EXIT,
         },
@@ -74,7 +74,7 @@ fn main() {
     // ```ts
     // stateThePause(thePauseAControlStates());
     // ```
-    git_policy_cli::foundation::the_build_of_the_process_runtime::state_the_pause(
+    git_policy_cli::parallel_work_within_a_budget::running_independent_jobs_side_by_side::the_build_of_the_process_runtime::state_the_pause(
         git_policy_cli::invocation::entry::the_pause_a_control_states(),
     );
     // The one argument-vector read the owner's answer needs; `clippy.toml` bans the call in every
@@ -126,8 +126,8 @@ fn main() {
     let environment: Vec<(OsString, OsString)> = std::env::vars_os().collect();
     // The one read of the directory this command was started in: every reader of it is handed this value instead of
     //  asking the process again, so no second read can answer with a directory another thread of this process moved.
-    let start_directory: git_policy_cli::foundation::start_directory::StartDirectory =
-        git_policy_cli::foundation::start_directory::StartDirectory::read_from_the_process();
+    let start_directory: git_policy_cli::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory =
+        git_policy_cli::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory::read_from_the_process();
     // `i32` is the signed 32-bit type of process exit codes.
     // What: the one arm a removal carrying two forces hands its holders to, built here.
     // Why:  No folder on the removal's own command path may name the folder that holds the arm, and the

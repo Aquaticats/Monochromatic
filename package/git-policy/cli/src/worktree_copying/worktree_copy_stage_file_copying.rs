@@ -260,7 +260,7 @@ pub fn copy_file_exclusive_with(
     destination: &Path,
     clone: fn(&std::fs::File, &std::fs::File) -> bool,
 ) -> Result<Option<FileStamp>, std::io::Error> {
-    let mut input: std::fs::File = crate::foundation::plain_file::open_plain_file(source)?;
+    let mut input: std::fs::File = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::open_plain_file(source)?;
     let mut output: std::fs::File = std::fs::OpenOptions::new()
         .write(true)
         .create_new(true)

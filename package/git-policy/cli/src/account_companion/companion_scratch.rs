@@ -111,7 +111,7 @@ impl RuntimeFolder {
     ///  A session that names nothing is the refusal a person already reads,
     ///  and it is answered here rather than by the call site.
     ///  The name is read in the one place this crate reads it
-    ///  (`foundation/session_runtime_directory_and_bus_address.rs`),
+    ///  (`what_the_wrapper_and_the_commit_helper_say_to_each_other/naming_the_service_of_one_worktree/session_runtime_directory_and_bus_address.rs`),
     ///  because a build made for tests answers only a runtime directory a control handed in
     ///  (issue 6586).
     ///
@@ -125,7 +125,7 @@ impl RuntimeFolder {
     /// ```
     pub fn from_environment() -> Result<RuntimeFolder, ScratchRefusal> {
         return RuntimeFolder::from_name(
-            crate::foundation::session_runtime_directory_and_bus_address::runtime_directory()
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::session_runtime_directory_and_bus_address::runtime_directory()
                 .map(PathBuf::into_os_string),
         );
     }

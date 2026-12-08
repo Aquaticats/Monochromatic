@@ -21,7 +21,7 @@
 
 use crate::clone_holder_scan::held_mounts::HeldMount;
 use crate::clone_holder_scan::holder_scan::HolderScan;
-use crate::foundation::the_holders_a_forced_removal_hands_over::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::finding_who_holds_a_zfs_clone_folder::the_holders_a_forced_removal_hands_over::{
     TheHoldersAForceEnds,
     WhatTheRemovalChangedBeforeTheRefusal,
 };
@@ -1469,7 +1469,7 @@ fn the_plans_nonce_after_an_adoption_is_the_request_the_receipt_answers() {
 /// afterTheStagingFileIsWritten = () => { throw Object.assign(new Error('no space left on device'), { code: 'ENOSPC' }); };
 /// ```
 fn a_publish_that_meets_a_full_disk() {
-    crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
         *hook.borrow_mut() = Some(Box::new(|| {
             return Err(std::io::Error::from_raw_os_error(libc::ENOSPC));
         }));
@@ -1488,7 +1488,7 @@ fn a_publish_that_meets_a_full_disk() {
 /// afterTheStagingFileIsWritten = undefined;
 /// ```
 fn no_publish_is_refused() {
-    crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
         *hook.borrow_mut() = None;
     });
 }

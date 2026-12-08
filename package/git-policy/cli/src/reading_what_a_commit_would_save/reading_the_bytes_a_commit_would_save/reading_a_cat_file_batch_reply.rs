@@ -25,7 +25,7 @@
 // Named predicate for splitting a header into fields;
 //  `&u8` borrows one byte.
 // The answer is the shared one: `is_space_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
 
 /// Import the layer's failure type and its closed list of causes.
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::failures_of_reading_candidates::{

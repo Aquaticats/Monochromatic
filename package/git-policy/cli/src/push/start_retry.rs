@@ -19,7 +19,7 @@
 //! ```
 
 /// Diagnostic output to standard error for each refused start.
-use crate::foundation::diagnostic_log::warn;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 /// Error kinds,
 /// and the result type of a start.
 use std::io::{

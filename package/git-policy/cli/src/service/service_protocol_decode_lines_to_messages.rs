@@ -25,8 +25,8 @@
 //! const request = decodeClient(await readLine(socket)); // throws on anything that is not a well-formed message
 //! ```
 
-use crate::foundation::path_bytes_in_records as path_bytes;
-use crate::foundation::wrapper_names_old_and_new::is_identity_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records as path_bytes;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::is_identity_byte;
 use crate::service::service_protocol_decode_the_words_of_a_refused_line::error_text;
 use crate::service::service_protocol_messages_and_name_checks::{
     ALLOWED_MODES,
@@ -211,9 +211,9 @@ pub fn decode_client(line: &str) -> Result<ClientMessage, String> {
             .get("referenceHex")
             .and_then(serde_json::Value::as_str)
         {
-            Some(hexadecimal) => crate::foundation::ref_name::RefName::from_hex(hexadecimal)
+            Some(hexadecimal) => crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_hex(hexadecimal)
                 .ok_or("the referenceHex field is not the bytes of a name")?,
-            None => crate::foundation::ref_name::RefName::from_text(field(&value, "reference")?),
+            None => crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text(field(&value, "reference")?),
         },
         base: field(&value, "base")?.to_string(),
         changes,

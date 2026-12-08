@@ -349,7 +349,7 @@ fn a_private_name_no_record_claims_is_never_put_back_on_a_guess() {
     std::fs::rename(ended_location.as_path(), ended.as_path())
         .expect("a take of a merge that ended");
     let mut said: Vec<u8> = Vec::new();
-    crate::foundation::lazy_runtime::run_on_runtime(put_back_stranded_takes_awaiting(
+    crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(put_back_stranded_takes_awaiting(
         &place(&world).git,
         world.repo.as_path(),
         world.git_dir.as_path(),

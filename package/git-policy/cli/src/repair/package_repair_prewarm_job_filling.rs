@@ -34,11 +34,11 @@ use super::names::{
 /// when the add moved it.
 use super::staged_state::staged_names;
 /// Import the one diagnostic log this crate writes.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Import the rename that never replaces,
 /// and the test for a filesystem that cannot do it.
-use crate::foundation::private_storage::rename_noreplace;
-use crate::foundation::rename_that_never_replaces::rename_unsupported;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::rename_noreplace;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::rename_that_never_replaces::rename_unsupported;
 /// Import the clean arguments and the command a person runs instead.
 use crate::repair::package_repair_cargo_clean_arguments::{
     locked_clean_arguments,

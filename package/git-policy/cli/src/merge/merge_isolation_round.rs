@@ -21,9 +21,9 @@
 
 /// Names and sets of unsaved work.
 /// Where the landing a run serves writes the step it is inside.
-use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord;
 /// Diagnostics for the log.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Reading an environment value.
 use crate::invocation::child_environment::environment_value;
 /// The directory a merge would replace with a file,

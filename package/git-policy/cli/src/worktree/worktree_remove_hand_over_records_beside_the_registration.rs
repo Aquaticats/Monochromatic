@@ -21,7 +21,7 @@
 //! const why = whyThisIsAnotherWorktree(item, target, registration); // string | undefined
 //! ```
 
-use crate::foundation::private_storage::write_private_file_unsynced;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
 use crate::landing::work_item_record::WorkItem;
 use crate::worktree::worktree_registration_proof::read_record_here;
 use std::ffi::OsStr;
@@ -119,7 +119,7 @@ pub fn removal_named_by(
     target: &Path,
     registration: &Path,
 ) -> String {
-    return crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(
+    return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(
         crate::subvolume::subvolume_sha::sha1(removal_key(target, registration).as_slice())
             .as_slice(),
     );

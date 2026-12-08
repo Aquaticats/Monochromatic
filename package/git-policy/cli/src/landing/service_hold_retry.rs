@@ -24,10 +24,10 @@
 //! for (let attempt = 0; attempt < ATTEMPTS; attempt++) { const run = await runCapturingStderr(git); if (!lostToService(run)) return show(run); await waitForServiceHold(); }
 //! ```
 
-use crate::foundation::scratch_location::scratch_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places::scratch_file;
 /// The names the scratch places are made under,
 ///  which this program states and the library spells none of.
-use crate::foundation::wrapper_names_old_and_new::SCRATCH_PLACES;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SCRATCH_PLACES;
 use crate::invocation::forwarding::{
     ChildOutcome,
     exit_code,
@@ -222,7 +222,7 @@ fn run_plainly(
                     "monochromatic-git-policy-cli: cannot start {}: {error}\n",
                     real_git.display()
                 ),
-                code: crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
+                code: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
             };
         }
         None => {}
@@ -235,7 +235,7 @@ fn run_plainly(
                 "monochromatic-git-policy-cli: cannot start {}: {error}\n",
                 real_git.display()
             ),
-            code: crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
+            code: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
         },
     };
 }
@@ -305,7 +305,7 @@ pub fn run_again_within(
                         "monochromatic-git-policy-cli: cannot start {}: {error}\n",
                         real_git.display()
                     ),
-                    code: crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
+                    code: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
                 };
             }
         };

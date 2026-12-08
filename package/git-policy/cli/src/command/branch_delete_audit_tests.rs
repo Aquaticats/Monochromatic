@@ -19,7 +19,7 @@ use super::{
 };
 use crate::conflict::discard_audit_facts::AuditFact;
 /// Where the landing a run serves writes the step it is inside.
-use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -404,7 +404,7 @@ fn real_git_records_a_branch_name_that_is_not_utf8() {
     reference_bytes.extend_from_slice(b"lost-\xff");
     assert_eq!(
         value(&facts, "referenceHex"),
-        crate::foundation::path_bytes_in_records::hex_of_bytes(reference_bytes.as_slice())
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::hex_of_bytes(reference_bytes.as_slice())
     );
     // The text field beside it holds replacement characters, so it is no name to restore from.
     assert_eq!(value(&facts, "reference"), "refs/heads/lost-\u{fffd}");

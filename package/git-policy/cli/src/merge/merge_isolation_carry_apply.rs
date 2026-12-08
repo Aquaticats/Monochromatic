@@ -26,8 +26,6 @@
 //! await carry({ context, root, changes, capture });
 //! ```
 
-/// The entry of the process runtime that a synchronous caller takes.
-use crate::foundation::lazy_runtime::run_on_runtime;
 /// What the index holds once a step's records are written,
 /// and the entries a command that writes the index would replace.
 use crate::merge::merge_isolation_carry_kept_path::{
@@ -87,6 +85,8 @@ use crate::merge::merge_isolation_changes::{
 /// The runner the word-level pass is given,
 /// and the Git context every read and write names.
 use crate::merge::merge_second_pass_git_runner::ContextRunner;
+/// The entry of the process runtime that a synchronous caller takes.
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// The Git context a read and a write take.
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// A path of the worktree.

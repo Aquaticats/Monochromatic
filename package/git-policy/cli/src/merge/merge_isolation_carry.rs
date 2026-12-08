@@ -23,9 +23,6 @@
 //! const capture = captureWork({ context, root, paths }); // then keepCapture() on a ref of its own
 //! ```
 
-/// Real Git,
-/// on the runtime this process may already have entered.
-use crate::foundation::lazy_runtime::run_on_runtime;
 /// One object from the bytes of a path,
 /// and the index's own entries.
 use crate::merge::merge_isolation_carry_objects::{
@@ -47,6 +44,9 @@ use crate::merge::merge_isolation_changes::worktree_path;
 use crate::merge::merge_isolation_worktree_entry::WorktreeEntry;
 use crate::merge::merge_isolation_worktree_entry::not_one_edit_a_merge_can_carry;
 use crate::merge::merge_isolation_worktree_entry::worktree_entry_at;
+/// Real Git,
+/// on the runtime this process may already have entered.
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// Real Git.
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// `Path` is a borrowed filesystem path.
@@ -76,7 +76,7 @@ use crate::merge::merge_isolation_carry_place_write::SYMBOLIC_LINK_MODE;
 ///  and opening a named pipe for reading waits for a writer that may never come,
 /// so everything but a plain file is refused from its type,
 ///  and the bytes of a plain file are read from a handle that can only be a plain file
-/// (`crate::foundation::plain_file`,
+/// (`crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file`,
 ///  owner's rule "nothing should ever wait forever or indefinitely").
 ///  A link carries no permission bits of a person's,
 /// so its own are not read.

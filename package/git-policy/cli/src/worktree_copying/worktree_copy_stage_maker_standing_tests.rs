@@ -406,7 +406,7 @@ fn a_claim_that_names_no_process_is_not_judged() {
 #[test]
 fn a_record_of_another_folder_is_not_judged() {
     let (root, claim) = claim_with_its_maker("maker-standing-another-folder");
-    let elsewhere: String = crate::foundation::path_bytes_in_records::hex_of_path(Path::new(
+    let elsewhere: String = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::hex_of_path(Path::new(
         "/somewhere/.cli-git-worktree-copy-01234567-89ab-cdef-0123-456789abcdef",
     ));
     let text: String =

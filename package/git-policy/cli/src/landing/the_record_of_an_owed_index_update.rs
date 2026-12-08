@@ -118,17 +118,17 @@ pub(crate) fn encode(owed: &Owed) -> String {
     fields.insert(String::from("v"), Value::from(OWED_VERSION));
     fields.insert(String::from("seq"), Value::from(owed.seq));
     // A path need not be text, so every path field holds the bytes beside the text the older records carry.
-    crate::foundation::path_bytes_in_records::write_field(
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::write_field(
         &mut fields,
         "repository",
         owed.repository.as_path(),
     );
-    crate::foundation::path_bytes_in_records::write_field(
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::write_field(
         &mut fields,
         "gitDir",
         owed.git_dir.as_path(),
     );
-    crate::foundation::path_bytes_in_records::write_field(
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::write_field(
         &mut fields,
         "index",
         owed.index.as_path(),
@@ -139,7 +139,7 @@ pub(crate) fn encode(owed: &Owed) -> String {
     // A path of the batch need not be text, so the record holds each one's bytes.
     let mut paths_as_bytes: Vec<String> = Vec::with_capacity(owed.paths.len());
     for path in &owed.paths {
-        paths_as_bytes.push(crate::foundation::path_bytes_in_records::hex_of_bytes(
+        paths_as_bytes.push(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::hex_of_bytes(
             path.as_slice(),
         ));
     }
@@ -164,10 +164,10 @@ fn decode(text: &str) -> Result<Owed, String> {
     let Some(new) = field_text(&value, "new") else {
         return Err(String::from("the record names no landed commit"));
     };
-    let index: PathBuf = crate::foundation::path_bytes_in_records::read_field(&value, "index")?;
+    let index: PathBuf = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::read_field(&value, "index")?;
     let repository: PathBuf =
-        crate::foundation::path_bytes_in_records::read_field(&value, "repository")?;
-    let git_dir: PathBuf = crate::foundation::path_bytes_in_records::read_field(&value, "gitDir")?;
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::read_field(&value, "repository")?;
+    let git_dir: PathBuf = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::read_field(&value, "gitDir")?;
     let mut paths: Vec<Vec<u8>> = Vec::new();
     for entry in value
         .get("pathsHex")
@@ -178,7 +178,7 @@ fn decode(text: &str) -> Result<Owed, String> {
         let Some(digits) = entry.as_str() else {
             return Err(String::from("the record holds a path that is not text"));
         };
-        let Some(path) = crate::foundation::path_bytes_in_records::path_of_hex(digits) else {
+        let Some(path) = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::path_of_hex(digits) else {
             return Err(String::from(
                 "the record holds a path whose bytes do not decode",
             ));
@@ -258,7 +258,7 @@ pub fn records_and_unreadable(git_dir: &Path) -> (Vec<Owed>, usize) {
             }
             _ => continue,
         }
-        match crate::foundation::plain_file::read_plain_text(path.as_path()).map(decode_text) {
+        match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text(path.as_path()).map(decode_text) {
             Ok(Ok(owed)) => found.push(owed),
             Ok(Err(reason)) => {
                 crate::service_error!(

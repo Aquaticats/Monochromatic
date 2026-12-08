@@ -99,12 +99,12 @@
 /// A name another program chose,
 /// shown so no byte of it can act on the line it lands in,
 /// and the backticks that line puts around it.
-use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };
 /// The names of the folders.
-use crate::foundation::wrapper_names_old_and_new::DATA_FOLDER;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::DATA_FOLDER;
 use crate::landing::earlier_service_process_look::{
     earlier_service_hold,
     effective_user,

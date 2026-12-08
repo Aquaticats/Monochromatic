@@ -289,7 +289,7 @@ fn the_awaited_face_answers_as_the_synchronous_one() {
         exit_code: 1,
         landed_oid: landed.as_str(),
     };
-    let answered = crate::foundation::lazy_runtime::run_on_runtime(async {
+    let answered = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
         let one: bool = delivered_although_git_failed_awaiting(&push_git, &delivered)
             .await
             .expect("the question is put");

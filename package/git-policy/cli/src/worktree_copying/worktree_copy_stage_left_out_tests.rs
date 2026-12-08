@@ -3,7 +3,7 @@
 //! and the two states of a stage that holds none of them.
 
 use super::*;
-use crate::foundation::path_bytes_in_records::hex_of_bytes;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::hex_of_bytes;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,

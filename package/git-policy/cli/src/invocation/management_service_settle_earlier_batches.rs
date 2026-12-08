@@ -36,11 +36,11 @@
 //! ```
 
 /// Where the landing a run serves writes the step it is inside.
-use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord;
 /// A name another program chose,
 /// shown so no byte of it can act on the line it lands in,
 /// and the backticks that line puts around it.
-use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };

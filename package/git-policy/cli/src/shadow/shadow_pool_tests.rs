@@ -19,10 +19,10 @@ use crate::commit::commit_preparation::{
     run_native_commit,
 };
 use crate::commit::private_index_request::CaptureIndexes;
-use crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER;
-use crate::foundation::scratch_location::prepare_repository_scratch;
-use crate::foundation::wrapper_names_old_and_new::SCRATCH_PLACES;
-use crate::foundation::wrapper_names_old_and_new::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places::prepare_repository_scratch;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SCRATCH_PLACES;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::{
     REPOSITORY_SCRATCH,
     SERVICE_SCRATCH_PREFIX,
     SHADOW_POOL_FOLDER,

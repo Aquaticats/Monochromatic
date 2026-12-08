@@ -222,7 +222,7 @@ fn sides_that_changed_different_paths_share_none() {
 ///  is quadratic in the two change counts.
 ///  The seam counts the collected changes a question looks at,
 ///  which is one per change when a map answers and every prepared change when a walk does
-///  (`foundation/collected_elements_looked_at_tests.rs` proves the count separates the two).
+///  (`parallel_work_within_a_budget/running_independent_jobs_side_by_side/collected_elements_looked_at_tests.rs` proves the count separates the two).
 #[test]
 fn listing_shared_paths_reads_each_change_once() {
     let root: PathBuf = fixture("replay-shared-paths-once");
@@ -262,7 +262,7 @@ fn listing_shared_paths_reads_each_change_once() {
     git(repo.as_path(), &["add", "--all"]);
     git(repo.as_path(), &["commit", "--quiet", "--message=landed"]);
     let current: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
-    let before: u64 = crate::foundation::collected_elements_looked_at::looked_at();
+    let before: u64 = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::looked_at();
     let shared: Vec<SharedPath> = list_shared_paths(
         &git_context(),
         repo.join(".git").as_path(),
@@ -272,7 +272,7 @@ fn listing_shared_paths_reads_each_change_once() {
         prepared.as_str(),
     )
     .expect("shared paths");
-    let looked: u64 = crate::foundation::collected_elements_looked_at::looked_at() - before;
+    let looked: u64 = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::looked_at() - before;
     assert_eq!(
         shared.len(),
         width,

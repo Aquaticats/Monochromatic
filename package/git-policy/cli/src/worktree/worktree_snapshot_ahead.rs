@@ -56,9 +56,9 @@
 //!  and both were split out because this module was over the line limit,
 //!  with every name they defined re-exported here so no caller changes.
 
-use crate::foundation::diagnostic_log::debug;
-use crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes;
-use crate::foundation::iso_time::now_iso;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 use crate::landing::service_work_acceptable_records_and_claims::work_directory;
 use crate::landing::work_item_enqueue::{
     Enqueued,

@@ -29,7 +29,7 @@ use super::{
 };
 use crate::command::command_options_types::OptionErrorKind;
 use crate::command::command_test_support::os_arguments;
-use crate::foundation::wrapper_names_old_and_new::COMMAND_WORD;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::COMMAND_WORD;
 use crate::invocation::global_arguments::GlobalOutcome;
 use crate::invocation::wrapper_controls::{
     CONTROL_SPELLINGS,

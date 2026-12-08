@@ -33,7 +33,7 @@
 //! earlierSocketOfInstanceListens(procRoot, instance) // 'listens' | 'none' | 'unreadable'
 //! ```
 
-use crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SERVICE_UNIT;
 use std::path::Path;
 
 /// The bit of the flags column of `/proc/net/unix` that says the socket listens.

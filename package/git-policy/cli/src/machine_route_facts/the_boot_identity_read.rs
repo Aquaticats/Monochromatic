@@ -100,7 +100,7 @@ pub(crate) fn the_live_boot(
 /// const identifier = readOneLine('/proc/sys/kernel/random/boot_id'); // 'a0b1…' | throws
 /// ```
 fn read_one_line(path: &std::path::Path) -> Result<String, String> {
-    let bytes: Vec<u8> = crate::foundation::plain_file::read_plain_file(path, BOOT_IDENTIFIER_LIMIT)
+    let bytes: Vec<u8> = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file(path, BOOT_IDENTIFIER_LIMIT)
         .map_err(|error| {
             return format!(
                 "this boot's identifier could not be read from {} ({error}), so no record can be compared with this boot",

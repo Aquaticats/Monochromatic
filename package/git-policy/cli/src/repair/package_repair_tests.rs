@@ -195,7 +195,7 @@ fn scene(name: &str) -> Scene {
         connected_window: std::time::Duration::from_millis(150_000),
         ceiling: Duration::from_secs(600),
         workers: 2,
-        start_directory: crate::foundation::start_directory::StartDirectory::at(root.as_path()),
+        start_directory: crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory::at(root.as_path()),
     };
     return Scene {
         root,
@@ -296,7 +296,7 @@ fn the_repair_of(
         destination: scene.destination.as_path(),
         switch,
         environment: &scene.environment,
-        exclusive_write: crate::foundation::private_storage::write_exclusive_synced,
+        exclusive_write: crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_synced,
     };
     return repair_copied_folder(&request, sink);
 }

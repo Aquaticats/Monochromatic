@@ -102,7 +102,7 @@ fn own_record_folder() -> PathBuf {
 /// async function readUnreadableList(path: string): Promise<Set<string>>;
 /// ```
 fn read_unreadable_list(path: &Path) -> std::io::Result<BTreeSet<PathBuf>> {
-    let file: std::fs::File = crate::foundation::plain_file::open_plain_file(path)?;
+    let file: std::fs::File = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::open_plain_file(path)?;
     let mut reader: std::io::BufReader<std::fs::File> = std::io::BufReader::new(file);
     let mut listed: BTreeSet<PathBuf> = BTreeSet::new();
     let mut line: Vec<u8> = Vec::new();
@@ -465,7 +465,7 @@ impl Run<'_> {
             text.push('\n');
         }
         return MigrateError::from_io_result(
-            crate::foundation::private_storage_replacing_a_record::replace_private_file(
+            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file(
                 &self.layout.unreadable_path,
                 text.as_bytes(),
             ),

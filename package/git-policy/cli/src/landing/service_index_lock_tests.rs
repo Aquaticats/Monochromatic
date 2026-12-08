@@ -48,7 +48,7 @@ impl<Say: Fn(Announce)> Announcer for Say {
         self(note);
     }
 }
-use crate::foundation::private_storage::rename_noreplace;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::rename_noreplace;
 use crate::landing::service_index_identity::own_identity;
 use crate::landing::service_index_identity::{
     HolderState,

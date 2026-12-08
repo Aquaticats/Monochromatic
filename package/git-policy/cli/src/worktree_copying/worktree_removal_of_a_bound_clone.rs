@@ -178,7 +178,7 @@ pub struct TheSlotRemoval<'a> {
     pub cleanliness: &'a dyn TheSlotsCleanliness,
     /// The arm a removal carrying two forces hands its holders to.
     pub forced_arm:
-        &'a dyn crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
+        &'a dyn crate::the_parts_that_run_as_root_and_the_scans_they_make::finding_who_holds_a_zfs_clone_folder::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
 }
 
 /// What:
@@ -420,9 +420,9 @@ pub fn the_removal_with(
             // ```ts
             // const notices = new StandardErrorOffTheCallingThread();
             // ```
-            let mut notices: crate::foundation::standard_error_off_the_calling_thread::StandardErrorOffTheCallingThread<
-                crate::foundation::standard_error_off_the_calling_thread::StandardErrorHand,
-            > = crate::foundation::standard_error_off_the_calling_thread::StandardErrorOffTheCallingThread::new();
+            let mut notices: crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_off_the_calling_thread::StandardErrorOffTheCallingThread<
+                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_off_the_calling_thread::StandardErrorHand,
+            > = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_off_the_calling_thread::StandardErrorOffTheCallingThread::new();
             let answer: TheRemovalAnswer = say_then_run_the_removal(TheRemovalSaidBeforeItRuns {
                 said: stderr.as_str(),
                 said_to: &mut notices,

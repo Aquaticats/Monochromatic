@@ -83,5 +83,5 @@ pub struct CommitCommand<'a> {
     /// The directory this command was started in,
     ///  read once by the executable's entry;
     ///  the commit's own options are relative to it.
-    pub start_directory: crate::foundation::start_directory::StartDirectory,
+    pub start_directory: crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory,
 }

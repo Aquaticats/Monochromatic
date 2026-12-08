@@ -237,7 +237,7 @@ mod no_control_starts_an_interactive_git_on_the_run_s_input_tests;
 mod no_control_writes_a_fixture_git_in_the_run_tests;
 
 /// The ban on a release file reading a test-only switch itself:
-/// every such value is taken through `foundation/test_only_switches.rs`,
+/// every such value is taken through `waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/test_only_switches.rs`,
 /// whose read a release build does not hold.
 #[cfg(test)]
 #[path = "no_release_read_of_a_test_only_switch_tests.rs"]

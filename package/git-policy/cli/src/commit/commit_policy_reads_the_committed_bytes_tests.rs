@@ -26,7 +26,7 @@ use crate::commit::commit_index::initialize_commit_index;
 use crate::commit::commit_index_listings::list_changed_index_paths;
 use crate::commit::commit_transaction::staged_at_base;
 use crate::commit::private_index_request::CaptureIndexes;
-use crate::foundation::start_directory::StartDirectory;
+use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory;
 use crate::invocation::effective_target::ToolCacheDirectory;
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::shipped_checks;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::LifecycleContent;

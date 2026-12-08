@@ -40,10 +40,10 @@
 //! // {"at":"2026-12-02T…","worktree":"/x/wt","takes":"node_modules/"}
 //! ```
 
-use crate::foundation::iso_time::now_iso;
-use crate::foundation::json_record::quote;
-use crate::foundation::log_generations_kept_to_a_bound::UNPINNED_LOG;
-use crate::foundation::log_lines_appended_without_a_lock::append_line;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::log_generations_kept_to_a_bound::UNPINNED_LOG;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::append_line;
 use crate::transaction::transaction_git::run_git;
 use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
@@ -148,7 +148,7 @@ pub(crate) fn record_the_entries_a_removal_takes(
         let spelled: String = quote(String::from_utf8_lossy(entry).as_ref());
         let line: String = format!("{{\"at\":{at},\"worktree\":{worktree},\"takes\":{spelled}}}\n");
         if let Err(error) = append_line(log.as_path(), line.as_bytes(), &UNPINNED_LOG) {
-            crate::foundation::diagnostic_log::debug(
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 TAG,
                 format!(
                     "what the removal of {} takes is not recorded in {}: {error}",
@@ -179,7 +179,7 @@ pub(crate) fn record_the_entries_a_removal_takes(
             );
         for branch_line in branch_lines {
             if let Err(error) = append_line(log.as_path(), branch_line.as_bytes(), &UNPINNED_LOG) {
-                crate::foundation::diagnostic_log::debug(
+                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                     TAG,
                     format!(
                         "the branches a nested repository of {} holds are not recorded in {}: {error}",

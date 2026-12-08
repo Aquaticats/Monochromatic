@@ -5,7 +5,7 @@
 //!  with every wait on the runtime.
 //! Why:
 //!   The landing round of the service runs as tasks of the runtime
-//! (`foundation/parallel_runner_on_the_runtime_awaiting.rs`),
+//! (`parallel_work_within_a_budget/running_independent_jobs_side_by_side/parallel_runner_on_the_runtime_awaiting.rs`),
 //! and the plan's questions enter the runtime on the synchronous face and are refused from there.
 //! A plan that could be
 //!  worked out two ways would send other objects or refuse a push the synchronous face allows,

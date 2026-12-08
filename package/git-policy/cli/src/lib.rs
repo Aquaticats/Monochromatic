@@ -574,7 +574,7 @@ pub mod clone_holder_scan;
 /// A person's command reaches that caller:
 ///  the executable builds the arm and threads it down every frame of the removal's own command path,
 ///  and the seam it is threaded through lives in `foundation`
-///  (`foundation/the_holders_a_forced_removal_hands_over.rs`),
+///  (`the_parts_that_run_as_root_and_the_scans_they_make/finding_who_holds_a_zfs_clone_folder/the_holders_a_forced_removal_hands_over.rs`),
 ///  because the removal's folder may not use this one,
 ///  which already uses the removal's folder for its plan's shapes.
 /// Two forces are the count that reaches the arm and one force or none never does,
@@ -679,14 +679,26 @@ pub mod lock;
 ///  signals and quiet-time ledgers.
 pub mod process;
 
-/// Small shared building blocks:
-///  private files,
-///  scratch locations,
-///  JSON,
-///  time,
-///  random ids,
-///  paths and bounded parallelism.
-pub mod foundation;
+/// The folders of the library 'fix_packages_after_copying_a_folder', which the split lifts later.
+pub mod fix_packages_after_copying_a_folder;
+/// Moves files kept under the old program name to the new name, and checks whether the old commit helper still runs.
+pub mod names_kept_from_the_earlier_release;
+/// The folders of the library 'parallel_work_within_a_budget', which the split lifts later.
+pub mod parallel_work_within_a_budget;
+/// Git keeps commits and settings as files in the hidden .git folder; this reads them directly, which is faster than starting Git.
+pub mod reading_what_git_saved_on_disk;
+/// This wrapper only pretends to be git; this finds the real one, starts it, and answers some questions without starting it.
+pub mod running_the_real_git_program;
+/// The folders of the library 'starting_and_watching_programs', which the split lifts later.
+pub mod starting_and_watching_programs;
+/// The parts of the program that run as the machine's administrator (root) for the clone route, the start probe and the kernel gate they begin with, and the scans of this machine's mounts and other mount namespaces they make.
+pub mod the_parts_that_run_as_root_and_the_scans_they_make;
+/// How long the program waits for a Git step, the log lines and journal entries it writes, the names of this release, the times and text other programs read, checksums, saving a file so a crash leaves no half of it, and the other small things every other entry may use.
+pub mod waits_logs_names_and_checksums_used_everywhere;
+/// The messages, log lines and saved still-to-do notes that pass between a command and the background commit helper.
+pub mod what_the_wrapper_and_the_commit_helper_say_to_each_other;
+/// Reads the settings file where checks are turned on and off, and the hooks a repository sets.
+pub mod your_settings_for_this_wrapper;
 
 //endregion
 
@@ -695,7 +707,7 @@ pub mod foundation;
 /// Test-only fixtures shared by many unit tests,
 ///  never part of the release executable.
 #[cfg(test)]
-#[path = "foundation/room_for_blocking_jobs_in_a_control.rs"]
+#[path = "parallel_work_within_a_budget/running_independent_jobs_side_by_side/room_for_blocking_jobs_in_a_control.rs"]
 pub mod room_for_blocking_jobs_in_a_control;
 
 #[cfg(test)]

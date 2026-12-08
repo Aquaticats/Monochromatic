@@ -2,7 +2,7 @@
 //! what the private stage holds and how it is cleaned up.
 
 use super::*;
-use crate::foundation::parallel_budget::HostResources;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::HostResources;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -670,7 +670,7 @@ fn the_copy_workers_follow_the_hosts_budget_up_to_the_ceiling() {
     assert_eq!(
         copy_worker_count_on(&small_host, PARALLEL_COPY_MIN_ENTRIES),
         PARALLEL_COPY_MAX_WORKERS
-            - crate::foundation::parallel_budget::cpu_margin(PARALLEL_COPY_MAX_WORKERS)
+            - crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::cpu_margin(PARALLEL_COPY_MAX_WORKERS)
     );
 }
 
@@ -679,7 +679,7 @@ fn the_copy_workers_follow_the_hosts_budget_up_to_the_ceiling() {
 fn the_copy_threshold_is_the_measured_break_even() {
     assert_eq!(
         PARALLEL_COPY_MIN_ENTRIES,
-        crate::foundation::parallel_budget::PARALLEL_BREAK_EVEN_ENTRIES
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::PARALLEL_BREAK_EVEN_ENTRIES
     );
 }
 
@@ -689,7 +689,7 @@ fn the_copy_threshold_is_the_measured_break_even() {
 /// The bound is made once for the whole process and is never resized,
 /// so a hold that comes after another test's blocking job decides nothing,
 /// and this body runs in a child of its own
-/// (`foundation/blocking_jobs_within_the_budget.rs`,
+/// (`parallel_work_within_a_budget/running_independent_jobs_side_by_side/blocking_jobs_within_the_budget.rs`,
 /// issue 6477).
 #[test]
 fn the_copy_slices_take_places_of_the_processs_bound() {

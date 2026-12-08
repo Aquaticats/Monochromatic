@@ -48,7 +48,7 @@ fn an_intent(
         seq: 1,
         repository: repository.to_path_buf(),
         common_dir: common.clone(),
-        reference: crate::foundation::ref_name::RefName::from_text(reference),
+        reference: crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text(reference),
         old: old.to_string(),
         new: new.to_string(),
         ids: Vec::new(),
@@ -71,7 +71,7 @@ fn both_decisions(
 ) -> (Option<Recovery>, Option<Recovery>) {
     let synchronous: Option<Recovery> = decision_for(git, intent);
     let awaited: Option<Recovery> =
-        crate::foundation::lazy_runtime::run_on_runtime(decision_for_awaiting(git, intent))
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(decision_for_awaiting(git, intent))
             .expect("the runtime");
     return (synchronous, awaited);
 }

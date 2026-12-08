@@ -6,7 +6,7 @@
 //! and nothing can make an accepted push say it again.
 
 use super::*;
-use crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::AFTER_THE_STAGING_FILE_IS_WRITTEN;
 use crate::push::push_failure_notice::push_failures;
 use crate::push::push_failure_notice_record_text::LONGEST_REASON;
 use crate::testing::disposable_test_folders::{

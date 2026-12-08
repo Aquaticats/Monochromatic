@@ -26,7 +26,7 @@
 
 /// The one job of the blocking pool that makes the step's file calls,
 /// so a disk that makes them wait holds no worker of the runtime.
-use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// The person's own work a merge captured,
 /// which holds the bytes of a path the take of a carry moved aside.
 use crate::merge::merge_isolation_carry_parts::Capture;

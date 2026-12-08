@@ -1,7 +1,7 @@
 //! What:
 //!  The ban on a release file reading a test-only switch itself:
 //!  every `CLI_GIT_TEST_ONLY_*` value the release code uses is taken through
-//!  `foundation/test_only_switches.rs`,
+//!  `waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/test_only_switches.rs`,
 //!  whose read a build without the `test-only-switches` feature does not hold,
 //!  and no other release file names such a variable beside an environment read.
 //! Why:
@@ -170,7 +170,7 @@ fn findings() -> Vec<String> {
 }
 
 /// No release source reads a test-only switch itself.
-/// Every one of them is read through `foundation/test_only_switches.rs`,
+/// Every one of them is read through `waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/test_only_switches.rs`,
 /// which a release build does not hold.
 #[test]
 fn no_release_source_reads_a_test_only_switch() {
@@ -178,7 +178,7 @@ fn no_release_source_reads_a_test_only_switch() {
     assert!(
         found.is_empty(),
         "a test-only switch read here is compiled into the release, and a unit's `Environment=` line can set one, so \
-         take the value through `crate::foundation::test_only_switches`:\n{}",
+         take the value through `crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::test_only_switches`:\n{}",
         found.join("\n")
     );
 }

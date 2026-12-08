@@ -30,9 +30,9 @@
 /// The inherited environment,
 /// which decides whether the reflog message is already set.
 /// Where the landing a run serves writes the step it is inside.
-use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord;
 /// Diagnostics for the log.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::invocation::child_environment::environment_value;
 /// The command a pull becomes.
 use crate::invocation::forwarded_command::ResolvedCommand;
@@ -367,9 +367,9 @@ pub fn pull_step(
     }
     // The fetched head is read as a plain file and to a bound, so a named pipe at its name sends this pull to native Git
     //  rather than holding it for a writer that may never come; a file past the bound is no list of heads to merge here.
-    let fetched: String = crate::foundation::plain_file::read_plain_text_at(
+    let fetched: String = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text_at(
         git_dir.join("FETCH_HEAD").as_path(),
-        crate::foundation::plain_file::SMALL_FILE_LIMIT,
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::SMALL_FILE_LIMIT,
     )
     .unwrap_or_default();
     let heads: Vec<String> = fetch_head_merge_heads(fetched.as_str());

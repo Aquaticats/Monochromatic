@@ -79,8 +79,8 @@
 //! clearThePoolsAheadOfAWorktree(admin); // throws the reason nothing was removed
 //! ```
 
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::remove_tree;
-use crate::foundation::wrapper_names_old_and_new::DATA_FOLDER;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::remove_tree;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::DATA_FOLDER;
 use crate::subvolume::fs_kind::is_subvolume_root;
 use crate::worktree::worktree_removal_clears_the_pool::{
     REMOVING_PREFIX,

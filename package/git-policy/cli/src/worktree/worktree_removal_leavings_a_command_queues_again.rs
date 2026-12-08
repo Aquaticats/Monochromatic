@@ -35,8 +35,8 @@
 //! for (const line of said) stderr.write(line + '\n');
 //! ```
 
-use crate::foundation::diagnostic_log::debug;
-use crate::foundation::plain_file::read_plain_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file;
 use crate::landing::service_work_acceptable_records_and_claims::work_directory;
 use crate::landing::service_work_kinds_and_a_wake::MAX_TRIES;
 use crate::landing::work_item_queued_ids::queued_ids;

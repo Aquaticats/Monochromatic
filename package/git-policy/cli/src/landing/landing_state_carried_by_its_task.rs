@@ -161,7 +161,7 @@ pub fn in_a_landing<Output>(body: impl FnOnce() -> Output) -> Output {
         )
     )]
     let output: Output = LANDING.sync_scope(LandingState::new(), || {
-        return crate::foundation::current_step_record::with_the_next_write_named(body);
+        return crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::with_the_next_write_named(body);
     });
     return output;
 }
@@ -190,7 +190,7 @@ pub fn in_a_landing_with<Arguments, Output>(
         )
     )]
     let output: Output = LANDING.sync_scope(LandingState::new(), move || {
-        return crate::foundation::current_step_record::with_the_next_write_named_with(
+        return crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::with_the_next_write_named_with(
             arguments, body,
         );
     });
@@ -212,7 +212,7 @@ pub async fn in_a_landing_task<Output>(
 ) -> Output {
     // The record's slot is entered inside the landing's own scope, so one call starts both.
     let inside_the_record =
-        crate::foundation::current_step_record::with_the_next_write_named_awaiting(future);
+        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::with_the_next_write_named_awaiting(future);
     return LANDING.scope(LandingState::new(), inside_the_record).await;
 }
 

@@ -24,7 +24,7 @@
 //   `split` takes this function by path where a closure would otherwise stand.
 //
 // The answer is the shared one: `is_nul_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::CandidateMode;
 /// The byte bound one Git command line's pathspecs stay under.
@@ -100,7 +100,7 @@ fn blob_id(
     // The object name in the repository's own format, written the way the crate's one blob-naming reader writes it.
     let digest: Vec<u8> = crate::index::index_reset_worktree_stat_proofs::blob_name(bytes, format);
     // The object name as Git spells it, in hexadecimal.
-    return crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(digest.as_slice());
+    return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(digest.as_slice());
 }
 
 /// What:

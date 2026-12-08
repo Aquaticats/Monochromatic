@@ -10,6 +10,9 @@
 //!
 //! - `names_of_the_built_in_policies.rs`:
 //!   the fixed registry of shipped policies.
+//! - `start_directory.rs`:
+//!   the directory a command was started in,
+//!   read from the process once where the command begins and handed to the code that needs it.
 //!
 //! In TS you’d write (pseudocode):
 //! ```ts
@@ -18,3 +21,8 @@
 
 /// The fixed registry of shipped policies.
 pub mod names_of_the_built_in_policies;
+
+/// The directory a command was started in,
+///  read from the process once where the command begins
+///  and handed to the code that needs it.
+pub mod start_directory;

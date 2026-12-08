@@ -21,7 +21,7 @@
 //! ```
 
 /// Debug diagnostics for a read that answered nothing.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::transaction::transaction_git::run_git;
 /// Running real Git,
 ///  for the one read of the value Git keeps.
@@ -131,7 +131,7 @@ pub fn config_variables(output: &[u8]) -> Vec<ConfigVariable<'_>> {
 //  is said where the answer stands.
 //
 // The answer is the shared one: `is_git_space_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_git_space_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_git_space_byte;
 
 /// What:
 ///  Split an alias value as Git's `split_cmdline` does:

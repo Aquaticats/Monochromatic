@@ -18,7 +18,7 @@
 //!  and this call reads the holders again because one can appear in between.
 //!  The order may not name the forced folder,
 //!  so the ask and its answer travel by the seam in `foundation`
-//!  (`foundation/the_holders_a_forced_removal_hands_over.rs`).
+//!  (`the_parts_that_run_as_root_and_the_scans_they_make/finding_who_holds_a_zfs_clone_folder/the_holders_a_forced_removal_hands_over.rs`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -26,7 +26,7 @@
 //! ```
 
 use crate::clone_holder_scan::holder_scan::HolderScan;
-use crate::foundation::the_holders_a_forced_removal_hands_over::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::finding_who_holds_a_zfs_clone_folder::the_holders_a_forced_removal_hands_over::{
     AHolderTheScanNamed,
     TheActToMake,
     TheClaimTheChildTakesOver,
@@ -82,7 +82,7 @@ pub(crate) fn the_act_the_removal_asks_for(
     input: &RemovalCompletion<'_>,
     plan: &DestructionPlan,
     acts: &mut ForcedActs,
-    rest: &dyn crate::foundation::the_holders_a_forced_removal_hands_over::TheRestOfTheRemoval,
+    rest: &dyn crate::the_parts_that_run_as_root_and_the_scans_they_make::finding_who_holds_a_zfs_clone_folder::the_holders_a_forced_removal_hands_over::TheRestOfTheRemoval,
     claim: &RemovalClaim,
 ) -> Result<(), RemovalStop> {
     let scan: HolderScan = input

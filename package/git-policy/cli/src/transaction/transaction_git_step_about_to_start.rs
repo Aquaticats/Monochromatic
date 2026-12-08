@@ -28,17 +28,17 @@
 //! const step = stepAboutToStart({ context, request, terms }); // { command, subject, ledgerStep, bound, ... }
 //! ```
 
-use crate::foundation::current_step_record::StepGuard;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::StepGuard;
 /// Private exclusive files for standard input.
-use crate::foundation::private_storage::write_exclusive_scratch;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_scratch;
 /// Unique temporary names.
-use crate::foundation::random_id::random_uuid;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
 /// The repository scratch directory the input file is made in.
-use crate::foundation::scratch_location::prepare_repository_scratch;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places::prepare_repository_scratch;
 /// The guard a step that is never ended keeps for the clients that queue behind it.
 /// The names the scratch places are made under,
 ///  which this program states and the library spells none of.
-use crate::foundation::wrapper_names_old_and_new::SCRATCH_PLACES;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SCRATCH_PLACES;
 /// Building a Git child from an argument array and an overlay.
 use crate::invocation::forwarding::git_command;
 /// Who a real-Git start runs for:

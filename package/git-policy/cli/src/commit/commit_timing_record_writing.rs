@@ -25,12 +25,12 @@ use crate::commit::commit_timing::{
 };
 use crate::commit::prepare_work_spans::drain_spans;
 use crate::commit::scratch_commit_step::drain_scratch_steps;
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The bound the log generations are kept to,
 /// and the append that never holds a lock.
-use crate::foundation::log_generations_kept_to_a_bound::UNPINNED_LOG;
-use crate::foundation::log_lines_appended_without_a_lock::append_line;
-use crate::foundation::time_spent_outside_the_phases::outside_the_phases;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::log_generations_kept_to_a_bound::UNPINNED_LOG;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::append_line;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::time_spent_outside_the_phases::outside_the_phases;
 use crate::process::quiet_ledger::drain;
 use crate::transaction::transaction_step_durations::drain_steps;
 /// `PathBuf` is an owned filesystem path.

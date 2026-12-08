@@ -16,7 +16,7 @@ use super::sweep_turn_context_and_outcome::{
     RECEIPT_STEP,
     SweepContext,
 };
-use crate::foundation::diagnostic_log::warn;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use crate::worktree_clone_mount_protocol::{
     CloneMountReceipt,
     MountIntent,

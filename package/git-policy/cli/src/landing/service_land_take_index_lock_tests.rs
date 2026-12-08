@@ -13,7 +13,7 @@
 //! the markers made ahead of the next batches,
 //! and the two held flushes of another index.
 //! The pool is one for the whole process,
-//! with one place per runtime worker (`foundation/runtime_plan.rs`),
+//! with one place per runtime worker (`parallel_work_within_a_budget/running_independent_jobs_side_by_side/runtime_plan.rs`),
 //! so beside the other tests of a threaded run a control's jobs queued behind theirs,
 //! and the held flushes the second control waits for entered one at a time
 //! and ended at their own two-second ceiling before the lock was taken.
@@ -31,7 +31,7 @@
 
 use super::*;
 /// Where the landing a run serves writes the step it is inside.
-use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord;
 use crate::landing::service_index_identity::own_identity;
 use crate::landing::service_index_marker::marker_text;
 use crate::landing::service_index_prestage;
@@ -79,7 +79,7 @@ fn request_of(
         repository: git_dir.parent().expect("repository").to_path_buf(),
         common_dir: git_dir.to_path_buf(),
         git_dir: git_dir.to_path_buf(),
-        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/control"),
+        reference: crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/control"),
         base: String::from("0".repeat(40)),
         changes: Vec::new(),
         message: String::from("control"),

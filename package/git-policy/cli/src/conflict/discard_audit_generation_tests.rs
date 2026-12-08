@@ -34,11 +34,11 @@ use crate::conflict::discard_audit_record::{
     DecidedForm,
     audit_line,
 };
-use crate::foundation::log_generations_kept_to_a_bound::{
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::log_generations_kept_to_a_bound::{
     LOG_HISTORY_BYTES,
     a_pass_is_running,
 };
-use crate::foundation::log_lines_appended_without_a_lock::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::{
     ROTATE_AT_BYTES,
     append_line,
 };
@@ -321,7 +321,7 @@ fn lines_that_name_nothing_on_disk_do_not_pin_a_generation() {
     let extra: u64 = 3;
     let pruned: String = format!(
         "{{\"schemaVersion\":1,\"form\":\"PruneDiscarded\",\"outcome\":\"pruned\",\"path\":{},\"copies\":[\"a.rs\"]}}",
-        crate::foundation::json_record::quote(&root.to_string_lossy())
+        crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote(&root.to_string_lossy())
     );
     write_generation(
         target.as_path(),

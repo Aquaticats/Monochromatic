@@ -620,7 +620,7 @@ pub const CONNECTED_PUSH_QUIET_WINDOW: Duration = Duration::from_secs(150);
 /// The longest a test marker's wait for its release file lasts:
 ///  the call that waits stands in the release executable
 ///  and the read of the variable does not
-///  (`foundation/test_only_switches.rs` answers nothing for it in a build without the `test-only-switches` feature),
+///  (`waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/test_only_switches.rs` answers nothing for it in a build without the `test-only-switches` feature),
 ///  so no release build ever waits here.
 /// Five minutes is the longest any test may run (`.config/nextest.toml`:
 /// a test is stopped after

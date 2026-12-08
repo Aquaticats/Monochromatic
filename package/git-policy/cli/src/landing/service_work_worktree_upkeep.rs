@@ -262,7 +262,7 @@ pub(super) fn snapshot_ahead_awaiting<'a>(
 ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
     return Box::pin(async move {
         let held: WorkItem = item.clone();
-        return match crate::foundation::blocking_jobs_within_the_budget::run_a_slow_job_within_the_budget(
+        return match crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_a_slow_job_within_the_budget(
             move || {
                 return crate::worktree::worktree_snapshot_ahead_job::snapshot_ahead(&held);
             },
@@ -283,7 +283,7 @@ pub(super) fn maintenance(
     handlers: &GitHandlers,
     item: &WorkItem,
 ) -> Verdict {
-    return match crate::foundation::lazy_runtime::run_on_runtime(
+    return match crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
         handlers.maintenance_awaiting(item),
     ) {
         Ok(verdict) => verdict,

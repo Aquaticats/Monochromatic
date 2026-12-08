@@ -17,10 +17,10 @@
 //! const recordName = (branchRef: string, commit: string): string;
 //! ```
 
-use crate::foundation::kept_names_in_the_git_directories::path_for_reading;
+use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::kept_names_in_the_git_directories::path_for_reading;
 /// Import the data folder's names,
 /// because a record written before the rename carries the earlier spelling of its first line.
-use crate::foundation::wrapper_names_old_and_new::DATA_FOLDER;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::DATA_FOLDER;
 /// Import the rule that masks the credentials of every URL in a remote's words.
 use crate::lfs::lfs_output_mask::mask_url_secrets_text;
 /// Import the reversible key a branch name becomes in a file name,

@@ -9,11 +9,11 @@
 //! because both run when Git has just failed or is about to be
 //!  started,
 //! and reading a few small files costs nothing.
-//!  The two files are read as plain ones (`crate::foundation::plain_file`),
+//!  The two files are read as plain ones (`crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file`),
 //! and the `commondir` rule is the one reader of
-//!  `foundation/common_directory_of_a_git_directory.rs`:
+//!  `reading_what_git_saved_on_disk/finding_the_git_folders/common_directory_of_a_git_directory.rs`:
 //! the copy that stood here read the file with a call that waits on a named pipe.
-//!  The pointer file's own rule lives in `foundation/git_directory_of_a_pointer_file.rs`:
+//!  The pointer file's own rule lives in `running_the_real_git_program/what_the_wrapper_asks_git_about_a_repository/git_directory_of_a_pointer_file.rs`:
 //!  Git removes the line ends at the file's end and keeps every other byte,
 //! so a directory whose name ends in a space is the directory this command works in.
 //!
@@ -24,10 +24,10 @@
 
 /// The one reader of a Git directory's `commondir` file,
 /// which opens it as a plain file so a named pipe there cannot hold the sweep.
-use crate::foundation::common_directory_of_a_git_directory::common_directory_of;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::common_directory_of_a_git_directory::common_directory_of;
 /// The reader that cannot wait,
 /// and the bound a `.git` pointer file is read to.
-use crate::foundation::plain_file::read_plain_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file;
 use crate::worktree::worktree_convert_candidate::GIT_FILE_LIMIT;
 /// Owned OS strings of a command's environment.
 use std::ffi::OsStr;
@@ -61,7 +61,7 @@ pub fn git_directory_of(start: &Path) -> Option<PathBuf> {
                 let bytes: Vec<u8> = read_plain_file(dot_git.as_path(), GIT_FILE_LIMIT).ok()?;
                 // Git's own rule for the file, so the directory this answers is the one Git uses: the eight bytes
                 //  `gitdir: `, then the rest with only the line ends at the file's end taken off (issue 6411).
-                return crate::foundation::git_directory_of_a_pointer_file::directory_named_by(
+                return crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::git_directory_of_a_pointer_file::directory_named_by(
                     directory,
                     bytes.as_slice(),
                 );

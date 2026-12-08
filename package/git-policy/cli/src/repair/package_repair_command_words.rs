@@ -22,10 +22,10 @@
 
 /// Import the process's own standard error,
 /// written without Rust's shared standard-error lock.
-use crate::foundation::standard_error_descriptor::StandardErrorDescriptor;
+use crate::fix_packages_after_copying_a_folder::repairing_installed_packages::standard_error_descriptor::StandardErrorDescriptor;
 /// Import the write that gives up at a ceiling,
 /// because a stream whose reader stopped draining waits in the kernel until it resumes.
-use crate::foundation::work_awaited_within_a_ceiling::write_within;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::write_within;
 /// Import the command and the bounds one run is asked for,
 /// which the notice and the quiet gap's name both read.
 use crate::repair::package_repair_command_answers::{

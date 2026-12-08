@@ -23,12 +23,12 @@
 //! await wakeTheService(context, gitDir); // the service that reads that queue
 //! ```
 
-use crate::foundation::diagnostic_log::{
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
     debug,
     warn,
 };
-use crate::foundation::iso_time::now_iso;
-use crate::foundation::private_storage::write_private_file_unsynced;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
 use crate::landing::service_messages::render;
 use crate::landing::service_route::{
     Route,
@@ -117,7 +117,7 @@ pub fn worktree_removal_item(
     target: &Path,
     registration: &Path,
 ) -> WorkItem {
-    let named: String = crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(
+    let named: String = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(
         crate::subvolume::subvolume_sha::sha1(removal_key(target, registration).as_slice())
             .as_slice(),
     );
@@ -478,8 +478,8 @@ pub fn requeue_removals_an_earlier_release_refused(common_dir: &Path) -> Vec<Str
     {
         let failed: PathBuf = state_directory(work.as_path(), FAILED).join(id.as_str());
         // A record that is not a plain file is one this command cannot read: a named pipe there answers at once instead of
-        // waiting for a writer that may never come (`crate::foundation::plain_file::read_plain_text`).
-        let Ok(text) = crate::foundation::plain_file::read_plain_text(failed.as_path()) else {
+        // waiting for a writer that may never come (`crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text`).
+        let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text(failed.as_path()) else {
             continue;
         };
         let Ok(item) = WorkItem::decode(text.as_str()) else {
@@ -512,7 +512,7 @@ pub fn requeue_removals_an_earlier_release_refused(common_dir: &Path) -> Vec<Str
             ..item.clone()
         };
         let pending: PathBuf = state_directory(work.as_path(), PENDING);
-        if crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(pending.as_path())
+        if crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(pending.as_path())
             .is_err()
         {
             continue;

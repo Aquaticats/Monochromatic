@@ -398,7 +398,7 @@ fn what_one_crossing_leaves(folder_name: &str) -> WhatTheCrossingLeft {
     // ```ts
     // const ended = spawnNamed('the-acts-end', () => writing.finish());
     // ```
-    let ended = crate::foundation::scoped_start::spawn_named("the-acts-end", move || {
+    let ended = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::starting_a_job_on_a_helper_thread::spawn_named("the-acts-end", move || {
         return writing.finish();
     })
     .expect("the act's end runs on a thread of its own");
@@ -576,7 +576,7 @@ fn what_one_crossing_before_the_join_leaves(folder_name: &str) -> WhatTheCrossin
     // const ended = spawnNamed('the-acts-end-before-its-join', () => writing.finish());
     // ```
     let ended =
-        crate::foundation::scoped_start::spawn_named("the-acts-end-before-its-join", move || {
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::starting_a_job_on_a_helper_thread::spawn_named("the-acts-end-before-its-join", move || {
             return writing.finish();
         })
         .expect("the act's end runs on a thread of its own");

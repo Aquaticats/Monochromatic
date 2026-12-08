@@ -33,7 +33,7 @@
 //! const line = theLineAndItsEntry({ dataset, nonce }, { namespace, mountId, pid, started, session, foundBy, signals, result });
 //! ```
 
-use crate::foundation::a_line_a_command_printed_once_kept_in_the_journal::keep_the_line_in_the_journal;
+use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::a_line_a_command_printed_once_kept_in_the_journal::keep_the_line_in_the_journal;
 use crate::worktree_clone_forced_removal::the_acts_journal_lines::{
     ABlockersEnd,
     AStoppedUnit,

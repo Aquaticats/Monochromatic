@@ -16,7 +16,7 @@
 //! const gone = !couldBeAWorktree(source) ? 'the worktree it copies from, ..., is no longer a worktree of this repository' : undefined;
 //! ```
 
-use crate::foundation::json_record::quote;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
 use std::path::Path;
 
 /// What:

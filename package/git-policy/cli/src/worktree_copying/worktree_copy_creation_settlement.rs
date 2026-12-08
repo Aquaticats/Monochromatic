@@ -17,7 +17,7 @@
 //! const before = isRegistered(destination); const status = await runLadder(); await synchronize(destination, before);
 //! ```
 
-use crate::foundation::diagnostic_log::warn;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use crate::invocation::forwarding::ChildStarted;
 use crate::worktree::add_timing_steps::{
     begin_step,

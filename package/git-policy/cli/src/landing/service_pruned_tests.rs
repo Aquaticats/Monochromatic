@@ -68,7 +68,7 @@ fn request(blob: &str) -> CommitRequest {
         repository: PathBuf::from("/nowhere"),
         common_dir: PathBuf::from("/nowhere/.git"),
         git_dir: PathBuf::from("/nowhere/.git"),
-        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main"),
         base: NAME.to_string(),
         changes: vec![Change {
             path: PathBuf::from("a.txt"),

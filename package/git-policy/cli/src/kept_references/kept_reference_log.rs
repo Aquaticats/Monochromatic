@@ -27,9 +27,9 @@
 //! appendLine(join(commonDir, 'monochromatic-git-policy-cli-kept-references.jsonl'), JSON.stringify({ timeMs: Date.now(), reference, commit, ageSeconds, worktree, batch, why }) + '\n', UNPINNED_LOG);
 //! ```
 
-use crate::foundation::iso_time::format_iso_milliseconds;
-use crate::foundation::log_generations_kept_to_a_bound::UNPINNED_LOG;
-use crate::foundation::log_lines_appended_without_a_lock::append_line;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::format_iso_milliseconds;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::log_generations_kept_to_a_bound::UNPINNED_LOG;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::append_line;
 use crate::kept_references::kept_reference_pass_answers::{
     Pruned,
     WhyPruned,
@@ -199,7 +199,7 @@ pub fn log_one_pruning(
         line.as_bytes(),
         &UNPINNED_LOG,
     ) {
-        crate::foundation::diagnostic_log::warn(
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
             "keptReferenceLog",
             format!(
                 "the line about the pruned kept reference {} could not be written: {error}",

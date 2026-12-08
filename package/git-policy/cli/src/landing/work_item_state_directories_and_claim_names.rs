@@ -20,7 +20,7 @@
 //! stateDirectory(workDir, 'claimed'); claimFileName(id, generation, now); parseClaimName(name); entriesOldestFirst(workDir, state)
 //! ```
 
-use crate::foundation::random_id::random_uuid;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
 use crate::landing::claim_time::ClaimTime;
 use std::path::{
     Path,

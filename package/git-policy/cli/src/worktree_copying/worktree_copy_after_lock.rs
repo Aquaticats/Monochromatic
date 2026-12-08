@@ -27,7 +27,7 @@
 //! handOverTrash(after.trash); repairCreated(after); // the trash's emptying is the service's
 //! ```
 
-use crate::foundation::shared_notice_stream::SharedNoticeStream;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::shared_notice_stream::SharedNoticeStream;
 #[cfg(target_os = "linux")]
 use crate::repair::package_repair::repair_copied_folder;
 #[cfg(target_os = "linux")]
@@ -161,7 +161,7 @@ fn repair_created(
             destination: root.as_path(),
             switch,
             environment: &environment,
-            exclusive_write: crate::foundation::private_storage::write_exclusive_synced,
+            exclusive_write: crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_synced,
         };
         note_the_steps_the_repair_measured(repair_copied_folder(&request, stderr));
     }
@@ -223,7 +223,7 @@ pub(crate) fn finish_trash_and_repair(
     after: &AfterLock,
     stderr: &mut (dyn Write + Send),
 ) {
-    let stream: crate::foundation::shared_notice_stream::NoticeStream<'_> =
+    let stream: crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::shared_notice_stream::NoticeStream<'_> =
         std::sync::Mutex::new(stderr);
     if let Some(pending) = after.trash.as_ref() {
         // The hand-over is a step of its own: a record and a wake, timed beside the repair so the record of the add says what
@@ -242,7 +242,7 @@ pub(crate) fn finish_trash_and_repair(
             );
         crate::worktree::add_timing_steps::end_step(hand_over_entered);
         if let Err(reason) = told {
-            crate::foundation::diagnostic_log::warn(
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
                 "worktreeCopyAfterLock",
                 format!("monochromatic-git-policy-cli: {reason}").as_str(),
             );

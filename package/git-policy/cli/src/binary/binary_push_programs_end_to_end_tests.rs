@@ -462,7 +462,7 @@ fn write_a_pointer(
     let content: Vec<u8> = format!("{name} LFS content\n").into_bytes();
     let digest: [u8; 32] = git_policy_cli::subvolume::subvolume_sha::sha256(content.as_slice());
     let oid: String =
-        git_policy_cli::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(digest.as_slice());
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(digest.as_slice());
     let pointer: String = format!(
         "version https://git-lfs.github.com/spec/v1\noid sha256:{oid}\nsize {}\n",
         content.len()
@@ -1067,7 +1067,7 @@ fn a_marker_record(
         branch_ref: String::from("refs/heads/main"),
         oid: String::from(oid),
         parent: String::new(),
-        created: git_policy_cli::foundation::iso_time::now_iso(),
+        created: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),
         tries: 0,
         transport: false,
     };

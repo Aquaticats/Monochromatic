@@ -109,7 +109,7 @@ fn words_of(
 ) -> String {
     let git: PushGit = push_git(world);
     let item: WorkItem = push_item(world);
-    return crate::foundation::lazy_runtime::run_on_runtime(super::words(&git, &item, gone))
+    return crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(super::words(&git, &item, gone))
         .expect("the plan asks only the local repository");
 }
 

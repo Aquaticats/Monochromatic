@@ -406,7 +406,7 @@ fn a_child_released_late_is_swept_and_its_lock_stays_named() {
     let member: TreeMember =
         member_of(i32::try_from(child.id()).expect("pid")).expect("a running child");
     let sweeper = sweep_after_exit(child, vec![member], locks).expect("the sweeping task starts");
-    crate::foundation::lazy_runtime::run_on_runtime(sweeper)
+    crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(sweeper)
         .expect("the runtime runs the wait")
         .expect("the sweeping task ends");
     assert!(
@@ -522,7 +522,7 @@ fn a_tree_still_running_after_the_grace_is_swept_when_it_ends_and_its_lock_stays
     )
     .expect("the child is collected");
     std::thread::sleep(HELD_UP_TEST_THREAD);
-    let started = crate::foundation::lazy_runtime::run_on_runtime(settle_locks(
+    let started = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(settle_locks(
         None,
         vec![member],
         locks,
@@ -545,7 +545,7 @@ fn a_tree_still_running_after_the_grace_is_swept_when_it_ends_and_its_lock_stays
         SWEEP_CONTROL_CHILD_DEADLINE,
     )
     .expect("the member ends");
-    crate::foundation::lazy_runtime::run_on_runtime(sweeper)
+    crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(sweeper)
         .expect("the runtime runs the wait")
         .expect("the sweeping task ends");
     assert!(
@@ -1005,7 +1005,7 @@ fn the_words_of_a_wait_name_the_program_once() {
         "the line names the program once: {line}"
     );
     // The diagnostic names this program once in its own prefix and tags the wait itself, so no name is printed twice in a row.
-    let diagnostic: String = crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::diagnostic_line(
+    let diagnostic: String = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::diagnostic_line(
         "warn",
         "2026-11-19T00:00:00.000Z",
         "monochromatic-git-policy-cli",

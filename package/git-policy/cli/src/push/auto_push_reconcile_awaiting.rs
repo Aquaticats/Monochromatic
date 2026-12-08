@@ -23,7 +23,7 @@
 //! ```
 
 /// The diagnostic log of the wrapper.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The awaited push of one merge.
 use crate::lfs::lfs_bounded_push::run_push_awaiting;
 use crate::push::auto_push_destination::read_destination_awaiting;
@@ -145,7 +145,7 @@ pub(crate) fn enter_the_runtime<T>(
     // ```ts
     // try { return await runOnTheRuntime(step); } catch (refusal) { throw new SingleFlightStart(refusal); }
     // ```
-    return match crate::foundation::lazy_runtime::run_on_runtime(step) {
+    return match crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(step) {
         Ok(answer) => answer,
         Err(refusal) => Err(SingleFlightError::Start(std::io::Error::other(
             refusal.to_string(),

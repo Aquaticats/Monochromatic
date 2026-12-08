@@ -30,7 +30,7 @@
 //   A named predicate for `rsplit`.
 //
 // The answer is the shared one: `is_slash`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_slash;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_slash;
 
 /// Import the candidate's mode.
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::CandidateMode;

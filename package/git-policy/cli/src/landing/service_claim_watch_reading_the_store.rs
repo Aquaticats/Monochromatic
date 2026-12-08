@@ -32,8 +32,8 @@ use super::service_claim_watch_note_format::{
     decode,
 };
 use super::service_claim_watch_whose_repository_it_is::of_another_instance;
-use crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal;
-use crate::foundation::kept_names_in_the_git_directories::path_for_reading;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal;
+use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::kept_names_in_the_git_directories::path_for_reading;
 use crate::landing::work_item_record::WORK_DIRECTORY;
 use std::path::{
     Path,

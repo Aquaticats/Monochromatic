@@ -16,7 +16,7 @@
 //! const notice = finishOneOwedCopy({ commonDir, add, journaled, ceiling, context, stderr });
 //! ```
 
-use crate::foundation::json_record::quote;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_add_binding_record::Binding;
 use crate::worktree::worktree_add_binding_registration_path::path_identity;
@@ -87,7 +87,7 @@ pub(super) fn finish_one_owed_copy(
 ) -> Result<Option<String>, WorktreeCopyError> {
     // A journal names the stage: the installation's own recovery resumes it, and this pass must not touch the stage.
     if journaled {
-        crate::foundation::diagnostic_log::debug(
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "worktreeCopyOwed",
             format!("{} is journaled", add.destination.display()).as_str(),
         );
@@ -103,7 +103,7 @@ pub(super) fn finish_one_owed_copy(
     )?
     .is_some()
     {
-        crate::foundation::diagnostic_log::debug(
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "worktreeCopyOwed",
             format!(
                 "{} was named by a copy that ended, so nothing is staged for it",
@@ -148,7 +148,7 @@ pub(super) fn finish_one_owed_copy(
                 whole = whole_registration(common_dir, add.destination.as_path())
             }
             CheckoutFinish::NotProvable(reason) => {
-                crate::foundation::diagnostic_log::debug(
+                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                     "worktreeCopyOwed",
                     format!(
                         "the checkout of {} is not finished here: {reason}",
@@ -160,7 +160,7 @@ pub(super) fn finish_one_owed_copy(
         }
     }
     let Some(binding) = whole else {
-        crate::foundation::diagnostic_log::debug(
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "worktreeCopyOwed",
             format!("{} is not a whole registration", add.destination.display()).as_str(),
         );
@@ -190,7 +190,7 @@ pub(super) fn finish_one_owed_copy(
     let roots: Vec<PathBuf> = match read_registered_roots(context, &observation) {
         Ok(found) => found,
         Err(_unreadable) => {
-            crate::foundation::diagnostic_log::debug(
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "worktreeCopyOwed",
                 "the registered roots could not be read",
             );
@@ -199,7 +199,7 @@ pub(super) fn finish_one_owed_copy(
             // copy can never be made from it. Every other failure proves nothing about the source, so the
             // records stay and the next command asks again.
             if !source_could_be_a_worktree(add.owed.source.as_path()) {
-                crate::foundation::diagnostic_log::debug(
+                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                     "worktreeCopyOwed",
                     format!(
                         "the source {} is no directory any more",
@@ -217,7 +217,7 @@ pub(super) fn finish_one_owed_copy(
         }
     };
     if !source_is_registered(roots.as_slice(), add.owed.source.as_path()) {
-        crate::foundation::diagnostic_log::debug(
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "worktreeCopyOwed",
             format!("the source {} is not registered", add.owed.source.display()).as_str(),
         );
@@ -229,7 +229,7 @@ pub(super) fn finish_one_owed_copy(
     }
     // A source that is itself being filled holds part of its ignored state; the record stays and a later command asks again.
     if source_is_still_being_filled(common_dir, add.owed.source.as_path())?.is_some() {
-        crate::foundation::diagnostic_log::debug(
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "worktreeCopyOwed",
             format!(
                 "the source {} is still being filled",
@@ -246,7 +246,7 @@ pub(super) fn finish_one_owed_copy(
     // taken over.
     let taking: Option<Taking> = take_the_copy(&journal_root(common_dir), add.claim.as_path())?;
     if taking.is_none() {
-        crate::foundation::diagnostic_log::debug(
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "worktreeCopyOwed",
             format!(
                 "another command holds the copy of {}",
@@ -258,7 +258,7 @@ pub(super) fn finish_one_owed_copy(
     }
     // A stage nothing proves is the copy's own is named by the settlement, which keeps it and its claim.
     if !clear_the_own_stage(add.container.as_path(), add.destination.as_path())? {
-        crate::foundation::diagnostic_log::debug(
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "worktreeCopyOwed",
             format!(
                 "the stage {} is not provably this copy's own",

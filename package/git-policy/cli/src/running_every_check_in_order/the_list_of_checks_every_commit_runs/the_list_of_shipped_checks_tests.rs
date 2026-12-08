@@ -106,7 +106,7 @@ fn checks(
         os_arguments(values),
         LifecycleContent::None,
         Vec::<ToolCacheDirectory>::new(),
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
 }
 
@@ -417,7 +417,7 @@ fn linked_worktree_exempts_a_cargo_build_script_output_directory() {
         os_arguments(&["checkout", "bebca846"]),
         LifecycleContent::None,
         allowed.clone(),
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     assert_eq!(
         exempt.check(PolicyId::LinkedWorktreeOnly, Trigger::PreForward),
@@ -434,7 +434,7 @@ fn linked_worktree_exempts_a_cargo_build_script_output_directory() {
         os_arguments(&["reset", "--hard"]),
         LifecycleContent::None,
         allowed,
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     assert_eq!(
         writing.check(PolicyId::LinkedWorktreeOnly, Trigger::PreForward),
@@ -483,7 +483,7 @@ fn linked_worktree_exempts_a_cargo_build_directory() {
             )],
             None,
         ),
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     assert_eq!(
         exempt.check(PolicyId::LinkedWorktreeOnly, Trigger::PreForward),
@@ -499,7 +499,7 @@ fn linked_worktree_exempts_a_cargo_build_directory() {
         os_arguments(&["checkout", "bebca846"]),
         LifecycleContent::None,
         default_allowed_worktree_dirs(&[], None),
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     assert_eq!(
         unset.check(PolicyId::LinkedWorktreeOnly, Trigger::PreForward),
@@ -520,7 +520,7 @@ fn linked_worktree_exempts_a_cargo_build_directory() {
             )],
             None,
         ),
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     assert_eq!(
         beside.check(PolicyId::LinkedWorktreeOnly, Trigger::PreForward),

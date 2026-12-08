@@ -3,7 +3,7 @@
 //! and the program a command line runs cut from its first word.
 //! Why:
 //!  The escape for the sentence's own wrapping is not made here but where the sentence is written
-//!  (`foundation/shown_so_it_cannot_rewrite_the_line.rs`),
+//!  (`starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/shown_so_it_cannot_rewrite_the_line.rs`),
 //!  so this file holds the masking alone and the controls that would otherwise pass on it are beside
 //!  the two sentences that show a name (`earlier_service_journal_adopted_tests.rs`).
 //!

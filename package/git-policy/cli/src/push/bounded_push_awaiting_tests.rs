@@ -137,7 +137,7 @@ fn a_push_running_when_the_service_is_stopped_is_ended_and_queued() {
             let began: std::time::Instant = std::time::Instant::now();
             let environment = scratch_environment();
             let (attempt, settled): (Result<PushAttempt, SingleFlightError>, Settled) =
-                crate::foundation::lazy_runtime::run_on_runtime(async {
+                crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
                     return tokio::join!(
                         run_bounded_push_awaiting(
                             shell("exec sleep 60"),
@@ -191,7 +191,7 @@ fn a_push_that_would_begin_after_the_stop_is_not_started_and_is_queued() {
                 crate::testing::fixture_support_shared_by_both_test_targets::fixture_root()
                     .join("refused-push-ran");
             let attempt: Result<PushAttempt, SingleFlightError> =
-                crate::foundation::lazy_runtime::run_on_runtime(run_bounded_push_awaiting(
+                crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(run_bounded_push_awaiting(
                     shell(format!("touch '{}'", marker.display()).as_str()),
                     Patience::Fixed(Duration::from_secs(60)),
                     Duration::from_secs(1),
@@ -226,7 +226,7 @@ fn a_query_running_when_the_service_is_stopped_is_ended_and_says_the_stop_did_it
             use crate::process::stop_of_the_service_noticed_by_its_children::prepare_to_notice;
             prepare_to_notice().expect("the wake pipe");
             let environment = scratch_environment();
-            let (output, _settled) = crate::foundation::lazy_runtime::run_on_runtime(async {
+            let (output, _settled) = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
                 return tokio::join!(
                     crate::push::bounded_query::run_bounded_query_awaiting(
                         shell("exec sleep 60"),

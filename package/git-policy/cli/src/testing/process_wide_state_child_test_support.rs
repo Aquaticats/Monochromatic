@@ -397,7 +397,7 @@ pub(crate) fn run_the_measurement_in_a_child_of_its_own(
 /// ```
 pub(crate) fn hold_the_blocking_jobs_to(places: usize) {
     refuse_outside_the_child("the bound on blocking jobs");
-    crate::foundation::blocking_jobs_within_the_budget::hold_blocking_jobs_to(places);
+    crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::hold_blocking_jobs_to(places);
 }
 
 /// The controls of the refusal and of the child's own answer;

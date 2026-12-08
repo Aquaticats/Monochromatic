@@ -715,7 +715,7 @@ fn the_awaited_side_reference_write_keeps_what_the_synchronous_one_keeps() {
     // The reference goes, so the awaited face writes the name nothing holds rather than reading one the synchronous face made.
     git(repo.as_path(), &["update-ref", "-d", scratch.as_str()]);
     let awaited: ASideRefWrite =
-        crate::foundation::lazy_runtime::run_on_runtime(keep_on_the_scratch_reference_awaiting(
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(keep_on_the_scratch_reference_awaiting(
             &context,
             repo.as_path(),
             scratch.as_str(),
@@ -785,7 +785,7 @@ fn the_awaited_kept_commit_is_the_one_the_synchronous_line_names() {
     // The reference goes, so the awaited face keeps the commit on a name nothing holds yet.
     git(repo.as_path(), &["update-ref", "-d", kept.as_str()]);
     let awaited: AKeptCommit =
-        crate::foundation::lazy_runtime::run_on_runtime(keep_unlanded_awaiting(
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(keep_unlanded_awaiting(
             &context,
             repo.as_path(),
             BATCH,

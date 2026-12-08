@@ -17,11 +17,11 @@
 //! const stamps = await copyManifestEntries(sourceRoot, stageRoot, entries); // one stamp per cloned file
 //! ```
 
-use crate::foundation::parallel_budget::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::{
     HostResources,
     sliced_workers,
 };
-use crate::foundation::side_by_side_on_the_runtime::run_all_side_by_side_on_the_runtime;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::side_by_side_on_the_runtime::run_all_side_by_side_on_the_runtime;
 use crate::worktree_copying::worktree_copy_ceiling::CopyCeiling;
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
@@ -80,7 +80,7 @@ use std::sync::atomic::{
 /// const PARALLEL_COPY_MIN_ENTRIES = PARALLEL_BREAK_EVEN_ENTRIES;
 /// ```
 pub const PARALLEL_COPY_MIN_ENTRIES: usize =
-    crate::foundation::parallel_budget::PARALLEL_BREAK_EVEN_ENTRIES;
+    crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::PARALLEL_BREAK_EVEN_ENTRIES;
 
 /// What:
 ///  The most threads one copy starts.
@@ -392,7 +392,7 @@ pub fn copy_manifest_entries_with(
     clone: fn(&std::fs::File, &std::fs::File) -> bool,
     ceiling: &CopyCeiling,
 ) -> Result<CopiedManifest, WorktreeCopyError> {
-    return match crate::foundation::lazy_runtime::run_on_runtime(copy_manifest_entries_awaiting(
+    return match crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(copy_manifest_entries_awaiting(
         source_root,
         stage_root,
         Arc::from(entries),
@@ -460,7 +460,7 @@ async fn copy_manifest_entries_awaiting(
     for answer in run_all_side_by_side_on_the_runtime(states, copy_slice_and_flag_failure).await {
         outcomes.push(match answer {
             Ok(outcome) => outcome,
-            Err(crate::foundation::blocking_job::BlockingJobError::Panicked) => Err(raw_failure(
+            Err(crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError::Panicked) => Err(raw_failure(
                 &std::io::Error::other("a copy worker panicked"),
             )),
             Err(refused) => Err(raw_failure(&std::io::Error::other(format!(

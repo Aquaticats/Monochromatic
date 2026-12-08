@@ -32,7 +32,7 @@
 //! await removeStageMadeObject(claim);
 //! ```
 
-use crate::foundation::path_bytes_in_records::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::{
     bytes_of_hex,
     hex_of_bytes,
     hex_of_path,

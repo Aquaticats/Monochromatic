@@ -17,7 +17,7 @@
 //! const served = refusal ?? removeBySubvolume(realGit, overlay, facts); // ServedAnswer | undefined
 //! ```
 
-// What:     `use crate::foundation::current_step_record::CurrentStepRecord;` imports the record of the step a
+// What:     `use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord;` imports the record of the step a
 //           landing is inside, which a Git runner is handed so a step it runs can be named in it.
 // Why:      Both functions start Git for a step the removal itself makes, and each hands that runner a
 //           record that names no step, because nothing of the landing is being recorded here.
@@ -26,7 +26,7 @@
 // ```ts
 // import { CurrentStepRecord } from './current_step_record';
 // ```
-use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord;
 // What:     `use crate::worktree::worktree_command_facts::CopyFacts;` imports the facts one forwarded
 //           invocation is served from: the removal it planned, the force it carries and the
 //           worktree it names.
@@ -292,7 +292,7 @@ pub(super) fn remove_by_subvolume(
             // ```
             return Some(ServedAnswer::with_the_name_open(ForwardedRun::Failed {
                 stderr: format!("{report}\n"),
-                code: crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
+                code: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
             }));
         }
         RemoveOutcome::Refused(report) => {

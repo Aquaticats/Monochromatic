@@ -24,10 +24,10 @@
 //! const action = planKeptReferences(management, globalArguments, environment, inputs);
 //! ```
 
-use crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// Where the landing a run serves writes the step it is inside.
-use crate::foundation::current_step_record::CurrentStepRecord;
-use crate::foundation::lazy_runtime::run_on_runtime;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use crate::invocation::action::{
     Action,
     failure,

@@ -20,7 +20,7 @@
 //! const source = await mergeAttributeSource(tree, conflicts, probe); // 'invocation' | 'unknown' | { tree }
 //! ```
 
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::invocation::child_environment::environment_value;
 use crate::merge::merge_second_pass_conflicts::Conflict;
 use crate::merge::merge_second_pass_git_runner::GitRunner;
@@ -362,12 +362,12 @@ pub fn attribute_tree_variables_on_the_runtime(
     tip: &str,
     probe: &AttributeProbe<'_>,
 ) -> Vec<(OsString, OsString)> {
-    return match crate::foundation::lazy_runtime::run_on_runtime(attribute_tree_variables(
+    return match crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(attribute_tree_variables(
         tip, probe,
     )) {
         Ok(found) => found,
         Err(refusal) => {
-            crate::foundation::diagnostic_log::warn(
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
                 TAG,
                 format!("the attribute tree could not be read, so none is named: {refusal}")
                     .as_str(),

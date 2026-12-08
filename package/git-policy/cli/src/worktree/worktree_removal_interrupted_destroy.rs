@@ -32,18 +32,18 @@
 
 // Whether one byte of a record is the newline that ends its identity line.
 // The answer is the shared one: `is_line_feed_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
-use crate::foundation::diagnostic_log::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::{
     debug,
     warn,
 };
-use crate::foundation::path_bytes_in_records::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::{
     hex_of_path,
     path_of_hex,
 };
-use crate::foundation::plain_file::read_plain_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file;
 use crate::process::process_identity::current_birth_identity;
 use crate::subvolume::fs_beneath_identity::ObjectId;
 use crate::subvolume::subvolume_file_write_steps::write_beside_then_rename;

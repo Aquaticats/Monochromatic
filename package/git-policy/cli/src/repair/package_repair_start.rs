@@ -27,7 +27,7 @@
 //!   and the stop of the group it leads.
 
 /// Import the job of the blocking pool a start runs on.
-use crate::foundation::blocking_job::run_blocking_job;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::run_blocking_job;
 /// Import the thread that collects a child no wait of the run will reach.
 use crate::process::stuck_children_reaped_when_the_kernel_lets_go::reap_soon;
 /// Import the start that rides out a refused start of a child.

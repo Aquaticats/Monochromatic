@@ -11,7 +11,7 @@
 //! so a control holds the request at this point instead of poisoning a process.
 //!  The call that makes the request wait at this point stands in the release executable
 //!  and the read of the variable does not:
-//!  `foundation/test_only_switches.rs` answers nothing for it in a build without the `test-only-switches` feature
+//!  `waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/test_only_switches.rs` answers nothing for it in a build without the `test-only-switches` feature
 //!  (`doc/decision/cli-git-test-only-switches-compiled-out-of-release.md`),
 //!  as `service_fault.rs` reads its own,
 //!  so a release build holds no read of the variable at all
@@ -87,7 +87,7 @@ fn marker(
 /// ```
 pub(crate) fn the_answer_waits_where_a_control_says(found: bool) -> bool {
     // Where a control holds the answer, which a release build never reads.
-    let Some(named) = crate::foundation::test_only_switches::value(PARK_VARIABLE) else {
+    let Some(named) = crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::test_only_switches::value(PARK_VARIABLE) else {
         return found;
     };
     let where_the_control_holds_it: PathBuf = PathBuf::from(named);

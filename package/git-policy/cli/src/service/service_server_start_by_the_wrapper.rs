@@ -41,7 +41,7 @@
 //! start(server); // greeted | another-command-starts-it | did-not-greet(log)
 //! ```
 
-use crate::foundation::plain_file::read_plain_text;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text;
 /// `ClientFailure` is the failure a person reads for a start that sent no greeting.
 use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::process::process_identity::{
@@ -405,10 +405,10 @@ pub(crate) fn start_the_server_of(host: &ServiceHost) -> Result<(), ClientFailur
 ///
 /// The folder could not be made private.
 fn make_the_folder_private(folder: &Path) -> std::io::Result<()> {
-    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(folder)?;
-    return crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::protect_path(
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(folder)?;
+    return crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::protect_path(
         folder,
-        crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::PRIVATE_DIRECTORY_MODE,
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::PRIVATE_DIRECTORY_MODE,
     );
 }
 

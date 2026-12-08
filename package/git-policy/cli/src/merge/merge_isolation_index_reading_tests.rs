@@ -5,7 +5,7 @@ use super::*;
 /// The place a reading runs in.
 use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
 /// Fixtures,
-/// and the counters that weigh a pass (`foundation/collected_elements_looked_at.rs`).
+/// and the counters that weigh a pass (`parallel_work_within_a_budget/running_independent_jobs_side_by_side/collected_elements_looked_at.rs`).
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -28,7 +28,7 @@ use std::path::PathBuf;
 ///  so looking each path up in the staged list one at a time walks that list once per path and is
 ///  quadratic.
 ///  The seam counts the collected elements a question looks at
-///  (`foundation/collected_elements_looked_at_tests.rs` proves the count separates a set from a walk):
+///  (`parallel_work_within_a_budget/running_independent_jobs_side_by_side/collected_elements_looked_at_tests.rs` proves the count separates a set from a walk):
 ///  a map built in one pass and asked once per path counts one look per record and one per question,
 ///  while a walk over the records counts every record up to the one that matched.
 ///
@@ -75,11 +75,11 @@ fn a_standing_for_each_changed_path_reads_the_staged_records_once() {
         "every path is staged against the commit"
     );
     // Measuring the records first is what makes the count below the standings' own work: `index_standings` reads them again.
-    let before: u64 = crate::foundation::collected_elements_looked_at::looked_at();
+    let before: u64 = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::looked_at();
     let standings: Vec<Standing> =
         index_standings(&place, repo.as_path(), old_oid.as_str(), staged.as_slice())
             .expect("the standings");
-    let counted: u64 = crate::foundation::collected_elements_looked_at::looked_at() - before;
+    let counted: u64 = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::looked_at() - before;
     assert_eq!(
         standings.len(),
         width,

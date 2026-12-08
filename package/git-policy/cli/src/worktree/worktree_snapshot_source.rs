@@ -26,8 +26,8 @@
 //! ```
 
 use crate::config::config_snapshot::ConfigSnapshot;
-use crate::foundation::diagnostic_log::debug;
-use crate::foundation::lazy_runtime::run_on_runtime;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use crate::subvolume::fs_kind::is_subvolume_root;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::add_timing::{
@@ -424,7 +424,7 @@ fn checked_source(
         match run_on_runtime(the_checks_of_the_source(state)) {
             Ok(verdicts) => verdicts,
             Err(refusal) => {
-                crate::foundation::diagnostic_log::debug(
+                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                     "checkedSource",
                     format!("the checks of the source run one after another ({refusal})").as_str(),
                 );
@@ -452,7 +452,7 @@ fn checked_source(
                     "a .gitattributes file is among the uncommitted changes, and its rules could change how the restore writes other files",
                 ));
             }
-            crate::foundation::diagnostic_log::debug("sourceOrDirty", format!("{} is snapshotted with {} uncommitted paths, the first {:?}; the restore follows ({})", root.display(), changed.count, changed.first, found.why).as_str());
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug("sourceOrDirty", format!("{} is snapshotted with {} uncommitted paths, the first {:?}; the restore follows ({})", root.display(), changed.count, changed.first, found.why).as_str());
             (found.source, Some(changed))
         }
         Err(why) => return Err(unclean(why)),

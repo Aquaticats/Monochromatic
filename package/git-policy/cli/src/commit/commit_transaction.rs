@@ -326,7 +326,7 @@ pub fn private_checks<'a, F: RepositoryFacts>(
     );
     let arguments: Vec<OsString> = checks.arguments.clone();
     let allowed_worktree_dirs: Vec<ToolCacheDirectory> = checks.allowed_worktree_dirs.clone();
-    let start: crate::foundation::start_directory::StartDirectory = checks.start_directory.clone();
+    let start: crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory = checks.start_directory.clone();
     let mut rebuilt: ShippedChecks<PrivateIndexFacts<&'a mut F>> = shipped_checks(
         PrivateIndexFacts::new_remembering(&mut checks.facts, index, object_directory, known),
         arguments,

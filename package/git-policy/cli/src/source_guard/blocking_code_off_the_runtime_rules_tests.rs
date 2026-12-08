@@ -230,18 +230,18 @@ pub(super) const ALLOWED: &[Allowed] = &[
         why: "the waiting notice writes from a thread of its own until the commit ends; the notice's own task replaces it when the commit path is a task",
     },
     Allowed {
-        file: "foundation/the_build_of_the_process_runtime.rs",
+        file: "parallel_work_within_a_budget/running_independent_jobs_side_by_side/the_build_of_the_process_runtime.rs",
         rule: "thread-start",
         why: "the bounded build of the multi-thread runtime on a helper thread, which the plan's open choice 9 requires so a refused build cannot hang the process",
     },
     Allowed {
-        file: "foundation/the_build_of_the_process_runtime.rs",
+        file: "parallel_work_within_a_budget/running_independent_jobs_side_by_side/the_build_of_the_process_runtime.rs",
         rule: "blocking-sleep",
         why: "the fault injector's pause on that same helper thread, which runs before any runtime exists, so `tokio::time::sleep` \
               cannot end it; the entry goes when the injector does",
     },
     Allowed {
-        file: "foundation/lazy_runtime.rs",
+        file: "parallel_work_within_a_budget/running_independent_jobs_side_by_side/lazy_runtime.rs",
         rule: "blocking-sleep",
         why: "`await_a_worker_within` waits for a build on the service's own start thread because a task cannot run before that \
               build arrives; `tokio::time::sleep` needs a runtime, so it is not a wait the runtime can end, and the entry goes \
@@ -254,44 +254,44 @@ pub(super) const ALLOWED: &[Allowed] = &[
               reports; a job of the blocking pool replaces them when the commit path is a task",
     },
     Allowed {
-        file: "foundation/log_generations_kept_to_a_bound.rs",
+        file: "waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/log_generations_kept_to_a_bound.rs",
         rule: "thread-start",
         why: "one thread trims the log generations; a job of the blocking pool replaces it",
     },
     Allowed {
-        file: "foundation/notice_stream_that_does_not_hold_its_writer.rs",
+        file: "waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/notice_stream_that_does_not_hold_its_writer.rs",
         rule: "thread-start",
         why: "the writer of the notice stream, which a reader must never hold",
     },
     Allowed {
-        file: "foundation/the_queue_and_its_thread.rs",
+        file: "waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/the_queue_and_its_thread.rs",
         rule: "thread-start",
         why: "the writer of the diagnostic lines, which a reader must never hold: the wait belongs to a thread because the \
               line is said wherever the code reaches it, and the process waits for it once and bounded at its end; \
               a bounded write without a thread removes it",
     },
     Allowed {
-        file: "foundation/scoped_start.rs",
+        file: "parallel_work_within_a_budget/running_independent_jobs_side_by_side/starting_a_job_on_a_helper_thread.rs",
         rule: "thread-start",
         why: "the helper that starts a thread and runs the work in turn where no thread can start; this is the one thread the runtime step replaces last",
     },
     Allowed {
-        file: "foundation/the_queue_and_its_thread.rs",
+        file: "waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/the_queue_and_its_thread.rs",
         rule: "thread-start",
         why: "the one thread that writes the service's log lines, and it exists because a caller must never wait for the stream: a landing was held 7.35 s by a full FIFO, and the journal's own disk held commits for 56 to 199 s (the audit of 0.6.1-alpha.14). Its job never returns while the process runs, which a job of the blocking pool cannot be, so nothing of that pool replaces it; the entry goes when the process's log is a stream a write cannot wait on, where a caller writes its own line",
     },
     Allowed {
-        file: "foundation/scratch_entry_removal.rs",
+        file: "waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/scratch_entry_removal.rs",
         rule: "thread-start",
         why: "the removal of a scratch entry on a thread it starts, awaited under a ceiling",
     },
     Allowed {
-        file: "foundation/side_by_side_threads.rs",
+        file: "parallel_work_within_a_budget/running_independent_jobs_side_by_side/side_by_side_threads.rs",
         rule: "thread-start",
         why: "the scoped runner of the blocking rounds; the runtime's runner replaces it with the last converted call site",
     },
     Allowed {
-        file: "foundation/work_awaited_within_a_ceiling.rs",
+        file: "parallel_work_within_a_budget/running_independent_jobs_side_by_side/work_awaited_within_a_ceiling.rs",
         rule: "thread-start",
         why: "a call that can wait in the kernel with no end, on a thread awaited under a ceiling",
     },
@@ -379,7 +379,7 @@ pub(super) const ALLOWED: &[Allowed] = &[
     },
     // The pauses of a synchronous face, each waiting for the step that owns its conversion.
     Allowed {
-        file: "foundation/name_held_while_one_thread_publishes_it.rs",
+        file: "waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/name_held_while_one_thread_publishes_it.rs",
         rule: "blocking-sleep",
         why: "the macOS and Windows fallback of the name wait; on Linux the same wait is a futex",
     },
@@ -391,7 +391,7 @@ pub(super) const ALLOWED: &[Allowed] = &[
               with the handler's own step",
     },
     Allowed {
-        file: "foundation/unix_socket_connect_within_a_deadline.rs",
+        file: "your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc/unix_socket_connect_within_a_deadline.rs",
         rule: "blocking-sleep",
         why: "the pause between asks of a socket whose listening queue is full, in the connection a commit makes for a drawn \
               shadow before it builds anything. No `async fn` encloses it, so it pauses a thread a command owns and no worker of \

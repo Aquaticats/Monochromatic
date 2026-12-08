@@ -48,8 +48,8 @@
 //! const lane = SlowLane.start(handlers, busy); lane.ask(wake); // for await (const wake of inbox) await drainSlow(wake.gitDir)
 //! ```
 
-use crate::foundation::a_panic_that_ends_one_item::keep_a_panic_awaiting;
-use crate::foundation::parallel_budget::TheHostOfABatch;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::a_panic_that_ends_one_item::keep_a_panic_awaiting;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::TheHostOfABatch;
 use crate::landing::claim_time::ClaimTime;
 use crate::landing::housekeeping_of_one_round::{
     HOUSEKEEPING_OF_ONE_ROUND,

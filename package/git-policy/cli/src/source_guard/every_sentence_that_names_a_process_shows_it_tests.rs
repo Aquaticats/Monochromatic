@@ -71,7 +71,7 @@ use std::path::{
 const THE_ESCAPE: &str = "shown_so_it_cannot_rewrite_the_line(";
 
 /// The one function that writes text another program chose into a line.
-const THE_FILE: &str = "foundation/shown_so_it_cannot_rewrite_the_line.rs";
+const THE_FILE: &str = "starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output/shown_so_it_cannot_rewrite_the_line.rs";
 
 /// What:
 ///  The accessors a name another program chose is read through:
@@ -630,7 +630,7 @@ fn no_release_sentence_interpolates_a_name_another_program_chose_without_the_esc
         found.is_empty(),
         "a name another program chose is read through a `format!` without `{THE_ESCAPE}..)`, so the \
          program that chose it writes part of the line (finding M2 of the 2026-11-27 review); \
-         take the name through `crate::foundation::shown_so_it_cannot_rewrite_the_line`, or add the sentence to \
+         take the name through `crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::shown_so_it_cannot_rewrite_the_line`, or add the sentence to \
          `THE_SENTENCES` in this file:\n{}",
         found.join("\n")
     );
@@ -663,7 +663,7 @@ fn the_scan_finds_a_planted_sentence_that_does_not_show_its_name() {
             ),
             (
                 "words.rs",
-                "use crate::foundation::shown_so_it_cannot_rewrite_the_line::{TheWrappingAroundTheName, shown_so_it_cannot_rewrite_the_line};\n\
+                "use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::shown_so_it_cannot_rewrite_the_line::{TheWrappingAroundTheName, shown_so_it_cannot_rewrite_the_line};\n\
                  pub fn shown(command: &str) -> String {\n\
                  \x20   format!(\"({})\", shown_so_it_cannot_rewrite_the_line(command, TheWrappingAroundTheName::Parentheses))\n\
                  }\n",

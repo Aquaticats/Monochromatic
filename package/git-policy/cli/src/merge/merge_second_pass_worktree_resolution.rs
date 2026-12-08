@@ -19,7 +19,7 @@
 /// and the command that ends a stopped operation.
 use crate::conflict::conflict_side_state::conflicted_paths;
 /// The diagnostic log of the wrapper.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The tag this folder's diagnostics carry.
 use crate::merge::merge_second_pass_worktree_remerge::TAG;
 use crate::merge::merge_second_pass_worktree_watch::index_entries;

@@ -21,8 +21,8 @@
 //! const text = intentText(intent); const intent2 = parseIntent(text); // undefined when damaged
 //! ```
 
-use crate::foundation::path_bytes_in_records as path_bytes;
-use crate::foundation::path_bytes_in_records::HEX_SUFFIX;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records as path_bytes;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::HEX_SUFFIX;
 use crate::repo_read::repo_read_layout_git_entry_and_head::dot_git_target;
 use crate::service::service_protocol_messages_and_name_checks::Cleanup;
 use std::path::{
@@ -54,7 +54,8 @@ pub struct Intent {
     pub common_dir: PathBuf,
     /// The branch,
     /// by the bytes Git printed for its name.
-    pub reference: crate::foundation::ref_name::RefName,
+    pub reference:
+        crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName,
     /// The branch before the batch.
     pub old: String,
     /// The branch after the batch.
@@ -194,7 +195,9 @@ fn cleanup_lines(cleanup: Option<&Cleanup>) -> Vec<String> {
 /// ```ts
 /// const referenceField = (name) => name.isText ? `ref=${name}\nrefHex=${name.hex}` : `refHex=${name.hex}`
 /// ```
-fn reference_field(reference: &crate::foundation::ref_name::RefName) -> String {
+fn reference_field(
+    reference: &crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName
+) -> String {
     return match reference.is_text() {
         true => format!("ref={reference}\nref{HEX_SUFFIX}={}", reference.hex()),
         false => format!("ref{HEX_SUFFIX}={}", reference.hex()),
@@ -215,11 +218,13 @@ fn reference_field(reference: &crate::foundation::ref_name::RefName) -> String {
 /// ```ts
 /// const readReference = (text) => text.refHex !== undefined ? refNameOfHex(text.refHex) : refNameOf(text.ref)
 /// ```
-fn read_reference(text: &str) -> Option<crate::foundation::ref_name::RefName> {
+fn read_reference(
+    text: &str
+) -> Option<crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName> {
     if let Some(hexadecimal) = intent_value(text, "refHex") {
-        return crate::foundation::ref_name::RefName::from_hex(hexadecimal);
+        return crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_hex(hexadecimal);
     }
-    return Some(crate::foundation::ref_name::RefName::from_text(
+    return Some(crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text(
         intent_value(text, "ref")?,
     ));
 }

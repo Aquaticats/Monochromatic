@@ -17,7 +17,7 @@
 //! await dropRecordAndSideRef({ place, root, record, intent }); return partlyInstalled(error);
 //! ```
 
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::merge::merge_isolation_carry_ref::drop_capture_ref_awaiting;
 use crate::merge::merge_isolation_journal::{
     MergeIntent,

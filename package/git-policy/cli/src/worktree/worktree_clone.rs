@@ -53,8 +53,8 @@
 //! installTheIndex(admin, seed, cloned.stats, written, hashLength); // throws a reason
 //! ```
 
-use crate::foundation::parallel_budget::HostResources;
-use crate::foundation::side_by_side_on_the_runtime::AJob;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::HostResources;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::side_by_side_on_the_runtime::AJob;
 use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
 use crate::worktree::worktree_clean_stat_verdicts::StatEntry;
 use crate::worktree::worktree_clean_state::stored_stats;

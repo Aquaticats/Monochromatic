@@ -30,10 +30,10 @@ use crate::conflict::discarded_prune_problems::{
 /// The folder of saved copies inside a Git directory.
 use crate::conflict::where_discarded_copies_live::SAVED_DIRECTORY;
 /// The relative spelling a reader uses for the folder that exists.
-use crate::foundation::kept_names_in_the_git_directories::relative_paths_for_reading;
+use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::kept_names_in_the_git_directories::relative_paths_for_reading;
 /// The job of such a read,
 /// run on a thread of its own.
-use crate::foundation::work_awaited_within_a_ceiling::work_within;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::work_within;
 /// The ceiling of a file system read of the report.
 use crate::service::wait_ceilings::REPORT_SCAN_CEILING;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.

@@ -13,7 +13,7 @@
 //! class ConversionReport implements OrderedEvents<Result<Verdict>> { refused = 0; converted = 0; failed = 0; }
 //! ```
 
-use crate::foundation::parallel_runner::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::running_jobs_side_by_side::{
     Event,
     OrderedEvents,
 };

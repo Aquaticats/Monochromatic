@@ -37,7 +37,7 @@
 //! // one sentence per unit stopped, and one per unit whose tasks this act ended
 //! ```
 
-use crate::foundation::the_holders_a_forced_removal_hands_over::AHolderItCannotEnd;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::finding_who_holds_a_zfs_clone_folder::the_holders_a_forced_removal_hands_over::AHolderItCannotEnd;
 use crate::process::a_locked_holders_own_unit::the_unit_of_the_accounts_manager;
 use crate::process::a_service_unit_stopped_through_the_accounts_manager::{
     TheUnitsStop,

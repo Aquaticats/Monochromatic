@@ -46,15 +46,15 @@
 /// Configured external hooks and the retired `hooks` key.
 use crate::conflict::discarded_report::doctor_section;
 /// What a command that only finishes hands back.
-use crate::foundation::a_finished_command::Finished;
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::a_finished_command::Finished;
 /// The status of a wrapper failure that is not a finding.
-use crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// The process's one runtime,
 /// which the doctor's report is built on.
-use crate::foundation::lazy_runtime::run_on_runtime;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// The job of such a read,
 /// run on a thread of its own.
-use crate::foundation::work_awaited_within_a_ceiling::work_within;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::work_within;
 /// How the checkout the section describes is laid out.
 use crate::health::checkout_layout::CheckoutLayout;
 use crate::health::doctor_config::{

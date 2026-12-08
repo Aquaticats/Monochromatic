@@ -296,7 +296,7 @@ fn a_command_whose_parent_is_the_manager_is_read_as_a_managers() {
 /// What it rests on:
 ///  the text `read_plain_file_with` builds,
 ///  when the bytes it read pass the caller's limit,
-///  `package/git-policy/cli/src/foundation/plain_file.rs`,
+///  `package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/plain_file.rs`,
 ///  the line that says `it is larger than this command reads`.
 const A_FILE_PAST_THE_BOUND: &str = "it is larger than this command reads";
 

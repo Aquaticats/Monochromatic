@@ -30,20 +30,20 @@
 //! Nothing here locks:
 //! the claims stay in the drain's own set and are settled by the task that took them,
 //! and every wave's answers come back in the order the items were claimed
-//! (`foundation/side_by_side_on_the_current_task.rs`).
+//! (`parallel_work_within_a_budget/running_independent_jobs_side_by_side/side_by_side_on_the_current_task.rs`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! for (const wave of wavesOfWorktrees(items, width)) await Promise.all(wave.map(run)); for (const item of wave) settle(item);
 //! ```
 
-use crate::foundation::parallel_budget::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::{
     BudgetRequest,
     HostResources,
     TheHostOfABatch,
     worker_budget,
 };
-use crate::foundation::side_by_side_on_the_current_task::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::side_by_side_on_the_current_task::{
     AnAnswer,
     AnswersAsTheyCome,
 };

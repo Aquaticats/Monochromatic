@@ -34,7 +34,7 @@ use super::push_failure_notice_record_text::{
 };
 /// Import the data folder's names,
 /// because a record written before the rename carries the earlier spelling of its first line.
-use crate::foundation::wrapper_names_old_and_new::DATA_FOLDER;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::DATA_FOLDER;
 
 /// What:
 ///  One record's parts:

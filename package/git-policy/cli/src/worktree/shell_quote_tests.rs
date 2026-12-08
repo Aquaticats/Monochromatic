@@ -601,7 +601,7 @@ fn bytes_a_shell_hands_a_program(
 /// const hexadecimalOf = (bytes: Buffer): string => bytes.toString('hex');
 /// ```
 fn hexadecimal_of(bytes: &[u8]) -> String {
-    return crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(bytes);
+    return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(bytes);
 }
 
 /// What:

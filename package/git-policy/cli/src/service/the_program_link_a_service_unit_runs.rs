@@ -121,7 +121,7 @@ pub(crate) fn point_the_program_link_at(
     return match point_it(link.as_path(), program) {
         Ok(()) => Some(link),
         Err(refused) => {
-            crate::foundation::diagnostic_log::warn(
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
                 TAG,
                 format!(
                     "the program link {} that a commit service unit's ExecStart= names cannot be pointed at this release's \

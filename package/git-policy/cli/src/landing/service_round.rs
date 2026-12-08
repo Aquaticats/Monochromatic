@@ -25,27 +25,27 @@
 //! const retries = await drainDirectories({ directories, handlers, now, host });
 //! ```
 
-use crate::foundation::blocking_jobs_within_the_budget::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::{
     TheAnswerOfAJobAwaited,
     run_a_job_awaited_no_longer_than,
 };
-use crate::foundation::parallel_budget::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::{
     BudgetRequest,
     HostResources,
     TheHostOfABatch,
     worker_budget,
 };
-use crate::foundation::parallel_runner::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::running_jobs_side_by_side::{
     Event,
     OrderedEvents,
 };
-use crate::foundation::parallel_runner_on_the_runtime::LinesToTheConsumer;
-use crate::foundation::parallel_runner_on_the_runtime_awaiting::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_runner_on_the_runtime::LinesToTheConsumer;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::parallel_runner_on_the_runtime_awaiting::{
     OrderedAwaitingWork,
     OrderedRunOfAwaitingOwned,
     run_ordered_awaiting_on_the_runtime,
 };
-use crate::foundation::what_a_failed_run_says_to_a_person::OrderedRunError;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::what_a_failed_run_says_to_a_person::OrderedRunError;
 use crate::landing::claim_time::ClaimTime;
 use crate::landing::service_work::CLAIM_LEASE;
 use crate::landing::service_work_common_directory::common_directory_of;
@@ -504,7 +504,7 @@ pub async fn drain_directories_awaiting<H: WorkHandlers + Sync + Send + 'static>
 pub fn drain_directories<H: WorkHandlers + Sync + Send + 'static>(
     request: &RoundDrain<'_, H>
 ) -> RoundAnswer {
-    return match crate::foundation::lazy_runtime::run_on_runtime(drain_directories_awaiting(
+    return match crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(drain_directories_awaiting(
         request,
     )) {
         Ok((answer, stopped)) => {

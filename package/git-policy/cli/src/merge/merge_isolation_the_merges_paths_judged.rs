@@ -15,7 +15,7 @@
 
 /// The jobs of the blocking pool this judgement makes,
 /// so a disk that makes a look or a walk wait holds no worker of the runtime.
-use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// Whether a directory standing where the merge adds a path holds only what the merge deletes.
 use crate::merge::merge_isolation_a_directory_the_branch_explains::the_directory_holds_only_what_the_merge_deletes;
 /// The paths the merge changes and what the worktree holds at each.
@@ -160,7 +160,7 @@ pub async fn judge_changes_awaiting(
         .collect();
     let looked_up: Result<
         Vec<Option<FileIdentity>>,
-        crate::foundation::blocking_job::BlockingJobError,
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError,
     > = run_blocking_job_within_the_budget(move || {
         return locations
             .iter()
@@ -210,7 +210,7 @@ pub async fn judge_changes_awaiting(
         //  and a walk of the worktree: one job of the blocking pool makes both, and one job covers every such path of the merge.
         let changes_for_the_job: Vec<Change> = changes.to_vec();
         let root_for_the_job: PathBuf = root.to_path_buf();
-        let decided: Result<Vec<(usize, bool)>, crate::foundation::blocking_job::BlockingJobError> =
+        let decided: Result<Vec<(usize, bool)>, crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError> =
             run_blocking_job_within_the_budget(move || {
                 let mut answers: Vec<(usize, bool)> = Vec::new();
                 for index in candidates {
@@ -248,7 +248,7 @@ pub async fn judge_changes_awaiting(
             // A walk the pool never made proves nothing about these directories, so each stays foreign and the command refuses it
             //  rather than replace a path nothing judged.
             Err(refused) => {
-                crate::foundation::diagnostic_log::debug(
+                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                     "judgeChanges",
                     format!("the directories standing where the merge adds a path could not be judged: {refused}").as_str(),
                 );

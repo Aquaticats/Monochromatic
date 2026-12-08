@@ -46,15 +46,15 @@ use crate::commit::commit_build_part_durations::{
 };
 /// Private directory creation,
 /// and the removal of a tree the wrapper made.
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::{
     create_private_directory_all,
     remove_tree,
 };
 /// Random member names.
-use crate::foundation::random_id::random_uuid;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
 /// What the pool's folder is called,
 /// beside the repository scratch directory.
-use crate::foundation::wrapper_names_old_and_new::SHADOW_POOL_FOLDER;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SHADOW_POOL_FOLDER;
 /// The facts a creation is made from.
 use crate::shadow::shadow_create_template::ShadowTemplate;
 /// The creation without a commit's own parts.
@@ -240,7 +240,7 @@ fn remove_claim(path: &Path) {
         Err(error) => Err(error),
     };
     if let Err(error) = removed {
-        crate::foundation::diagnostic_log::debug(
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "shadowPool",
             format!(
                 "the refused claim {} cannot be removed: {error}",
@@ -274,7 +274,7 @@ fn note_refusal(
     reason: &str,
 ) {
     note_build_part(REFUSED_PART, Duration::ZERO, Duration::ZERO);
-    crate::foundation::diagnostic_log::debug(
+    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
         "shadowPool",
         format!("refused the pooled shadow {name}: {reason}").as_str(),
     );
@@ -313,7 +313,7 @@ pub fn fill(
     match keeps_its_own_info(template.common_dir.as_path(), template.git_dir.as_path()) {
         Ok(false) => {}
         Ok(true) => {
-            crate::foundation::diagnostic_log::debug(
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "shadowPool",
                 format!("made no member for {}: the worktree keeps its own info directory, so its shadows are made where the commit is", template.common_dir.display()).as_str(),
             );
@@ -329,7 +329,7 @@ pub fn fill(
     // A link or a file anywhere on the pool's path is nobody's pool: a member made there would land in the tree the link
     // names, and the sweep below would remove that tree's own entries that look like a half-made member.
     if !the_pool_path_is_the_wrappers_own(root.as_path()) {
-        crate::foundation::diagnostic_log::debug(
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "shadowPool",
             format!(
                 "made no member at {}: it is not a folder this wrapper's pool can be",
@@ -375,7 +375,7 @@ pub fn fill(
             staging.display()
         )));
     }
-    crate::foundation::diagnostic_log::debug(
+    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
         "shadowPool",
         format!("filled the shadow pool with {}", member.display()).as_str(),
     );

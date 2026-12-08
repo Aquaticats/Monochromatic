@@ -945,9 +945,9 @@ fn what_a_run_covers_is_found_after_it_first_waits_rather_than_before() {
             );
             let (holding, held) = std::sync::mpsc::channel::<()>();
             let (release, waiting) = std::sync::mpsc::channel::<()>();
-            let busy = crate::foundation::lazy_runtime::spawn_on_runtime(async move {
+            let busy = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime(async move {
                 let _outcome =
-                    crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
+                    crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
                         move || {
                             let _told = holding.send(());
                             let _ = waiting.recv();
@@ -982,7 +982,7 @@ fn what_a_run_covers_is_found_after_it_first_waits_rather_than_before() {
             });
             // The run has asked for a place, so whatever it does before its first wait is done by now.
             assert!(
-        crate::foundation::blocking_jobs_within_the_budget::jobs_waiting_for_a_place::wait_until_a_job_waits(
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::jobs_waiting_for_a_place::wait_until_a_job_waits(
             PATIENCE
         ),
         "the run asked for a place of the process's bound"

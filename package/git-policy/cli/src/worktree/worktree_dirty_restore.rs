@@ -222,7 +222,7 @@ fn remove_the_files_the_reset_cannot_see(
             }
         }
     }
-    crate::foundation::diagnostic_log::debug(
+    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
         TAG,
         format!(
             "removed {} files the reset cannot see: the commit's bytes replace them",
@@ -319,7 +319,7 @@ pub fn restore_dirty(
     }
     let reset_ms: u128 = began.elapsed().as_millis();
     prove_restored(context, target, stage, carried.as_slice())?;
-    crate::foundation::diagnostic_log::debug(
+    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
         TAG,
         format!(
             "restored {} to {}, carried {} ignored paths, replaced {} files the reset cannot see and proved it: clean done at {clean_ms} ms, reset at {reset_ms} ms, proof at {} ms",

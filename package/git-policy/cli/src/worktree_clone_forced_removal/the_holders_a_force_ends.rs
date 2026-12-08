@@ -14,7 +14,7 @@
 //!  tolerates and allows a round to remove a use and never add one.
 //!  The seam's shapes therefore live in `foundation`,
 //!  which every frame between the crate root and the removal's completion already names
-//!  (`foundation/the_holders_a_forced_removal_hands_over.rs`),
+//!  (`the_parts_that_run_as_root_and_the_scans_they_make/finding_who_holds_a_zfs_clone_folder/the_holders_a_forced_removal_hands_over.rs`),
 //!  and the value is threaded down from the crate root that builds this arm.
 //!  What is built here is the arm such a removal is answered by:
 //!  `the_read_and_its_refusals_before_the_locks_answer` makes the refusals the account's own reads can make,
@@ -66,7 +66,7 @@
 //! const act = arm.beforeTheRemovalActs({ slot, dataset, commonDir, datasetGuid, holders, reread, rest });
 //! ```
 
-use crate::foundation::the_holders_a_forced_removal_hands_over::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::finding_who_holds_a_zfs_clone_folder::the_holders_a_forced_removal_hands_over::{
     AHolderItCannotEnd,
     TheActToMake,
     TheBoundsOnTheDestroysReAsk,

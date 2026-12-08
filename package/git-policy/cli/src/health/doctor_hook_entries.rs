@@ -17,7 +17,7 @@
 
 /// The job of such a read,
 /// run on a thread of its own.
-use crate::foundation::work_awaited_within_a_ceiling::work_within;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::work_within;
 /// The ceiling a scan of the report runs under.
 use crate::service::wait_ceilings::REPORT_SCAN_CEILING;
 /// A missing directory is not a failure;
@@ -293,7 +293,7 @@ pub fn render_hooks(hooks: &[PathBuf]) -> Vec<u8> {
 /// Why:
 ///   A pathname is a byte string,
 /// and both the report and the paths written into records are read from these bytes
-///  (`foundation/path_bytes_in_records.rs`).
+///  (`waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/path_bytes_in_records.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -24,12 +24,12 @@
 //! await recordLeftOut(container, snapshot); const left = await stagedLeftOutOf(container); // every list empty for an older stage
 //! ```
 
-use crate::foundation::json_record::quote;
-use crate::foundation::path_bytes_in_records::{
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::{
     list_fragment,
     read_path_list,
 };
-use crate::foundation::plain_file::read_plain_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file;
 use crate::worktree_copying::worktree_copy_atomic_write::write_atomic_unsynced;
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
@@ -65,7 +65,7 @@ pub(crate) const STAGE_LEFT_OUT_NAME: &str = "left-out";
 /// which `git ls-files` counted and measured:
 /// 33,409 tracked paths with a median of 70 bytes and a longest of 249,
 /// and the record writes a path as its bytes plus a quote at each end and a comma
-/// (`foundation/path_bytes_in_records.rs`,
+/// (`waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/path_bytes_in_records.rs`,
 /// `list_fragment`),
 /// which one list of a path that is not text writes as twice its length in hexadecimal digits instead.
 /// One mebibyte therefore holds 14,364 paths of that median length and 4,161 of that longest,

@@ -4,11 +4,11 @@
 //! private storage and removal on disk.
 
 use super::*;
-use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::{
     take_directory_syncs,
     take_file_syncs,
 };
-use crate::foundation::path_bytes_in_records::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::{
     hex_of_bytes,
     hex_of_path,
 };
@@ -610,7 +610,7 @@ fn only_a_journals_own_temporaries_are_removed() {
 /// The bound is made once for the whole process and is never resized,
 /// so a hold that comes after another test's blocking job decides nothing,
 /// and this body runs in a child of its own
-/// (`foundation/blocking_jobs_within_the_budget.rs`,
+/// (`parallel_work_within_a_budget/running_independent_jobs_side_by_side/blocking_jobs_within_the_budget.rs`,
 /// issue 6477).
 #[test]
 fn the_removal_workers_take_places_of_the_processs_bound() {
@@ -701,7 +701,7 @@ fn a_vanished_journal_is_skipped_and_a_corrupt_one_reads_as_unreadable() {
             .expect("skipped")
             .is_none()
     );
-    crate::foundation::private_storage::write_private_file(
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file(
         journals.join("corrupt.json").as_path(),
         b"not json",
     )
@@ -1161,7 +1161,7 @@ fn an_earlier_release_reads_a_text_journal_and_refuses_one_that_names_other_byte
 /// so it is refused by name and kept.
 #[test]
 fn a_journal_file_that_is_not_text_reads_as_a_record_nothing_can_read() {
-    use crate::foundation::private_storage::write_private_file;
+    use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file;
     let root: PathBuf = fixture("journal-not-text");
     let common: PathBuf = root.join("common");
     std::fs::create_dir(common.as_path()).expect("common");
@@ -1390,9 +1390,9 @@ fn the_journal_and_its_removal_flush_nothing() {
         "the journal and its stage are gone"
     );
     let control: PathBuf = root.join("durable-control");
-    crate::foundation::private_storage::write_private_file(control.as_path(), b"control")
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file(control.as_path(), b"control")
         .expect("control");
-    crate::foundation::a_record_made_durable_with_a_sync::sync_directory(root.as_path())
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::sync_directory(root.as_path())
         .expect("control directory");
     assert!(
         !take_file_syncs().is_empty() && !take_directory_syncs().is_empty(),

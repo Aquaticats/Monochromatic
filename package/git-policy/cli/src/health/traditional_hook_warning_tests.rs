@@ -390,7 +390,7 @@ fn a_warning_reaches_standard_error_while_its_shared_lock_is_held() {
     let held = std::io::stderr().lock();
     let delivered: bool = warn_traditional_hooks(
         Some(&configured),
-        crate::foundation::standard_error_descriptor::StandardErrorDescriptor,
+        crate::fix_packages_after_copying_a_folder::repairing_installed_packages::standard_error_descriptor::StandardErrorDescriptor,
     );
     drop(held);
     assert!(

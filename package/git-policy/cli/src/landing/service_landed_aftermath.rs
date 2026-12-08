@@ -28,7 +28,7 @@ use crate::commit::commit_transaction::{
 };
 /// The events the result carries.
 /// A diagnostics line.
-use crate::foundation::diagnostic_log::warn;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 /// The record of a held commit.
 use crate::landing::held_commit_record::{
     self,
@@ -55,7 +55,7 @@ pub struct ServiceCommit {
 }
 
 /// Standard error as a stream whose lines a thread of their own writes.
-use crate::foundation::standard_error_off_the_calling_thread::{
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_off_the_calling_thread::{
     StandardErrorHand,
     StandardErrorOffTheCallingThread,
 };
@@ -319,7 +319,7 @@ pub(crate) fn the_held_ending(
     let _written = writeln!(
         notes,
         "{}: {words}",
-        crate::foundation::wrapper_names_old_and_new::PROGRAM.current
+        crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::PROGRAM.current
     );
     return ServiceCommit {
         result: TransactionResult {

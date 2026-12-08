@@ -32,7 +32,7 @@ use super::the_route_places::TheRoutePlaces;
 /// The unknown a read that failed answers.
 use super::the_unknown_a_failed_read_answers::the_unknowns_of;
 /// Opening one folder and listing its entries by their names.
-use crate::foundation::entries_of_one_open_folder::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::{
     entry_names,
     open_folder,
 };

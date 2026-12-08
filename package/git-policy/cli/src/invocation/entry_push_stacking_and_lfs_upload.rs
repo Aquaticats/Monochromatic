@@ -23,7 +23,7 @@ use crate::config::config_snapshot::{
 };
 /// Import the sibling modules the decision combines.
 /// Where the landing a run serves writes the step it is inside.
-use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord;
 use crate::health::external_hooks::external_hooks_warning;
 use crate::invocation::action::{
     Action,
@@ -87,7 +87,7 @@ fn needs_lfs_upload(
     command: &ResolvedCommand,
     real_git: &Path,
     overlay: &[(OsString, OsString)],
-    start: &crate::foundation::start_directory::StartDirectory,
+    start: &crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory,
 ) -> (bool, String, Option<Vec<(String, String)>>) {
     if command.word() != b"push" {
         return (false, String::new(), None);
@@ -150,7 +150,7 @@ pub(crate) fn stack_if_push(
     action: Action,
     environment: &[(OsString, OsString)],
     push_destination: Option<DestinationHeads>,
-    start: &crate::foundation::start_directory::StartDirectory,
+    start: &crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory,
 ) -> Action {
     let (real_git, arguments, overlay, copy, stderr) = match action {
         Action::Forward {

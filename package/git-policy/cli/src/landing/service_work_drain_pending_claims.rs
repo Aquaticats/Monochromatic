@@ -64,7 +64,7 @@ use super::service_work_drain_waves_of_one_kind::{
     ask_review,
     ask_trash,
 };
-use crate::foundation::parallel_budget::TheHostOfABatch;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::TheHostOfABatch;
 use crate::landing::claim_time::ClaimTime;
 use crate::landing::housekeeping_of_one_round::{
     HousekeepingOfOneRound,

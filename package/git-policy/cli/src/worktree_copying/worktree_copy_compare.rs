@@ -14,8 +14,8 @@
 //! await assertFinalSourceEquivalence({ sourceRoot, stageRoot, selectedRoots, excludedSourceRoots, stagedEntries });
 //! ```
 
-use crate::foundation::json_record::quote;
-use crate::foundation::side_by_side_on_the_runtime::run_beside_the_caller_on_the_runtime;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::side_by_side_on_the_runtime::run_beside_the_caller_on_the_runtime;
 use crate::worktree_copying::worktree_copy_compare_entry_match::entry_matches_stamped;
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
@@ -113,7 +113,7 @@ pub fn assert_final_source_equivalence_pruned(
     staged_entries: &[WorktreeCopyEntry],
     check: &FinalCheck<'_>,
 ) -> Result<(), WorktreeCopyError> {
-    return match crate::foundation::lazy_runtime::run_on_runtime(assert_final_source_equivalence_pruned_awaiting(
+    return match crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(assert_final_source_equivalence_pruned_awaiting(
         source_root,
         stage_root,
         selected_roots,
@@ -239,7 +239,7 @@ pub async fn differences_from_the_source(
     let (source_joined, stage_walked): (
         Result<
             Result<Vec<WorktreeCopyEntry>, WorktreeCopyError>,
-            crate::foundation::blocking_job::BlockingJobError,
+            crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError,
         >,
         Result<Vec<WorktreeCopyEntry>, WorktreeCopyError>,
     ) = run_beside_the_caller_on_the_runtime(
@@ -260,7 +260,7 @@ pub async fn differences_from_the_source(
     .await;
     let source_walked: Result<Vec<WorktreeCopyEntry>, WorktreeCopyError> = match source_joined {
         Ok(walked) => walked,
-        Err(crate::foundation::blocking_job::BlockingJobError::Panicked) => Err(raw_failure(
+        Err(crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError::Panicked) => Err(raw_failure(
             &std::io::Error::other("a manifest walk panicked"),
         )),
         Err(refused) => Err(raw_failure(&std::io::Error::other(format!(
@@ -336,7 +336,7 @@ pub fn differences_from_the_source_sync(
     staged_entries: &[WorktreeCopyEntry],
     check: &FinalCheck<'_>,
 ) -> Result<Differences, WorktreeCopyError> {
-    return match crate::foundation::lazy_runtime::run_on_runtime(differences_from_the_source(
+    return match crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(differences_from_the_source(
         source_root,
         stage_root,
         selected_roots,

@@ -1,5 +1,5 @@
 //! The ban on reading a file with a call that can wait:
-//! no release file outside `foundation/plain_file.rs` reads a file with `std::fs::read` or
+//! no release file outside `waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/plain_file.rs` reads a file with `std::fs::read` or
 //! `std::fs::read_to_string`,
 //! and every site that still does is on a list that only shrinks,
 //! each entry naming the class whose reason keeps it.
@@ -9,7 +9,7 @@
 //!  for ever with nothing said
 //!  (issue 6415 held `git status` at a pipe in a record folder,
 //!  and the same shape held a commit at `--pathspec-from-file`).
-//!  The reader that cannot wait exists (`foundation/plain_file.rs`):
+//!  The reader that cannot wait exists (`waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/plain_file.rs`):
 //!  it opens with `O_NONBLOCK | O_NOFOLLOW`,
 //!  takes the type from the open handle and reads to the caller's bound,
 //!  so a name swapped for a pipe between a look and a read cannot redirect or hold it.
@@ -48,7 +48,7 @@ const CALLS_THAT_CAN_WAIT: &[&str] = &["fs::read_to_string(", "fs::read("];
 /// by its path relative to the source root.
 ///  It is the reader this check exists to point at,
 /// so a change that reads a file inside it is the reader's own business and not a bypass.
-const THE_PLAIN_FILE_READER: &str = "foundation/plain_file.rs";
+const THE_PLAIN_FILE_READER: &str = "waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/plain_file.rs";
 
 /// One class of raw read that stays,
 /// and the reason the reader that cannot wait is not used there.
@@ -65,7 +65,7 @@ const KEPT_CLASSES: &[(&str, &str)] = &[
         "own-record",
         "this wrapper wrote the file into a folder of its own, and the worst a pipe at that name does is lose a record \
          it owns; a later round moves these. A record a command's own start reads is never this class: a pipe there \
-         holds every command, so such a read goes through `foundation/plain_file.rs` and \
+         holds every command, so such a read goes through `waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/plain_file.rs` and \
          `records_read_without_blocking_tests` refuses a waiting read of those folders",
     ),
     (
@@ -108,11 +108,15 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         "person-path",
     ),
     (
-        "foundation/the_lines_of_a_log_compared_and_appended.rs",
+        "waits_logs_names_and_checksums_used_everywhere/names_this_release_and_the_one_before/the_lines_of_a_log_compared_and_appended.rs",
         1,
         "own-record",
     ),
-    ("foundation/runtime_limits.rs", 5, "system"),
+    (
+        "parallel_work_within_a_budget/running_independent_jobs_side_by_side/runtime_limits.rs",
+        5,
+        "system",
+    ),
     ("health/doctor_filesystem.rs", 1, "system"),
     ("invocation/started_as_git.rs", 2, "system"),
     ("landing/earlier_service_command_line_read.rs", 1, "system"),
@@ -533,7 +537,7 @@ fn no_release_file_outside_the_plain_file_reader_makes_a_call_that_can_wait() {
     assert!(
         found.is_empty(),
         "opening a named pipe for reading waits for a writer that may never come, so a file is read through \
-         `crate::foundation::plain_file` (`read_plain_file`, `read_plain_text`, `read_plain_text_at`), which opens without blocking, \
+         `crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file` (`read_plain_file`, `read_plain_text`, `read_plain_text_at`), which opens without blocking, \
          takes the type from the open handle and reads to a bound; a site that must stay goes on `KEPT_SITES` under the \
          class whose reason keeps it, and the list only shrinks (item 2 of `doc/debt-ledger-2026-11-25.md`):\n{}",
         found.join("\n")
@@ -607,8 +611,8 @@ fn the_scan_finds_a_planted_read_and_passes_a_plain_one() {
             ),
             (
                 "plain.rs",
-                "pub fn read(path: &std::path::Path) -> Vec<u8> {\n    return crate::foundation::plain_file::read_plain_file(path, \
-                 crate::foundation::plain_file::SMALL_FILE_LIMIT).unwrap_or_default();\n}\n",
+                "pub fn read(path: &std::path::Path) -> Vec<u8> {\n    return crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file(path, \
+                 crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::SMALL_FILE_LIMIT).unwrap_or_default();\n}\n",
             ),
             (
                 "commented.rs",
@@ -681,8 +685,8 @@ fn a_listed_site_that_is_gone_is_a_finding() {
         root.as_path(),
         &[(
             "moved.rs",
-            "pub fn read(path: &std::path::Path) -> Vec<u8> {\n    return crate::foundation::plain_file::read_plain_file(path, \
-             crate::foundation::plain_file::SMALL_FILE_LIMIT).unwrap_or_default();\n}\n",
+            "pub fn read(path: &std::path::Path) -> Vec<u8> {\n    return crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file(path, \
+             crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::SMALL_FILE_LIMIT).unwrap_or_default();\n}\n",
         )],
     );
     let allowed: Vec<(String, usize)> = vec![(String::from("moved.rs"), 1)];

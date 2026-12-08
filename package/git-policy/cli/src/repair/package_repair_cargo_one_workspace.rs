@@ -20,7 +20,7 @@
 //! ```
 
 /// Import the one diagnostic log this crate writes.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Import the plan of what a workspace's build state needs and the facts it is made from.
 use crate::repair::package_repair_cargo_build_state_plan::{
     BuildStatePlan,

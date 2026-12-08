@@ -32,12 +32,12 @@
 // Whether `byte` is a space,
 // the separator between mountinfo fields.
 // The answer is the shared one: `is_space_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
 
 // Whether `byte` is a newline,
 // the separator between mountinfo lines.
 // The answer is the shared one: `is_line_feed_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
@@ -410,10 +410,10 @@ pub fn read_mount_facts(path: &Path) -> Result<Option<MountFacts>, String> {
         Err(error) => return Err(format!("cannot resolve {}: {error}", path.display())),
     };
     // The table's length is the system's state: another process's namespace can hold tens of thousands of mounts, and a
-    //  table past the bound is refused rather than read whole (`crate::foundation::plain_file::MOUNT_TABLE_LIMIT`).
-    let text: Vec<u8> = match crate::foundation::plain_file::read_plain_file(
+    //  table past the bound is refused rather than read whole (`crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::MOUNT_TABLE_LIMIT`).
+    let text: Vec<u8> = match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file(
         Path::new(MOUNTINFO_PATH),
-        crate::foundation::plain_file::MOUNT_TABLE_LIMIT,
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::MOUNT_TABLE_LIMIT,
     ) {
         Ok(bytes) => bytes,
         Err(error) => return Err(format!("cannot read {MOUNTINFO_PATH}: {error}")),
@@ -438,9 +438,9 @@ pub fn read_mount_facts(path: &Path) -> Result<Option<MountFacts>, String> {
 /// const rows = theMountRowsOnThisMachine(); // parseMountTable(readPlainFile(MOUNTINFO_PATH, MOUNT_TABLE_LIMIT))
 /// ```
 pub(crate) fn the_mount_rows_on_this_machine() -> Vec<MountFacts> {
-    let text: Vec<u8> = match crate::foundation::plain_file::read_plain_file(
+    let text: Vec<u8> = match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file(
         Path::new(MOUNTINFO_PATH),
-        crate::foundation::plain_file::MOUNT_TABLE_LIMIT,
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::MOUNT_TABLE_LIMIT,
     ) {
         Ok(bytes) => bytes,
         Err(_why) => return Vec::new(),

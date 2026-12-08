@@ -21,13 +21,13 @@
 
 /// The one job of the blocking pool that makes the step's file calls,
 /// so a disk that makes them wait holds no worker of the runtime.
-use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
-use crate::foundation::lazy_runtime::run_on_runtime;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// The rename that never replaces.
-use crate::foundation::private_storage::rename_noreplace;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::rename_noreplace;
 /// The same rename as a job of the blocking pool,
 /// and what it came to.
-use crate::foundation::rename_that_never_replaces::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::rename_that_never_replaces::{
     TheAnswerOfARename,
     rename_noreplace_on_the_blocking_pool,
 };
@@ -83,7 +83,7 @@ pub async fn put_back_awaiting(taken: &[TakenOnDisk]) -> Vec<String> {
         .collect();
     let moved: Result<
         Vec<(usize, std::io::Error)>,
-        crate::foundation::blocking_job::BlockingJobError,
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError,
     > = run_blocking_job_within_the_budget(move || {
         let mut failed: Vec<(usize, std::io::Error)> = Vec::new();
         for (index, (aside, location)) in names.iter().enumerate() {
@@ -315,7 +315,7 @@ pub async fn restore_what_git_did_not_write_awaiting<W: std::io::Write + ?Sized>
     for entry in taken {
         // The look at the path is a file call that can wait on a disk, so a job of the blocking pool makes it.
         let goes_to: PathBuf = entry.location.clone();
-        let was_free: Result<bool, crate::foundation::blocking_job::BlockingJobError> =
+        let was_free: Result<bool, crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError> =
             run_blocking_job_within_the_budget(move || {
                 return std::fs::symlink_metadata(goes_to.as_path()).is_err();
             })

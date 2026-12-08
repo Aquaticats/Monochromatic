@@ -20,7 +20,7 @@
 
 /// The one job of the blocking pool that makes the step's file calls,
 /// so a disk that makes them wait holds no worker of the runtime.
-use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// The person's own work a merge captured,
 /// which says which bytes are the merge's own.
 use crate::merge::merge_isolation_carry_parts::Capture;
@@ -118,7 +118,7 @@ pub(crate) async fn sweep_kept_copies_awaiting<W: Write + ?Sized>(
         // A records folder the pool never read names no copy this command could decide, so it decides none and the next command
         //  meets them.
         Err(refused) => {
-            crate::foundation::diagnostic_log::debug(
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "sweepKeptCopies",
                 format!(
                     "the copies kept beside this worktree's paths could not be read: {refused}"
@@ -210,10 +210,10 @@ pub(crate) fn merges_whose_owner_runs(git_dir: &Path) -> Vec<String> {
     };
     for record in records {
         // A record that is a pipe is no record this command can read, so it names no merge that runs and the
-        //  read answers at once rather than waiting for a writer (`crate::foundation::plain_file`).
-        let Ok(bytes) = crate::foundation::plain_file::read_plain_file(
+        //  read answers at once rather than waiting for a writer (`crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file`).
+        let Ok(bytes) = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file(
             record.as_path(),
-            crate::foundation::plain_file::SMALL_FILE_LIMIT,
+            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::SMALL_FILE_LIMIT,
         ) else {
             continue;
         };
@@ -262,7 +262,7 @@ pub(crate) async fn settle_the_asides_of_a_merge_awaiting<W: Write + ?Sized>(
         // A folder the pool never read names no merge whose copies are its own, so the caller is answered none and the next
         //  command decides them.
         Err(refused) => {
-            crate::foundation::diagnostic_log::debug(
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "settleTheAsidesOfAMerge",
                 format!("the merges whose copies live beside this worktree's paths could not be read: {refused}").as_str(),
             );

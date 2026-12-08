@@ -1721,7 +1721,7 @@ fn visit_ignored(
             "file:{:o}:{}:{}",
             held.mode() & 0o7777,
             bytes.len(),
-            git_policy_cli::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(
+            git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(
                 bytes.as_slice()
             )
         ),

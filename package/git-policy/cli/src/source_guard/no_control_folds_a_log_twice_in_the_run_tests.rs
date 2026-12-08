@@ -3,7 +3,7 @@
 //!  a control that folds again asks its question in a child of its own first.
 //! Why:
 //!  The fold takes the log's journal `flock` for one fold and drops it as it answers
-//!  (`foundation/earlier_log_lines_added_to_current_log.rs`),
+//!  (`waits_logs_names_and_checksums_used_everywhere/names_this_release_and_the_one_before/earlier_log_lines_added_to_current_log.rs`),
 //!  so a control that folds twice takes that one lock twice,
 //!  and a fork copies every open descriptor while `flock` lasts until every copy of the open file description is
 //!  closed:
@@ -84,8 +84,8 @@ const FOLDS_ONE_PROCESS_OWNS: usize = 1;
 ///  and the second folds the same logs through the fold of every kept name;
 ///  a scan that stopped seeing either would pass every tree.
 const THE_FOLD_FILES: &[&str] = &[
-    "foundation/earlier_log_lines_added_to_current_log_tests.rs",
-    "foundation/earlier_names_folded_into_current_tests.rs",
+    "waits_logs_names_and_checksums_used_everywhere/names_this_release_and_the_one_before/earlier_log_lines_added_to_current_log_tests.rs",
+    "names_kept_from_the_earlier_release/moving_kept_files_to_the_new_names/earlier_names_folded_into_current_tests.rs",
 ];
 
 /// What:

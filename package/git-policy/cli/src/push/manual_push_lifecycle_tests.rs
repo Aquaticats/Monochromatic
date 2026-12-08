@@ -194,7 +194,7 @@ fn a_commit_another_branch_of_the_destination_holds_is_not_scanned_again() {
 ///  is quadratic in them.
 ///  The seam counts the collected names a question looks at,
 ///  which is one per name when a set answers and every earlier name when a scan does
-///  (`foundation/collected_elements_looked_at_tests.rs` proves the count separates the two).
+///  (`parallel_work_within_a_budget/running_independent_jobs_side_by_side/collected_elements_looked_at_tests.rs` proves the count separates the two).
 #[test]
 fn collecting_a_pushed_scope_looks_at_each_name_once() {
     let width: usize = 512;
@@ -212,9 +212,9 @@ fn collecting_a_pushed_scope_looks_at_each_name_once() {
         scopes.push(UpdateScope::Commits(trees));
     }
     let names: usize = 4 * width + 2;
-    let before: u64 = crate::foundation::collected_elements_looked_at::looked_at();
+    let before: u64 = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::looked_at();
     let scope = pushed_scope(&scopes).expect("scope");
-    let looked: u64 = crate::foundation::collected_elements_looked_at::looked_at() - before;
+    let looked: u64 = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::looked_at() - before;
     assert_eq!(
         scope.commits.len(),
         2 * width,

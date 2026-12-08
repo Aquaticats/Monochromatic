@@ -21,7 +21,7 @@ use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_
 /// Import the code of each scan failure.
 use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::failure_codes_of_scanning::finding_failure_code;
 /// Import the debug diagnostics on standard error.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Import the engine-failure codes.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
 /// Import the event form of a pathname.

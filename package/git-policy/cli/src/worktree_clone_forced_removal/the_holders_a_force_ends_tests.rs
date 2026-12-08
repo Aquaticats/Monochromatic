@@ -24,7 +24,7 @@
 //! expect(made.kind).toBe('in-this-command');
 //! ```
 
-use crate::foundation::the_holders_a_forced_removal_hands_over::{
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::finding_who_holds_a_zfs_clone_folder::the_holders_a_forced_removal_hands_over::{
     AHeldMount,
     AHolderTheScanNamed,
     TheActToMake,
@@ -517,7 +517,7 @@ fn a_stat_line(
 /// const text = readPlainTextAt(OWN_CONTROL_GROUP_LINE, THE_LINE_LIMIT);   // the group the set spares
 /// ```
 fn the_group_the_never_end_set_spares() -> String {
-    let text: String = crate::foundation::plain_file::read_plain_text_at(
+    let text: String = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text_at(
         Path::new(OWN_CONTROL_GROUP_LINE),
         THE_LINE_LIMIT,
     )

@@ -793,7 +793,7 @@ pub(crate) fn stop_the_worktrees_service(
         }
     };
     // What: `runtime_directory()` is this session's runtime folder, read in the one place this crate reads it
-    //      (`foundation/session_runtime_directory_and_bus_address.rs`).
+    //      (`what_the_wrapper_and_the_commit_helper_say_to_each_other/naming_the_service_of_one_worktree/session_runtime_directory_and_bus_address.rs`).
     // Why:  A build the release ships answers this session's own place, and a build made for tests answers only what
     //      the control that started it handed in, so a test process never reaches this account's place by accident
     //      (issue 6586). It is the place a commit gives its own service too, so both name one address.
@@ -803,7 +803,7 @@ pub(crate) fn stop_the_worktrees_service(
     // const named = sessionRuntimeDirectory();
     // ```
     let named: Option<PathBuf> =
-        crate::foundation::session_runtime_directory_and_bus_address::runtime_directory();
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::session_runtime_directory_and_bus_address::runtime_directory();
     // What: `environment_value(environment, "HOME")` is the place an account has of its own when a session names no
     //      runtime directory.
     // Why:  A container, a service's own child and a cron job set no `XDG_RUNTIME_DIR`, and a commit lands there.

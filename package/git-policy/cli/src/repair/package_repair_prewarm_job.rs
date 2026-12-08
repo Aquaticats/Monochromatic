@@ -63,7 +63,7 @@ use self::filling::{
 /// Import the tag every line of this module's diagnostic log carries.
 use self::names::TAG;
 /// Import the one diagnostic log this crate writes.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Import what one work item came to.
 use crate::landing::service_work_handlers_and_verdicts::Verdict;
 /// Import the one item a record of the service holds.
@@ -190,7 +190,7 @@ pub(crate) async fn prewarm_awaiting_with(
         kept_in: Some(item.git_dir.clone()),
         // The service's own copy of the worktree's lock is written by the program's own exclusive write, which keeps the
         //  owner's fallback for a disk that has neither a rename that refuses to replace nor hard links.
-        write: crate::foundation::private_storage::write_exclusive_synced,
+        write: crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_synced,
     };
     let mut published: usize = 0;
     let mut kept: usize = 0;
@@ -239,7 +239,7 @@ pub(crate) fn fill_one_in_a_control(
     fill: &Fill,
     entry: &PrewarmEntry,
 ) -> Result<Filled, String> {
-    return match crate::foundation::lazy_runtime::run_on_runtime(fill_one(fill, entry)) {
+    return match crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(fill_one(fill, entry)) {
         Ok(filled) => filled,
         Err(refusal) => Err(format!("the filling could not run ({refusal})")),
     };

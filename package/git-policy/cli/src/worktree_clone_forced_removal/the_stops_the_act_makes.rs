@@ -7,7 +7,7 @@
 //!  The act's own file may not reach this account's session bus itself:
 //!  a control that runs one of the act's arms may ask no manager anything,
 //!  and a build made for tests answers neither of this session's two places
-//!  (`foundation/session_runtime_directory_and_bus_address.rs`).
+//!  (`what_the_wrapper_and_the_commit_helper_say_to_each_other/naming_the_service_of_one_worktree/session_runtime_directory_and_bus_address.rs`).
 //!  So the act asks one method and a control answers it with a stand-in.
 //!  The stop is an act,
 //!  so it comes after the last refusal the act that ends the holders makes:
@@ -29,7 +29,7 @@
 //! const lines = stops.theStopTheLockedUnits({ slot, weighed, journal, requester });   // throws AHolderItCannotEnd
 //! ```
 
-use crate::foundation::the_holders_a_forced_removal_hands_over::AHolderItCannotEnd;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::finding_who_holds_a_zfs_clone_folder::the_holders_a_forced_removal_hands_over::AHolderItCannotEnd;
 use crate::lock::stale_ref_lock_message::shell_quote;
 use crate::process::a_service_unit_stopped_through_the_accounts_manager::the_accounts_own_session_bus;
 use crate::worktree_clone_forced_removal::forced_arm_numbers::the_stop_wait;

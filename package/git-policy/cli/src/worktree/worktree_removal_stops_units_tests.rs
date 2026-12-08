@@ -81,7 +81,7 @@ impl Fixture {
     ) -> PathBuf {
         let wrapper_state: PathBuf = self
             .state
-            .join(crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT.current);
+            .join(crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SERVICE_UNIT.current);
         let journal: PathBuf = crate::service::service_journal_folder_of_an_instance::journal_of(
             wrapper_state.as_path(),
             instance,

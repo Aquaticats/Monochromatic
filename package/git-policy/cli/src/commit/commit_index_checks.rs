@@ -181,7 +181,7 @@ pub(crate) fn carry_selected_staged_additions(
         // A file that cannot be read now fails in `git add` with Git's own message.
         // The read is the plain one, so a named pipe at the name answers at once instead of holding the commit, and the
         //  handle's own type decides what is read; the bound is the one the selection readers take.
-        let Ok(bytes) = crate::foundation::plain_file::read_plain_file(
+        let Ok(bytes) = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file(
             file,
             crate::commit::commit_selection_staging_selection::PATHSPEC_FILE_LIMIT,
         ) else {

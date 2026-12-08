@@ -23,7 +23,7 @@
 //! const verdict = theCleanVerdict([tracked, untracked]); // throws the first reason
 //! ```
 
-use crate::foundation::blocking_job::BlockingJobError;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError;
 use crate::repo_read::repo_read_index::IndexEntry;
 use crate::repo_read::repo_read_tree::{
     FlatEntry,

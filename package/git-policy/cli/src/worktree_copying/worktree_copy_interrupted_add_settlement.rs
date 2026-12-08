@@ -18,7 +18,7 @@
 //! const whole = !exists(destination) || (exists(join(admin, 'index')) && !exists(join(admin, 'index.lock')) && (entryCount(index) === 0 || entries(destination).length > 1))
 //! ```
 
-use crate::foundation::json_record::quote;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
 use crate::worktree::worktree_add_binding_record::{
     Recorded,
     decode_record,
@@ -239,7 +239,7 @@ fn unfinished_copy_notice(
 pub(crate) fn registration_directory(destination: &Path) -> Option<PathBuf> {
     // Git's own reader, on bytes (`worktree_add_binding::pointer_target`): the rest of the file after the prefix, with only
     //  its trailing newlines removed, so a path holding a newline is whole and the remedy never names another repository.
-    let pointer: Vec<u8> = crate::foundation::plain_file::read_plain_file(
+    let pointer: Vec<u8> = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file(
         destination.join(POINTER).as_path(),
         crate::worktree::worktree_convert_candidate::GIT_FILE_LIMIT,
     )

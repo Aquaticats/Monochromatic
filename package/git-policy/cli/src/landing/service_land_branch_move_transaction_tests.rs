@@ -15,7 +15,7 @@ use super::{
     reference_move_transaction,
 };
 /// A reference name as the bytes Git printed it.
-use crate::foundation::ref_name::RefName;
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName;
 
 /// The name of the branch one control moves,
 /// with a byte that is not text in it.

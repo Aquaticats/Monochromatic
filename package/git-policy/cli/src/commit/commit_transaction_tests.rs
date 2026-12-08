@@ -167,9 +167,9 @@ fn the_base_object_follows_the_capture() {
             base,
             layout: InvocationLayout {
                 symbolic_head: SymbolicHead::Branch(
-                    crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+                    crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main"),
                 ),
-                target_ref: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+                target_ref: crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main"),
                 conclusion: Conclusion::None,
                 repository_root: PathBuf::from("/r"),
                 git_dir: PathBuf::from("/r/.git"),

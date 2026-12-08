@@ -30,7 +30,7 @@ use super::record_checkout_mode_record::{
     WRITABLE_BY_OTHERS,
     WRITING_NAME,
 };
-use crate::foundation::file_only_root_may_write::{
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::file_only_root_may_write::{
     FileControlRefusal,
     read_file_only_root_may_write,
 };
@@ -173,7 +173,7 @@ pub(super) fn write_record(
         "pool": proved.pool,
     });
     let document: String = format!("{object:#}\n");
-    let held: std::fs::File = crate::foundation::entries_of_one_open_folder::open_folder(
+    let held: std::fs::File = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder(
         folder.as_path(),
     )
     .map_err(|error| {
@@ -283,7 +283,7 @@ fn make_the_record_folder(folder: &Path) -> Result<(), RecordCheckoutFailure> {
 /// The folder is not this account's,
 /// or a group or other write bit is set.
 fn check_the_record_folder(folder: &Path) -> Result<(), RecordCheckoutFailure> {
-    let held: std::fs::File = crate::foundation::entries_of_one_open_folder::open_folder(folder)
+    let held: std::fs::File = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder(folder)
         .map_err(|error| {
             return RecordCheckoutFailure::RecordUnwritable {
                 path: folder.to_path_buf(),

@@ -83,7 +83,7 @@ fn both_readings(
     let synchronous: Result<Option<AmendSource>, TransactionStop> =
         read_amend_source(context, repo);
     let awaited: Result<Option<AmendSource>, TransactionStop> =
-        crate::foundation::lazy_runtime::run_on_runtime(read_amend_source_awaiting(context, repo))
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(read_amend_source_awaiting(context, repo))
             .expect("the runtime");
     return (synchronous, awaited);
 }
@@ -157,7 +157,7 @@ fn a_git_that_cannot_run_is_refused_in_the_words_of_the_synchronous_face() {
     let synchronous: Result<Option<AmendSource>, TransactionStop> =
         read_amend_source(&context, repo.as_path());
     let awaited: Result<Option<AmendSource>, TransactionStop> =
-        crate::foundation::lazy_runtime::run_on_runtime(read_amend_source_awaiting(
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(read_amend_source_awaiting(
             &context,
             repo.as_path(),
         ))

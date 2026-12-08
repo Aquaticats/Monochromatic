@@ -41,12 +41,12 @@ use super::registration_home::{
     origin_inventory_name,
     record_staging_name,
 };
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::PRIVATE_FILE_MODE;
-use crate::foundation::a_record_read_with_the_reason_it_was_refused::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::PRIVATE_FILE_MODE;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::{
     ReadRefusal,
     open_regular_file,
 };
-use crate::foundation::publishing_entries_in_one_open_folder::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::publishing_entries_in_one_open_folder::{
     create_new_entry,
     fill_entry_and_sync,
     link_entry,

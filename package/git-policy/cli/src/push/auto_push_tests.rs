@@ -1601,7 +1601,7 @@ fn the_awaited_push_answers_what_the_synchronous_push_answers() {
         run(sync_repo.as_path(), sync_landed.as_str());
     let mut awaited_err: Vec<u8> = Vec::new();
     let awaited_result: Result<AutoPushResult, SingleFlightError> =
-        crate::foundation::lazy_runtime::run_on_runtime(
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
             crate::push::auto_push_awaiting::push_once_awaiting(
                 &push_git(awaited_repo.as_path()),
                 &head_ref(awaited_repo.as_path()),
@@ -1648,7 +1648,7 @@ fn the_awaited_push_answers_what_the_synchronous_push_answers() {
     );
     // The positive control: the synchronous face inside the runtime is refused, not silently run.
     let mut refused_err: Vec<u8> = Vec::new();
-    let refused = crate::foundation::lazy_runtime::run_on_runtime(async {
+    let refused = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
         return push_once(
             &push_git(awaited_repo.as_path()),
             &head_ref(awaited_repo.as_path()),

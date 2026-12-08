@@ -258,12 +258,12 @@ impl Stops {
     pub fn from_environment() -> Result<Stops, String> {
         // The three switches a control of the add arms, which a release build never reads.
         let hold_step: Option<String> =
-            crate::foundation::test_only_switches::value(HOLD_STEP_VARIABLE)
+            crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::test_only_switches::value(HOLD_STEP_VARIABLE)
                 .and_then(|value| return value.into_string().ok());
         let hold_until: Option<std::path::PathBuf> =
-            crate::foundation::test_only_switches::value(HOLD_UNTIL_VARIABLE)
+            crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::test_only_switches::value(HOLD_UNTIL_VARIABLE)
                 .map(std::path::PathBuf::from);
-        let Some(value) = crate::foundation::test_only_switches::value(STOP_AFTER_VARIABLE) else {
+        let Some(value) = crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::test_only_switches::value(STOP_AFTER_VARIABLE) else {
             return Ok(Stops {
                 step: None,
                 hold_step,

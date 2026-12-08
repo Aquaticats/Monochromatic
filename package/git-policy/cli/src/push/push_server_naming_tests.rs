@@ -68,7 +68,7 @@ fn a_url_destination_names_its_host_without_asking_git() {
         "nothing is known before the question is asked"
     );
     assert!(
-        crate::foundation::lazy_runtime::run_on_runtime(naming.ask()).is_ok(),
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(naming.ask()).is_ok(),
         "the question is asked"
     );
     assert_eq!(naming.server(), Some("127.0.0.1:36437"));
@@ -158,7 +158,7 @@ fn an_upload_names_the_server_its_caller_knows_without_a_query() {
         naming.named_by_the_caller(known);
         naming.consider_output(output);
         assert!(
-            crate::foundation::lazy_runtime::run_on_runtime(naming.ask()).is_ok(),
+            crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(naming.ask()).is_ok(),
             "{case}: the question is asked"
         );
         assert_eq!(naming.server(), Some(wanted), "{case}");
@@ -181,7 +181,7 @@ fn an_upload_names_the_server_its_caller_knows_without_a_query() {
     command.args(["push", "origin", "main"]);
     let mut naming: ServerNaming<'_> = ServerNaming::of(&command, environment.as_slice());
     assert!(
-        crate::foundation::lazy_runtime::run_on_runtime(naming.ask()).is_ok(),
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(naming.ask()).is_ok(),
         "the question is asked"
     );
     assert_eq!(

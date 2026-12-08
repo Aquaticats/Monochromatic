@@ -92,7 +92,7 @@ fn ask_git_var(
     // Why:      `Option` cannot carry a reason, and issue 6540's failure could name no cause at all.
     let asked: Result<Vec<u8>, String> = ask_git_var_explaining(real_git, variable);
     if let Err(reason) = asked.as_ref() {
-        crate::foundation::diagnostic_log::warn("ask_git_var", reason.as_str());
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn("ask_git_var", reason.as_str());
     }
     return asked.ok();
 }

@@ -19,8 +19,8 @@
 //! keepOne(join(worktreeRoot, name), copy); // a plain file, or a link made again
 //! ```
 
-use crate::foundation::kept_names_in_the_git_directories::data_folder_for_reading;
-use crate::foundation::plain_file::open_plain_file;
+use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::kept_names_in_the_git_directories::data_folder_for_reading;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::open_plain_file;
 use std::path::{
     Path,
     PathBuf,

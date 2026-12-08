@@ -22,12 +22,12 @@ use super::{
     start,
 };
 use crate::command::command_test_support::fixture;
-use crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER;
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::{
     PRIVATE_DIRECTORY_MODE,
     protect_path,
 };
-use crate::foundation::wrapper_names_old_and_new::REPOSITORY_SCRATCH;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::REPOSITORY_SCRATCH;
 use crate::service::service_fault::hooks::{
     HoldOnAnyThread,
     hold_on_any_thread,

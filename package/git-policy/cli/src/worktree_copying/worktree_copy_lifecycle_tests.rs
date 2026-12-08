@@ -8,7 +8,7 @@ use super::*;
 /// The switch a build made for tests takes the route's runtime directory from,
 /// which this control hands in.
 #[cfg(target_os = "linux")]
-use crate::foundation::session_runtime_directory_and_bus_address::RUNTIME_DIRECTORY_SWITCH;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::session_runtime_directory_and_bus_address::RUNTIME_DIRECTORY_SWITCH;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -1445,7 +1445,7 @@ fn a_settlement_whose_control_checks_no_crash_keeps_its_writes_in_the_page_cache
                 &mut |_step: &GitStep<'_>| {
                     // Read in the middle of the settlement: the journal is written and the copy is not installed yet.
                     faithful_in_the_settlement.push(
-                        crate::foundation::a_record_made_durable_with_a_sync::syncing_is_faithful(),
+                        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncing_is_faithful(),
                     );
                     return Ok(run_real(
                         main.as_path(),
@@ -1456,8 +1456,8 @@ fn a_settlement_whose_control_checks_no_crash_keeps_its_writes_in_the_page_cache
             )
             .expect("settled");
             let synced_directories: Vec<PathBuf> =
-                crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs();
-            let synced_files: Vec<PathBuf> = crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
+                crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs();
+            let synced_files: Vec<PathBuf> = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
             assert_eq!(
                 exit_code(&settlement),
                 0,
@@ -1512,7 +1512,7 @@ fn a_settlement_whose_control_checks_no_crash_keeps_its_writes_in_the_page_cache
 ///  and the switch refuses anywhere else (issue 6498):
 ///  a control that skipped the syncs of the shared process turned every later control's sync into a no-op.
 fn keep_the_durability_writes_in_the_page_cache() {
-    crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::skip_the_durability_syncs_here();
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::skip_the_durability_syncs_here();
 }
 
 /// The arguments of a quiet `git worktree add -b <name> <destination>`.

@@ -32,11 +32,11 @@ use crate::commit::commit_timing::CommitTiming;
 use crate::commit::commit_transaction::TransactionStop;
 /// Standard error as a stream whose whole lines a thread of their own writes,
 /// and the writer that counts the time they took.
-use crate::foundation::standard_error_off_the_calling_thread::{
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_off_the_calling_thread::{
     StandardErrorHand,
     StandardErrorOffTheCallingThread,
 };
-use crate::foundation::time_spent_outside_the_phases::MeasuredStandardError;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::time_spent_outside_the_phases::MeasuredStandardError;
 /// The sentences a refused request is rendered with.
 use crate::landing::service_messages::render;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::{EngineFailureHint, PolicyEvent};

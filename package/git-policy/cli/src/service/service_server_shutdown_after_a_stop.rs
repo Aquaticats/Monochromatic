@@ -190,7 +190,7 @@ async fn shut_down_after_a_stop() {
 fn say_the_line(line: String) {
     let bytes: Vec<u8> = line.into_bytes();
     let _written: Option<Result<usize, libc::c_int>> =
-        crate::foundation::work_awaited_within_a_ceiling::work_within(
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::work_within(
             WARNING_WRITE_CEILING,
             move || {
                 return send_without_waiting(libc::STDERR_FILENO, bytes.as_slice());

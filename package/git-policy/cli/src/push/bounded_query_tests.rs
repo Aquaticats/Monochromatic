@@ -257,7 +257,7 @@ fn a_query_whose_input_cannot_be_given_is_stopped_within_its_grace() {
             return Ok(());
         });
     }
-    let _refused = crate::foundation::scoped_start::RefusedStarts::here();
+    let _refused = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::starting_a_job_on_a_helper_thread::RefusedStarts::here();
     let began: std::time::Instant = std::time::Instant::now();
     let failure: SingleFlightError = run_bounded_git(
         program,

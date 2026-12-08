@@ -22,7 +22,7 @@ use crate::commit::commit_transaction::{
     failed,
 };
 /// Standard error as a stream whose lines a thread of their own writes.
-use crate::foundation::standard_error_off_the_calling_thread::{
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_off_the_calling_thread::{
     StandardErrorHand,
     StandardErrorOffTheCallingThread,
 };
@@ -94,7 +94,9 @@ pub(crate) fn arguments_after_subcommand(
 /// ```ts
 /// reference === 'HEAD' ? 'a detached head' : reference.replace(/^refs\/heads\//, '')
 /// ```
-pub(crate) fn switched_branch_name(reference: &crate::foundation::ref_name::RefName) -> String {
+pub(crate) fn switched_branch_name(
+    reference: &crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName
+) -> String {
     return if reference.is_head() {
         String::from("a detached head")
     } else {
@@ -342,7 +344,7 @@ pub(crate) fn route_for_this_worktree(
     // const runtime = session.runtimeDirectory(); const bus = session.busAddress();
     // ```
     let named: Option<PathBuf> =
-        crate::foundation::session_runtime_directory_and_bus_address::runtime_directory();
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::session_runtime_directory_and_bus_address::runtime_directory();
     let config_home: Option<PathBuf> = non_empty_path_variable("XDG_CONFIG_HOME");
     let state_home: Option<PathBuf> = non_empty_path_variable("XDG_STATE_HOME");
     let home: Option<PathBuf> = non_empty_path_variable("HOME");
@@ -354,7 +356,7 @@ pub(crate) fn route_for_this_worktree(
         home.as_deref(),
     );
     let bus_address: Option<String> =
-        crate::foundation::session_runtime_directory_and_bus_address::bus_address();
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::session_runtime_directory_and_bus_address::bus_address();
     // The worktree's own Git directory names the service instance, so no route exists outside a repository.
     let Some(git_dir) = worktree_git_dir(invocation.context, invocation.cwd) else {
         return Err(repository_not_found(invocation));

@@ -33,12 +33,12 @@ use super::names_and_bounds::{
     ROOT_VARIABLE,
 };
 /// Import the refusal a place of the blocking pool gives.
-use crate::foundation::blocking_job::BlockingJobError;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError;
 /// Import the run of a blocking job within the process's budget,
 /// or in turn.
-use crate::foundation::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
 /// Import the one diagnostic log this crate writes.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::repair::package_repair_command::{
     run_refused,
     run_tool_awaiting,
@@ -469,7 +469,7 @@ pub fn repair_toolchain(
         ToolchainRepair::Install(work) => {
             let started: Instant = Instant::now();
             let run: ToolRun =
-                match crate::foundation::lazy_runtime::run_on_runtime(install_awaiting(&work)) {
+                match crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(install_awaiting(&work)) {
                     Ok(run) => run,
                     // No install was made, and the runtime's own reason is what the person is told.
                     Err(refusal) => run_refused(work.program.as_path(), started, &refusal),

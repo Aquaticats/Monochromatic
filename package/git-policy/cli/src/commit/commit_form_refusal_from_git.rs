@@ -50,13 +50,13 @@
 
 use crate::commit::commit_index_bytes::copy_index_with_timestamps;
 /// A unique name for the question's own index.
-use crate::foundation::random_id::random_uuid;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
 /// The directory a refused commit's scratch files are made in.
-use crate::foundation::scratch_location::prepare_repository_scratch;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places::prepare_repository_scratch;
 /// Copying the person's index into a scratch directory of this repository.
 /// The names the scratch places are made under,
 ///  which this program states and the library spells none of.
-use crate::foundation::wrapper_names_old_and_new::SCRATCH_PLACES;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SCRATCH_PLACES;
 use crate::transaction::transaction_git::run_git;
 /// Running one real-Git start and reading its answer.
 use crate::transaction::transaction_git_request_and_reply_types::{

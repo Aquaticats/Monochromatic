@@ -21,10 +21,10 @@
 //! await noteWorktree(runtimeDir, instance, gitDir); // writes <runtime>/<socket folder>/<instance>.git-dir
 //! ```
 
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
-use crate::foundation::diagnostic_log::warn;
-use crate::foundation::path_bytes_in_records as path_bytes;
-use crate::foundation::path_bytes_in_records::GITDIR_HEX_PREFIX;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records as path_bytes;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::GITDIR_HEX_PREFIX;
 use crate::service::service_instance::SOCKET_DIRECTORY;
 use std::path::{
     Path,
@@ -154,7 +154,7 @@ pub fn record_worktree(
     // ```ts
     // if (readPlainText(path) === text) return;
     // ```
-    if matches!(crate::foundation::plain_file::read_plain_text(&path), Ok(current) if current == text)
+    if matches!(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text(&path), Ok(current) if current == text)
     {
         return Ok(());
     }

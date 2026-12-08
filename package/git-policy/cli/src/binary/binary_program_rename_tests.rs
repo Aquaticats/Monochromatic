@@ -40,7 +40,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
 };
-use git_policy_cli::foundation::wrapper_names_old_and_new::{
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::{
     COMMAND_WORD,
     COMMIT_TIMING_LOG,
     DATA_FOLDER,

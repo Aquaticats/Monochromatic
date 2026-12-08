@@ -40,8 +40,8 @@
 //! emptyTrash(item); // the service's handler, and the reason a trash stays
 //! ```
 
-use crate::foundation::blocking_jobs_within_the_budget::run_a_slow_job_or_in_turn;
-use crate::foundation::parallel_budget::HostResources;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_a_slow_job_or_in_turn;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::HostResources;
 use crate::landing::service_work_handlers_and_verdicts::Verdict;
 use crate::landing::work_item_record::WorkItem;
 use crate::worktree::worktree_trash_dispose_after_the_entries::settle_trash_removal;

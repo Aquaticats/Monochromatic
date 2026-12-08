@@ -22,7 +22,7 @@ use super::{
 use crate::command::command_test_support::git_status;
 use crate::conflict::discard_audit_facts::AuditFact;
 /// Where the landing a run serves writes the step it is inside.
-use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord;
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of;
 use crate::testing::disposable_test_folders::{
     fixture,

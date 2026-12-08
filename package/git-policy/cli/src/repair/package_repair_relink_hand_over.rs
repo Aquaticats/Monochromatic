@@ -19,11 +19,11 @@
 //! ```
 
 /// Import the refusal a job of the blocking pool answers with.
-use crate::foundation::blocking_job::BlockingJobError;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError;
 /// Import the runner that does a blocking job on the pool or in this thread.
-use crate::foundation::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
 /// Import the one diagnostic log this crate writes.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Import what the pnpm repair needs and the repair itself.
 use crate::repair::package_repair_pnpm::{
     PnpmNeed,

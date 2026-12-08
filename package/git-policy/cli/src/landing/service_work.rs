@@ -36,7 +36,7 @@
 //! ```ts
 //! for (const group of coalesce(await claimAll(workDir, ['push', 'maintenance']))) settle(group, await handler(group));
 //! ```
-use crate::foundation::parallel_budget::TheHostOfABatch;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::TheHostOfABatch;
 use crate::landing::claim_time::ClaimTime;
 use crate::landing::service_claim_renewal_running::Renewal;
 use crate::landing::service_work_drained_and_replanning::Drained;
@@ -197,7 +197,7 @@ pub fn drain_planned_with(
     renewal: Renewal<'_>,
     retrying: &Retrying,
 ) -> Drained {
-    return match crate::foundation::lazy_runtime::run_on_runtime(drain_planned_with_awaiting(
+    return match crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(drain_planned_with_awaiting(
         git_dir,
         handlers,
         now,
@@ -209,7 +209,7 @@ pub fn drain_planned_with(
     )) {
         Ok(drained) => drained,
         Err(refusal) => {
-            crate::foundation::diagnostic_log::debug(
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "drainPlanned",
                 format!("the drain of {} was not run: {refusal}", git_dir.display()).as_str(),
             );
@@ -290,7 +290,7 @@ pub fn drain_common_records_planned(
     lease: Duration,
     retrying: &Retrying,
 ) -> Drained {
-    return match crate::foundation::lazy_runtime::run_on_runtime(
+    return match crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
         drain_common_records_planned_awaiting(
             git_dir,
             handlers,
@@ -303,7 +303,7 @@ pub fn drain_common_records_planned(
     ) {
         Ok(drained) => drained,
         Err(refusal) => {
-            crate::foundation::diagnostic_log::debug(
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "drainCommonRecords",
                 format!(
                     "the drain of the common records of {} was not run: {refusal}",

@@ -120,7 +120,7 @@ fn run(
         stripped.arguments.clone(),
         LifecycleContent::None,
         Vec::<ToolCacheDirectory>::new(),
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
     let outcome: WrappedOutcome =
         run_wrapped_command(&stripped, environment.as_slice(), &mut checks);

@@ -69,7 +69,7 @@ fn scene(name: &str) -> (PathBuf, PathBuf, PathBuf, RepairEnvironment) {
         connected_window: std::time::Duration::from_millis(150_000),
         ceiling: Duration::from_secs(600),
         workers: 1,
-        start_directory: crate::foundation::start_directory::StartDirectory::at(root.as_path()),
+        start_directory: crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory::at(root.as_path()),
     };
     return (root, destination, bin, environment);
 }
@@ -573,7 +573,7 @@ fn the_launcher_records_are_read_as_a_job_of_the_pool() {
         || {
             crate::testing::process_wide_state_child_test_support::hold_the_blocking_jobs_to(1);
             assert_eq!(
-                crate::foundation::blocking_jobs_within_the_budget::budgeted_blocking_jobs(),
+                crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::budgeted_blocking_jobs(),
                 1,
                 "this control is the first to ask for the process's places, so the bound is the one it states"
             );
@@ -585,7 +585,7 @@ fn the_launcher_records_are_read_as_a_job_of_the_pool() {
             );
             let (_given_back, finished) =
                 crate::testing::parallel_test_support::hold_the_only_place();
-            let repair = crate::foundation::lazy_runtime::spawn_on_runtime(async move {
+            let repair = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime(async move {
                 return repair_toolchain_awaiting(destination.as_path(), &environment).await;
             });
             assert!(

@@ -31,8 +31,6 @@
 //! }
 //! ```
 
-/// The command a step hands the top level to run next.
-use crate::foundation::a_command_to_run_next::NextCommand;
 /// The environment variable prefix a command of the finish sets its own child's variables under.
 use crate::invocation::child_environment::CHILD_SET_PREFIX;
 /// What a stopped operation is,
@@ -40,6 +38,8 @@ use crate::invocation::child_environment::CHILD_SET_PREFIX;
 /// and how to end it.
 use crate::merge::merge_second_pass_finish::Finish;
 use crate::merge::merge_second_pass_finish_stops::Operation;
+/// The command a step hands the top level to run next.
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::a_command_to_run_next::NextCommand;
 /// Owned OS strings for Git arguments.
 use std::ffi::OsString;
 /// Standard error as a writable stream.

@@ -26,11 +26,11 @@
 //! const stageTheCheckout = (directory: string, lock: string, checkout: Uint8Array) => string;
 //! ```
 
-use crate::foundation::a_record_made_durable_with_a_sync::sync_directory;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::sync_directory;
 /// Import exclusive,
 /// synced,
 /// private files and directories.
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 /// Import the names a copy of one lock is written under.
 use crate::repair::package_repair_cargo_lock_names::{
     LOCK_FILE,
@@ -50,7 +50,7 @@ use std::path::{
 ///  `&Path` lends the target and `&[u8]` borrows the bytes written;
 ///  the `std::io::Result<()>` is the answer the caller reads as "written whole" or as the system's refusal.
 /// Why:
-///   The program makes this write (`foundation/private_storage.rs`,
+///   The program makes this write (`waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/saving_private_files.rs`,
 ///  `write_exclusive_synced`),
 ///  so the lock repair keeps the in-process hold,
 ///  the checked rename that a disk without hard links and without `renameat2` still serves,

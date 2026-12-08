@@ -51,7 +51,7 @@ const ONE_PLACE_FOR_A_CLIENT: usize = 1;
 fn a_place_over(n: usize) -> usize {
     return n.saturating_add(
         ONE_PLACE_FOR_A_CLIENT
-            .max(crate::foundation::blocking_jobs_within_the_budget::SLOW_WORK_RESERVE),
+            .max(crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::SLOW_WORK_RESERVE),
     );
 }
 
@@ -319,7 +319,7 @@ fn the_removals_run_on_the_processs_runtime() {
 /// only a job of the pool takes one,
 /// and work that ran on a worker of the runtime instead would start at once.
 /// The bound is made once for the whole process and is never resized
-/// (`foundation/blocking_jobs_within_the_budget.rs`),
+/// (`parallel_work_within_a_budget/running_independent_jobs_side_by_side/blocking_jobs_within_the_budget.rs`),
 /// and so is the count of jobs waiting for a place,
 /// so this body runs in a child of its own:
 /// in a threaded run another control has already made the bound with the places the CPUs allow,
@@ -334,7 +334,7 @@ fn the_removals_take_places_of_the_processs_bound_on_blocking_jobs() {
             let (given_back, finished) = hold_the_only_place();
             // The hold reaches a bound only this process has yet to make, so the child is the process whose place it is.
             let allowed: usize =
-                crate::foundation::blocking_jobs_within_the_budget::budgeted_blocking_jobs();
+                crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::budgeted_blocking_jobs();
             assert_eq!(
                 allowed, ONE_PLACE,
                 "this process's bound on blocking jobs has {allowed} places, and the control holds one of them, so a removal takes another and starts at once: the body needs a process of its own, whose bound is the one place it holds"
@@ -480,8 +480,8 @@ fn a_trash_removal_leaves_one_place_for_a_step_that_answers_a_client() {
             );
             // The client's own step asks for a place with a plain blocking job, which takes no place of the round's bound.
             let asked = finished_within_at(PATIENCE, || {
-                return crate::foundation::lazy_runtime::run_on_runtime(
-                    crate::foundation::blocking_job::run_blocking_job(|| {
+                return crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
+                    crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::run_blocking_job(|| {
                         return 0;
                     }),
                 );

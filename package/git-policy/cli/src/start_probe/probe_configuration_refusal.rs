@@ -24,15 +24,15 @@ use std::path::{
 };
 
 /// The one object the project answered holds both names.
-pub const START_PROBE_KEY: &str = crate::foundation::handler_configuration_keys::START_PROBE_KEY;
+pub const START_PROBE_KEY: &str = crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::handler_configuration_keys::START_PROBE_KEY;
 
 /// The key inside `startProbe` that names the probe dataset,
 /// beside the pool and dataset names the configuration pins.
-pub const DATASET_KEY: &str = crate::foundation::handler_configuration_keys::PROBE_DATASET_KEY;
+pub const DATASET_KEY: &str = crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::handler_configuration_keys::PROBE_DATASET_KEY;
 
 /// The key inside `startProbe` that names the checkout the walk opens
 /// read-only.
-pub const CHECKOUT_KEY: &str = crate::foundation::handler_configuration_keys::PROBE_CHECKOUT_KEY;
+pub const CHECKOUT_KEY: &str = crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::handler_configuration_keys::PROBE_CHECKOUT_KEY;
 
 /// What:
 ///  Why the source name could not be told,

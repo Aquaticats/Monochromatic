@@ -16,7 +16,7 @@
 //! const { gone, unmapped, journalsWithoutUnits, present } = survey(folders);
 //! ```
 
-use crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SERVICE_UNIT;
 use crate::service::service_files_of_a_stopped_instance_note_beside_socket::{
     NOTE_ENDING,
     NOTES_FOLDER,

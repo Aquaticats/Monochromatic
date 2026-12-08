@@ -24,7 +24,7 @@
 // and a path may hold any other byte.
 //
 // The answer is the shared one: `is_nul_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
 use crate::transaction::transaction_git::run_git;
 use crate::transaction::transaction_git_request_and_reply_types::{
@@ -201,7 +201,7 @@ fn ask_git_request(
                 Some(number) => format!("ended with exit code {number}"),
                 None => String::from("was stopped by a signal"),
             };
-            crate::foundation::diagnostic_log::debug(
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "changedPaths",
                 format!("Git could not list the changes (`git {words}` {code}: {said})").as_str(),
             );
@@ -212,7 +212,7 @@ fn ask_git_request(
             })
         }
         Err(error) => {
-            crate::foundation::diagnostic_log::debug(
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "changedPaths",
                 format!("Git could not list the changes ({error})").as_str(),
             );

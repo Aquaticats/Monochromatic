@@ -34,7 +34,7 @@
 //! await record(worktree, seq); /* the import moves the scratch ref */ await forget(seq); // and, at a restart: for (const record of records) await clearAfterDroppedBatch(record.repository, record.seq)
 //! ```
 
-use crate::foundation::path_bytes_in_records as path_bytes;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records as path_bytes;
 use crate::landing::service_land_context::LandContext;
 use crate::landing::service_scratch_ref_names_and_values::ScratchRefRemoval;
 use crate::landing::service_scratch_ref_of_a_dropped_batch::{
@@ -157,7 +157,7 @@ pub(crate) fn record_scratch_ref(
     git_dir: &Path,
 ) {
     let path: PathBuf = record_path(journal, seq);
-    match crate::foundation::private_storage::write_private_file_unsynced(
+    match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced(
         path.as_path(),
         encode(repository, git_dir).as_bytes(),
     ) {

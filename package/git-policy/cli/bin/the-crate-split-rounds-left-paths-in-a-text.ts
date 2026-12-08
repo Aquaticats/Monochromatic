@@ -338,7 +338,7 @@ function onePathFrom({
 
  @example
  ```ts
- const paths = pathsIn({ text: 'use crate::foundation::private_storage::rename_noreplace;' });
+ const paths = pathsIn({ text: 'use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::rename_noreplace;' });
  ```
  */
 export function pathsIn({ text, }: {

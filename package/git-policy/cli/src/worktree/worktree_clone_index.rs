@@ -17,7 +17,7 @@
 //! installTheIndex(admin, seed, stats, written, hashLength); // throws a reason
 //! ```
 
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 #[cfg(any(test, feature = "measurement-routes"))]
 #[cfg(any(test, feature = "measurement-routes"))]
 use crate::subvolume::subvolume_index_install_into_new_worktree::install_index_in;

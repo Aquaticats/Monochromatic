@@ -328,7 +328,7 @@ fn a_running_renewal_renews_the_held_claims_until_its_stop_is_awaited() {
     //  asked whether anything can rename after this line.
     let ended_before: usize = endings.count();
     let stopped = crate::service::service_timing_log_entry::capture::entries_of(|| {
-        crate::foundation::lazy_runtime::run_on_runtime(renewal.stop_awaiting())
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(renewal.stop_awaiting())
             .expect("the runtime runs the stop");
     });
     assert!(
@@ -555,7 +555,7 @@ fn renewals_running_at_once_start_no_thread_each() {
         "renewals_running_at_once_start_no_thread_each",
         || {
             // The runtime's own workers are started by the first use, and are not the renewals' threads.
-            crate::foundation::lazy_runtime::run_on_runtime(async {}).expect("the runtime starts");
+            crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {}).expect("the runtime starts");
             let before: usize = threads_of_this_process();
             let started_before: usize = TASKS_STARTED.load(std::sync::atomic::Ordering::SeqCst);
             let mut running: Vec<ClaimRenewal> = Vec::new();
@@ -607,8 +607,8 @@ fn stopping_a_renewal_whose_task_cannot_end_returns_at_the_ceiling() {
     let renewal: ClaimRenewal =
         ClaimRenewal::driven_with_stop_ceiling(renewer, &driver, SHORT_STOP_CEILING);
     // Every thread the blocking pool may have is kept busy, then the task is asked to renew: its job waits for a thread.
-    let workers: usize = match crate::foundation::lazy_runtime::built_flavor() {
-        Some(crate::foundation::what_a_built_runtime_is::BuiltFlavor::MultiThread {
+    let workers: usize = match crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::built_flavor() {
+        Some(crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::what_a_built_runtime_is::BuiltFlavor::MultiThread {
             workers,
         }) => workers,
         _ => 1,
@@ -618,7 +618,7 @@ fn stopping_a_renewal_whose_task_cannot_end_returns_at_the_ceiling() {
         std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let busy = {
         let counting = std::sync::Arc::clone(&finished);
-        crate::foundation::lazy_runtime::spawn_on_runtime(async move {
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime(async move {
             for _ in 0..jobs {
                 let each = std::sync::Arc::clone(&counting);
                 drop(tokio::task::spawn_blocking(move || {
@@ -632,7 +632,7 @@ fn stopping_a_renewal_whose_task_cannot_end_returns_at_the_ceiling() {
     std::thread::sleep(Duration::from_millis(100));
     let _asked = renewal.control.send(Control::Renew(clock(), None));
     let began: std::time::Instant = std::time::Instant::now();
-    crate::foundation::lazy_runtime::run_on_runtime(renewal.stop_awaiting())
+    crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(renewal.stop_awaiting())
         .expect("the runtime runs the stop");
     let waited: Duration = began.elapsed();
     let done: usize = finished.load(std::sync::atomic::Ordering::SeqCst);
@@ -668,15 +668,15 @@ fn dropping_a_renewal_leaves_its_task_to_end_without_waiting_for_it() {
     // The count of the endings of this renewal's own task: nothing else in this process counts on it.
     let endings: TaskEndings = renewal.endings();
     // Every thread the blocking pool may have is kept busy, then the task is asked to renew: its job waits for a thread.
-    let workers: usize = match crate::foundation::lazy_runtime::built_flavor() {
-        Some(crate::foundation::what_a_built_runtime_is::BuiltFlavor::MultiThread {
+    let workers: usize = match crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::built_flavor() {
+        Some(crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::what_a_built_runtime_is::BuiltFlavor::MultiThread {
             workers,
         }) => workers,
         _ => 1,
     };
     let jobs: usize = workers * 2 + 2;
     let busy = {
-        crate::foundation::lazy_runtime::spawn_on_runtime(async move {
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime(async move {
             for _ in 0..jobs {
                 drop(tokio::task::spawn_blocking(move || {
                     std::thread::sleep(POOL_BUSY_FOR);
@@ -690,7 +690,7 @@ fn dropping_a_renewal_leaves_its_task_to_end_without_waiting_for_it() {
     let ended_before: usize = endings.count();
     let began: std::time::Instant = std::time::Instant::now();
     // The drop runs inside a task, which is where a drain that is a task would drop one.
-    crate::foundation::lazy_runtime::run_on_runtime(async move {
+    crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async move {
         drop(renewal);
     })
     .expect("the runtime runs the drop");

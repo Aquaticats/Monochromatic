@@ -1006,7 +1006,7 @@ fn removal_records_for(
         // What: `let ... else { continue }` is the language's early exit: the pattern is tried, and the block runs when it
         //       does not fit, so a file this control cannot read is skipped instead of ending the count.
         // Why: A queue can hold a record of another kind or one a kill cut short, and neither is this control's subject.
-        let Ok(text) = crate::foundation::plain_file::read_plain_text(path.as_path()) else {
+        let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text(path.as_path()) else {
             continue;
         };
         let Ok(record) = WorkItem::decode(text.as_str()) else {
@@ -1663,7 +1663,7 @@ fn the_service_keeps_a_commit_held_after_the_hand_over_on_a_side_reference() {
             repository: linked.worktree.clone(),
             common_dir: linked.common.clone(),
             git_dir: admin.clone(),
-            reference: crate::foundation::ref_name::RefName::from_text("refs/heads/topic"),
+            reference: crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/topic"),
             old: crate::testing::test_support::git_text(
                 linked.worktree.as_path(),
                 &["rev-parse", "HEAD"],
@@ -1855,7 +1855,7 @@ fn put_a_record(
     item: &WorkItem,
 ) {
     let directory: PathBuf = work_of(common).join(state);
-    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(directory.as_path())
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(directory.as_path())
         .expect("the state directory");
     std::fs::write(
         directory.join(item.id()).as_path(),
@@ -1900,7 +1900,7 @@ fn a_record_named_by_another_computation_still_removes_its_worktree() {
     // What: `..handed.clone()` copies every other field of the record and replaces the name it was queued under.
     // Why: Only the name is this control's subject; the record must otherwise be exactly the one the hand-over wrote.
     let earlier: WorkItem = WorkItem {
-        oid: crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes(
+        oid: crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(
             crate::subvolume::subvolume_sha::sha1(earlier_bytes.as_slice()).as_slice(),
         ),
         ..handed.clone()
@@ -2357,7 +2357,7 @@ fn a_failed_record_that_is_a_named_pipe_is_answered_at_once() {
         work_directory(common.as_path()).as_path(),
         crate::landing::work_item_state_directories_and_claim_names::FAILED,
     );
-    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(failed.as_path())
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(failed.as_path())
         .expect("the failed folder");
     let record: PathBuf = failed.join(
         crate::landing::work_item_record::WorkItem {

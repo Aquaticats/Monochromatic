@@ -96,7 +96,7 @@ fn escape_field(field: &str) -> String {
         } else {
             written.push(ESCAPE);
             written.push_str(
-                crate::foundation::hexadecimal_of_bytes::hexadecimal_of_byte(byte).as_str(),
+                crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_byte(byte).as_str(),
             );
         }
     }

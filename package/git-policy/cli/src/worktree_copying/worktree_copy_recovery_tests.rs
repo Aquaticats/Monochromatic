@@ -1161,7 +1161,7 @@ fn incumbent_written_journal_is_recovered_natively() {
     }
     let text: String = INCUMBENT_JOURNAL.replace("@BASE@", base.as_str());
     let path: PathBuf = journal_root.join("6ff4c81f-f579-4616-b5d7-4c0694f77b6c.json");
-    crate::foundation::private_storage::write_private_file(path.as_path(), text.as_bytes())
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file(path.as_path(), text.as_bytes())
         .expect("incumbent journal");
     let pending: Vec<PendingJournal> = read_pending_journals(common.as_path()).expect("read");
     assert_eq!(pending.len(), 1);

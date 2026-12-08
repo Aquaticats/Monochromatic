@@ -21,7 +21,7 @@
 //! await emptyAndRemove(parent, 'logs', 'HEAD'); await removeOneBelow(parent, name);
 //! ```
 
-use crate::foundation::entries_of_one_open_folder::entry_names;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::entry_names;
 use crate::subvolume::fs_beneath_entries::{
     entry_metadata_at,
     remove_at,
@@ -186,7 +186,7 @@ pub(super) fn pointer_names(
 ) -> bool {
     // Git's own rule for the pointer, so a name Git keeps whole is compared whole.
     let named: Option<PathBuf> =
-        crate::foundation::git_directory_of_a_pointer_file::directory_named_by(slot, bytes);
+        crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::git_directory_of_a_pointer_file::directory_named_by(slot, bytes);
     return named.as_deref() == Some(registration);
 }
 
@@ -202,12 +202,12 @@ pub(super) fn remove_the_slot_pointer(to: &ToClear) -> Result<(), RecipeRefusal>
         Err(error) => return Err(RecipeRefusal::Io(error)),
     };
     let mut pointer: std::fs::File =
-        match crate::foundation::entries_of_one_open_folder::open_entry_for_reading(
+        match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_entry_for_reading(
             &slot,
             OsStr::new(".git"),
         ) {
             Ok(opened) => opened,
-            Err(crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing) => return Ok(()),
+            Err(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing) => return Ok(()),
             Err(refusal) => {
                 return Err(RecipeRefusal::Io(std::io::Error::other(format!(
                     "the slot's `.git` could not be read ({refusal:?})"

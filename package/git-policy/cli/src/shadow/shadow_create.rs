@@ -262,11 +262,11 @@ pub fn take_or_create_shadow(
                     handed: Some(handed),
                 });
             }
-            Ok(Some(reason)) => crate::foundation::diagnostic_log::debug(
+            Ok(Some(reason)) => crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "shadowDrawn",
                 format!("refused the drawn shadow {}: {reason}", drawn.display()).as_str(),
             ),
-            Err(error) => crate::foundation::diagnostic_log::debug(
+            Err(error) => crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "shadowDrawn",
                 format!("refused the drawn shadow {}: {error}", drawn.display()).as_str(),
             ),

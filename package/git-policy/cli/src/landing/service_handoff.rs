@@ -22,7 +22,7 @@
 //! are declared beside this file,
 //! in `service_handoff_push_notices.rs`.
 
-use crate::foundation::iso_time::now_iso;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 use crate::landing::held_push_release_wakes_the_service::WakeTheService;
 use crate::landing::service_messages_of_a_work_that_was_not_handed_over::not_handed_over;
 use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
@@ -56,7 +56,8 @@ pub struct ServiceHandoff {
     pub git_dir: PathBuf,
     /// The branch the commit went to,
     /// by the bytes Git printed for its name.
-    pub reference: crate::foundation::ref_name::RefName,
+    pub reference:
+        crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName,
     /// The branch value the commit was made on.
     pub parent: String,
 }

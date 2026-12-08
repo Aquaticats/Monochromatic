@@ -38,7 +38,7 @@
 //   `split` takes this function by path where a closure would otherwise stand.
 //
 // The answer is the shared one: `is_nul_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
 // What:
 //  Whether one byte is the line feed that separates a key from its value.
@@ -48,10 +48,10 @@ use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byt
 //   `position` takes this function by path where a closure would otherwise stand.
 //
 // The answer is the shared one: `is_line_feed_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
 use crate::config::config_snapshot_value_conversions::canonical_bool;
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,

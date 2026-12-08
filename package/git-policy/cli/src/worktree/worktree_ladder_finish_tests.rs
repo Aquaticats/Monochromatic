@@ -6,7 +6,7 @@
 //! and no step runs a hook.
 
 use super::*;
-use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs;
 use crate::subvolume::fs_kind::is_subvolume_root;
 use crate::testing::disposable_test_folders::{
     fixture,
@@ -294,7 +294,7 @@ fn btrfs_a_served_snapshot_hands_its_record_over_without_a_flush() {
     // The recorder's own control: a write this test flushes is seen, so the empty answers above are the add's and not the
     // recorder's.
     let control: PathBuf = root.join("recorder-control");
-    crate::foundation::private_storage::write_private_file(control.as_path(), b"x")
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file(control.as_path(), b"x")
         .expect("a flushed control");
     let seen: Vec<PathBuf> = take_file_syncs();
     assert!(

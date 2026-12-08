@@ -225,7 +225,7 @@ fn a_forget_for_a_service_that_is_not_running_starts_nothing() {
 /// ```
 #[test]
 fn a_settled_records_values_reach_the_service_of_their_worktree() {
-    use crate::foundation::session_runtime_directory_and_bus_address::{
+    use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::session_runtime_directory_and_bus_address::{
         BUS_ADDRESS_SWITCH,
         RUNTIME_DIRECTORY_SWITCH,
     };
@@ -334,7 +334,7 @@ fn a_settled_records_values_reach_the_service_of_their_worktree() {
             // const given = runtimeDirectory()!; // the switch the parent set
             // ```
             let given: PathBuf =
-                crate::foundation::session_runtime_directory_and_bus_address::runtime_directory()
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::session_runtime_directory_and_bus_address::runtime_directory()
                     .expect("the runtime directory this body was handed");
             // What:     the address this worktree's own service listens at, and the folder that address's file stands in.
             // Why:      a service's socket lives in a folder a start makes, and this stand-in is the first thing to

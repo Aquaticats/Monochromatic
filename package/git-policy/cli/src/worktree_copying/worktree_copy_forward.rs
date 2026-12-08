@@ -18,7 +18,7 @@
 //! ```
 
 /// Where the landing a run serves writes the step it is inside.
-use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord;
 use crate::invocation::hooks_off::StartOwner;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_command_facts::CopyFacts;
@@ -157,7 +157,7 @@ pub fn run_forwarded_git(
     arguments: &[OsString],
     overlay: &[(OsString, OsString)],
     copy: Option<&CopyFacts>,
-    forced_arm: &dyn crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
+    forced_arm: &dyn crate::the_parts_that_run_as_root_and_the_scans_they_make::finding_who_holds_a_zfs_clone_folder::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
 ) -> ForwardedRun {
     return run_forwarded_git_with_its_own_steps(
         real_git,
@@ -222,7 +222,7 @@ pub fn run_forwarded_git_with_its_own_steps(
     overlay: &[(OsString, OsString)],
     copy: Option<&CopyFacts>,
     steps: TheRunsOwnSteps<'_>,
-    forced_arm: &dyn crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
+    forced_arm: &dyn crate::the_parts_that_run_as_root_and_the_scans_they_make::finding_who_holds_a_zfs_clone_folder::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
 ) -> ForwardedRun {
     #[cfg(unix)]
     {
@@ -258,7 +258,7 @@ pub fn run_forwarded_git_with_its_own_steps(
             if let Some(report) = the_folder_a_served_removal_left(facts, &served) {
                 return ForwardedRun::Failed {
                     stderr: format!("{report}\n"),
-                    code: crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
+                    code: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE,
                 };
             }
             return served.run;
@@ -333,7 +333,7 @@ fn run_served(
     overlay: &[(OsString, OsString)],
     facts: &CopyFacts,
     the_bound_slots_removal: &dyn Fn(&TheSlotRemoval<'_>) -> Option<BoundSlotRemovalAnswer>,
-    forced_arm: &dyn crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
+    forced_arm: &dyn crate::the_parts_that_run_as_root_and_the_scans_they_make::finding_who_holds_a_zfs_clone_folder::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
 ) -> ServedAnswer {
     // The ZFS clone route serves one `git worktree add` on the design's checkout
     // dataset, and answers nothing for every other command or checkout

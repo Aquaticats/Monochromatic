@@ -70,8 +70,8 @@ use crate::commit::rule_commit_sequencer::{
 /// import { indexQueryArguments, indexStateFromExit } from './rule_commit_index.ts';
 /// ```
 /// Where the landing a run serves writes the step it is inside.
-use crate::foundation::current_step_record::CurrentStepRecord;
-use crate::foundation::kept_names_in_the_git_directories::settle_kept_names;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord;
+use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::kept_names_in_the_git_directories::settle_kept_names;
 use crate::repo_read::repo_read_adapter::{
     location_of,
     sequencer_of,

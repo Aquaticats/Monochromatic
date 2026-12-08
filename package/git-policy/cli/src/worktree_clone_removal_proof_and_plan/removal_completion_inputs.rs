@@ -27,7 +27,7 @@
 //! type Completion = { entry; reads; unmount; clock; check; probe; snapshots; head; holders; settle; budget; now; force; forcedArm };
 //! ```
 
-use crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::finding_who_holds_a_zfs_clone_folder::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::DatasetReader;
 use crate::worktree_clone_removal_proof_and_plan::fresh_holder_scan::FreshHolderScan;
 use crate::worktree_clone_removal_proof_and_plan::removal_clock::RemovalClock;

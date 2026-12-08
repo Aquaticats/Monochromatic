@@ -906,7 +906,7 @@ fn the_synchronous_start_is_refused_from_a_task_of_the_runtime() {
         );
     let refused: std::io::Result<
         crate::transaction::transaction_git_request_and_reply_types::GitOutput,
-    > = crate::foundation::lazy_runtime::run_on_runtime(async {
+    > = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
         return crate::transaction::transaction_git::run_git(&context, &request);
     })
     .expect("the runtime");

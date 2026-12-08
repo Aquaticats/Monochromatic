@@ -50,7 +50,7 @@ fn both_walks(
     let synchronous: Result<BTreeMap<Vec<u8>, CaptureOrderDecision>, TransactionStop> =
         capture_order_of_each(site, captured, tip, paths);
     let awaited: Result<BTreeMap<Vec<u8>, CaptureOrderDecision>, TransactionStop> =
-        crate::foundation::lazy_runtime::run_on_runtime(capture_order_of_each_awaiting(
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(capture_order_of_each_awaiting(
             site, captured, tip, paths,
         ))
         .expect("the runtime");

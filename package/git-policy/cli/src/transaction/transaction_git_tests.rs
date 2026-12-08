@@ -2,7 +2,7 @@
 
 use super::*;
 /// Where the landing a run serves writes the step it is inside.
-use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord;
 use crate::push::child_class::ChildClass;
 use crate::push::wait_progress::Cadence;
 use crate::service::wait_ceilings::{
@@ -1150,7 +1150,7 @@ fn a_step_that_cannot_run_twice_is_left_running_by_a_command_and_waited_for_by_t
             );
         let landing: GitContext = GitContext {
             step_record:
-                crate::foundation::current_step_record::CurrentStepRecord::in_the_landing_at(
+                crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord::in_the_landing_at(
                     board.directory.clone(),
                 ),
             ..git_context()
@@ -1772,7 +1772,7 @@ fn a_side_ref_write_that_hangs_on_the_landing_thread_is_left_running_after_a_bou
                 crate::service::service_busy::LandingBoard::new(journal, Duration::from_secs(60));
             let landing: GitContext = GitContext {
                 step_record:
-                    crate::foundation::current_step_record::CurrentStepRecord::in_the_landing_at(
+                    crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord::in_the_landing_at(
                         board.directory.clone(),
                     ),
                 ..context.clone()

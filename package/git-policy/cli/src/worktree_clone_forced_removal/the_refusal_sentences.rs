@@ -49,7 +49,7 @@
 //! console.error(callerHoldsInItsWorkingDirectory({ slot, pid, command, sparedBy, unit }));
 //! ```
 
-use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
+use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };

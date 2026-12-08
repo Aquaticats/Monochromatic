@@ -27,7 +27,7 @@ use super::staged_unmount_recovery_outcome::{
     RecoveryOutcome,
     StagedSweep,
 };
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::subvolume::fs_mount_options::MountFacts;
 use crate::worktree_clone_unmount::staging_call_words::StagingCallRefusal;
 use crate::worktree_clone_unmount::staging_calls_contract::StagingCalls;

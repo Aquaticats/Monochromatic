@@ -32,10 +32,10 @@
 //! folder.publish(receipt);
 //! ```
 
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
-use crate::foundation::iso_time::now_iso;
-use crate::foundation::private_storage_replacing_a_record::replace_private_file;
-use crate::foundation::the_holders_a_forced_removal_hands_over::TheForcedActsTrace;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::finding_who_holds_a_zfs_clone_folder::the_holders_a_forced_removal_hands_over::TheForcedActsTrace;
 use crate::worktree_clone_forced_removal::forced_removal_words::{
     FAILED_STEP_MAXIMUM_BYTES,
     RefusalWord,
@@ -204,7 +204,7 @@ pub(crate) fn file_the_receipt(
     answer: &TheActsAnswer,
 ) -> Result<(), FilingRefusal> {
     let boot: String =
-        crate::foundation::plain_file::read_plain_text(std::path::Path::new(BOOT_ID_PATH))
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text(std::path::Path::new(BOOT_ID_PATH))
             .map(|text| return text.trim().to_string())
             .map_err(|error| {
                 return FilingRefusal::Boot {

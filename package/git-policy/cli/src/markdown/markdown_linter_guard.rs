@@ -449,7 +449,7 @@ pub fn run_guarded<T: Send + 'static>(
         });
     if let Err(error) = spawned {
         return Err(GuardFailure::Start(
-            crate::foundation::scoped_start::refused_thread_sentence(
+            crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::starting_a_job_on_a_helper_thread::refused_thread_sentence(
                 "run the markdown check",
                 &error,
             ),

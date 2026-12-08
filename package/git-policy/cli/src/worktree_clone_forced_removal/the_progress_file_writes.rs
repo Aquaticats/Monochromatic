@@ -244,7 +244,7 @@ impl ProgressFile {
         let shared: Arc<AtomicU64> = Arc::clone(&counter);
         let held: ProgressFile = self.clone();
         let heartbeat =
-            crate::foundation::scoped_start::spawn_named("forced-removal-progress", move || {
+            crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::starting_a_job_on_a_helper_thread::spawn_named("forced-removal-progress", move || {
                 // The thread ends when its channel is closed or when the act sends its stop, and each period it publishes
                 // the next counter with the stage the act last set, which it reads from the shared word.
                 while let Err(std::sync::mpsc::RecvTimeoutError::Timeout) =
@@ -274,7 +274,7 @@ impl ProgressFile {
                 return ProgressRefusal {
                     calling: "thread",
                     errno: error.raw_os_error(),
-                    said: crate::foundation::scoped_start::refused_thread_sentence(
+                    said: crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::starting_a_job_on_a_helper_thread::refused_thread_sentence(
                         "advance the forced removal's progress file",
                         &error,
                     ),

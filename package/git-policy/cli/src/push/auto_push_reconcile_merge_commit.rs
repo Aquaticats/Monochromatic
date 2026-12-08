@@ -172,7 +172,7 @@ pub(crate) fn commit_merge(
     remote: &str,
     message: &str,
 ) -> Result<Result<CommittedMerge, Vec<String>>, SingleFlightError> {
-    return match crate::foundation::lazy_runtime::run_on_runtime(commit_merge_awaiting(
+    return match crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(commit_merge_awaiting(
         git, local, remote, message,
     )) {
         Ok(found) => found,

@@ -31,8 +31,6 @@
 //! }
 //! ```
 
-/// The command a step hands the top level to run next.
-use crate::foundation::a_command_to_run_next::NextCommand;
 /// Changed rules text is compiled after a command that moves the worktree.
 use crate::invocation::entry_rules_text_change_warm::{
     RulesTextMark,
@@ -78,6 +76,8 @@ use crate::merge::merge_second_pass_worktree_watch::Watch;
 #[cfg(unix)]
 #[cfg(unix)]
 use crate::push::auto_push_trigger_watched_branch::TipWatch;
+/// The command a step hands the top level to run next.
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::a_command_to_run_next::NextCommand;
 /// The branch as the merge found it,
 /// for the sweep after it landed.
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
@@ -207,7 +207,7 @@ pub(crate) fn coordinated_step(
     state: Box<CoordinatedForwardStep>,
     answered: Option<i32>,
     finishes: &mut FinishingDepth,
-    forced_arm: &dyn crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
+    forced_arm: &dyn crate::the_parts_that_run_as_root_and_the_scans_they_make::finding_who_holds_a_zfs_clone_folder::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
 ) -> CoordinatedStep {
     let CoordinatedForwardStep {
         forward,

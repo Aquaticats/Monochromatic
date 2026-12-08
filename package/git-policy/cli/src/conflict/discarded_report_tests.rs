@@ -20,7 +20,7 @@ const NOW: i64 = 1_793_660_000_000;
 /// A directory name for a save made `age` before `NOW`,
 /// the way the wrapper names it.
 fn name_at(age: i64) -> String {
-    return crate::foundation::iso_time::format_iso_milliseconds(NOW - age)
+    return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::format_iso_milliseconds(NOW - age)
         .chars()
         .take(19)
         .map(|each| {
@@ -134,7 +134,7 @@ fn the_report_names_the_folder_and_what_it_holds() {
 ///  the person who asked what is there.
 #[test]
 fn saved_copies_under_both_folder_names_are_both_reported() {
-    use crate::foundation::wrapper_names_old_and_new::DATA_FOLDER;
+    use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::DATA_FOLDER;
     let common: PathBuf = fixture("discarded-report-both");
     let current: PathBuf = common.join(SAVED_DIRECTORY);
     let earlier: PathBuf = common.join(DATA_FOLDER.earlier).join("discarded");

@@ -20,7 +20,7 @@
 //! fsmount(source, ATTACH_MOUNT_FLAGS);
 //! ```
 
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::subvolume::fs_beneath_mount_facts::{
     mount_id_of,
     observed_path,

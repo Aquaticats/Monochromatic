@@ -322,7 +322,7 @@ pub fn after_a_merge(
                 removed.left.as_slice(),
             )
         {
-            crate::foundation::diagnostic_log::warn("worktreeLandedAfterAMerge", reason.as_str());
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn("worktreeLandedAfterAMerge", reason.as_str());
         }
     }
     return Some(sweep);

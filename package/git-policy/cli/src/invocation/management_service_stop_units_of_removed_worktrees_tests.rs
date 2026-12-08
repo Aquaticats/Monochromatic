@@ -7,8 +7,8 @@
 //! so the controls hold addresses rather than a manager.
 
 use super::*;
-use crate::foundation::path_bytes_in_records::GITDIR_HEX_PREFIX;
-use crate::foundation::session_runtime_directory_and_bus_address::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::GITDIR_HEX_PREFIX;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::session_runtime_directory_and_bus_address::{
     BUS_ADDRESS_SWITCH,
     RUNTIME_DIRECTORY_SWITCH,
 };
@@ -146,7 +146,7 @@ fn a_kept_journal_is_named_on_standard_error_and_is_no_refusal() {
     let world: World = world("stop-units-kept-journal");
     let state: PathBuf = world.root.join("state");
     let wrapper_state: PathBuf =
-        state.join(crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT.current);
+        state.join(crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SERVICE_UNIT.current);
     let journal: PathBuf = crate::service::service_journal_folder_of_an_instance::journal_of(
         wrapper_state.as_path(),
         world.gone_instance.as_str(),
@@ -184,7 +184,7 @@ fn the_command_clears_a_kept_journal_and_names_where_it_was() {
     let world: World = world("stop-units-journal-only");
     let state: PathBuf = world.root.join("state");
     let wrapper_state: PathBuf =
-        state.join(crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT.current);
+        state.join(crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SERVICE_UNIT.current);
     let journal: PathBuf = crate::service::service_journal_folder_of_an_instance::journal_of(
         wrapper_state.as_path(),
         world.gone_instance.as_str(),
@@ -196,7 +196,7 @@ fn the_command_clears_a_kept_journal_and_names_where_it_was() {
         format!(
             "seq=1\n{}{}\n",
             GITDIR_HEX_PREFIX,
-            crate::foundation::path_bytes_in_records::hex_of_path(gone_admin.as_path())
+            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::hex_of_path(gone_admin.as_path())
         ),
     )
     .expect("a landed batch that names the Git directory");
@@ -354,7 +354,7 @@ fn doctor_counts_a_journal_of_a_removed_worktree_that_no_note_names() {
     let world: World = world("stop-units-note-journal-only");
     let state: PathBuf = world.root.join("state");
     let wrapper_state: PathBuf =
-        state.join(crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT.current);
+        state.join(crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SERVICE_UNIT.current);
     let journal: PathBuf = crate::service::service_journal_folder_of_an_instance::journal_of(
         wrapper_state.as_path(),
         world.gone_instance.as_str(),
@@ -366,7 +366,7 @@ fn doctor_counts_a_journal_of_a_removed_worktree_that_no_note_names() {
         format!(
             "seq=1\n{}{}\n",
             GITDIR_HEX_PREFIX,
-            crate::foundation::path_bytes_in_records::hex_of_path(gone_admin.as_path())
+            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::hex_of_path(gone_admin.as_path())
         ),
     )
     .expect("a landed batch that names the Git directory");
@@ -422,7 +422,7 @@ fn a_kept_journal_is_named_on_standard_output_and_the_none_line_is_not_printed()
     let world: World = world("stop-units-kept-journal-stdout");
     let state: PathBuf = world.root.join("state");
     let wrapper_state: PathBuf =
-        state.join(crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT.current);
+        state.join(crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SERVICE_UNIT.current);
     let journal: PathBuf = crate::service::service_journal_folder_of_an_instance::journal_of(
         wrapper_state.as_path(),
         world.gone_instance.as_str(),
@@ -434,7 +434,7 @@ fn a_kept_journal_is_named_on_standard_output_and_the_none_line_is_not_printed()
         format!(
             "seq=1\n{}{}\n",
             GITDIR_HEX_PREFIX,
-            crate::foundation::path_bytes_in_records::hex_of_path(gone_admin.as_path())
+            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::hex_of_path(gone_admin.as_path())
         ),
     )
     .expect("a landed batch that names the Git directory");
@@ -492,7 +492,7 @@ fn a_journal_that_names_no_worktree_and_has_no_unit_is_not_said_to_be_unmatchabl
     let world: World = world("stop-units-journal-without-units");
     let state: PathBuf = world.root.join("state");
     let wrapper_state: PathBuf =
-        state.join(crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT.current);
+        state.join(crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SERVICE_UNIT.current);
     let instance: String = String::from("0000000000000000000000000000000e");
     let journal: PathBuf = crate::service::service_journal_folder_of_an_instance::journal_of(
         wrapper_state.as_path(),
@@ -524,7 +524,7 @@ fn a_journal_that_names_no_worktree_and_has_no_unit_is_not_said_to_be_unmatchabl
         "the line says a person can remove it after looking: {stderr}"
     );
     let journals_folder: String = state
-        .join(crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT.current)
+        .join(crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SERVICE_UNIT.current)
         .join(crate::service::service_journal_folder_of_an_instance::JOURNAL_FOLDER)
         .display()
         .to_string();
@@ -569,7 +569,7 @@ fn a_journal_that_names_no_worktree_and_has_no_unit_is_not_said_to_be_unmatchabl
 ///  with a runtime directory a login session would name,
 ///  and refuses because it has no session place of its own.
 /// Why:
-///  The one place this command acts under comes through `foundation/session_runtime_directory_and_bus_address.rs`,
+///  The one place this command acts under comes through `what_the_wrapper_and_the_commit_helper_say_to_each_other/naming_the_service_of_one_worktree/session_runtime_directory_and_bus_address.rs`,
 ///  which a build made for tests answers only from what a control handed in (issue 6586),
 ///  so even the environment a real session hands in names no runtime directory here
 ///  (the alpha.49 behaviour read's Low 3 asked what such a control would reach).

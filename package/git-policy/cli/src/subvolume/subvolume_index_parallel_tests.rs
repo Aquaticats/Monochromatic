@@ -7,7 +7,7 @@
 //!  budget bounds the overlap.
 
 use super::*;
-use crate::foundation::parallel_budget::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::{
     BudgetRequest,
     HostResources,
     worker_budget,
@@ -558,7 +558,7 @@ fn a_report_that_says_an_index_could_not_be_started_leaves_no_job_that_can_rewri
             // A runtime with workers of its own, and a fixture made by a Git that is allowed to start.
             crate::testing::no_threads_child_test_support::let_threads_start_again()
                 .expect("the process limit rises");
-            crate::foundation::lazy_runtime::run_on_runtime(async {}).expect("the runtime");
+            crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {}).expect("the runtime");
             let (parent, root) = checkout_with_linked("index-could-not-be-started");
             // Every thread this process starts is refused now, so the run's first job, the preparation, is queued and
             //  cannot start, and no rewrite is ever asked for.
@@ -623,10 +623,10 @@ fn a_report_that_says_an_index_could_not_be_started_leaves_no_job_that_can_rewri
             crate::testing::no_threads_child_test_support::let_threads_start_again()
                 .expect("the process limit rises again");
             let after_the_queue: Result<
-                Result<(), crate::foundation::blocking_job::BlockingJobError>,
-                crate::foundation::what_a_built_runtime_is::RuntimeError,
-            > = crate::foundation::lazy_runtime::run_on_runtime(async {
-                return crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
+                Result<(), crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError>,
+                crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::what_a_built_runtime_is::RuntimeError,
+            > = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
+                return crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
                     || (),
                 )
                 .await;
@@ -700,9 +700,9 @@ fn a_preparation_read_that_hangs_leaves_the_runtime_free_and_its_timeout_expires
             );
             let (holding, held) = std::sync::mpsc::channel::<()>();
             let (release, waiting) = std::sync::mpsc::channel::<()>();
-            let busy = crate::foundation::lazy_runtime::spawn_on_runtime(async move {
+            let busy = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime(async move {
                 let _outcome =
-                    crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
+                    crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
                         move || {
                             let _told = holding.send(());
                             let _ = waiting.recv();

@@ -23,8 +23,8 @@
 //! folder.publish(record); folder.remove(name);
 //! ```
 
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
-use crate::foundation::private_storage_replacing_a_record::replace_private_file_unsynced;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced;
 use crate::worktree_clone_origin_cleanup::origin_cleanup_parse::parse_the_record;
 use crate::worktree_clone_origin_cleanup::origin_cleanup_reading::{
     check_the_private_file,

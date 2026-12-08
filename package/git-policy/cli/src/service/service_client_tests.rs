@@ -225,7 +225,7 @@ fn a_request(id: &str) -> CommitRequest {
         repository: std::path::PathBuf::from("/nowhere"),
         common_dir: std::path::PathBuf::from("/nowhere/.git"),
         git_dir: std::path::PathBuf::from("/nowhere/.git"),
-        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        reference: crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main"),
         base: "a".repeat(40),
         changes: Vec::new(),
         message: String::from("m\n"),

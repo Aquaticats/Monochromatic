@@ -30,7 +30,7 @@ use super::add_capture_record::{
     encode_capture,
     parse_capture,
 };
-use crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
 use crate::worktree_clone_add_route::add_capture_record_bound::capture_bound;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use std::ffi::OsStr;
@@ -193,7 +193,7 @@ pub fn marker_is_ours(
     ) {
         Ok(found) => found,
         Err(
-            crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing,
+            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing,
         ) => return Ok(false),
         Err(refusal) => {
             return Err(format!(
@@ -328,9 +328,9 @@ fn read_prefix(
 ) -> Result<Option<Vec<u8>>, String> {
     let path: PathBuf = home.join(name);
     let file: std::fs::File =
-        match crate::foundation::a_record_read_with_the_reason_it_was_refused::open_regular_file(path.as_path()) {
+        match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::open_regular_file(path.as_path()) {
             Ok(opened) => opened,
-            Err(crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing) => return Ok(None),
+            Err(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing) => return Ok(None),
             Err(refusal) => {
                 return Err(format!(
                     "the capture {} cannot be read ({refusal:?})",

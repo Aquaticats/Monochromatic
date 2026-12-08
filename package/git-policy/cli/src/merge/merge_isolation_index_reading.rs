@@ -20,13 +20,13 @@
 //! const staged = await indexEntries({ place, root, oid }); const standings = changes.map((change) => standingOfIndex(entryOf(staged, change.path), change, change));
 //! ```
 
-use crate::foundation::lazy_runtime::run_on_runtime;
 use crate::merge::merge_isolation_changes::{
     Change,
     parse_raw_changes,
 };
 use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
 use crate::merge::merge_isolation_the_merges_paths_judged::Standing;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use crate::transaction::recovery_error::RecoveryError;
 use crate::transaction::transaction_git_awaiting::run_git_checked_awaiting;
 use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
@@ -87,7 +87,7 @@ pub async fn index_standings_awaiting(
     let entries: HashMap<&[u8], &Change> = entries_by_path(staged.as_slice());
     let mut found: Vec<Standing> = Vec::with_capacity(changes.len());
     for change in changes {
-        crate::foundation::collected_elements_looked_at::note_looked_at(1);
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::note_looked_at(1);
         found.push(standing_of_index(
             entries.get(change.path.as_slice()).copied(),
             change,
@@ -114,7 +114,7 @@ pub async fn index_standings_awaiting(
 pub fn entries_by_path(staged: &[Change]) -> HashMap<&[u8], &Change> {
     let mut entries: HashMap<&[u8], &Change> = HashMap::with_capacity(staged.len());
     for entry in staged {
-        crate::foundation::collected_elements_looked_at::note_looked_at(1);
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::note_looked_at(1);
         entries.insert(entry.path.as_slice(), entry);
     }
     return entries;

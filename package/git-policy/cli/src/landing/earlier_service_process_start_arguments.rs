@@ -19,7 +19,7 @@
 /// The word this release's own service starts behind,
 /// which makes it no earlier helper.
 #[cfg(unix)]
-use crate::foundation::wrapper_names_old_and_new::COMMAND_WORD;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::COMMAND_WORD;
 /// The words a relative journal is resolved in,
 /// and the spelling a folder that is not there is compared by.
 #[cfg(unix)]

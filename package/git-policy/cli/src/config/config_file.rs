@@ -24,7 +24,7 @@
 use crate::config::config_error::ConfigError;
 use crate::config::config_parse::parse_config;
 use crate::config::config_schema::CliGitConfig;
-use crate::foundation::wrapper_names_old_and_new::SETTINGS_FILE;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SETTINGS_FILE;
 /// What:
 ///  Import the trait that gives files `.take(..)` and `.read_to_end(..)`.
 ///       A trait is an interface;

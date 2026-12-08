@@ -21,12 +21,12 @@
 //! await writeFile(join(gitDir, 'monochromatic-git-policy-cli-merges', `${id}.json`), encodeMergeIntent(intent), { flag: 'wx' });
 //! ```
 
-use crate::foundation::a_record_made_durable_with_a_sync::sync_directory;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::sync_directory;
 /// Exclusive,
 /// synced,
 /// private files and directories.
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
-use crate::foundation::json_record::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::{
     ObjectWriter,
     decode_fatal,
     number_equals,
@@ -35,13 +35,13 @@ use crate::foundation::json_record::{
     string_field,
 };
 /// The owner of a record.
-use crate::foundation::path_bytes_in_records as path_bytes;
-use crate::foundation::private_storage::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records as path_bytes;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::{
     write_exclusive_synced,
     write_private_file_unsynced,
 };
 /// Record writers and readers.
-use crate::foundation::wrapper_names_old_and_new::MERGE_INTENT_FOLDER;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::MERGE_INTENT_FOLDER;
 /// The person's own work in the paths a merge changes,
 /// as the record holds it.
 use crate::merge::merge_isolation_carry_parts::{

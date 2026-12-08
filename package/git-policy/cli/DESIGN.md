@@ -143,7 +143,7 @@ and a module run read another control's directory.
 
 The release executable reads its own directory once,
 at the entry,
-(`src/foundation/start_directory.rs`),
+(`src/understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper/start_directory.rs`),
 and hands it down as an input:
 `ResolutionInputs::current_directory` for the search for the real Git,
 `ShippedChecks::start_directory` for the guard,

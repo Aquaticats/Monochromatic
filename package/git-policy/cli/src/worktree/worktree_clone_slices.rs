@@ -20,13 +20,13 @@
 //! const { stats, beside } = cloneInSlices({ source, entries, destination, created, workers, beside });
 //! ```
 
-use crate::foundation::diagnostic_log::debug;
-use crate::foundation::parallel_budget::{
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::{
     HostResources,
     PARALLEL_BREAK_EVEN_ENTRIES,
     sliced_workers,
 };
-use crate::foundation::side_by_side_on_the_runtime::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::side_by_side_on_the_runtime::{
     AJob,
     run_all_side_by_side_on_the_runtime,
 };
@@ -190,7 +190,7 @@ async fn clone_the_slices(states: Vec<SliceOfClones>) -> Vec<Result<ClonedEntrie
     for answer in run_all_side_by_side_on_the_runtime(states, clone_a_slice).await {
         answers.push(match answer {
             Ok(cloned) => Ok(cloned),
-            Err(crate::foundation::blocking_job::BlockingJobError::Panicked) => {
+            Err(crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError::Panicked) => {
                 Err(String::from("a clone worker panicked"))
             }
             Err(refused) => Err(format!("a clone worker did not run ({refused})")),
@@ -330,17 +330,17 @@ where
     // ```
     let started: Result<
         tokio::task::JoinHandle<Vec<Result<ClonedEntries, String>>>,
-        crate::foundation::what_a_built_runtime_is::RuntimeError,
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::what_a_built_runtime_is::RuntimeError,
     > = match the_slices_are_refused_by_a_control() {
-        true => Err(crate::foundation::what_a_built_runtime_is::RuntimeError::Nested),
-        false => crate::foundation::lazy_runtime::run_on_runtime(async move {
+        true => Err(crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::what_a_built_runtime_is::RuntimeError::Nested),
+        false => crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async move {
             return tokio::spawn(clone_the_slices(states));
         }),
     };
     let beside_answer: Option<T> = beside.take().map(|(state, work)| return work(state));
     let entries_entered: bool = begin_step("cloneEntries");
     let ran = match started {
-        Ok(handle) => crate::foundation::lazy_runtime::run_on_runtime(handle)
+        Ok(handle) => crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(handle)
             .map_err(|refusal| return refusal.to_string())
             .and_then(|joined| {
                 return joined.map_err(|error| {

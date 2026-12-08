@@ -121,7 +121,7 @@ use std::os::unix::ffi::OsStringExt;
 // which the reading of the store hands it through this module's glob import.
 #[cfg(test)]
 #[cfg(test)]
-use crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal;
 #[cfg(test)]
 #[cfg(test)]
 use crate::landing::work_item_record::WORK_DIRECTORY;

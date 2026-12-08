@@ -57,7 +57,7 @@ pub(crate) fn oracle(directory: &Path) -> Result<SymbolicHead, Option<i32>> {
     let output: Output = git_output(directory, &["symbolic-ref", "--quiet", "HEAD"]);
     return match output.status.code() {
         Some(0) => Ok(SymbolicHead::Branch(
-            crate::foundation::ref_name::RefName::from_git_output(output.stdout.as_slice()),
+            crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_git_output(output.stdout.as_slice()),
         )),
         Some(1) => Ok(SymbolicHead::Detached),
         other => Err(other),
@@ -105,7 +105,7 @@ fn plain_spellings_are_answered_as_git_answers() {
     assert_eq!(
         compared(repo.as_path(), &found, "born main"),
         Some(SymbolicHead::Branch(
-            crate::foundation::ref_name::RefName::from_text("refs/heads/main")
+            crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main")
         ))
     );
     for name in ["feature/deep/name", "release-1.2_x", "a.b", "HEAD", "-dash"] {
@@ -118,7 +118,7 @@ fn plain_spellings_are_answered_as_git_answers() {
         assert_eq!(
             compared(repo.as_path(), &found, name),
             Some(SymbolicHead::Branch(
-                crate::foundation::ref_name::RefName::from_text(full.as_str())
+                crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text(full.as_str())
             ))
         );
     }
@@ -126,7 +126,7 @@ fn plain_spellings_are_answered_as_git_answers() {
     assert_eq!(
         compared(repo.as_path(), &found, "unborn"),
         Some(SymbolicHead::Branch(
-            crate::foundation::ref_name::RefName::from_text("refs/heads/not-born-yet")
+            crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/not-born-yet")
         ))
     );
     write_head(&found, format!("{head}\n").as_bytes());
@@ -153,7 +153,7 @@ fn a_packed_only_branch_is_answered() {
     assert_eq!(
         compared(repo.as_path(), &found, "packed"),
         Some(SymbolicHead::Branch(
-            crate::foundation::ref_name::RefName::from_text("refs/heads/main")
+            crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main")
         ))
     );
     remove(root.as_path());
@@ -225,7 +225,7 @@ fn a_symbolic_branch_is_left_to_git() {
     assert_eq!(
         oracle(repo.as_path()),
         Ok(SymbolicHead::Branch(
-            crate::foundation::ref_name::RefName::from_text("refs/heads/main")
+            crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main")
         )),
         "the oracle follows the chain"
     );
@@ -248,7 +248,7 @@ fn a_chain_ending_at_a_missing_branch_is_left_to_git() {
     assert_eq!(
         oracle(repo.as_path()),
         Ok(SymbolicHead::Branch(
-            crate::foundation::ref_name::RefName::from_text("refs/heads/nowhere")
+            crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/nowhere")
         )),
         "the oracle prints the end of the chain, missing or not"
     );
@@ -257,7 +257,7 @@ fn a_chain_ending_at_a_missing_branch_is_left_to_git() {
     assert_eq!(
         compared(repo.as_path(), &found, "plain main"),
         Some(SymbolicHead::Branch(
-            crate::foundation::ref_name::RefName::from_text("refs/heads/main")
+            crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main")
         )),
         "the same fixture is answered when nothing is symbolic"
     );
@@ -329,13 +329,13 @@ fn a_linked_worktree_reads_its_own_head() {
     assert_eq!(
         compared(linked.as_path(), &linked_found, "linked"),
         Some(SymbolicHead::Branch(
-            crate::foundation::ref_name::RefName::from_text("refs/heads/feature")
+            crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/feature")
         ))
     );
     assert_eq!(
         compared(repo.as_path(), &found, "main"),
         Some(SymbolicHead::Branch(
-            crate::foundation::ref_name::RefName::from_text("refs/heads/main")
+            crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main")
         ))
     );
     git(linked.as_path(), &["checkout", "--quiet", "--detach"]);
@@ -346,7 +346,7 @@ fn a_linked_worktree_reads_its_own_head() {
     assert_eq!(
         compared(repo.as_path(), &found, "main still"),
         Some(SymbolicHead::Branch(
-            crate::foundation::ref_name::RefName::from_text("refs/heads/main")
+            crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main")
         ))
     );
     remove(root.as_path());
@@ -377,7 +377,7 @@ fn a_sha256_repository_is_answered_with_its_own_name_length() {
     assert_eq!(
         compared(repo.as_path(), &found, "sha256 branch"),
         Some(SymbolicHead::Branch(
-            crate::foundation::ref_name::RefName::from_text("refs/heads/main")
+            crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main")
         ))
     );
     write_head(&found, format!("{head}\n").as_bytes());
@@ -421,7 +421,7 @@ fn a_reftable_repository_is_left_to_git() {
     assert_eq!(
         oracle(repo.as_path()),
         Ok(SymbolicHead::Branch(
-            crate::foundation::ref_name::RefName::from_text("refs/heads/trunk")
+            crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/trunk")
         ))
     );
     remove(root.as_path());
@@ -478,14 +478,14 @@ fn every_call_reads_the_file_again() {
     assert_eq!(
         compared(repo.as_path(), &found, "first"),
         Some(SymbolicHead::Branch(
-            crate::foundation::ref_name::RefName::from_text("refs/heads/main")
+            crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/main")
         ))
     );
     write_head(&found, b"ref: refs/heads/other\n");
     assert_eq!(
         compared(repo.as_path(), &found, "second"),
         Some(SymbolicHead::Branch(
-            crate::foundation::ref_name::RefName::from_text("refs/heads/other")
+            crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName::from_text("refs/heads/other")
         ))
     );
     write_head(&found, format!("{head}\n").as_bytes());

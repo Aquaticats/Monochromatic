@@ -27,17 +27,17 @@
 //! ```
 
 /// Private directory creation and tree removal.
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::{
     create_private_directory_all,
     remove_tree,
 };
 /// Random names for the trees.
-use crate::foundation::random_id::random_uuid;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
 /// The call that sets an entry's modification time to now,
 /// which every release before this reading reads.
-use crate::foundation::scratch_location_renewal::renew;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::renew;
 /// What the folder beside the pool is called.
-use crate::foundation::wrapper_names_old_and_new::SHADOW_DRAWN_FOLDER;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SHADOW_DRAWN_FOLDER;
 /// The reading of the clocks a renewal of a tree a command holds is judged by,
 /// which cannot be stepped by a time sync.
 use crate::landing::claim_time::ClaimTime;
@@ -197,7 +197,7 @@ pub fn is_a_drawn_tree(
         && identity
             .as_bytes()
             .iter()
-            .all(crate::foundation::wrapper_names_old_and_new::is_identity_byte)
+            .all(crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::is_identity_byte)
         && common_dir.is_absolute()
         && git_dir.is_absolute()
         && !tree.to_string_lossy().contains('\0');
@@ -301,7 +301,7 @@ fn note_refusal(
     drawn: &Path,
     reason: &str,
 ) {
-    crate::foundation::diagnostic_log::debug(
+    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
         "shadowDrawn",
         format!("refused the drawn shadow {}: {reason}", drawn.display()).as_str(),
     );
@@ -402,7 +402,7 @@ fn sweep_drawn_folder(
             Ok(()) => {
                 // The reading goes with the tree it names, so no record of a tree that is gone is left standing.
                 remove_a_renewal_reading(renewed_record_of(drawn.as_path()).as_path());
-                crate::foundation::diagnostic_log::debug(
+                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                     "shadowDrawn",
                     format!(
                         "removed the drawn shadow nothing renewed: {}",
@@ -413,7 +413,7 @@ fn sweep_drawn_folder(
                 removed.push(drawn);
             }
             Err(error) => {
-                crate::foundation::diagnostic_log::warn(
+                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
                     "shadowDrawn",
                     format!(
                         "the drawn shadow {} was not removed: {error}",
@@ -529,7 +529,7 @@ impl HandedShadow {
     pub fn hold(path: PathBuf) -> Self {
         return Self::hold_renewed_every(
             path,
-            crate::foundation::scratch_location_renewal::SCRATCH_REFRESH_EVERY,
+            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::SCRATCH_REFRESH_EVERY,
         );
     }
 

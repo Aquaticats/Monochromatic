@@ -8,7 +8,7 @@ use super::*;
 use crate::command::command_commit::CommitRegion;
 use crate::command::command_options_query::WrapperFlags;
 use crate::config::config_schema::CliGitConfig;
-use crate::foundation::blocking_jobs_within_the_budget::a_controls_answer::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::a_controls_answer::{
     AStatesAnswer,
     state_the_answer,
 };
@@ -332,7 +332,7 @@ fn the_awaited_message_answers_what_the_synchronous_one_answers() {
             &controls,
         );
         let synchronous = build_message(&invocation, &args, COMMITTER, previous);
-        let awaited = crate::foundation::lazy_runtime::run_on_runtime(build_message_awaiting(
+        let awaited = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(build_message_awaiting(
             &invocation,
             &args,
             COMMITTER,
@@ -356,7 +356,7 @@ fn the_awaited_message_answers_what_the_synchronous_one_answers() {
         &controls,
     );
     let asked: Result<Option<Built>, TransactionStop> =
-        crate::foundation::lazy_runtime::run_on_runtime(build_message_awaiting(
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(build_message_awaiting(
             &invocation,
             &args,
             COMMITTER,
@@ -498,7 +498,7 @@ fn a_message_file_no_look_answered_is_answered_as_an_unreadable_file() {
     for answer in [AStatesAnswer::NotRun, AStatesAnswer::NoAnswer] {
         let stated = state_the_answer(answer);
         let built: Result<Option<Built>, TransactionStop> =
-            crate::foundation::lazy_runtime::run_on_runtime(build_message_awaiting(
+            crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(build_message_awaiting(
                 &invocation,
                 &args,
                 COMMITTER,
@@ -512,7 +512,7 @@ fn a_message_file_no_look_answered_is_answered_as_an_unreadable_file() {
         );
     }
     let asked: Result<Option<Built>, TransactionStop> =
-        crate::foundation::lazy_runtime::run_on_runtime(build_message_awaiting(
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(build_message_awaiting(
             &invocation,
             &args,
             COMMITTER,
@@ -571,7 +571,7 @@ fn the_awaited_identity_answers_what_the_synchronous_one_answers() {
         ("GIT_AUTHOR_IDENT", unreadable),
     ] {
         let synchronous = identity(&context, repository.as_path(), variable, given.as_slice());
-        let awaited = crate::foundation::lazy_runtime::run_on_runtime(identity_awaiting(
+        let awaited = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(identity_awaiting(
             &context,
             repository.as_path(),
             variable,

@@ -77,7 +77,7 @@ use std::path::Path;
 /// (`doc/troubleshooting/a-fifo-where-a-file-is-expected-ends-no-command.md`).
 pub fn marker_of(path: &Path) -> Option<Marked> {
     let mut text: String = String::new();
-    crate::foundation::plain_file::open_plain_file(path)
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::open_plain_file(path)
         .ok()?
         .take(MARKER_LIMIT)
         .read_to_string(&mut text)

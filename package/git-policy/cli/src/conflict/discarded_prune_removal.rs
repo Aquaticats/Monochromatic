@@ -44,9 +44,9 @@ use crate::conflict::discarded_store_records::{
     Tally,
 };
 /// The debug log that says what was kept or only partly removed.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// One audit line appended under the record's own append rule.
-use crate::foundation::log_lines_appended_without_a_lock::append_line;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::append_line;
 /// `OsStr` is a borrowed file name in the system's own bytes.
 use std::ffi::OsStr;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.

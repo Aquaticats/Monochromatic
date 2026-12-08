@@ -24,7 +24,7 @@
 //! if (state.gone) await stopOwnSocket(instance);
 //! ```
 
-use crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SERVICE_UNIT;
 use crate::service::service_files_of_a_stopped_instance::{
     journal_of_the_instance,
     work_a_person_may_want,
@@ -125,7 +125,7 @@ pub fn own_worktree_state(
     // const runtime = session.runtimeDirectory(); if (!runtime) return 'unmapped';
     // ```
     let Some(runtime_dir) =
-        crate::foundation::session_runtime_directory_and_bus_address::runtime_directory()
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::session_runtime_directory_and_bus_address::runtime_directory()
     else {
         return OwnWorktree::Unmapped;
     };
@@ -308,7 +308,7 @@ pub fn stop_own_socket_when_the_worktree_is_gone(
     // const runtime = session.runtimeDirectory(); if (!runtime) return false;
     // ```
     let Some(runtime_dir) =
-        crate::foundation::session_runtime_directory_and_bus_address::runtime_directory()
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::session_runtime_directory_and_bus_address::runtime_directory()
     else {
         return false;
     };
@@ -322,7 +322,7 @@ pub fn stop_own_socket_when_the_worktree_is_gone(
         return false;
     };
     let address: Option<String> =
-        crate::foundation::session_runtime_directory_and_bus_address::bus_address();
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::session_runtime_directory_and_bus_address::bus_address();
     let Some(socket) = session_bus_path(address.as_deref(), Some(runtime_dir.as_path())) else {
         crate::service_warn!(
             "the worktree of this commit service is gone ({}), so it serves nothing, but no session bus was found to stop its socket; `git monochromatic-git-policy-cli doctor` counts it and the sweep stops it",

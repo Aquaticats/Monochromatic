@@ -50,7 +50,7 @@
 //! const theNote = noteForTheNextServiceWithin(ceiling, store, instance, gitDir);
 //! ```
 
-use crate::foundation::work_awaited_within_a_ceiling::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::{
     TheAnswerOfAThreadOfWork,
     work_within_reporting,
 };

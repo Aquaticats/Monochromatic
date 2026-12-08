@@ -18,7 +18,7 @@
 //! const linuxOperations: RemoveOperations = { isSubvolumeRoot, removalAllowed, checkClean, destroy };
 //! ```
 
-// What:     `use crate::foundation::diagnostic_log::debug;` imports the debug log sink
+// What:     `use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;` imports the debug log sink
 //           this file writes a line to when this kernel has no destroy by id.
 // Why:      That line says which of the two kernel calls the destroy took, and the
 //           person reads it in the journal rather than on the terminal.
@@ -27,7 +27,7 @@
 // ```ts
 // // No 1:1 equivalent — the package's own logger, called by tag.
 // ```
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 // What:     `use crate::subvolume::fs_btrfs_ioctl::{snapshot_destroy_by_id, snapshot_destroy_in, subvolume_id};`
 //           imports the three kernel calls a destroy stands on: the id of a
 //           subvolume below a held directory, the destroy that names that id, and

@@ -701,7 +701,7 @@ mod a_commit_reads_each_corrected_copy_once {
             // commonDir: workspace
             // ```
             common_dir: Some(workspace.to_path_buf()),
-            step_record: crate::foundation::current_step_record::CurrentStepRecord::nothing(),
+            step_record: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord::nothing(),
         };
         // The pair is the context and the log the parent reads the starts from.
         return (context, log);
@@ -1037,7 +1037,7 @@ fn the_guard_keeps_a_copy_edited_between_the_record_and_the_install() {
     // ```
     let edit: &[u8] = b"an edit made while the commit completed";
     std::fs::write(repo.join("kept.txt"), edit).expect("the edit");
-    let _before: Vec<String> = crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+    let _before: Vec<String> = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
     let result: InstallResult =
         install_added_worktree_files(repo.as_path(), records.as_slice()).expect("install");
     // What: the lines this thread said during the install.
@@ -1047,7 +1047,7 @@ fn the_guard_keeps_a_copy_edited_between_the_record_and_the_install() {
     // ```ts
     // const written = takeLinesWritten().join('\n');
     // ```
-    let written: String = crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
+    let written: String = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written().join("\n");
     assert_eq!(
         result.rewritten,
         Vec::<Vec<u8>>::new(),

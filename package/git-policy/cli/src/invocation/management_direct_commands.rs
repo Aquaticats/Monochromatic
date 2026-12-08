@@ -24,7 +24,7 @@ use crate::config::invocation_config::{
     legacy_warning_events,
     load_identity_config,
 };
-use crate::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 /// Import the sibling modules the decision combines.
 use crate::invocation::action::{
     Action,
@@ -311,7 +311,7 @@ pub(crate) fn plan_direct(
     environment: &[(OsString, OsString)],
     git_global_arguments: &[OsString],
     real_git: PathBuf,
-    start: &crate::foundation::start_directory::StartDirectory,
+    start: &crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory,
 ) -> Action {
     let overlay: Vec<(OsString, OsString)> =
         child_environment_overlay(environment, real_git.as_path());

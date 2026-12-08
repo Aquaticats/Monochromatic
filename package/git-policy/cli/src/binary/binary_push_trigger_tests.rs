@@ -673,7 +673,7 @@ fn a_failed_command_is_recorded_as_such() {
         record.contains(
             format!(
                 "\"worktree\":{}",
-                git_policy_cli::foundation::json_record::quote(root.as_str())
+                git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote(root.as_str())
             )
             .as_str()
         ),
@@ -718,7 +718,7 @@ fn a_watch_that_could_not_start_is_recorded() {
         record.contains(
             format!(
                 "\"worktree\":{}",
-                git_policy_cli::foundation::json_record::quote(root.as_str())
+                git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote(root.as_str())
             )
             .as_str()
         ),

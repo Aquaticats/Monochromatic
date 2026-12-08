@@ -7,7 +7,7 @@
 
 use super::*;
 /// Where the landing a run serves writes the step it is inside.
-use crate::foundation::current_step_record::CurrentStepRecord;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord;
 /// What:
 ///  `output_of_within_bound` runs a command this control built and answers its output,
 ///  waiting on this thread for no longer than the ceiling it is given;
@@ -302,12 +302,12 @@ fn a_caller_that_names_only_its_git_still_gets_in_process_answers() {
             // What:     the wrapper's own lines about this request; `take_lines_written` empties this thread's list.
             // Why:      a failure that says only "no answer came" leaves the reader without the start error or the
             //           ceiling that cost it (issue 6540).
-            let _ = crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+            let _ = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
             // What:     the readers' answer, or a failure carrying every line the wrapper wrote while it declined.
             // Why:      `try_request` answers `None` for a start the system refused and for a wait the ceiling ended
             //           alike, and only those lines tell the two apart.
             let Some(found) = try_request(&context, &request) else {
-                let written: Vec<String> = crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+                let written: Vec<String> = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
                 let said: String = if written.is_empty() {
                     String::from("the wrapper wrote no line saying why")
                 } else {

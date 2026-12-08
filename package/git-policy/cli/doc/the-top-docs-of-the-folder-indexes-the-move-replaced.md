@@ -36,3 +36,20 @@ The commit `refactor(cli): the source folder candidate moves into the folders th
 //!  Policies judge candidates,
 //!  so the readers and the scanner adapter share a folder.
 ````
+
+### `foundation/mod.rs`
+
+The commit `refactor(cli): the source folder foundation moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  Small shared building blocks:
+//!  private files,
+//!  scratch locations,
+//!  JSON,
+//!  time,
+//!  random ids,
+//!  paths and bounded parallelism.
+//! Why:
+//!  Subsystems depend on these and they depend on no subsystem.
+````

@@ -259,7 +259,7 @@ fn exchange(
 ///   Such a filesystem takes the second look this caller keeps for it rather than reporting a repair the wrapper
 ///  cannot make;
 ///  `Unsupported` is the answer the platform with no `renameat2` gives above.
-///  The program has a function of its own that answers this (`foundation/rename_that_never_replaces.rs`),
+///  The program has a function of its own that answers this (`waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/rename_that_never_replaces.rs`),
 ///  and this file may name no file of the program and the two libraries share no call,
 ///  so these ten lines stand here.
 ///

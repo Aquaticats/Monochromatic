@@ -25,9 +25,9 @@
 //! await writeIfAbsent(recordPath(commonDir, 'refs/cli-git/kept/7'), { version: 1, reference, commit, batch: 7n, rescued: false, worktree, keptAtMs, why });
 //! ```
 
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
-use crate::foundation::private_storage::write_private_file_unsynced;
-use crate::foundation::wrapper_names_old_and_new::DATA_FOLDER;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::DATA_FOLDER;
 use serde_json::{
     Map,
     Value,
@@ -135,9 +135,9 @@ pub fn read_record(
 ) -> Option<KeptReferenceRecord> {
     let path: PathBuf = record_path(common_dir, reference)?;
     // A record that is a named pipe is no record, and it answers at once rather than waiting for a writer.
-    let bytes: Vec<u8> = crate::foundation::plain_file::read_plain_file(
+    let bytes: Vec<u8> = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file(
         path.as_path(),
-        crate::foundation::plain_file::SMALL_FILE_LIMIT,
+        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::SMALL_FILE_LIMIT,
     )
     .ok()?;
     let text: &str = std::str::from_utf8(bytes.as_slice()).ok()?;
@@ -302,9 +302,9 @@ pub fn sweep_records_of_references_that_are_gone(
     for entry in listing.flatten() {
         let path: std::path::PathBuf = entry.path();
         // A record that is a named pipe sweeps to nothing rather than waiting for a writer.
-        let Ok(bytes) = crate::foundation::plain_file::read_plain_file(
+        let Ok(bytes) = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file(
             path.as_path(),
-            crate::foundation::plain_file::SMALL_FILE_LIMIT,
+            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::SMALL_FILE_LIMIT,
         ) else {
             continue;
         };

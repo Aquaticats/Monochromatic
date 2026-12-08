@@ -146,7 +146,7 @@ fn a_plan_with_a_destroyed_snapshot(repository: &RemovalFixture) -> DestructionP
     })
     .expect("the destroyed line");
     let folder: PathBuf = plans_folder(repository.common_dir.as_path());
-    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(folder.as_path())
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(folder.as_path())
         .expect("the plan folder");
     std::fs::write(
         folder.join(plan.facts.clone_guid.file_name()),
@@ -270,7 +270,7 @@ fn a_removal_already_cancelled_writes_no_request_and_still_removes_a_plan_that_w
     plan.facts.clone_guid = guid(CLONE_GUID);
     plan.facts.clone_dataset = String::from(CLONE);
     let folder: PathBuf = plans_folder(repository.common_dir.as_path());
-    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(folder.as_path())
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(folder.as_path())
         .expect("the plan folder");
     let plan_path: PathBuf = folder.join(plan.facts.clone_guid.file_name());
     std::fs::write(

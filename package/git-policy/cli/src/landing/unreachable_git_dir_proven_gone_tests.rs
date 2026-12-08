@@ -30,7 +30,7 @@ use super::{
     prove,
     the_mounts,
 };
-use crate::foundation::parallel_budget::TheHostOfABatch;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::TheHostOfABatch;
 use crate::landing::claim_time::ClaimTime;
 use crate::landing::service_claim_renewal_running::Renewal;
 use crate::landing::service_work_drains_awaiting::drain_planned_with_awaiting;

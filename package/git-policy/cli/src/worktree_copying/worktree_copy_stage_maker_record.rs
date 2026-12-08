@@ -36,11 +36,11 @@
 //! const made = await stageMakerBeside(claim); // absent, unreadable, or the record
 //! ```
 
-use crate::foundation::path_bytes_in_records::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::{
     hex_of_path,
     path_of_hex,
 };
-use crate::foundation::plain_file::read_plain_text;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text;
 use crate::process::holder_identity_parts_and_the_readers_own_facts::{
     current_boot_id,
     current_machine_id,

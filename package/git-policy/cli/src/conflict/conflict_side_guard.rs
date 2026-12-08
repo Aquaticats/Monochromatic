@@ -28,7 +28,7 @@
 
 // Whether a byte separates the segments of a path.
 // The answer is the shared one: `is_slash`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_slash;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_slash;
 
 use crate::conflict::command_conflict_side::{
     SideRequest,
@@ -39,8 +39,8 @@ use crate::conflict::conflict_side_state::{
     conflicted_paths,
     operation_in_progress,
 };
-use crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file;
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::invocation::global_arguments::command_tokens;
 use crate::repo_read::repo_read_index::parse_index;
 use crate::repo_read::repo_read_layout::{

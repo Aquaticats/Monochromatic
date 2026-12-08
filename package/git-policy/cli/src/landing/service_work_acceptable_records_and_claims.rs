@@ -19,7 +19,7 @@
 //! const mine = stillHeld(held, workDir, claimed);
 //! ```
 
-use crate::foundation::kept_names_in_the_git_directories::path_for_reading;
+use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::kept_names_in_the_git_directories::path_for_reading;
 use crate::landing::service_claim_renewal::HeldClaims;
 use crate::landing::work_item_record::{
     Claimed,

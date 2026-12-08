@@ -18,7 +18,7 @@
 //! const pushDeadline = (environment) => secondsVariable(environment, 'CLI_GIT_PUSH_DEADLINE_SECONDS') ?? 30_000;
 //! ```
 
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The patience a clock of a push runs under,
 ///  which the program fills with its two windows.
 use crate::push::push_progress::Patience;
@@ -241,7 +241,7 @@ pub fn connected_window(environment: &[(OsString, OsString)]) -> Duration {
     // ```
     // The seconds a control named, from the environment the command was started with; a release build reads neither.
     let named: Option<Duration> =
-        crate::foundation::test_only_switches::value_in(environment, CONNECTED_WINDOW_VARIABLE)
+        crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::test_only_switches::value_in(environment, CONNECTED_WINDOW_VARIABLE)
             .and_then(|value| {
                 return positive_seconds(CONNECTED_WINDOW_VARIABLE, value.as_os_str());
             });

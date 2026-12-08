@@ -28,12 +28,12 @@
 //! ```
 
 use crate::command::command_push::push_shape;
-use crate::foundation::parallel_budget::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::{
     BudgetRequest,
     HostResources,
     worker_budget,
 };
-use crate::foundation::parallel_runner::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::running_jobs_side_by_side::{
     OrderedRun,
     run_ordered,
 };

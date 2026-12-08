@@ -164,11 +164,11 @@ pub(crate) fn the_release_files_the_five_libraries_hold() -> Vec<String> {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(held).toContain('foundation/the_queue_and_its_thread.rs');
+    // expect(held).toContain('waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/the_queue_and_its_thread.rs');
     // ```
     assert!(
         held.iter()
-            .any(|file| return file == "foundation/the_queue_and_its_thread.rs"),
+            .any(|file| return file == "waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/the_queue_and_its_thread.rs"),
         "the placement data names no file of the five libraries, so this ban is over nothing: {} files read",
         held.len()
     );
@@ -401,11 +401,11 @@ fn findings_in(file: &str) -> Vec<Finding> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_NINE_PROGRAM_FILE_PATHS: readonly string[] = ['foundation/wrapper_names_old_and_new.rs', 'foundation/test_only_switches.rs', 'service/wait_ceilings.rs', 'push/push_deadline_and_patience_settings.rs', 'invocation/child_environment.rs'];
+/// const THE_NINE_PROGRAM_FILE_PATHS: readonly string[] = ['waits_logs_names_and_checksums_used_everywhere/names_this_release_and_the_one_before/wrapper_names_old_and_new.rs', 'waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/test_only_switches.rs', 'service/wait_ceilings.rs', 'push/push_deadline_and_patience_settings.rs', 'invocation/child_environment.rs'];
 /// ```
 const THE_NINE_PROGRAM_FILE_PATHS: &[&str] = &[
-    "foundation/wrapper_names_old_and_new.rs",
-    "foundation/test_only_switches.rs",
+    "waits_logs_names_and_checksums_used_everywhere/names_this_release_and_the_one_before/wrapper_names_old_and_new.rs",
+    "waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/test_only_switches.rs",
     "service/wait_ceilings.rs",
     "push/push_deadline_and_patience_settings.rs",
 ];

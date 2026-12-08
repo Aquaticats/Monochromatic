@@ -17,7 +17,7 @@
 //! const carried = await carryTheCapture({ place, root, intent, stderr });
 //! ```
 
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::merge::merge_isolation_carry_apply::carry_awaiting;
 use crate::merge::merge_isolation_carry_apply_clear_and_restore::restore_awaiting;
 use crate::merge::merge_isolation_carry_landed::LandedFile;
@@ -291,7 +291,7 @@ fn the_change_of<'a>(
     path: &[u8],
 ) -> Option<&'a Change> {
     for change in changes {
-        crate::foundation::collected_elements_looked_at::note_looked_at(1);
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::note_looked_at(1);
         if change.path == path {
             return Some(change);
         }

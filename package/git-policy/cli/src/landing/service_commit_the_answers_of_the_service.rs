@@ -28,7 +28,7 @@ use crate::commit::commit_transaction::{
     TransactionResult,
     TransactionStop,
 };
-use crate::foundation::standard_error_off_the_calling_thread::{
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_off_the_calling_thread::{
     StandardErrorHand,
     StandardErrorOffTheCallingThread,
 };
@@ -196,7 +196,7 @@ pub(crate) fn the_answer_of_the_service(
             let _written = writeln!(
                 notes,
                 "{}: {words}",
-                crate::foundation::wrapper_names_old_and_new::PROGRAM.current
+                crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::PROGRAM.current
             );
             Ok(WhatTheServiceSaid::Landed(Box::new(ServiceCommit {
                 result: TransactionResult {

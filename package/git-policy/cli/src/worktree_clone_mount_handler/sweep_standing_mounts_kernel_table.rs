@@ -17,7 +17,7 @@
 //! const source = LiveMountTableSource.open();
 //! ```
 
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::subvolume::fs_mount_options::MountFacts;
 use std::os::fd::AsRawFd;
 use std::path::Path;
@@ -119,9 +119,9 @@ impl MountTableSource for LiveMountTableSource {
 
     fn read(&self) -> Result<Vec<MountFacts>, String> {
         let path: &Path = Path::new(crate::subvolume::fs_mount_options::MOUNTINFO_PATH);
-        let bytes: Vec<u8> = crate::foundation::plain_file::read_plain_file(
+        let bytes: Vec<u8> = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file(
             path,
-            crate::foundation::plain_file::MOUNT_TABLE_LIMIT,
+            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::MOUNT_TABLE_LIMIT,
         )
         .map_err(|error| {
             return format!("the mount table {path:?} could not be read: {error}");

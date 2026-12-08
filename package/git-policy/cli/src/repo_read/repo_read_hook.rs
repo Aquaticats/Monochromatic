@@ -13,7 +13,7 @@
 //! const output = tryInProcess(args, overlay) ?? (await spawnGit(args, overlay));
 //! ```
 
-use crate::foundation::call_catching_panics::call_catching_panics;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::call_catching_panics::call_catching_panics;
 #[cfg(unix)]
 use crate::repo_read::repo_read_config_scan::ScopeEnvironment;
 #[cfg(unix)]
@@ -61,7 +61,7 @@ pub fn guarded<S, T>(
             } else {
                 "a panic without text"
             };
-            crate::foundation::diagnostic_log::warn(
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
                 "repo-read-guard",
                 format!("an in-process read panicked and Git answers instead: {message}").as_str(),
             );

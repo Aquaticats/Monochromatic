@@ -298,7 +298,7 @@ pub fn run_native_commit_within(
                 //  descriptor itself: `std::io::stderr()` is one lock for the whole process, and the commit's own reports
                 //  would wait behind a notice holding it (`standard_error_descriptor.rs`).
                 sink: Box::new(
-                    crate::foundation::standard_error_descriptor::StandardErrorDescriptor,
+                    crate::fix_packages_after_copying_a_folder::repairing_installed_packages::standard_error_descriptor::StandardErrorDescriptor,
                 ),
             },
         );
@@ -376,7 +376,7 @@ pub fn run_native_commit_within(
     if let Some(stop_of_the_step) = the_stop {
         let bound_that_ended_it: std::time::Duration =
             stop_of_the_step.bound_that_ended_it.the_bound();
-        crate::foundation::diagnostic_log::warn(
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
             "runNativeCommit",
             format!(
                 "the scratch git commit was stopped after {} ms at the bound of {} ms",

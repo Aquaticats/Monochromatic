@@ -24,7 +24,7 @@
 //! const seams = seamsOfTheRelease('/run/user/1000/bus', theStopWait(), requester);
 //! ```
 
-use crate::foundation::plain_file::read_plain_text_at;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text_at;
 use crate::process::a_service_unit_stopped_through_the_accounts_manager::{
     StoppedUnit,
     TheUnitsStop,

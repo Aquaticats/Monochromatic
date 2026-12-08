@@ -51,11 +51,11 @@ use crate::commit::post_commit::{
 };
 /// Standard error as a stream whose whole lines a thread of their own writes,
 /// and the writer that counts the time they took.
-use crate::foundation::standard_error_off_the_calling_thread::{
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_off_the_calling_thread::{
     StandardErrorHand,
     StandardErrorOffTheCallingThread,
 };
-use crate::foundation::time_spent_outside_the_phases::MeasuredStandardError;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::time_spent_outside_the_phases::MeasuredStandardError;
 use crate::invocation::git_version::check_git_version;
 use crate::landing::service_landed_aftermath::ServiceCommit;
 use crate::landing::service_commit::service_commit;

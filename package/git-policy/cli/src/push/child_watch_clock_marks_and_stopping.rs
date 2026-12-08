@@ -397,12 +397,12 @@ pub(crate) async fn stop_process(
     let Some(the_action) = after_the_stop else {
         return;
     };
-    if let Err(error) = crate::foundation::blocking_job::run_blocking_job(move || {
+    if let Err(error) = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::run_blocking_job(move || {
         the_action.after_the_stop();
     })
     .await
     {
-        crate::foundation::diagnostic_log::debug(
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "childWatch",
             format!(
                 "what the caller wanted done after the stop of step {pid} did not run: {error}"

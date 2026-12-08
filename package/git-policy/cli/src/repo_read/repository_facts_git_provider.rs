@@ -19,7 +19,7 @@
 //! type GitFacts = { realGit: string; globalPrefix: string[]; overlay: [string, string][]; location?: Result; queries: number };
 //! ```
 
-use crate::foundation::kept_names_in_the_git_directories::settle_kept_names;
+use crate::names_kept_from_the_earlier_release::moving_kept_files_to_the_new_names::kept_names_in_the_git_directories::settle_kept_names;
 use crate::repo_read::git_metadata::{
     read_stopped_text,
     run_metadata_git,

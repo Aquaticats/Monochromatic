@@ -36,7 +36,7 @@
 //  (`doc/decision/rust-closure-lint-dylint.md`).
 //
 // The answer is the shared one: `is_slash_character`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_slash_character;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_slash_character;
 
 /// What:
 ///  Why a `rulesFile` value was refused.

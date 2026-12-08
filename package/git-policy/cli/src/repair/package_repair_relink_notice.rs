@@ -21,9 +21,9 @@
 //! await recordGivenUp(gitDir, worktree, tools); for (const line of takeNotices(gitDir)) stderr.write(line + '\n');
 //! ```
 
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
-use crate::foundation::plain_file::read_plain_file;
-use crate::foundation::private_storage_replacing_a_record::replace_private_file_unsynced;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced;
 use crate::repair::package_repair_pnpm::manual_command;
 use crate::repair::package_repair_relink_record::{
     RelinkEntry,
@@ -161,7 +161,7 @@ pub fn git_dir_of_a_worktree(worktree: &Path) -> Option<PathBuf> {
     let bytes: Vec<u8> = read_plain_file(pointer.as_path(), GIT_FILE_LIMIT).ok()?;
     // Git's own rule for the pointer (`git_directory_of_a_pointer_file`): the eight bytes `gitdir: `, then everything
     //  before the last carriage return or line feed, so a directory whose name ends in a space is that directory.
-    return crate::foundation::git_directory_of_a_pointer_file::directory_named_by(
+    return crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::git_directory_of_a_pointer_file::directory_named_by(
         worktree,
         bytes.as_slice(),
     );
@@ -200,7 +200,7 @@ pub fn notice_target_of_a_worktree(
     // The registration proves the directory is a worktree of this repository, at this path, with the back-links a
     //  working Git directory of it holds.
     let common: PathBuf =
-        crate::foundation::common_directory_of_a_git_directory::common_directory_of(drain_git_dir);
+        crate::reading_what_git_saved_on_disk::finding_the_git_folders::common_directory_of_a_git_directory::common_directory_of(drain_git_dir);
     let proved: PathBuf =
         crate::worktree::worktree_registration_proof::registration_of(common.as_path(), worktree)
             .ok()?;
@@ -214,7 +214,7 @@ pub fn notice_target_of_a_worktree(
         .ok()?
         .modified()
         .ok()?;
-    let queued: std::time::SystemTime = crate::foundation::iso_time::instant_of_iso(queued_at)?;
+    let queued: std::time::SystemTime = crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::instant_of_iso(queued_at)?;
     if milliseconds_of(registered) > milliseconds_of(queued) {
         return None;
     }
@@ -316,7 +316,7 @@ pub fn take_notices(git_dir: &Path) -> Vec<String> {
     for name in names.flatten() {
         let path: PathBuf = name.path();
         // A notice that is a named pipe answers as unreadable at once, where a plain read would wait for a writer.
-        let Ok(text) = crate::foundation::plain_file::read_plain_text(path.as_path()) else {
+        let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text(path.as_path()) else {
             continue;
         };
         // The read is what the person is owed; a notice that cannot be removed is shown again rather than lost.

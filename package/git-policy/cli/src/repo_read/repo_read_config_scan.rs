@@ -58,7 +58,7 @@ const CONTENT_KEYS: &[&str] = &[
 /// Git follows the link,
 /// so does this read,
 /// while a named pipe at the name is refused rather than waited on
-/// (`crate::foundation::plain_file::read_plain_file_through_links`)
+/// (`crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file_through_links`)
 /// because opening one for reading waits for a writer that may never come.
 ///  `CONFIG_TEXT_LIMIT` is the bound this crate already reads a configuration file to,
 /// and this repository's own
@@ -69,7 +69,7 @@ const CONTENT_KEYS: &[&str] = &[
 /// const text = await readFile(path, { limit: CONFIG_TEXT_LIMIT }).catch(notFoundIsUndefined); // other failures: ask Git
 /// ```
 pub fn read_following(path: &Path) -> Option<Option<Vec<u8>>> {
-    return match crate::foundation::plain_file::read_plain_file_through_links(
+    return match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file_through_links(
         path,
         CONFIG_TEXT_LIMIT as u64,
     ) {

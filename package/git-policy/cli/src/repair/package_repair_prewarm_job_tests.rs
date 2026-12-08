@@ -51,7 +51,7 @@ const NO_CARGO: &str = "/nonexistent/monochromatic-prewarm-control/cargo";
 /// so a control's clean writes the lock's copies the way a run of the service does.
 fn the_programs_write() -> crate::repair::package_repair_cargo_lock_keeping_the_bytes::ExclusiveWrite
 {
-    return crate::foundation::private_storage::write_exclusive_synced;
+    return crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_synced;
 }
 
 fn fill_of_nowhere() -> Fill {
@@ -795,7 +795,7 @@ fn the_filling_publishes_a_clean_copy_and_leaves_the_source_alone() {
             std::slice::from_ref(&entry),
         )
         .expect("the record");
-        let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(
+        let verdict: Verdict = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
             super::prewarm_awaiting_with(&item, &an_environment_of_this_process()),
         )
         .expect("the filling runs");
@@ -953,7 +953,7 @@ fn the_filling_puts_the_lock_back_as_checked_out() {
         // The record names a worktree this repository registers, as the add's own record does.
         register_the_worktree(root.as_path(), entry.root.as_path(), "the-lock");
         let item: WorkItem = item_for(root.as_path(), entry.root.as_path(), &entry);
-        let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(
+        let verdict: Verdict = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
             super::prewarm_awaiting_with(&item, &an_environment_of_this_process()),
         )
         .expect("the filling runs");
@@ -1464,7 +1464,7 @@ fn an_environment_with_no_programs() -> RepairEnvironment {
         connected_window: std::time::Duration::from_millis(150_000),
         ceiling: std::time::Duration::from_secs(5),
         workers: 1,
-        start_directory: crate::foundation::start_directory::StartDirectory::at(
+        start_directory: crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory::at(
             std::path::Path::new("/"),
         ),
     };
@@ -1504,7 +1504,7 @@ fn the_worktrees_own_cargo_link_is_found_from_the_worktree_root_for_a_nested_wor
     // The record names a worktree this repository registers, as the add's own record does.
     register_the_worktree(root.as_path(), worktree.as_path(), "nested");
     let item: WorkItem = item_for(root.as_path(), worktree.as_path(), &entry);
-    let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(
+    let verdict: Verdict = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
         super::prewarm_awaiting_with(&item, &an_environment_with_no_programs()),
     )
     .expect("the filling runs");
@@ -1650,7 +1650,7 @@ fn a_file_that_wins_the_race_to_the_marker_name_is_never_removed() {
     let marker: PathBuf =
         crate::repair::package_repair_prewarm_job::names::marker_of(staged.as_path());
     let planted: PathBuf = marker.clone();
-    crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
         *hook.borrow_mut() = Some(Box::new(move || {
             std::fs::write(planted.as_path(), ANOTHER_COMMANDS_FILE)?;
             return Ok(());
@@ -1669,7 +1669,7 @@ fn a_file_that_wins_the_race_to_the_marker_name_is_never_removed() {
         write: the_programs_write(),
     };
     let filled: Result<Filled, String> = super::fill_one_in_a_control(&fill, &entry);
-    crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
+    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
         *hook.borrow_mut() = None;
     });
     assert_eq!(
@@ -1850,7 +1850,7 @@ fn the_services_environment(root: &Path) -> RepairEnvironment {
         connected_window: std::time::Duration::from_millis(150_000),
         ceiling: std::time::Duration::from_secs(5),
         workers: 1,
-        start_directory: crate::foundation::start_directory::StartDirectory::at(root),
+        start_directory: crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory::at(root),
     };
 }
 
@@ -1881,7 +1881,7 @@ fn a_prewarm_whose_worktree_was_removed_before_the_drain_leaves_its_name_absent(
         !scene.worktree.exists(),
         "the removal took the worktree and its build directory"
     );
-    let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(
+    let verdict: Verdict = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
         super::prewarm_awaiting_with(&scene.item, &the_services_environment(scene.root.as_path())),
     )
     .expect("the job answers");
@@ -1918,7 +1918,7 @@ fn a_prewarm_whose_worktree_was_removed_before_the_drain_leaves_its_name_absent(
 #[test]
 fn a_prewarm_whose_worktree_still_stands_fills_it() {
     let scene: APrewarmedWorktree = a_prewarmed_worktree("prewarm-worktree-standing");
-    let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(
+    let verdict: Verdict = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
         super::prewarm_awaiting_with(&scene.item, &the_services_environment(scene.root.as_path())),
     )
     .expect("the job answers");

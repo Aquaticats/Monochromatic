@@ -355,7 +355,7 @@ pub(crate) fn install_index(
     );
     end_step(install_index_file_entered);
     let report: String = install_index_file_outcome?;
-    crate::foundation::diagnostic_log::debug("takeSnapshot", report.as_str());
+    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug("takeSnapshot", report.as_str());
     return Ok(state);
 }
 

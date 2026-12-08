@@ -20,7 +20,7 @@
 //! const result = await pushOnceOnTheRuntime({ gitPath, cwd }, branchRef, sentUpTo, blocked, undecided);
 //! ```
 
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::landing::work_item_holding_the_verdicts_and_the_promotion::BlockedVerdict;
 use crate::lfs::lfs_bounded_push::run_push_awaiting;
 use crate::push::auto_push::{
@@ -389,7 +389,7 @@ pub fn push_once(
     undecided: &[String],
     err: &mut (dyn Write + Send),
 ) -> Result<AutoPushResult, SingleFlightError> {
-    // What:     `crate::foundation::lazy_runtime::run_on_runtime(future)` waits on this thread for `future` to finish on the process's one
+    // What:     `crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(future)` waits on this thread for `future` to finish on the process's one
     //           runtime. `push_once_awaiting(...)` is that future: the push's body, whose every step awaits its Git start.
     //           The writer it carries must travel with the future, which is why this face takes a `Send` writer.
     // Why:      One body and one set of words, so a push cannot behave differently on the two faces.
@@ -400,7 +400,7 @@ pub fn push_once(
     // ```ts
     // const answered = runOnRuntime(pushOnceAwaiting({ git, branchRef, sentUpTo, blocked, undecided, err }))
     // ```
-    let answered = crate::foundation::lazy_runtime::run_on_runtime(push_once_awaiting(
+    let answered = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(push_once_awaiting(
         git, branch_ref, sent_up_to, blocked, undecided, err,
     ));
     // What:     `match` splits the two shapes that answer has: the push's own answer, or the runtime's refusal.

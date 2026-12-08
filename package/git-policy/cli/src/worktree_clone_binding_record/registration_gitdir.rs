@@ -18,7 +18,7 @@
 //! const answer = theGitdirARegistrationNames(path); // { kind: 'named', path } | { kind: 'no-file' } | { kind: 'unreadable', why }
 //! ```
 
-use crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal;
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::{
     Path,
@@ -76,7 +76,7 @@ pub(crate) enum ARegistrationsGitdir {
 pub(crate) fn the_gitdir_a_registration_names(registration: &Path) -> ARegistrationsGitdir {
     let file: PathBuf = registration.join("gitdir");
     let bytes: Vec<u8> =
-        match crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file(
+        match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file(
             file.as_path(),
             GITDIR_RECORD_LIMIT,
         ) {

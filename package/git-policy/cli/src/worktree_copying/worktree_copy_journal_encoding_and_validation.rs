@@ -14,8 +14,8 @@
 //! const journal = parseJournal(text, path, journalRoot); // throws when any field is not what the encoder writes
 //! ```
 
-use crate::foundation::json_record::quote;
-use crate::foundation::path_bytes_in_records::{
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::{
     HEX_SUFFIX,
     field_fragment,
     hex_of_path,

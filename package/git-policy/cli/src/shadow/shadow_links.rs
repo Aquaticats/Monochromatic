@@ -549,7 +549,7 @@ fn make_the_store_a_filter_writes_into(common_dir: &Path) {
     }
     // Only an absent name is the creation's to make, and a name it cannot make is never the commit's failure.
     if let Err(failure) = std::fs::create_dir_all(store.as_path()) {
-        crate::foundation::diagnostic_log::debug(
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "shadowLinks",
             format!(
                 "the store a clean filter writes into, {}, cannot be made, so this commit runs without it: {failure}",

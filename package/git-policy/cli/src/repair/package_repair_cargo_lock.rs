@@ -64,7 +64,7 @@
 //!   putting the checked-out lock back without replacing a file nobody kept.
 
 /// Import the debug log of the repair.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Import the copy that survives the clean,
 /// and the write the program handed this repair,
 /// which every copy here is made with.

@@ -17,13 +17,13 @@
 
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::parse_object_id;
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::PushedScope;
-use crate::foundation::line_sink::LineSink;
-use crate::foundation::parallel_budget::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::line_sink::LineSink;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::how_many_jobs_may_run_together::{
     BudgetRequest,
     HostResources,
     worker_budget,
 };
-use crate::foundation::parallel_runner::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::running_jobs_side_by_side::{
     Event,
     OrderedEvents,
     OrderedRun,
@@ -329,7 +329,7 @@ pub fn pushed_scope(scopes: &[UpdateScope]) -> Result<PushedScope, ManualPushFai
                             format!("Git named a commit that is not an object name: {name}"),
                         ));
                     };
-                    crate::foundation::collected_elements_looked_at::note_looked_at(1);
+                    crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::note_looked_at(1);
                     if listed_commits.insert(oid.clone()) {
                         commits.push(oid);
                     }
@@ -342,7 +342,7 @@ pub fn pushed_scope(scopes: &[UpdateScope]) -> Result<PushedScope, ManualPushFai
                         format!("Git named a commit that is not an object name: {tip}"),
                     ));
                 };
-                crate::foundation::collected_elements_looked_at::note_looked_at(1);
+                crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::note_looked_at(1);
                 if listed_trees.insert(oid.clone()) {
                     trees.push(oid);
                 }

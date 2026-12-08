@@ -72,8 +72,8 @@ use super::slot_identity_store_refusals::{
     write_refusal,
 };
 use super::slot_name::slot_name_refusal;
-use crate::foundation::diagnostic_log::debug;
-use crate::foundation::publishing_entries_in_one_open_folder::{
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::publishing_entries_in_one_open_folder::{
     rename_entry_replacing,
     sync_folder,
 };

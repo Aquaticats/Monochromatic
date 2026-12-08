@@ -34,12 +34,12 @@
 //! forgetAroundBegun(commonDir, id);
 //! ```
 
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
-use crate::foundation::path_bytes_in_records::{
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::{
     hex_of_path,
     path_of_hex,
 };
-use crate::foundation::plain_file::read_plain_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_file;
 use crate::process::process_identity::current_birth_identity;
 use crate::subvolume::fs_beneath_identity::ObjectId;
 use std::ffi::OsStr;
@@ -157,7 +157,7 @@ pub fn record_around_begun(
     // a kill at any instruction leaves either the record that was there or this complete one;
     // and a record a reused registration name left behind is replaced by the identities of the worktree
     // this pass emptied, which is the record every later reader of it needs.
-    return match crate::foundation::private_storage_replacing_a_record::replace_private_file_unsynced(
+    return match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced(
         path.as_path(),
         text.as_bytes(),
     ) {
@@ -195,12 +195,12 @@ pub fn around_begun_by(
         Ok(read) => read,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return false,
         Err(error) => {
-            crate::foundation::diagnostic_log::debug("worktreeRemovalAroundBegun", format!("{} cannot be read ({error}), so nothing proves an earlier pass emptied this worktree", path.display()).as_str());
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug("worktreeRemovalAroundBegun", format!("{} cannot be read ({error}), so nothing proves an earlier pass emptied this worktree", path.display()).as_str());
             return false;
         }
     };
     let Ok(text) = std::str::from_utf8(bytes.as_slice()) else {
-        crate::foundation::diagnostic_log::debug("worktreeRemovalAroundBegun", format!("{} is not text this build wrote, so nothing proves an earlier pass emptied this worktree", path.display()).as_str());
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug("worktreeRemovalAroundBegun", format!("{} is not text this build wrote, so nothing proves an earlier pass emptied this worktree", path.display()).as_str());
         return false;
     };
     return read_record(text).is_some_and(|read| {
@@ -232,7 +232,7 @@ pub fn forget_around_begun(
         Ok(()) => {}
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return,
         Err(error) => {
-            crate::foundation::diagnostic_log::warn("worktreeRemovalAroundBegun", format!("the record {} cannot be removed ({error}); a later removal of another worktree tries the same thing again", path.display()).as_str());
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn("worktreeRemovalAroundBegun", format!("the record {} cannot be removed ({error}); a later removal of another worktree tries the same thing again", path.display()).as_str());
             return;
         }
     }

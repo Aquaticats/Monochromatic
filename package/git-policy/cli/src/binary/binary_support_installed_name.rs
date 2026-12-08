@@ -23,7 +23,7 @@
 //! spawnSync(link, [...rootModeWords(), 'start-probe']);
 //! ```
 
-use git_policy_cli::foundation::wrapper_names_old_and_new::COMMAND_WORD;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::COMMAND_WORD;
 use git_policy_cli::worktree_clone_mount_handler::root_mode_names::{
     ROOT_GROUP_WORD,
     ZEDLET_START_NAME,

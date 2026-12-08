@@ -6,11 +6,11 @@
 //! and the section's place in the doctor's output and exit status.
 
 use super::*;
-use crate::foundation::a_finished_command::Finished;
 use crate::health::doctor::{
     doctor_action,
     doctor_action_with_section,
 };
+use crate::running_the_real_git_program::starting_git_and_describing_a_run::a_finished_command::Finished;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -53,7 +53,7 @@ fn with_section(
     home: Option<&Path>,
     section: &dyn Fn(&crate::health::doctor::CheckoutViewpoint<'_>) -> String,
 ) -> (i32, String, String) {
-    let finished: Finished = crate::foundation::lazy_runtime::run_on_runtime(
+    let finished: Finished = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(
         doctor_action_with_section(context, cwd, home, section),
     )
     .expect("the runtime");

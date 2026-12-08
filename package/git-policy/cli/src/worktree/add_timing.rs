@@ -39,10 +39,10 @@
 //!  and both were split out because this module was over the line limit,
 //!  with every name they defined re-exported here so no caller changes.
 
-use crate::foundation::diagnostic_log::debug;
-use crate::foundation::log_generations_kept_to_a_bound::UNPINNED_LOG;
-use crate::foundation::log_lines_appended_without_a_lock::append_line;
-use crate::foundation::wrapper_names_old_and_new::WORKTREE_ADD_TIMING_LOG;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::log_generations_kept_to_a_bound::UNPINNED_LOG;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::append_line;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::WORKTREE_ADD_TIMING_LOG;
 use crate::process::quiet_ledger::drain;
 use crate::worktree::add_timing_record::Recorder;
 use crate::worktree::add_timing_steps::TAG;

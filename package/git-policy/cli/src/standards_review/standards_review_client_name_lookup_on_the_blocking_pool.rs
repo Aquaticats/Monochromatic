@@ -15,7 +15,7 @@
 //! const addresses = await dns.promises.lookup(host, { all: true });
 //! ```
 
-use crate::foundation::blocking_job::run_blocking_job;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::run_blocking_job;
 use hyper_util::client::legacy::connect::dns::Name;
 use std::future::Future;
 use std::net::{

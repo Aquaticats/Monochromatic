@@ -19,7 +19,7 @@
 //! ```
 
 /// Import the refusal a job of the blocking pool answers with.
-use crate::foundation::blocking_job::BlockingJobError;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError;
 /// Import the places a clone's steps take,
 /// the one-step runner,
 /// the entry it places,

@@ -169,7 +169,7 @@ fn native_commit_configuration_text(found: &ConfigSnapshot) -> Vec<u8> {
         }
         // A setting the format cannot state is left out rather than written as a file Git refuses:
         // a commit that runs without that setting is the outcome the person can still use.
-        crate::foundation::diagnostic_log::warn(
+        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn(
             "nativeCommitConfiguration",
             format!("the setting {} cannot be written into the configuration the native commit reads, so it is left out", entry.key).as_str(),
         );

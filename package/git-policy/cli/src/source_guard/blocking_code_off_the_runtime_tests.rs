@@ -815,8 +815,10 @@ fn the_scan_reads_the_release_sources_and_their_functions() {
     assert!(sources.iter().all(|path| {
         return !path.ends_with("_tests.rs");
     }));
-    let text: String =
-        std::fs::read_to_string(root.join("foundation/blocking_job.rs")).expect("a release file");
+    let text: String = std::fs::read_to_string(root.join(
+        "parallel_work_within_a_budget/running_independent_jobs_side_by_side/blocking_job.rs",
+    ))
+    .expect("a release file");
     let functions: Vec<Function> =
         functions_in(text.as_str()).expect("the functions of a release file");
     let awaiting: Vec<&Function> = functions

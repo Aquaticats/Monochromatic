@@ -49,8 +49,8 @@
 //! ```
 
 /// Where the landing a run serves writes the step it is inside.
-use crate::foundation::current_step_record::CurrentStepRecord;
-use crate::foundation::wrapper_names_old_and_new::COMMAND_WORD;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::COMMAND_WORD;
 use crate::landing::service_land_context::LandContext;
 use crate::landing::service_land_finish::recover_instance;
 use crate::service::service_journal_records_read_from_the_journal::{
@@ -258,8 +258,8 @@ fn option(
 fn git_is_wrapper(git: &std::path::Path) -> bool {
     let environment: Vec<(OsString, OsString)> = std::env::vars_os().collect();
     // This service is a process of its own: the directory it was started in is read here, once, as its entry.
-    let start: crate::foundation::start_directory::StartDirectory =
-        crate::foundation::start_directory::StartDirectory::read_from_the_process();
+    let start: crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory =
+        crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory::read_from_the_process();
     return match crate::invocation::real_git::process_resolution_inputs(
         environment.as_slice(),
         &start,
@@ -295,10 +295,10 @@ pub fn run(arguments: &[String]) -> i32 {
     //  named by a repository's configuration is the person's, run by their own Git, never by the service.
     crate::invocation::hooks_off::activate();
     // The runtime is built by the first need (the warm below, or the acceptor): the cap comes before it.
-    crate::foundation::lazy_runtime::cap_workers(SERVICE_WORKER_CAP);
+    crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::cap_workers(SERVICE_WORKER_CAP);
     // The blocking jobs of the service are held to the same cap: one service runs per worktree, so the pool is bounded as its workers
     //  are. A budget that is already made is not resized, so the call comes before the service's first job.
-    crate::foundation::blocking_jobs_within_the_budget::hold_blocking_jobs_to(SERVICE_WORKER_CAP);
+    crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::hold_blocking_jobs_to(SERVICE_WORKER_CAP);
     // A signal that ends the service (the manager stops a unit with `SIGTERM`) leaves one line with the signal and the uptime.
     crate::service::service_signal::install();
     // The push messages this process writes name the remedies that reach the service, not a terminal's variable.

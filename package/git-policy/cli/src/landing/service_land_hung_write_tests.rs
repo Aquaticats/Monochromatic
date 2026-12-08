@@ -958,8 +958,8 @@ fn a_request_whose_commit_is_on_the_branch_in_an_open_batch_is_not_withdrawn_ear
         // ```ts
         // const steps = CurrentStepRecord.inTheLandingAt(board.directory);
         // ```
-        let steps: crate::foundation::current_step_record::CurrentStepRecord =
-            crate::foundation::current_step_record::CurrentStepRecord::in_the_landing_at(
+        let steps: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord =
+            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord::in_the_landing_at(
                 board.directory.clone(),
             );
         assert_eq!(

@@ -23,10 +23,10 @@
 //! ```
 
 /// The sink a worker writes a line to.
-use crate::foundation::line_sink::LineSink;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::line_sink::LineSink;
 /// The ordered runner's work and event traits,
 /// and the event it reports.
-use crate::foundation::parallel_runner::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::running_jobs_side_by_side::{
     Event,
     OrderedEvents,
     OrderedWork,

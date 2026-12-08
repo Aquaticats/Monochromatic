@@ -259,7 +259,7 @@ pub fn clean_up_staging_folder(request: &CleanupRequest<'_>) -> CleanupOutcome {
             ),
         );
     }
-    match crate::foundation::entries_of_one_open_folder::entry_names(&folder) {
+    match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::entry_names(&folder) {
         Ok(names) if names.is_empty() => {}
         Ok(names) => {
             return kept(

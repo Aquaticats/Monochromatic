@@ -21,7 +21,7 @@
 //  `split` takes this answer by path where a closure would otherwise stand.
 //
 // The answer is the shared one: `is_space_byte`.
-use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
 
 /// What:
 ///  Whether one byte is the NUL byte that ends each field of a `-z` listing.
@@ -39,7 +39,7 @@ use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_space_b
 /// ```
 pub fn is_nul_byte(byte: &u8) -> bool {
     // The shared answer of the whole crate, named in full so this file keeps its published name.
-    return crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte(byte);
+    return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_nul_byte(byte);
 }
 
 use std::collections::BTreeMap;

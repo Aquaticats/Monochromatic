@@ -249,7 +249,7 @@ pub(crate) fn room_for(
 ) -> usize {
     let given: usize = crate::room_for_blocking_jobs_in_a_control::for_a_control(jobs);
     let allowed: usize =
-        crate::foundation::blocking_jobs_within_the_budget::budgeted_blocking_jobs();
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::budgeted_blocking_jobs();
     assert_eq!(
         allowed, given,
         "the control asked for room for {given} blocking jobs at once, and the process took {allowed}"
@@ -293,27 +293,27 @@ pub(crate) fn hold_the_only_place() -> (
         AtomicBool,
         Ordering,
     };
-    crate::foundation::blocking_jobs_within_the_budget::hold_blocking_jobs_to(ONE_PLACE);
+    crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::hold_blocking_jobs_to(ONE_PLACE);
     // The runtime must have a worker before a place of its blocking pool can be held. A build that arrived after its
     //  deadline still takes the work (`lazy_runtime`), so the wait is for that arrival, and it ends when the run shows no
     //  sign of work rather than on a clock.
     assert!(
-        crate::foundation::lazy_runtime::tasks_can_run()
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::tasks_can_run()
             || crate::testing::test_support::test_support_wait_bounds::wait_until(&|| {
-                return crate::foundation::lazy_runtime::tasks_can_run();
+                return crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::tasks_can_run();
             }),
         "this process's runtime came up {:?}, so it has no worker to hold a place of its blocking pool, and a build that arrived late never did: the system left no room for one",
-        crate::foundation::lazy_runtime::built_flavor()
+        crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::built_flavor()
     );
     let given_back: std::sync::Arc<AtomicBool> = std::sync::Arc::new(AtomicBool::new(false));
     let (taken, has_taken) = std::sync::mpsc::channel::<()>();
     let (done, finished) = std::sync::mpsc::channel::<bool>();
     let flag: std::sync::Arc<AtomicBool> = std::sync::Arc::clone(&given_back);
-    let holder = crate::foundation::lazy_runtime::spawn_on_runtime(async move {
-        let _outcome = crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(move || {
+    let holder = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime(async move {
+        let _outcome = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(move || {
             let _told = taken.send(());
             // The place goes back on an ask from the work under test, never merely because time passed.
-            let asked: bool = crate::foundation::blocking_jobs_within_the_budget::jobs_waiting_for_a_place::wait_until_a_job_waits(PATIENCE);
+            let asked: bool = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::jobs_waiting_for_a_place::wait_until_a_job_waits(PATIENCE);
             flag.store(true, Ordering::SeqCst);
             let _sent = done.send(asked);
         })

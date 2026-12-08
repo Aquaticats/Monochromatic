@@ -43,18 +43,18 @@ use super::push_retry_store_plan_record::{
 };
 /// Import the storage that makes the directory,
 /// reads a record whole and writes the file whole.
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
-use crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
 /// Import the blocked job a plan's step runs as,
 /// and the answer it gives.
-use crate::foundation::blocking_jobs_within_the_budget::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::{
     TheAnswerOfAJobAwaited,
     run_a_job_once_awaited_no_longer_than,
 };
 /// Import the reader and writer of a path's bytes in a record,
 /// which is what a directory whose name is not text needs.
-use crate::foundation::path_bytes_in_records as path_bytes;
-use crate::foundation::private_storage::write_private_file_unsynced;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records as path_bytes;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file_unsynced;
 /// Import the push item a plan's record holds,
 /// which the controls build their own plans from.
 #[cfg(test)]

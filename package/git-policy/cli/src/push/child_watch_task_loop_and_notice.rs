@@ -261,7 +261,7 @@ async fn write_notice(
     mut sink: Box<dyn Write + Send>,
     line: String,
 ) -> Option<Box<dyn Write + Send>> {
-    return match crate::foundation::blocking_job::run_blocking_job(move || {
+    return match crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::run_blocking_job(move || {
         // Terminal output error: a notice is advisory; a failed write must not stop the watch.
         let _written = writeln!(sink, "{line}");
         return sink;
@@ -270,7 +270,7 @@ async fn write_notice(
     {
         Ok(kept) => Some(kept),
         Err(error) => {
-            crate::foundation::diagnostic_log::debug(
+            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 "childWatch",
                 format!("a notice was not written: {error}").as_str(),
             );

@@ -21,14 +21,14 @@
 //! if (task === undefined) { console.error(noWorkerWords('the acceptor of connections')); process.exit(EXIT_NO_WORKER); }
 //! ```
 
-use crate::foundation::lazy_runtime::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::{
     flavor_words,
     runtime_build,
     spawn_on_runtime_within,
     the_worker_answers,
 };
-use crate::foundation::the_build_of_the_process_runtime::BUILD_DEADLINE;
-use crate::foundation::what_a_built_runtime_is::{
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::the_build_of_the_process_runtime::BUILD_DEADLINE;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::what_a_built_runtime_is::{
     BuiltFlavor,
     RuntimeBuild,
 };

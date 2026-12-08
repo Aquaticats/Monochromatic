@@ -37,7 +37,7 @@
 //! // 'claimed' with the proof, 'none' (take one here), or 'timedOut' with the words for the person
 //! ```
 
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::service::wait_ceilings::waiting_notice_after;
 use crate::subvolume::fs_beneath_entries::rename_at;
 use crate::subvolume::fs_beneath_identity::ObjectId;

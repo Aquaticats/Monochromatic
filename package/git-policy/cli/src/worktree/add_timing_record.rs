@@ -21,8 +21,8 @@
 //! const line = recorder.line(total, exitCode);
 //! ```
 
-use crate::foundation::iso_time::now_iso;
-use crate::foundation::json_record::quote;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
 use crate::process::quiet_ledger::object_json;
 use crate::service::service_protocol_messages_and_name_checks::RELEASE;
 use std::path::{

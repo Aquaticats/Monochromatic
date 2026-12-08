@@ -24,7 +24,7 @@
 //!  The stream's own file description is shared,
 //! so the thread writes to the same descriptor the caller would have written to,
 //! and nothing about where the lines go changes.
-//!  The queue and its thread are `foundation/lines_written_by_a_thread.rs`,
+//!  The queue and its thread are `waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/lines_written_by_a_thread.rs`,
 //!  which the command's diagnostic lines share;
 //!  this file is the policy that makes that mechanism the service's log:
 //!  its callers never wait,
@@ -55,11 +55,11 @@
 /// The bounded queue,
 /// its thread and its control hooks,
 /// which this file gives the service's log words and rules.
-use crate::foundation::lines_written_by_a_thread::{
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::lines_written_by_a_thread::{
     hand as queue_hand,
     write_what_waits as queue_write_what_waits,
 };
-use crate::foundation::the_queue_and_its_thread::{
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_queue_and_its_thread::{
     QueuePolicy,
     SharedQueue,
     start_the_queue,
@@ -67,7 +67,7 @@ use crate::foundation::the_queue_and_its_thread::{
 /// The queue's control hooks,
 /// which only a control reads.
 #[cfg(test)]
-use crate::foundation::the_queue_and_its_thread::{
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_queue_and_its_thread::{
     dropped_so_far as queue_dropped_so_far,
     give_the_thread as queue_give_the_thread,
     queued as queue_queued,
@@ -76,7 +76,7 @@ use crate::foundation::the_queue_and_its_thread::{
 /// its thread and its control hooks,
 /// which this file gives the service's log words and rules.
 /// The program name this service's own sentences begin with, which the queue states in its refusals.
-use crate::foundation::wrapper_names_old_and_new::MESSAGE_PREFIX;
+use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::MESSAGE_PREFIX;
 /// Writing one line into the stream,
 /// which a control of the queue gives the thread.
 use std::io::Write;

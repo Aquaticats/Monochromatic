@@ -858,7 +858,7 @@ fn the_cursor_answers_like_a_lookup_of_each_path_alone() {
 /// the holder gives its place back on that ask and never on a clock.
 ///  The bound is the process's and is made once,
 /// never resized
-/// (`foundation/blocking_jobs_within_the_budget.rs`),
+/// (`parallel_work_within_a_budget/running_independent_jobs_side_by_side/blocking_jobs_within_the_budget.rs`),
 /// and so is the count of jobs waiting for a place,
 /// so the body runs in a child process of its own
 /// (`testing/process_wide_state_child_test_support.rs`):
@@ -883,7 +883,7 @@ fn the_tracked_files_are_proven_as_a_job_of_the_processs_blocking_pool() {
             // Why:      a process whose bound has more than one place cannot show that the work waited for one: the control
             //           holds one place of several, and the work under test takes another and starts at once.
             assert_eq!(
-                crate::foundation::blocking_jobs_within_the_budget::budgeted_blocking_jobs(),
+                crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::budgeted_blocking_jobs(),
                 ONE_PLACE,
                 "this control is the first to ask for this child's places, so its bound is the one place it holds; in a process where another test's jobs asked first the bound keeps that process's number of places, and the work under test then starts at once"
             );

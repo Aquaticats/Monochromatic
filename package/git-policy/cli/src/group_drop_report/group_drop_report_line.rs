@@ -321,7 +321,7 @@ fn read_settings() -> HostSettings {
 /// Why:
 ///  A kernel without the switch prints the word rather than an empty field,
 ///  which a person would read as a value.
-///  The read is made here rather than through `crate::foundation::plain_file`,
+///  The read is made here rather than through `crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file`,
 ///  because this folder may not use another one without joining a loop its
 ///  allow list tolerates:
 ///  each path is a `/proc/sys` entry the kernel answers at once,

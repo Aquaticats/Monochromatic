@@ -10,7 +10,7 @@
 //! each named beside the constant that holds it,
 //! and the text that is no capture says it is a stand-in where it stands.
 
-use crate::foundation::plain_file::read_plain_text_at;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text_at;
 use crate::worktree_clone_forced_removal::the_requesters_unit::*;
 use std::path::Path;
 
@@ -326,7 +326,7 @@ fn the_read_answers_for_this_processs_own_line() {
 ///  and the issue asks a control that drives the read's own failure rather than stating it:
 ///  a file of `THE_LINE_LIMIT` bytes plus one is past the bound the read is made with,
 ///  and the message the sentence carries is the one `read_plain_file_with` builds for it
-///  (`package/git-policy/cli/src/foundation/plain_file.rs`,
+///  (`package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/plain_file.rs`,
 ///  the line that says `it is larger than this command reads`).
 ///  The control writes its own files,
 ///  because the kernel answers this machine's own file only one way.

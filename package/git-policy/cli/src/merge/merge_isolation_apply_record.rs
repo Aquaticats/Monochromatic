@@ -17,9 +17,9 @@
 //! ```
 
 /// The clock the merge's owner is named with.
-use crate::foundation::iso_time::now_iso;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 /// A transaction identifier of the record.
-use crate::foundation::random_id::random_uuid;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
 /// The platform whose unlink removes the lock.
 use crate::landing::service_index_placement::SYSTEM;
 /// Removing an index lock a gone process left,

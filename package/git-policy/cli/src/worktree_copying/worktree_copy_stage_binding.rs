@@ -26,7 +26,7 @@
 //! await verifyStageBinding(commonDir, binding); // throws a reason naming both registrations
 //! ```
 
-use crate::foundation::json_record::quote;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
 use crate::worktree::worktree_add_binding::binding_still_holds;
 use crate::worktree::worktree_add_binding_record::{
     Binding,
@@ -117,7 +117,7 @@ pub enum BindingFile {
 pub fn stage_binding_reading(container: &Path) -> Result<Option<BindingFile>, WorktreeCopyError> {
     let path: PathBuf = container.join(STAGE_BINDING_NAME);
     // `match` treats an absent record as a stage of an earlier release, and every other failure as a fault.
-    let text: String = match crate::foundation::plain_file::read_plain_text(path.as_path()) {
+    let text: String = match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text(path.as_path()) {
         Ok(text) => text,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) if error.kind() == std::io::ErrorKind::InvalidData => {

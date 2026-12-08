@@ -12,7 +12,7 @@ const LOOPBACK_NAME: &str = "localhost";
 /// A name is looked up and gives addresses.
 #[test]
 fn a_name_is_looked_up_on_the_blocking_pool() {
-    let found = crate::foundation::lazy_runtime::run_on_runtime(async {
+    let found = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
         let name: Name = Name::from_str(LOOPBACK_NAME).expect("a name");
         return PoolResolver.call(name).await;
     })
@@ -30,7 +30,7 @@ fn where_no_thread_can_start_the_lookup_is_an_error_and_not_a_panic() {
         module_path!(),
         "where_no_thread_can_start_the_lookup_is_an_error_and_not_a_panic",
         || {
-            let outcome = crate::foundation::lazy_runtime::run_on_runtime(async {
+            let outcome = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
                 let name: Name = Name::from_str(LOOPBACK_NAME).expect("a name");
                 return PoolResolver.call(name).await;
             })

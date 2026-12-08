@@ -41,12 +41,12 @@
 //!   and the relink the add does when no service takes it.
 
 /// Import the call that turns a panicked task into a value.
-use crate::foundation::call_catching_panics_awaiting::call_catching_panics_awaiting;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::call_catching_panics_awaiting::call_catching_panics_awaiting;
 /// Import the one diagnostic log this crate writes.
-use crate::foundation::diagnostic_log::debug;
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Import the process's runtime,
 /// which the synchronous face enters.
-use crate::foundation::lazy_runtime::run_on_runtime;
+use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 /// Import the Cargo repair,
 /// both faces of it.
 use crate::repair::package_repair_cargo::{

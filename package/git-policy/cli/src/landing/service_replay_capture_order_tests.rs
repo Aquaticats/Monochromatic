@@ -245,7 +245,7 @@ fn the_stamps_of_the_commits_that_changed_a_path_decide_it() {
 ///  while every commit of each of those walks is then looked up in the landed list by a walk of its
 ///  own.
 ///  The seam counts the collected elements a question looks at
-///  (`foundation/collected_elements_looked_at_tests.rs` proves the count separates a set from a walk):
+///  (`parallel_work_within_a_budget/running_independent_jobs_side_by_side/collected_elements_looked_at_tests.rs` proves the count separates a set from a walk):
 ///  one pass over the landed commits,
 ///  one question per change the walk meets,
 ///  and one per path decide the whole set,
@@ -281,11 +281,11 @@ fn one_walk_decides_every_shared_path() {
     let paths: Vec<SharedPath> = (0..width)
         .map(|number| return shared(path_of(number).as_slice()))
         .collect();
-    let before: u64 = crate::foundation::collected_elements_looked_at::looked_at();
+    let before: u64 = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::looked_at();
     let order: BTreeMap<Vec<u8>, CaptureOrderDecision> =
         capture_order_of_each(&site, &captured, tip.as_str(), paths.as_slice())
             .expect("the capture order");
-    let counted: u64 = crate::foundation::collected_elements_looked_at::looked_at() - before;
+    let counted: u64 = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::collected_elements_looked_at::looked_at() - before;
     assert_eq!(order.len(), width, "every shared path is decided");
     assert!(
         order

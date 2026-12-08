@@ -69,7 +69,7 @@ use std::path::Path;
 fn branch_shows_request(
     context: &GitContext,
     cwd: &Path,
-    reference: &crate::foundation::ref_name::RefName,
+    reference: &crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName,
     prepared: &str,
 ) -> GitRequest {
     // Whether the branch holds the commit, which the tip itself does and so does every commit under it:
@@ -124,7 +124,7 @@ fn shows_answered_by(asked: std::io::Result<GitOutput>) -> WhatTheBranchShows {
 pub fn what_the_branch_shows(
     context: &GitContext,
     cwd: &Path,
-    reference: &crate::foundation::ref_name::RefName,
+    reference: &crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName,
     prepared: &str,
 ) -> WhatTheBranchShows {
     return shows_answered_by(run_git(
@@ -151,7 +151,7 @@ pub fn what_the_branch_shows(
 pub async fn what_the_branch_shows_awaiting(
     context: &GitContext,
     cwd: &Path,
-    reference: &crate::foundation::ref_name::RefName,
+    reference: &crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName,
     prepared: &str,
 ) -> WhatTheBranchShows {
     return shows_answered_by(
@@ -197,12 +197,14 @@ pub(crate) fn display_text(file: &Path) -> String {
 /// const stop = refusedWhenTheBranchSwitched(firstReference, reference, messageFile);
 /// ```
 pub(crate) fn refused_when_the_branch_switched(
-    first_reference: Option<&crate::foundation::ref_name::RefName>,
-    reference: &crate::foundation::ref_name::RefName,
+    first_reference: Option<
+        &crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName,
+    >,
+    reference: &crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName,
     fixed_message: Option<&Path>,
 ) -> Option<TransactionStop> {
     // A commit whose first preparation found this same branch has not switched anywhere, and names are compared as bytes.
-    let first_branch: &crate::foundation::ref_name::RefName = match first_reference {
+    let first_branch: &crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName = match first_reference {
         Some(known) => known,
         None => reference,
     };
@@ -231,7 +233,7 @@ pub(crate) fn refused_when_the_branch_switched(
 pub fn the_silent_service_after_a_prepare(
     context: &GitContext,
     cwd: &Path,
-    reference: &crate::foundation::ref_name::RefName,
+    reference: &crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName,
     prepared: Option<&str>,
 ) -> Option<ClientFailure> {
     let shows: WhatTheBranchShows = match prepared {
@@ -259,7 +261,7 @@ pub fn the_silent_service_after_a_prepare(
 pub async fn the_silent_service_after_a_prepare_awaiting(
     context: &GitContext,
     cwd: &Path,
-    reference: &crate::foundation::ref_name::RefName,
+    reference: &crate::reading_what_git_saved_on_disk::finding_the_git_folders::ref_name::RefName,
     prepared: Option<&str>,
 ) -> Option<ClientFailure> {
     let shows: WhatTheBranchShows = match prepared {

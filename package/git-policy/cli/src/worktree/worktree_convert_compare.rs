@@ -139,8 +139,8 @@ fn contents_differ(
 ) -> std::io::Result<bool> {
     // Both sides go through the plain-file open: a name swapped for a link or a named pipe after the walk read its metadata
     // must not make this read follow it or wait for a writer, while the conversion holds its claim.
-    let mut left: std::fs::File = crate::foundation::plain_file::open_plain_file(old)?;
-    let mut right: std::fs::File = crate::foundation::plain_file::open_plain_file(installed)?;
+    let mut left: std::fs::File = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::open_plain_file(old)?;
+    let mut right: std::fs::File = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::open_plain_file(installed)?;
     let left_length: u64 = left.metadata()?.len();
     let right_length: u64 = right.metadata()?.len();
     #[cfg(test)]
