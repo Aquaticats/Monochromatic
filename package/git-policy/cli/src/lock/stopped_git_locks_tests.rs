@@ -518,7 +518,8 @@ fn a_lock_whose_pid_file_went_first_stays_and_is_named() {
 //region The sweep timed in a repository of forty branches
 
 /// What:
-///  The lock sweep of a stopped step, timed in a repository of forty branches,
+///  The lock sweep of a stopped step,
+///  timed in a repository of forty branches,
 ///  which is the figure `WATCHER_END_BOUND` cites.
 /// Why:
 ///   The sweep is this program's (`stopped_git_locks`),

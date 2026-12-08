@@ -154,7 +154,9 @@ fn the_classes_have_different_labels() {
 //region The class's figures as the watcher reads them
 
 /// What:
-///  The four controls below read a class's own limit, label, grace and terms,
+///  The four controls below read a class's own limit,
+///  label,
+///  grace and terms,
 ///  so they stand beside the classes they read.
 /// Why:
 ///  A file the placement data gives `starting-and-watching-programs` may name no program file,
@@ -170,7 +172,8 @@ use crate::transaction::transaction_git::{
 };
 
 /// What:
-///  A step's own kind, as the watcher's `WatchTerms` carries it,
+///  A step's own kind,
+///  as the watcher's `WatchTerms` carries it,
 ///  which the terms of a class are read for.
 /// Why:
 ///  The two controls below ask each class for its terms;

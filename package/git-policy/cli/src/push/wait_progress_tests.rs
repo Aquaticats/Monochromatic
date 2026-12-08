@@ -197,7 +197,8 @@ fn the_child_line_names_the_wait_the_process_and_both_durations() {
 ///  A notice begins with the word the caller stated,
 ///  and a word that is not this program's is used as it stands.
 /// Why:
-///  The prefix is the program's, so it arrives in `ChildWaitFacts` since this round,
+///  The prefix is the program's,
+///  so it arrives in `ChildWaitFacts` since this round,
 ///  and a control that states another word is what shows the field is read.
 ///
 /// In TS you'd write (pseudocode):

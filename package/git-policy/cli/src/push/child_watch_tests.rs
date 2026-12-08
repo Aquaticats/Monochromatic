@@ -103,7 +103,8 @@ fn terms(
 ///  A notice begins with the word the caller stated for the program,
 ///  and not with this program's own.
 /// Why:
-///  The prefix is the program's, so it arrives in `WatchTerms` since this round,
+///  The prefix is the program's,
+///  so it arrives in `WatchTerms` since this round,
 ///  and a control that states another word is what shows the field is read:
 ///  a library line that wrote the program's name itself would fail here.
 ///
@@ -146,12 +147,15 @@ fn a_notice_begins_with_the_word_the_caller_stated() {
     }
 }
 
-/// The bound this control gives the child it stops, which only keeps a hang from holding the run.
+/// The bound this control gives the child it stops,
+/// which only keeps a hang from holding the run.
 const A_BOUND_OF_THIS_CONTROL: Duration = Duration::from_secs(30);
 
-/// What a control changes of another's terms: the word the notices begin with.
+/// What a control changes of another's terms:
+/// the word the notices begin with.
 /// Why:
-///  `WatchTerms` is a value with a sink in it, which a control cannot clone,
+///  `WatchTerms` is a value with a sink in it,
+/// which a control cannot clone,
 ///  so the one field this control states is written where the value is its own.
 ///
 /// In TS you'd write (pseudocode):

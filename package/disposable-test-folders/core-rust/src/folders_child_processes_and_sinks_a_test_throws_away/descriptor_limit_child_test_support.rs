@@ -218,9 +218,11 @@ pub fn open_descriptors() -> usize {
 /// type TheDescriptorLimitThisProcessHad = { current: number; maximum: number };
 /// ```
 pub struct TheDescriptorLimitThisProcessHad {
-    /// The soft limit that stood, which `restore_limit` writes back.
+    /// The soft limit that stood,
+    /// which `restore_limit` writes back.
     current: u64,
-    /// The hard limit, which a soft limit may never pass.
+    /// The hard limit,
+    /// which a soft limit may never pass.
     maximum: u64,
 }
 

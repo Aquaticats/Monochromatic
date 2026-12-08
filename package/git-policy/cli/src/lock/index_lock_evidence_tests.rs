@@ -26,7 +26,8 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 use std::path::PathBuf;
-/// `Child` is a started program this process owns, `Command` the request that starts it,
+/// `Child` is a started program this process owns,
+/// `Command` the request that starts it,
 /// and `Stdio` says where its three streams stand.
 /// Why:
 ///  The holder the controls below start is a shell with its output discarded.

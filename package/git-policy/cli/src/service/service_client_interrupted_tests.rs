@@ -669,7 +669,8 @@ fn what_the_wait_took(between: impl FnOnce()) -> Option<(i32, Option<i32>)> {
 ///  one that asks this program's wait whether a relayed stop was kept,
 ///  and one that runs real Git with a held pre-commit and is ended by a signal.
 /// Why:
-///  A signal handler, a stop record and real Git's own commit are process-wide or another program's,
+///  A signal handler,
+///  a stop record and real Git's own commit are process-wide or another program's,
 ///  so each body runs where no other control of the run can see it,
 ///  and these two ask this program's own files,
 ///  so they stand beside the file that reads a stop
@@ -718,7 +719,8 @@ const DIR_VAR: &str = "CLI_GIT_SIGNAL_RELAY_TEST_DIR";
 const STEP_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// What:
-///  The body of one control, run in a child of this test binary:
+///  The body of one control,
+///  run in a child of this test binary:
 ///  `relayed-stop` asks this program's wait for the stop the relay kept,
 ///  and `commit` runs real Git with a held pre-commit under the relay.
 /// Why:
@@ -860,7 +862,8 @@ fn wait_for(path: &Path) {
 ///  A stop signal a child was relayed is kept for a wait that asks,
 ///  and taken once.
 /// Why:
-///   The child's wait is this program's `stop()`, so the claim is the program's:
+///   The child's wait is this program's `stop()`,
+///  so the claim is the program's:
 ///  a commit that waited after a Git child was relayed a person's interrupt must withdraw instead of landing.
 ///
 /// In TS you'd write (pseudocode):

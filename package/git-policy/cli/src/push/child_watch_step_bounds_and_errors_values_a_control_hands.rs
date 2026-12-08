@@ -452,7 +452,8 @@ impl ASharedSink {
     ///  The bytes written so far,
     ///  read as text.
     /// Why:
-    ///  A control judges the sentence a wait said, and the sentence is text.
+    ///  A control judges the sentence a wait said,
+    ///  and the sentence is text.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -524,7 +525,8 @@ pub(crate) struct AnActionSink {
 /// What:
 ///  The one way a control makes such a sink.
 /// Why:
-///  The count and the action are the control's, and the buffer is shared with the reader.
+///  The count and the action are the control's,
+///  and the buffer is shared with the reader.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -547,7 +549,8 @@ impl AnActionSink {
 }
 
 /// What:
-///  A write is copied, and the action runs when the counted line is finished.
+///  A write is copied,
+///  and the action runs when the counted line is finished.
 /// Why:
 ///  The notice that counts is the event the wait ends on.
 ///

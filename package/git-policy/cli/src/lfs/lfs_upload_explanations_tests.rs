@@ -15,16 +15,19 @@
 #![cfg(unix)]
 
 /// What:
-///  The clock of a push's progress and the patience it keeps, which are the library's.
+///  The clock of a push's progress and the patience it keeps,
+///  which are the library's.
 /// Why:
-///  A library file may name no program file, and this file is the program's,
+///  A library file may name no program file,
+///  and this file is the program's,
 ///  so the direction of the use is the one the plan allows.
 use crate::push::push_progress::{
     Clock,
     Patience,
 };
 /// What:
-///  What ended a push and which window did it, which the clock answers and the words describe.
+///  What ended a push and which window did it,
+///  which the clock answers and the words describe.
 /// Why:
 ///  The control reads the ending the clock gave and hands it to the words.
 use crate::push::stop_cause_and_words::StopCause;
@@ -34,7 +37,8 @@ use crate::push::stop_cause_and_words::StopCause;
 ///  A stand-in that outlived its control would hold the run's own output open.
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 /// What:
-///  `Child` is a started program this process owns, `Command` is the request that starts one,
+///  `Child` is a started program this process owns,
+///  `Command` is the request that starts one,
 ///  and `Stdio` says where its three streams stand.
 /// Why:
 ///  The holder below is a shell started with its output discarded.
