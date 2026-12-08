@@ -97,11 +97,9 @@ use std::process::{
     Command,
     Stdio,
 };
-/// Import the spans of time a bound and a measurement are written as.
-use std::time::{
-    Duration,
-    Instant,
-};
+/// Import the instant a measurement is read at.
+/// Its sibling `SystemTime` is a wall clock this run never asks for.
+use std::time::Instant;
 
 /// What:
 ///  Run a program to its end,

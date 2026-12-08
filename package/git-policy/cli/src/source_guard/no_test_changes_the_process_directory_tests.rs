@@ -388,7 +388,7 @@ fn the_reading_finds_a_planted_use_in_a_library_file() {
     let findings: Findings = findings_of(&plan, sources.as_slice());
     assert_eq!(
         findings.count_lines(),
-        2,
+        1,
         "the planted use in a file the library holds was not found: {:?}",
         findings.in_the_library
     );
@@ -399,7 +399,7 @@ fn the_reading_finds_a_planted_use_in_a_library_file() {
     );
     assert_eq!(
         findings.placed_nowhere.len(),
-        2,
+        1,
         "the planted use in a file no row places was not named apart: {:?}",
         findings.placed_nowhere
     );

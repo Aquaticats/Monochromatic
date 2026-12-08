@@ -19,6 +19,11 @@ use crate::testing::test_support::{
     fixture,
     remove,
 };
+/// Import the span of time these controls write their bounds as.
+/// A control file spells its own imports,
+/// so this one is named here rather than taken from the module above,
+/// and `std::time::SystemTime` is the wall clock these controls never read.
+use std::time::Duration;
 
 /// A limit long enough that no control reaches it unless the control is about the limit.
 const GENEROUS: Duration = Duration::from_secs(60);

@@ -1060,5 +1060,26 @@ fn a_decided_row_places_a_file_by_the_place_it_sends_it_to_as_well_as_by_its_pat
         Some("safe-file-saving"),
         "the row by the place it sends a file to"
     );
+    // Both ends of that row through `place`, which is what a guard asks.
+    let plan: ThePlan = ThePlan::of(
+        r#"{"after_the_reformat":{"placements":{},"folder_placement":{}}}"#,
+        r#"{"lifted, in the order of the lifts":["safe-file-saving"]}"#,
+        crate_folder.as_path(),
+        &[
+            String::from("reading/a_file_the_move_renamed.rs"),
+            String::from("a_folder/a_new_name.rs"),
+        ][..],
+    )
+    .expect("the fixture's documents");
+    assert_eq!(
+        plan.place("reading/a_file_the_move_renamed.rs").as_deref(),
+        Some("safe-file-saving"),
+        "the decided row at the path it names"
+    );
+    assert_eq!(
+        plan.place("a_folder/a_new_name.rs").as_deref(),
+        Some("safe-file-saving"),
+        "the decided row whose file stands where this one stands"
+    );
     crate::testing::test_support::remove(crate_folder.as_path());
 }
