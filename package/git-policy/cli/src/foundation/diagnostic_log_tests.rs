@@ -117,3 +117,84 @@ fn git_words_in_a_verbose_debug_line_reach_standard_error_without_the_userinfo()
     );
     assert!(!quiet.contains(FAKE_PASSWORD), "{quiet}");
 }
+
+/// The tag the event of the layer's own control states,
+///  so the line it reads can be told from every other line of the run.
+const LAYER_TAG: &str = "outputLayer";
+
+/// A tab is a control character:
+///  a line that kept it would let one record start a second column,
+///  or reach a terminal as a cursor motion.
+const A_CONTROL_CHARACTER: &str = "\t";
+
+/// What:
+///  `the_time_of_a_warning_line(line)` is the time a warning line states,
+///  or nothing when the line is no warning line of this layer's shape.
+/// Why:
+///  The layer stamps the time at the moment the event reaches it,
+///  so the expected line can be rebuilt only from the time the line itself carries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theTimeOfAWarningLine = (line) => /^\[warn\] \[([^\]]+)\] /.exec(line)?.[1];
+/// ```
+fn the_time_of_a_warning_line(line: &str) -> Option<String> {
+    let after_the_level: &str = line.strip_prefix("[warn] [")?;
+    // The line's own time, which the layer stamps at the moment the event reaches it.
+    let (time, _rest): (&str, &str) = after_the_level.split_once("] ")?;
+    return Some(String::from(time));
+}
+
+/// A line said through the output layer is the line the builder builds,
+///  with the userinfo of the URL hidden and the control character a space.
+#[test]
+fn a_line_said_through_the_output_layer_is_the_line_the_builder_builds_with_the_userinfo_hidden() {
+    // This thread's record, cleared so the line read below is this control's own.
+    let _cleared: Vec<String> =
+        crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+    // The program's one output, installed before the event, as this program's start installs it.
+    install_the_output_layer();
+    // A message holding a URL with a user and a password, then one control character, then words.
+    let message: String = format!(
+        "git fetch said: https://{FAKE_USER}:{FAKE_PASSWORD}@example.invalid/team/repo.git/{A_CONTROL_CHARACTER}after the control character"
+    );
+    tracing::warn!(tag = LAYER_TAG, message = message.as_str());
+    let said: Vec<String> =
+        crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+    assert_eq!(
+        said.len(),
+        1,
+        "a warning said through the output layer reached the record {said:?}, and a line said through the layer is one line of the queue's"
+    );
+    // The line itself, which is the subject of every assertion below.
+    let line: &str = said[0].as_str();
+    // The line's own time, which the layer stamped when the event reached it, so the builder rebuilds the rest.
+    let time: String =
+        the_time_of_a_warning_line(line).expect("a warning line of this layer's shape");
+    let expected: String =
+        diagnostic_line("warn", time.as_str(), prefix(), LAYER_TAG, message.as_str());
+    assert_eq!(
+        line, expected,
+        "the layer's line is not the line the builder builds for the same event"
+    );
+    assert!(
+        line.contains(LAYER_TAG),
+        "the line does not carry the event's tag: {line}"
+    );
+    assert!(
+        !line.contains(FAKE_USER) && !line.contains(FAKE_PASSWORD),
+        "the line carries the URL's userinfo: {line}"
+    );
+    assert!(
+        line.contains(crate::lfs::lfs_output_mask_url_parts::CREDENTIALS_MASK),
+        "the line does not say that the userinfo was hidden: {line}"
+    );
+    assert!(
+        !line.contains(A_CONTROL_CHARACTER),
+        "the line carries the control character: {line:?}"
+    );
+    assert!(
+        line.contains("after the control character"),
+        "the words after the control character are gone: {line}"
+    );
+}

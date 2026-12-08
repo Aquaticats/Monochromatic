@@ -1437,6 +1437,7 @@ dependencies = [
  "tempfile",
  "tokio",
  "tower-service",
+ "tracing",
  "webpki-roots",
  "zbus",
 ]

@@ -164,6 +164,11 @@ similar = { workspace = true, default-features = false }
 # who sent a signal (the plan, "What tokio cannot do as the code needs").
 tokio = { workspace = true, features = ["rt", "rt-multi-thread", "net", "time", "fs", "io-util", "sync", "macros"] }
 
+# The one output a lifted library's lines reach: a library names no file of this program, so it says its lines through
+# `tracing`, and this program installs the output that builds and masks them (`foundation/diagnostic_log.rs`; the owner's
+# answer of 2026-11-07 on how a library writes log lines).
+tracing = { workspace = true }
+
 # The SHA-1 and SHA-256 digests of the index checksum, the lock claims and the content hashes, from the published RustCrypto
 # crates in place of the hand-written functions (owner, 2026-11-07: "Digests: sha1 + sha2"). `sha2` is already in the lockfile.
 sha1 = { workspace = true }
@@ -297,6 +302,7 @@ sysinfo = { version = ">=0.40.5", default-features = false }
 tempfile = ">=3.27.0"
 tokio = ">=1.54.1"
 tower-service = ">=0.3.3"
+tracing = ">=0.1.44"
 webpki-roots = ">=1.0.12"
 zbus = { version = ">=6.6.0", default-features = false }
 
