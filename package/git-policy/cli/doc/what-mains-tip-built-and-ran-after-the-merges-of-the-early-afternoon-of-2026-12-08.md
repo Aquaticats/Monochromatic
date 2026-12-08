@@ -19,13 +19,12 @@ the hand edit that removed the dead `wait` of the commit service's test fixture,
 and its first plain `git merge origin/main` fast-forwarded it to `15ed7db42f670061d09c92b57eff95e4fc759faf`
 (2026-12-08T13:58:48-05:00).
 
-`main` moved four times while this round ran,
-and the tip this page's six runs are made at is `33954aa65ee71c56db44a04f23ba8ee0eb53057c`
-(2026-12-08T15:16:46-05:00),
-which holds `15f9e6cc926d2e3cb8932fced00e1c162d1e8704`
-(2026-12-08T15:13:29-05:00):
-a plain `git merge origin/main` made each of the round's merges below,
-and `git merge-tree --write-tree origin/main HEAD` answered 0 before each of them.
+`main` moved five times while this round ran,
+and the tip the six runs below are made at is `cfdb8d5eec532197c2a82f84962c6c8dacb502b3` (2026-12-08T15:56:48-05:00),
+a plain `git merge origin/main` whose tree holds `644f3ac218ba201db95f81763e40aa9228fa3459`
+(2026-12-08T15:53:22-05:00),
+the newest commit of `main` the tip holds.
+`git merge-tree --write-tree origin/main HEAD` answered 0 before each of the round's merges.
 The merges `main` took in between are
 
 - five merges to `d66308219b`
@@ -40,13 +39,25 @@ The merges `main` took in between are
   (2026-12-08T14:53:32-05:00);
 - the crate's first lift,
   `50f3eba596`,
-  which `15f9e6cc92` holds:
+  which `15f9e6cc92` (2026-12-08T15:13:29-05:00) holds:
   the dependent-version planner left this crate for a package of its own,
   28 files moved with their names kept to
   `package/dependent-version-bump-check/core-rust/src/planning_version_bumps_of_dependents/`,
   and `crate::dependent_version::<module>::<item>` became
   `monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::<module>::<item>`;
-  the round merged it as `33954aa65e`.
+  the round merged it as `33954aa65e`
+  (2026-12-08T15:16:46-05:00);
+- `644f3ac218`,
+  which moved sixteen items between files and removed three of them
+  (`src/commit/commit_accounting.rs`,
+  `src/commit/commit_reach_trace.rs`,
+  `src/landing/held_push_holder_and_verdict.rs`),
+  re-pathed 64 lines of `src/source_guard/items_nameable_from_outside_release.txt`,
+  and changed 131 files,
+  78 of them under `package/git-policy/cli/src`,
+  of which 42 are Rust outside test files (906 lines added,
+  996 removed);
+  the round merged it as `cfdb8d5eec`.
 
 The tip holds `c1d16c93bf`
 (2026-12-08T07:24:25-05:00),
@@ -64,7 +75,7 @@ each read by `git log --merges --first-parent origin/main --oneline --grep` on t
 It holds each of the seventeen merges this brief lists,
 and the hand edit `35e012912b` beside them.
 Each line carries the commit's own `git log --format=%cI` date,
-and each commit answered 0 to `git merge-base --is-ancestor <commit> 33954aa65e`:
+and each commit answered 0 to `git merge-base --is-ancestor <commit> cfdb8d5eec`:
 
 - `bb8b9b7bbd`
   (2026-12-08T11:53:43-05:00),
@@ -124,7 +135,7 @@ and each commit answered 0 to `git merge-base --is-ancestor <commit> 33954aa65e`
   the relay's code leaves its index for three files of its own,
   and two guards arrive.
 
-## The six runs at `33954aa65e`
+## The six runs at `cfdb8d5eec`
 
 Each run was made once on one rented machine of the round's prefix `iv-`,
 except the format check,
@@ -132,46 +143,47 @@ which compiles nothing and ran in the worktree.
 The machine's name is left out of this page,
 as the round's rule keeps a machine's label out of every file of its branch.
 Each run's kept log holds `git rev-parse HEAD` as its first line,
-`33954aa65ee71c56db44a04f23ba8ee0eb53057c`,
+`cfdb8d5eec532197c2a82f84962c6c8dacb502b3`,
 and the run's exit status as its last.
 The log names this page gives are the kept names.
 
-### `cargo check`, every target, at `33954aa65e`
+### `cargo check`, every target, at `cfdb8d5eec`
 
 Green,
 exit 0.
 The crate's own line,
 `cargo check --locked --offline --all-targets`,
-ended ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 51.63s``,
+ended ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 44.55s``,
 after `Checking monochromatic-git-policy-cli v0.6.1-alpha.67`,
-and the call's own line names the sources the lift changed since the call before,
-`Cargo.lock`,
-`src/dependent_version/mod.rs` and the files beside them.
+and the call's own line names the sources the merge changed since the call before,
+`README.md`,
+`src/process/signal_relay_tests.rs` and the files beside them.
 The fuzz sidecar's line beside it,
 which this one task compiles and no other check of this package does,
-ended ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 18.60s``,
+ended ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 16.28s``,
 whose last `Checking` line is `Checking git-policy-cli-fuzz v0.0.0`.
 The log holds no `error[` line:
 `grep --count 'error\['` answers 0.
-The machine's highest memory in use while it ran was 6,237 MiB.
-Its log is `check-every-target-at-33954aa65e.log`.
+The machine's highest memory in use while it ran was 6,936 MiB.
+Its log is `check-every-target-at-cfdb8d5eec.log`.
 
-So `main`'s tip builds for every target with the seventeen merges and the lift together.
+So `main`'s tip builds for every target with the seventeen merges,
+the lift and the sixteen items' move together.
 Item 3 of this brief,
 a mend of a build error,
 had nothing to mend.
 
-### Clippy, every target, warnings denied, at `33954aa65e`
+### Clippy, every target, warnings denied, at `cfdb8d5eec`
 
 Green,
 exit 0.
 `cargo clippy --locked --offline --all-targets -- -D warnings`
-ended ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 1m 05s``,
+ended ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 1m 02s``,
 whose last `Checking` line is `Checking monochromatic-git-policy-cli v0.6.1-alpha.67`.
 The log holds no line beginning `warning` or `error`:
 `grep --count '^warning\|^error'` answers 0.
-The machine's highest memory in use while it ran was 6,322 MiB.
-Its log is `clippy-every-target-warnings-denied-at-33954aa65e.log`.
+The machine's highest memory in use while it ran was 7,889 MiB.
+Its log is `clippy-every-target-warnings-denied-at-cfdb8d5eec.log`.
 
 So the dead `wait` the coordinating session removed by hand in `35e012912b`
 was all that clippy owed on the tree it mended:
@@ -179,16 +191,16 @@ no other item is dead,
 and nothing else fails it,
 on the tip this page's runs are made at.
 
-### The format check at `33954aa65e`
+### The format check at `cfdb8d5eec`
 
 Green,
 exit 0.
 `mise run //package/git-policy/cli:format:rust -- --check` ran in the worktree,
 printed no file it would rewrite,
 and changed nothing.
-Its log is `format-check-at-33954aa65e.log`.
+Its log is `format-check-at-cfdb8d5eec.log`.
 
-### The whole library target at `33954aa65e`
+### The whole library target at `cfdb8d5eec`
 
 Green,
 exit 0.
@@ -197,22 +209,22 @@ copied from the log,
 is
 
 ```text
-     Summary [ 289.937s] 12559 tests run: 12559 passed (1 slow), 61 skipped
+     Summary [ 290.789s] 12563 tests run: 12563 passed (1 slow), 61 skipped
 ```
 
-The count is 94 fewer than the 12653 of the run before the lift,
-because the dependent-version planner's own controls left with it.
+The count is 94 fewer than the 12653 of the run two tips before,
+because the dependent-version planner's own controls left with it in `50f3eba596`.
 The log holds no FAIL line:
 `grep --count FAIL` answers 0.
-The machine's highest memory in use while it ran was 8,255 MiB.
-Its log is `whole-library-target-at-33954aa65e.log`.
+The machine's highest memory in use while it ran was 9,668 MiB.
+Its log is `whole-library-target-at-cfdb8d5eec.log`.
 
 The module whose file this round changed ran there by name:
 `grep --count 'PASS .*push::push_progress::tests::'` answers 21,
 which is every control of that module,
 and the mended control is one of them.
 
-### The whole `source_guard` module at `33954aa65e`
+### The whole `source_guard` module at `cfdb8d5eec`
 
 Green,
 exit 0.
@@ -225,7 +237,7 @@ copied from the log,
 is
 
 ```text
-     Summary [  25.383s] 312 tests run: 312 passed, 12308 skipped
+     Summary [  24.111s] 312 tests run: 312 passed, 12312 skipped
 ```
 
 The log holds no FAIL line.
@@ -233,39 +245,34 @@ The log holds no FAIL line.
 `grep --count 'PASS .*source_guard::every_test_wait_is_bounded_tests::'` on the log,
 and its own `every_test_wait_is_bounded` is one of them:
 so no line this round wrote is an unbounded wait.
-The machine's highest memory in use while it ran was 1,014 MiB.
-Its log is `source-guard-module-at-33954aa65e.log`.
+The machine's highest memory in use while it ran was 1,089 MiB.
+Its log is `source-guard-module-at-cfdb8d5eec.log`.
 
-### The executable's test target at `33954aa65e`
+### The executable's test target at `cfdb8d5eec`
 
-Red by two tests,
-exit 100,
+Green,
+exit 0,
 and whole:
 the nextest line carries `--no-fail-fast`,
-so every failure is reported.
+so every failure would be reported and there is none.
 Its Summary line,
 copied from the log,
 is
 
 ```text
-     Summary [ 351.871s] 1567 tests run: 1565 passed (4 slow), 2 failed, 4 skipped
+     Summary [ 354.261s] 1567 tests run: 1567 passed (5 slow), 4 skipped
 ```
 
-The two failures are named under the heading `Every FAIL, by name, and whose it is`,
-which quotes each panic whole.
-The log holds four `FAIL` lines,
-because nextest prints a failing test once where it ran and once in its list of failures,
-and two `panicked` lines,
-one per failing test.
-The machine's highest memory in use while it ran was 3,718 MiB.
-Its log is `whole-executable-target-at-33954aa65e.log`.
+The log holds no FAIL line and no `panicked` line:
+`grep --count FAIL` and `grep --count panicked` both answer 0.
+The machine's highest memory in use while it ran was 4,131 MiB.
+Its log is `whole-executable-target-at-cfdb8d5eec.log`.
 
 ## Every FAIL, by name, and whose it is
 
-Two tests failed in the whole run of the executable's target at `33954aa65e`,
-and none in the other five runs.
-Neither is on the brief's list of `main`'s own reds:
-every family that list names is green there,
+No test failed in any of the six runs at `cfdb8d5eec`.
+
+The reds this brief names as `main`'s own are all green there,
 by name in the run's own log:
 
 - every member of `fault_trace` passed:
@@ -288,15 +295,49 @@ by name in the run's own log:
   passed:
   the count over `worktree_removal_held_commit::` answers 11.
 
-So a red of any of those families is a finding,
-and there was none.
-The two that failed are these.
+So no red of those families met this run,
+which is what this brief asks this page to state,
+and a red of any of them on this tip would have been a finding.
+
+### The six tests that were red in some whole runs of the day and passed alone
+
+Each of them passed in the whole runs at `cfdb8d5eec`,
+by name in the run's own log,
+and this round mended none of them:
+
+- `foundation::diagnostic_log::tests::git_words_in_a_verbose_debug_line_reach_standard_error_without_the_userinfo`,
+  one PASS line in the library run;
+- `push_queued_after_a_killed_wrapper`,
+  whose control and whose sibling control passed:
+  `grep --count 'PASS .*::native_binary push_queued_after_a_killed_wrapper::'` answers 6,
+  which is every control of that module,
+  so no member of it failed;
+- `process_cpu_counters_guard::a_thread_that_ended_between_two_readings_leaves_the_second_reading_no_smaller`,
+  one PASS line in the executable's run;
+- `worktree::worktree_remove_hand_over::tests::a_record_named_by_another_computation_still_removes_its_worktree`,
+  one PASS line in the library run;
+- `worktree::worktree_removal_leavings_a_command_queues_again::tests::eight_commands_at_once_with_one_attempt_left_queue_the_delete_once`,
+  one PASS line in the library run;
+- `package_repair::the_add_writes_the_record_it_hands_over_before_it_returns`,
+  one PASS line in the executable's run,
+  and red in the run at `33954aa65e` that the merge of `644f3ac218` superseded.
+
+## The two reds the superseded run met
+
+The whole executable target ran three times before the tip:
+at `b0f18a84f7` and `3134888f45`,
+green at 1,567 of 1,567 each,
+and at `33954aa65e`,
+red by two tests.
+Both are green at `cfdb8d5eec`,
+and both are named here with their panics whole,
+because a reader of the day's rounds will meet them again.
 
 ### `package_repair::the_add_writes_the_record_it_hands_over_before_it_returns`
 
-This one is on the brief's list of tests that were red in some whole runs of the day and passed alone,
-and the whole run at `33954aa65e` met it red.
-Its panic,
+This one is on the brief's list of tests that were red in some whole runs and passed alone.
+It failed once at `33954aa65e` and passed in the whole runs before it and after it.
+Its panic at that commit,
 quoted whole:
 
 ```text
@@ -309,12 +350,12 @@ quoted whole:
 ```
 
 The quote is the log's own six lines.
-A script of this round took each quoted line from the kept log it names
+A script of this round took each quoted line from the kept log
 and checked every one of them against that log afterwards:
-15 lines across the page's two quotes,
+19 lines across the page's three quotes,
 none missing.
 Its three entries are the same record in the three states a claim passes through.
-Run once more alone on the same tree,
+Run alone once on the same tree,
 it passed:
 `one-test-alone-package-repair-add-record-at-33954aa65e.log` holds
 
@@ -322,7 +363,7 @@ it passed:
      Summary [   0.692s] 1 test run: 1 passed, 1570 skipped
 ```
 
-What it reads:
+What the two logs say together:
 the control asks one `add` to hand a relink record over
 and counts the records under `work/` at the moment the command returns,
 expecting the one `pending` record it handed over.
@@ -332,38 +373,19 @@ so the count sees `pending`,
 No merge of 2026-12-08 is on its path:
 `git log --merges --first-parent origin/main -- package/git-policy/cli/src/binary/binary_package_repair_tests.rs`
 named no merge of that day,
-and the control passed in the whole runs at `b0f18a84f7` and `3134888f45`,
-where `grep --count 'PASS .*::native_binary package_repair::'` answers 21,
-against 20 at the tip,
-the one missing PASS line being this test's,
-so its red at the tip is the whole suite's and not the tree's.
-It is left red for the coordinating session to brief,
-as this brief's own list of red-then-green tests already asks.
-
-### The five other tests that were red in some whole runs of the day and passed alone
-
-Each of them passed in the whole runs at `33954aa65e`,
-by name in the run's own log,
-and this round mended none of them:
-
-- `foundation::diagnostic_log::tests::git_words_in_a_verbose_debug_line_reach_standard_error_without_the_userinfo`,
-one PASS line in `whole-library-target-at-33954aa65e.log`;
-- `push_queued_after_a_killed_wrapper`,
-  whose control and whose sibling control passed:
-  `grep --count 'PASS .*::native_binary push_queued_after_a_killed_wrapper::'` answers 6,
-  which is every control of that module,
-  so no member of it failed;
-- `process_cpu_counters_guard::a_thread_that_ended_between_two_readings_leaves_the_second_reading_no_smaller`,
-one PASS line in the executable's run;
-- `worktree::worktree_remove_hand_over::tests::a_record_named_by_another_computation_still_removes_its_worktree`,
-one PASS line in the library run;
-- `worktree::worktree_removal_leavings_a_command_queues_again::tests::eight_commands_at_once_with_one_attempt_left_queue_the_delete_once`,
-one PASS line in the library run.
+and `grep --count 'PASS .*::native_binary package_repair::'` answers 21 at `b0f18a84f7`,
+21 at `3134888f45`,
+20 at `33954aa65e` and 21 at `cfdb8d5eec`,
+the one missing PASS line at the red commit being this test's,
+so its red there was the whole suite's and not the tree's.
 
 ### `service_program_link_of_a_leftover_unit::a_commit_lands_when_the_unit_an_earlier_release_left_names_a_program_link_that_leads_nowhere`
 
 This one is not on the brief's list,
 and it is an `ANY OTHER FAIL` of item 4.
+It failed once,
+in the same run at `33954aa65e`,
+and passed in every other whole run.
 Its panic,
 quoted whole:
 
@@ -380,7 +402,7 @@ quoted whole:
      right: Some(0)
 ```
 
-Run once more alone on the same tree,
+Run alone once on the same tree,
 it passed:
 `one-test-alone-leftover-unit-at-33954aa65e.log` holds
 
@@ -404,12 +426,13 @@ No merge of 2026-12-08 changed a line of it or of the code it measures:
 with `package/git-policy/cli/src/binary/binary_service_program_link_of_a_leftover_unit_tests.rs`
 named only `c1d16c93bf` and `9741d0e94d`,
 which moved it and rewrote its paths,
-and the only merge of the afternoon that touched `src/service/wait_ceilings.rs`,
+and the one afternoon merge on `src/service/wait_ceilings.rs`,
 `51e8729a5b` (2026-12-08T14:57:27-05:00),
 moved the constant `PHASE_PATIENCE` out of that file into `src/transaction/transaction_phase.rs`
 and changed no wait the control uses.
-So no merge is on its path,
-and this round leaves it red for the coordinating session to brief rather than guesses at a fixture's race.
+It is green at `cfdb8d5eec`
+(`grep --count 'PASS .*::native_binary service_program_link_of_a_leftover_unit::'` answers 1),
+and it is named here for the coordinating session to size.
 
 ## The red this round mended, and how
 
@@ -503,12 +526,12 @@ after the mend,
 ```
 
 and no FAIL line,
-and the same control is a PASS line in `whole-library-target-at-33954aa65e.log` at the tip.
+and the same control is a PASS line in `whole-library-target-at-cfdb8d5eec.log` at the tip.
 
 The sibling control `a_write_of_a_process_the_root_started_is_progress`
 carries the same loop and the same `meter.moved() > idle` assertion,
 and this round did not touch it:
-it passed in the whole run at `33954aa65e`,
+it passed in the whole run at `cfdb8d5eec`,
 and the session's count of the day's whole runs holds it red once,
 by the row `1 | 210 | 1 | library | push::push_progress::tests::a_write_of_a_process_the_root_started_is_progress`
 of that count.
@@ -517,14 +540,14 @@ with the same reading and the same remedy if it is sized as this one was.
 
 ## The runs `main`'s movement made me make again
 
-`main` moved three times while the round ran,
+`main` moved five times while the round ran,
 so the round has one set of runs per tip,
 each kept under its own name:
 
 - at `15ed7db42f`:
   check,
   clippy and the whole library target,
-  which hold the red above;
+  which hold the red the mend answers;
 - at `b0f18a84f7`,
   the tip after the mend and the merge of `d66308219b`:
   check exit 0,
@@ -542,14 +565,22 @@ each kept under its own name:
   and the executable's target `1567 tests run: 1567 passed (5 slow), 4 skipped`,
   with no FAIL and no panic;
 - at `33954aa65e`,
-  the tip this page's six runs are made at,
-  which is the set a reader takes:
+  the tip after the lift:
   check exit 0,
   clippy exit 0,
   the whole library target `12559 tests run: 12559 passed (1 slow), 61 skipped`,
   the whole `source_guard` module `312 tests run: 312 passed, 12308 skipped`,
   and the executable's target `1567 tests run: 1565 passed (4 slow), 2 failed, 4 skipped`,
-  whose two failures are the two named above.
+  whose two failures are the two the heading before this one quotes;
+- at `cfdb8d5eec`,
+  the tip this page's six runs are made at,
+  which is the set a reader takes:
+  check exit 0,
+  clippy exit 0,
+  the format check exit 0,
+  the whole library target `12563 tests run: 12563 passed (1 slow), 61 skipped`,
+  the whole `source_guard` module `312 tests run: 312 passed, 12312 skipped`,
+  and the executable's target `1567 tests run: 1567 passed (5 slow), 4 skipped`.
 
 The executable's target was not run at `15ed7db42f`:
 the round mended first and ran that target at the tips after the mend.
@@ -564,7 +595,7 @@ Two files:
 - this page,
   `package/git-policy/cli/doc/what-mains-tip-built-and-ran-after-the-merges-of-the-early-afternoon-of-2026-12-08.md`.
 
-The lift `50f3eba596` moved no file this round changed,
+The lift `50f3eba596` and the move of `644f3ac218` changed no file this round wrote,
 and the round's own change stands at `package/git-policy/cli/src/push/push_progress_tests.rs` where it was.
 
 ## What this round chose that its brief did not decide
@@ -578,7 +609,13 @@ and the round's own change stands at `package/git-policy/cli/src/push/push_progr
   rather than once.
   The way not taken is one set at the first tip,
   which would state nothing about the tip this round ends at,
-  because the lift changes the crate's dependency list and 28 of its files.
+  because the lift changes the crate's dependency list and 28 of its files,
+  and the move of `644f3ac218` changes 42 release files of it.
+- The two reds of the run at `33954aa65e` were run once more alone each,
+  as item 4 asks,
+  and their mends were not attempted:
+  each is a race of its own fixture,
+  and both are green in the whole run at `cfdb8d5eec`.
 
 ## What was not run, and why
 
@@ -609,5 +646,5 @@ and the round's own change stands at `package/git-policy/cli/src/push/push_progr
 
 ## What this page does not state
 
-- It states nothing about a tip of `main` newer than `33954aa65e`.
+- It states nothing about a tip of `main` newer than `cfdb8d5eec`.
 - It does not declare the work complete or approved.
