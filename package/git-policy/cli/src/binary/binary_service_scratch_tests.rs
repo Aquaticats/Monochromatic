@@ -36,7 +36,8 @@ use std::time::{
 /// The longest a control waits for the removal the service starts beside its loop.
 const PATIENCE: Duration = Duration::from_secs(60);
 
-/// The ceiling one wrapped commit of these controls is waited under, as `output_of_within_bound` takes it.
+/// The ceiling one wrapped commit of these controls is waited under,
+/// as `output_of_within_bound` takes it.
 /// Why `COMMIT_BOUND_SECONDS`:
 ///  `wrapped_commit` writes that bound into every wrapped commit of this target as its own `/usr/bin/timeout` line,
 ///  so this wait ends at the bound the command's own line states.

@@ -383,7 +383,8 @@ fn a_root_commit_and_a_detached_head_are_worded_as_git_words_them() {
 /// `Child`,
 /// which a `Drop` cannot hand out of itself).
 pub(super) struct Held {
-    /// The service's process, until the hold's own end takes it to reap it.
+    /// The service's process,
+    /// until the hold's own end takes it to reap it.
     pub(super) child: Option<Child>,
     runtime: PathBuf,
 }
@@ -519,7 +520,8 @@ pub(super) fn service_with_git(
 /// far beyond what a healthy run needs.
 const PATIENCE: Duration = Duration::from_secs(60);
 
-/// The ceiling one wrapped commit of these controls is waited under, as `output_of_within_bound` takes it.
+/// The ceiling one wrapped commit of these controls is waited under,
+/// as `output_of_within_bound` takes it.
 /// Why `COMMIT_BOUND_SECONDS`:
 ///  `wrapped_commit` writes that bound into every wrapped commit of this target as its own `/usr/bin/timeout` line,
 ///  so this wait ends at the bound the command's own line states,

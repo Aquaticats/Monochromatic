@@ -151,8 +151,11 @@ fn query(
 }
 
 struct Service {
-    /// The service's process, until `stop` or this value's own end takes it to reap it
-    /// (`Option<Child>` and not `Child`: a reap takes the child itself, and a `Drop` cannot move a plain field out).
+    /// The service's process,
+    /// until `stop` or this value's own end takes it to reap it
+    /// (`Option<Child>` and not `Child`:
+    /// a reap takes the child itself,
+    /// and a `Drop` cannot move a plain field out).
     child: Option<Child>,
 }
 

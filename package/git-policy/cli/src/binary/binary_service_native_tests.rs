@@ -42,7 +42,9 @@ use std::path::{
     PathBuf,
 };
 use std::process::Output;
-/// `Duration` is a stretch of time (sibling: `Instant`, a reading of the clock).
+/// `Duration` is a stretch of time (sibling:
+/// `Instant`,
+/// a reading of the clock).
 use std::time::Duration;
 
 fn finished(fixture: &Fixture) -> usize {
@@ -204,7 +206,8 @@ fn edit_a(repo: &Path) {
 ///  which only a command that ran can answer).
 /// Why:
 ///  a `Setup` fn of this file's control table is called with a repository alone,
-///  so it cannot reach `git`, which takes the fixture,
+///  so it cannot reach `git`,
+///  which takes the fixture,
 ///  and a step that never answers must end at a bound rather than hold the test binary.
 ///
 /// In TS you'd write (pseudocode):

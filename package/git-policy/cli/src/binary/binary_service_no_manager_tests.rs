@@ -55,7 +55,9 @@ use std::path::{
     PathBuf,
 };
 use std::process::Output;
-/// `Duration` is a stretch of time (sibling: `Instant`, a reading of the clock).
+/// `Duration` is a stretch of time (sibling:
+/// `Instant`,
+/// a reading of the clock).
 use std::time::Duration;
 
 /// A repository with one committed file and an edit of it waiting for a commit.

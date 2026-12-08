@@ -48,7 +48,8 @@ use std::time::{
 
 const PATIENCE: Duration = Duration::from_secs(60);
 
-/// The output of `child`, waited for under `PATIENCE`:
+/// The output of `child`,
+/// waited for under `PATIENCE`:
 /// the two pipes are taken from the child,
 /// `wait_within` ends it at the bound and reaps it,
 /// and what each pipe holds is read once the child has ended.
