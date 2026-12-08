@@ -428,20 +428,18 @@ fn a_lock_displaced_with_no_place_to_keep_it_is_left_as_it_was_found() {
 ///  and the one the checked-out bytes are staged in.
 /// Why:
 ///   The program decides how a private file is written
-///  (`foundation/private_storage.rs`,
-///  whose publisher keeps the owner's fallback for a disk with neither a rename that
+///  (`foundation/private_storage.rs`, whose publisher keeps the owner's fallback for a disk with neither a rename that
 ///  refuses to replace nor hard links),
 ///  and the library names no file of the program,
 ///  so every copy the lock repair makes must go through the write the program handed in.
 ///  A copy made any other way would lose that fallback without saying so.
+///  One restore makes both: the bytes that stood there are kept first, and the checked-out bytes are then staged
+///  before they are exchanged with the lock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// restoreLock(root, before, gitDir, write);
-/// expect(written).toEqual([theKeptCopy]);
-/// writeFileSync(lock, another);
-/// restoreLock(root, before, gitDir, write);
-/// expect(written).toContain(theStagedCopy);
+/// expect(written).toEqual(expect.arrayContaining([theKeptCopy, theStagedCopy]));
 /// ```
 #[test]
 fn both_copies_are_written_by_the_write_the_repair_was_handed() {
@@ -453,40 +451,14 @@ fn both_copies_are_written_by_the_write_the_repair_was_handed() {
     // The clean's own write stands there, so the bytes it displaced are kept before the checked-out ones come back.
     std::fs::write(lock.as_path(), ANOTHER_COMMAND).expect("a newer lock");
     let _empty: Vec<PathBuf> = paths_written_here();
-    let kept_said: Option<String> = restore_lock(
+    let said: Option<String> = restore_lock(
         root.as_path(),
         before.as_deref(),
         Some(git_dir.as_path()),
         write_exclusively_in_a_control,
     );
-    let kept: Vec<PathBuf> = paths_written_here();
-    assert!(
-        kept_said.is_some(),
-        "the person is told where the bytes are"
-    );
-    assert_eq!(
-        kept.len(),
-        1,
-        "the copy of the displaced bytes is one write, and it is the write handed in: {kept:?}"
-    );
-    assert_eq!(
-        kept[0]
-            .file_name()
-            .map(|name| return name.to_string_lossy().into_owned()),
-        Some(String::from(LOCK_FILE)),
-        "the copy of the displaced bytes is the write handed in"
-    );
-    // A command writes the lock again, so the checked-out bytes are staged before they are exchanged with it.
-    std::fs::write(lock.as_path(), ANOTHER_COMMAND).expect("a newer lock again");
-    let _nothing_from_the_first_arm: Vec<PathBuf> = paths_written_here();
-    let _staged_said: Option<String> = restore_lock(
-        root.as_path(),
-        before.as_deref(),
-        Some(git_dir.as_path()),
-        write_exclusively_in_a_control,
-    );
-    let staged: Vec<PathBuf> = paths_written_here();
-    let staged_names: Vec<String> = staged
+    let written: Vec<PathBuf> = paths_written_here();
+    let names: Vec<String> = written
         .iter()
         .map(|path| {
             return path
@@ -495,11 +467,16 @@ fn both_copies_are_written_by_the_write_the_repair_was_handed() {
                 .unwrap_or_default();
         })
         .collect();
+    assert!(said.is_some(), "the person is told where the bytes are");
     assert!(
-        staged_names
+        names.iter().any(|name| return name == LOCK_FILE),
+        "the copy of the displaced bytes is made by the write handed in: {names:?}"
+    );
+    assert!(
+        names
             .iter()
             .any(|name| return name.ends_with(STAGING_SUFFIX)),
-        "the checked-out bytes are staged by the write handed in: {staged_names:?}"
+        "the checked-out bytes are staged by the same write: {names:?}"
     );
     remove(root.as_path());
 }
