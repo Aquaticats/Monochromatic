@@ -61,8 +61,8 @@ const THE_EIGHT_NAMES: &[&str] = &[
 ///  The first is the shared home of the four answers;
 ///  the three after it are the published names,
 ///  which each keep one line that calls the shared answer
-///  (`index::index_byte_search`, `merge::merge_second_pass_conflicts` and
-///  `worktree::worktree_add_plan_path_questions`).
+///  (`index::index_byte_search`,
+///  `merge::merge_second_pass_conflicts` and `worktree::worktree_add_plan_path_questions`).
 const THE_END_STATE: &[(&str, usize)] = &[
     (
         "foundation/the_bytes_that_separate_lines_paths_and_words.rs",
