@@ -217,6 +217,7 @@ pub fn open_descriptors() -> usize {
 /// ```ts
 /// type TheDescriptorLimitThisProcessHad = { current: number; maximum: number };
 /// ```
+#[derive(Debug)]
 pub struct TheDescriptorLimitThisProcessHad {
     /// The soft limit that stood,
     /// which `restore_limit` writes back.

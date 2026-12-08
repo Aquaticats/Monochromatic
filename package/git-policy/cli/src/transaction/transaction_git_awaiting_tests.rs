@@ -14,10 +14,8 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::testing::test_support::{
-    git_context,
-    open_descriptors,
-};
+use crate::testing::test_support::git_context;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::descriptor_limit_child_test_support::open_descriptors;
 use std::path::PathBuf;
 
 /// The text of a Git answer,

@@ -150,6 +150,7 @@ fn moved_body(mode: &str) -> Option<Vec<String>> {
             // SAFETY: returns the signal to its default so nothing of this helper outlives it.
             unsafe { libc::signal(libc::SIGHUP, libc::SIG_DFL) };
         }
+        "second-guard" => {
             let first: SignalGuard = SignalGuard::install().expect("first guard");
             if !first.relaying {
                 failures.push(String::from("the first guard owns the handlers"));

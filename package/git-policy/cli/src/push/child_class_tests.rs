@@ -164,7 +164,7 @@ fn the_classes_have_different_labels() {
 ///  so they are the program's
 ///  (`doc/planning/cli-git-source-layout-target-tree.md`,
 ///  "Tests that name a higher crate").
-use crate::push::child_watch_step_bounds_and_errors::grace_for;
+use crate::push::child_watch_clock_marks_and_stopping::grace_for;
 use crate::push::child_watch_step_bounds_and_errors::watched_timeout_text;
 use crate::transaction::transaction_git::{
     reader_subject,

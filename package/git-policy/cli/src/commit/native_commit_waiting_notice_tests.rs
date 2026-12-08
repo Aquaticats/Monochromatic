@@ -1264,51 +1264,12 @@ use crate::push::child_watch_step_bounds_and_errors::values_a_control_hands::{
 };
 use crate::push::wait_progress::Cadence;
 use crate::testing::test_support::fixture_notice_sinks::SharedSink;
-
-use crate::commit::native_commit_waiting_notice::{
-    NativeCommitNotice,
-    NoticeStart,
-    refuse_the_next_notice_thread,
-};
-use crate::foundation::lazy_runtime::run_on_runtime;
-use crate::invocation::forwarding::ChildOutcome;
-use crate::process::child_awaited_through_a_pidfd::adopt;
-use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::{
-    Ceilings,
-    WhatTheCeilingIsTold,
-    wait_until_it_exits_the_stop_or_the_ceiling,
-};
-use crate::push::child_watch_step_bounds_and_errors::values_a_control_hands::{
-    ADecisionNothingIsDecidedAbout,
-    ALookAControlStates,
-    ALookWhoseFirstLookFails,
-    TheWordsAControlWrites,
-};
-use crate::push::child_watch_step_bounds_and_errors::{
-    ALookAtTheStep,
-    TheLinesAboutAStep,
-};
-use crate::push::wait_progress::Cadence;
-use crate::testing::test_support::fixture_notice_sinks::SharedSink;
-use std::ffi::OsString;
-use std::io::Write;
-use std::sync::Arc;
 use std::sync::atomic::{
     AtomicBool,
     Ordering,
 };
-use std::time::Instant;
 
-/// The `git commit` of the step,
-/// standing in for the one the commit runs in its scratch repository,
-/// started by `test_support::spawn_owned` so the test thread's fixtures end it however the test ends.
-#[cfg(target_os = "linux")]
-fn sleeping_step() -> std::process::Child {
-    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
-        std::process::Command::new("sleep").arg("120"),
-    )
-    .expect("a long-running child");
-}
+
 
 /// The number of a child.
 #[cfg(target_os = "linux")]
