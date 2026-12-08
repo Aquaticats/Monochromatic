@@ -21,6 +21,10 @@ use crate::testing::test_support::{
     REAL_GIT,
     git_context,
 };
+use crate::transaction::transaction_git_request_and_reply_types::{
+    GitStatus,
+    GitStep,
+};
 use crate::worktree::worktree_clean_stat_verdicts::StatEntry;
 use crate::worktree::worktree_dirty_restore_left_out::left_out_note;
 use crate::worktree::worktree_ladder_test_support::{
@@ -28,10 +32,6 @@ use crate::worktree::worktree_ladder_test_support::{
     hide_an_edit,
 };
 use crate::worktree::worktree_snapshot_index_step::install_index;
-use crate::worktree_copying::worktree_copy::{
-    GitStatus,
-    GitStep,
-};
 use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
 use std::path::{
     Path,

@@ -27,7 +27,11 @@ use crate::foundation::diagnostic_log::{
     warn,
 };
 use crate::subvolume::fs_beneath_identity::ObjectId;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::{
+    GitContext,
+    GitRunner,
+    GitStatus,
+};
 use crate::worktree::add_timing_steps::{
     begin_step,
     end_step,
@@ -74,10 +78,6 @@ use crate::worktree::worktree_snapshot_place::{
 };
 use crate::worktree::worktree_snapshot_source::SnapshotSource;
 use crate::worktree::worktree_trash_manifest::TrashManifest;
-use crate::worktree_copying::worktree_copy::{
-    GitRunner,
-    GitStatus,
-};
 use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
 use std::io::Write;
 use std::os::unix::fs::MetadataExt;

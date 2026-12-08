@@ -22,18 +22,18 @@ use crate::invocation::forwarding::{
     run_real_git_until,
 };
 use crate::invocation::hooks_off::StartOwner;
+use crate::transaction::transaction_git_request_and_reply_types::{
+    GitRunner,
+    GitStatus,
+    GitStep,
+};
 use crate::worktree::checkout_workers::{
     insert_parallel_checkout,
     is_fallback_checkout,
     parallel_checkout_wanted,
 };
 use crate::worktree::worktree_command_facts::CopyFacts;
-use crate::worktree_copying::worktree_copy::{
-    GitRunner,
-    GitStatus,
-    GitStep,
-    Invocation,
-};
+use crate::worktree_copying::worktree_copy::Invocation;
 use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
 use crate::worktree_copying::worktree_copy_forward_outcome::words_of;
 use std::ffi::OsString;

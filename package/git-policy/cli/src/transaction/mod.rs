@@ -18,7 +18,9 @@
 //!   no-follow file operations recovery and landing share.
 //! - `transaction_git_request_and_reply_types.rs`:
 //!   the request,
-//!   reply and failure types of the Git runner and the text of a command line.
+//!   reply and failure types of the Git runner,
+//!   the step it is asked for and the runner it is asked of,
+//!   and the text of a command line.
 //! - `transaction_git_step_words.rs`:
 //!   the subcommand of a Git step,
 //!   the words after it,

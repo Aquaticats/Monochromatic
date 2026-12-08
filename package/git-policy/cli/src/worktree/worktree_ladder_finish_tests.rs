@@ -21,6 +21,7 @@ use crate::testing::test_support::{
     git_text,
 };
 use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
+use crate::transaction::transaction_git_request_and_reply_types::GitStep;
 use crate::worktree::the_names_and_the_manifest_of_the_trash::PendingTrash;
 use crate::worktree::worktree_add_binding::Bound;
 use crate::worktree::worktree_identity::WorktreeIdentity;
@@ -40,7 +41,6 @@ use crate::worktree::worktree_ladder_test_support::{
 };
 use crate::worktree::worktree_snapshot_place::PlaceError;
 use crate::worktree::worktree_trash_manifest::TrashManifest;
-use crate::worktree_copying::worktree_copy::GitStep;
 use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
 use crate::worktree_copying::worktree_copy_journal::journal_root;
 use std::cell::RefCell;

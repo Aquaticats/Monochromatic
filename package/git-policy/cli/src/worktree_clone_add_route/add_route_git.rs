@@ -24,7 +24,7 @@ use crate::invocation::forwarding::{
     run_real_git_naming,
 };
 use crate::invocation::hooks_off::StartOwner;
-use crate::worktree_copying::worktree_copy::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitRunner,
     GitStatus,
     GitStep,

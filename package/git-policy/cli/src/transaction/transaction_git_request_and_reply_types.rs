@@ -1,26 +1,35 @@
 //! What:
 //!  The request that starts one real Git,
 //! the reply it gets back,
-//! and the failure that names the command:
+//! the failure that names the command,
+//! and the step a caller asks its runner for:
 //!  `GitContext`,
 //! `GitRequest`,
 //! `GitOutput`,
-//! `GitFailure` and the text of a command line.
+//! `GitFailure`,
+//! `GitStatus`,
+//! `GitStep`,
+//! `GitRunner` and the text of a command line.
 //! Why:
 //!  The runner (`transaction_git.rs`),
 //! the rules that say which steps may run twice or be ended,
-//! and the step bounds
+//! the step bounds,
+//! the cheap-worktree ladder and the copy's settlement
 //!  all speak in these types;
 //! keeping them in a file that uses none of them lets each of those files use it
 //!  without any of them using another in a circle.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // transactionGitTypes.ts: export type GitContext, GitRequest, GitOutput; export class GitFailure; export function commandText();
+//! // transactionGitTypes.ts: export type GitContext, GitRequest, GitOutput, GitStatus, GitStep; export interface GitRunner {}; export class GitFailure; export function commandText();
 //! ```
 
 /// Where the landing a run serves writes the step it is inside.
 use crate::foundation::current_step_record::CurrentStepRecord;
+/// The callback a runner names the Git it started to.
+use crate::invocation::forwarding::ChildStarted;
+/// The copy's failure, which a step answers with.
+use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
 /// `OsStr`/`OsString` are borrowed/owned operating-system text of raw bytes.
 use std::ffi::{
     OsStr,
@@ -45,6 +54,86 @@ use std::path::{
 /// const ABANDONED_CHILD = -1;
 /// ```
 pub const ABANDONED_CHILD: i32 = -1;
+
+/// What:
+///  How a real Git run ended.
+/// Why:
+///   Its numeric status is the exit status the wrapper keeps;
+/// a signal has none.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ForwardedGitExecution = { failure?: SubprocessError };
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct GitStatus {
+    /// The exit code,
+    /// absent when Git ended by a signal.
+    pub code: Option<i32>,
+}
+
+impl GitStatus {
+    /// Whether Git exited with status zero.
+    pub fn succeeded(&self) -> bool {
+        return self.code == Some(0);
+    }
+}
+
+/// What:
+///  Which Git run the settlement asks its runner to start.
+/// Why:
+///   The person's command is one run;
+/// the cheap-worktree ladder adds `--no-checkout` to it and starts the commands that
+///  complete the worktree itself,
+/// each with the caller's streams.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type GitStep = { kind: 'person' } | { kind: 'without-checkout'; insertAt: number } | { kind: 'other'; args: string[]; env: [string, string][] };
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum GitStep<'a> {
+    /// The person's arguments,
+    /// unchanged.
+    Person,
+    /// The person's arguments with `--no-checkout` inserted at this index.
+    WithoutCheckout(usize),
+    /// Another Git command with these arguments and these variables added.
+    Other {
+        /// The arguments,
+        /// global options and subcommand included.
+        arguments: &'a [std::ffi::OsString],
+        /// The variables added to the run's environment.
+        environment: &'a [(std::ffi::OsString, std::ffi::OsString)],
+    },
+}
+
+/// What:
+///  Runs one real Git step.
+///  A `trait` is a named set of methods that different types can each supply,
+/// like a TypeScript `interface`.
+/// Why:
+///   The ladder calls it once per Git step;
+/// the state a step needs (the invocation,
+/// the real Git,
+/// the overlay,
+/// the parallel-checkout
+///  decision) is a small struct that implements this.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface GitRunner { run(step: GitStep): GitStatus } // throws WorktreeCopyError
+/// ```
+pub trait GitRunner {
+    /// Run `step` and report how Git ended,
+    /// naming the process number of the Git it started to `child_started` as soon as it has one,
+    /// so the add's record can say which Git may still be at work if this command is killed.
+    fn run(
+        &mut self,
+        step: &GitStep<'_>,
+        child_started: &mut dyn ChildStarted,
+    ) -> Result<GitStatus, WorktreeCopyError>;
+}
 
 /// What:
 ///  The real Git executable and the variables every Git child receives.

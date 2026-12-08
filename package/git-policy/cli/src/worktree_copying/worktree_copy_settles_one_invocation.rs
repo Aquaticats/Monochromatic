@@ -30,6 +30,11 @@
 //! ```
 
 use crate::invocation::forwarding::NoChildRecorded;
+use crate::transaction::transaction_git_request_and_reply_types::{
+    GitRunner,
+    GitStatus,
+    GitStep,
+};
 use crate::worktree::add_timing::finish as finish_timing;
 use crate::worktree::add_timing_steps::{
     begin_on_route as begin_timing_on_route,
@@ -37,9 +42,6 @@ use crate::worktree::add_timing_steps::{
     end_step,
 };
 use crate::worktree_copying::worktree_copy::{
-    GitRunner,
-    GitStatus,
-    GitStep,
     Invocation,
     Settlement,
     exit_code,

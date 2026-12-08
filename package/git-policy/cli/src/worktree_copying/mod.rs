@@ -13,7 +13,6 @@
 //! - `worktree_copy.rs`:
 //!   the copy's contract:
 //!   the facts a settlement is handed,
-//!   the steps it asks its Git runner for,
 //!   the settlement it answers with,
 //!   and the summary line and exit status a person reads.
 //! - `worktree_copy_after_lock.rs`:

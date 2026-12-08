@@ -8715,6 +8715,7 @@ transaction::transaction_git fn run_git_checked
 transaction::transaction_git_awaiting fn run_git_awaiting
 transaction::transaction_git_awaiting fn run_git_checked_awaiting
 transaction::transaction_git_request_and_reply_types const ABANDONED_CHILD
+transaction::transaction_git_request_and_reply_types enum GitStep
 transaction::transaction_git_request_and_reply_types field GitContext::common_dir
 transaction::transaction_git_request_and_reply_types field GitContext::global_prefix
 transaction::transaction_git_request_and_reply_types field GitContext::overlay
@@ -8736,6 +8737,7 @@ transaction::transaction_git_request_and_reply_types field GitRequest::repositor
 transaction::transaction_git_request_and_reply_types field GitRequest::started_child
 transaction::transaction_git_request_and_reply_types field GitRequest::unset
 transaction::transaction_git_request_and_reply_types field GitRequest::without_prefix
+transaction::transaction_git_request_and_reply_types field GitStatus::code
 transaction::transaction_git_request_and_reply_types fn GitOutput::error_text
 transaction::transaction_git_request_and_reply_types fn GitOutput::succeeded
 transaction::transaction_git_request_and_reply_types fn GitRequest::beside_another_step
@@ -8745,11 +8747,14 @@ transaction::transaction_git_request_and_reply_types fn GitRequest::in_the_calle
 transaction::transaction_git_request_and_reply_types fn GitRequest::new
 transaction::transaction_git_request_and_reply_types fn GitRequest::own_pathspecs
 transaction::transaction_git_request_and_reply_types fn GitRequest::publishing_its_child
+transaction::transaction_git_request_and_reply_types fn GitStatus::succeeded
 transaction::transaction_git_request_and_reply_types fn command_text
 transaction::transaction_git_request_and_reply_types struct GitContext
 transaction::transaction_git_request_and_reply_types struct GitFailure
 transaction::transaction_git_request_and_reply_types struct GitOutput
 transaction::transaction_git_request_and_reply_types struct GitRequest
+transaction::transaction_git_request_and_reply_types struct GitStatus
+transaction::transaction_git_request_and_reply_types trait GitRunner
 transaction::transaction_journal enum Base
 transaction::transaction_journal enum Conclusion
 transaction::transaction_journal enum RefFormat
@@ -12417,8 +12422,6 @@ worktree_clone_watch_rebinding::watch_rebinding fn the_object_the_path_shows
 worktree_clone_watch_rebinding::watch_rebinding fn the_persons_line
 worktree_clone_watch_rebinding::watch_rebinding fn what_a_watch_set_before_still_sees
 worktree_clone_watch_rebinding::watch_rebinding struct AfterTheMount
-worktree_copying::worktree_copy enum GitStep
-worktree_copying::worktree_copy field GitStatus::code
 worktree_copying::worktree_copy field Invocation::add_plan
 worktree_copying::worktree_copy field Invocation::context
 worktree_copying::worktree_copy field Invocation::creates
@@ -12431,13 +12434,10 @@ worktree_copying::worktree_copy field Invocation::repair
 worktree_copying::worktree_copy field Invocation::short_circuit
 worktree_copying::worktree_copy field Settlement::copy_failure
 worktree_copying::worktree_copy field Settlement::git
-worktree_copying::worktree_copy fn GitStatus::succeeded
 worktree_copying::worktree_copy fn exit_code
 worktree_copying::worktree_copy fn summary_line
-worktree_copying::worktree_copy struct GitStatus
 worktree_copying::worktree_copy struct Invocation
 worktree_copying::worktree_copy struct Settlement
-worktree_copying::worktree_copy trait GitRunner
 worktree_copying::worktree_copy_atomic_write fn temporary_path
 worktree_copying::worktree_copy_atomic_write fn temporary_writer_token
 worktree_copying::worktree_copy_atomic_write fn write_atomic

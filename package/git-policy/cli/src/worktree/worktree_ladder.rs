@@ -34,14 +34,14 @@
 /// ```
 #[cfg(not(target_os = "linux"))]
 mod other {
-    use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-    use crate::worktree::worktree_command_facts::AddPlan;
-    use crate::worktree::worktree_identity::WorktreeIdentity;
-    use crate::worktree_copying::worktree_copy::{
+    use crate::transaction::transaction_git_request_and_reply_types::{
+        GitContext,
         GitRunner,
         GitStatus,
         GitStep,
     };
+    use crate::worktree::worktree_command_facts::AddPlan;
+    use crate::worktree::worktree_identity::WorktreeIdentity;
     use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
     use std::io::Write;
     use std::path::PathBuf;

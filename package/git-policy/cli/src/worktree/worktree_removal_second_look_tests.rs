@@ -26,6 +26,10 @@ use crate::testing::test_support::fixture_git_commands::with_no_account_setting:
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::git_context;
 use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
+use crate::transaction::transaction_git_request_and_reply_types::{
+    GitStatus,
+    GitStep,
+};
 use crate::worktree::worktree_ladder_run::{
     Ladder,
     LadderResult,
@@ -35,10 +39,6 @@ use crate::worktree::worktree_ladder_test_support::{
     main_identity,
     plan_to,
     subvolume_repository,
-};
-use crate::worktree_copying::worktree_copy::{
-    GitStatus,
-    GitStep,
 };
 use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
 use std::ffi::OsString;

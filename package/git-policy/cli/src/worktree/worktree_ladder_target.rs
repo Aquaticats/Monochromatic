@@ -35,7 +35,12 @@ use crate::repo_read::the_fields_and_subject_of_a_commit::{
     subject_of,
 };
 use crate::subvolume::fs_beneath_names::handle_path;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::{
+    GitContext,
+    GitRunner,
+    GitStatus,
+    GitStep,
+};
 use crate::worktree::worktree_add_binding::Bound;
 use crate::worktree::worktree_add_binding_registration_path::path_identity;
 use crate::worktree::worktree_clean_state::head_commit;
@@ -52,11 +57,6 @@ use crate::worktree::worktree_ladder_target_conversion_agreement::{
     untracked_attribute_texts,
 };
 use crate::worktree::worktree_snapshot_source::SnapshotSource;
-use crate::worktree_copying::worktree_copy::{
-    GitRunner,
-    GitStatus,
-    GitStep,
-};
 use std::ffi::OsString;
 use std::path::{
     Path,

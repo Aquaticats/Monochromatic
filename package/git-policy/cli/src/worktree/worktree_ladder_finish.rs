@@ -32,7 +32,11 @@ use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::{
+    GitContext,
+    GitRunner,
+    GitStatus,
+};
 use crate::worktree::worktree_add_binding::Bound;
 use crate::worktree::worktree_command_facts::AddPlan;
 use crate::worktree::worktree_ladder_finish_binding::{
@@ -53,10 +57,6 @@ use crate::worktree::worktree_slow_route::explain_clone_failure;
 use crate::worktree::worktree_slow_route_words::SlowRoute;
 use crate::worktree::worktree_snapshot_source::SnapshotSource;
 use crate::worktree::worktree_subvolume::settle_created_destination;
-use crate::worktree_copying::worktree_copy::{
-    GitRunner,
-    GitStatus,
-};
 use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
 use std::io::Write;
 use std::path::PathBuf;

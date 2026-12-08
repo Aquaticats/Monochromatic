@@ -61,6 +61,7 @@ use crate::transaction::transaction_git::run_git;
 use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
+    GitRunner,
 };
 use crate::worktree::inner_git_words::record_words;
 use crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment;
@@ -82,7 +83,6 @@ use crate::worktree::worktree_ladder_target::{
 use crate::worktree::worktree_path_failure_message::subject_failure;
 use crate::worktree::worktree_snapshot_source::SnapshotSource;
 use crate::worktree::worktree_snapshot_source_changed_paths::ChangedPaths;
-use crate::worktree_copying::worktree_copy::GitRunner;
 use std::ffi::{
     OsStr,
     OsString,

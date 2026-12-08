@@ -19,6 +19,10 @@
 
 use crate::foundation::diagnostic_log::warn;
 use crate::invocation::forwarding::ChildStarted;
+use crate::transaction::transaction_git_request_and_reply_types::{
+    GitRunner,
+    GitStatus,
+};
 use crate::worktree::add_timing_steps::{
     begin_step,
     end_step,
@@ -37,8 +41,6 @@ use crate::worktree::worktree_subvolume::{
     reserve_destination,
 };
 use crate::worktree_copying::worktree_copy::{
-    GitRunner,
-    GitStatus,
     Invocation,
     Settlement,
 };

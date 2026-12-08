@@ -20,6 +20,10 @@
 //! ```
 
 use crate::foundation::diagnostic_log::warn;
+use crate::transaction::transaction_git_request_and_reply_types::{
+    GitRunner,
+    GitStatus,
+};
 use crate::worktree::worktree_add_binding::{
     Bound,
     verify_association,
@@ -28,10 +32,6 @@ use crate::worktree::worktree_command_facts::AddPlan;
 use crate::worktree::worktree_ladder_target::{
     checkout_environment_with_index,
     run_step,
-};
-use crate::worktree_copying::worktree_copy::{
-    GitRunner,
-    GitStatus,
 };
 use std::ffi::OsString;
 use std::path::Path;
