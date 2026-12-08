@@ -6,6 +6,9 @@
 //! - `git_directory_of_a_pointer_file.rs`:
 //!   the Git directory a worktree's `.git` pointer file names,
 //!   read by Git's own rule for that file.
+//! - `where_the_real_index_lives.rs`:
+//!   the landing location a forwarded index writer coordinates with:
+//!   the real index and the registry.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -14,3 +17,7 @@
 /// The Git directory a worktree's `.git` pointer file names,
 /// read by Git's own rule for that file.
 pub mod git_directory_of_a_pointer_file;
+
+/// The landing location a forwarded index writer coordinates with:
+///  the real index and the registry.
+pub mod where_the_real_index_lives;

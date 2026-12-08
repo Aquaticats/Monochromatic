@@ -9,12 +9,12 @@
 use super::keep_held_commits;
 /// Where the landing a run serves writes the step it is inside.
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord;
-use crate::landing::held_commit_record::{
+use crate::the_background_commit_helper::landing_commits::held_commit_record::{
     Held,
     path_of,
     write,
 };
-use crate::landing::the_side_references_a_commit_is_kept_on::keep_on_a_side_ref;
+use crate::the_background_commit_helper::landing_commits::the_side_references_a_commit_is_kept_on::keep_on_a_side_ref;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -41,13 +41,13 @@ const SEQ: u64 = 7;
 
 /// The reference of the common Git directory a held commit of batch `seq` is kept on.
 fn the_kept_name(seq: u64) -> String {
-    return crate::landing::service_scratch_ref_names_and_values::kept_ref(seq);
+    return crate::the_background_commit_helper::landing_commits::service_scratch_ref_names_and_values::kept_ref(seq);
 }
 
 /// The reference beside it,
 /// written when the batch's own kept reference cannot be written.
 fn the_rescue_name(seq: u64) -> String {
-    return crate::landing::service_scratch_ref_names_and_values::rescue_ref(seq);
+    return crate::the_background_commit_helper::landing_commits::service_scratch_ref_names_and_values::rescue_ref(seq);
 }
 
 /// A repository,

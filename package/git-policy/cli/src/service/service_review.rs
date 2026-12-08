@@ -27,8 +27,8 @@
 //! ```
 
 use crate::reading_what_git_saved_on_disk::finding_the_git_folders::common_directory_of_a_git_directory::common_directory_of;
-use crate::landing::service_work_handlers_and_verdicts::Verdict;
-use crate::landing::work_item_record::WorkItem;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_handlers_and_verdicts::Verdict;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem;
 use crate::service::service_review_key::{
     KEY_VARIABLES,
     ReviewKey,
@@ -336,7 +336,7 @@ pub fn review_item_in(
 /// awaited by a caller that is itself a task of the runtime.
 /// Why:
 ///   The round of the service's work is tasks
-/// (`landing/service_round.rs`),
+/// (`the_background_commit_helper/after_commit_work_of_the_service/service_round.rs`),
 /// and the wait for a review is the runtime's timer there:
 /// the job starts Git,
 /// so the synchronous wait cannot be made from a task at all,

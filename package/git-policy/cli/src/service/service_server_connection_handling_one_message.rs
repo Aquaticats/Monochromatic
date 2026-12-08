@@ -182,7 +182,7 @@ pub(crate) async fn answer_request(
         }) => match is_foreign(shared, git_dir.clone()).await {
             Some(true) => refuse_a_message_for(git_dir.as_path(), write_half).await,
             // Nothing is answered: the compile is a job of the blocking pool, and the connection closes with this function.
-            Some(false) => crate::landing::service_rules_precompile::warm_in_background(repository),
+            Some(false) => crate::the_background_commit_helper::landing_commits::service_rules_precompile::warm_in_background(repository),
             None => tell_unavailable(write_half).await,
         },
         Ok(ClientMessage::Withdraw {

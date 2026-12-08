@@ -56,15 +56,15 @@ const NAMES_A_PLACE_IN_WORDS_ONLY: &[(&str, &str)] = &[
         "prints the setting's name in the refusals a person reads, and reads the directory through the one place",
     ),
     (
-        "landing/service_commit_stop_without_a_route.rs",
+        "the_commit_command/service_commit_stop_without_a_route.rs",
         "prints the setting's name in the words a person reads when a session names no runtime directory",
     ),
     (
-        "landing/service_messages.rs",
+        "asking_the_commit_service_to_save_a_commit/service_messages.rs",
         "prints the setting's name in the words a person reads when a service cannot come",
     ),
     (
-        "landing/service_messages_of_a_start_that_cannot_come.rs",
+        "what_the_wrapper_and_the_commit_helper_say_to_each_other/messages_between_the_wrapper_and_the_commit_service/service_messages_of_a_start_that_cannot_come.rs",
         "prints the setting's name in the words a person reads when a start cannot come",
     ),
 ];

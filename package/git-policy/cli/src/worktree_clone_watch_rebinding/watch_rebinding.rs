@@ -21,7 +21,7 @@
 //!  "The wrapper's own Git and fsmonitor").
 //!  No watch of the wrapper's own can be stale this way,
 //!  because each wait sets
-//!  its watch when it starts waiting (`landing/service_index_watch.rs`).
+//!  its watch when it starts waiting (`waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/watching_the_lock_folder.rs`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

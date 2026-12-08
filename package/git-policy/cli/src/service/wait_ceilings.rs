@@ -113,7 +113,7 @@ pub const RUNTIME_BUILD_PATIENCE: Duration = START_CEILING;
 /// so two seconds is twice the slowest start this repository has recorded.
 pub const HAND_OVER_GREETING_WAIT: Duration = Duration::from_secs(2);
 
-/// The longest the look at the running processes (`landing/earlier_service_process_look.rs`) takes before the adoption of an
+/// The longest the look at the running processes (`the_background_commit_helper/finishing_what_an_earlier_commit_service_left_open/earlier_service_process_look.rs`) takes before the adoption of an
 ///  earlier helper's journal counts the answer as "a service may be running".
 /// A read of another process's command line waits
 ///  for that process's address-space lock,
@@ -138,7 +138,7 @@ pub const HAND_OVER_GREETING_WAIT: Duration = Duration::from_secs(2);
 /// it is the bound a read that waits for a process stuck in the kernel needs,
 /// never what an ordinary look costs.
 /// What does not end at this bound is a command line the look cannot prove:
-/// `landing/earlier_service_process_look.rs` reads up to the kernel's own ceiling on a command line,
+/// `the_background_commit_helper/finishing_what_an_earlier_commit_service_left_open/earlier_service_process_look.rs` reads up to the kernel's own ceiling on a command line,
 /// and a process it may not read at all holds the look back until that process ends
 /// (`doc/troubleshooting/cli-git-settle-look-could-not-prove-a-process.md`).
 pub const PROCESS_LOOK_CEILING: Duration = Duration::from_secs(10);
@@ -201,7 +201,7 @@ const fn whole_minutes_at_least(wait: Duration) -> Duration {
 /// and the person is told the holder's number,
 /// program and start time;
 /// the commits queued behind the
-///  same lock are refused at once (`landing/service_index_refused_lock.rs`).
+///  same lock are refused at once (`waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/service_index_refused_lock.rs`).
 /// Limit:
 /// ten waits on one host,
 /// and a person's own
@@ -530,7 +530,7 @@ pub const WARM_REQUEST_CONNECT_CEILING: Duration = Duration::from_millis(250);
 ///   Reading another process's command line takes that process's address-space lock,
 /// which a process stuck in the kernel holds without end
 /// (`PROCESS_LOOK_CEILING`,
-/// `landing/earlier_service_process_look.rs`),
+/// `the_background_commit_helper/finishing_what_an_earlier_commit_service_left_open/earlier_service_process_look.rs`),
 /// and this look is made for a request the command does without anyway,
 /// so it is no reason for a command to keep waiting:
 /// the owner's rule is "nothing should ever wait forever or indefinitely".
@@ -731,7 +731,7 @@ pub const AFTER_COMMIT_STATE_CEILING: Duration = START_CEILING;
 /// The longest a landing's own state step waits:
 /// the read of a worktree's `HEAD` file and of the `commondir` that proves the directory is that
 ///  worktree's,
-/// which `landing/service_head.rs` reads as a job of the blocking pool.
+/// which `the_background_commit_helper/landing_commits/service_head.rs` reads as a job of the blocking pool.
 /// The owner's rule is "nothing should ever wait forever or indefinitely",
 /// and such a read waits in the kernel on a mount that stopped answering,
 /// so the wait is bounded and a read that gives no answer is reported through Git's own answer.
@@ -744,7 +744,7 @@ pub const LANDING_STATE_CEILING: Duration = START_CEILING;
 
 /// The longest a landing waits for the note that names its repository to the service that starts next,
 /// once the write has been handed to a thread of its own
-/// (`landing/service_claim_watch.rs`,
+/// (`the_background_commit_helper/after_commit_work_of_the_service/service_claim_watch.rs`,
 /// `note_for_the_next_service_within`).
 ///  Why:
 ///   That note is written between a commit landing and the answer its client waits for,
@@ -764,7 +764,7 @@ pub const LANDING_STATE_CEILING: Duration = START_CEILING;
 ///  Measured:
 /// a write of this note on this machine,
 /// 2,000 per arm with the two ways of writing it interleaved in every round
-/// (`landing/service_claim_watch_cost_measurement_tests.rs`,
+/// (`the_background_commit_helper/after_commit_work_of_the_service/service_claim_watch_cost_measurement_tests.rs`,
 /// 2026-11-14,
 /// six runs:
 /// four on the build volume and two on the file system this user's journals are on):
@@ -783,7 +783,7 @@ pub const LANDING_WATCH_NOTE_CEILING: Duration = Duration::from_secs(1);
 
 /// The longest the route decision reads the file system for:
 ///  the walk up from the start directory and the files it reads,
-///  which `landing/service_route.rs` reads as a job of the blocking pool.
+///  which `asking_the_commit_service_to_save_a_commit/service_route.rs` reads as a job of the blocking pool.
 /// The owner's rule is "nothing should ever wait forever or indefinitely",
 /// and such a walk waits in the kernel on a mount that stopped answering,
 /// so the wait is bounded and a walk that gives no answer is reported through Git's own answer.
@@ -796,7 +796,7 @@ pub const ROUTE_STATE_CEILING: Duration = START_CEILING;
 
 /// The longest a preparation's own file read waits:
 /// the `-F` file of a commit message,
-/// which `landing/service_message.rs` reads as a job of the blocking pool.
+/// which `the_commit_command/service_message.rs` reads as a job of the blocking pool.
 /// The owner's rule is "nothing should ever wait forever or indefinitely",
 /// and such a read waits in the kernel on a mount that stopped answering,
 /// so the wait is bounded and a read that gives no answer is the answer an unreadable file gives,

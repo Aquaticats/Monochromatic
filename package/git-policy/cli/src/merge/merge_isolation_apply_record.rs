@@ -21,10 +21,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
 /// A transaction identifier of the record.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
 /// The platform whose unlink removes the lock.
-use crate::landing::service_index_placement::SYSTEM;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::putting_the_marked_file_in_place_as_the_lock::SYSTEM;
 /// Removing an index lock a gone process left,
 /// on the commit service's proof of disuse.
-use crate::landing::service_index_unheld_removal::{
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal::{
     Unheld,
     remove_if_the_owner_is_gone,
 };

@@ -70,7 +70,7 @@ const A_DECLINE_WITH_NO_REMOTE_LINE: &str = "To /srv/remote.git\n ! [remote reje
 ///  `0f69dbfe932f8c95605e5f523538ee80253b7e2b`,
 ///  and the same lines for the thirteen refusals of `2026-11-27T01:26:26-05:00`.
 ///  A bare repository's own `pre-receive` hook printing the same two lines gives this refusal's bytes back,
-///  which is the shape the controls of `landing/service_push_retry_tests.rs` run.
+///  which is the shape the controls of `the_background_commit_helper/after_commit_work_of_the_service/service_push_retry_tests.rs` run.
 const GITHUB_LFS_INTEGRITY: &str = "remote: error: GH009: Git LFS object integrity could not be checked. Please contact GitHub support.\nremote: pre-receive hook declined\n ! [remote rejected]       0f69dbfe932f8c95605e5f523538ee80253b7e2b -> main (pre-receive hook declined)\n";
 
 /// `builtin/receive-pack.c` `ret = "hook declined"` for the update hook,

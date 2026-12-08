@@ -62,14 +62,14 @@ use crate::index::index_reset_worktree_stat_carried::{
 /// and the proof that answers with the worktree's.
 use crate::index::index_reset_worktree_stat_landing::LandingStat;
 use crate::index::index_reset_worktree_stat_source::WorktreeStat;
-/// The index paths a caller hands the landing.
-use crate::landing::service_land_follow::index_reset::IndexPaths;
 /// The length of one object name in the repository's hash.
 use crate::repo_read::repo_read_object::name_length;
 /// The object hash the file is written in.
 use crate::repo_read::repo_read_object_format::ObjectFormat;
 /// One entry of the commit's tree.
 use crate::repo_read::repo_read_tree::FlatEntry;
+/// The index paths a caller hands the landing.
+use crate::the_background_commit_helper::landing_commits::service_land_follow::index_reset::IndexPaths;
 /// The Git context the worktree's attributes are read in,
 /// and the paths a caller resets.
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;

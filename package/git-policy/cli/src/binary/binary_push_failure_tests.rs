@@ -44,13 +44,13 @@ use crate::support_running_a_command_and_reading_the_answer::{
 };
 use crate::test_process_owner::spawn_owned;
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
-use git_policy_cli::landing::claim_time::ClaimTime;
-use git_policy_cli::landing::service_work::CLAIM_LEASE;
-use git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory;
-use git_policy_cli::landing::work_item_enqueue::enqueue;
-use git_policy_cli::landing::work_item_kinds_and_their_names::WorkKind;
-use git_policy_cli::landing::work_item_record::WorkItem;
-use git_policy_cli::landing::work_item_state_directories_and_claim_names::claim_file_name;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::claim_time::ClaimTime;
+use git_policy_cli::the_background_commit_helper::after_commit_work_of_the_service::service_work::CLAIM_LEASE;
+use git_policy_cli::the_background_commit_helper::after_commit_work_of_the_service::service_work_acceptable_records_and_claims::work_directory;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_enqueue::enqueue;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_kinds_and_their_names::WorkKind;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_state_directories_and_claim_names::claim_file_name;
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::push::push_failure_notice_record_text::{
     ORPHAN_NOTICE_DIRECTORY,
@@ -857,7 +857,7 @@ fn a_deadline_notice_names_a_remedy_that_reaches_the_service() {
         "no service manager command reaches a person: {text}"
     );
     assert!(
-        text.contains(git_policy_cli::landing::service_messages_what_a_failure_gives_a_person::STOP_THE_SERVICE_COMMAND),
+        text.contains(git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_what_a_failure_gives_a_person::STOP_THE_SERVICE_COMMAND),
         "{text}"
     );
     assert!(

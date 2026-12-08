@@ -19,9 +19,9 @@
 //! const task = runtime.spawn(() => workLoopAwaiting(wakes, handlers, busy, retries, watch));
 //! if (task === undefined) { log(noWorkerWords('the after-commit work')); process.exit(4); }
 //! ```
-use crate::landing::service_claim_watch::ClaimWatch;
-use crate::landing::service_work_git_handlers::GitHandlers;
-use crate::landing::service_work_kinds_and_a_wake::Wake;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_claim_watch::ClaimWatch;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_git_handlers::GitHandlers;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_kinds_and_a_wake::Wake;
 use crate::push::push_retry::PushRetries;
 use crate::service::service_runtime_build_report::{
     EXIT_NO_WORKER,

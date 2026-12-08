@@ -14,22 +14,25 @@
 //! const reports = instance ? recoverInstance(context, instance) : recover(context);
 //! ```
 
-use crate::landing::service_land_context::LandContext;
-use crate::landing::service_land_finish::{
-    recover,
-    recover_instance,
-};
 use crate::service::journald_native_the_words_of_one_entry::Priority;
 use crate::service::service_journal::Recovery;
 use crate::service::service_timing_log_entry::log_entry;
+use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
+use crate::the_background_commit_helper::landing_commits::service_land_finish::{
+    recover,
+    recover_instance,
+};
 /// Finishes the open batches this instance owns:
 /// those of its worktree when it serves one,
 /// all of them in a development run.
 pub(crate) fn settle_open_batches(
     context: &LandContext,
     instance: Option<&str>,
-) -> Vec<crate::landing::service_land_finish::RecoveryReport> {
-    let reports: Vec<crate::landing::service_land_finish::RecoveryReport> = match instance {
+) -> Vec<crate::the_background_commit_helper::landing_commits::service_land_finish::RecoveryReport>
+{
+    let reports: Vec<
+        crate::the_background_commit_helper::landing_commits::service_land_finish::RecoveryReport,
+    > = match instance {
         Some(mine) => recover_instance(context, mine),
         None => recover(context),
     };

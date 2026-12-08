@@ -8,12 +8,12 @@ use super::*;
 /// Where the landing a run serves writes the step it is inside.
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::current_step_record::CurrentStepRecord;
 use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::DATA_FOLDER;
-use crate::landing::held_commit_record::{
+use crate::the_background_commit_helper::landing_commits::held_commit_record::{
     Holding,
     hold,
 };
-use crate::landing::owed_index_update;
-use crate::landing::service_land_start::witness_of;
+use crate::the_background_commit_helper::landing_commits::owed_index_update;
+use crate::the_background_commit_helper::landing_commits::service_land_start::witness_of;
 use crate::service::service_instance::instance_of;
 use crate::service::service_journal::{
     write_intent,
@@ -119,7 +119,7 @@ const HELD_FILE: &str = "held.txt";
 fn held_batch_in(
     journal: &Path,
     repo: &Path,
-) -> crate::landing::held_commit_record::Held {
+) -> crate::the_background_commit_helper::landing_commits::held_commit_record::Held {
     let git_dir: PathBuf = repo.join(".git");
     let base: String = git_text(repo, &["rev-parse", "HEAD"]);
     std::fs::write(repo.join(HELD_FILE), b"the held edit\n").expect("the held edit");
@@ -132,7 +132,7 @@ fn held_batch_in(
         &[
             "update-ref",
             "--no-deref",
-            crate::landing::held_commit_settle_move::kept_reference(1).as_str(),
+            crate::the_commit_command::held_commit_settle_move::kept_reference(1).as_str(),
             held_commit.as_str(),
         ],
     );
@@ -168,7 +168,7 @@ fn held_batch_in(
     // The landing writes the record of the index update it will owe before it moves the branch, so it is here whether or not the
     //  branch write was refused.
     owed_index_update::write(
-        &crate::landing::the_record_of_an_owed_index_update::of_intent(&intent),
+        &crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::of_intent(&intent),
     );
     return hold(Holding {
         journal,
@@ -471,7 +471,7 @@ fn a_program_whose_command_line_is_long_holds_nothing_back() {
     let ((code, stdout, stderr), before) = run(&world.request());
     assert!(
         !stderr.contains(
-            crate::landing::earlier_service_process_look_answers::Hold::CannotLook.words()
+            crate::the_background_commit_helper::finishing_what_an_earlier_commit_service_left_open::earlier_service_process_look_answers::Hold::CannotLook.words()
         ),
         "the look proved the line whole: {stderr}"
     );
@@ -535,7 +535,7 @@ fn a_process_whose_command_line_cannot_be_read_is_named_with_the_answer_and_the_
     );
     assert!(
         stderr.contains(
-            crate::landing::earlier_service_process_look_answers::Hold::CannotLook.words()
+            crate::the_background_commit_helper::finishing_what_an_earlier_commit_service_left_open::earlier_service_process_look_answers::Hold::CannotLook.words()
         ),
         "the reason's words stay: {stderr}"
     );
@@ -732,7 +732,7 @@ fn a_program_with_an_unresolvable_journal_is_named_by_program_and_folder_and_sho
     assert_eq!((code, stdout.as_str(), before.as_str()), (1, "", ""));
     assert!(
         stderr.contains(
-            crate::landing::earlier_service_process_look_answers::Hold::HelperUnsure.words()
+            crate::the_background_commit_helper::finishing_what_an_earlier_commit_service_left_open::earlier_service_process_look_answers::Hold::HelperUnsure.words()
         ),
         "the reason's words stay: {stderr}"
     );
@@ -1045,7 +1045,7 @@ fn a_held_batch_the_command_finishes_is_named_in_its_output() {
         .join("service")
         .join(world.instance());
     std::fs::create_dir_all(journal.as_path()).expect("the earlier journal");
-    let held: crate::landing::held_commit_record::Held =
+    let held: crate::the_background_commit_helper::landing_commits::held_commit_record::Held =
         held_batch_in(journal.as_path(), repo.as_path());
     let ((code, stdout, stderr), _before) = run(&world.request());
     assert_eq!(
@@ -1080,8 +1080,8 @@ fn a_held_batch_the_command_finishes_is_named_in_its_output() {
 /// ```
 #[test]
 fn a_name_that_would_end_the_backticks_cannot_rewrite_the_unsure_program_sentences() {
-    let holding: crate::landing::earlier_service_process_look_answers::Holding =
-        crate::landing::earlier_service_process_look_answers::Holding {
+    let holding: crate::the_background_commit_helper::finishing_what_an_earlier_commit_service_left_open::earlier_service_process_look_answers::Holding =
+        crate::the_background_commit_helper::finishing_what_an_earlier_commit_service_left_open::earlier_service_process_look_answers::Holding {
             because: Hold::HelperUnsure,
             program: Some(UnsureProgram {
                 pid: 42,
@@ -1123,12 +1123,12 @@ fn a_name_that_would_end_the_backticks_cannot_rewrite_the_unsure_program_sentenc
 /// ```
 #[test]
 fn a_name_that_would_end_the_backticks_cannot_rewrite_the_unreadable_process_sentence() {
-    let holding: crate::landing::earlier_service_process_look_answers::Holding =
-        crate::landing::earlier_service_process_look_answers::Holding {
+    let holding: crate::the_background_commit_helper::finishing_what_an_earlier_commit_service_left_open::earlier_service_process_look_answers::Holding =
+        crate::the_background_commit_helper::finishing_what_an_earlier_commit_service_left_open::earlier_service_process_look_answers::Holding {
             because: Hold::CannotLook,
             program: None,
             unreadable: Some(
-                crate::landing::earlier_service_command_line_read::UnreadableProcess {
+                crate::names_kept_from_the_earlier_release::telling_whether_an_earlier_commit_service_still_runs::earlier_service_command_line_read::UnreadableProcess {
                     pid: 42,
                     program: String::from("x` FORGED\u{1b}[2K"),
                     reason: String::from("Permission denied (os error 13)"),

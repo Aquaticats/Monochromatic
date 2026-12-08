@@ -16,8 +16,8 @@
 //! ```ts
 //! type LandTiming = { lockWait: number; objects: number; journal: number; refUpdate: number; indexUpdate: number; attempts: number; readsSplit: ReadSplit };
 //! ```
-use crate::landing::service_durable_syncs::SyncFigure;
-use crate::landing::service_index_found::WaitNotes;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_durable_syncs::SyncFigure;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::what_waiting_for_the_lock_found::WaitNotes;
 use crate::transaction::transaction_step_durations::StepFigure;
 use std::path::Path;
 use std::time::{

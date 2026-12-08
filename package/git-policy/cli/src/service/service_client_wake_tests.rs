@@ -161,7 +161,7 @@ fn a_record_settled_where_no_service_runs_starts_none_to_tell_it() {
     let records: Vec<String> = vec![String::from("push-0123456789abcdef")];
     let told: Result<
         (),
-        crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure,
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_the_failures_a_person_can_meet::ClientFailure,
     > = forget_programs(&config, Path::new("/repository/.git"), records.as_slice());
     assert!(
         told.is_ok(),
@@ -216,7 +216,7 @@ fn a_running_service_is_told_which_records_can_no_longer_run() {
     ];
     let told: Result<
         (),
-        crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure,
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_the_failures_a_person_can_meet::ClientFailure,
     > = forget_programs(&config, Path::new("/repository/.git"), records.as_slice());
     assert!(told.is_ok(), "the service read the line: {told:?}");
     let line: String = receiver

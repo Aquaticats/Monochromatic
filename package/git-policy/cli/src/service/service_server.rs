@@ -24,16 +24,16 @@
 //! for await (const batch of queue.batches()) { const outcomes = await landBatch(batch); for (...) reply(outcome); }
 //! ```
 
-use crate::landing::service_captures::CaptureMemory;
-use crate::landing::service_claim_watch::{
+use crate::the_background_commit_helper::landing_commits::service_captures::CaptureMemory;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_claim_watch::{
     ClaimWatch,
     WATCH_DIRECTORY,
 };
-use crate::landing::service_index_ownership::unsettled_locks;
-use crate::landing::service_index_prestage::PrestageGuard;
-use crate::landing::service_land_context::LandContext;
-use crate::landing::service_work_git_handlers::GitHandlers;
-use crate::landing::service_work_kinds_and_a_wake::Wake;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::is_the_lock_still_ours::unsettled_locks;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::marker_of_the_next_batch::PrestageGuard;
+use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_git_handlers::GitHandlers;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_kinds_and_a_wake::Wake;
 use crate::process::stop_of_the_service_noticed_by_its_children::is_stopping;
 use crate::push::push_retry::PushRetries;
 use crate::push::push_retry_pauses::PLAN_DIRECTORY;
@@ -120,7 +120,7 @@ pub fn serve(
 ) {
     // The loop is the one landing: what a landing remembers (its board, its queued syncs, its unsettled locks) belongs to this
     //  scope and ends with it, and no other thread of the service reads it (`landing_state_carried_by_its_task.rs`).
-    crate::landing::landing_state_carried_by_its_task::in_a_landing_with(
+    crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::landing_state_carried_by_its_task::in_a_landing_with(
         (listener, context, settings),
         serve_in_a_landing,
     );
@@ -295,7 +295,7 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
     let pruned: usize = prune_done(
         in_the_landing.journal.as_path(),
         DONE_RETAINED,
-        &crate::landing::claim_time::ClaimTime::read(),
+        &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::claim_time::ClaimTime::read(),
     );
     if pruned > 0 {
         crate::service_log!(
@@ -307,7 +307,7 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
     // What the earlier release's helper of this worktree finished counts as landed too: a client it never answered asks again.
     if let Some(instance) = settings.instance.as_deref() {
         landed.extend(
-            crate::landing::earlier_service_journal_adopted::earlier_commits_landed(
+            crate::the_background_commit_helper::finishing_what_an_earlier_commit_service_left_open::earlier_service_journal_adopted::earlier_commits_landed(
                 in_the_landing.journal.as_path(),
                 instance,
             ),
@@ -448,7 +448,7 @@ fn serve_in_a_landing((listener, context, settings): (UnixListener, &LandContext
 ///  and a service that has answered nothing else must not spend that wait on another session's disk.
 /// What is still queued reaches the disk with the operating system's write-back,
 ///  which a power cut loses as it loses any write the page cache held
-///  (`landing/service_durable.rs`,
+///  (`waits_logs_names_and_checksums_used_everywhere/syncing_files_off_the_waiting_path/syncs_off_the_waiting_path.rs`,
 ///  the owner's "Force at leaving,
 ///  else background").
 ///

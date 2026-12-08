@@ -53,7 +53,7 @@ use crate::invocation::management_service_repository_selection::{
     Selection,
     status_git_dir,
 };
-use crate::landing::earlier_service_journal_adopted::{
+use crate::the_background_commit_helper::finishing_what_an_earlier_commit_service_left_open::earlier_service_journal_adopted::{
     RequestedSettlement,
     SettledBatch,
     UnansweredBatch,
@@ -62,12 +62,12 @@ use crate::landing::earlier_service_journal_adopted::{
     open_batch_count,
     settle_on_request,
 };
-use crate::landing::earlier_service_process_look_answers::{
+use crate::the_background_commit_helper::finishing_what_an_earlier_commit_service_left_open::earlier_service_process_look_answers::{
     Hold,
     Holding,
 };
-use crate::landing::earlier_service_unsure_program::UnsureProgram;
-use crate::landing::service_land_finish::Handled;
+use crate::names_kept_from_the_earlier_release::telling_whether_an_earlier_commit_service_still_runs::earlier_service_unsure_program::UnsureProgram;
+use crate::the_background_commit_helper::landing_commits::service_land_finish::Handled;
 use crate::service::service_instance::{
     earlier_service_unit_instance,
     earlier_socket_unit_instance,

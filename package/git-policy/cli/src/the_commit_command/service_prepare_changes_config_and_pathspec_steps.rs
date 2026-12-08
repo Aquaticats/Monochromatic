@@ -1,0 +1,338 @@
+//! What:
+//!  The smaller steps of a service preparation:
+//! the changes a commit makes,
+//! whether the configuration needs native Git,
+//! the
+//!  pathspec file the private index reads,
+//! and the ending of a commit whose corrections removed every change.
+//! Why:
+//!  `service_prepare.rs` holds the preparation itself;
+//! these depend on nothing in it,
+//! so they are a file it uses.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! await changesOf(...); configNeedsNative(snapshot); await pathspecFileFor(...); await normalized(...)
+//! ```
+
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_commit::CommitRegion;
+use crate::commit::capture_invocation::InvocationCapture;
+use crate::commit::commit_conclusion::events_with_summary;
+use crate::commit::commit_no_change::{
+    NO_CHANGE_CODE,
+    NO_CHANGE_CORE_ID,
+    no_change_message,
+};
+use crate::commit::commit_transaction::{
+    CommitInvocation,
+    TransactionResult,
+    TransactionStop,
+    failed,
+};
+use crate::commit::private_index_request::{
+    CaptureIndexes,
+    indexed_request,
+};
+use crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::ConfigSnapshot;
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file;
+use crate::the_background_commit_helper::landing_commits::service_land_follow::index_reset::IndexPaths;
+use crate::the_background_commit_helper::landing_commits::service_land_follow::update_index;
+use crate::the_commit_command::service_prepare_ready_shapes::Prepared;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
+use crate::service::service_protocol_messages_and_name_checks::{ALLOWED_MODES, Change, MAX_CHANGES, is_object_name, is_plain_path};
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::run_git_checked;
+use crate::transaction::transaction_journal::AddedPath;
+use crate::worktree::worktree_completion::install_added_worktree_files;
+use std::ffi::OsString;
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// The all-zero object name of the repository's hash length,
+/// standing for a branch that does not exist yet.
+pub fn zero_object(empty_tree: &str) -> String {
+    return "0".repeat(empty_tree.len());
+}
+
+/// The changes between the base and the private index:
+/// path,
+/// mode and object,
+/// deletions as no object.
+/// Nothing when the
+///  embedded route cannot carry them.
+pub fn changes_of(
+    context: &GitContext,
+    cwd: &Path,
+    indexes: &CaptureIndexes,
+    base: &str,
+) -> Result<Option<Vec<Change>>, TransactionStop> {
+    let arguments: Vec<String> = [
+        "diff-index",
+        "--cached",
+        "-r",
+        "--raw",
+        "-z",
+        "--no-renames",
+        "--no-abbrev",
+        base,
+    ]
+    .map(String::from)
+    .to_vec();
+    let output = run_git_checked(
+        context,
+        &indexed_request(
+            context,
+            cwd,
+            &arguments,
+            Some(indexes.commit_index.as_path()),
+            Some(indexes.object_directory.as_path()),
+        ),
+    )?;
+    // The listing is read as the bytes Git wrote: the header is text, and the name after it is a name and not text.
+    let mut fields = output.stdout.split(ends_a_field).filter(is_not_empty_field);
+    let mut changes: Vec<Change> = Vec::new();
+    while let Some(raw_header) = fields.next() {
+        let Some(named) = fields.next() else {
+            return Ok(None);
+        };
+        let Ok(header) = std::str::from_utf8(raw_header) else {
+            return Ok(None);
+        };
+        let parts: Vec<&str> = header.trim_start_matches(':').split(' ').collect();
+        let [_, new_mode, _, new_name, status] = parts.as_slice() else {
+            return Ok(None);
+        };
+        let deletion: bool = status.starts_with('D');
+        let mode: u32 = if deletion {
+            ALLOWED_MODES[0]
+        } else {
+            u32::from_str_radix(new_mode, 8).unwrap_or(0)
+        };
+        let path: PathBuf = PathBuf::from(crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes(named));
+        if !is_plain_path(path.as_path())
+            || !ALLOWED_MODES.contains(&mode)
+            || (!deletion && !is_object_name(new_name))
+        {
+            return Ok(None);
+        }
+        changes.push(Change {
+            path,
+            mode,
+            blob: if deletion {
+                None
+            } else {
+                Some((*new_name).to_string())
+            },
+        });
+        if changes.len() > MAX_CHANGES {
+            return Ok(None);
+        }
+    }
+    return Ok(Some(changes));
+}
+
+/// Whether a byte ends a field of Git's `-z` output.
+fn ends_a_field(byte: &u8) -> bool {
+    return *byte == b'\0';
+}
+
+/// What:
+///  Whether a field of `git diff-index -z` output is not empty.
+/// Why:
+///  The output ends in a NUL,
+/// so splitting at NUL leaves an empty field at the end that is no field.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isNotEmptyField = (field: string) => field !== '';
+/// ```
+pub(crate) fn is_not_empty_field(field: &&[u8]) -> bool {
+    return !field.is_empty();
+}
+
+/// Whether the repository's configuration signs commits:
+/// `commit.gpgsign` is set to anything but a false word.
+pub fn config_signs(snapshot: Option<&ConfigSnapshot>) -> bool {
+    let Some(found) = snapshot else { return false };
+    for entry in found.entries().iter() {
+        let value: String = match entry.value.as_deref() {
+            Some(bytes) => String::from_utf8_lossy(bytes).to_lowercase(),
+            None => String::new(),
+        };
+        if entry.key == "commit.gpgsign" && !["false", "no", "off", "0"].contains(&value.as_str()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// Whether the repository's configuration makes native `git commit` do something the service does not:
+/// sign,
+/// apply a
+///  template or a clean-up mode,
+/// use another message encoding or another comment character,
+/// or change trailers.
+pub fn config_needs_native(snapshot: Option<&ConfigSnapshot>) -> bool {
+    let Some(found) = snapshot else { return true };
+    for entry in found.entries().iter() {
+        // A signing request is the one native key whose false words mean it does not ask for anything.
+        if entry.key == "commit.gpgsign" {
+            let value: String = match entry.value.as_deref() {
+                Some(bytes) => String::from_utf8_lossy(bytes).to_lowercase(),
+                None => String::new(),
+            };
+            if !["false", "no", "off", "0"].contains(&value.as_str()) {
+                return true;
+            }
+            continue;
+        }
+        if crate::commit::native_commit_configuration::is_native_commit_key(entry.key.as_str()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
+///  The pathspec file the private index reads,
+/// for a source named on the command line.
+/// Why:
+///   A regular file is read where it is named,
+/// and the name is the caller's bytes:
+/// a file name that is not UTF-8 is opened as the person typed it,
+///  and a spelling with replacement characters would name another file (`path_bytes.rs`).
+/// standard input was read once,
+/// before the first preparation,
+/// and is written
+///  into each preparation's scratch directory,
+/// because a second read would see nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// pathspecFileFor(scratch, cwd, source, stdinBytes)
+/// ```
+pub(crate) fn pathspec_file_for(
+    scratch: &Path,
+    cwd: &Path,
+    source: Option<&Path>,
+    standard_input: Option<&[u8]>,
+) -> std::io::Result<Option<PathBuf>> {
+    let Some(named) = source else { return Ok(None) };
+    if named.as_os_str() != "-" {
+        return Ok(Some(if named.is_absolute() {
+            named.to_path_buf()
+        } else {
+            cwd.join(named)
+        }));
+    }
+    let snapshot: PathBuf = scratch.join(crate::commit::commit_index::PATHSPEC_INPUT_NAME);
+    write_private_file(snapshot.as_path(), standard_input.unwrap_or_default())?;
+    return Ok(Some(snapshot));
+}
+
+/// The file a `--pathspec-from-file` option names,
+/// as the path the preparation reads.
+/// Why:
+///   The option's value is a position in the command line,
+///  and its bytes are the file name a person typed,
+/// so the value is turned into a path without ever being spelled.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const name = pathOf(valueBytes(arguments, value))
+/// ```
+fn names_a_file(
+    arguments: &[OsString],
+    value: crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::command_options_types::OptionValue,
+) -> PathBuf {
+    let bytes: &[u8] = crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::questions_about_typed_options::value_bytes(arguments, value);
+    return PathBuf::from(crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes(bytes));
+}
+
+/// What:
+///  The file the private index reads a pathspec list from,
+/// or nothing when the line names none.
+/// Why:
+///   A pathspec file named `-` is read once,
+/// before the first preparation,
+/// and written into each preparation's scratch directory,
+/// because a second read would see nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const file = thePathspecFile({ region, arguments, scratch, cwd, standardInput });
+/// ```
+///
+/// # Errors
+///
+/// `TransactionStop::Message` when the file cannot be written.
+pub(crate) fn the_pathspec_file(
+    region: &CommitRegion,
+    arguments: &[OsString],
+    scratch: &Path,
+    cwd: &Path,
+    standard_input: Option<&[u8]>,
+) -> Result<Option<PathBuf>, TransactionStop> {
+    let mut source: Option<PathBuf> = None;
+    if let Some(value) = region.pathspec_from_file {
+        source = Some(names_a_file(arguments, value));
+    }
+    return match pathspec_file_for(scratch, cwd, source.as_deref(), standard_input) {
+        Ok(made) => Ok(made),
+        Err(error) => Err(crate::commit::commit_transaction::failed(format!(
+            "reading the pathspec file failed: {error}"
+        ))),
+    };
+}
+
+/// The ending of a commit whose corrections removed every change:
+/// the index entries and the worktree copies of the
+///  corrected files are reconciled with the base,
+/// and the command says so and exits 1.
+pub(crate) fn normalized(
+    invocation: &CommitInvocation<'_>,
+    capture: &InvocationCapture,
+    base: &str,
+    committed: &[Vec<u8>],
+    records: &[AddedPath],
+    settled: &(Vec<PolicyEvent>, u64, Vec<Vec<u8>>),
+) -> Result<Prepared, TransactionStop> {
+    let (events, passes, changed_paths) = settled;
+    if let Err(code) = update_index(
+        invocation.context,
+        capture.layout.repository_root.as_path(),
+        capture.layout.real_index_path.as_path(),
+        base,
+        IndexPaths::Named(committed),
+    ) {
+        return Err(failed(format!(
+            "the index could not be reconciled with the corrected files: {}",
+            code.word()
+        )));
+    }
+    let completion =
+        match install_added_worktree_files(capture.layout.repository_root.as_path(), records) {
+            Ok(done) => done,
+            Err(error) => return Err(TransactionStop::Message(error.0)),
+        };
+    let mut summary: Vec<PolicyEvent> =
+        events_with_summary(events.clone(), *passes, changed_paths.as_slice());
+    summary.push(PolicyEvent::CoreFinding {
+        core_id: NO_CHANGE_CORE_ID,
+        code: NO_CHANGE_CODE,
+        message: no_change_message(completion.conflicted.as_slice()),
+    });
+    return Ok(Prepared::Ended(TransactionResult {
+        events: summary,
+        exit_code: 1,
+        landed_oid: None,
+        uses_lfs: false,
+    }));
+}
+
+/// Controls for the pathspec file the private index reads stay out of the release executable.
+#[cfg(test)]
+#[path = "service_prepare_changes_config_and_pathspec_steps_tests.rs"]
+mod tests;

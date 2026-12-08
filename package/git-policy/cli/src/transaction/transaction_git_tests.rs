@@ -1105,7 +1105,7 @@ fn the_reference_beside_a_kept_reference_is_a_side_reference() {
 #[test]
 fn a_step_that_cannot_run_twice_is_left_running_by_a_command_and_waited_for_by_the_landing_thread()
 {
-    crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
+    crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::landing_state_carried_by_its_task::in_a_landing(|| {
         let merge: GitRequest = GitRequest::new(Path::new("/repo"), &["merge", "--ff-only", "abc"]);
         assert_eq!(
             step_bound(&git_context(), &merge),
@@ -1759,7 +1759,7 @@ fn a_side_ref_write_that_hangs_on_the_landing_thread_is_left_running_after_a_bou
         EXTRA_WAIT_FOR_THIS_THREAD.with(|cell| {
             cell.set(Some(Duration::from_millis(400)));
         });
-        crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
+        crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::landing_state_carried_by_its_task::in_a_landing(|| {
             // What: the run of the landing thread, whose record names the folder its step file is written in.
             // Why:  the bound a step gets is read from the run, so this control's landing is a context and not a thread-local.
             //

@@ -1,0 +1,190 @@
+//! Places, marks, holds and reclaims `index.lock` for the service.
+//!
+//! Files in this folder,
+//! each using only files listed before it:
+//!
+//! - `service_index_prestage_the_markers_made_ahead.rs`:
+//!   the marker this service keeps made ahead:
+//!   the marked file,
+//!   its slot,
+//!   the record of every file made,
+//!   and the step that makes and records one.
+//! - `the_names_of_the_index_lock.rs`:
+//!   the path of an index lock,
+//!   how often a holder's line is repeated,
+//!   what the wait tells the clients,
+//!   why a wait gave up,
+//!   and the code a storage error stands for.
+//! - `landing_state_carried_by_its_task.rs`:
+//!   the state one landing keeps,
+//!   carried by the task that runs the landing and not by a thread.
+//! - `marker_inside_the_held_lock.rs`:
+//!   the marker the service writes into the index lock and the questions asked of a marker.
+//! - `is_the_lock_still_ours.rs`:
+//!   whether the index lock is still the file the holder placed,
+//!   and the record of a lock that could not be settled.
+//! - `service_index_refused_lock.rs`:
+//!   the foreign index lock that already outlasted a commit's wait,
+//!   so the commits queued behind it are not made to wait again.
+//! - `is_the_new_index_the_live_one.rs`:
+//!   whether a new index file holds the live index's bytes.
+//! - `holding_the_lock_after_it_is_placed.rs`:
+//!   the service's hold on a placed index lock:
+//!   the check that it is still the holder's,
+//!   the release and the removal.
+//! - `watching_the_lock_folder.rs`:
+//!   the inotify watch the wait for the index lock blocks on.
+//! - `who_a_lock_holder_is.rs`:
+//!   who a marker's holder is:
+//!   the identity a process writes,
+//!   and the answers a reader gives (gone,
+//!   running,
+//!   unknown).
+//! - `what_waiting_for_the_lock_found.rs`:
+//!   what an acquisition of the index lock found when it had to wait,
+//!   for the service's log.
+//! - `putting_the_marked_file_in_place_as_the_lock.rs`:
+//!   how the service's marked file becomes the index lock,
+//!   and the cleanup of staging files.
+//! - `staging_files_of_the_lock.rs`:
+//!   the staging files of the index lock.
+//! - `service_index_next_wake.rs`:
+//!   how long one wait for the held index lock blocks before it looks again.
+//! - `service_index_holder_look.rs`:
+//!   what one look at the held index lock proves,
+//!   and the words the person is told about its holder.
+//! - `service_index_claim_files.rs`:
+//!   what the file at one slot of the claim chain is,
+//!   read without following a link or waiting on a pipe.
+//! - `choosing_one_reclaimer_of_a_stale_lock.rs`:
+//!   the claim chain that keeps two reclaimers apart where the file system gives no `flock`.
+//! - `removing_a_stale_index_lock.rs`:
+//!   the removal of a stale index lock,
+//!   by a rename and a second look,
+//!   and the pass that reclaims one whose holder is gone.
+//! - `service_index_unheld_removal.rs`:
+//!   the removal of an index lock that no process holds and no Git lock PID file stands behind,
+//!   on a proof written to the service journal.
+//! - `attempts_and_waiting_for_the_index_lock.rs`:
+//!   the attempts and the wait of an acquisition of the index lock.
+//! - `service_index_prestage_making_control_window.rs`:
+//!   the one instant of a making a control may hold:
+//!   the step the service's last sweep also takes.
+//! - `marker_of_the_next_batch.rs`:
+//!   the marker of the next batch's index lock,
+//!   made and flushed while the service is idle.
+//! - `service_index_lock_without_a_wait.rs`:
+//!   the one attempt to take the lock that never waits,
+//!   and the stale lock it may remove before it tries again.
+//! - `service_index_lock_with_a_wait.rs`:
+//!   the attempt that waits for a foreign holder:
+//!   the watch set before the first placement,
+//!   the ceiling,
+//!   and what the wait was for.
+//! - `the_hold_on_the_index_lock.rs`:
+//!   the faces the landing and the wrapper's own index writers call for the commit service's hold on Git's index lock,
+//!   re-exporting the files beside it under the names callers use.
+//! - `waiting_for_the_services_hold.rs`:
+//!   the wait of a wrapped index writer for the commit service's own hold on the index.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // holding_the_index_lock_for_the_commit_service/index.ts: one `export * from './file'` per module below.
+//! ```
+/// How long one wait for the held index lock blocks before it looks again.
+pub mod service_index_next_wake;
+
+/// What one look at the held index lock proves,
+/// and the words the person is told about its holder.
+pub mod service_index_holder_look;
+
+pub mod the_names_of_the_index_lock;
+
+/// The attempts and the wait of an acquisition of the index lock.
+pub mod attempts_and_waiting_for_the_index_lock;
+
+/// The one attempt to take Git's index lock that never waits.
+pub mod service_index_lock_without_a_wait;
+
+/// The attempt that takes Git's index lock and waits for a foreign holder.
+pub mod service_index_lock_with_a_wait;
+
+/// The commit service's hold on Git's index lock across a landing:
+/// the faces the landing and the wrapper's own index writers call.
+pub mod the_hold_on_the_index_lock;
+
+/// The foreign index lock that already outlasted a commit's wait,
+/// so the commits queued behind it are not made to wait again.
+pub mod service_index_refused_lock;
+
+/// The state one landing keeps,
+/// carried by the task that runs the landing and not by a thread.
+pub mod landing_state_carried_by_its_task;
+
+/// The marker the service writes into the index lock and the questions asked of a marker.
+pub mod marker_inside_the_held_lock;
+
+/// The marker of the next batch's index lock,
+/// made and flushed while the service is idle.
+/// The marker this service keeps made ahead:
+/// its slot,
+/// the record of every file made,
+/// and the step that makes and records one.
+pub mod service_index_prestage_the_markers_made_ahead;
+
+/// The one instant of a making a control may hold,
+/// so a control of the service's last sweep meets a step another thread holds.
+pub mod service_index_prestage_making_control_window;
+
+pub mod marker_of_the_next_batch;
+
+/// What an acquisition of the index lock found when it had to wait,
+/// for the service's log.
+pub mod what_waiting_for_the_lock_found;
+
+/// Who a marker's holder is:
+/// the identity a process writes,
+/// and the answers a reader gives (gone,
+/// running,
+/// unknown).
+pub mod who_a_lock_holder_is;
+
+/// The service's hold on a placed index lock:
+/// the check that it is still the holder's,
+/// the release and the removal.
+pub mod holding_the_lock_after_it_is_placed;
+
+/// Whether the index lock is still the file the holder placed,
+/// and the record of a lock that could not be settled.
+pub mod is_the_lock_still_ours;
+
+/// The staging files of the index lock.
+pub mod staging_files_of_the_lock;
+
+/// How the service's marked file becomes the index lock,
+/// and the cleanup of staging files.
+pub mod putting_the_marked_file_in_place_as_the_lock;
+
+/// The inotify watch the wait for the index lock blocks on.
+pub mod watching_the_lock_folder;
+
+/// The wait of a wrapped index writer for the commit service's own hold on the index.
+pub mod waiting_for_the_services_hold;
+
+/// The removal of a stale index lock,
+/// by a rename and a second look.
+pub mod removing_a_stale_index_lock;
+
+/// The removal of an index lock that no process holds and no Git lock PID file stands behind,
+/// on a proof written to the service journal.
+pub mod service_index_unheld_removal;
+
+/// What the file at one slot of the claim chain is,
+/// read without following a link or waiting on a pipe.
+pub mod service_index_claim_files;
+
+/// The claim chain that keeps two reclaimers apart where the file system gives no `flock`.
+pub mod choosing_one_reclaimer_of_a_stale_lock;
+
+/// Whether a new index file holds the live index's bytes.
+pub mod is_the_new_index_the_live_one;

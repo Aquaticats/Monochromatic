@@ -521,8 +521,8 @@ fn a_sweep_keeps_a_tree_that_may_still_be_read_and_takes_one_that_is_abandoned()
     // The client that made this tree was killed a moment ago, and nothing a marker says can take the tree from its landing.
     let gone: String = format!(
         "{}{}0 0 1.1:0\n",
-        crate::landing::service_index_marker::LOCK_MARKER,
-        crate::landing::service_index_marker::MARKER_VERSION
+        crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::marker_inside_the_held_lock::LOCK_MARKER,
+        crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::marker_inside_the_held_lock::MARKER_VERSION
     );
     std::fs::write(read_by_a_landing.join("owner"), gone.as_bytes())
         .expect("a marker naming a process that is gone");
@@ -531,7 +531,7 @@ fn a_sweep_keeps_a_tree_that_may_still_be_read_and_takes_one_that_is_abandoned()
     std::fs::create_dir_all(&abandoned).expect("a tree no command writes any more");
     age(
         abandoned.as_path(),
-        crate::landing::service_scratch_abandonment::SCRATCH_TREE_ABANDONED_AFTER
+        crate::the_background_commit_helper::landing_commits::service_scratch_abandonment::SCRATCH_TREE_ABANDONED_AFTER
             + Duration::from_secs(60),
     );
     let removed: usize = sweep_until(

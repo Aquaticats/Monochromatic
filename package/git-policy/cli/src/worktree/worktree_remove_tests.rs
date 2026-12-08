@@ -836,7 +836,7 @@ fn btrfs_a_snapshot_ahead_is_left_for_the_service_instead_of_destroyed_by_the_re
         "nothing of the snapshot was deleted"
     );
     let pending: PathBuf =
-        crate::landing::service_work_acceptable_records_and_claims::work_directory(
+        crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_acceptable_records_and_claims::work_directory(
             common.as_path(),
         )
         .join("pending");

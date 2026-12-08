@@ -5,17 +5,17 @@
 //! and a delete the kernel keeps refusing ends in words a person acts on.
 
 use super::*;
-use crate::landing::claim_time::ClaimTime;
-use crate::landing::service_work_handlers_and_verdicts::Verdict;
-use crate::landing::work_item_claim_taking::claim_next_of;
-use crate::landing::work_item_enqueue::enqueue;
-use crate::landing::work_item_kinds_and_their_names::WorkKind;
-use crate::landing::work_item_record::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::claim_time::ClaimTime;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_handlers_and_verdicts::Verdict;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_claim_taking::claim_next_of;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_enqueue::enqueue;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_kinds_and_their_names::WorkKind;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::{
     Claimed,
     WorkItem,
 };
-use crate::landing::work_item_settling::settle;
-use crate::landing::work_item_state_directories_and_claim_names::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_settling::settle;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_state_directories_and_claim_names::{
     DONE,
     FAILED,
     PENDING,

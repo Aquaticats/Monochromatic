@@ -7,9 +7,9 @@
 //!  worktree which stays loses nothing and shows nothing.
 
 use super::*;
-use crate::landing::service_work_acceptable_records_and_claims::work_directory;
-use crate::landing::work_item_enqueue::enqueue;
-use crate::landing::work_item_record::WorkItem;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_acceptable_records_and_claims::work_directory;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_enqueue::enqueue;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem;
 use crate::push::push_failure_notice::{
     orphaned_push_failures,
     record_push_failure,
@@ -531,9 +531,9 @@ fn a_claimed_push_is_reported_and_other_work_is_not() {
     let work: PathBuf = work_directory(repo.linked.as_path());
     enqueue(work.as_path(), &item(WorkKind::Push, COMMIT)).expect("push");
     enqueue(work.as_path(), &item(WorkKind::Maintenance, OTHER_COMMIT)).expect("upkeep");
-    let claimed = crate::landing::work_item_claim_taking::claim_next_of(
+    let claimed = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_claim_taking::claim_next_of(
         work.as_path(),
-        &crate::landing::claim_time::ClaimTime::read(),
+        &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::claim_time::ClaimTime::read(),
         &[WorkKind::Push],
     )
     .expect("claim");
@@ -755,9 +755,9 @@ fn a_push_record_that_moved_between_states_is_found_where_it_is() {
         .expect("read")
         .expect("found");
     assert_eq!(pending.0, PENDING);
-    let claimed = crate::landing::work_item_claim_taking::claim_next_of(
+    let claimed = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_claim_taking::claim_next_of(
         work.as_path(),
-        &crate::landing::claim_time::ClaimTime::read(),
+        &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::claim_time::ClaimTime::read(),
         &[WorkKind::Push],
     )
     .expect("claim");

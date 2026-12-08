@@ -195,13 +195,13 @@ fn the_scan_finds_a_planted_read_and_passes_a_plain_one() {
             (
                 "queue.rs",
                 "pub fn read(work: &std::path::Path, id: &str) -> Option<String> {\n    let path = \
-                 crate::landing::work_item_state_directories_and_claim_names::state_directory(work, \"pending\").join(id);\n    return \
+                 crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_state_directories_and_claim_names::state_directory(work, \"pending\").join(id);\n    return \
                  std::fs::read_to_string(path).ok();\n}\n",
             ),
             (
                 "plain.rs",
                 "pub fn read(work: &std::path::Path, id: &str) -> Option<String> {\n    let path = \
-                 crate::landing::work_item_state_directories_and_claim_names::state_directory(work, \"pending\").join(id);\n    return \
+                 crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_state_directories_and_claim_names::state_directory(work, \"pending\").join(id);\n    return \
                  crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text(path).ok();\n}\n",
             ),
             ("lib.rs", "pub mod plain;\npub mod queue;\n"),
@@ -320,7 +320,7 @@ fn a_file_that_reads_beside_a_marker_is_a_finding() {
         &[(
             "beside.rs",
             "pub fn read() -> Option<String> {\n    let path = \
-             crate::landing::work_item_state_directories_and_claim_names::state_directory(std::path::Path::new(\".\"), \"pending\");\n    \
+             crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_state_directories_and_claim_names::state_directory(std::path::Path::new(\".\"), \"pending\");\n    \
              return std::fs::read_to_string(path.join(\"../config\")).ok();\n}\n",
         )],
     );

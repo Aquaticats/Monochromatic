@@ -24,7 +24,7 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SERVICE_UNIT;
-use crate::landing::service_claim_watch::WATCH_DIRECTORY;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_claim_watch::WATCH_DIRECTORY;
 use crate::service::service_instance::{
     SOCKET_DIRECTORY,
     socket_path,

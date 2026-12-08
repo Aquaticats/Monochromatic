@@ -8,9 +8,9 @@ use super::*;
 /// The switch a build made for tests takes the route's runtime directory from,
 /// which this control hands in.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::session_runtime_directory_and_bus_address::RUNTIME_DIRECTORY_SWITCH;
-use crate::landing::work_item_kinds_and_their_names::WorkKind;
-use crate::landing::work_item_record::WorkItem;
-use crate::landing::work_item_state_directories_and_claim_names::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_kinds_and_their_names::WorkKind;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,
 };
@@ -206,7 +206,7 @@ fn a_trash_no_service_can_take_is_named_by_a_record_and_left_standing() {
                 "the command returns without emptying anything"
             );
             let record: PathBuf = state_directory(
-                crate::landing::service_work_acceptable_records_and_claims::work_directory(
+                crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_acceptable_records_and_claims::work_directory(
                     common.as_path(),
                 )
                 .as_path(),
@@ -260,7 +260,7 @@ fn an_add_that_set_nothing_aside_hands_nothing_over() {
     finish_trash_and_repair(&invocation, &after, &mut stderr);
     assert_eq!(stderr, Vec::<u8>::new());
     assert!(
-        !crate::landing::service_work_acceptable_records_and_claims::work_directory(
+        !crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_acceptable_records_and_claims::work_directory(
             common.as_path()
         )
         .exists(),

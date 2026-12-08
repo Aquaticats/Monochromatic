@@ -1067,7 +1067,7 @@ fn commit_from_inside_the_namespace() {
     //  so the client is the process whose own identity is unreadable here,
     //  and a commit from that client must land all the same.
     let identity: Result<String, git_policy_cli::process::process_identity::ProcessIdentityError> =
-        git_policy_cli::landing::service_index_identity::own_identity();
+        git_policy_cli::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::who_a_lock_holder_is::own_identity();
     assert!(
         matches!(
             identity,

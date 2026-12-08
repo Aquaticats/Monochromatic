@@ -95,3 +95,18 @@ The commit `refactor(cli): the source folder conflict moves into the folders the
 //!  These modules answer one question,
 //!  what happens to a file that has conflict state.
 ````
+
+### `landing/mod.rs`
+
+The commit `refactor(cli): the source folder landing moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  What the commit service does to land a commit:
+//!  the serialized step,
+//!  the index lock hold,
+//!  preparation,
+//!  replay and after-commit work.
+//! Why:
+//!  The landing is the service's core and changes together.
+````

@@ -632,7 +632,9 @@ pub fn process_resolution_inputs(
         reason = "identifies the wrapper so the search for the real Git skips it; nothing is started from the path"
     )]
     let own_executable: PathBuf = std::env::current_exe()?;
-    crate::landing::service_route::remember_own_executable(own_executable.as_path());
+    crate::asking_the_commit_service_to_save_a_commit::service_route::remember_own_executable(
+        own_executable.as_path(),
+    );
     // The directory the process was started in is read once, at the executable's entry, and reaches this resolver as an
     //  input, so no second read can answer with a directory another test moved the process to.
     let Some(started_in) = start.path() else {

@@ -40,9 +40,9 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SHADOW_DRAWN_FOLDER;
 /// The reading of the clocks a renewal of a tree a command holds is judged by,
 /// which cannot be stepped by a time sync.
-use crate::landing::claim_time::ClaimTime;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::claim_time::ClaimTime;
 /// The renewal that keeps a tree a command holds from aging out.
-use crate::landing::service_scratch_renewal::ScratchRenewal;
+use crate::the_background_commit_helper::landing_commits::service_scratch_renewal::ScratchRenewal;
 /// The facts a creation is made from.
 use crate::shadow::shadow_create_template::ShadowTemplate;
 /// The reading a renewal writes beside a tree,

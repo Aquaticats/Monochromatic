@@ -17,13 +17,13 @@
 //! keptEntryOf(journal, now) // { name, reason, forAReader } or undefined
 //! ```
 
-use crate::landing::claim_time::ClaimTime;
-use crate::landing::service_claim_watch::WATCH_DIRECTORY;
-use crate::landing::service_claim_watch_watched_repositories::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::claim_time::ClaimTime;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_claim_watch::WATCH_DIRECTORY;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_claim_watch_watched_repositories::{
     WatchedRepositories,
     watched_repositories,
 };
-use crate::landing::service_rules_precompile::is_the_remembered_repository;
+use crate::the_background_commit_helper::landing_commits::service_rules_precompile::is_the_remembered_repository;
 use crate::push::push_retry_pauses::PLAN_DIRECTORY;
 use crate::service::service_journal_file_names::{
     CLAIM_EXTENSION,

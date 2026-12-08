@@ -33,15 +33,15 @@ use crate::support_package_filling::{
     a_filling_that_did_not_run_to_its_end_within,
     end_the_fills_clean_within,
 };
-use git_policy_cli::landing::work_item_enqueue::enqueue;
-use git_policy_cli::landing::work_item_kinds_and_their_names::WorkKind;
-use git_policy_cli::landing::work_item_record::WorkItem;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_enqueue::enqueue;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_kinds_and_their_names::WorkKind;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem;
 /// What:
 ///  The state names the controls plant a record in and move it through.
 /// Why:
 ///  A control states the state it starts from and the one each move lands in,
 ///  and the reader answers with the same names.
-use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_state_directories_and_claim_names::{
     CLAIMED,
     DONE,
     FAILED,
@@ -303,7 +303,7 @@ fn a_queue_holding_a_filling(
         transport: false,
     };
     let work: PathBuf =
-        git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory(
+        git_policy_cli::the_background_commit_helper::after_commit_work_of_the_service::service_work_acceptable_records_and_claims::work_directory(
             git_dir.as_path(),
         );
     enqueue(work.as_path(), &item).expect("the record is queued");

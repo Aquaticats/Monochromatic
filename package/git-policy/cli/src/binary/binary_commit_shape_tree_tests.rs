@@ -738,7 +738,7 @@ fn the_paths_of_the_accepted_tree(
 /// The defect this file controls is in the private index the commit is made through,
 /// so a control reaches it only on the route where Git builds the commit:
 /// the route a signed commit takes
-/// (`config_needs_native` in `landing/service_prepare_changes_config_and_pathspec_steps.rs`),
+/// (`config_needs_native` in `the_commit_command/service_prepare_changes_config_and_pathspec_steps.rs`),
 /// which is every commit of a workstation whose configuration signs.
 /// A fixture holds no signing key,
 /// so the control names another key of that same list,

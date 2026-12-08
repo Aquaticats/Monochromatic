@@ -16,13 +16,13 @@
 //! for (const [queued, outcome] of zip(fresh, outcomes)) logAnswer(times, queued, position, answers.answer(request, stream, outcome));
 //! ```
 
-use crate::landing::service_captures::CaptureMemory;
-use crate::landing::service_claim_watch_note_within_a_ceiling::{
+use crate::the_background_commit_helper::landing_commits::service_captures::CaptureMemory;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_claim_watch_note_within_a_ceiling::{
     NoteForTheNextService,
     note_for_the_next_service_within,
 };
-use crate::landing::service_land_context::LandContext;
-use crate::landing::service_land_outcomes::Outcome;
+use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
+use crate::the_background_commit_helper::landing_commits::service_land_outcomes::Outcome;
 use crate::service::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,
@@ -111,7 +111,7 @@ impl<'a> TheAnswersToABatch<'a> {
             note_ceiling,
             note_store: context
                 .journal
-                .join(crate::landing::service_claim_watch::WATCH_DIRECTORY),
+                .join(crate::the_background_commit_helper::after_commit_work_of_the_service::service_claim_watch::WATCH_DIRECTORY),
             the_store_answers: true,
             no_thread_was_said: false,
             landed,
@@ -212,7 +212,7 @@ impl<'a> TheAnswersToABatch<'a> {
             } => {
                 // The compiled rules of the repository are warmed on the blocking pool, off this thread and off the answer's path.
                 let paths: Vec<String> = request.changes.iter().map(path_of_change).collect();
-                crate::landing::service_rules_precompile::after_landing(
+                crate::the_background_commit_helper::landing_commits::service_rules_precompile::after_landing(
                     self.context.journal.as_path(),
                     request.repository.as_path(),
                     paths.as_slice(),

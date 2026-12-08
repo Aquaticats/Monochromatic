@@ -24,7 +24,7 @@
 //! provisioned = makeTheServiceExist(the.host, provisioned, timing);
 //! ```
 
-use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::service::service_client_listen_and_ask_to_retire::START_WAIT;
 use crate::service::service_host_of_a_worktree::ServiceHost;
 use crate::service::service_server_socket_binding::Bind;
@@ -67,7 +67,7 @@ pub(crate) fn make_the_service_exist(
     }
     // What: A route with no host names an address another program made, and a command that starts nothing has nothing more
     //       to do about it.
-    // Why:  The route's own decision says which of the two states this is (`landing/service_route.rs`), so this function
+    // Why:  The route's own decision says which of the two states this is (`asking_the_commit_service_to_save_a_commit/service_route.rs`), so this function
     //       never reads the environment to decide, and a control hands in the route it chose.
     let Some(service_host) = host else {
         return Ok(provisioned);

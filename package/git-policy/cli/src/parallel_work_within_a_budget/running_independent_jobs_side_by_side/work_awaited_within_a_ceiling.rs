@@ -14,7 +14,7 @@
 //! because the timer is polled by the same task that
 //!  is stuck;
 //! only work on another thread can be left behind,
-//! which is what `landing/scan_awaited_under_a_ceiling.rs` does
+//! which is what `the_background_commit_helper/landing_commits/scan_awaited_under_a_ceiling.rs` does
 //!  for the process look.
 //!  The job is abandoned,
 //! never cancelled:
@@ -53,7 +53,7 @@ const WORK_THREAD_NAME: &str = "bounded-work";
 /// or the system refused the thread so that nothing ran and nothing the job would have changed was changed,
 /// or the job started and gave no answer within the ceiling and is left behind with whatever it holds.
 /// A caller that holds something of its own until the work ends must tell the refusal from the wait
-/// (`landing/service_claim_watch_note_within_a_ceiling.rs`,
+/// (`the_background_commit_helper/after_commit_work_of_the_service/service_claim_watch_note_within_a_ceiling.rs`,
 /// the one note write),
 /// because a refusal releases what it holds at once and a wait does not.
 ///

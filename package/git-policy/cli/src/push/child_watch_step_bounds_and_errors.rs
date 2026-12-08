@@ -248,7 +248,7 @@ pub fn is_ceiling(error: &std::io::Error) -> bool {
 /// or that was not started because the service is stopping.
 /// Why:
 ///  The landing treats it like a step ended at its ceiling:
-/// the commit is not made and its work is kept on a side ref (`landing/service_land.rs`),
+/// the commit is not made and its work is kept on a side ref (`the_background_commit_helper/landing_commits/service_land.rs`),
 /// and nothing reruns the step,
 /// because the service is going away.
 ///

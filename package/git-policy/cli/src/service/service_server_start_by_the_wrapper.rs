@@ -43,7 +43,7 @@
 
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::read_plain_text;
 /// `ClientFailure` is the failure a person reads for a start that sent no greeting.
-use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::process::process_identity::{
     current_birth_identity,
     process_birth_identity,

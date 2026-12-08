@@ -29,7 +29,7 @@
 ///  which are the queue's own words for them.
 /// Why:
 ///  A look that spelled a state itself could read a folder the queue never writes.
-use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_state_directories_and_claim_names::{
     CLAIMED,
     DONE,
     FAILED,

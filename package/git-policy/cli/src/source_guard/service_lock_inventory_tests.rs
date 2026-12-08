@@ -144,7 +144,7 @@ const INVENTORY: &[&str] = &[
     "commit/commit_build_part_durations.rs",
     "commit/commit_index_builds.rs",
     "commit/commit_prepare_part_durations.rs",
-    "landing/service_index_prestage_the_markers_made_ahead.rs",
+    "waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/service_index_prestage_the_markers_made_ahead.rs",
     // The right to replace one worktree's address's socket file: one process holds it at a time for the three system
     // calls a takeover makes (a probe, an unlink and a bind), it is taken without waiting, and the kernel gives it up
     // when its holder ends at any instruction. Nothing else reads it.

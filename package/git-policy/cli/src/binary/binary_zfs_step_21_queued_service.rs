@@ -7,7 +7,7 @@
 //!  and that the service runs them in the worktree the record names,
 //!  so the arm starts the shipped service where the wrapper's own route would
 //!  find it
-//!  (`landing/service_route.rs`,
+//!  (`asking_the_commit_service_to_save_a_commit/service_route.rs`,
 //!  `choose_route`) and reads the queue's own states afterwards.
 //!  The arm itself is `binary_zfs_step_21_queued_arm.rs`'s.
 //!

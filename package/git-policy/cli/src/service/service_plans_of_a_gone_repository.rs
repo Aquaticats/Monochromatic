@@ -26,15 +26,15 @@
 //! const ended = endPlansOfGoneRepositories(journal); // ['refs/heads/main of 0123']
 //! ```
 
-use crate::landing::unreachable_git_dir_proven_gone::{
-    Proof,
-    prove,
-    the_mounts,
-};
 use crate::push::push_retry_pauses::PLAN_DIRECTORY;
 use crate::push::push_retry_store::remove;
 use crate::push::push_retry_store_loaded::load;
 use crate::push::push_retry_store_plan_record::StoredPlan;
+use crate::the_background_commit_helper::landing_commits::unreachable_git_dir_proven_gone::{
+    Proof,
+    prove,
+    the_mounts,
+};
 use std::path::{
     Path,
     PathBuf,

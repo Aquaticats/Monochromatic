@@ -311,34 +311,50 @@ const KEPT_PLACES: &[(&str, usize, &str)] = &[
         "a-name-in-another-grammar",
     ),
     (
-        "landing/service_land_branch_move_transaction.rs",
+        "the_background_commit_helper/landing_commits/service_land_branch_move_transaction.rs",
         1,
         "a-name-in-another-grammar",
     ),
     (
-        "landing/service_land_without_its_scratch_reference.rs",
+        "the_background_commit_helper/landing_commits/service_land_without_its_scratch_reference.rs",
         1,
         "reference-or-commit-id",
     ),
-    ("landing/service_messages.rs", 1, "an-option-or-its-value"),
-    ("landing/service_messages.rs", 2, "the-words-of-a-command"),
+    (
+        "asking_the_commit_service_to_save_a_commit/service_messages.rs",
+        1,
+        "an-option-or-its-value",
+    ),
+    (
+        "asking_the_commit_service_to_save_a_commit/service_messages.rs",
+        2,
+        "the-words-of-a-command",
+    ),
     // The clause that says what stands of a commit Git built, and the two commands that keep it, moved to this file
     // while its `{name}` was counted in `service_messages.rs`: the entry moved with the place, and the two files add
     // up to what they added up to before (issue 6289).
     (
-        "landing/service_messages_what_a_failure_gives_a_person.rs",
-        1,
-        "reference-or-commit-id",
-    ),
-    ("landing/service_replay.rs", 1, "an-option-or-its-value"),
-    ("landing/service_replay.rs", 1, "reference-or-commit-id"),
-    (
-        "landing/the_clause_a_commit_no_reference_proves.rs",
+        "what_the_wrapper_and_the_commit_helper_say_to_each_other/messages_between_the_wrapper_and_the_commit_service/service_messages_what_a_failure_gives_a_person.rs",
         1,
         "reference-or-commit-id",
     ),
     (
-        "landing/the_commit_a_side_reference_did_not_keep.rs",
+        "the_commit_command/service_replay.rs",
+        1,
+        "an-option-or-its-value",
+    ),
+    (
+        "the_commit_command/service_replay.rs",
+        1,
+        "reference-or-commit-id",
+    ),
+    (
+        "the_background_commit_helper/landing_commits/the_clause_a_commit_no_reference_proves.rs",
+        1,
+        "reference-or-commit-id",
+    ),
+    (
+        "the_background_commit_helper/landing_commits/the_commit_a_side_reference_did_not_keep.rs",
         6,
         "reference-or-commit-id",
     ),

@@ -566,7 +566,7 @@ fn a_pending_record_no_service_took_is_named_after_one_claim_lease() {
     enqueue(work.as_path(), &item).expect("record");
     let pending: PathBuf = state_directory(
         work.as_path(),
-        crate::landing::work_item_state_directories_and_claim_names::PENDING,
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_state_directories_and_claim_names::PENDING,
     )
     .join(item.id());
     age_by(&pending, std::time::Duration::from_secs(600));
@@ -659,12 +659,12 @@ fn a_settled_record_makes_the_notice_name_the_trash_instead_of_promising_a_run()
     enqueue(work.as_path(), &item).expect("record");
     let pending: PathBuf = state_directory(
         work.as_path(),
-        crate::landing::work_item_state_directories_and_claim_names::PENDING,
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_state_directories_and_claim_names::PENDING,
     )
     .join(item.id());
     let failed: PathBuf = state_directory(
         work.as_path(),
-        crate::landing::work_item_state_directories_and_claim_names::FAILED,
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_state_directories_and_claim_names::FAILED,
     )
     .join(item.id());
     std::fs::rename(pending.as_path(), failed.as_path()).expect("the service gave up on it");
@@ -696,8 +696,8 @@ fn a_settled_record_makes_the_notice_name_the_trash_instead_of_promising_a_run()
 /// which is what a control wants:
 /// no socket,
 /// no service manager and no session bus.
-fn nothing_woken() -> crate::landing::held_push_release_wakes_the_service::NothingWoken {
-    return crate::landing::held_push_release_wakes_the_service::NothingWoken;
+fn nothing_woken() -> crate::asking_the_commit_service_to_save_a_commit::held_push_release_wakes_the_service::NothingWoken{
+    return crate::asking_the_commit_service_to_save_a_commit::held_push_release_wakes_the_service::NothingWoken;
 }
 
 /// What:
@@ -731,7 +731,7 @@ fn a_recovered_trash_tells_the_service() {
     );
     let pending: PathBuf = state_directory(
         work_directory(git_dir.as_path()).as_path(),
-        crate::landing::work_item_state_directories_and_claim_names::PENDING,
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_state_directories_and_claim_names::PENDING,
     )
     .join(item_of(worktree.as_path(), git_dir.as_path(), &manifest).id());
     assert!(pending.is_file(), "and the record it empties stands");
@@ -755,7 +755,7 @@ impl Woken {
     }
 }
 
-impl crate::landing::held_push_release_wakes_the_service::WakeTheService for Woken {
+impl crate::asking_the_commit_service_to_save_a_commit::held_push_release_wakes_the_service::WakeTheService for Woken {
     fn wake(
         &self,
         git_dir: &Path,
@@ -822,12 +822,12 @@ fn a_trash_the_service_gave_up_on_is_named_and_left_alone() {
     enqueue(work.as_path(), &item).expect("record");
     let pending: PathBuf = state_directory(
         work.as_path(),
-        crate::landing::work_item_state_directories_and_claim_names::PENDING,
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_state_directories_and_claim_names::PENDING,
     )
     .join(item.id());
     let failed: PathBuf = state_directory(
         work.as_path(),
-        crate::landing::work_item_state_directories_and_claim_names::FAILED,
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_state_directories_and_claim_names::FAILED,
     )
     .join(item.id());
     std::fs::rename(pending.as_path(), failed.as_path()).expect("the service gave up on it");
@@ -876,12 +876,12 @@ fn a_trash_the_service_gave_up_on_is_not_promised_a_new_record() {
     enqueue(work.as_path(), &item).expect("record");
     let pending: PathBuf = state_directory(
         work.as_path(),
-        crate::landing::work_item_state_directories_and_claim_names::PENDING,
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_state_directories_and_claim_names::PENDING,
     )
     .join(item.id());
     let failed: PathBuf = state_directory(
         work.as_path(),
-        crate::landing::work_item_state_directories_and_claim_names::FAILED,
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_state_directories_and_claim_names::FAILED,
     )
     .join(item.id());
     std::fs::rename(pending.as_path(), failed.as_path()).expect("the service gave up on it");
@@ -935,7 +935,7 @@ fn a_trash_whose_record_already_waits_is_not_reported_as_recorded_now() {
     enqueue(work.as_path(), &item).expect("record");
     let pending: PathBuf = state_directory(
         work.as_path(),
-        crate::landing::work_item_state_directories_and_claim_names::PENDING,
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_state_directories_and_claim_names::PENDING,
     )
     .join(item.id());
     age_by(&pending, std::time::Duration::from_secs(600));
@@ -979,7 +979,7 @@ fn a_named_pipe_among_the_trash_records_does_not_hold_the_command() {
         worktree_with_planted_trash("trash-pipe", "8".repeat(40).as_str(), 1);
     let failed: PathBuf = state_directory(
         work_directory(git_dir.as_path()).as_path(),
-        crate::landing::work_item_state_directories_and_claim_names::FAILED,
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_state_directories_and_claim_names::FAILED,
     );
     std::fs::create_dir_all(failed.as_path()).expect("the failed records' directory");
     let pipe: PathBuf = failed.join("pipe-not-a-record");

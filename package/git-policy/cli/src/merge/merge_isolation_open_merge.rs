@@ -29,9 +29,9 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
 
 /// Diagnostics for the log.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-use crate::landing::service_index_watch::POLL_PAUSE;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::watching_the_lock_folder::POLL_PAUSE;
 /// The watch on the Git directory and how long a wait without one sleeps between looks.
-use crate::landing::service_index_watch::Watch;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::watching_the_lock_folder::Watch;
 /// The state the wait watches,
 /// and the look at it that starts no Git.
 use crate::merge::merge_isolation_a_merge_that_is_open::{

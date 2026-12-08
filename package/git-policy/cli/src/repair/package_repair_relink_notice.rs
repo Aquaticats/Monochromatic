@@ -341,10 +341,10 @@ pub fn take_notices(git_dir: &Path) -> Vec<String> {
 /// const noticeFor = (item) => item.kind === 'relink' && decode(item.parent) ? wordsFor(item.repository, decode(item.parent), MAX_TRIES, recall(item.gitDir, item.id)) : undefined;
 /// ```
 pub fn notice_for_given_up(
-    item: &crate::landing::work_item_record::WorkItem,
+    item: &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem,
     tries_the_record_allows: u32,
 ) -> Option<String> {
-    if item.kind != crate::landing::work_item_kinds_and_their_names::WorkKind::Relink {
+    if item.kind != crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_kinds_and_their_names::WorkKind::Relink {
         return None;
     }
     let entry: RelinkEntry = match decode(item.parent.as_str()) {

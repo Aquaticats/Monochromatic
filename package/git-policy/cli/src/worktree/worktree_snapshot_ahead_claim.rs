@@ -285,7 +285,7 @@ fn wait_for_one(
 ) -> Waited {
     let began: Instant = Instant::now();
     let notice_after: Duration = waiting_notice_after();
-    let work: PathBuf = crate::landing::service_work_acceptable_records_and_claims::work_directory(
+    let work: PathBuf = crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_acceptable_records_and_claims::work_directory(
         source.git_dir.as_path(),
     );
     let mut noticed: bool = false;

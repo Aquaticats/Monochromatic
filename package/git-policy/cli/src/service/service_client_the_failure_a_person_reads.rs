@@ -11,7 +11,7 @@
 //! const failureFor = (code: FailureCode, request: CommitRequest): ClientFailure => { ... };
 //! ```
 
-use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::service::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,
@@ -79,7 +79,7 @@ pub fn failure_for(
         FailureCode::Rejected => ClientFailure::Refused,
         FailureCode::BranchKeepsChanging => ClientFailure::BranchKeepsChanging {
             branch: request.reference.short().spoken(),
-            times: crate::landing::service_land_settings::LANDING_ATTEMPTS,
+            times: crate::the_background_commit_helper::landing_commits::service_land_settings::LANDING_ATTEMPTS,
         },
         FailureCode::BranchMoved => ClientFailure::BranchMoved {
             branch: request.reference.short().spoken(),

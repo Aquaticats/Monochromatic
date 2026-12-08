@@ -2242,7 +2242,7 @@ an I/O error)
 instead keeps its claim,
 and the claim's lease running out queues the record again with one more try,
 up to `MAX_TRIES`
-(`src/landing/work_item_recovery.rs`),
+(`src/what_the_wrapper_and_the_commit_helper_say_to_each_other/work_left_for_the_service_to_finish_later/work_item_recovery.rs`),
 so a later round tries it again instead of dropping the work.
 Every command later run in that worktree,
 unless its output is read by a program,
@@ -4414,7 +4414,7 @@ and the record is this build's work when its kind and version are;
  and a record that is not a record at all,
 which no release can ever read,
 is settled in `failed`
- (`record_of_a_later_release` in `src/landing/work_item.rs`).
+ (`record_of_a_later_release` in `src/what_the_wrapper_and_the_commit_helper_say_to_each_other/work_left_for_the_service_to_finish_later/work_item.rs`).
  A whole-worktree removal that a commit service of an earlier release refused is queued once more by the next command
  of the repository,
  with a line that names the worktree:
@@ -9280,7 +9280,7 @@ A relink whose tool fails is tried again rather than given up on after one try:
 two installers can meet in one worktree's `node_modules`,
 and pnpm answers that with a failure that passes when it runs alone.
 The record's own count of tries bounds the retries (`MAX_TRIES`,
-`src/landing/work_item_recovery.rs`),
+`src/what_the_wrapper_and_the_commit_helper_say_to_each_other/work_left_for_the_service_to_finish_later/work_item_recovery.rs`),
 and the round that ran the tool keeps the reason it gave in a file of its own,
 `<git dir>/monochromatic-git-policy-cli/relink-failures/<record id>`
 (`src/repair/package_repair_relink_failure.rs`),
@@ -9336,7 +9336,7 @@ because the recovery tells a record again when a pass was killed between the wor
 and it settles nothing while the person cannot be told.
 That second telling writes the same bytes and settles the record:
 the promise that a kill after the notice is survived by telling again,
-which `src/landing/work_item_recovery.rs` states,
+which `src/what_the_wrapper_and_the_commit_helper_say_to_each_other/work_left_for_the_service_to_finish_later/work_item_recovery.rs` states,
 holds only while the reason is still there to quote.
 The reason is therefore taken back after the record is in `failed` (`GivenUpNotice::settled`),
 and not when the words are written:
@@ -12956,7 +12956,7 @@ The repository decides this,
 never the words of the push's output,
 which any program a push runs can print:
 `rev-parse --verify --quiet <branch>` answers whether the branch is there
-(`branch_exists` and `branch_is_gone_words` in `src/landing/service_work.rs`).
+(`branch_exists` and `branch_is_gone_words` in `src/the_background_commit_helper/after_commit_work_of_the_service/service_work.rs`).
 A search for the refs that hold the commit that fails is not an empty answer:
 the notice says that it could not be told and names the commit still.
 The person must act for a conflict,
@@ -13225,7 +13225,7 @@ and the four controls that assert a password program was never started
 run the same recorder through the same program and against the same server first,
 proving it logs its question where the rule does not stand in its way
 (`the_recording_program_logs_its_question` in `src/binary/binary_lfs_server_tests.rs`,
-`git_logs_the_recorders_question` in `src/landing/service_push_retry_tests.rs`).
+`git_logs_the_recorders_question` in `src/the_background_commit_helper/after_commit_work_of_the_service/service_push_retry_tests.rs`).
 Both variables also cover OpenSSH's own password and keyboard-interactive questions and a PKCS#11 token's PIN,
 which read the same function (`sshconnect2.c:1057`,
 `sshconnect2.c:1275`,
@@ -13309,8 +13309,8 @@ repositories are drained side by side,
 hands it to that repository's worker as a value,
 and applies the plans and forgets the
 workers return,
-so the workers share it with no lock (`src/landing/service_work.rs`,
-`src/landing/service_round.rs`).
+so the workers share it with no lock (`src/the_background_commit_helper/after_commit_work_of_the_service/service_work.rs`,
+`src/the_background_commit_helper/after_commit_work_of_the_service/service_round.rs`).
 The plan survives a restart of the service:
 it is kept on disk,
 a file per branch,
@@ -13376,7 +13376,7 @@ A record of a plan is read the way every record of this wrapper is read
 so a pipe at a plan's name is answered at once and left alone rather than waited on and discarded.
 A watch note is read the same way
 (`private_storage::read_regular_file`,
-`src/landing/service_claim_watch.rs`),
+`src/the_background_commit_helper/after_commit_work_of_the_service/service_claim_watch.rs`),
 so a note whose name holds a pipe,
 a link or a directory is answered at once,
 said once and left where it is,
@@ -13605,7 +13605,7 @@ of the review call and of the whole review).
   (`refs/cli-git/kept/<number>`,
   `refs/worktree/cli-git-service/<number>`,
   written by `keep_unlanded` and the scratch deletions in
-  `src/landing/service_land.rs`):
+  `src/the_background_commit_helper/landing_commits/service_land.rs`):
   a reflog that another Git creates between any check and the write is appended to twice by a
   cut write and its rerun,
   `core.logAllRefUpdates=false` does not stop an append to a log that exists,
@@ -13868,7 +13868,7 @@ the transport's other timeouts
 only the one second wait for a `100 Continue`,
 which the call never sends).
 
-The commit service warms the compiled forbidden-strings rules (`src/landing/service_rules_precompile.rs`):
+The commit service warms the compiled forbidden-strings rules (`src/the_background_commit_helper/landing_commits/service_rules_precompile.rs`):
 after the first landing it sees for a repository,
 after a landing that changes a path of the rules,
 right after it starts for the repository named in `rules-repository` in its state directory,
@@ -14689,7 +14689,7 @@ in `src/service/wait_ceilings.rs` with the measurement beside each:
   and five refusals at 600,090 to 600,718 ms.
   The lock that outlasts one commit's wait is remembered by its file identity,
   and the commits queued behind it are refused at once
-  instead of each waiting a ceiling (`src/landing/service_index_refused_lock.rs`).
+  instead of each waiting a ceiling (`src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/service_index_refused_lock.rs`).
 - `MERGE_LOCK_CEILING` and `RECONCILE_LOCK_CEILING` 1 minute each:
   the merge's wait for a foreign `index.lock` before it changes
   anything,
@@ -14908,7 +14908,7 @@ on the commit path:
   Every refusal withdraws the batch and keeps the commit it built on `refs/cli-git/kept/<batch>`,
   with the words a refused lock gets,
   because the commit is on no branch whichever reason refused the lock
-  (`src/landing/service_land_take_index_lock.rs`).
+  (`src/the_background_commit_helper/landing_commits/service_land_take_index_lock.rs`).
   The reference the batch held that commit on (`refs/worktree/cli-git-service/<batch>`)
   is let go of only once the kept reference is proven to name the commit,
   and only while it still names it:
@@ -14920,12 +14920,12 @@ on the commit path:
   leaves the batch's own reference where it is,
   and the person is told the commit's name and that reference,
   so a built commit is never one no reference names
-  (`src/landing/service_land_side_reference_write.rs`).
+  (`src/the_background_commit_helper/landing_commits/service_land_side_reference_write.rs`).
   A batch whose own reference the write did not put the commit on is not withdrawn:
   it lands as real Git lands a commit,
   the branch naming the commit a step later,
   and the command that made the commit says so once on standard error
-  (`src/landing/service_land_without_its_scratch_reference.rs`,
+  (`src/the_background_commit_helper/landing_commits/service_land_without_its_scratch_reference.rs`,
   and "What names a commit between its objects and its branch" below).
   That line says the commit was made,
   names the reference that was not written and Git's own words for it,
@@ -14938,7 +14938,7 @@ on the commit path:
   An import whose update of the batch's own reference the repository refused is the same ending,
   reached without a reference that was ever written,
   and three things hold it to a batch that is real
-  (`src/landing/service_land_objects_of_batch.rs`):
+  (`src/the_background_commit_helper/landing_commits/service_land_objects_of_batch.rs`):
   the marks it reads were written by its own import
   (the file an earlier attempt left is removed before the import starts,
   and a file that cannot be proven gone is not read at all),
@@ -14958,7 +14958,7 @@ on the commit path:
   the command that makes a reference of it are said,
   because by then no reference names the commit
   (`keep_what_a_side_reference_write_left`,
-  `src/landing/service_land_side_reference_write.rs`).
+  `src/the_background_commit_helper/landing_commits/service_land_side_reference_write.rs`).
 - A client whose wait passes `ANSWER_CEILING` asks the service,
   on a new connection,
   to withdraw its request (protocol version 7:
@@ -15046,7 +15046,7 @@ on the commit path:
   and the landing asks it again where the branch has still not moved:
   before the objects of its attempt are written and with the index lock held,
   which is where the interrupt of a commit that waits for another program's lock lands
-  (`src/landing/service_land_batch_body.rs`).
+  (`src/the_background_commit_helper/landing_commits/service_land_batch_body.rs`).
   A request whose client went away is answered nothing and committed nothing,
   and the rest of the batch is built again without it,
   so one command's interrupt costs no other command's commit.
@@ -15086,7 +15086,7 @@ on the commit path:
   and a reference Git cannot read all leave the scratch reference where it is
   (the landing sweeps its own batch when it fails,
   the restart when it drops one;
-  `src/landing/service_scratch_ref_of_a_dropped_batch.rs`).
+  `src/the_background_commit_helper/landing_commits/service_scratch_ref_of_a_dropped_batch.rs`).
   Every other path that stops naming a built commit follows that one rule:
   the reference a batch holds its commit on is removed only after another reference is proven to name the commit,
   and only while it still names it (`git update-ref -d <ref> <old>`),
@@ -15111,7 +15111,7 @@ on the commit path:
   and the journal keeps that batch number out of use while the record stays,
   because the next
   import of that number would move the reference
-  (`src/landing/service_scratch_ref_marker_of_a_batch.rs`).
+  (`src/the_background_commit_helper/landing_commits/service_scratch_ref_marker_of_a_batch.rs`).
   The record is written without a flush,
   so a power loss
   rather than a kill can lose it and leave the reference where it was.
@@ -15123,7 +15123,7 @@ on the commit path:
   `commit (merge)`,
   `commit (cherry-pick)`,
   `commit (revert)`) and the first line of the commit's message after it
-  (`src/landing/service_land_reflog.rs`).
+  (`src/the_background_commit_helper/landing_commits/service_land_reflog.rs`).
   The first line is the message's own bytes,
   so a body line,
   a carriage return or a byte that is not UTF-8 cannot reach the row,
@@ -15369,7 +15369,7 @@ on the commit path:
   `git rev-parse --path-format=absolute --absolute-git-dir` and then `--git-path index`,
   each asked on its own and each answer read as bytes with only its one terminating line feed removed,
   because a pathname may hold a line feed,
-  the reading `src/landing/landing_location.rs` and `health/doctor.rs` both make.
+  the reading `src/running_the_real_git_program/what_the_wrapper_asks_git_about_a_repository/where_the_real_index_lives.rs` and `health/doctor.rs` both make.
   The in-process reader answers first,
   so a command in a plain checkout starts no query for it.
 - A service that is still starting at `START_CEILING` ends the command with "The commit service did not start" and the
@@ -15409,7 +15409,7 @@ on the commit path:
   and what ends it:
   the address the service is asked at,
   and the state the service manager reports about the worktree's unit
-  (`starting_notice` in `src/landing/service_messages_of_a_wait_for_the_service.rs`,
+  (`starting_notice` in `src/what_the_wrapper_and_the_commit_helper_say_to_each_other/messages_between_the_wrapper_and_the_commit_service/service_messages_of_a_wait_for_the_service.rs`,
   which the failure file reads).
   A wait that says nothing is a wait a person cannot tell from a hang,
   and the state the manager reports is what tells a service that is starting from one that stopped inside its own
@@ -15614,7 +15614,7 @@ now inside these bounds:
 - The client says the service never took a request only when it never put one whole request line on the wire.
   A give-up on the write ends with `ClientFailure::ServiceNotReading`,
   which says the commit was not made and cannot land later
-  (`landing/service_messages_of_a_service_that_stopped.rs`),
+  (`what_the_wrapper_and_the_commit_helper_say_to_each_other/messages_between_the_wrapper_and_the_commit_service/service_messages_of_a_service_that_stopped.rs`),
   only when no attempt of this command delivered a whole line;
   after an attempt that did,
   a give-up ends with the "not known" failure,
@@ -15674,11 +15674,11 @@ now inside these bounds:
   prewarm,
   subvolume deletes and trashes) for at most
   `HOUSEKEEPING_OF_ONE_ROUND` (30 seconds,
-  `landing/housekeeping_of_one_round.rs`);
+  `the_background_commit_helper/landing_commits/housekeeping_of_one_round.rs`);
   the rest of it goes back to `pending`,
   is named in one journal line,
   and the lane that runs those kinds looks at that repository again after `LOOK_AGAIN_AFTER_DEFERRING` (5 seconds,
-  `landing/service_work_slow_lane.rs`),
+  `the_background_commit_helper/after_commit_work_of_the_service/service_work_slow_lane.rs`),
   so the part of a backlog one look could not start is taken by the look after it.
   The bound is asked as each housekeeping item starts,
   never once for a batch of them,
@@ -15687,7 +15687,7 @@ now inside these bounds:
   A round whose first claim step got no place within `AFTER_COMMIT_STATE_CEILING` claimed nothing,
   and it names that same pause,
   because no claim of it exists whose lease would bring the loop back
-  (`landing/service_work_storage_awaited.rs`).
+  (`the_background_commit_helper/after_commit_work_of_the_service/service_work_storage_awaited.rs`).
   An item a round has started is never interrupted,
   because a removal stopped halfway would need a resume the trash does not keep;
   the bound decides what a round starts,
@@ -15972,7 +15972,7 @@ and
   it reaches the disk with the operating system's write-back,
   and a power cut loses it as it loses any write the page cache held,
   which is the trade the commit protocol already makes for a landing that publishes a commit
-  (`landing/service_durable.rs`,
+  (`waits_logs_names_and_checksums_used_everywhere/syncing_files_off_the_waiting_path/syncs_off_the_waiting_path.rs`,
   "Force at leaving,
   else background").
   A git that is older than the service that answers it,
@@ -17420,7 +17420,7 @@ and `child <pid> <identity>` for every Git it starts and waits for
 (`src/invocation/forwarding.rs`,
 `src/push/child_watch_one_shot_run.rs`,
 `src/push/child_watch_output_watched_on_the_runtime.rs`,
-`src/landing/service_hold_retry.rs`).
+`src/the_background_commit_helper/after_commit_work_of_the_service/service_hold_retry.rs`).
 The record is written before the first Git of the command starts,
 so a kill at any later instruction leaves it behind,
 and a command that replaces itself with real Git
@@ -17429,7 +17429,7 @@ which the replaced process keeps,
 because the replacement keeps the number and the birth identity.
 
 An identity is the one the commit service's index lock marker already writes
-(`src/landing/service_index_identity.rs`):
+(`src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/who_a_lock_holder_is.rs`):
 the birth identity the kernel reports for that process,
 then the boot ID,
 the PID namespace and the machine ID.
@@ -17503,7 +17503,7 @@ A lock is abandoned when all of these hold (`src/lock/abandoned_lock_proving.rs`
   this PID namespace and this machine that has ended
   (`proved_gone_writer`,
   `holder_state`,
-  `src/landing/service_index_identity.rs`).
+  `src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/who_a_lock_holder_is.rs`).
   A birth of another boot is gone,
   because a boot that ends ends every process in it;
   one record of another boot,
@@ -17805,7 +17805,7 @@ A forwarded index writer (`git add`,
 Behind a hold that never ended,
 that loop ran the command once per attempt and printed the holder's notice once per attempt:
 a second audit of 0.6.1-alpha.14 measured 50 notices in 110 ms for one `git add`
-(`src/landing/service_hold_retry.rs`,
+(`src/the_background_commit_helper/after_commit_work_of_the_service/service_hold_retry.rs`,
 `run_again_within`).
 The wait's own answer now decides:
 a hold that was released,
@@ -18298,8 +18298,8 @@ Git answers a refused reference update the same way whether the branch moved or 
 and the service told them apart by asking the branch again after the refusal:
 a branch that still names the commit the batch was built on did not move,
 so a lock is what refused the write
-(`src/landing/service_land_batch_body.rs`,
-`src/landing/service_land_reference_lock.rs`).
+(`src/the_background_commit_helper/landing_commits/service_land_batch_body.rs`,
+`src/the_background_commit_helper/landing_commits/service_land_reference_lock.rs`).
 A refusal that is not a moved branch spends no landing attempt,
 so the sentence "the branch changed N times" is never said for a lock:
 that sentence is said only for a branch that really changed.
@@ -18336,13 +18336,13 @@ The landing keeps what the batch already has:
 its intent,
 the scratch reference `refs/worktree/cli-git-service/<batch>` that holds its commits,
 a commit real Git built included
-(`src/landing/service_land_objects_of_batch.rs` keeps it there,
+(`src/the_background_commit_helper/landing_commits/service_land_objects_of_batch.rs` keeps it there,
 so no maintenance that drops objects no reference names can take it while the lock stands),
 and the witness of the index file it saw,
 and it publishes a record of the hold,
 whole or absent,
 before the client is answered
-(`src/landing/held_commit_record.rs`).
+(`src/the_background_commit_helper/landing_commits/held_commit_record.rs`).
 The record names the two branch values,
 the commits,
 the journal,
@@ -18355,7 +18355,7 @@ because no branch names the commit yet and a batch whose branch has not moved ow
 the settlement that moves the branch takes both again before that move,
 so a kill between the move and its index install still leaves what the next command reads
 (`src/service/service_server_land_group_owed_pushes.rs`,
-`src/landing/held_commit_settle.rs`).
+`src/the_background_commit_helper/landing_commits/held_commit_settle.rs`).
 The answer is `ServiceMessage::Held` with the words,
 the client prints them and exits `0`,
 and the commit is on the side reference.
@@ -18370,7 +18370,7 @@ a line a settlement writes from the locks alone says only that the move of the b
 and says nothing about where the branch is,
 because that settlement read nothing but the locks.
 No state a settlement decides between calls the commit refused,
-and `src/landing/held_commit_settle_outcomes.rs` words all six of them.
+and `src/the_background_commit_helper/landing_commits/held_commit_settle_outcomes.rs` words all six of them.
 
 A kill at any instruction leaves a state the next command settles again,
 and the commit is never lost and never applied twice:
@@ -18390,13 +18390,13 @@ and a message names what really stops the command at the moment it is printed.
 A command whose output a program reads prints nothing and settles the same.
 The first command that finds the locks gone settles them,
 and so does the service before its next batch and at its start
-(`src/landing/held_commit_settle.rs`).
+(`src/the_background_commit_helper/landing_commits/held_commit_settle.rs`).
 
 A settlement asks about the locks that can refuse its own branch write and no others:
 the branch it moves,
 the reference its transaction deletes beside it,
 `packed-refs.lock` and the reftable backend's list of tables
-(`src/landing/held_commit_settle.rs`).
+(`src/the_background_commit_helper/landing_commits/held_commit_settle.rs`).
 A lock on another reference can refuse neither the move nor the delete,
 and native Git commits on a branch while another branch's lock stands,
 so a held commit is never kept held behind a lock that is not in its way.
@@ -18408,7 +18408,7 @@ with the side reference removed in the same transaction.
 Every round reads the batch's record again after it reads the branch,
 because another settlement of the same record rewrites that record before it moves the branch:
 a decision taken from the value read before that rewrite would put one held change on the branch twice
-(`src/landing/held_commit_settle.rs`).
+(`src/the_background_commit_helper/landing_commits/held_commit_settle.rs`).
 A record a kill leaves after its batch landed on a branch that moved names the commit the batch started with,
 while the branch names the commit made from it:
 the finished record (`<seq>.done`) names the commit that landed,
@@ -18426,7 +18426,7 @@ and the commit is written again with its own authorship,
 committer and message,
 each commit of a batch on the one before,
 its one parent the tip
-(`src/landing/held_commit_replay.rs`).
+(`src/the_background_commit_helper/landing_commits/held_commit_replay.rs`).
 A path that conflicts is not landed:
 the record stays,
 the commit stays on its side reference and the paths are named.
@@ -19710,7 +19710,7 @@ The step:
   the request carries the name and never the value,
   so a push whose `PATH` no line could hold still finds its programs,
   and its refusal names the service's list as the list it searched
-  (`src/landing/service_work_push_environment.rs`).
+  (`src/the_background_commit_helper/after_commit_work_of_the_service/service_work_push_environment.rs`).
   A name the command left unset keeps none of the manager's,
   which is the state the removal exists for.
   A push whose command chose `GIT_SSH`,
@@ -19731,12 +19731,12 @@ The step:
   so a command killed between its record and its wake loses the push nothing.
   The values are the memory of the service process that will run the push,
   so the question of whether a round must leave such a record is answered by that round's own memory alone
-  (`reading_in_the_service` in `src/landing/push_record_waiting_for_its_programs.rs`);
+  (`reading_in_the_service` in `src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/push_record_waiting_for_its_programs.rs`);
   a command that reads the same record to say why its push has not been made answers only that the command which asked for it lives,
   and its words never state what the service holds (`reading_in_a_command` in the same file).
   The field holds a process identity and no value of any environment,
   so nothing a push searches or speaks through reaches a file
-  (`src/landing/push_record_waiting_for_its_programs.rs`).
+  (`src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/push_record_waiting_for_its_programs.rs`).
   A commit's own push carries no such field:
   the service writes that record as it lands the commit and holds its values in the same step,
   so no round can claim the record before them.
@@ -20990,7 +20990,7 @@ and on standard output it names the worktree and the folder of each journal it k
 so a run that kept a journal never prints that no unit or journal belongs to a removed worktree
 (M2 of the same pass).
 A batch's copy of the conclusion state it removed (`<batch>.cleanup`,
-`src/landing/conclusion_state_copy.rs`)
+`src/the_background_commit_helper/landing_commits/conclusion_state_copy.rs`)
 is one of them no longer:
 it is a copy of the worktree's own state,
 made before the branch moved and removed with the batch,
@@ -21007,7 +21007,7 @@ That age is read from the clock reading the record carries,
 written with the record itself (`service/service_journal_record_age.rs`):
 the boot and machine IDs,
 the monotonic clock and the wall clock,
-the reading a claim's lease is judged by (`landing/claim_time.rs`),
+the reading a claim's lease is judged by (`what_the_wrapper_and_the_commit_helper_say_to_each_other/work_left_for_the_service_to_finish_later/claim_time.rs`),
 so two records of one boot are compared on a clock that never steps and does not count a suspended host's sleep,
 a record of an earlier boot of the same machine is past at once because a restart ended every client of it,
 and only a record of an earlier release,
@@ -21582,14 +21582,14 @@ a spelling with replacement characters would push another branch.
 The commit lands as any other,
 and the command says once that the automatic push was not queued,
 naming the branch in the escaped run the crate's quoter writes and saying that a push the person makes sends it
-(`src/landing/service_handoff.rs`,
+(`src/asking_the_commit_service_to_save_a_commit/service_handoff.rs`,
 `src/service/service_server_land_group_owed_pushes.rs`).
 
 A push record's id is its name and its idempotency key:
 the kind,
 the landed object and,
 for a push,
-a digest of the branch reference (`src/landing/work_item.rs`).
+a digest of the branch reference (`src/what_the_wrapper_and_the_commit_helper_say_to_each_other/work_left_for_the_service_to_finish_later/work_item.rs`).
 A commit can sit on two branches,
 and each must reach its own remote,
 so the commit alone does not name the push;
@@ -21626,7 +21626,7 @@ The repository owner's answer of 2026-11-03 to whether the service's independent
 "Parallelize,
 no locks (Recommended)",
 so a round of wakes now drains its repositories on workers within the host budget
-(`src/landing/service_round.rs`):
+(`src/the_background_commit_helper/after_commit_work_of_the_service/service_round.rs`):
 the threads the process may run less a margin,
 and the memory free in its control group.
 The commit service's unit sets no CPU,
@@ -21649,8 +21649,8 @@ so a main checkout and its linked worktrees have their work directories drained 
 because those directories share one upkeep and one object store.
 The items inside one work directory run beside each other,
 and which of them may is the next section
-(`src/landing/service_work_drain_pending_claims.rs`,
-`src/landing/service_work_items_side_by_side.rs`).
+(`src/the_background_commit_helper/after_commit_work_of_the_service/service_work_drain_pending_claims.rs`,
+`src/the_background_commit_helper/after_commit_work_of_the_service/service_work_items_side_by_side.rs`).
 Nothing is shared mutably:
 the handlers are read-only,
 every claim is still made by an atomic rename,
@@ -21710,7 +21710,7 @@ which only grows,
 and each names its own branch and its own reference.
 A push runs beside every slow kind,
 which is what the two claim lists are for;
-the round that answers a wake claims `PUSH_KINDS` alone (`landing/service_work_slow_lane.rs`).
+the round that answers a wake claims `PUSH_KINDS` alone (`the_background_commit_helper/after_commit_work_of_the_service/service_work_slow_lane.rs`).
 The push's own steps never queue behind slow work either:
 one place of the process's bound on blocking jobs stays free of every slow kind
 (`SLOW_WORK_RESERVE`,
@@ -21820,7 +21820,7 @@ and the lane that ran it goes on looking at repositories.
 
 ### The service's hold on the index lock
 
-`src/landing/service_index_lock.rs` places `index.lock` with the service's marker in the file from the first instant.
+`src/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/the_hold_on_the_index_lock.rs` places `index.lock` with the service's marker in the file from the first instant.
 Its hold,
 ownership check,
 staging files,
@@ -22988,7 +22988,7 @@ naming the program it tried and the account's own limit on open files where that
 Windows,
 BSD and other systems say that committing through the wrapper is not supported there yet
 (`platform_remedy`,
-`src/landing/service_messages_of_a_platform.rs`),
+`src/what_the_wrapper_and_the_commit_helper_say_to_each_other/messages_between_the_wrapper_and_the_commit_service/service_messages_of_a_platform.rs`),
 and no platform's sentence names a service manager,
 because a start needs none.
 Run outside a repository,
@@ -23033,7 +23033,7 @@ The same holds for the arguments of the command:
 a message,
 a message file's name or a `--pathspec-from-file` name reaches real Git with the bytes the person typed
 (`src/commit/commit_args.rs`,
-`src/landing/service_prepare_changes_config_and_pathspec_steps.rs`).
+`src/the_commit_command/service_prepare_changes_config_and_pathspec_steps.rs`).
 
 The capture's own `rev-parse` report names the repository the caller selected
 (`--git-dir`,
@@ -23103,7 +23103,7 @@ A wrapper commit's objects exist earlier than the branch that will name them,
 and `refs/worktree/cli-git-service/<batch>`,
 the batch's scratch reference,
 is what names them until the branch does
-(`src/landing/service_land_objects_of_batch.rs`).
+(`src/the_background_commit_helper/landing_commits/service_land_objects_of_batch.rs`).
 That reference is written as soon as the landing has the batch:
 over six commits whose write it proved,
 the window from the commit object's own file time to that write was 4,
@@ -23143,7 +23143,7 @@ and the command says that the extra protection was not in place for it
 the section of 2026-11-12T10:27:45-05:00,
 item 1.5,
 "Commit and say so";
-`src/landing/service_land_without_its_scratch_reference.rs`).
+`src/the_background_commit_helper/landing_commits/service_land_without_its_scratch_reference.rs`).
 
 The `git add` prediction copies the real index into
 `<git-dir>/cli-git-add-policy-<pid>-<nanoseconds>-<count>`,
@@ -23233,7 +23233,7 @@ written 2026-11-04):
   a collector that took its snapshot of the
   references before it was created and sweeps afterwards is not stopped by it.
   The landing writes that reference itself for a commit Git built
-  (`src/landing/side_reference_written_here.rs`):
+  (`src/the_background_commit_helper/landing_commits/side_reference_written_here.rs`):
   the name is the wrapper's own,
   a number below a directory the wrapper makes,
   never packed,
@@ -23598,9 +23598,9 @@ The attempt's number is in the name because the service removes the tree of an a
 and the next attempt of the same command must not be the directory that removal is taking.
 Code:
 `src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/private_scratch_places.rs`,
-`src/landing/service_prepare_ready_shapes.rs`,
-`src/landing/service_scratch_abandonment.rs`,
-`src/landing/service_scratch_renewal.rs`,
+`src/the_commit_command/service_prepare_ready_shapes.rs`,
+`src/the_background_commit_helper/landing_commits/service_scratch_abandonment.rs`,
+`src/the_background_commit_helper/landing_commits/service_scratch_renewal.rs`,
 `src/service/service_scratch_release_removal.rs`,
 `src/service/service_scratch_trees_of_queued_requests.rs`.
 
@@ -23656,7 +23656,7 @@ and how long anyone waits:
   is not one whose landing read the tree:
   the tree goes back to its client,
   which reads the change it captured from the tree's private index to make the commit again
-  (`retry_of` in `src/landing/service_replay.rs`)
+  (`retry_of` in `src/the_commit_command/service_replay.rs`)
   and removes the tree itself when the arm that read it ends,
   bounded by the same ceiling,
   so a command that stops there leaves no tree behind.
@@ -23675,7 +23675,7 @@ and how long anyone waits:
   the service confirmed the withdrawal (`StillWithService`),
   refused the request before queueing it (`Refused`),
   or could not be reached at all
-  (`the_service_never_took` in `src/landing/service_commit.rs`).
+  (`the_service_never_took` in `src/the_commit_command/service_commit.rs`).
   Every other failure leaves the tree where it is,
   because an unanswered request is not proof that nothing is running:
   an unconfirmed withdrawal,
@@ -24975,16 +24975,16 @@ not only the first:
 a branch that moves again while the new commit is being made makes that commit again on the branch as it is now,
 and the rebuilding ceiling is what ends an amend whose branch never stops moving,
 naming the builds it made and landing nothing
-(`after_a_moved_branch` in `src/landing/service_commit_after_a_moved_branch.rs`,
+(`after_a_moved_branch` in `src/the_commit_command/service_commit_after_a_moved_branch.rs`,
 which decides what each kind of commit the service answered `Moved` becomes).
 Nothing waits for another command and nothing is refused for it.
 The person is told what the amend became after it lands:
 a line naming the branch,
 the commit that landed,
 and that the commits already there were left as they are
-(`amend_lands_as_new_note` in `src/landing/landed_summary.rs`).
+(`amend_lands_as_new_note` in `src/asking_the_commit_service_to_save_a_commit/landed_summary.rs`).
 Code:
-`src/landing/service_amend_replayed.rs`.
+`src/the_commit_command/service_amend_replayed.rs`.
 
 ### Word-level second merge pass
 
@@ -25827,7 +25827,7 @@ and leaves those trees where they are
 (`handed_back` in `src/service/service_server_land_group.rs`,
 `remove_the_trees` in `src/service/service_server.rs`).
 The command releases such a tree beside itself once the answer's arm has read the change it captured
-(`HandedBackTree` in `src/landing/service_prepare_ready_shapes.rs`),
+(`HandedBackTree` in `src/the_commit_command/service_prepare_ready_shapes.rs`),
 so the recursive removal never makes the command wait,
 and the removal starts only after that read,
 never before it.
@@ -25939,7 +25939,7 @@ how long it has been,
 and when the rebuilding stops.
 A branch that keeps changing past the ceiling ends the commit with a plain message naming the branch
 and the number of attempts it made;
-the attempts of one landing are `LANDING_ATTEMPTS` in `src/landing/service_land.rs`.
+the attempts of one landing are `LANDING_ATTEMPTS` in `src/the_background_commit_helper/landing_commits/service_land.rs`.
 
 ### Recovery
 
@@ -25972,7 +25972,7 @@ The age is read from the reading of the clocks the record carries,
 written with the record itself (`service/service_journal_record_age.rs`):
 the boot and machine IDs,
 the monotonic clock and the wall clock,
-the reading a claim's lease is judged by (`landing/claim_time.rs`),
+the reading a claim's lease is judged by (`what_the_wrapper_and_the_commit_helper_say_to_each_other/work_left_for_the_service_to_finish_later/claim_time.rs`),
 so two records of one boot are compared on a clock that never steps and does not count a suspended host's sleep,
 a record of an earlier boot of the same machine is past at once because a restart ended every client of it,
 and only a record of an earlier release,
@@ -26015,7 +26015,7 @@ in the service's log and in what `service settle-earlier-batches` prints;
 a batch reported nowhere would leave that answer empty after the worktree was changed.
 Otherwise it is dropped:
 its commit is written to `refs/cli-git/kept/<batch>` before the intent goes
-(`keep_what_the_branch_does_not_show` in `src/landing/service_land_finish.rs`),
+(`keep_what_the_branch_does_not_show` in `src/the_background_commit_helper/landing_commits/service_land_finish.rs`),
 so the commit of a branch write that a stop left running,
 including one Git built,
 which has no scratch branch,
@@ -26447,8 +26447,8 @@ while the trashes ahead of them were emptied.
 
 The service takes a queued item by renaming its file into `claimed`,
 and the file name carries the clock reading of the holder's last renewal
-(`src/landing/claim_time.rs`,
-`src/landing/work_item.rs`).
+(`src/what_the_wrapper_and_the_commit_helper_say_to_each_other/work_left_for_the_service_to_finish_later/claim_time.rs`,
+`src/what_the_wrapper_and_the_commit_helper_say_to_each_other/work_left_for_the_service_to_finish_later/work_item.rs`).
 The reading holds the machine ID,
 the boot ID,
 the monotonic clock in milliseconds,
@@ -26827,7 +26827,7 @@ with `step` and `status` as before,
 `engine-failure` for the wrapper's own engine failing where no step explains the stop,
 with `code` the engine failure's stable code,
 `client-failure` for a commit the command itself did not make,
-with `reason` the one word that failure goes by (`src/landing/service_messages.rs`,
+with `reason` the one word that failure goes by (`src/asking_the_commit_service_to_save_a_commit/service_messages.rs`,
 `failure_code`:
 `did-not-start` and `nothing-answered` for the start bound that ran out,
 `no-activation` and `could-not-start` for a service manager that could not be asked,
@@ -27033,7 +27033,7 @@ and the window is one build's:
 with more than one attempt `prepareMs` and `buildMs` are sums over attempts,
 `routeMs` is the first attempt's only,
 written once before the first preparation
-(`note_route` at `package/git-policy/cli/src/landing/service_commit.rs:181`,
+(`note_route` at `package/git-policy/cli/src/the_commit_command/service_commit.rs:181`,
 whose call site runs only while `attempt == 0`,
 and `package/git-policy/cli/src/commit/commit_timing.rs:441-443`,
 which writes the field only while it is zero),
@@ -27262,7 +27262,7 @@ so it cannot end the line or hide a field.
 
 A commit's changed paths are the bytes Git lists.
 `git diff-index --cached -r --raw -z` is read as bytes (`changes_of` in
-`src/landing/service_prepare_changes_config_and_pathspec_steps.rs`),
+`src/the_commit_command/service_prepare_changes_config_and_pathspec_steps.rs`),
 a `Change` holds a `PathBuf` (`service_protocol_messages_and_name_checks.rs`),
 and the listing is never decoded as text,
 so one file whose name is not text no longer sends the whole commit to native Git.
@@ -27286,12 +27286,12 @@ and `pathHex` only when the plain field cannot spell the name,
 so a request of `MAX_CHANGES` changes stays inside `MAX_LINE_BYTES` at the path length that bound was measured for;
 the batch intent holds `paths=` and `pathsHex=`,
 so a restart builds the index from the same names the batch committed
-(`IndexPaths::Named` in `src/landing/service_land_follow.rs`).
+(`IndexPaths::Named` in `src/the_background_commit_helper/landing_commits/service_land_follow.rs`).
 The `fast-import` stream quotes each name from its bytes,
 writing every byte below 0x20,
 a quote,
 a backslash and 0x7f as the octal escape `fast-import` reads
-(`quoted` in `src/landing/service_land_git_steps_and_import_stream.rs`),
+(`quoted` in `src/the_background_commit_helper/landing_commits/service_land_git_steps_and_import_stream.rs`),
 and the checks for paths that changed or that two requests share compare bytes.
 The readable plain field is used only where a path is a key for something else:
 the compiled-rules warm-up after a landing.

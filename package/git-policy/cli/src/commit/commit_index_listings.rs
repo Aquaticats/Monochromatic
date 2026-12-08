@@ -41,7 +41,7 @@ use crate::commit::commit_transaction::{
 /// its request builder and the failure text.
 use crate::commit::private_index_request::indexed_request;
 /// The sentence a failure says about the person's own work when nothing in the repository changed.
-use crate::landing::service_messages_what_a_failure_gives_a_person::NOTHING_CHANGED_AND_THE_STAGED_WORK;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_what_a_failure_gives_a_person::NOTHING_CHANGED_AND_THE_STAGED_WORK;
 use crate::transaction::transaction_git::run_git_checked;
 /// The transaction Git wrapper:
 ///  the context a step runs in,

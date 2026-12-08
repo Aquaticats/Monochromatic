@@ -475,8 +475,8 @@ fn a_manager_that_cannot_be_asked_names_itself_and_asks_for_no_start() {
                 failure,
                 ClientFailure::DidNotStart {
                     unit: Some(unit.clone()),
-                    answer: crate::landing::service_messages_the_failures_a_person_can_meet::ManagerLastWords::Silent,
-                    asked: crate::landing::service_messages_the_failures_a_person_can_meet::RequestedStart::Nothing,
+                    answer: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_the_failures_a_person_can_meet::ManagerLastWords::Silent,
+                    asked: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_the_failures_a_person_can_meet::RequestedStart::Nothing,
                 }
             );
             assert!(
@@ -494,7 +494,10 @@ fn a_manager_that_cannot_be_asked_names_itself_and_asks_for_no_start() {
                 !said.contains("holds no"),
                 "and never that it holds no such unit: {said:?}"
             );
-            let rendered: String = crate::landing::service_messages::render(&failure);
+            let rendered: String =
+                crate::asking_the_commit_service_to_save_a_commit::service_messages::render(
+                    &failure,
+                );
             assert!(
                 rendered.contains(unit.as_str()),
                 "the person reads which unit was asked about: {rendered}"
@@ -510,7 +513,7 @@ fn a_manager_that_cannot_be_asked_names_itself_and_asks_for_no_start() {
                 "and that nothing of this command asked for a start: {rendered}"
             );
             let reason: String =
-                match crate::landing::service_messages_of_a_work_that_was_not_handed_over::not_handed_over(
+                match crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_of_a_work_that_was_not_handed_over::not_handed_over(
                     failure,
                 ) {
                     ClientFailure::WorkNotHandedOver(reason) => reason,
@@ -1089,7 +1092,10 @@ fn an_address_that_answers_nothing_with_no_manager_to_ask_is_named_truly() {
                 *waited < settings.start_wait + Duration::from_millis(200),
                 "and no longer than that plus one pause: {waited:?}"
             );
-            let rendered: String = crate::landing::service_messages::render(&failure);
+            let rendered: String =
+                crate::asking_the_commit_service_to_save_a_commit::service_messages::render(
+                    &failure,
+                );
             assert!(
                 rendered.contains(socket.as_str()),
                 "the person reads the address: {rendered}"
@@ -1167,8 +1173,8 @@ fn an_address_nothing_listens_on_is_the_service_that_did_not_start() {
                 failure,
                 ClientFailure::DidNotStart {
                     unit: None,
-                    answer: crate::landing::service_messages_the_failures_a_person_can_meet::ManagerLastWords::Silent,
-                    asked: crate::landing::service_messages_the_failures_a_person_can_meet::RequestedStart::Nothing,
+                    answer: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_the_failures_a_person_can_meet::ManagerLastWords::Silent,
+                    asked: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_the_failures_a_person_can_meet::RequestedStart::Nothing,
                 }
             );
         },
@@ -1464,7 +1470,10 @@ fn a_start_the_manager_reports_as_under_way_is_not_described_as_never_asked_for(
             )
             .expect_err("nothing greets while the manager says a start is under way");
             let asked_of_the_manager: Vec<String> = asked();
-            let rendered: String = crate::landing::service_messages::render(&failure);
+            let rendered: String =
+                crate::asking_the_commit_service_to_save_a_commit::service_messages::render(
+                    &failure,
+                );
             assert!(
                 rendered.contains(unit.as_str()),
                 "the person reads which unit was asked about: {rendered}"
@@ -1546,7 +1555,10 @@ fn a_unit_the_manager_holds_no_such_unit_for_is_not_described_as_a_manager_that_
                 }),
                 "the unit is asked to start, which is the repair of that state: {asked_of_the_manager:?}"
             );
-            let rendered: String = crate::landing::service_messages::render(&failure);
+            let rendered: String =
+                crate::asking_the_commit_service_to_save_a_commit::service_messages::render(
+                    &failure,
+                );
             assert!(
                 rendered.contains(unit.as_str()),
                 "the person reads which unit was asked about: {rendered}"

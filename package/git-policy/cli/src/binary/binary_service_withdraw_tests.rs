@@ -42,7 +42,7 @@ use super::service_landing_lock::{
 use super::service_landing_selection::base_repository;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
-use git_policy_cli::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use git_policy_cli::service::service_client_send_and_wait::submit;
 use git_policy_cli::service::service_client_settings_and_watches::{
     Activation,

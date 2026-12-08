@@ -55,7 +55,8 @@ fn the_index_reconciliation_waits_the_measured_ceiling() {
         RECONCILE_LOCK_CEILING,
         derived(LONGEST_SELF_RELEASED_FOREIGN_LOCK_WAIT)
     );
-    let source: &str = include_str!("../landing/service_land_follow.rs");
+    let source: &str =
+        include_str!("../the_background_commit_helper/landing_commits/service_land_follow.rs");
     assert!(source.contains("RECONCILE_LOCK_CEILING"));
 }
 
@@ -78,16 +79,16 @@ fn every_foreign_lock_wait_is_the_measured_whole_minute() {
 /// not for a count of builds,
 /// and the commit path's answer to a moved branch names the ceiling.
 /// The answer to a moved branch lives in its own file
-/// (`landing/service_commit_after_a_moved_branch.rs`),
-/// so that the loop in `landing/service_commit.rs` stays under the line limit;
+/// (`the_commit_command/service_commit_after_a_moved_branch.rs`),
+/// so that the loop in `the_commit_command/service_commit.rs` stays under the line limit;
 /// that move is d5af173797,
 /// which kept every condition and every message as it was.
-/// The decision the loop asks is `landing/service_commit_rebuild_ceiling.rs` (`0bafaea12d`),
+/// The decision the loop asks is `the_commit_command/service_commit_rebuild_ceiling.rs` (`0bafaea12d`),
 /// so `may_rebuild` is read where it is written.
 #[test]
 fn a_commit_that_moved_under_its_build_is_rebuilt_until_the_answer_ceiling() {
     assert_eq!(MOVED_BRANCH_REBUILD_CEILING, ANSWER_CEILING);
-    let decision: &str = include_str!("../landing/service_commit_rebuild_ceiling.rs");
+    let decision: &str = include_str!("../the_commit_command/service_commit_rebuild_ceiling.rs");
     assert!(
         decision.contains("MOVED_BRANCH_REBUILD_CEILING"),
         "the rebuilding decision takes this ceiling"
@@ -98,8 +99,9 @@ fn a_commit_that_moved_under_its_build_is_rebuilt_until_the_answer_ceiling() {
     );
     // The decision moved to the moved-branch file, and `service_commit.rs` keeps only the loop that runs it;
     // both are checked, because a count of builds must appear in neither.
-    let answered: &str = include_str!("../landing/service_commit_after_a_moved_branch.rs");
-    let commit: &str = include_str!("../landing/service_commit.rs");
+    let answered: &str =
+        include_str!("../the_commit_command/service_commit_after_a_moved_branch.rs");
+    let commit: &str = include_str!("../the_commit_command/service_commit.rs");
     assert!(
         answered.contains("may_rebuild"),
         "the answer to a moved branch takes this ceiling"
@@ -281,7 +283,8 @@ fn the_work_a_shutdown_does_after_its_line_fits_inside_the_grace_the_alarm_leave
 #[test]
 fn the_standing_notice_variable_is_the_one_the_client_reads() {
     assert_eq!(WAITING_NOTICE_VARIABLE, "CLI_GIT_STANDING_NOTICE_SECONDS");
-    let source: &str = include_str!("../landing/service_commit_input_notes_and_embedded_commit.rs");
+    let source: &str =
+        include_str!("../the_commit_command/service_commit_input_notes_and_embedded_commit.rs");
     assert!(
         source.contains(
             "waiting_notice_after: crate::service::wait_ceilings::waiting_notice_after()"
@@ -330,8 +333,10 @@ fn a_hand_over_waits_the_greeting_bound_and_never_the_commits_start_wait() {
             include_str!("../repair/package_repair_prewarm.rs"),
         ),
         (
-            "../landing/held_push_release_wakes_the_service.rs",
-            include_str!("../landing/held_push_release_wakes_the_service.rs"),
+            "../asking_the_commit_service_to_save_a_commit/held_push_release_wakes_the_service.rs",
+            include_str!(
+                "../asking_the_commit_service_to_save_a_commit/held_push_release_wakes_the_service.rs"
+            ),
         ),
         (
             "../push/auto_push_trigger.rs",
@@ -357,13 +362,15 @@ fn a_hand_over_waits_the_greeting_bound_and_never_the_commits_start_wait() {
         );
     }
     // The commit's own after-landing wake is one of these too: the service that answered the commit is running.
-    let aftermath: &str = include_str!("../landing/service_landed_aftermath.rs");
+    let aftermath: &str =
+        include_str!("../the_background_commit_helper/landing_commits/service_landed_aftermath.rs");
     assert!(
         aftermath.contains("start_wait: HAND_OVER_GREETING_WAIT"),
         "the after-landing wake waits the hand-over's bound"
     );
     // The commit's own request keeps the wait its start needs.
-    let commit: &str = include_str!("../landing/service_commit_input_notes_and_embedded_commit.rs");
+    let commit: &str =
+        include_str!("../the_commit_command/service_commit_input_notes_and_embedded_commit.rs");
     assert!(
         commit.contains("start_wait: START_WAIT"),
         "a commit's own request keeps the start wait"

@@ -39,11 +39,11 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
 };
 use crate::test_process_owner::spawn_owned;
-use git_policy_cli::landing::service_messages_of_a_wait_for_the_service::{
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_of_a_wait_for_the_service::{
     STARTING_NOTICE,
     UPDATING_NOTICE,
 };
-use git_policy_cli::landing::service_messages_the_failures_a_person_can_meet::{
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_the_failures_a_person_can_meet::{
     ClientFailure,
     Platform,
 };
@@ -1843,8 +1843,8 @@ fn a_late_service_is_waited_for_and_an_absent_one_is_reported_plainly() {
         submit_quietly(&nobody, &sent),
         Err(ClientFailure::DidNotStart {
             unit: None,
-            answer: git_policy_cli::landing::service_messages_the_failures_a_person_can_meet::ManagerLastWords::Silent,
-            asked: git_policy_cli::landing::service_messages_the_failures_a_person_can_meet::RequestedStart::Nothing,
+            answer: git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_the_failures_a_person_can_meet::ManagerLastWords::Silent,
+            asked: git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_the_failures_a_person_can_meet::RequestedStart::Nothing,
         }),
         "nothing listens and no manager can be asked, so nothing was told about the commit"
     );

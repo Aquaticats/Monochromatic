@@ -38,7 +38,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     porcelain,
     stderr_of,
 };
-use git_policy_cli::landing::service_messages_what_a_failure_gives_a_person::NOTHING_CHANGED;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_what_a_failure_gives_a_person::NOTHING_CHANGED;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,
@@ -237,7 +237,7 @@ fn subject_of(
 ///  A commit whose record folder was taken away from under a running service lands anyway,
 ///  because the folder holds nothing but the service's own records and the service makes it again.
 /// Why:
-///  A threaded run of `landing::service_land` on one processor answered a commit `unavailable` with
+///  A threaded run of `the_background_commit_helper::landing_commits::service_land` on one processor answered a commit `unavailable` with
 ///  `No such file or directory` because `journal/busy` was not there,
 ///  six admissions,
 ///  and its client ended `MayNotHaveLanded`

@@ -14,8 +14,8 @@
 //! ```
 
 use super::landed_sweep_lines;
-use crate::landing::work_item_kinds_and_their_names::WorkKind;
-use crate::landing::work_item_record::WorkItem;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_kinds_and_their_names::WorkKind;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem;
 use crate::worktree::worktree_landed_removal_records::{
     HandedOverWorktree,
     KeptWorktree,
@@ -160,7 +160,7 @@ fn a_handed_over_removal_is_named_with_the_record_its_outcome_stands_in() {
     assert!(line.contains("is now on main"), "{line}");
     assert!(line.contains("the commit service"), "{line}");
     assert!(line.contains("The branch stays"), "{line}");
-    let work: String = crate::landing::service_work_acceptable_records_and_claims::work_directory(
+    let work: String = crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_acceptable_records_and_claims::work_directory(
         std::path::Path::new("/the repository/.git"),
     )
     .display()

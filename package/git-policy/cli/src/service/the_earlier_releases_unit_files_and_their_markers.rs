@@ -25,7 +25,7 @@
 //! carriesOwnMarker(text); isOwnUnitFile(path); removeSettled(path)
 //! ```
 
-use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use std::path::{
     Path,
     PathBuf,

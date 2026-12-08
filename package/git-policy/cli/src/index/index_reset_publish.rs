@@ -123,7 +123,7 @@ fn set_mode(
 /// The file flushed to the disk,
 /// data and metadata (`CSUM_FSYNC`).
 fn sync_all(file: &std::fs::File) -> std::io::Result<()> {
-    return crate::landing::service_durable::flush_index(file, "index-publish");
+    return crate::waits_logs_names_and_checksums_used_everywhere::syncing_files_off_the_waiting_path::syncs_off_the_waiting_path::flush_index(file, "index-publish");
 }
 
 /// The rename of the finished file over the target.

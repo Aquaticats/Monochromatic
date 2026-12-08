@@ -1,0 +1,1031 @@
+//! Controls for the removal of an `index.lock` that no process holds:
+//! the proof the owner named (a complete scan that finds no holder,
+//! no Git lock PID file),
+//! the cases that must never be removed (a holder in another process,
+//! a holder inside this one,
+//! a PID file,
+//! a scan that did not finish,
+//! a lock another program put in its place),
+//! the words of the journal and of the person,
+//! and the acquisition that goes on to land over it.
+
+use super::*;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::who_a_lock_holder_is::own_identity;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_hold_on_the_index_lock::{
+    acquire_on,
+    acquire_within,
+};
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::marker_inside_the_held_lock::marker_text;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::putting_the_marked_file_in_place_as_the_lock::{
+    Platform,
+    SYSTEM,
+};
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::{
+    Announce,
+    LockFailure,
+    lock_path_of,
+};
+use crate::lock::holder_scan_evidence::Holder;
+use crate::lock::index_lock_evidence::the_bounded_holder_scan;
+use crate::lock::proc_fd_holder_scan::{
+    ScanLimit,
+    scan_proc_fd_holders_stopping,
+};
+use crate::service::service_fault::hooks;
+use crate::service::service_protocol_messages_and_name_checks::FailureCode;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
+use std::sync::Mutex;
+use std::sync::atomic::{
+    AtomicI64,
+    AtomicUsize,
+    Ordering,
+};
+use std::time::{
+    Duration,
+    Instant,
+};
+
+/// What:
+///  How many walks of the account's process table the counting scan below made.
+/// Why:
+///  The platform carries its scan as a plain function,
+///  so a control that counts walks has nowhere but a static to keep the count:
+///  a closure cannot be handed over as such a function.
+///  No other control of this file calls that scan,
+///  and the control below stores zero before it starts,
+///  so the count it reads is its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let walksMadeByTheCountingScan = 0;
+/// ```
+static WALKS_MADE: AtomicUsize = AtomicUsize::new(0);
+
+/// What:
+///  The number of the process the counting scan reports as the lock's holder,
+///  stored by the control that started it.
+/// Why:
+///  The answer has to name the process that really has the lock open,
+///  and a plain function cannot be given that number as an argument.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let theHolderTheControlStarted = 0;
+/// ```
+static THE_HOLDER: AtomicI64 = AtomicI64::new(0);
+
+fn index_in(name: &str) -> (PathBuf, PathBuf) {
+    let root: PathBuf = fixture(name);
+    let index: PathBuf = root.join("index");
+    std::fs::write(&index, "old index").expect("index");
+    return (root, index);
+}
+
+/// A scan that looked at every process and found no holder.
+fn complete_and_empty(
+    _lock: &Path,
+    _device: u64,
+    _inode: u64,
+) -> HolderEvidence {
+    return HolderEvidence {
+        method: "proc-fd",
+        holders: Vec::new(),
+        partial: Vec::new(),
+        unresolvable: Vec::new(),
+    };
+}
+
+/// A child of this process that has the file at `lock` open as its standard input,
+/// and no other descriptor of this process names it.
+fn holder_of(lock: &Path) -> std::process::Child {
+    let file: std::fs::File = std::fs::File::open(lock).expect("the lock");
+    let mut command: std::process::Command = std::process::Command::new("sleep");
+    command.arg("120").stdin(std::process::Stdio::from(file));
+    let child: std::process::Child =
+        crate::testing::test_process_owner::spawn_owned(&mut command).expect("a holder");
+    // The command held the parent's copy of the descriptor until here.
+    drop(command);
+    return child;
+}
+
+/// Ends a holder started by `holder_of`.
+fn release(mut child: std::process::Child) {
+    child.kill().expect("the holder ends");
+    child.wait().expect("reaped");
+}
+
+/// The number of a process that has exited and been reaped.
+fn dead_pid() -> i64 {
+    let mut child =
+        crate::testing::test_process_owner::spawn_owned(&mut std::process::Command::new("true"))
+            .expect("a short process");
+    let pid: i64 = i64::from(child.id());
+    child.wait().expect("reaped");
+    return pid;
+}
+
+/// What:
+///  A walk of the account's process table that counts itself,
+///  reporting the process the control started as the one holding the lock.
+/// Why:
+///  The count is the whole subject of the control below,
+///  and the answer is a fixture that describes the lock the control made:
+///  empty,
+///  unmarked,
+///  with no PID file beside it,
+///  and open in that process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aWalkThatCountsItself(lock, device, inode): LockHolderEvidence { walksMadeByTheCountingScan += 1; return { method: 'proc-fd', holders: [{ pid: theHolderTheControlStarted }], partial: [], unresolvable: [] }; }
+/// ```
+fn a_walk_that_counts_itself(
+    _lock: &Path,
+    _device: u64,
+    _inode: u64,
+) -> HolderEvidence {
+    WALKS_MADE.fetch_add(1, Ordering::SeqCst);
+    return HolderEvidence {
+        method: "proc-fd",
+        holders: vec![Holder {
+            pid: THE_HOLDER.load(Ordering::SeqCst),
+            command: None,
+        }],
+        partial: Vec::new(),
+        unresolvable: Vec::new(),
+    };
+}
+
+/// What:
+///  An empty lock nothing holds,
+///  with no PID file beside it,
+///  as the one of the incident of 2026-11-07,
+/// is removed on a proof that names the file as it was opened:
+/// its device,
+/// inode and size,
+/// and how many processes the scan could not read.
+#[test]
+fn an_empty_unheld_lock_with_no_pid_file_is_removed_and_the_proof_names_the_file() {
+    let (root, index) = index_in("unheld-removed");
+    let lock: PathBuf = lock_path_of(&index);
+    std::fs::write(&lock, "").expect("empty foreign lock");
+    let before: std::fs::Metadata = std::fs::metadata(&lock).expect("lock");
+    let outcome: Unheld = remove_if_unheld(&SYSTEM, &index, &complete_and_empty);
+    let Unheld::Removed(proof) = outcome else {
+        panic!("an unheld lock was not removed: {outcome:?}")
+    };
+    assert_eq!(
+        proof,
+        Proof {
+            lock: lock.clone(),
+            disuse: Disuse::NoPidFile,
+            gone_pid: None,
+            device: before.dev(),
+            inode: before.ino(),
+            size: before.len(),
+            unreadable: 0
+        }
+    );
+    assert!(!lock.exists());
+    remove(root.as_path());
+}
+
+/// A lock with content is never removed,
+/// though nothing holds it that the scan can see:
+/// a native `git commit --all` (and `--only`,
+/// and one with paths) keeps `index.lock` with the whole index written into it through its editor,
+/// with no descriptor open on it and no PID file unless `core.lockfilePid` is on,
+/// so a lock with content that nothing holds is what a person's commit in its editor looks like,
+/// and removing it would make that commit fail when the editor closes.
+/// The control runs real Git:
+/// it waits in its editor,
+/// the scan finds nothing holding the lock,
+/// the removal leaves it,
+/// and the commit then succeeds.
+#[test]
+fn a_lock_with_content_is_never_removed_and_a_real_commit_in_its_editor_is_why() {
+    let root: PathBuf = fixture("unheld-real-editor");
+    let repo: PathBuf =
+        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
+    std::fs::write(repo.join("a.txt"), "a\n").expect("a");
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        repo.as_path(),
+        &["add", "a.txt"],
+    );
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message=a"],
+    );
+    std::fs::write(repo.join("a.txt"), "changed\n").expect("change a");
+    // The editor gives the commit its message, says it started, and waits (a bounded number of looks) for the control to release it.
+    let editor: PathBuf = root.join("editor");
+    crate::testing::test_support::fixture_executable::executable(
+        editor.as_path(),
+        b"#!/bin/sh\necho message > \"$1\"\ntouch \"$0.started\"\nlooks=0\nwhile [ ! -e \"$0.release\" ] && [ $looks -lt 1200 ]; do sleep 0.05; looks=$((looks + 1)); done\n",
+    );
+    let mut command: std::process::Command =
+        std::process::Command::new(crate::testing::test_support::REAL_GIT);
+    command
+        .current_dir(&repo)
+        .env_clear()
+        .env("PATH", "/usr/bin:/bin")
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+        .env("GIT_AUTHOR_NAME", "Fixture")
+        .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
+        .env("GIT_COMMITTER_NAME", "Fixture")
+        .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
+        .env("GIT_EDITOR", &editor)
+        .args(["commit", "--all", "--quiet"]);
+    let mut commit: std::process::Child =
+        crate::testing::test_process_owner::spawn_owned(&mut command).expect("a real commit");
+    let started: PathBuf = root.join("editor.started");
+    let give_up: Instant = Instant::now() + Duration::from_secs(60);
+    while !started.exists() && Instant::now() < give_up {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert!(started.exists(), "the real commit never reached its editor");
+    let index: PathBuf = repo.join(".git").join("index");
+    let lock: PathBuf = lock_path_of(&index);
+    let meta: std::fs::Metadata =
+        std::fs::metadata(&lock).expect("the editor phase holds the lock");
+    assert!(
+        meta.len() > 0,
+        "the lock of an editor-phase commit holds the index"
+    );
+    let seen: HolderEvidence = the_bounded_holder_scan(&lock, meta.dev(), meta.ino());
+    assert!(
+        seen.holders.is_empty(),
+        "the scan sees a holder the measurement says there is none: {seen:?}"
+    );
+    let outcome: Unheld = remove_if_unheld(&SYSTEM, &index, &the_bounded_holder_scan);
+    std::fs::write(root.join("editor.release"), "").expect("release");
+    let status: std::process::ExitStatus = commit.wait().expect("the commit ends");
+    assert_eq!(outcome, Unheld::Kept);
+    assert!(
+        status.success(),
+        "the commit failed after its lock was judged: {status}"
+    );
+    assert!(!lock.exists(), "Git released its own lock");
+    remove(root.as_path());
+}
+
+/// A lock a live process in this namespace has open is never removed:
+/// the scan finds it,
+/// and the lock stands.
+/// A positive control first shows the scan does find that process,
+/// so the stay is for that reason and no other.
+#[test]
+fn a_lock_a_live_process_has_open_is_never_removed() {
+    let (root, index) = index_in("unheld-live-holder");
+    let lock: PathBuf = lock_path_of(&index);
+    std::fs::write(&lock, "").expect("empty foreign lock");
+    let holder: std::process::Child = holder_of(&lock);
+    let meta: std::fs::Metadata = std::fs::metadata(&lock).expect("lock");
+    let seen: HolderEvidence = the_bounded_holder_scan(&lock, meta.dev(), meta.ino());
+    assert!(
+        seen.holders.iter().any(|found| {
+            return found.pid == i64::from(holder.id());
+        }),
+        "the scan does not see the holder: {seen:?}"
+    );
+    let outcome: Unheld = remove_if_unheld(&SYSTEM, &index, &the_bounded_holder_scan);
+    release(holder);
+    assert_eq!(outcome, Unheld::Kept);
+    assert_eq!(std::fs::read_to_string(&lock).expect("the lock stands"), "");
+    remove(root.as_path());
+}
+
+/// A lock whose Git lock PID file names a live process is never removed,
+/// however empty the scan.
+#[test]
+fn a_lock_with_a_pid_file_naming_a_live_process_is_never_removed() {
+    let (root, index) = index_in("unheld-pid-file-live");
+    let lock: PathBuf = lock_path_of(&index);
+    std::fs::write(&lock, "").expect("empty foreign lock");
+    std::fs::write(
+        crate::transaction::recovery_files::lock_pid_path(&index),
+        format!("pid {}\n", std::process::id()),
+    )
+    .expect("PID file");
+    assert_eq!(
+        remove_if_unheld(&SYSTEM, &index, &complete_and_empty),
+        Unheld::Kept
+    );
+    assert_eq!(std::fs::read_to_string(&lock).expect("the lock stands"), "");
+    remove(root.as_path());
+}
+
+/// "There is no Git PID file" means no file at all:
+/// a PID file that is damaged,
+/// or that names a process that is gone,
+/// is evidence the removal does not judge,
+/// so the lock stands for the wait to name.
+#[test]
+fn a_lock_with_any_pid_file_at_all_is_never_removed() {
+    for (name, text) in [
+        ("malformed", String::from("not a pid line\n")),
+        ("gone", format!("pid {}\n", dead_pid())),
+    ] {
+        let (root, index) = index_in(format!("unheld-pid-file-{name}").as_str());
+        let lock: PathBuf = lock_path_of(&index);
+        std::fs::write(&lock, "").expect("empty foreign lock");
+        std::fs::write(
+            crate::transaction::recovery_files::lock_pid_path(&index),
+            text,
+        )
+        .expect("PID file");
+        assert_eq!(
+            remove_if_unheld(&SYSTEM, &index, &complete_and_empty),
+            Unheld::Kept,
+            "{name}"
+        );
+        assert!(lock.exists(), "{name}");
+        remove(root.as_path());
+    }
+}
+
+/// A lock replaced between the scan and the unlink is never removed:
+/// the scan was of the file that was opened,
+/// and the name now refers to another file whose holders nobody looked for.
+#[test]
+fn a_lock_replaced_between_the_scan_and_the_unlink_is_never_removed() {
+    let (root, index) = index_in("unheld-replaced");
+    let lock: PathBuf = lock_path_of(&index);
+    std::fs::write(&lock, "").expect("empty foreign lock");
+    let (hook_lock, hook_root) = (lock.clone(), root.clone());
+    hooks::set(
+        "unheld-scanned",
+        std::rc::Rc::new(move || {
+            // The scanned lock goes and another program's lock takes its name, as Git's own `index.lock` would.
+            std::fs::remove_file(&hook_lock).expect("the scanned lock is removed by someone else");
+            std::fs::write(hook_root.join("staged-foreign"), "a foreign program's lock")
+                .expect("staged");
+            std::fs::rename(hook_root.join("staged-foreign"), &hook_lock).expect("placed");
+        }),
+    );
+    assert_eq!(
+        remove_if_unheld(&SYSTEM, &index, &complete_and_empty),
+        Unheld::Changed
+    );
+    assert_eq!(
+        std::fs::read_to_string(&lock).expect("the other program's lock stands"),
+        "a foreign program's lock"
+    );
+    remove(root.as_path());
+}
+
+/// A Git that writes its index into the lock while the scan runs and closes its descriptor is the editor-phase
+/// holder this module measured,
+/// so the file is judged again after the scan and before the removal:
+/// the lock that is no longer empty keeps its name.
+/// Why:
+///  The emptiness that was read when the file was opened says nothing about the file the unlink then reaches,
+///  and a lock judged empty there was a live commit's
+///  (cross-vendor review of 2026-11-09,
+/// finding 1).
+#[test]
+fn a_lock_filled_during_the_scan_is_never_removed() {
+    let (root, index) = index_in("unheld-filled-during-scan");
+    let lock: PathBuf = lock_path_of(&index);
+    std::fs::write(&lock, "").expect("empty foreign lock");
+    let hook_lock: PathBuf = lock.clone();
+    hooks::set(
+        "unheld-scanned",
+        std::rc::Rc::new(move || {
+            // A native Git writes the whole index into its lock and closes the descriptor, as its editor phase does.
+            std::fs::write(&hook_lock, "DIRC".repeat(48)).expect("the index written into the lock");
+        }),
+    );
+    let outcome: Unheld = remove_if_unheld(&SYSTEM, &index, &complete_and_empty);
+    hooks::clear();
+    assert_eq!(
+        outcome,
+        Unheld::Kept,
+        "a lock a Git filled after the scan was removed"
+    );
+    assert!(lock.exists(), "a live commit's lock was unlinked");
+    remove(root.as_path());
+}
+
+/// What:
+///  An unrelated memory file of this process does not stop the removal of an abandoned lock.
+/// Why:
+///  A descriptor of this process on a file no repository could hold is skipped by the count,
+///  and the count decides whether the lock may be removed at all.
+///  A memory file's link is `/memfd:<name> (deleted)`,
+/// with the leading slash the kernel writes:
+///  a test for `memfd:` alone missed it,
+///  the count became unknown,
+///  and an abandoned lock stayed while a capture was open
+///  (cross-vendor review of 2026-11-09,
+/// finding 4).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const capture = memfdCreate('capture'); expect(removeIfUnheld(SYSTEM, index, completeAndEmpty)).toEqual({ kind: 'removed' });
+/// ```
+#[test]
+#[cfg(target_os = "linux")]
+fn a_memory_file_of_this_process_does_not_keep_an_abandoned_lock() {
+    let (root, index) = index_in("unheld-memfd");
+    let lock: PathBuf = lock_path_of(&index);
+    std::fs::write(&lock, "").expect("empty foreign lock");
+    let name: std::ffi::CString = std::ffi::CString::new("capture").expect("a name");
+    // SAFETY: `memfd_create` takes a name that outlives the call and a flag word of zero, and returns a descriptor this
+    //  control keeps open until the memory file is dropped.
+    let descriptor: std::os::fd::RawFd = unsafe { libc::memfd_create(name.as_ptr(), 0) };
+    assert!(
+        descriptor >= 0,
+        "a memory file: {}",
+        std::io::Error::last_os_error()
+    );
+    // SAFETY: the descriptor came from `memfd_create` and is owned by this control alone.
+    let capture: std::fs::File =
+        unsafe { <std::fs::File as std::os::fd::FromRawFd>::from_raw_fd(descriptor) };
+    let link: PathBuf = PathBuf::from(format!("/proc/self/fd/{descriptor}"));
+    let named: PathBuf = std::fs::read_link(link.as_path()).expect("the memory file's link");
+    assert!(
+        named.to_string_lossy().starts_with("/memfd:"),
+        "the link names a memory file: {}",
+        named.display()
+    );
+    let outcome: Unheld = remove_if_unheld(&SYSTEM, &index, &complete_and_empty);
+    drop(capture);
+    assert!(
+        matches!(outcome, Unheld::Removed(_)),
+        "a memory file of this process kept an abandoned lock: {outcome:?}"
+    );
+    assert!(!lock.exists());
+    remove(root.as_path());
+}
+
+/// A lock that is gone asks for another placement,
+/// not for a wait.
+#[test]
+fn a_lock_that_is_gone_asks_for_another_placement() {
+    let (root, index) = index_in("unheld-gone");
+    assert_eq!(
+        remove_if_unheld(&SYSTEM, &index, &complete_and_empty),
+        Unheld::Changed
+    );
+    remove(root.as_path());
+}
+
+/// A scan that did not look at every process proves nothing:
+/// one cut at its time bound,
+/// and one that could not list the processes at all,
+/// leave the lock.
+/// A process whose descriptors were refused is an unseen process the owner accepted as the limit,
+/// so it is counted in the proof and does not stop the removal.
+/// The scan's own wording is used,
+/// so the classification follows what the scan really says.
+#[test]
+fn only_a_scan_that_finished_may_prove_a_lock_unheld() {
+    let proc: PathBuf = fixture("unheld-fake-proc");
+    std::fs::create_dir_all(proc.join("9")).expect("a process");
+    let cut = |_lock: &Path, device: u64, inode: u64| {
+        return scan_proc_fd_holders_stopping(
+            &proc,
+            device,
+            inode,
+            0,
+            ScanLimit {
+                deadline: None,
+                processes: Some(0),
+            },
+        );
+    };
+    let missing_proc: PathBuf = proc.join("no-such-proc-root");
+    let unlistable = |_lock: &Path, device: u64, inode: u64| {
+        return scan_proc_fd_holders_stopping(
+            &missing_proc,
+            device,
+            inode,
+            0,
+            ScanLimit::default(),
+        );
+    };
+    // The process 9 has a descriptor directory that is not a directory, which the scan reports as that process's descriptors being unreadable.
+    std::fs::write(proc.join("9").join("fd"), "").expect("descriptors that cannot be listed");
+    let refused = |_lock: &Path, device: u64, inode: u64| {
+        return scan_proc_fd_holders_stopping(&proc, device, inode, 0, ScanLimit::default());
+    };
+    for (name, scan, removed) in [
+        (
+            "cut at its bound",
+            &cut as &dyn Fn(&Path, u64, u64) -> HolderEvidence,
+            false,
+        ),
+        (
+            "no process list",
+            &unlistable as &dyn Fn(&Path, u64, u64) -> HolderEvidence,
+            false,
+        ),
+        (
+            "one process refused",
+            &refused as &dyn Fn(&Path, u64, u64) -> HolderEvidence,
+            true,
+        ),
+    ] {
+        let (root, index) = index_in(format!("unheld-scan-{}", name.replace(' ', "-")).as_str());
+        let lock: PathBuf = lock_path_of(&index);
+        std::fs::write(&lock, "").expect("empty foreign lock");
+        let outcome: Unheld = remove_if_unheld(&SYSTEM, &index, scan);
+        match (removed, outcome) {
+            (true, Unheld::Removed(proof)) => assert_eq!(proof.unreadable, 1, "{name}"),
+            (false, Unheld::Kept) => assert!(lock.exists(), "{name}"),
+            (_, other) => panic!("{name}: {other:?}"),
+        }
+        remove(root.as_path());
+    }
+    remove(proc.as_path());
+}
+
+/// A lock this process itself holds open (another landing of the service,
+/// placing a lock on a file system that makes no file whole) is never removed,
+/// though the scan leaves this process out;
+/// it is removable once that descriptor is closed.
+#[test]
+fn a_lock_a_thread_of_this_process_holds_open_is_never_removed() {
+    let (root, index) = index_in("unheld-own-descriptor");
+    let lock: PathBuf = lock_path_of(&index);
+    std::fs::write(&lock, "").expect("empty foreign lock");
+    let held: std::fs::File = std::fs::File::open(&lock).expect("another thread's descriptor");
+    assert_eq!(
+        remove_if_unheld(&SYSTEM, &index, &complete_and_empty),
+        Unheld::Kept
+    );
+    assert!(lock.exists());
+    drop(held);
+    assert!(
+        matches!(
+            remove_if_unheld(&SYSTEM, &index, &complete_and_empty),
+            Unheld::Removed(_)
+        ),
+        "closing the descriptor makes it removable"
+    );
+    remove(root.as_path());
+}
+
+/// A lock the service itself marked is judged by the stale-lock removal,
+/// never here,
+/// whoever holds it.
+#[test]
+fn a_lock_with_the_services_marker_is_not_judged_here() {
+    let (root, index) = index_in("unheld-marked");
+    let lock: PathBuf = lock_path_of(&index);
+    std::fs::write(&lock, marker_text(7, &own_identity).expect("an identity"))
+        .expect("a marked lock");
+    assert_eq!(
+        remove_if_unheld(&SYSTEM, &index, &complete_and_empty),
+        Unheld::Kept
+    );
+    assert!(lock.exists());
+    remove(root.as_path());
+}
+
+/// A link named `index.lock` is left where it is and what it points at is never touched:
+/// the lock is opened without following links.
+#[test]
+fn a_link_named_as_the_lock_is_left_and_its_target_is_untouched() {
+    let (root, index) = index_in("unheld-link");
+    let lock: PathBuf = lock_path_of(&index);
+    let target: PathBuf = root.join("target");
+    std::fs::write(&target, "the person's file").expect("target");
+    std::os::unix::fs::symlink(&target, &lock).expect("link");
+    assert_eq!(
+        remove_if_unheld(&SYSTEM, &index, &complete_and_empty),
+        Unheld::Kept
+    );
+    assert!(
+        std::fs::symlink_metadata(&lock)
+            .expect("the link stands")
+            .file_type()
+            .is_symlink()
+    );
+    assert_eq!(
+        std::fs::read_to_string(&target).expect("target"),
+        "the person's file"
+    );
+    remove(root.as_path());
+}
+
+/// The journal's line names every part of the proof,
+/// and the person's words add what the scan cannot see and what to do about it.
+#[test]
+fn the_journal_and_the_person_are_given_the_proof_and_its_limit() {
+    let proof: Proof = Proof {
+        lock: PathBuf::from("/repo/.git/index.lock"),
+        disuse: Disuse::NoPidFile,
+        gone_pid: None,
+        device: 2049,
+        inode: 9183,
+        size: 0,
+        unreadable: 3,
+    };
+    let journal: String = journal_words(&proof);
+    for part in [
+        "/repo/.git/index.lock",
+        "device 2049",
+        "inode 9183",
+        "0 bytes",
+        "no Git lock PID file",
+        "unreadable processes: 3",
+    ] {
+        assert!(journal.contains(part), "{part}: {journal}");
+    }
+    let told: String = told_words(&proof);
+    for part in [
+        "/repo/.git/index.lock",
+        "removed the empty index lock",
+        "another user namespace",
+        "run its command again",
+    ] {
+        assert!(told.contains(part), "{part}: {told}");
+    }
+    assert!(told.ends_with('\n'));
+}
+
+/// What:
+///  The acquisition that meets an unheld lock removes it on its first look,
+///  takes its own lock instead of waiting a notice interval,
+///  and tells the person what was removed.
+/// Why:
+///   The first look is what the removal is decided at,
+/// and a wait for a lock is what the person hears while there is one;
+/// so the removal being the only line,
+/// and the first line,
+/// is the event this control means.
+/// A clock cannot say it:
+/// on 2026-11-09 this control failed alone at 11 to 40 s against its own 8 s bound while the host's scan of 1,253
+/// processes was cut at its budget,
+/// which the removal cannot act on,
+/// and the acquisition then waited a notice interval for a lock nothing held.
+/// The scan is the platform's,
+/// so the control gives it a scan that finished and found no holder,
+/// and the host's process table stops deciding what this controls.
+#[test]
+fn a_landing_over_an_unheld_lock_removes_it_and_goes_on() {
+    let (root, index) = index_in("unheld-acquire");
+    std::fs::write(lock_path_of(&index), "").expect("empty foreign lock");
+    let heard: Mutex<Vec<Announce>> = Mutex::new(Vec::new());
+    let unheld: Platform = Platform {
+        scan: complete_and_empty,
+        ..SYSTEM
+    };
+    let lock = acquire_on(&unheld, &index, 3, &|note| {
+        heard.lock().expect("lock").push(note);
+    })
+    .expect("taken over the unheld lock");
+    let said: Vec<Announce> = heard.lock().expect("lock").clone();
+    assert_eq!(
+        said.len(),
+        1,
+        "the person hears the removal and no wait for a lock nothing holds: {said:?}"
+    );
+    assert!(
+        matches!(&said[0], Announce::Waiting(text) if text.contains("removed") && text.contains("index.lock")),
+        "the first line is the removal: {said:?}"
+    );
+    assert!(
+        std::fs::read_to_string(lock_path_of(&index))
+            .expect("the service's lock")
+            .starts_with("cli-git-service ")
+    );
+    drop(lock);
+    remove(root.as_path());
+}
+
+/// The acquisition never removes a lock a live process holds:
+/// it waits to its ceiling,
+/// is refused,
+/// and the lock stands as it was.
+#[test]
+fn a_landing_never_removes_a_lock_a_live_process_holds() {
+    let (root, index) = index_in("unheld-acquire-held");
+    let lock: PathBuf = lock_path_of(&index);
+    std::fs::write(&lock, "").expect("empty foreign lock");
+    let holder: std::process::Child = holder_of(&lock);
+    let refused: Result<_, LockFailure> =
+        acquire_within(&SYSTEM, &index, 4, Duration::from_millis(1500), &|_| {});
+    release(holder);
+    assert_eq!(refused.expect_err("refused").code, FailureCode::IndexInUse);
+    assert_eq!(std::fs::read_to_string(&lock).expect("the lock stands"), "");
+    remove(root.as_path());
+}
+
+/// What:
+///  One look at a lock that is empty,
+///  carries no marker of the service,
+///  has no Git lock PID file beside it,
+///  and is open in a process this control started:
+///  it walks the account's process table once,
+///  because the removal decides on that walk,
+///  and the line naming the holder is written from the same walk.
+/// Why:
+///  Both readings asked the same question of the same host,
+///  and each walked every readable process of the account,
+///  so one look paid two walks of 313 to 398 ms over about 1,000 processes
+///  (measured on 2026-11-07,
+///  `index_lock_holders.rs`).
+///  The count is read at the first line the person is told,
+///  so it counts the walks of one look and not of the whole wait,
+///  and no clock is read for it.
+///  The scan is a fixture answer that names the process this control started,
+///  so the lock's state is the one that answer describes
+///  and the host's own process table decides nothing here.
+#[test]
+fn one_look_at_a_held_lock_walks_the_process_table_once() {
+    let (root, index) = index_in("unheld-one-walk");
+    let lock: PathBuf = lock_path_of(&index);
+    std::fs::write(&lock, "").expect("empty foreign lock");
+    let holder: std::process::Child = holder_of(&lock);
+    let holder_pid: i64 = i64::from(holder.id());
+    THE_HOLDER.store(holder_pid, Ordering::SeqCst);
+    WALKS_MADE.store(0, Ordering::SeqCst);
+    let platform: Platform = Platform {
+        scan: a_walk_that_counts_itself,
+        ..SYSTEM
+    };
+    let lines_and_walks: Mutex<Vec<(String, usize)>> = Mutex::new(Vec::new());
+    let refused: Result<_, LockFailure> =
+        acquire_within(&platform, &index, 6, Duration::from_millis(1500), &|note| {
+            if let Announce::Waiting(text) = note {
+                lines_and_walks
+                    .lock()
+                    .expect("lock")
+                    .push((text, WALKS_MADE.load(Ordering::SeqCst)));
+            }
+        });
+    let heard: Vec<(String, usize)> = lines_and_walks.lock().expect("lock").clone();
+    release(holder);
+    assert_eq!(
+        refused
+            .expect_err("the process that has the lock open never lets go")
+            .code,
+        FailureCode::IndexInUse
+    );
+    let (first_line, walks_behind_it) = heard
+        .first()
+        .expect("the person is told which process holds the lock")
+        .clone();
+    assert!(
+        first_line.contains(format!("PID {holder_pid}").as_str())
+            && first_line.contains("index.lock"),
+        "the first line names the process the walk saw holding the empty, unmarked lock: {first_line}"
+    );
+    assert_eq!(
+        walks_behind_it, 1,
+        "one look at a held lock walks the account's process table once, and the walks of each line are {heard:?}"
+    );
+    remove(root.as_path());
+}
+
+/// The acquisition never removes a lock whose PID file names a live process.
+#[test]
+fn a_landing_never_removes_a_lock_whose_pid_file_names_a_live_process() {
+    let (root, index) = index_in("unheld-acquire-pid-file");
+    let lock: PathBuf = lock_path_of(&index);
+    std::fs::write(&lock, "").expect("empty foreign lock");
+    std::fs::write(
+        crate::transaction::recovery_files::lock_pid_path(&index),
+        format!("pid {}\n", std::process::id()),
+    )
+    .expect("PID file");
+    let refused: Result<_, LockFailure> =
+        acquire_within(&SYSTEM, &index, 5, Duration::from_millis(1500), &|_| {});
+    assert_eq!(refused.expect_err("refused").code, FailureCode::IndexInUse);
+    assert_eq!(std::fs::read_to_string(&lock).expect("the lock stands"), "");
+    remove(root.as_path());
+}
+
+/// A descriptor whose record names the lock and which the scan could not identify
+/// (a file system whose attributes are not in memory,
+/// or a process the scan may not look into)
+/// is not a scan that proved anything:
+/// the lock stays.
+#[test]
+fn a_descriptor_the_scan_could_not_identify_keeps_the_lock() {
+    let (root, index) = index_in("unheld-unresolvable");
+    let lock: PathBuf = lock_path_of(&index);
+    std::fs::write(&lock, "").expect("empty foreign lock");
+    let refused = |_lock: &Path, _device: u64, _inode: u64| {
+        return HolderEvidence {
+            method: "proc-fd",
+            holders: Vec::new(),
+            partial: Vec::new(),
+            unresolvable: vec![String::from(
+                "PID 4242 fd 3: its mount is a `fuse` file system, whose attributes are not in the memory of this kernel, so the file is not read",
+            )],
+        };
+    };
+    assert_eq!(remove_if_unheld(&SYSTEM, &index, &refused), Unheld::Kept);
+    assert!(lock.exists());
+    remove(root.as_path());
+}
+
+/// The removal reads this process's own descriptors through the reader that asks the kernel about the open file itself:
+/// `std::fs::metadata` on every `/proc/self/fd` entry asks each file system for its own attributes,
+/// and one that has
+/// stopped waits there as it waits on a path walk
+/// (cross-vendor review of 2026-11-09,
+/// finding 2),
+/// while the walk a mount type cannot vouch for is refused altogether,
+/// which on a container's overlay filesystem makes the count unknown for every descriptor
+/// (`open_file_of_a_descriptor.rs`,
+/// `opened_file_of_our_own`).
+#[test]
+fn this_processes_descriptors_are_read_through_the_reader_that_walks_no_path() {
+    let source: &str = include_str!("service_index_unheld_removal.rs");
+    assert!(
+        !source.contains("fs::metadata("),
+        "no descriptor of this process is read with `metadata`"
+    );
+    assert!(
+        source.contains("opened_file_of_our_own("),
+        "the reader that asks the kernel about the open file is what reads them"
+    );
+    assert!(
+        !source.contains("open_file_of_a_descriptor::opened_file_of("),
+        "no descriptor of this process is read through the path of its link"
+    );
+}
+
+/// A descriptor of this process that is no file of a repository at all
+/// (a pipe,
+/// a socket,
+/// an anonymous inode,
+/// a device,
+/// a file under `/proc`)
+/// cannot name the lock,
+/// so it does not make the count unknown either:
+/// the removal would never act if it did.
+#[test]
+fn a_pipe_or_a_device_of_this_process_does_not_make_the_count_unknown() {
+    /// The device of a lock this host cannot have.
+    const NOWHERE: u64 = 0;
+    assert_eq!(
+        own_descriptors_of(NOWHERE, NOWHERE),
+        0,
+        "the counts of this process's pipes and devices name no lock, and are not unknown"
+    );
+}
+
+/// What:
+///  An empty lock whose Git lock PID file names a number this process table does not have is removed by the
+///  removal a merge makes,
+///  and the same lock with a PID file naming a process this table has is left where it is.
+/// Why:
+///  A merge that waited on the first kind used to refuse after twenty rounds with advice that could not work,
+/// so the
+///  merge clears it on this proof
+/// (`doc/planning/cli-git-merge-and-repair-route-findings-on-main.md`,
+/// finding 3):
+/// the same body the
+///  service's removal uses,
+/// with the PID file of a process this table does not have as its evidence of disuse instead of no PID file at all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writePidFile(index, deadPid()); expect(removeIfTheOwnerIsGone(SYSTEM, index, completeAndEmpty)).toEqual({ kind: 'removed' }); writePidFile(index, process.pid); expect(removeIfTheOwnerIsGone(...)).toEqual({ kind: 'kept' });
+/// ```
+#[test]
+fn a_lock_a_process_this_table_does_not_have_left_is_removed_and_one_a_live_process_left_is_kept() {
+    let (root, index) = index_in("unheld-gone-owner");
+    let lock: PathBuf = lock_path_of(&index);
+    let pid_file: PathBuf = crate::transaction::recovery_files::lock_pid_path(&index);
+    std::fs::write(&lock, "").expect("the killed Git's lock");
+    std::fs::write(pid_file.as_path(), format!("pid {}\n", dead_pid()))
+        .expect("the PID file of a process that is gone");
+    let outcome: Unheld = remove_if_the_owner_is_gone(&SYSTEM, &index, &complete_and_empty);
+    assert!(
+        matches!(outcome, Unheld::Removed(_)),
+        "a lock a process this table does not have left is removed: {outcome:?}"
+    );
+    assert!(!lock.exists());
+    // The same again, with a PID file naming a process this table has: nothing proves it is done with the index.
+    std::fs::write(&lock, "").expect("a live Git's lock");
+    std::fs::write(pid_file.as_path(), format!("pid {}\n", std::process::id()))
+        .expect("the PID file of this process, which runs");
+    assert_eq!(
+        remove_if_the_owner_is_gone(&SYSTEM, &index, &complete_and_empty),
+        Unheld::Kept
+    );
+    assert!(lock.exists(), "a live owner's lock is left where it is");
+    remove(root.as_path());
+}
+
+/// A lock with content,
+/// a lock carrying the service's marker,
+/// and a lock a scan saw a holder of are all left where they are,
+/// whatever the PID file says:
+/// only an empty lock nothing holds and nothing stands behind is removed.
+#[test]
+fn a_killed_processes_lock_is_kept_when_anything_may_still_use_it() {
+    let (root, index) = index_in("unheld-gone-owner-kept");
+    let lock: PathBuf = lock_path_of(&index);
+    let pid_file: PathBuf = crate::transaction::recovery_files::lock_pid_path(&index);
+    std::fs::write(pid_file.as_path(), format!("pid {}\n", dead_pid()))
+        .expect("the PID file of a process that is gone");
+    // A Git's editor-phase lock holds the whole index; removing it would make that commit fail when the editor closes.
+    std::fs::write(&lock, "a written index").expect("a lock with content");
+    assert_eq!(
+        remove_if_the_owner_is_gone(&SYSTEM, &index, &complete_and_empty),
+        Unheld::Kept
+    );
+    assert!(lock.exists(), "a lock with content is never removed");
+    // The service's own marker is the service's to judge, not a merge's.
+    std::fs::write(
+        &lock,
+        marker_text(1, &own_identity).expect("the marker's text"),
+    )
+    .expect("the service's marker");
+    assert_eq!(
+        remove_if_the_owner_is_gone(&SYSTEM, &index, &complete_and_empty),
+        Unheld::Kept
+    );
+    assert!(
+        lock.exists(),
+        "the service's lock is not a merge's to remove"
+    );
+    // A process that has the lock open is a holder, whatever the PID file says.
+    std::fs::write(&lock, "").expect("an empty lock");
+    let child: std::process::Child = holder_of(&lock);
+    let scanned = |_lock: &Path, _device: u64, _inode: u64| -> HolderEvidence {
+        return HolderEvidence {
+            method: "proc-fd",
+            holders: vec![Holder {
+                pid: i64::from(child.id()),
+                command: None,
+            }],
+            partial: Vec::new(),
+            unresolvable: Vec::new(),
+        };
+    };
+    assert_eq!(
+        remove_if_the_owner_is_gone(&SYSTEM, &index, &scanned),
+        Unheld::Kept
+    );
+    assert!(lock.exists(), "a held lock is never removed");
+    release(child);
+    remove(root.as_path());
+}
+
+/// What:
+///  The journal line and the person's line of a removal that acted on a PID file say so,
+///  and never claim there was no PID file.
+/// Why:
+///  The two removals act on different evidence,
+/// and the words of the first were reused by the second,
+/// so a removal
+///  that acted on a PID file recorded the opposite.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const proof = removed(removeIfTheOwnerIsGone(index)); expect(journalWords(proof)).toMatch(/PID .* does not have/); expect(journalWords(proof)).not.toMatch(/no Git lock PID file/);
+/// ```
+#[test]
+fn the_words_of_a_removal_that_acted_on_a_pid_file_name_the_evidence_it_acted_on() {
+    let (root, index) = index_in("unheld-gone-owner-words");
+    let lock: PathBuf = lock_path_of(&index);
+    let pid: i64 = dead_pid();
+    std::fs::write(&lock, "").expect("the killed Git's lock");
+    std::fs::write(
+        crate::transaction::recovery_files::lock_pid_path(&index),
+        format!("pid {pid}\n"),
+    )
+    .expect("the PID file of a process that is gone");
+    let Unheld::Removed(proof) = remove_if_the_owner_is_gone(&SYSTEM, &index, &complete_and_empty)
+    else {
+        panic!("a lock a process this table does not have left is removed");
+    };
+    assert_eq!(proof.disuse, Disuse::PidFileOfAGoneProcess);
+    assert_eq!(proof.gone_pid, Some(pid));
+    let journal: String = journal_words(&proof);
+    let told: String = told_words(&proof);
+    assert!(
+        journal.contains(format!("{pid}").as_str()),
+        "the process is named: {journal}"
+    );
+    assert!(
+        journal.contains("which this process table does not have"),
+        "the number is said for what it is: {journal}"
+    );
+    assert!(
+        !journal.contains("there is no Git lock PID file"),
+        "it does not claim there was none: {journal}"
+    );
+    assert!(
+        !told.contains("no Git lock PID file stood beside it"),
+        "the person is told what was judged: {told}"
+    );
+    assert!(
+        told.contains(format!("{pid}").as_str()),
+        "the process is named: {told}"
+    );
+    remove(root.as_path());
+}

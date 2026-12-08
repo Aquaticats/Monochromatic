@@ -702,7 +702,7 @@ fn a_trash_whose_record_cannot_be_written_is_emptied_before_the_rung_returns() {
     std::fs::create_dir_all(common.join("monochromatic-git-policy-cli"))
         .expect("the queue's parent");
     std::fs::write(
-        common.join(crate::landing::work_item_record::WORK_DIRECTORY),
+        common.join(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WORK_DIRECTORY),
         b"not a directory\n",
     )
     .expect("a file where the queue's directory would be");
@@ -767,16 +767,16 @@ fn btrfs_a_snapshot_records_its_trash_before_the_rung_returns() {
         .trash
         .expect("the snapshot left a trash for the disposal");
     let record: PathBuf =
-        crate::landing::work_item_state_directories_and_claim_names::state_directory(
-            crate::landing::service_work_acceptable_records_and_claims::work_directory(
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_state_directories_and_claim_names::state_directory(
+            crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_acceptable_records_and_claims::work_directory(
                 pending.common_dir.as_path(),
             )
             .as_path(),
-            crate::landing::work_item_state_directories_and_claim_names::PENDING,
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_state_directories_and_claim_names::PENDING,
         )
         .join(format!("trash-{}", pending.manifest.name));
-    let item: crate::landing::work_item_record::WorkItem =
-        crate::landing::work_item_record::WorkItem::decode(
+    let item: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem =
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem::decode(
             std::fs::read_to_string(record.as_path())
                 .expect("the record is written before the rung returns")
                 .as_str(),

@@ -11,7 +11,7 @@
 //!  stops being waited for at `SCRATCH_REMOVAL_CEILING`,
 //!  and what it spent and what became of it go to the command's timing record.
 //!  A caller that collects the trees of killed commands uses the same ceiling
-//!  (`landing/service_scratch_abandonment.rs`).
+//!  (`the_background_commit_helper/landing_commits/service_scratch_abandonment.rs`).
 //!  The threads such a removal leaves behind are bounded:
 //!  every removal that has not finished holds one of the process's places for blocking work,
 //!  and a removal that finds none leaves its entry to a later sweep instead of waiting.

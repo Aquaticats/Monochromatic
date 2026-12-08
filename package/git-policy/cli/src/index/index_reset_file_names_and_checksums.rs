@@ -22,8 +22,6 @@ use crate::index::index_reset_tree::{
     changed_paths,
     root_tree,
 };
-/// The index paths a caller hands the landing.
-use crate::landing::service_land_follow::index_reset::IndexPaths;
 use crate::repo_read::repo_read_layout::RepoLayout;
 /// The most bytes of index file this reads,
 /// which is the bound the in-process query layer already puts on it.
@@ -40,6 +38,8 @@ use crate::subvolume::subvolume_sha::{
     sha1,
     sha256,
 };
+/// The index paths a caller hands the landing.
+use crate::the_background_commit_helper::landing_commits::service_land_follow::index_reset::IndexPaths;
 /// The most bytes of index file this reads:
 /// the bound the in-process query layer already puts on the same file (`repo_read_query.rs`,
 /// `Context::index`),

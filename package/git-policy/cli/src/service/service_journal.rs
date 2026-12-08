@@ -23,10 +23,6 @@
 //! ```ts
 //! await writeIntent(dir, intent); // file fsync, rename, directory fsync: the batch's only synchronous write
 //! ```
-use crate::landing::service_land_start::{
-    IndexWitness,
-    encode,
-};
 use crate::service::service_journal_file_names::CLAIM_EXTENSION;
 use crate::service::service_journal_file_names::DONE_EXTENSION;
 use crate::service::service_journal_file_names::INDEXED_EXTENSION;
@@ -38,6 +34,10 @@ use crate::service::service_journal_file_names::batch_path;
 use crate::service::service_journal_intent_text_and_parse::Intent;
 use crate::service::service_journal_intent_text_and_parse::intent_text;
 use crate::service::service_journal_records_read_from_the_journal::remove_start;
+use crate::the_background_commit_helper::landing_commits::service_land_start::{
+    IndexWitness,
+    encode,
+};
 use std::fs::{
     self,
     File,
@@ -224,13 +224,13 @@ pub fn write_intent(
         "{}{}",
         intent_text(intent),
         crate::service::service_journal_record_age::stamp_line(
-            &crate::landing::claim_time::ClaimTime::read()
+            &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::claim_time::ClaimTime::read()
         )
     );
     file.write_all(text.as_bytes())?;
-    crate::landing::service_durable::flush_file(&file, "intent-file")?;
+    crate::waits_logs_names_and_checksums_used_everywhere::syncing_files_off_the_waiting_path::syncs_off_the_waiting_path::flush_file(&file, "intent-file")?;
     fs::rename(&temporary, batch_path(dir, intent.seq, OPEN_EXTENSION))?;
-    return crate::landing::service_durable::flush_directory(dir, "intent-dir");
+    return crate::waits_logs_names_and_checksums_used_everywhere::syncing_files_off_the_waiting_path::syncs_off_the_waiting_path::flush_directory(dir, "intent-dir");
 }
 
 /// What:
@@ -257,10 +257,10 @@ pub fn mark_indexed(
     let temporary: PathBuf = batch_path(dir, seq, TEMPORARY_EXTENSION);
     let mut file: File = File::create(&temporary)?;
     file.write_all(format!("{new}\n").as_bytes())?;
-    crate::landing::service_durable::flush_file(&file, "indexed-file")?;
+    crate::waits_logs_names_and_checksums_used_everywhere::syncing_files_off_the_waiting_path::syncs_off_the_waiting_path::flush_file(&file, "indexed-file")?;
     fs::rename(&temporary, batch_path(dir, seq, INDEXED_EXTENSION))?;
     crate::service::service_fault::note("indexed-recorded");
-    return crate::landing::service_durable::flush_directory(dir, "indexed-dir");
+    return crate::waits_logs_names_and_checksums_used_everywhere::syncing_files_off_the_waiting_path::syncs_off_the_waiting_path::flush_directory(dir, "indexed-dir");
 }
 
 /// What:
@@ -313,7 +313,7 @@ pub fn mark_done(
         batch_path(dir, seq, OPEN_EXTENSION),
         batch_path(dir, seq, DONE_EXTENSION),
     )?;
-    crate::landing::service_durable::flush_directory(dir, "journal-dir")?;
+    crate::waits_logs_names_and_checksums_used_everywhere::syncing_files_off_the_waiting_path::syncs_off_the_waiting_path::flush_directory(dir, "journal-dir")?;
     crate::service::service_fault::note("remove-indexed");
     let _record_removed = fs::remove_file(batch_path(dir, seq, INDEXED_EXTENSION));
     remove_start(dir, seq);

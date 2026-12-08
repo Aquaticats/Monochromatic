@@ -17,8 +17,8 @@
 //! const mayWrite = (gitDir, installedBefore, stderr) => installedBefore ? mayInstall(wait(gitDir)) : !lockStands(gitDir);
 //! ```
 
-use crate::landing::service_index_placement::SYSTEM;
-use crate::landing::service_index_unheld_removal::{
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::putting_the_marked_file_in_place_as_the_lock::SYSTEM;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal::{
     Unheld,
     remove_if_the_owner_is_gone,
 };
@@ -147,7 +147,7 @@ fn the_lock_of_a_merge_that_installed_nothing_stands_in_the_way<W: Write + ?Size
             // This path clears the lock next, so its ending states that and the line does not first say the merge waits.
             let _noted = out.write_all(
                 dead_owner_diagnostic(
-                    crate::landing::the_names_of_the_index_lock::lock_path_of(index).as_path(),
+                    crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of(index).as_path(),
                     pid,
                     THE_ENDING_SAYS_IT,
                     CLEARS_A_DEAD_OWNERS_LOCK,

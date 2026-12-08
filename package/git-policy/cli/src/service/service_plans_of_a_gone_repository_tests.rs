@@ -9,8 +9,8 @@
 //! so each side of both lines has a control here.
 
 use super::*;
-use crate::landing::work_item_kinds_and_their_names::WorkKind;
-use crate::landing::work_item_record::WorkItem;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_kinds_and_their_names::WorkKind;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem;
 use crate::push::push_retry_store::{
     name_of,
     save,
@@ -254,7 +254,7 @@ fn ending_a_plan_leaves_the_other_records_of_the_journal_alone() {
         crate::service::service_journal_file_names::DONE_EXTENSION
     ));
     std::fs::write(landed.as_path(), "seq=7\n").expect("a finished batch");
-    let watched: PathBuf = journal.join(crate::landing::service_claim_watch::WATCH_DIRECTORY);
+    let watched: PathBuf = journal.join(crate::the_background_commit_helper::after_commit_work_of_the_service::service_claim_watch::WATCH_DIRECTORY);
     std::fs::create_dir_all(watched.as_path())
         .expect("the folder of the repositories an earlier service was woken for");
     std::fs::write(watched.join("repository"), "a wake it was asked for\n")

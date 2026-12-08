@@ -19,11 +19,11 @@
 //! ```
 
 use super::*;
-use crate::landing::service_durable::{
+use crate::waits_logs_names_and_checksums_used_everywhere::syncing_files_off_the_waiting_path::syncs_off_the_waiting_path::{
     begin,
     flush_file,
 };
-use crate::landing::service_durable_the_background_sync_thread::BEFORE_A_BATCHES_SYNCS;
+use crate::waits_logs_names_and_checksums_used_everywhere::syncing_files_off_the_waiting_path::service_durable_the_background_sync_thread::BEFORE_A_BATCHES_SYNCS;
 use crate::service::service_client_listen_and_ask_to_retire::read_message;
 use crate::service::service_protocol_encode_client_messages::encode_client;
 use crate::service::service_protocol_messages_and_name_checks::{
@@ -271,7 +271,7 @@ fn a_service_asked_to_retire_leaves_with_the_syncs_of_its_answers_still_waiting(
                 serve(listener, &context, &settings);
             });
             let file = std::fs::File::open(record.as_path()).expect("the record's handle");
-            crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
+            crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::landing_state_carried_by_its_task::in_a_landing(|| {
                 let deferral = begin(false);
                 flush_file(&file, "the exit control's record").expect("queued");
                 deferral.settle(true);

@@ -24,8 +24,8 @@
 //! await applyDifference(source, target, workTree, runGit);
 //! ```
 
+use crate::asking_the_commit_service_to_save_a_commit::landed_summary::short_name;
 use crate::invocation::forwarding::NoChildRecorded;
-use crate::landing::landed_summary::short_name;
 use crate::repo_read::repo_read_object::from_hex;
 use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::repo_read::repo_read_odb::ObjectDatabase;

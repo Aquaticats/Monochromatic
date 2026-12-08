@@ -802,7 +802,7 @@ const SLOW_JOB_PATIENCE: Duration = Duration::from_secs(2);
 /// which the slow work held.
 /// Measured for the record with the service's four places and four worktrees' trashes of 500 entries each,
 /// the push's wait fell from a queue of slow work's whole length to the push's own cost
-/// (`landing/service_work_items_side_by_side_tests.rs`).
+/// (`the_background_commit_helper/after_commit_work_of_the_service/service_work_items_side_by_side_tests.rs`).
 /// The control states the two things a reserve must do:
 /// the work a person waits for runs while slow work holds every other place,
 /// and slow work never takes the reserved one.
