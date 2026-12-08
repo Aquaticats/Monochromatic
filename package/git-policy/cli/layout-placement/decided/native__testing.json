@@ -173,12 +173,6 @@
     "file": "fixture_repository_copy",
     "why": "Copies a fixture folder byte for byte and leaves out an entry that goes while it reads: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
   },
-  "native/testing/fixture_repository_copy_tests.rs": {
-    "crate": "disposable-test-folders",
-    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
-    "file": "fixture_repository_copy_tests",
-    "why": "The test file controls the one way a control copies a fixture's Git repository, which is a folder a test throws away when it ends, and that the copy keeps its modes, times and links."
-  },
   "native/testing/fixture_repository_makers.rs": {
     "crate": "cli",
     "folder": "the_real_git_and_the_stand_ins_a_control_starts",
@@ -190,12 +184,6 @@
     "folder": "folders_child_processes_and_sinks_a_test_throws_away",
     "file": "fixture_root_taking_any_name",
     "why": "Mounts a tmpfs at a fixture root whose name is not UTF-8: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
-  },
-  "native/testing/fixture_root_taking_any_name_of_unit_tests.rs": {
-    "crate": "disposable-test-folders",
-    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
-    "file": "fixture_root_taking_any_name_of_unit_tests",
-    "why": "The test file controls whether a unit test may make a fixture whose name is not valid UTF-8 under this run's fixture root, which is the folders a test throws away when it ends."
   },
   "native/testing/fixture_support_shared_by_both_test_targets.rs": {
     "crate": "disposable-test-folders",
