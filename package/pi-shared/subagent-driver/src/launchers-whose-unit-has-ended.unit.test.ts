@@ -560,6 +560,7 @@ await describe({
                 pid: 12,
               },),
               unitState: 'inactive',
+              found: { by: 'unit-ended', },
               children: [
                 aProcess({
                   pid: 20,
