@@ -4626,6 +4626,49 @@ await describe({
     },),
 
     it({
+      name: 'rewrites a relative include path for the folder its file lands in, so a sibling that moves elsewhere is still read',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The split folder's first module, which includes its sibling by name and lands in another target folder than it.
+         */
+        const alpha: string = join(
+          fixture.root,
+          'src',
+          'native',
+          'split_folder',
+          'alpha.rs',
+        );
+        await writeFile(
+          alpha,
+          `${await readFile(
+            alpha,
+            'utf8',
+          )}/// The sibling's own text, included by the name it stands at before the move.\nconst BETA: &str = include_str!("beta.rs");\n`,
+        );
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/split_folder',
+          message: 'refactor(cli): the fixture split folder moves two includes apart',
+        },),);
+        /**
+         The moved module's text, whose include names its sibling from the folder it now stands in.
+         */
+        const moved: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'target_one',
+            'alpha.rs',
+          ),
+          'utf8',
+        );
+        expect(moved,).toContain('include_str!("../target_two/beta.rs")',);
+      },
+    },),
+
+    it({
       name: 'lists a target folder\'s files in the order each uses the one before it, and names no test-only sidecar',
       fn: async () => {
         const fixture = await makeFixture();
