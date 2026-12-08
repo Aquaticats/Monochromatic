@@ -2921,11 +2921,30 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
         return link.to === `${other}/uses/${target}`;
       },);
     },);
+    /**
+     The line each target folder's own finding is written as.
+     */
+    const lines: readonly string[] = open.map(function one(target): string {
+      return `missing-link ${other} -> src/${folderPaths.get(target,) ?? target}`;
+    },);
     return {
-      lines: open.map(function one(target): string {
-        return `missing-link ${other} -> src/${folderPaths.get(target,) ?? target}`;
+      lines,
+      added: addedBeyondTheFirst({
+        lines,
+        proofs: open.map(function proofOf(target: string) {
+          return useProof({
+            placements,
+            oldSourceText,
+            folder,
+            target,
+            movedEnd: 'right',
+            sourceFolder,
+            crateRoot,
+            splitIndexes,
+            sourceRoot,
+          },);
+        },),
       },),
-      added: [],
     };
   }
   if (words[0] === 'missing-link' && words[2] === '->' && words[1] === oldPath) {
@@ -2958,7 +2977,24 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
       lines: open.map(function one(target): string {
         return `missing-link src/${folderPaths.get(target,) ?? target} -> ${other}`;
       },),
-      added: [],
+      added: addedBeyondTheFirst({
+        lines: open.map(function one(target): string {
+          return `missing-link src/${folderPaths.get(target,) ?? target} -> ${other}`;
+        },),
+        proofs: open.map(function proofOf(target: string) {
+          return useProof({
+            placements,
+            oldSourceText,
+            folder,
+            target,
+            movedEnd: 'left',
+            sourceFolder,
+            crateRoot,
+            splitIndexes,
+            sourceRoot,
+          },);
+        },),
+      },),
     };
   }
   if (words[0] === 'missing-link' && words[2] === oldPath) {
@@ -2981,7 +3017,24 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
       lines: open.map(function one(target): string {
         return `missing-link ${words[1]} -> src/${folderPaths.get(target,) ?? target}`;
       },),
-      added: [],
+      added: addedBeyondTheFirst({
+        lines: open.map(function one(target): string {
+          return `missing-link ${words[1]} -> src/${folderPaths.get(target,) ?? target}`;
+        },),
+        proofs: open.map(function proofOf(target: string) {
+          return useProof({
+            placements,
+            oldSourceText,
+            folder,
+            target,
+            movedEnd: 'left',
+            sourceFolder,
+            crateRoot,
+            splitIndexes,
+            sourceRoot,
+          },);
+        },),
+      },),
     };
   }
   const second: string = words.length > 1 ? wordOf({ words, position: 1, },) : '';
@@ -2998,17 +3051,64 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
       lines: targets.map(function one(target): string {
         return [`link`, `src/${folderPaths.get(target,) ?? target}/uses/${entry}`, ...words.slice(2,),].join(' ',);
       },),
-      added: [],
+      added: addedBeyondTheFirst({
+        lines: targets.map(function one(target): string {
+          return [`link`, `src/${folderPaths.get(target,) ?? target}/uses/${entry}`, ...words.slice(2,),].join(' ',);
+        },),
+        proofs: targets.map(function proofOf(target: string) {
+          return useProof({
+            placements,
+            oldSourceText,
+            folder: entry,
+            target,
+            movedEnd: 'left',
+            sourceFolder,
+            crateRoot,
+            splitIndexes,
+            sourceRoot,
+          },);
+        },),
+      },),
     };
   }
   if (words[0] === 'link' && second.endsWith(`/uses/${oldFolder}`,)) {
-    return {
-      lines: links.filter(function fromThatFolder(link): boolean {
+    /**
+     Each link the move renames, with the target folder it lands in.
+     */
+    const renamed: readonly { readonly line: string; readonly target: string; }[] = links
+      .filter(function fromThatFolder(link): boolean {
         return link.from === second;
-      },).map(function one(link): string {
-        return [`link`, link.to, ...words.slice(2,),].join(' ',);
+      },)
+      .map(function one(link): { readonly line: string; readonly target: string; } {
+        return {
+          line: [`link`, link.to, ...words.slice(2,),].join(' ',),
+          target: eachTarget.find(function landsThere(target): boolean {
+            return link.to === `src/${folderPaths.get(target,) ?? target}/uses/${oldFolder}`;
+          },) ?? '',
+        };
+      },);
+    return {
+      lines: renamed.map(function one(link): string {
+        return link.line;
       },),
-      added: [],
+      added: addedBeyondTheFirst({
+        lines: renamed.map(function one(link): string {
+          return link.line;
+        },),
+        proofs: renamed.map(function proofOf(link: { readonly line: string; readonly target: string; }) {
+          return useProof({
+            placements,
+            oldSourceText,
+            folder: second.slice(0, -`/uses/${oldFolder}`.length,),
+            target: link.target,
+            movedEnd: 'right',
+            sourceFolder,
+            crateRoot,
+            splitIndexes,
+            sourceRoot,
+          },);
+        },),
+      },),
     };
   }
   if (words[0] === 'uses' && words.length === 4
@@ -3149,6 +3249,42 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
   throw new SourceFolderMoveRefusal(
     `'layout-allow-list/folder-rule.txt' holds the line '${line}', which names '${oldPath}' in a shape this tool does not rewrite`,
   );
+}
+
+/**
+ The added lines a fan-out writes beyond the first, each with the file pair that proves the use it records.
+
+The first line of a fan-out takes the old line's place and is reported under `renamed`, so this reading gives it no
+`added` entry, exactly as `splitUseLine` does for a `uses` line. Every line after it is a line the move adds, and the plan
+refuses a line it adds with no pair, so a line no reading proves is reported with an empty pair rather than dropped.
+
+ @param options - the lines the fan-out writes, and the proof of each of them, in the same order
+
+ @returns one `added` entry for each line after the first, with its own proof
+
+ @example
+ ```ts
+ addedBeyondTheFirst({ lines: ['missing-link a -> b', 'missing-link c -> d'], proofs });
+ ```
+ */
+function addedBeyondTheFirst({ lines, proofs, }: {
+  readonly lines: readonly string[];
+  readonly proofs: readonly { readonly usedBy: readonly string[]; readonly stoodBefore: readonly string[]; }[];
+},): readonly AddedAllowLine[] {
+  return lines.slice(1,).map(function entry(line, position): AddedAllowLine {
+    /**
+     The proof of this line, and an empty pair for a line no reading proved.
+     */
+    const proof = proofs[position + 1] ?? {
+      usedBy: [],
+      stoodBefore: [],
+    };
+    return {
+      line,
+      usedBy: proof.usedBy,
+      stoodBefore: proof.stoodBefore,
+    };
+  },);
 }
 
 /**

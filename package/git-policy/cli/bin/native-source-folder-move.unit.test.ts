@@ -35,6 +35,7 @@ import {
 
 import { type FilePlacement, } from './native-source-folder-placement.ts';
 import {
+  type AddedAllowLine,
   type MoveReport,
   SourceFolderMoveRefusal,
   moveSourceFolder,
@@ -2074,6 +2075,165 @@ await describe({
         expect(missing,).toEqual(['missing-link src/native/target_one -> src/native/reader_folder',],);
         expect(allowList,).not.toContain('src/native/split_folder',);
       },
+    },),
+
+    it({
+      name: 'records the file pair of every `missing-link` line beyond the first and of every `link` line beyond the first',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         A folder that names both target folders of the split folder and holds no link to it, so the move writes the
+         link nowhere and the `missing-link` line fans out into one line per target folder.
+         */
+        await mkdir(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'needs_both',
+          ),
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'needs_both',
+            'needs_both.rs',
+          ),
+          [
+            '//! The folder that names both target folders of the split folder and holds no link to it.',
+            'use crate::split_folder::alpha::alpha;',
+            'use crate::split_folder::beta::Beta;',
+            '/// Uses both modules of the split folder.',
+            'pub fn needs_both() { alpha(); let _ = Beta; }',
+            '',
+          ].join('\n',),
+        );
+        await appendAllowLines({
+          fixture,
+          lines: ['missing-link src/native/needs_both -> src/native/split_folder',],
+        },);
+        /**
+         The split folder's own link to the group folder, which both of its target folders' files use, so the `link`
+         line fans out into one line per target folder too.
+         */
+        await mkdir(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'split_folder',
+            'uses',
+          ),
+          { recursive: true, },
+        );
+        await symlink(
+          join(
+            '..',
+            '..',
+            'the_group',
+          ),
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'split_folder',
+            'uses',
+            'the_group',
+          ),
+          'dir',
+        );
+        const beta: string = join(
+          fixture.root,
+          'src',
+          'native',
+          'split_folder',
+          'beta.rs',
+        );
+        await writeFile(
+          beta,
+          [
+            '//! The beta module, which goes to the second target.',
+            'use crate::the_group::a_module::Named;',
+            '/// The beta value, which names the group folder as well.',
+            'pub struct Beta;',
+            '/// Reads the group folder\'s own module.',
+            'pub fn beta_reads_the_group() { let _ = Named; }',
+            '',
+          ].join('\n',),
+        );
+        /**
+         The same use in the folder's first target folder, so both lines the `link` line fans out into stand.
+         */
+        const alpha: string = join(
+          fixture.root,
+          'src',
+          'native',
+          'split_folder',
+          'alpha.rs',
+        );
+        await writeFile(
+          alpha,
+          [
+            '//! The alpha module, which goes to the first target.',
+            'use crate::reader_folder::reader_two::read_two;',
+            'use crate::split_folder::beta::Beta;',
+            'use crate::the_group::a_module::Named;',
+            '/// Uses a sibling of its own folder, which the move sends to another target, and the group folder\'s module.',
+            'pub fn alpha() { let _ = (read_two, super::beta::Beta, Named); }',
+            '',
+          ].join('\n',),
+        );
+        await appendAllowLines({
+          fixture,
+          lines: ['link src/native/split_folder/uses/the_group not-a-source-folder',],
+        },);
+        const report: MoveReport = await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/split_folder',
+          message: 'refactor(cli): the fixture\'s split folder moves with a missing link and a link of its own',
+        },),);
+        /**
+         The `missing-link` line the moved folder's files answer, the second of the two lines it fans out into, with the
+         file that made the use and the moved file it named.
+         */
+        const missing: readonly AddedAllowLine[] = report.allowList?.added.filter(function isMissing(line): boolean {
+          return line.line.startsWith('missing-link ',);
+        },) ?? [];
+        expect(missing,).toEqual([{
+          line: 'missing-link src/native/needs_both -> src/native/target_two',
+          usedBy: ['src/native/needs_both/needs_both.rs',],
+          stoodBefore: ['src/native/split_folder/beta.rs',],
+        },],);
+        /**
+         The `link` line the moved folder's own link answers, the second of the two lines it fans out into, with the
+         moved files that used the group folder.
+         */
+        const links: readonly AddedAllowLine[] = report.allowList?.added.filter(function isLink(line): boolean {
+          return line.line.startsWith('link ',);
+        },) ?? [];
+        expect(links,).toEqual([{
+          line: 'link src/native/target_two/uses/the_group not-a-source-folder',
+          usedBy: ['src/native/split_folder/beta.rs',],
+          stoodBefore: ['src/native/split_folder/beta.rs',],
+        },],);
+        /**
+         The list itself, which holds one line per target folder for each of the two shapes.
+         */
+        const allowText: string = await readFile(
+          join(
+            fixture.root,
+            'layout-allow-list',
+            'folder-rule.txt',
+          ),
+          'utf8',
+        );
+        expect(allowText,).toContain('missing-link src/native/needs_both -> src/native/target_one',);
+        expect(allowText,).toContain('missing-link src/native/needs_both -> src/native/target_two',);
+        expect(allowText,).toContain('link src/native/target_one/uses/the_group not-a-source-folder',);
+        expect(allowText,).toContain('link src/native/target_two/uses/the_group not-a-source-folder',);      },
     },),
 
     it({
