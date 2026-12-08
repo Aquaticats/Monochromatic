@@ -330,6 +330,52 @@ pub trait TheHoldersAForceEnds {
         over: &TheActToMake<'_>,
     ) -> WhereTheActWasMade;
 
+    /// What:
+    ///  The caller property one `unmount` intent travels with,
+    ///  built under the nonce the intent is written with.
+    /// Why:
+    ///  The handler proves the named process is alive before every signal and every unmount,
+    ///  so the value must name the process that carries the request,
+    ///  and the removal's folder may not name the folder that reads a process's identity.
+    ///  One method answers the caller's value alone,
+    ///  so a removal of one force takes it without the force word a forced act alone reads.
+    ///
+    /// # Throws
+    /// This process's own identity could not be read,
+    /// in the sentence a person reads,
+    /// and then nothing is written at all.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const properties: NvList = arm.theCallersProperty(nonce);   // throws
+    /// ```
+    fn the_callers_property(
+        &self,
+        nonce: &str,
+    ) -> Result<monochromatic_zfs_request_to_openzfs_kernel_device::NvList, String>;
+
+    /// What:
+    ///  The force property one `unmount` intent travels with,
+    ///  which is the version word and the nonce alone.
+    /// Why:
+    ///  Only a removal of two forces writes this word,
+    ///  because the forced act is its only reader,
+    ///  and a removal of one force or none asks for it not at all.
+    ///
+    /// # Throws
+    /// The nonce is not the grammar's,
+    /// in the sentence a person reads,
+    /// and then nothing is written at all.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const properties: NvList = arm.theForceProperty(nonce);   // throws
+    /// ```
+    fn the_force_property(
+        &self,
+        nonce: &str,
+    ) -> Result<monochromatic_zfs_request_to_openzfs_kernel_device::NvList, String>;
+
     /// The bound on the destroy's re-ask and the pause between two asks,
     /// which is this build's own two numbers.
     ///
