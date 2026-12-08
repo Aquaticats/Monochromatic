@@ -5775,3 +5775,49 @@ which the next read of this crate weighs.
 the daily update of 2026-12-08,
 changed `Cargo.toml` and `Cargo.lock`.
 It is another session's commit and carries no round of this package.
+
+### What the read of this release corrected in this section
+
+Added at 2026-12-08T03:41:27-05:00,
+after the release.
+The read of `0.2.7-alpha.43` (`doc/second-pass-read-of-0.2.7-alpha.43-of-2026-12-08.md`,
+no High,
+three Medium and ten Low findings,
+its point 7) checked each sentence of this section against the tree at the release tag.
+The sentences stand as they were written,
+and these five are not true as worded:
+
+- "The release carries no round on the other seven Low findings."
+  The first round also mended L-1 and L-3 of the read before,
+  L-2 in part,
+  and the README's half of L-9.
+- "It answers M-4,
+  L-6 and L-8 of the read."
+  L-6 and L-8 are each answered in part:
+  three documents of L-6 still state what the crate does not do,
+  and the sentence of the bootstrap that L-8 names is unchanged.
+- "On a platform the lock records,
+  the `cargo:`,
+  `npm:` and `pipx:` forms are printed and a control carries each out".
+  `npm:` and `pipx:` are printed only where the plan's manager row can install on the platform,
+  and no control carries the `cargo:` form out for a crate of this repository.
+- "On a platform no lock records,
+  only the `cargo:` form is printed."
+  That holds for a plan whose manager rows read artifact rows,
+  as this repository's do.
+- "A step is printed only where a control carries it out,
+  and a step no control can carry out is not printed."
+  That is not true of the build from a checkout,
+  of the `cargo:` form for a crate of this repository on a `musl` platform,
+  nor of the `os` step on a Linux host whose CPU the lock never records.
+
+The read's three Medium findings are M-1,
+the `os` step on such a Linux host,
+whose printed example names `macos` and so leaves the entry out of every Linux machine that reads the plan;
+M-2,
+two sentences of the README and the record page that hold for `github:` requests only;
+and M-3,
+the `cargo:` form printed for a crate of this repository on a recorded `musl` platform,
+which cannot work there.
+Each is routed by the coordinating session after this note;
+none is mended by it.
