@@ -21,7 +21,20 @@ use crate::commit::scratch_step_programs_below::{
     credit_between_looks,
     seen_below,
 };
+/// The wait of a child this control started,
+///  ended at a ceiling of its own.
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::process::process_tree::ProcessUse;
+/// The grace the crate's own wait gives a child after its ceiling.
+use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
+
+/// The longest a control here waits for a step it has killed to be reaped.
+/// Why `STOP_GRACE`:
+///  it is the grace the crate's own wait gives a child after its ceiling
+///  (`push/child_watch_clock_marks_and_stopping.rs`),
+///  so a killed step is given exactly the time the wait that owns it would give it,
+///  and a step the kernel never lets go is handed to the reaper instead of holding the run.
+const A_KILLED_STEP_SETTLES_WITHIN: Duration = STOP_GRACE;
 
 /// The words of a command line as the notice reads them.
 fn words(text: &[&str]) -> Vec<OsString> {
@@ -246,7 +259,15 @@ fn a_commit_that_may_open_an_editor_is_never_stopped() {
     let still_running: bool = step.try_wait().expect("status").is_none();
     let stopped: Option<Duration> = notice.finish().stopped_after;
     step.kill().expect("cleanup");
-    step.wait().expect("reaped");
+    // What: the step this control started and killed is reaped under `A_KILLED_STEP_SETTLES_WITHIN`.
+    // Why:  a child a control started is its own to end, and `wait_within` kills and reaps it rather than
+    //       waiting on it without an end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(step, A_KILLED_STEP_SETTLES_WITHIN).expect('reaped');
+    // ```
+    let _reaped = wait_within(step, A_KILLED_STEP_SETTLES_WITHIN).expect("reaped");
     assert!(still_running, "an editor commit was stopped");
     assert_eq!(stopped, None);
 }
@@ -307,7 +328,8 @@ fn a_step_that_appeared_after_the_ceiling_look_is_still_stopped() {
     let stopped: Option<Duration> = notice.finish().stopped_after;
     if ended.is_none() {
         step.kill().expect("cleanup");
-        step.wait().expect("reaped");
+        // The killed step is reaped under the same bound every killed step of this file is given.
+        let _reaped = wait_within(step, A_KILLED_STEP_SETTLES_WITHIN).expect("reaped");
     }
     assert!(
         ended.is_some(),
@@ -415,7 +437,8 @@ fn the_notice_reports_the_programs_that_ran_below_the_step() {
     let seen: ScratchStepFacts = notice.finish();
     let watched_for: Duration = began.elapsed();
     step.kill().expect("cleanup");
-    step.wait().expect("reaped");
+    // The killed step is reaped under the same bound every killed step of this file is given.
+    let _reaped = wait_within(step, A_KILLED_STEP_SETTLES_WITHIN).expect("reaped");
     assert!(
         enough_looks,
         "the notice made fewer than {LOOKS_THE_CONTROL_WAITS_FOR} looks that found the step within \
@@ -689,7 +712,8 @@ fn a_step_is_still_stopped_after_a_look_that_could_not_be_made() {
     let seen: ScratchStepFacts = notice.finish();
     if step.try_wait().expect("status").is_none() {
         step.kill().expect("cleanup");
-        step.wait().expect("reaped");
+        // The killed step is reaped under the same bound every killed step of this file is given.
+        let _reaped = wait_within(step, A_KILLED_STEP_SETTLES_WITHIN).expect("reaped");
     }
     assert_eq!(
         ended,
@@ -782,7 +806,8 @@ fn a_ceiling_ends_the_step_and_not_a_process_beside_it() {
     let seen: ScratchStepFacts = notice.finish();
     if beside_ended.is_none() {
         beside.kill().expect("cleanup");
-        beside.wait().expect("reaped");
+        // The killed step is reaped under the same bound every killed step of this file is given.
+        let _reaped = wait_within(beside, A_KILLED_STEP_SETTLES_WITHIN).expect("reaped");
     }
     assert!(
         ended.is_some(),
@@ -809,7 +834,8 @@ fn a_ceiling_reports_a_stop_only_when_the_step_was_signalled() {
     let already_over: ChildNumber = ChildNumber::not_started_pinned();
     already_over.publish(step_number(&ended_step));
     ended_step.kill().expect("the step ends");
-    ended_step.wait().expect("reaped");
+    // The killed step is reaped under the same bound every killed step of this file is given.
+    let _reaped_ended = wait_within(ended_step, A_KILLED_STEP_SETTLES_WITHIN).expect("reaped");
     let mut running_step: std::process::Child = sleeping_step();
     let running: ChildNumber = ChildNumber::not_started_pinned();
     running.publish(step_number(&running_step));
@@ -818,7 +844,9 @@ fn a_ceiling_reports_a_stop_only_when_the_step_was_signalled() {
     let ended: Option<i32> = ended_by_signal(&mut running_step);
     if ended.is_none() {
         running_step.kill().expect("cleanup");
-        running_step.wait().expect("reaped");
+        // The killed step is reaped under the same bound every killed step of this file is given.
+        let _reaped_running =
+            wait_within(running_step, A_KILLED_STEP_SETTLES_WITHIN).expect("reaped");
     }
     assert_eq!(
         after_the_end,
@@ -1143,7 +1171,8 @@ fn the_ceiling_stands_aside_for_a_step_the_kernel_holds() {
     let seen: ScratchStepFacts = notice.finish();
     if ended.is_none() {
         step.kill().expect("cleanup");
-        step.wait().expect("reaped");
+        // The killed step is reaped under the same bound every killed step of this file is given.
+        let _reaped = wait_within(step, A_KILLED_STEP_SETTLES_WITHIN).expect("reaped");
     }
     assert_eq!(
         ended, None,
@@ -1210,7 +1239,8 @@ fn the_ceiling_that_stood_aside_prints_no_line_of_its_own() {
     std::thread::sleep(A_CEILING_A_STEP_OUTLASTS * 5);
     let seen: ScratchStepFacts = notice.finish();
     step.kill().expect("cleanup");
-    step.wait().expect("reaped");
+    // The killed step is reaped under the same bound every killed step of this file is given.
+    let _reaped = wait_within(step, A_KILLED_STEP_SETTLES_WITHIN).expect("reaped");
     assert_eq!(
         seen.stall_ceiling,
         Some(A_STALL_BOUND),

@@ -17,6 +17,7 @@
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
 use crate::test_process_owner::spawn_owned;
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::service::service_protocol_decode_service_answers::decode_service;
 use git_policy_cli::service::service_protocol_messages_and_name_checks::{
     PROTOCOL_VERSION,
@@ -43,6 +44,9 @@ use std::time::{
 /// The longest a control waits for anything:
 /// far beyond what a healthy run needs,
 /// so only a hang reaches it.
+/// It bounds the reap of a service this control killed too:
+/// a process given `SIGKILL` is reaped at once,
+/// so only a service the kernel never let go reaches this bound.
 const PATIENCE: Duration = Duration::from_secs(60);
 
 /// How many clients the control keeps waiting on the service at once.
@@ -50,12 +54,25 @@ const CONNECTIONS: usize = 32;
 
 /// A service process that is stopped when the control ends,
 /// whether it passed or panicked.
-struct Held(Child);
+/// `Option<Child>` is a child this value may have given away (sibling:
+/// `Child`,
+/// which such a value can hand out of its own `Drop` in no way).
+struct Held(Option<Child>);
 
 impl Drop for Held {
     fn drop(&mut self) {
-        let _killed = self.0.kill();
-        let _waited = self.0.wait();
+        // What: `take` moves the child out of the hold, so the wait helper can own what it ends and reaps.
+        // Why:  `wait_within` kills the child at its bound and reaps it, and a reap needs the child itself.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const held = this.held; if (held === undefined) return; held.kill(); waitWithin(held, PATIENCE);
+        // ```
+        let Some(mut child) = self.0.take() else {
+            return;
+        };
+        let _killed = child.kill();
+        let _waited = wait_within(child, PATIENCE);
     }
 }
 
@@ -79,7 +96,7 @@ fn start(
         assert!(began.elapsed() < PATIENCE, "the service never listened");
         std::thread::sleep(Duration::from_millis(10));
     }
-    return Held(child);
+    return Held(Some(child));
 }
 
 /// A connection to the service.
@@ -133,7 +150,13 @@ fn connections_held_open_cost_the_service_no_thread_each() {
     assert!(
         matches!(greeting(&first), ServiceMessage::Welcome { version, .. } if version == PROTOCOL_VERSION)
     );
-    let before: usize = threads_of(service.0.id());
+    let before: usize = threads_of(
+        service
+            .0
+            .as_ref()
+            .expect("the service is this control's until it ends")
+            .id(),
+    );
     let mut held: Vec<UnixStream> = Vec::new();
     for _ in 0..CONNECTIONS {
         let stream: UnixStream = connect(name.as_str()).expect("a connection");
@@ -143,7 +166,13 @@ fn connections_held_open_cost_the_service_no_thread_each() {
         );
         held.push(stream);
     }
-    let after: usize = threads_of(service.0.id());
+    let after: usize = threads_of(
+        service
+            .0
+            .as_ref()
+            .expect("the service is this control's until it ends")
+            .id(),
+    );
     assert!(
         after < before + CONNECTIONS / 2,
         "{CONNECTIONS} waiting connections took the service from {before} to {after} threads: a connection must not hold a thread"
@@ -165,7 +194,13 @@ fn an_idle_service_has_at_most_the_threads_of_its_cap() {
     let service: Held = start(&fixture, name.as_str());
     let first: UnixStream = connect(name.as_str()).expect("the first connection");
     assert!(matches!(greeting(&first), ServiceMessage::Welcome { .. }));
-    let threads: usize = threads_of(service.0.id());
+    let threads: usize = threads_of(
+        service
+            .0
+            .as_ref()
+            .expect("the service is this control's until it ends")
+            .id(),
+    );
     let most: usize =
         git_policy_cli::service::service_main::SERVICE_WORKER_CAP * 2 + SERVICE_OWN_THREADS;
     assert!(
