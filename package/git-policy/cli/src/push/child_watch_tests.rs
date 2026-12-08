@@ -705,7 +705,7 @@ fn helper_is_running(pid: i32) -> bool {
 /// and this makes it deterministic.
 #[test]
 fn a_killed_process_that_is_not_yet_reaped_is_not_running() {
-    let mut child: std::process::Child = crate::testing::test_process_owner::spawn_owned(
+    let child: std::process::Child = crate::testing::test_process_owner::spawn_owned(
         Command::new("sleep").arg("30").stdin(Stdio::null()),
     )
     .expect("a process");
