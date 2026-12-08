@@ -159,7 +159,8 @@ fn kind_of_a_dropped_name(entry: &str) -> &'static str {
         "-src" | "_src" | "source" | "docs" => "a source or documentation bundle",
         ".full." => "an extras bundle",
         "profile" => "a profile-guided build",
-        "debug" | "symbols" | "baseline" => "a debug, baseline or symbols build",
+        "debug" | "symbols" => "a debug build",
+        "baseline" => "a baseline build",
         other => panic!("{other:?} is a dropped name whose kind the printed list does not know"),
     };
 }

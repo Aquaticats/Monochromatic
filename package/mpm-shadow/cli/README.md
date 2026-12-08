@@ -484,8 +484,8 @@ or a Java major line such as `21`).
   a metadata file,
   an installer package,
   a script,
+  a baseline build,
   a debug build,
-  a baseline or symbols build,
   a source or documentation bundle,
   a profile-guided build,
   or an extras bundle,
@@ -509,8 +509,9 @@ or a Java major line such as `21`).
   or `go:` with `go-install`.
   Deleting the entry ends it too.
   A `cargo:` request needs `cargo` and `cargo-binstall` on `PATH`;
-  `npm:` and `go:` start the plan's own `pnpm` or `go` row,
-  `pipx:` starts its `uv` row.
+  `npm:` starts the plan's own `pnpm` row,
+  `pipx:` its `uv` row,
+  and `go:` its `go` row.
   Neither a program placed by its own installer or by the system package manager
   nor a new entry added beside the refused one ends it.
   `options.asset` narrows the names the chooser may pick from:
