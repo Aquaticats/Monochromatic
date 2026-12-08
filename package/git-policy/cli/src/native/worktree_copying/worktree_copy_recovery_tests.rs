@@ -5,6 +5,9 @@
 
 use super::*;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+/// The point several threads of a control must all reach, which gives up after its own patience instead of waiting
+/// for ever.
+use crate::testing::parallel_test_support::Rendezvous;
 use crate::testing::test_support::{
     dead_copy_owner,
     fixture,
@@ -1255,13 +1258,32 @@ fn racing_commands_take_a_dead_journal_exactly_once() {
             return dead_copy_owner();
         })
         .collect();
-    let start: std::sync::Barrier = std::sync::Barrier::new(RACERS);
+    // What: `Rendezvous` is the crate's own point that every racer must reach, and its arrival gives up after the
+    //  module's `PATIENCE` instead of waiting for ever.
+    // Why:  a bare `Barrier` holds the whole run when one racer never arrives, so a serial run would stall the suite
+    //  instead of failing this control with its own name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const start = new Rendezvous(4);   // every arrival gives up after the patience
+    // ```
+    let start: Rendezvous = Rendezvous::new(RACERS);
     let wins: usize = std::thread::scope(|scope| {
         let handles: Vec<_> = owners
             .iter()
             .map(|owner| {
                 return scope.spawn(|| {
-                    start.wait();
+                    // What: `arrive` waits for the other three racers and answers false when they did not come.
+                    // Why:  the four commands must race at one instant, so an arrival that gave up proved nothing.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // if (!start.arrive()) throw new Error('the four racers did not meet');
+                    // ```
+                    assert!(
+                        start.arrive(),
+                        "the four racing commands did not reach the point in the same moment"
+                    );
                     return adopt_journal(&dead, owner).expect("rename works").is_some();
                 });
             })

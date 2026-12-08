@@ -3,6 +3,11 @@
 
 use super::*;
 use crate::foundation::parallel_budget::HostResources;
+/// The wait that runs one command of a control under a ceiling of the crate's own,
+/// so a `mkfifo` that never answers fails this control instead of holding the run.
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+/// The ceiling one child of a test is given, which is the crate's own bound for the `mkfifo` this file starts.
+use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
 use crate::testing::test_support::{
     fixture,
     git,
@@ -21,6 +26,45 @@ use crate::worktree_copying::worktree_copy_stage_file_copying::create_private_tr
 use crate::worktree_copying::worktree_copy_stage_file_copying::try_clone;
 use crate::worktree_copying::worktree_copy_stage_leaf_copying::*;
 use crate::worktree_copying::worktree_copy_stage_snapshot::StagedSnapshot;
+
+/// What:
+///  A named pipe at `path`, made by the platform's own `mkfifo`.
+/// Why:
+///   A pipe is the one entry a copy and a stage must never open,
+///  so each control that proves it is left out needs one to exist;
+///  the wait for `mkfifo` is bounded, so a utility that never answers fails the control rather than holding the run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function makeANamedPipe(path: string): void   // throws at CHILD_TEST_DEADLINE
+/// ```
+#[cfg(unix)]
+fn make_a_named_pipe(path: &Path) {
+    // What: `Command::new` builds the `mkfifo` call for the one path the control named.
+    // Why:  a named pipe exists only if something makes it, and the platform's own utility is what a person runs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = commandOf('mkfifo').arg(path);
+    // ```
+    let mut command: std::process::Command = std::process::Command::new("mkfifo");
+    command.arg(path);
+    // What: `output_of_within_bound` runs `mkfifo` and ends it at `CHILD_TEST_DEADLINE`.
+    // Why:  `mkfifo` makes one inode and answers at once, so the ceiling only stops a hang, and a hang here would leave
+    //  every control of this file waiting for the control that called it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ended = outputOfWithinBound(command, CHILD_TEST_DEADLINE);   // throws at the ceiling
+    // ```
+    let ended: std::process::Output = output_of_within_bound(&mut command, CHILD_TEST_DEADLINE)
+        .expect("mkfifo runs");
+    assert!(
+        ended.status.success(),
+        "mkfifo must create {}",
+        path.display()
+    );
+}
 
 /// A source with ignored files,
 /// a symbolic link,
@@ -187,11 +231,14 @@ fn a_fifo_is_left_out_of_the_stage_and_the_rest_is_staged() {
     let root: PathBuf = fixture("stage-fifo-left-out");
     let source: PathBuf = repository(root.as_path(), "source");
     std::fs::write(source.join(".gitignore"), b"pipe\nkept\n").expect("gitignore");
-    let status = std::process::Command::new("mkfifo")
-        .arg(source.join("pipe"))
-        .status()
-        .expect("mkfifo");
-    assert!(status.success());
+    // What: a named pipe where a file would be, made before the stage is asked for it.
+    // Why:  the control's claim is about a pipe, so one has to exist.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // makeANamedPipe(join(source, 'pipe'));
+    // ```
+    make_a_named_pipe(source.join("pipe").as_path());
     std::fs::write(source.join("kept"), b"kept").expect("kept");
     let staged: StagedSnapshot = stage_ignored_snapshot(
         &git_context(),
@@ -224,11 +271,14 @@ fn a_copy_stopped_at_the_ceiling_removes_its_stage() {
     let root: PathBuf = fixture("stage-failure");
     let source: PathBuf = repository(root.as_path(), "source");
     std::fs::write(source.join(".gitignore"), b"pipe\n").expect("gitignore");
-    let status = std::process::Command::new("mkfifo")
-        .arg(source.join("pipe"))
-        .status()
-        .expect("mkfifo");
-    assert!(status.success());
+    // What: a named pipe where the ignored state holds one, made before the stage is asked for it.
+    // Why:  the copy must stop at the ceiling one command holds for it, which needs an entry it cannot read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // makeANamedPipe(join(source, 'pipe'));
+    // ```
+    make_a_named_pipe(source.join("pipe").as_path());
     let destination: PathBuf = root.join("topic");
     let _stopped_at_once = a_shorter_ceiling_for_this_thread(std::time::Duration::ZERO);
     let failure: WorktreeCopyError = stage_ignored_snapshot_for(
@@ -805,11 +855,14 @@ fn clone_after_replacing_b(
             .expect("a source");
         let pipe: PathBuf = source.join("cache/b.txt");
         std::fs::remove_file(pipe.as_path()).expect("the regular file goes away");
-        let made: std::process::ExitStatus = std::process::Command::new("mkfifo")
-            .arg(pipe.as_path())
-            .status()
-            .expect("mkfifo runs");
-        assert!(made.success(), "the named pipe is made");
+        // What: a named pipe where the copy expects the file it listed.
+        // Why:  the entry the copy finds in another kind is the state this control is about.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // makeANamedPipe(pipe);
+        // ```
+        make_a_named_pipe(pipe.as_path());
     }
     return try_clone(input, output);
 }

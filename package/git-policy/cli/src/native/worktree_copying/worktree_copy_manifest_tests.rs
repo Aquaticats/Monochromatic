@@ -1,12 +1,17 @@
 //! Manifest and mode checks on real filesystem trees.
 
 use super::*;
+/// The wait that runs one command of a control under a ceiling of the crate's own,
+/// so a `mkfifo` that never answers fails this control instead of holding the run.
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::subvolume::fs_kind::FilesystemKind;
 use crate::subvolume::fs_mount_options::{
     MountFacts,
     mount_holding,
     parse_mount_table,
 };
+/// The ceiling one child of a test is given, which is the crate's own bound for the `mkfifo` this file starts.
+use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::test_support::{
     fixture,
@@ -136,11 +141,26 @@ fn single_file_and_missing_selection() {
 #[test]
 fn fifo_is_left_out_and_named_without_being_opened() {
     let root: PathBuf = fixture("manifest-fifo");
-    let status = std::process::Command::new("mkfifo")
-        .arg(root.join("pipe"))
-        .status()
+    // What: `Command::new` builds the `mkfifo` call for the entry the manifest is asked about.
+    // Why:  the control's claim is about a selected pipe, so one has to exist in the fixture.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = commandOf('mkfifo').arg(join(root, 'pipe'));
+    // ```
+    let mut command: std::process::Command = std::process::Command::new("mkfifo");
+    command.arg(root.join("pipe"));
+    // What: `output_of_within_bound` runs `mkfifo` and ends it at `CHILD_TEST_DEADLINE`.
+    // Why:  `mkfifo` makes one inode and answers at once, so the ceiling only stops a hang, and a hang here would hold
+    //  every control of this file behind it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const made = outputOfWithinBound(command, CHILD_TEST_DEADLINE);   // throws at the ceiling
+    // ```
+    let made: std::process::Output = output_of_within_bound(&mut command, CHILD_TEST_DEADLINE)
         .expect("mkfifo");
-    assert!(status.success());
+    assert!(made.status.success());
     std::fs::write(root.join("kept"), b"kept").expect("kept");
     let mut left_out: LeftOut = LeftOut::default();
     let entries: Vec<WorktreeCopyEntry> = collect_pruned_manifest(

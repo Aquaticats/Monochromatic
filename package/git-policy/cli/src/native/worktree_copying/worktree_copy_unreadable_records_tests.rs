@@ -14,6 +14,9 @@
 //! // const notices = await settleUnreadableRecords({ commonDir, verdicts }); expect(moved).toBe(present);
 //! ```
 
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
+/// The ceiling one child of a test is given, which is the crate's own bound for the `sleep` this file starts.
+use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
 use crate::worktree_copying::worktree_copy_journal::{
     ensure_journal_root,
     journal_root,
@@ -81,7 +84,15 @@ fn dead_owner() -> CopyOwner {
         .expect("identity readable")
         .expect("the child runs");
     child.kill().expect("the child is killed");
-    child.wait().expect("the child is reaped");
+    // What: `wait_within` collects the ending of the child this control killed, under `CHILD_TEST_DEADLINE`.
+    // Why:  the owner this record names has to be a process that really ended, and a child that never ends must fail
+    //  here instead of holding the run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(child, CHILD_TEST_DEADLINE);   // throws at the ceiling
+    // ```
+    let _reaped = wait_within(child, CHILD_TEST_DEADLINE).expect("the child is reaped");
     return CopyOwner {
         pid,
         birth_identity: birth,
