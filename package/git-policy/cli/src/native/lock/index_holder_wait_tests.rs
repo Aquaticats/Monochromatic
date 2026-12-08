@@ -588,9 +588,9 @@ fn hold_open_until_the_scan_sees_it(lock: &std::path::Path) -> Helper {
         lock.to_str().expect("a UTF-8 lock path"),
     ]);
     // Quiet and owned: nothing reads this holder's output, and the `sleep` behind its shell goes with the test.
-    let holder: Helper = Helper(Some(
+    let holder: Helper = Helper(
         crate::testing::test_support::spawn_owned_quiet(&mut command).expect("a holder starts"),
-    ));
+    );
     let began: std::time::Instant = std::time::Instant::now();
     while !the_scan_sees(lock, holder.pid()) {
         assert!(

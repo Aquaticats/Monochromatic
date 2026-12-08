@@ -282,20 +282,12 @@ pub fn write_file(
 
 /// A helper process of a control,
 /// ended when the control ends however it ends.
-pub struct Helper(pub Option<Child>);
+pub struct Helper(pub Child);
 
 impl Helper {
     /// The process number as the pid files carry it.
     pub fn pid(&self) -> i64 {
-        // What: `as_ref` borrows the child out of the `Option` without taking it.
-        // Why: the number is read while the helper runs, before the control drops it.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const child = this.child; return child.id;
-        // ```
-        let child: &Child = self.0.as_ref().expect("the helper runs");
-        return i64::from(child.id());
+        return i64::from(self.0.id());
     }
 }
 
@@ -303,20 +295,29 @@ impl Helper {
 /// the helper does not outlive it.
 impl Drop for Helper {
     fn drop(&mut self) {
-        if let Some(mut child) = self.0.take() {
-            let _killed = child.kill();
-            // What: `wait_within` reaps the helper on this thread at its bound, so a helper the kernel held fails this
-            //       control instead of holding the run.
-            // Why: `Child::wait` waits with no end.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const reaped = waitWithin(child, KILLED_GIT_DEADLINE);
-            // ```
-            let _reaped = crate::process::child_waited_for_within_a_ceiling::wait_within(
-                child,
-                KILLED_GIT_DEADLINE,
-            );
+        let _killed = self.0.kill();
+        // What: `try_wait` asks whether the child has ended without blocking, and the loop gives up at the control's
+        //       deadline, where `wait_within` would take the child by value and a field cannot be moved out of a value
+        //       being dropped.
+        // Why: `Child::wait` waits with no end, and a helper the kernel held would hold the whole run.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const began = Date.now();
+        // while (Date.now() - began < KILLED_GIT_DEADLINE) {
+        //   if (this.child.tryWait() !== undefined) return;
+        //   sleep(LOOK_INTERVAL);
+        // }
+        // ```
+        let began: Instant = Instant::now();
+        while began.elapsed() < KILLED_GIT_DEADLINE {
+            match self.0.try_wait() {
+                Ok(Some(_status)) => return,
+                Ok(None) => std::thread::sleep(
+                    crate::process::child_waited_for_within_a_ceiling::LOOK_INTERVAL,
+                ),
+                Err(_error) => return,
+            }
         }
     }
 }

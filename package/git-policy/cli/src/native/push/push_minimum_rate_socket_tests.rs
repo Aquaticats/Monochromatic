@@ -219,9 +219,24 @@ fn slice_of_a_window() -> Duration {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class Held { child; [Symbol.dispose]() { kill(-this.child.pid, 'SIGKILL'); this.child.wait(); } }
+/// class Held { child; [Symbol.dispose]() { kill(-this.child.pid, 'SIGKILL'); waitWithin(this.child, HOLDER_DEADLINE); } }
 /// ```
 struct Held(Option<Child>);
+
+impl Held {
+    /// The holder's process number, which the clock watches.
+    fn id(&self) -> u32 {
+        // What: `as_ref` borrows the child out of the `Option` without taking it.
+        // Why: the number is read while the holder runs, and the bounded wait in `drop` is what owns the handle.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return this.child.id;
+        // ```
+        let child: &Child = self.0.as_ref().expect("the holder runs");
+        return child.id();
+    }
+}
 
 impl Drop for Held {
     /// End the holder and everything it started.
@@ -493,7 +508,7 @@ fn a_trickle_below_the_floor_is_ended_at_the_connected_window() {
     );
     let holder: Held = hold(hold_script.as_str());
     let mut stream: TcpStream = accepted(&listener);
-    let mut watched: Clock = clock(holder.0.id(), FLOOR);
+    let mut watched: Clock = clock(holder.id(), FLOOR);
     let began: Instant = Instant::now();
     let cause: Option<StopCause> = drive(&mut watched, &mut stream, PATIENCE);
     let Some(StopCause::Stalled(report)) = cause else {
@@ -540,7 +555,7 @@ fn the_same_trickle_without_a_floor_is_progress() {
     );
     let holder: Held = hold(hold_script.as_str());
     let mut stream: TcpStream = accepted(&listener);
-    let mut watched: Clock = clock(holder.0.id(), 0);
+    let mut watched: Clock = clock(holder.id(), 0);
     let cause: Option<StopCause> = drive_the_clock_the_transfer_states(
         &mut watched,
         &mut stream,
@@ -595,7 +610,7 @@ fn a_transfer_that_meets_the_floor_is_work_however_slow() {
         "exec 3<>/dev/tcp/127.0.0.1/{port}; sleep 1; while :; do head -c 1024 /dev/zero >&3; sleep 0.2; done"
     ));
     let mut stream: TcpStream = accepted(&listener);
-    let mut watched: Clock = clock(holder.0.id(), FLOOR);
+    let mut watched: Clock = clock(holder.id(), FLOOR);
     let began: Instant = Instant::now();
     let cause: Option<StopCause> = drive_the_clock_the_transfer_states(
         &mut watched,
@@ -629,7 +644,7 @@ fn a_window_with_no_bytes_is_bounded_by_the_connected_window_and_no_sooner() {
     ));
     let mut stream: TcpStream = accepted(&listener);
     let floor: u64 = 1;
-    let mut watched: Clock = clock(holder.0.id(), floor);
+    let mut watched: Clock = clock(holder.id(), floor);
     let began: Instant = Instant::now();
     let cause: Option<StopCause> = drive(&mut watched, &mut stream, PATIENCE);
     let Some(StopCause::Stalled(report)) = cause else {
