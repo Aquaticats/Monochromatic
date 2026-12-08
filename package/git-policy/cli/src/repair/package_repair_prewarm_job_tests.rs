@@ -1557,19 +1557,22 @@ fn a_named_pipe_at_the_marker_name_never_holds_the_filling() {
     named_pipe_at(marker.as_path());
     let covered: PathBuf = root.clone();
     let waiting: Option<Result<Filled, String>> =
-        crate::testing::test_support::test_support_wait_bounds::finished_within_at(FILLING_DEADLINE, move || {
-            let fill: Fill = Fill {
-                cargo: cargo_that_succeeds(root.as_path()),
-                limits: ToolLimits {
-                    window: std::time::Duration::from_secs(5),
-                    // The program's own window for a tool whose connection is open.
-                    connected_window: std::time::Duration::from_millis(150_000),
-                    ceiling: FILLING_DEADLINE,
-                },
-                kept_in: None,
-            };
-            return super::fill_one_in_a_control(&fill, &entry);
-        });
+        crate::testing::test_support::test_support_wait_bounds::finished_within_at(
+            FILLING_DEADLINE,
+            move || {
+                let fill: Fill = Fill {
+                    cargo: cargo_that_succeeds(root.as_path()),
+                    limits: ToolLimits {
+                        window: std::time::Duration::from_secs(5),
+                        // The program's own window for a tool whose connection is open.
+                        connected_window: std::time::Duration::from_millis(150_000),
+                        ceiling: FILLING_DEADLINE,
+                    },
+                    kept_in: None,
+                };
+                return super::fill_one_in_a_control(&fill, &entry);
+            },
+        );
     let filled: Result<Filled, String> =
         waiting.expect("the filling must not wait on a named pipe at the marker name");
     assert_eq!(
