@@ -64,12 +64,7 @@ use git_policy_cli::service::service_fault::{
     PRESTAGE_START,
 };
 use git_policy_cli::service::service_files_of_a_stopped_instance_note_beside_socket::record_worktree;
-use git_policy_cli::service::service_instance::{
-    socket_path,
-};
-use git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::{
-    instance_of,
-};
+use git_policy_cli::service::service_instance::socket_path;
 use git_policy_cli::service::service_journal_file_names::DONE_EXTENSION;
 use git_policy_cli::service::service_journal_records_read_from_the_journal::{
     DONE_RETAINED,
@@ -90,6 +85,7 @@ use git_policy_cli::service::service_protocol_messages_and_name_checks::{
     ServiceMessage,
 };
 use git_policy_cli::service::service_server_socket_binding::Bind;
+use git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use std::ffi::OsStr;
 use std::io::{
     BufRead,

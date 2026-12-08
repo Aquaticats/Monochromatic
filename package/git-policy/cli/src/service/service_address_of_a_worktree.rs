@@ -49,10 +49,8 @@ use crate::service::service_instance::{
     SOCKET_DIRECTORY,
     socket_path,
 };
-use crate::service::the_name_a_worktrees_service_instance_answers_to::{
-    digest_of_bytes,
-};
 use crate::service::service_server_socket_binding::Bind;
+use crate::service::the_name_a_worktrees_service_instance_answers_to::digest_of_bytes;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{
     Component,

@@ -53,7 +53,6 @@ pub(crate) fn notes_of(directory: &Path) -> Result<Vec<PathBuf>, String> {
     return Ok(notes);
 }
 
-
 /// What:
 ///  The Git directories the notes of `directory` name,
 ///  each once,

@@ -30,7 +30,6 @@ use crate::commit::commit_stop_reason::CommitStopReason;
 use crate::commit::commit_timing_submit::SubmitTrace;
 use crate::conflict::discard_audit::AUDIT_FILE;
 use crate::foundation::time_spent_outside_the_phases::OutsideThePhases;
-use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use crate::service::service_protocol_messages_and_name_checks::{
     LandingFigures,
     LandingSync,
@@ -42,6 +41,7 @@ use crate::service::service_timing_records::{
     ReachTrace,
     UNANNOUNCED,
 };
+use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use crate::testing::disposable_test_folders::remove;
 use std::path::{
     Path,

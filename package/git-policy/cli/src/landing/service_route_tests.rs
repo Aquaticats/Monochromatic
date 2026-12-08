@@ -18,12 +18,8 @@ use crate::service::service_address_of_a_worktree::{
 /// What one command knows about a worktree's service,
 /// which a route names where the wrapper starts the server itself.
 use crate::service::service_host_of_a_worktree::ServiceHost;
-use crate::service::service_instance::{
-    socket_for,
-};
-use crate::service::the_name_a_worktrees_service_instance_answers_to::{
-    instance_of,
-};
+use crate::service::service_instance::socket_for;
+use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -560,7 +556,9 @@ fn a_session_with_nothing_listening_starts_the_server_itself() {
     assert_eq!(host.service_binary, program, "the start runs this program");
     assert_eq!(
         host.instance,
-        crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of(machine.git_dir.as_path()),
+        crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of(
+            machine.git_dir.as_path()
+        ),
         "and serves the instance of this worktree"
     );
     assert_eq!(

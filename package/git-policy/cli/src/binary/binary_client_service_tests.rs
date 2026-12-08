@@ -456,9 +456,11 @@ fn service_with_git_and_variables_and_stderr(
         .arg("--path")
         .arg(&socket)
         .arg("--instance")
-        .arg(git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::instance_of(
-            git_dir,
-        ))
+        .arg(
+            git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::instance_of(
+                git_dir,
+            ),
+        )
         .arg("--git")
         .arg(git_program)
         .env_clear()

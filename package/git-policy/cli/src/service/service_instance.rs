@@ -46,13 +46,6 @@ pub const SOCKET_DIRECTORY: &str = SERVICE_UNIT.current;
 /// a rename of this release's names does not reach it.
 pub const LEGACY_SOCKET_RELATIVE: &str = "cli-git/service.sock";
 
-
-
-
-
-
-
-
 /// The bytes of one socket address that hold a path name:
 /// `sun_path` of `sockaddr_un`,
 /// the zero byte that ends the name included.

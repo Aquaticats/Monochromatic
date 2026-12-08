@@ -40,13 +40,11 @@ use git_policy_cli::service::service_instance::{
     longest_runtime_directory,
     socket_path,
 };
-use git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::{
-    instance_of,
-};
 use git_policy_cli::service::service_server_socket_binding::{
     Bind,
     address_text,
 };
+use git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use std::ffi::OsStr;
 use std::path::{
     Path,

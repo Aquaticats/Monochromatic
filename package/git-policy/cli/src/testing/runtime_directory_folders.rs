@@ -276,7 +276,10 @@ pub(crate) fn runtime_directory_under(
     let name: String = if room >= tag.len() {
         format!("{tag}{}", "x".repeat(room - tag.len()))
     } else {
-        let mut digest: String = crate::service::the_name_a_worktrees_service_instance_answers_to::digest_of_bytes(tag.as_bytes());
+        let mut digest: String =
+            crate::service::the_name_a_worktrees_service_instance_answers_to::digest_of_bytes(
+                tag.as_bytes(),
+            );
         digest.truncate(room);
         digest
     };

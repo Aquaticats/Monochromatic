@@ -26,9 +26,6 @@ use crate::service::service_instance::{
     SOCKET_DIRECTORY,
     socket_path,
 };
-use crate::service::the_name_a_worktrees_service_instance_answers_to::{
-    INSTANCE_LENGTH,
-};
 use crate::service::service_journal_folder_of_an_instance::JOURNAL_FOLDER;
 use crate::service::service_unit_folders_and_the_worktree_of_an_instance::{
     UnitFolders,
@@ -36,6 +33,7 @@ use crate::service::service_unit_folders_and_the_worktree_of_an_instance::{
     worktree_is_gone,
     worktree_of,
 };
+use crate::service::the_name_a_worktrees_service_instance_answers_to::INSTANCE_LENGTH;
 use std::path::Path;
 
 /// Which instances have a unit,

@@ -2179,7 +2179,9 @@ fn an_instance_recovers_a_batch_that_used_an_index_outside_its_git_directory() {
     )
     .expect("reopen");
     let instance: String =
-        crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of(world.repo.join(".git").as_path());
+        crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of(
+            world.repo.join(".git").as_path(),
+        );
     let by_seq: Vec<(u64, Recovery)> = recover_instance(&world.context, instance.as_str())
         .iter()
         .map(|report| {
@@ -2214,7 +2216,9 @@ fn an_intent_without_a_git_directory_is_found_by_its_repository() {
     std::fs::write(&open, older).expect("older intent");
     std::fs::remove_file(&done).expect("reopen");
     let instance: String =
-        crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of(world.repo.join(".git").as_path());
+        crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of(
+            world.repo.join(".git").as_path(),
+        );
     let by_seq: Vec<(u64, Recovery)> = recover_instance(&world.context, instance.as_str())
         .iter()
         .map(|report| {
@@ -2250,7 +2254,9 @@ fn an_older_intent_with_an_index_outside_its_git_directory_is_found_by_its_repos
     std::fs::write(&open, older).expect("older intent");
     std::fs::remove_file(&done).expect("reopen");
     let instance: String =
-        crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of(world.repo.join(".git").as_path());
+        crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of(
+            world.repo.join(".git").as_path(),
+        );
     let by_seq: Vec<(u64, Recovery)> = recover_instance(&world.context, instance.as_str())
         .iter()
         .map(|report| {

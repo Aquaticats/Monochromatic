@@ -273,7 +273,9 @@ fn the_journal_of_a_request_is_the_folder_the_unit_gives_it() {
     request.git_dir = repo.join(".git");
     let journal: Option<PathBuf> = journal_of_request(&request);
     let instance: String =
-        crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of(repo.join(".git").as_path());
+        crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of(
+            repo.join(".git").as_path(),
+        );
     remove(root.as_path());
     let found: PathBuf = journal.expect("this process's environment names a state folder");
     assert_eq!(

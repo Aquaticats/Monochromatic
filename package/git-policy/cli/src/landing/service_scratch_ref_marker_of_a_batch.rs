@@ -41,7 +41,6 @@ use crate::landing::service_scratch_ref_of_a_dropped_batch::{
     clear_after_a_failed_landing,
     clear_after_dropped_batch,
 };
-use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use crate::service::service_journal_file_names::{
     OPEN_EXTENSION,
     SCRATCH_EXTENSION,
@@ -51,6 +50,7 @@ use crate::service::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,
 };
+use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use serde_json::{
     Map,

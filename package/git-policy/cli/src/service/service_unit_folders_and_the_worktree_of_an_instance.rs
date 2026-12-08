@@ -28,8 +28,8 @@ use crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT;
 use crate::landing::service_claim_watch::WATCH_DIRECTORY;
 use crate::landing::service_claim_watch_watched_repositories::named_repositories;
 use crate::service::service_files_of_a_stopped_instance_note_beside_socket::note_path;
-use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use crate::service::service_journal_folder_of_an_instance::journal_of;
+use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use std::path::{
     Path,
     PathBuf,

@@ -56,9 +56,7 @@ use git_policy_cli::service::service_instance::{
     program_link,
     socket_path,
 };
-use git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::{
-    instance_of,
-};
+use git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::UnixListener;
 use std::path::{

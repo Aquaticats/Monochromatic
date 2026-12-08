@@ -933,12 +933,11 @@ fn doctor_tells_how_many_batches_the_earlier_release_left_open_and_names_the_com
         "{quiet_stderr}"
     );
     let git_dir: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("git directory");
-    let journal: PathBuf =
-        state
-            .join("cli-git/service")
-            .join(crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of(
-                git_dir.as_path(),
-            ));
+    let journal: PathBuf = state.join("cli-git/service").join(
+        crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of(
+            git_dir.as_path(),
+        ),
+    );
     std::fs::create_dir_all(&journal).expect("the earlier journal");
     let intent = crate::service::service_journal_intent_text_and_parse::Intent {
         seq: 1,

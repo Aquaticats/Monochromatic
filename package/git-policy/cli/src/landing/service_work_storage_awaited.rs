@@ -427,7 +427,10 @@ pub(crate) async fn requeue_expired_awaiting(
 /// ```
 pub(crate) async fn instance_of_awaiting(
     git_dir: &Path
-) -> Result<String, crate::service::the_name_a_worktrees_service_instance_answers_to::GitDirUnreachable> {
+) -> Result<
+    String,
+    crate::service::the_name_a_worktrees_service_instance_answers_to::GitDirUnreachable,
+> {
     let directory: PathBuf = git_dir.to_path_buf();
     return match a_storage_step_awaited_no_longer_than(
         AFTER_COMMIT_STATE_CEILING,

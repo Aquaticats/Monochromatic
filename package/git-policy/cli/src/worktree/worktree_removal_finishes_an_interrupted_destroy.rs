@@ -437,12 +437,11 @@ fn finish_one(
     );
     // What the snapshot kept is promoted now; a failure leaves it for the settle of the next command, which sees the Git
     // directory gone.
-    let snapshot: PathBuf =
-        common_dir
-            .join(SNAPSHOT_DIRECTORY)
-            .join(crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of(
-                admin.as_path(),
-            ));
+    let snapshot: PathBuf = common_dir.join(SNAPSHOT_DIRECTORY).join(
+        crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of(
+            admin.as_path(),
+        ),
+    );
     if snapshot.is_dir() {
         promote_snapshot(common_dir, snapshot.as_path(), problems);
     }

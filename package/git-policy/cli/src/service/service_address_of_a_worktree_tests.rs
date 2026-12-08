@@ -22,9 +22,7 @@ use crate::service::service_instance::{
     socket_path,
     socket_path_suffix_bytes,
 };
-use crate::service::the_name_a_worktrees_service_instance_answers_to::{
-    INSTANCE_LENGTH,
-};
+use crate::service::the_name_a_worktrees_service_instance_answers_to::INSTANCE_LENGTH;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,

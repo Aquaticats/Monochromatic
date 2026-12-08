@@ -22,13 +22,9 @@
 use crate::landing::service_messages_what_a_failure_gives_a_person::STOP_THE_SERVICE_COMMAND;
 use crate::service::service_address_of_a_worktree::socket_address_of;
 use crate::service::service_client_listen_and_ask_to_retire::Reached;
-use crate::service::service_instance::{
-    SOCKET_DIRECTORY,
-};
-use crate::service::the_name_a_worktrees_service_instance_answers_to::{
-    try_instance_of,
-};
+use crate::service::service_instance::SOCKET_DIRECTORY;
 use crate::service::service_server_socket_binding::Bind;
+use crate::service::the_name_a_worktrees_service_instance_answers_to::try_instance_of;
 use crate::service::wait_ceilings::HAND_OVER_GREETING_WAIT;
 use std::path::{
     Path,
