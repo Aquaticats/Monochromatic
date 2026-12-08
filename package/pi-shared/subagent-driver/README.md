@@ -4490,12 +4490,13 @@ its time to its first answer,
 and whether that answer is over the bound.
 The run's start is the creation time of its `feed.jsonl`,
 which is how the record counts the runs of an hour
-(`doc/handover/agents-at-once-on-this-machine.md`, line 838),
+(`doc/handover/agents-at-once-on-this-machine.md`,
+line 838),
 and its first answer is the `t` of the first `assistant` line of that feed,
 the milliseconds from the run's start that every feed line carries.
 The bound is the criterion's own:
-"a Pi run gets no answer to its first prompt in 120 s"
-(`doc/handover/agents-at-once-on-this-machine.md`, line 305).
+"a Pi run gets no answer to its first prompt in 120 s" (`doc/handover/agents-at-once-on-this-machine.md`,
+line 305).
 
 A run that gave no answer is said in its own line:
 one still going names how long it has been up,
