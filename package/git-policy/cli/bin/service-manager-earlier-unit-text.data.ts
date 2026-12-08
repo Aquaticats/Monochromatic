@@ -42,7 +42,7 @@ export const earlierRecordFile: string = 'units-the-manager-was-told';
 
  How this copy is made:
   It is `0.6.1-alpha.14`'s own template, copied whole from
-  `package/git-policy/cli/src/native/service/service_units/monochromatic-git-policy-cli@.service` as that file stood at
+  `package/git-policy/cli/src/service/service_units/monochromatic-git-policy-cli@.service` as that file stood at
   `ef1bbc27b6^` (the tree before the remedy, whose file is identical to this one), with the three placeholders filled the
   way that release filled them: the program word is the notes folder's pointer, the Git word is `/usr/bin/git`, and
   `TimeoutStopSec` is `30`, which `0.6.1-alpha.14` worked out from `LONGEST_DELAY_SEEN` times the owner's `3x` margin.

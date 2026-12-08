@@ -268,7 +268,7 @@ Read-only commands,
   `--only` or with paths keeps `index.lock` with the index written into it through its editor,
   with no descriptor open and no PID file unless `core.lockfilePid` is on
   (measured with Git 2.56.0,
-  `src/native/landing/service_index_unheld_removal.rs`);
+  `src/landing/service_index_unheld_removal.rs`);
   widening the removal to such locks is the owner's to decide.
 - A record from another PID namespace that is older than two minutes (`FOREIGN_OWNER_PATIENCE`) is never taken over (the owner,
   2026-11-04:
@@ -1114,7 +1114,7 @@ Read-only commands,
      btrfs has no mean rule:
      a clean btrfs source clones as `main` does,
      whatever its files average.
-     All are pinned in `src/native/worktree/worktree_clone_rung_limits.rs` with the measurements they rest on,
+     All are pinned in `src/worktree/worktree_clone_rung_limits.rs` with the measurements they rest on,
      and the measurement of 2026-12-02 against the declined add's own checkout moved the mean edge and the cut
      on every filesystem but ZFS,
      where the round measured up to an eighth of the tree's paths changed and the quarter it keeps is the value that
@@ -1215,7 +1215,7 @@ Read-only commands,
      then the ignored-state copy.
   The `git read-tree` of a rung and the fallback `git reset --hard` are Git steps the wrapper starts itself,
      and each has a ceiling of its class (`LADDER_READ_TREE_CEILING`,
-     `LADDER_CHECKOUT_CEILING` in `src/native/service/wait_ceilings.rs`):
+     `LADDER_CHECKOUT_CEILING` in `src/service/wait_ceilings.rs`):
      a smudge filter,
      a Git LFS process or a filesystem that never answers must not hold the add.
      The person's own command has no ceiling.
@@ -1990,7 +1990,7 @@ Before anything of the worktree is deleted,
 an ignored directory that holds a repository of its own is named by that repository's branches,
 one line per branch giving the reference and the object it names,
 so a commit that exists nowhere else can be found again
-(`src/native/worktree/worktree_removal_nested_repository.rs`).
+(`src/worktree/worktree_removal_nested_repository.rs`).
 A nested repository whose branches cannot be read is named with that fact and Git's own reason,
 never passed over in silence.
 An ignored directory that holds no repository keeps its one line and takes no other.
@@ -2161,8 +2161,8 @@ and `git worktree remove` once it has destroyed the worktree's subvolume in one 
   so they do not start on Debian 12 or Ubuntu 22.04.
   The crate builds for no other target,
   and the sources show it before any build starts:
-  331 of the 2,405 Rust sources under `src/native` that are not test files import `std::os::unix`
-  (`rg --files-with-matches 'std::os::unix' src/native --glob '*.rs' --glob '!*_tests.rs' --glob '!tests.rs'`,
+  331 of the 2,405 Rust sources under `src` that are not test files import `std::os::unix`
+  (`rg --files-with-matches 'std::os::unix' src --glob '*.rs' --glob '!*_tests.rs' --glob '!tests.rs'`,
   counted 2026-11-27),
   and `worktree/mod.rs` declares `worktree_remove_clears_the_registration` for Linux alone
   (`#[cfg(target_os = "linux")]`),
@@ -2189,7 +2189,7 @@ and `git worktree remove` once it has destroyed the worktree's subvolume in one 
   A Windows port is deferred to a later version (owner decision,
   2026-10-15).
 - Real Git on `PATH` after the wrapper,
-  tested with 2.56.0 (`MINIMUM_GIT_VERSION` in `src/native/invocation/git_version.rs`).
+  tested with 2.56.0 (`MINIMUM_GIT_VERSION` in `src/invocation/git_version.rs`).
   The wrapper checks the version before work that depends on Git's behavior,
    such as a commit.
   A Git older than that release is not refused:
@@ -2380,7 +2380,7 @@ The wrapper never starts its own executable,
 never writes shell text or scripts,
 and explains a failure from the
 parent process that owns the child (see `doc/planning/cli-git-no-self-invocation.md`).
-A Clippy rule bans `std::env::current_exe` and `src/native/source_guard/no_self_invocation_tests.rs` scans the source for the rest;
+A Clippy rule bans `std::env::current_exe` and `src/source_guard/no_self_invocation_tests.rs` scans the source for the rest;
 nothing is on its exception list that starts the wrapper.
 
 Exactly one scope is required:
@@ -3075,7 +3075,7 @@ read,
 and the refusal says that nothing proves which repository the command names or whether
 that repository holds slot records.
 The plan is read through one reader
-(`src/native/worktree_clone_removal_proof_and_plan/plan_reading.rs`),
+(`src/worktree_clone_removal_proof_and_plan/plan_reading.rs`),
 which plan steps 15 to 18 call rather than reading the folder again.
 
 The removal's whole order is
@@ -3090,7 +3090,7 @@ step by step:
   so a second removal of the slot,
   and an add of it,
   are refused while one command holds the slot
-  (`src/native/worktree_clone_removal_proof_and_plan/removal_slot_claim.rs`);
+  (`src/worktree_clone_removal_proof_and_plan/removal_slot_claim.rs`);
 - the snapshot batch and the head destroy,
   with a fresh all-namespace holder scan and the marked-origin check before each request and before
   the head,
@@ -3176,7 +3176,7 @@ and other than the processes no force count ends,
 which are the command itself,
 the machine's first process,
 and the account's own user manager with every control group above the command's own unit,
-through `src/native/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`:
+through `src/worktree_clone_forced_removal/the_act_the_removal_asks_for.rs`:
 the removal's order asks the forced arm three times,
 twice before it asks the root handler for the unmount and once after the plan.
 The first of the two positions before the unmount is the read of this account's holders and every refusal it makes
@@ -3196,9 +3196,9 @@ That read stands before the removal answers a person's lock,
 so a refusal there leaves the worktree mounted at its slot,
 the person's lock standing where they wrote it,
 no plan written and no process ended
-(`src/native/worktree_clone_removal_proof_and_plan/the_holder_refusals_before_the_unmount.rs`),
+(`src/worktree_clone_removal_proof_and_plan/the_holder_refusals_before_the_unmount.rs`),
 and those are the reads `the_tasks_the_act_weighs` makes
-(`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`):
+(`src/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`):
 no never-end set,
 no requester and no plan.
 The same read answers at the resumed entry of a clone whose destruction plan an earlier run left,
@@ -3281,17 +3281,17 @@ and what became of it,
 and the act's own `forced-removal blocker-ended` line.
 Both stand in the lines of the removal's report where the act stays in the command,
 and in the lines file the detached child files beside its receipt where the act goes to the child
-(`src/native/worktree_clone_forced_removal/the_acts_journal_lines.rs`,
+(`src/worktree_clone_forced_removal/the_acts_journal_lines.rs`,
 `TheActsJournal::a_blocker_ended`),
 and each ending is also filed as one entry in this account's journal,
 whose message is that same line,
 whose fields are that line's own,
 and a person reads there who a forced removal ended after the terminal is gone,
 with `journalctl --identifier=monochromatic-git-policy-cli`
-(`src/native/worktree_clone_forced_removal/the_journal_entry_of_one_ending.rs`).
+(`src/worktree_clone_forced_removal/the_journal_entry_of_one_ending.rs`).
 A task the act could not weigh leaves one line of its own in the same two places,
 before the lines of the endings it made
-(`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
+(`src/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
 `ATaskTheActCouldNotWeigh::said`).
 The unmount comes after the refusals and before the plan:
 a holder that refuses it stops the removal before the plan is written,
@@ -3301,7 +3301,7 @@ so a request whose command has gone ends nothing.
 A holder that is the command's own session leader or one of its ancestors,
 or one the never-end set spares by the unit that command's own line names or by the control group the removal itself runs in,
 is ended by a child of the command's own session
-(`src/native/worktree_clone_forced_removal/the_childs_act.rs`,
+(`src/worktree_clone_forced_removal/the_childs_act.rs`,
 over `the_detached_child.rs`):
 the command forks,
 the child starts a session of its own,
@@ -3319,7 +3319,7 @@ what a person can do about the holder,
 the answer's file and the file the lines of what the child ended and destroyed go to,
 and the status it ends with,
 which is `1`.
-The seam it travels by is `src/native/foundation/the_holders_a_forced_removal_hands_over.rs`,
+The seam it travels by is `src/foundation/the_holders_a_forced_removal_hands_over.rs`,
 because the removal's folder may not use the forced folder,
 which already uses the removal's folder for its plan's shapes,
 and the crate's folder-uses rule allows a round to remove a use,
@@ -3352,7 +3352,7 @@ the first process and every group above the unit are ended by no count.
 The caller's session and the ancestors of the command are no longer the set:
 a removal started in a scope spares the scope's own tasks and not the shell that launched it,
 and the ancestors are walked for the set the request records of the processes the detached child may end
-(`src/native/worktree_clone_forced_removal/the_never_end_set.rs`).
+(`src/worktree_clone_forced_removal/the_never_end_set.rs`).
 `--force` asks the command's own control-group line which unit it belongs to:
 the last component of that line must end `.service` or `.scope`,
 and the tasks the kernel lists in that unit's control group are the processes the removal spares in place there,
@@ -3381,7 +3381,7 @@ The child the act runs in is reached by a command whose holder is the command's 
 one of its ancestors,
 a task the kernel lists in the unit that command's own control-group line names,
 or a task of the control group the removal itself runs in
-(`src/native/worktree_clone_forced_removal/the_detached_child.rs`):
+(`src/worktree_clone_forced_removal/the_detached_child.rs`):
 after the destruction plan is written,
 the removal forks,
 and the child starts a session of its own,
@@ -3411,7 +3411,7 @@ it says that the act may be running,
 that the child's receipt and its lines are the record of what it ended and destroyed,
 and that no `cancel-worktree-removal` is to be run until the child has ended,
 and it does not say that nothing was ended
-(`src/native/worktree_clone_forced_removal/the_childs_act.rs`,
+(`src/worktree_clone_forced_removal/the_childs_act.rs`,
 `the_line_naming_a_child_that_may_be_running`).
 A line in which the child itself says that a call stopped it before it acted is the one answer no act follows,
 and it keeps the sentence that says nothing was ended.
@@ -3427,7 +3427,7 @@ in which case the child stops without acting;
 and a child that never comes leaves a claim that names the command that forked it,
 which the next command takes over once that command has ended,
 under the claim's own rule that an owner gone with its birth identity holds nothing
-(`src/native/lock/single_owner_claim_liveness.rs`,
+(`src/lock/single_owner_claim_liveness.rs`,
 `live_owner`).
 The session the command was started in and every ancestor of it travel with the request,
 each by process number and start time,
@@ -3438,38 +3438,38 @@ and in the plan,
 not on a terminal that may have gone;
 and a failure in that child reaches them at the next command,
 which reads the slot and prints one line of that receipt
-(`src/native/worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_line.rs`,
+(`src/worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_line.rs`,
 whose words are `the_failed_acts_receipt_sentence.rs`'s).
 The finish pass appends it for every plan a forwarded `git` command leaves standing
-(`src/native/worktree_clone_removal_finish_pass/pass_over_the_plans.rs`),
+(`src/worktree_clone_removal_finish_pass/pass_over_the_plans.rs`),
 an add of that slot says it before the stop a standing plan leaves
-(`src/native/worktree_clone_add_route/add_plan_stop.rs`),
+(`src/worktree_clone_add_route/add_plan_stop.rs`),
 and `cancel-worktree-removal` prints it before it runs,
 as does `settle-worktree-clone-record`
-(`src/native/worktree_clone_cancel_and_settle_commands/the_receipt_of_a_failed_act_a_word_says.rs`,
+(`src/worktree_clone_cancel_and_settle_commands/the_receipt_of_a_failed_act_a_word_says.rs`,
 which asks
-`src/native/worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_line.rs`'s
+`src/worktree_clone_removal_proof_and_plan/the_failed_acts_receipt_line.rs`'s
 `the_failed_acts_line_of_a_slot`).
 The line names the slot,
 what the receipt says the act came to and at which step,
 the errno where the act's own call answered one,
 and the two commands that answer it.
 A removal that went on in that child and finished says what it left in a record of its own,
-because its own report is kept in the lines file and the binding the receipt's reader starts from is gone (`src/native/worktree_clone_removal_proof_and_plan/the_record_of_a_handed_on_removal.rs`).
+because its own report is kept in the lines file and the binding the receipt's reader starts from is gone (`src/worktree_clone_removal_proof_and_plan/the_record_of_a_handed_on_removal.rs`).
 The command writes one small record when it hands the removal on,
 under the slot's name in the same `forced-acts` folder,
 and the child adds,
 before it ends,
 whether the report it kept names something a person still has to act on,
-read from the report's own fields (`src/native/worktree_clone_removal_proof_and_plan/removal_report.rs`,
+read from the report's own fields (`src/worktree_clone_removal_proof_and_plan/removal_report.rs`,
 `TheRemovalDone::names_something_a_person_has_to_do`) and changing no printed line of the report.
 Three commands print that as one line naming the slot and the file the report stands in,
 and each goes on:
 `git worktree add <slot>`,
 which reads the record before it writes the binding of the clone it fills and ends it after its last step that can refuse,
 `git monochromatic-git-policy-cli cancel-worktree-removal <slot>`,
-and `git monochromatic-git-policy-cli settle-worktree-clone-record` (`src/native/worktree_clone_add_route/add_route_run.rs`,
-`src/native/worktree_clone_cancel_and_settle_commands/the_receipt_of_a_failed_act_a_word_says.rs`).
+and `git monochromatic-git-policy-cli settle-worktree-clone-record` (`src/worktree_clone_add_route/add_route_run.rs`,
+`src/worktree_clone_cancel_and_settle_commands/the_receipt_of_a_failed_act_a_word_says.rs`).
 A finish that named nothing to do prints nothing,
 a record of a removal that has not finished prints nothing,
 and a record whose clone is not the clone the slot's binding names is another clone's work,
@@ -3497,7 +3497,7 @@ for that child's read and stays a refusal for the command's.
 Every ending is gated by the evidence the probe rounds recorded.
 The one mechanism every holder the act ends takes,
 and the kinds it tells apart,
-(`src/native/worktree_clone_forced_removal/blocker_end.rs`):
+(`src/worktree_clone_forced_removal/blocker_end.rs`):
 a request naming each holder by its number,
 its start time and its kind,
 a `pidfd` taken before any signal,
@@ -3517,8 +3517,8 @@ The refusal an account could meet is not one this act writes:
 the never-end set is read from the command's own control-group line,
 and the guard on a command a service manager started from that command's own parent and its own line,
 so the account a removal runs as is no part of what either spares or refuses
-(`src/native/worktree_clone_forced_removal/the_never_end_set.rs`,
-`src/native/worktree_clone_forced_removal/the_unit_a_two_force_removal_reads.rs`).
+(`src/worktree_clone_forced_removal/the_never_end_set.rs`,
+`src/worktree_clone_forced_removal/the_unit_a_two_force_removal_reads.rs`).
 What root changes is the kernel's answers.
 `pidfd_open` makes a descriptor for a task of any account that the caller's pid namespace shows,
 and the signal through it is answered `EPERM` because of the credentials that signal checks,
@@ -3528,13 +3528,13 @@ and a removal run as root meets no such refusal
 F7 and F8).
 The guest arm's `other-account-task-ended` and `system-unit-task-ended` phases end both kinds as root,
 and round 10 runs them
-(`src/native/worktree_clone_forced_removal/the_forced_act_guest_arms_tests.rs`).
+(`src/worktree_clone_forced_removal/the_forced_act_guest_arms_tests.rs`).
 Its reads see more the same way:
 a thread whose `ns/mnt` link the kernel will not show is skipped where the act lists one namespace's tasks,
 and a working directory,
 a root,
 a descriptor or a mapping it may not read stops the whole act before any signal
-(`src/native/worktree_clone_forced_removal/the_live_process_table.rs`,
+(`src/worktree_clone_forced_removal/the_live_process_table.rs`,
 `the_processes_of_one_namespace` and `why_this_task_holds`),
 and the kernel shows that link only to a caller that may ptrace the thread,
 which a removal run as root may do for another account's task,
@@ -3545,7 +3545,7 @@ which names the manager the effective user's number runs,
 so under root another account's manager is never the caller's own,
 and a locked holder that is a service unit of that manager is the one kind whose ending is a stop,
 where a removal of that account makes that stop through its own manager
-(`src/native/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
+(`src/worktree_clone_forced_removal/the_tasks_the_act_weighs.rs`,
 `names_the_accounts_own_unit`).
 No refusal here is written on the account,
 because the owner's words are "Two force does everything",
@@ -3571,8 +3571,8 @@ where the preflight is read,
 and its sentence names the act a person can take instead.
 The stop is the manager's `StopUnit`,
 made once the act's last refusal has passed
-(`src/native/worktree_clone_forced_removal/the_stops_the_act_makes.rs`,
-over `src/native/process/a_service_unit_stopped_through_the_accounts_manager.rs`):
+(`src/worktree_clone_forced_removal/the_stops_the_act_makes.rs`,
+over `src/process/a_service_unit_stopped_through_the_accounts_manager.rs`):
 the act reads the task's own control-group line again where it names the unit to the manager,
 stops that unit,
 and the report names the unit it stopped and the `systemctl --user start` line that starts it again,
@@ -3589,7 +3589,7 @@ says which of the three it met,
 and reads the unit once after the last signal,
 so a unit that restarts and holds the next clone is reported and nothing further is
 ended for it
-(`src/native/worktree_clone_forced_removal/the_units_tasks_ended_where_the_stop_did_not.rs`).
+(`src/worktree_clone_forced_removal/the_units_tasks_ended_where_the_stop_did_not.rs`).
 A unit the manager reports active again ends the stop's wait at once,
 and the wait keeps the answer its last look had time to give.
 These tasks are endings too,
@@ -3634,9 +3634,9 @@ and deciding between a re-registration at a commit a person names and removing t
 
 `git monochromatic-git-policy-cli doctor` prints the same reports for each slot a record names once the round
 that gathers a clone's removal facts lands.
-The route's checks are built in `src/native/health/doctor_zfs_route/`,
+The route's checks are built in `src/health/doctor_zfs_route/`,
 and `doctor` reaches them in this release:
-it gathers the machine's own route facts once in `src/native/machine_route_facts/`
+it gathers the machine's own route facts once in `src/machine_route_facts/`
 and prints one line per check on standard error,
 after the filesystem section and its group-drop report,
 where the checkout Git reports stands on a ZFS dataset.
@@ -3679,7 +3679,7 @@ and the command that records one where none stands,
 which is the file the boot's nested-dataset unit reads before it mounts under the checkout.
 The checkout's covered entry answers the underlay entry's own verdict,
 the cancel command's line answers from the command's own usage,
-and Sanoid's coverage answers from the comparison in `src/native/health/sanoid_coverage/`
+and Sanoid's coverage answers from the comparison in `src/health/sanoid_coverage/`
 with the correction for each confirmed drift.
 The backup coverage is the line that answers unknown,
 because the arm that reads which paths a configured backup job can see,
@@ -3745,8 +3745,8 @@ and names the pool's answer for the clone's name as the read that failed.
 
 #### The boot and shutdown units, and the one root mode that writes them
 
-Plan step 19's unit and drop-in texts are built in `src/native/checkout_boot_units/`,
-with the immutable underlay entry's verdict beside them in `src/native/the_dataset_the_checkout_sits_on/`,
+Plan step 19's unit and drop-in texts are built in `src/checkout_boot_units/`,
+with the immutable underlay entry's verdict beside them in `src/the_dataset_the_checkout_sits_on/`,
 and one command writes them where systemd reads them:
 `monochromatic-git-policy-cli zfs-root write-boot-units --checkout <path>`.
 It reads the checkout the route's record proved,
@@ -3779,7 +3779,7 @@ which is the one place a boot and a shutdown can be measured.
 Plan step 19's lost-event triggers have a handler side in two folders,
 and no command reaches either of them in this release.
 
-`src/native/worktree_clone_mount_event_filter/` is the event filter:
+`src/worktree_clone_mount_event_filter/` is the event filter:
 ZED starts the installed handler for every history event of every pool,
 and this rule reads the delivery's own pool and dataset and drops everything
 that is not about your clone parent or a dataset below it.
@@ -3793,7 +3793,7 @@ The cost of that bound is the accidental recovery an unrelated event would have
 given,
 which the accepted design states.
 
-`src/native/worktree_clone_mount_sweep_merge/` is the merge device:
+`src/worktree_clone_mount_sweep_merge/` is the merge device:
 two triggers that arrive together need one pass that reads the clone after both
 writes,
 so one event-driven pass holds a run claim under `/run`,
@@ -3833,9 +3833,9 @@ operation and dataset and the attempt's outcome on its one line.
 The check every forwarded command makes in that folder,
 one `stat` when no folder stands,
 is built in
-`src/native/worktree_clone_mount_protocol/unanswered_requests_before_a_command.rs`
+`src/worktree_clone_mount_protocol/unanswered_requests_before_a_command.rs`
 and called from the forwarded command's lifecycle in
-`src/native/invocation/wrapped_command.rs`,
+`src/invocation/wrapped_command.rs`,
 after configuration and the shadow sweep,
 before the commit path and before the child Git starts.
 The use that call adds,
@@ -3882,7 +3882,7 @@ or a lever you fire.
 
 #### The shutdown pass the gate's stop line runs
 
-The pass the gate's `ExecStopPost` runs is built in `src/native/worktree_clone_shutdown_unmount_pass/`,
+The pass the gate's `ExecStopPost` runs is built in `src/worktree_clone_shutdown_unmount_pass/`,
 and `zfs-root shutdown-unmount` runs it:
 the mode hands the pass the installed places,
 the live store,
@@ -3924,7 +3924,7 @@ in the order the design gives
   because it answered no request.
 
 The proof is one guest arm
-(`src/native/binary/binary_zfs_shutdown_unmount_guest_tests.rs`,
+(`src/binary/binary_zfs_shutdown_unmount_guest_tests.rs`,
 driven by `e2e/shutdown-unmount-guest.ts`):
 an idle clone's mount is unmounted,
 a busy one's is kept and named,
@@ -3937,7 +3937,7 @@ and a pass that refuses is printed on standard error with the refusal status.
 
 #### The private-propagation step, reached by both sweeps
 
-Plan step 19's step is built in `src/native/checkout_propagation/`,
+Plan step 19's step is built in `src/checkout_propagation/`,
 and the two modes that decide about attaches run it at their head:
 `boot-reconcile`,
 after it reads the configuration and resolves the checkout,
@@ -3981,7 +3981,7 @@ and this release ships neither the trigger nor its findings.
 
 #### Sanoid coverage and the space guard's scope, built and reached by no command
 
-Plan step 20's checks are built in `src/native/health/sanoid_coverage/`:
+Plan step 20's checks are built in `src/health/sanoid_coverage/`:
 the recursive coverage of home,
 the nine exclusions in the order Sanoid reads them,
 the marker every exclusion carries,
@@ -4645,7 +4645,7 @@ so where the ZFS route serves an add,
 the Cargo prewarm and member clean,
 and the mise launchers' repair run there too.
 The end of that add then asks whether the slot still names the directory object the record holds:
-`src/native/worktree_clone_watch_rebinding/` decides whether a watch set before the mount is blind,
+`src/worktree_clone_watch_rebinding/` decides whether a watch set before the mount is blind,
 because a mount over the slot covers the directory object Git registered there,
 and writes the sentence naming the watches you must reopen;
 it never reopens another program's watch and never stops Git's fsmonitor daemon.
@@ -4759,7 +4759,7 @@ not the index the pass read before it:
 the staged-lifecycle sentence is dropped once the commit lands,
 and the landed sentence follows from the post-commit gate,
 so the person reads one sentence about the file and it is still true.
-`src/native/running_every_check_in_order/running_policies_and_settling_their_corrections/hints_after_a_finding.rs` holds the texts,
+`src/running_every_check_in_order/running_policies_and_settling_their_corrections/hints_after_a_finding.rs` holds the texts,
 and its tests fail when a finding code or an engine failure code has no hint.
 The hint never says that a commit which may correct the bytes corrects them,
 because a lifecycle that corrects applies its correction in a pass of its own and reports no finding at all:
@@ -4863,9 +4863,9 @@ The rule is:
 - Every fact the guard asks Git is bounded,
   and the two file-system reads beside it are not:
   whether `<git dir>/index` exists (`symlink_metadata` in
-  `src/native/command/rule_worktree_dirty.rs`) and the walk of a directory a clean would delete
+  `src/command/rule_worktree_dirty.rs`) and the walk of a directory a clean would delete
   (`read_dir` and `symlink_metadata` in
-  `src/native/command/command_clean_nested_repositories.rs`).
+  `src/command/command_clean_nested_repositories.rs`).
   A mount whose server stopped answering holds the command there until the mount answers or the
   person ends it.
 - A `git checkout` or `git switch` that changes any file is forwarded with `--no-overwrite-ignore`,
@@ -5365,7 +5365,7 @@ and the whole history of an ordinary audit log
  A failed write never changes a command's result.
 
 The forms and their alternatives follow.
-Each alternative is run through the built executable by `src/native/binary/binary_discard_tests.rs`.
+Each alternative is run through the built executable by `src/binary/binary_discard_tests.rs`.
 
 - `git stash` (every form except `list`,
   `show` and `create`):
@@ -5468,7 +5468,7 @@ An address that might come back keeps its retries:
 a URL is a computer that may answer later,
 and a path from the root of the filesystem is where a drive may be mounted,
 so neither of those ends a plan
-(`src/native/push/push_address_that_cannot_be_a_remote.rs`;
+(`src/push/push_address_that_cannot_be_a_remote.rs`;
 the owner's decision of 2026-11-13 is recorded in
 `doc/decision/cli-git-throwaway-clone-runs-use-the-private-runtime-directory-as-the-boundary.md`).
 A name below the worktree keeps that same retry where the filesystem cannot prove no drive will fill it:
@@ -5596,16 +5596,16 @@ A linked worktree is also one whose remote settings a shell alias would change:
 the guard reads the `git` command a `!` alias runs,
 and `git -c 'alias.su=!git remote set-url' su origin <url>` is refused like `git remote set-url`.
 
-`src/native/binary/binary_shared_remote_tests.rs` runs every refused form in a linked worktree made inside and
+`src/binary/binary_shared_remote_tests.rs` runs every refused form in a linked worktree made inside and
  outside the repository folder,
 every allowed form,
 the hatch and the main checkout through the built executable,
 and compares the shared configuration byte for byte after each rejection.
-The decision is `src/native/command/rule_shared_remote.rs`,
-the options `git remote` reads before a subcommand are `src/native/command/command_remote.rs`,
+The decision is `src/command/rule_shared_remote.rs`,
+the options `git remote` reads before a subcommand are `src/command/command_remote.rs`,
 and the `git config` form,
-file scope and write are `src/native/command/command_config.rs`.
-The rejection text is `src/native/command/rule_shared_remote_messages.rs`.
+file scope and write are `src/command/command_config.rs`.
+The rejection text is `src/command/rule_shared_remote_messages.rs`.
 
 ### Merging
 
@@ -5656,7 +5656,7 @@ when all of these hold:
   `--no-verify`,
   `--no-signoff`,
   `--no-autostash` and `--no-verify-signatures`
-  (`is_ignorable` in `src/native/merge/merge_options.rs`;
+  (`is_ignorable` in `src/merge/merge_options.rs`;
   `--log` or `--no-log` together with `-m` is native Git's);
 - `HEAD` is not already ahead of or equal to the merged commit
    (native Git fast-forwards and answers "Already up to date" by itself);
@@ -5740,7 +5740,7 @@ Now the merge runs and the person's work is carried across it:
   A path whose index entry carries the `assume-unchanged` or `skip-worktree` mark counts here too:
   Git's status does not list an edit at such a path,
   so the wrapper compares the worktree copy with the index entry itself
-  (`src/native/merge/merge_isolation_marks_the_status_hides.rs`).
+  (`src/merge/merge_isolation_marks_the_status_hides.rs`).
   A marked path with no worktree file is no edit of yours and stays Git's own answer.
   The mark is not carried:
   after the merge,
@@ -5964,8 +5964,8 @@ asked at 04:28:23-05:00 while another session's stopped merge was open,
 came back in status 128 with Git's words,
 and the same command at 04:29:29 landed.
 So the wrapper reads the state before it reads anything else,
-in `src/native/merge/merge_isolation_a_merge_that_is_open.rs`,
-and waits for it in `src/native/merge/merge_isolation_open_merge.rs`:
+in `src/merge/merge_isolation_a_merge_that_is_open.rs`,
+and waits for it in `src/merge/merge_isolation_open_merge.rs`:
 
 - `MERGE_HEAD` standing with no other operation's marker beside it is a merge that has not concluded.
   `rebase-merge`,
@@ -6032,7 +6032,7 @@ and waits for it in `src/native/merge/merge_isolation_open_merge.rs`:
   which merges the branch's upstream,
   a commit word that is not UTF-8 text,
   after which Git says the word is not something it can merge,
-  and every other option `src/native/merge/merge_options.rs` does not read.
+  and every other option `src/merge/merge_options.rs` does not read.
   That is the owner's answer of 2026-12-04
   (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
   "A merge typed with an option the wrapper passes to Git waits for the open merge first"):
@@ -6717,7 +6717,7 @@ a reference younger than **one hour** is never pruned for its size,
 so a commit kept a moment ago is not the price of a burst of removals.
 The three values are `KEPT_REFERENCE_MAX_AGE`,
 `KEPT_REFERENCE_MAX_BYTES` and `KEPT_REFERENCE_FLOOR`
-in `src/native/kept_references/kept_reference_limits.rs`,
+in `src/kept_references/kept_reference_limits.rs`,
 with the measurement each rests on,
 and a run can change any of them with
 `CLI_GIT_KEPT_REFERENCE_MAX_AGE_SECONDS`,
@@ -7072,12 +7072,12 @@ none is waited out or retried on the moved head yet:
   `-a` with paths,
   a pathless `-i` or `-o` where Git allows no empty change,
   and `--pathspec-file-nul` without `--pathspec-from-file`
-  (`src/native/commit/rule_commit_region_git_refuses.rs`).
+  (`src/commit/rule_commit_region_git_refuses.rs`).
   The words are never kept here:
   the same command line is given to the installed Git with `--dry-run`,
   which runs Git's own validation,
   rolls its index lock back and never looks for a commit
-  (`src/native/commit/commit_form_refusal_from_git.rs`),
+  (`src/commit/commit_form_refusal_from_git.rs`),
   so a release that rewords a message changes nothing in the wrapper.
   `--dry-run` is the **first** token of that question,
   which is the one place no option of yours can take it as its value and no `--`
@@ -7546,7 +7546,7 @@ saying so once and again while that wait lasts
 (owner,
 2026-11-10,
 "Keep waiting and say so").
-Every bound is in `src/native/service/wait_ceilings.rs` with its measurement,
+Every bound is in `src/service/wait_ceilings.rs` with its measurement,
 and the list of
 every wait is `doc/planning/cli-git-no-unbounded-waits.md`.
 A process that works is waited for until its ceiling;
@@ -7715,7 +7715,7 @@ fractional or non-numeric value is ignored.
    (`REVIEW_CEILING`,
   with the command `SHADOW_REVIEW_SHA=<commit> mise run shadow-review` that reviews it again).
   Each ceiling is the smallest whole number of minutes that is at least five times the longest run measured on this host
-   (`src/native/service/wait_ceilings.rs` has the figures and the method).
+   (`src/service/wait_ceilings.rs` has the figures and the method).
   The ceilings are not variables you can set.
 - `CLI_GIT_WAIT_NOTICE_SECONDS`,
    default `10`.
@@ -8343,7 +8343,7 @@ moved verbatim on 2026-11-23:
 
 The wrapper starts real Git as rarely as it can.
 For read-only questions it reads the repository itself and falls back to Git for anything it does not fully understand.
-The readers live in `src/native/repo_read_*.rs`;
+The readers live in `src/repo_read_*.rs`;
 the design,
 the measurements and the limits are in
 `doc/planning/cli-git-in-process-reads.md`.
@@ -8411,8 +8411,8 @@ an object store or replacement base the environment moves away
 `GIT_REPLACE_REF_BASE`),
 and configuration keys that can change the output.
 Differential controls run real Git and the readers over the same command lines
-(`src/native/repo_read_*_tests.rs`,
-`src/native/binary/binary_budget_tests.rs`).
+(`src/repo_read_*_tests.rs`,
+`src/binary/binary_budget_tests.rs`).
 
 Set `CLI_GIT_IN_PROCESS_READS=off` in the wrapper's environment to start Git for every one of these questions,
 for a measurement that compares both paths or to rule the readers out when output differs.
@@ -8523,7 +8523,7 @@ which names the path it refused.
 `correction_pass::*` in the executable's own tests holds the corrected tree of one file and of a thousand.
 
 The 5-second `timeout --signal=KILL` of the binary tests is a hang guard of the test harness
-(`TIME_BOUND_SECONDS` in `src/native/binary/binary_support.rs`),
+(`TIME_BOUND_SECONDS` in `src/binary/binary_support.rs`),
 short so that a mutant that loops fails every affected control
 quickly.
 It says nothing about how long a correct wrapped command may take.
@@ -8977,7 +8977,7 @@ A file of no bytes at a name the source holds a file at is the add's own copy of
 the placement ladder's clone creates the destination file and then clones the source's bytes into it,
 so a kill at that clone leaves the file empty,
 and filling it replaces no byte of anyone's
-(`src/native/worktree_copying/worktree_copy_interrupted_checkout.rs`,
+(`src/worktree_copying/worktree_copy_interrupted_checkout.rs`,
 `is_the_adds_unfilled_copy`).
 A file of one byte of other bytes is still the person's and is named,
 never replaced.
@@ -8993,10 +8993,10 @@ The hatch is in that line because the worktree guard reads a checkout that never
 holding uncommitted changes,
 so it refuses a hard reset there,
 and the line says what the reset discards:
-`src/native/worktree/worktree_finish_commands.rs` holds the sentence,
+`src/worktree/worktree_finish_commands.rs` holds the sentence,
 and the placement ladder's own incomplete-add report prints the same one.
 Every path in those commands is quoted the way a shell reads a word back
-(`src/native/worktree/shell_quote.rs`),
+(`src/worktree/shell_quote.rs`),
 so a `$`,
 a backquote,
 a quote or a newline in a path expands nothing and splits nothing when the line is pasted into a shell.
@@ -9031,7 +9031,7 @@ so it is copied);
  `mutants.out.old`,
 `playwright-report`,
 `test-results` and `.serena/cache`.
-The run records follow the constant `COPY_RUN_RECORDS` in `src/native/worktree_copying/worktree_copy_prune.rs`,
+The run records follow the constant `COPY_RUN_RECORDS` in `src/worktree_copying/worktree_copy_prune.rs`,
 which is `false`.
 A linked or bare source copies everything it ignores except its nested registered worktrees,
 and except what a copy may not read,
@@ -9210,7 +9210,7 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   the checks this package keeps are the tasks listed here and the repository linter.
 - Every process a unit test starts dies with the test thread,
   however the test ends:
-  start helpers with `spawn_owned` in `src/native/testing/test_support.rs`,
+  start helpers with `spawn_owned` in `src/testing/test_support.rs`,
   which gives the helper a process group of its own
    (so what it starts dies with it) and kills the group when the thread's fixtures are removed,
    the moment a failing or panicking test unwinds (`a_loop_started_by_a_panicking_test_is_gone_when_the_test_ends`).
@@ -9279,7 +9279,7 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   and no list of control names has to stay current.
   Selected by name,
   the same controls are the `btrfs_*` tests of the library and the binary-level controls that call
-  `on_btrfs_or_acknowledged` (`src/native/binary/binary_support_btrfs_controls.rs`).
+  `on_btrfs_or_acknowledged` (`src/binary/binary_support_btrfs_controls.rs`).
 - The control that needs a real ZFS mount follows the same rule,
   under `CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED`:
   the gate image sets it because its fixture root is that tmpfs and never a ZFS dataset,
@@ -9314,7 +9314,7 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   an image or a machine that loses the tracer is red rather than green with every traced control unchecked.
   One function serves every site
   (`strace_available_or_acknowledged` of
-  `src/native/testing/strace_the_controls_run_under.rs`),
+  `src/testing/strace_the_controls_run_under.rs`),
   so no list of control names has to stay current.
 - The controls that prove the upload against the real `git-lfs` run in the gate,
   which is why the image installs the program
@@ -9336,7 +9336,7 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   Three other controls prove the refusal for a program the list does not hold,
   and each gives its push a `PATH` made of a folder of its own fixture that links only the programs the push needs,
   so a machine with `git-lfs` in `/usr/bin` runs them green
-  (`src/native/binary/binary_support.rs`,
+  (`src/binary/binary_support.rs`,
   `path_of_a_folder_that_links_only`).
 - The controls that need a kernel namespace fail the same way rather than passing unrun,
   and the acknowledgement variable each refusal names is the only thing that lets one skip:
@@ -9352,16 +9352,16 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   and a run that states no variable fails naming the one to set.
   The gate image sets neither,
   because this host allows both
-  (`src/native/testing/root_namespace_test_support.rs`,
-  `src/native/subvolume/fs_beneath_walk_chain_tests.rs`).
+  (`src/testing/root_namespace_test_support.rs`,
+  `src/subvolume/fs_beneath_walk_chain_tests.rs`).
 - A control that makes a file or folder whose name is not valid UTF-8 asks its own fixture root
   whether the name can be made there,
   and where it cannot it runs inside the same kind of namespace,
   with a tmpfs mounted at that root
-  (`src/native/testing/fixture_root_taking_any_name.rs`,
+  (`src/testing/fixture_root_taking_any_name.rs`,
   entered by `in_a_fixture_root_taking_any_name` in
-  `src/native/testing/fixture_root_taking_any_name_of_unit_tests.rs` for the unit controls,
-  and in `src/native/binary/binary_support_fixture_directories.rs` for the binary ones).
+  `src/testing/fixture_root_taking_any_name_of_unit_tests.rs` for the unit controls,
+  and in `src/binary/binary_support_fixture_directories.rs` for the binary ones).
   This host's home dataset refuses such a name under `utf8only=on`,
   and the gate's fixture root is already a tmpfs,
   so the gate answer is "it can" and no namespace is started there;
@@ -9507,7 +9507,7 @@ mise run //package/git-policy/cli:native:install -- --dry-run <version>
   - The path-crate layer copies the JSONC crate and the scanner with its engine and compiles them (the scanner's
     build script precompiles the embedded baseline),
     so it is rebuilt only when one of them changes.
-  - The subject layer copies the wrapper's `src/native`,
+  - The subject layer copies the wrapper's `src`,
     `README.md` (the tests include it) and `SPEC.md` (a control reads it),
     and compiles only the
     wrapper,
@@ -10375,7 +10375,7 @@ In a Rust test that is
 `.env("GIT_ASKPASS", "")`,
 `.env("GIT_TERMINAL_PROMPT", "0")`,
 `.env("SSH_ASKPASS", "false")` and `.env("SSH_ASKPASS_REQUIRE", "force")`.
-A test that has to see the prompt program start (the controls in `src/native/landing/service_push_retry_tests.rs`) points
+A test that has to see the prompt program start (the controls in `src/landing/service_push_retry_tests.rs`) points
 both `GIT_ASKPASS` and `SSH_ASKPASS` at a recorder that answers a name,
 so no window opens,
 and its log answers whether the
@@ -10385,7 +10385,7 @@ runs,
 and the recorder's empty log would then prove nothing.
 
 The wrapper adds the same four variables to every command it forwards
-(`no_prompt_overlay` and `invocation_overlay` in `src/native/invocation/child_environment.rs`),
+(`no_prompt_overlay` and `invocation_overlay` in `src/invocation/child_environment.rs`),
 with or without a controlling terminal:
 the owner's answer of 2026-11-19T16:58:00-05:00 is that no command the wrapper runs or forwards asks for a credential.
 The wrapper's own value is that same `false`,
@@ -10400,7 +10400,7 @@ and a typed `clone`,
 `pull` or `push` whose remote ssh carries gets one from the wrapper's own process,
 which is the process that owns the child (see "What a typed network command says").
 A control that compares a forwarded command's environment builds the rule from those two functions
-(`forward` in `src/native/invocation/entry_tests.rs`),
+(`forward` in `src/invocation/entry_tests.rs`),
 so no control depends on the terminal the runner happens to have.
 That dependence used to be real:
 before this rule,
@@ -10423,7 +10423,7 @@ runs Git as its child with the error stream on a pseudo-terminal when the wrappe
 and on a pipe otherwise,
 relays those bytes as they arrive,
 and prints one sentence when the transcript reads as a refused host key or a key no agent can unlock
-(`src/native/invocation/typed_network_command_relay/`).
+(`src/invocation/typed_network_command_relay/`).
 At a terminal the person keeps the progress display,
 Git's colour and a security key's touch notice;
 in a capture the bytes are plain Git's,
@@ -10592,7 +10592,7 @@ A `--quiet` stays on a run whose documented effect is the exit status or what is
 read in the Git 2.56.0 sources,
 listed in
 `doc/planning/cli-git-slow-server-and-inner-quiet.md`).
-The words of a run that said something are kept in the journal (`src/native/worktree/inner_git_words.rs`):
+The words of a run that said something are kept in the journal (`src/worktree/inner_git_words.rs`):
 the service writes one
 `info` entry in its log,
 and the wrapper writes one client entry (`journalctl --identifier=monochromatic-git-policy-cli`),
@@ -10926,7 +10926,7 @@ never below one.
 ```sh
 # Run from the repository top level.
 mise run //package/git-policy/cli:native:test:container -- --memory 4g --cpus 4
-mise run //package/git-policy/cli:native:mutation:scoped -- --memory 1g --cpus 1 --file src/native/invocation/startup_gate.rs
+mise run //package/git-policy/cli:native:mutation:scoped -- --memory 1g --cpus 1 --file src/invocation/startup_gate.rs
 mise run //package/git-policy/cli:test:e2e:concurrent:native --memory 1g --cpus 1
 mise run //package/git-policy/cli:test:git-image -- --memory 4g
 ```
@@ -11272,7 +11272,7 @@ and exits nonzero unless all are validated.
 Pass 1 runs only the tests that can reach the mutated file:
 the tests of its module and of every module that imports
 it,
-directly or through other modules (the closure of importers over the crate's `use` paths under `src/native`),
+directly or through other modules (the closure of importers over the crate's `use` paths under `src`),
 plus
 the test targets that refer to one of those modules,
 and never the binary suite (`native_binary`).
@@ -11311,8 +11311,8 @@ The crate is one library and one executable
  which is also the commit service in its service mode and the ZFS route's root
  modes,
  whose decisions are the library's
- `src/native/worktree_clone_mount_handler/`),
-and its sources live under `src/native/`.
+ `src/worktree_clone_mount_handler/`),
+and its sources live under `src/`.
 Each folder there is one subsystem,
 so a contributor opens a folder for a concern instead of searching a flat list of
 prefixed file names.
@@ -11526,8 +11526,8 @@ and `package/linter/monochromatic-lint/README.md` describes the lists.
   A run filtered to the touched modules once passed while a new folder's links failed 13 of these scans,
   which the whole gate would have shown.
 - Paths in tooling name the folder,
-  for example `src/native/command/command_add.rs`.
-  A mutation scope may name subfolders (`--file src/native/command/command_add.rs`);
+  for example `src/command/command_add.rs`.
+  A mutation scope may name subfolders (`--file src/command/command_add.rs`);
   pass 1 of a two-pass campaign
   selects tests by top-level folder,
   so its first pass covers more tests than it did when every module was a top-level
@@ -11547,14 +11547,14 @@ with one taken since.
 
 #### The `native` directory layer
 
-The sources sit under `src/native/` although the TypeScript implementation that the name told apart from is gone.
+The sources sit under `src/` although the TypeScript implementation that the name told apart from is gone.
 This is a layout decision,
 picked by the coordinator's agent,
 veto open.
 Removing the layer needs no binary rename and no behaviour change,
 because the targets are named in `Cargo.toml`.
 
-- Keep `src/native/` for now and drop it in a follow-up.
+- Keep `src/` for now and drop it in a follow-up.
   - Pros:
     no second mass rename while other branches still edit these files;
     nothing else changes paths.
@@ -11637,7 +11637,7 @@ What the service has to do after a command returns is a record in the worktree's
 and a command that writes one wakes the service with one line over its socket.
 A service that keeps running does not wait for that line:
 it reads the notes in its journal every five seconds (`LOOK_AGAIN_AFTER` in
-`src/native/landing/service_claim_watch.rs`)
+`src/landing/service_claim_watch.rs`)
 and lists the records waiting in each repository the notes name,
 so a client killed between a record and its wake,
 a wake lost on a socket that was full,
@@ -11734,7 +11734,7 @@ and on 2026-11-12 one of those,
 139,770 ms long,
 ended a desktop session (`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`).
 Guard tests keep it so:
-`src/native/source_guard/no_start_at_login_tests.rs`.
+`src/source_guard/no_start_at_login_tests.rs`.
 A manager that is absent,
 slow,
 refusing or in error leaves the plain start exactly as it was and costs the commit nothing.
@@ -11744,7 +11744,7 @@ and a commit that ends there names the journal command.
 - The first command that needs the service starts it,
   and every later one finds the same service or starts a fresh one:
   a command that finds nothing answering at the worktree's address binds it and starts the server
-  (`src/native/service/service_server_start_by_the_wrapper.rs`),
+  (`src/service/service_server_start_by_the_wrapper.rs`),
   which writes the note that names its process and its birth identity.
   Two commands of one worktree never both start one:
   the address admits one binder,
@@ -12123,7 +12123,7 @@ all durations in whole milliseconds taken from the monotonic clock:
   `doc/planning/cli-git-commit-latency-under-many-agents.md`.
 - `prepareParts` splits the preparation by the stretch of work it was in,
   as `{"layout": {"ms": 12, "calls": 1, "childrenMs": 480}, ...}`:
-  the seams are one line each in `src/native/landing/service_prepare.rs`,
+  the seams are one line each in `src/landing/service_prepare.rs`,
   `ms` is the time that stretch spent without a Git child
   (the steps are listed apart in `steps`),
   `childrenMs` is the time of the Git steps that began inside it,
