@@ -1,7 +1,7 @@
 # The loops between files, target folders and groups, read by the command
 
 Unapproved and non-final.
-This page records what `mise run //package/git-policy/cli:split:loops` prints on `main` at `759019b806`,
+This page records what `mise run //package/git-policy/cli:split:loops` prints on `main`,
 and how its numbers differ from the approximate ones the coordinating session took by hand on 2026-12-07.
 The owner declares completion.
 
@@ -21,21 +21,19 @@ and its controls are `package/git-policy/cli/bin/the-crate-split-loops-from-the-
 
 ## What the command printed
 
-The whole output is kept as this run's log for the tree `759019b806`,
+The whole output is kept as the run's log for the tree `ccc14929d0`,
+which is the branch's tip after the last merge of `main` when this page was written,
 and the numbers below are copied from it and from the `--json` file it wrote.
-The command was run again on the branch's tip after the last merge of `main`,
-at `e4e7d0d99d`,
-and its `--json` file is byte for byte the same reading.
 
-- 4,564 source files read:
-  2,571 the build compiles and 1,993 only a test-gated declaration reaches,
+- 4,565 source files read:
+  2,571 the build compiles and 1,994 only a test-gated declaration reaches,
   and no `.rs` file that no `mod` declaration reaches.
 - 30,880 paths written by the release files,
   and 25,727 uses followed to the file that defines the item.
   Sixteen paths named only names of the file that writes them,
-  644 named a file no placement row covers,
+  659 named a file no placement row covers,
   and 42 named a file only tests compile.
-- 25,041 uses stand between two files the placement covers,
+- 25,026 uses stand between two files the placement covers,
   which is what the three graphs are built from.
 - Loops between files:
   14 of two or more,
@@ -52,12 +50,35 @@ and its `--json` file is byte for byte the same reading.
 - Pairs of target folders that use each other:
   119,
   of which `CODE` ends 53 and `ROW` ends 66.
-  Of the 66 a row ends,
-  33 move one file,
-  and the largest moves 15.
+  All 53 of the `CODE` pairs end that way because a loop between files holds them,
+  and none because no set of files ends it without moving every file of one folder.
+- The 66 rows name 151 files in all,
+  of which 36 are a folder's single file to move.
+  The largest set moves 18 files,
+  and every one of the 66 leaves one of the pair's two directions with no use at all.
 
 The command exits 1 on this tree,
 which is what it does while any loop of any kind stands.
+
+## What the command does not print
+
+Two limits of the reading,
+which its lines and its data do not say:
+
+- 5,129 of the 30,880 paths name another crate:
+  a path of the standard library,
+  such as `std::path::Path`,
+  or of a dependency.
+  Those are no use of this crate,
+  so they are counted nowhere,
+  and the `read` block of the `--json` file carries the count as `pathsOfAnotherCrate`.
+- A `cfg` other than `test` is read as compiled.
+  A module behind `#[cfg(unix)]` or `#[cfg(target_os = "linux")]` is part of the release build in this reading,
+  and only `cfg(test)`,
+  or an `all(...)` listing `test`,
+  keeps a module out of it.
+  So a use that only a Linux build makes is counted as a use of the crate,
+  and a module a gate removes from the build this reading ran on is still read.
 
 ## The ten largest loops between files
 
@@ -259,13 +280,27 @@ printed with their count rather than dropped:
   Each names the loop between files that holds two of the pair's files,
   and the largest such loop is the 20-file one above,
   which alone holds files of 5 pairs.
-- `ROW` ends 66 pairs.
+- `ROW` ends 66 pairs,
+  and the files named for them are 151 in all:
+  36 pairs move a folder's single file,
+  13 move two,
+  8 move three,
+  2 move four,
+  2 move five,
+  3 move six,
+  one moves 11 and one moves 18.
   The five that move most are
-  `cli/copying_ignored_files_around_one_git_command` with `cli/copying_ignored_files_into_a_stage` (15 files),
-  `cli/merging_without_touching_your_files` with `cli/recovering_a_merge_that_was_cut_short` (12),
-  `cli/asking_the_commit_service_to_save_a_commit` with `cli/the_commit_command` (11),
-  `cli/copying_ignored_files_into_a_stage` with `cli/making_a_worktree_quickly` (7),
+  `cli/copying_ignored_files_around_one_git_command` with `cli/copying_ignored_files_into_a_stage` (18 files),
+  `cli/merging_without_touching_your_files` with `cli/recovering_a_merge_that_was_cut_short` (11),
+  `cli/converting_a_linked_worktree` with `cli/converting_the_main_checkout` (6),
+  `cli/repairs_the_service_runs_for_a_new_worktree` with
+  `fix-packages-after-copying-a-folder/repairing_installed_packages` (6),
   and the two folders of `starting-and-watching-programs` (6).
+- A row's own line ends with the uses of each direction once the named files have moved,
+  and one of those two counts is zero for every one of the 66.
+  For 26 of them the first direction is the one that empties.
+  A pair's set is the smaller of the two orientations the cut is run in,
+  because which direction a cut empties depends on which folder it reads as the first.
 
 ## What this reading does not prove
 
@@ -287,3 +322,8 @@ printed with their count rather than dropped:
   not this reading's:
   the command names the fewest files,
   and says nothing about what the move costs elsewhere.
+- A pair reads `CODE` when its fewest files is a whole folder's,
+  and a set of the same size that leaves a file of each folder would read `ROW`.
+  No pair of this tree reaches that state,
+  so the rule is held by no case of the unit file,
+  and its sentence stands in the doc of `pairsOf`.

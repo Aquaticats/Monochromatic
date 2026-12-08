@@ -318,6 +318,7 @@ export async function readLoops({ root, }: {
       unreachedFiles: tree.unreached,
       pathsWritten: followed.pathsWritten,
       usesInsideOneFile: followed.usesInsideOneFile,
+      pathsOfAnotherCrate: followed.pathsOfAnotherCrate,
       targetFolders: folderGraph.nodes
         .length,
       mutualPairs: pairs.length,

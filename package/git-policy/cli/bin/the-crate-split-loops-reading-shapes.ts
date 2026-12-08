@@ -125,6 +125,11 @@ export type LoopsReading = {
      */
     readonly usesInsideOneFile: number;
     /**
+     How many of those paths named another crate: a path of the standard library or of a dependency, which this reading
+     counts nowhere because it reads this crate's own files and nothing else.
+     */
+    readonly pathsOfAnotherCrate: number;
+    /**
      Every target folder the placement data gives the release files.
      */
     readonly targetFolders: number;

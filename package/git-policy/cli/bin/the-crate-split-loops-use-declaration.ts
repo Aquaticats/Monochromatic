@@ -2,8 +2,8 @@
  The entries one Rust `use` declaration writes: a path, a brace group whose entries inherit the path before them, and the
  alias after `as`.
 
- `use crate::a::{b, c::d, e as f, *};` writes four entries, and each of them is a use of its own: `crate::a::b`,
- `crate::a::c::d`, `crate::a::e` bound as `f`, and the glob of `crate::a`. So a brace list is read as one entry per name
+ `use crate::a::{b, inner::thing, e as f, *};` writes four entries, and each of them is a use of its own:
+ `crate::a::b`, `crate::a::inner::thing`, `crate::a::e` bound as `f`, and the glob of `crate::a`. So a brace list is read as one entry per name
  rather than as one path, which is what the loops command counts.
 
  @module
@@ -90,7 +90,7 @@ export type UseTree = {
 
  @example
  ```ts
- const group = braceGroupAt({ text: 'b, c::d}', at: 0, prefix: ['crate', 'a'], depth: 1 });
+ const group = braceGroupAt({ text: 'b, inner::thing}', at: 0, prefix: ['crate', 'a'], depth: 1 });
  ```
  */
 function braceGroupAt({
