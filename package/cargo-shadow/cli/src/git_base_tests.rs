@@ -390,11 +390,18 @@ fn repository_whose_crate_is_the_catalog_root() -> (tempfile::TempDir, PathBuf, 
     // Borrow `&work`: lends the value without copying or giving it away.
     git(&work, &["init", "--quiet"]);
     // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
-    std::fs::write(work.join("Cargo.toml"), "[package]\nname = \"at-the-root\"\n").expect("manifest");
+    std::fs::write(
+        work.join("Cargo.toml"),
+        "[package]\nname = \"at-the-root\"\n",
+    )
+    .expect("manifest");
     // Borrow `&work`: lends the value without copying or giving it away.
     git(&work, &["add", "--", "Cargo.toml"]);
     // Borrow `&work`: lends the value without copying or giving it away.
-    git(&work, &["commit", "--quiet", "-m", "the crate, no lockfile yet"]);
+    git(
+        &work,
+        &["commit", "--quiet", "-m", "the crate, no lockfile yet"],
+    );
     // Typed binding: `before: String`.
     let before: String = git(&work, &["rev-parse", "HEAD"]);
     // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
