@@ -100,6 +100,14 @@
 # (`package/git-policy/cli.fuzz`), the executable target (`src/main.rs`) and the two integration test
 # targets name these by a `git_policy_cli::…` path. A `git grep 'git_policy_cli::'` over those three on
 # 2026-11-27 found 75 such paths; the entries below are the ones whose module and name they spell.
+# What changed on 2026-12-08, in the round that hands the lock repair the program's own write: two names joined
+#       the list and none left it. `repair::package_repair_cargo_lock_keeping_the_bytes` gained the type of that
+#       write (`ExclusiveWrite`), which the published `restore_lock` and `restore_only_the_cleans_own` take whatever
+#       the program hands them, and `repair::package_repair_request` gained the field that carries it
+#       (`RepairRequest::exclusive_write`), which the program writes when it builds a request and the repair reads
+#       when it keeps a copy of a worktree's lock. Both are published because those two functions are, and every
+#       other name this round added takes `pub(crate)`, `pub(super)` or no line at all.
+#
 candidate::candidate_error enum CandidateFailure
 candidate::candidate_stage struct ChangedPath
 command::command_commit fn parse_commit_region
@@ -2461,7 +2469,6 @@ foundation::ref_name fn RefName::text
 foundation::ref_name fn RefName::value_question
 foundation::ref_name struct RefName
 foundation::rename_that_never_replaces enum TheAnswerOfARename
-foundation::rename_that_never_replaces fn exchange
 foundation::rename_that_never_replaces fn rename_noreplace_on_the_blocking_pool
 foundation::rename_that_never_replaces fn rename_unsupported
 foundation::runtime_limits field RuntimeLimits::address_space_left
@@ -6589,6 +6596,7 @@ repair::package_repair_cargo_lock fn restore_lock
 repair::package_repair_cargo_lock fn restore_only_the_cleans_own
 repair::package_repair_cargo_lock_names const DISPLACED_DIRECTORY
 repair::package_repair_cargo_lock_names const LOCK_FILE
+repair::package_repair_cargo_lock_keeping_the_bytes type ExclusiveWrite
 repair::package_repair_cargo_workspaces const MANIFEST
 repair::package_repair_cargo_workspaces field Workspace::build_directory
 repair::package_repair_cargo_workspaces field Workspace::members
@@ -6691,6 +6699,7 @@ repair::package_repair_request field RepairEnvironment::search_path
 repair::package_repair_request field RepairEnvironment::start_directory
 repair::package_repair_request field RepairEnvironment::workers
 repair::package_repair_request field RepairRequest::common_directory
+repair::package_repair_request field RepairRequest::exclusive_write
 repair::package_repair_request field RepairRequest::destination
 repair::package_repair_request field RepairRequest::environment
 repair::package_repair_request field RepairRequest::git_program
