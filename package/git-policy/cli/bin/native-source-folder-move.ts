@@ -63,6 +63,10 @@ import {
   readPlacementData,
   readSourceFiles,
 } from './native-source-folder-placement.ts';
+import {
+  type SourceLayout,
+  readSourceLayout,
+} from './native-source-layout.ts';
 import { sourceTreeFiles, } from './source-tree-files.ts';
 
 /**
@@ -161,6 +165,10 @@ export interface MoveReport {
   readonly itemList: { readonly path: string; readonly lines: number; readonly renamed: number; } | undefined;
   /** What each target folder's index carries. */
   readonly index: readonly IndexReport[];
+  /** Every Rust file the move formatted after rewriting it and before the check command, in code unit order. */
+  readonly formatted: readonly string[];
+  /** The commit the move started from, which every path it writes is put back to when it stops. */
+  readonly startCommit: string | undefined;
   /** The check the move ran after writing and before committing, and its exit status. */
   readonly check: { readonly command: string; readonly exitCode: number; } | undefined;
   /** The commit the move made, its message, its pathspecs and the hash the wrapper answered. */
@@ -204,6 +212,8 @@ export interface MoveOptions {
   readonly checkCommand?: string | undefined;
   /** The commit message, which a real run owes and a dry run ignores. */
   readonly message?: string | undefined;
+  /** The file naming the crates the split lifts and the ones that fold into the program. */
+  readonly liftsPath?: string | undefined;
   /** Folders beside the crate whose TypeScript and `mise.toml` name source paths, each read for rewrites. */
   readonly besideTheCrate?: readonly string[] | undefined;
   /** The environment each `git` command of the move runs with, which a fixture names and a real move leaves alone. */
@@ -235,7 +245,9 @@ interface PathRewrite {
 /**
  Every text the move writes, worked out before anything on disk changes.
  */
-interface WritePlan {
+export interface WritePlan {
+  /** The crate's source root under `src/`, which every path the plan holds stands under. */
+  readonly sourceRoot: string;
   /** Every path the move renames, both ends, files and links. */
   readonly moved: readonly MovedPath[];
   /** Every file outside the moved folder whose text was rewritten, with the lines that changed. */
@@ -268,11 +280,44 @@ interface WritePlan {
  const answer = await readPlacement({ crateRoot: '/repo/package/git-policy/cli', sourceFolder: 'native/lock', dataPath, decidedPath });
  ```
  */
-export async function readPlacement({ crateRoot, sourceFolder, dataPath, decidedPath, }: {
+export async function readPlacement({ crateRoot, sourceFolder, dataPath, decidedPath, liftsPath, }: {
   readonly crateRoot: string;
   readonly sourceFolder: string;
   readonly dataPath: string;
   readonly decidedPath: string;
+  readonly liftsPath?: string | undefined;
+},): Promise<PlacementAnswer> {
+  const layout: SourceLayout = await readLayout({ crateRoot, dataPath, liftsPath, },);
+  return readPlacementWith({
+    crateRoot,
+    sourceFolder,
+    dataPath,
+    decidedPath,
+    layout,
+  },);
+}
+
+/**
+ Reads one source folder's placement with the two names the move must not type already read.
+
+ @param options - the crate's root, the folder's path under `src/`, the data and decided rows, and the layout
+
+ @returns the placements, the refusals and the target folders
+
+ @throws PlacementDataError when the planning data cannot be read
+ @throws SourceFolderMoveRefusal when two files would end at one target name, or a target path already holds a file
+
+ @example
+ ```ts
+ const answer = await readPlacementWith({ crateRoot, sourceFolder: 'native/lock', dataPath, decidedPath, layout });
+ ```
+ */
+async function readPlacementWith({ crateRoot, sourceFolder, dataPath, decidedPath, layout, }: {
+  readonly crateRoot: string;
+  readonly sourceFolder: string;
+  readonly dataPath: string;
+  readonly decidedPath: string;
+  readonly layout: SourceLayout;
 },): Promise<PlacementAnswer> {
   const data = await readPlacementData({ path: dataPath, },);
   const decided = await readDecidedRows({
@@ -289,12 +334,44 @@ export async function readPlacement({ crateRoot, sourceFolder, dataPath, decided
     folder: sourceFolder,
     files: read.files,
     declarations: read.declarations,
+    programCrate: layout.programCrate,
+    sourceFolder: layout.sourceFolder,
   },);
   refuseCollisions({
     crateRoot,
     answer,
   },);
   return answer;
+}
+
+/**
+ Reads the program crate's name, the crate's source root and its edition, from the data, the libraries file and the
+ crate's own manifest.
+
+ @param options - the crate's root, the planning data's file and the libraries file, or nothing for the one beside the
+ crate's placement rows
+
+ @returns the two names the move must not type, and the edition it formats with
+
+ @example
+ ```ts
+ const layout = await readLayout({ crateRoot, dataPath });
+ ```
+ */
+export async function readLayout({ crateRoot, dataPath, liftsPath, }: {
+  readonly crateRoot: string;
+  readonly dataPath: string;
+  readonly liftsPath?: string | undefined;
+},): Promise<SourceLayout> {
+  return readSourceLayout({
+    crateRoot,
+    dataPath,
+    liftsPath: liftsPath ?? join(
+      crateRoot,
+      'layout-placement',
+      'the-libraries-the-split-lifts.json',
+    ),
+  },);
 }
 
 /**
@@ -333,6 +410,10 @@ function refuseCollisions({ crateRoot, answer, }: {
     }
   }
   for (const placement of answer.placements) {
+    /**
+     A file the data places at the name it already holds is no collision: the file standing there is itself.
+     */
+    if (placement.source === placement.target) continue;
     if (existsSync(join(
       crateRoot,
       'src',
@@ -362,7 +443,18 @@ function refuseCollisions({ crateRoot, answer, }: {
  */
 export async function moveSourceFolder(options: MoveOptions,): Promise<MoveReport> {
   const { crateRoot, sourceFolder, dryRun, } = options;
-  const answer: PlacementAnswer = await readPlacement(options,);
+  const layout: SourceLayout = await readLayout({
+    crateRoot,
+    dataPath: options.dataPath,
+    liftsPath: options.liftsPath,
+  },);
+  const answer: PlacementAnswer = await readPlacementWith({
+    crateRoot,
+    sourceFolder,
+    dataPath: options.dataPath,
+    decidedPath: options.decidedPath,
+    layout,
+  },);
   const blocks: ReadonlyMap<string, TargetBlock> = await readTargetBlocks({
     path: options.targetTreeFilesPath,
   },);
@@ -383,6 +475,8 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
       allowList: undefined,
       itemList: undefined,
       index: [],
+      formatted: [],
+      startCommit: undefined,
       check: undefined,
       commit: undefined,
     };
@@ -408,80 +502,115 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
     options,
     answer,
     blocks,
+    sourceRoot: layout.sourceFolder,
   },);
   /**
    Every path the move writes, under the crate's root, in the order the mover touches them.
    */
-  const written: readonly string[] = [
-    ...plan.moved.map(function newEnd(moved): string {
-      return moved.to;
-    },),
-    ...plan.moved.map(function oldEnd(moved): string {
-      return moved.from;
-    },),
-    ...plan.rewritten.map(function pathOf(file): string {
-      return file.path;
-    },),
-    ...plan.allowList === undefined ? [] : [plan.allowList.path,],
-    ...plan.itemList === undefined ? [] : [plan.itemList.path,],
-  ].filter(function first(path, position, all): boolean {
+  const written: readonly string[] = [...everyWrittenPath({ plan, },),].filter(function first(path, position, all): boolean {
     return all.indexOf(path,) === position;
   },);
-  await applyPlan({
+  /**
+   The commit the move starts from, which every path it writes is put back to when it stops.
+   */
+  const startCommit: string = (await git({
     options,
-    plan,
+    args: ['rev-parse', 'HEAD',],
+  },)).split('\n',)[0] ?? '';
+  await refuseUncommittedPaths({
+    options,
+    paths: written,
+    startCommit,
   },);
   /**
-   What the check command answered, which stops the move before the commit when it fails.
+   What each write of the move must undo, recorded as the write is made.
    */
-  const check: { readonly command: string; readonly exitCode: number; } | undefined = options.checkCommand === undefined
-    ? undefined
-    : await runCheck({
-      crateRoot,
-      command: options.checkCommand,
+  const undo: UndoLog = new UndoLog();
+  try {
+    await applyPlan({
+      options,
+      plan,
+      undo,
     },);
-  await stageEveryPath({
-    options,
-    plan,
-  },);
-  /**
-   The paths the commit names, each as the repository's own path.
-   */
-  const paths: readonly string[] = written.map(function asRepositoryPath(path): string {
-    return repositoryPath({
-      crateRoot,
-      repositoryRoot: options.repositoryRoot,
-      path,
+    const formatted: readonly string[] = await formatRewrittenRust({
+      options,
+      edition: layout.edition,
+      plan,
+      undo,
     },);
-  },);
-  const hash: string = await commitMove({
-    options,
-    paths,
-  },);
-  return {
-    dryRun,
-    sourceFolder,
-    targetFolders: answer.targetFolders,
-    placements: answer.placements,
-    refused: answer.refused,
-    moved: plan.moved,
-    rewritten: plan.rewritten,
-    allowList: plan.allowList?.report,
-    itemList: plan.itemList === undefined
+    /**
+     What the check command answered, which stops the move before the commit when it fails.
+     */
+    const check: { readonly command: string; readonly exitCode: number; } | undefined = options.checkCommand === undefined
       ? undefined
-      : {
-        path: plan.itemList.path,
-        lines: plan.itemList.lines,
-        renamed: plan.itemList.renamed,
-      },
-    index: plan.index,
-    check,
-    commit: {
-      message: options.message,
+      : await runCheck({
+        crateRoot,
+        command: options.checkCommand,
+      },);
+    await stageEveryPath({
+      options,
+      plan,
+    },);
+    /**
+     The paths the commit names, each as the repository's own path.
+     */
+    const paths: readonly string[] = written.map(function asRepositoryPath(path): string {
+      return repositoryPath({
+        crateRoot,
+        repositoryRoot: options.repositoryRoot,
+        path,
+      },);
+    },);
+    const hash: string = await commitMove({
+      options,
       paths,
-      hash,
-    },
-  };
+    },);
+    return {
+      dryRun,
+      sourceFolder,
+      targetFolders: answer.targetFolders,
+      placements: answer.placements,
+      refused: answer.refused,
+      moved: plan.moved,
+      rewritten: plan.rewritten,
+      allowList: plan.allowList?.report,
+      itemList: plan.itemList === undefined
+        ? undefined
+        : {
+          path: plan.itemList.path,
+          lines: plan.itemList.lines,
+          renamed: plan.itemList.renamed,
+        },
+      index: plan.index,
+      formatted,
+      startCommit,
+      check,
+      commit: {
+        message: options.message,
+        paths,
+        hash,
+      },
+    };
+  }
+  catch (error) {
+    /**
+     What the move put back, each path it wrote, and what Git answered for the index.
+     */
+    const putBack: UndoAnswer = await undo.undoAll({
+      crateRoot,
+      options,
+      startCommit,
+      written,
+    },);
+    /**
+     Each path the stop put back, once, in the order it put them back: the formatter's record of a file the move wrote
+     stands beside the move's own.
+     */
+    const putBackOnce: readonly string[] = [...new Set(putBack.paths,),];
+    throw new SourceFolderMoveRefusal(
+      `${(error as Error).message}\nthe move stopped before its commit and put back ${String(putBackOnce.length,)} paths to ${startCommit}${putBackOnce.length === 0 ? ', and had written none' : `: ${putBackOnce.join(', ')}`}${putBack.index === undefined ? '' : `; Git answered for the index: ${putBack.index}`}`,
+    );
+  }
 }
 
 
@@ -679,10 +808,11 @@ function blockOf({ rows, }: {
  const plan = await planMove({ options, answer, blocks });
  ```
  */
-async function planMove({ options, answer, blocks, }: {
+async function planMove({ options, answer, blocks, sourceRoot, }: {
   readonly options: MoveOptions;
   readonly answer: PlacementAnswer;
   readonly blocks: ReadonlyMap<string, TargetBlock>;
+  readonly sourceRoot: string;
 },): Promise<WritePlan> {
   const { crateRoot, sourceFolder, } = options;
   /**
@@ -695,6 +825,7 @@ async function planMove({ options, answer, blocks, }: {
   const paths: readonly PathRewrite[] = rewritePaths({
     answer,
     oldFolder,
+    sourceRoot,
   },);
   /**
    Every moved file's old path, with the new one.
@@ -785,6 +916,7 @@ async function planMove({ options, answer, blocks, }: {
     oldFolder,
     answer,
     newSourceText,
+    sourceRoot,
   },);
   /**
    The allow list's new text, worked out from the lines the move renames, deletes and adds.
@@ -796,6 +928,7 @@ async function planMove({ options, answer, blocks, }: {
     links,
     oldSourceText,
     newSourceText,
+    sourceRoot,
   },);
   if (allowList.report.added.some(function unproven(line): boolean {
     return line.usedBy.length === 0 || line.stoodBefore.length === 0;
@@ -813,6 +946,7 @@ async function planMove({ options, answer, blocks, }: {
     crateRoot,
     oldFolder,
     answer,
+    sourceRoot,
   },);
   /**
    Each target folder's index, with the list the move wrote and the text it wrote there.
@@ -823,9 +957,11 @@ async function planMove({ options, answer, blocks, }: {
     blocks,
     newSourceText,
     moved,
+    sourceRoot,
   },);
   for (const [path, text] of indexes.texts) texts.set(path, text,);
   return {
+    sourceRoot,
     moved: [...moved, ...links,],
     rewritten,
     texts,
@@ -1003,9 +1139,10 @@ function escapeForRegExp({ text, }: {
  const paths = rewritePaths({ answer, oldFolder: 'lock' });
  ```
  */
-function rewritePaths({ answer, oldFolder, }: {
+function rewritePaths({ answer, oldFolder, sourceRoot, }: {
   readonly answer: PlacementAnswer;
   readonly oldFolder: string;
+  readonly sourceRoot: string;
 },): readonly PathRewrite[] {
   /**
    Each moved file's old path as a line writes it, with the three prefixes the crate and its ledgers use.
@@ -1014,7 +1151,7 @@ function rewritePaths({ answer, oldFolder, }: {
   for (const placement of answer.placements) {
     const oldFile: string = lastSegment({ path: placement.source, },);
     const newFile: string = lastSegment({ path: placement.target, },);
-    for (const prefix of ['src/native/', 'native/', '',]) {
+    for (const prefix of [`src/${sourceRoot}/`, `${sourceRoot}/`, '',]) {
       paths.push({
         from: `${prefix}${oldFolder}/${oldFile}`,
         to: `${prefix}${placement.targetFolder}/${newFile}`,
@@ -1032,8 +1169,8 @@ function rewritePaths({ answer, oldFolder, }: {
     const target: string = only;
     paths.push(
       {
-        from: `src/native/${oldFolder}/`,
-        to: `src/native/${target}/`,
+        from: `src/${sourceRoot}/${oldFolder}/`,
+        to: `src/${sourceRoot}/${target}/`,
       },
       {
         from: `${oldFolder}/`,
@@ -1118,24 +1255,25 @@ export function changedLines({ before, after, }: {
 }
 
 /**
- Every folder under `src/native` that holds source files, including a group folder's own children.
+ Every folder under the crate's source root that holds source files, including a group folder's own children.
 
- @param crateRoot - the crate's root
+ @param options - the crate's root and the source root's path under `src/`
 
  @returns each folder's path under `src/`, in code unit order
 
  @example
  ```ts
- const folders = await foldersUnderNative({ crateRoot: '/repo/package/git-policy/cli' });
+ const folders = await foldersUnder({ crateRoot: '/repo/package/git-policy/cli', sourceRoot: 'native' });
  ```
  */
-async function foldersUnderNative({ crateRoot, }: {
+async function foldersUnder({ crateRoot, sourceRoot, }: {
   readonly crateRoot: string;
+  readonly sourceRoot: string;
 },): Promise<readonly string[]> {
   const root: string = join(
     crateRoot,
     'src',
-    'native',
+    sourceRoot,
   );
   /**
    Each folder's path under `src/`.
@@ -1156,9 +1294,9 @@ async function foldersUnderNative({ crateRoot, }: {
     );
     if (children.some(function isRust(child): boolean {
       return child.isFile() && child.name.endsWith('.rs',);
-    },)) folders.push(`native/${entry.name}`,);
+    },)) folders.push(`${sourceRoot}/${entry.name}`,);
     for (const child of children) {
-      if (child.isDirectory()) folders.push(`native/${entry.name}/${child.name}`,);
+      if (child.isDirectory()) folders.push(`${sourceRoot}/${entry.name}/${child.name}`,);
     }
   }
   return folders.toSorted();
@@ -1257,12 +1395,13 @@ function usesFolder({ newSourceText, folder, target, }: {
  const links = await linkMoves({ crateRoot, sourceFolder, oldFolder, answer, newSourceText });
  ```
  */
-async function linkMoves({ crateRoot, sourceFolder, oldFolder, answer, newSourceText, }: {
+async function linkMoves({ crateRoot, sourceFolder, oldFolder, answer, newSourceText, sourceRoot, }: {
   readonly crateRoot: string;
   readonly sourceFolder: string;
   readonly oldFolder: string;
   readonly answer: PlacementAnswer;
   readonly newSourceText: ReadonlyMap<string, string>;
+  readonly sourceRoot: string;
 },): Promise<readonly MovedPath[]> {
   /**
    The folders each target folder's moved files use.
@@ -1291,7 +1430,7 @@ async function linkMoves({ crateRoot, sourceFolder, oldFolder, answer, newSource
         if (usedByTarget.get(target,)?.has(entry,) !== true) continue;
         links.push({
           from: `src/${sourceFolder}/uses/${entry}`,
-          to: `src/native/${target}/uses/${entry}`,
+          to: `src/${sourceRoot}/${target}/uses/${entry}`,
         },);
       }
     }
@@ -1299,7 +1438,7 @@ async function linkMoves({ crateRoot, sourceFolder, oldFolder, answer, newSource
   /**
    Every other folder's link to the moved folder, renamed to each target that folder's files use.
    */
-  for (const folder of await foldersUnderNative({ crateRoot, },)) {
+  for (const folder of await foldersUnder({ crateRoot, sourceRoot, },)) {
     if (folder === sourceFolder) continue;
     const oldLink: string = join(
       crateRoot,
@@ -1346,13 +1485,14 @@ async function linkMoves({ crateRoot, sourceFolder, oldFolder, answer, newSource
  const allowList = await planAllowList({ crateRoot, oldFolder, answer, links, oldSourceText, newSourceText });
  ```
  */
-async function planAllowList({ crateRoot, oldFolder, answer, links, oldSourceText, newSourceText, }: {
+async function planAllowList({ crateRoot, oldFolder, answer, links, oldSourceText, newSourceText, sourceRoot, }: {
   readonly crateRoot: string;
   readonly oldFolder: string;
   readonly answer: PlacementAnswer;
   readonly links: readonly MovedPath[];
   readonly oldSourceText: ReadonlyMap<string, string>;
   readonly newSourceText: ReadonlyMap<string, string>;
+  readonly sourceRoot: string;
 },): Promise<{ readonly path: string; readonly text: string; readonly report: AllowListReport; }> {
   const path: string = join(
     crateRoot,
@@ -1392,6 +1532,7 @@ async function planAllowList({ crateRoot, oldFolder, answer, links, oldSourceTex
       links,
       oldSourceText,
       newSourceText,
+      sourceRoot,
     },);
     if (next === undefined) {
       kept.push(line,);
@@ -1477,18 +1618,19 @@ function countByFirstWord({ lines, }: {
  const next = allowLine({ line, oldFolder, answer, links, oldSourceText, newSourceText });
  ```
  */
-function allowLine({ line, oldFolder, answer, links, oldSourceText, newSourceText, }: {
+function allowLine({ line, oldFolder, answer, links, oldSourceText, newSourceText, sourceRoot, }: {
   readonly line: string;
   readonly oldFolder: string;
   readonly answer: PlacementAnswer;
   readonly links: readonly MovedPath[];
   readonly oldSourceText: ReadonlyMap<string, string>;
   readonly newSourceText: ReadonlyMap<string, string>;
+  readonly sourceRoot: string;
 },): { readonly lines: readonly string[]; readonly added: readonly AddedAllowLine[]; } | undefined {
   /**
    The old folder's path as the allow list spells it, which is relative to the package.
    */
-  const oldPath: string = `src/native/${oldFolder}`;
+  const oldPath: string = `src/${sourceRoot}/${oldFolder}`;
   if (!line.includes(oldPath,)) return undefined;
   const words: readonly string[] = line.split(' ',);
   if (words[0] === 'missing-link' && words[2] === oldPath) {
@@ -1508,7 +1650,7 @@ function allowLine({ line, oldFolder, answer, links, oldSourceText, newSourceTex
     if (open.length === 0) return { lines: [], added: [], };
     return {
       lines: open.map(function one(target): string {
-        return `missing-link ${words[1]} -> src/native/${target}`;
+        return `missing-link ${words[1]} -> src/${sourceRoot}/${target}`;
       },),
       added: [],
     };
@@ -1525,7 +1667,7 @@ function allowLine({ line, oldFolder, answer, links, oldSourceText, newSourceTex
     },);
     return {
       lines: targets.map(function one(target): string {
-        return [`link`, `src/native/${target}/uses/${entry}`, ...words.slice(2,),].join(' ',);
+        return [`link`, `src/${sourceRoot}/${target}/uses/${entry}`, ...words.slice(2,),].join(' ',);
       },),
       added: [],
     };
@@ -1548,6 +1690,7 @@ function allowLine({ line, oldFolder, answer, links, oldSourceText, newSourceTex
       answer,
       oldSourceText,
       movedEnd: 'right',
+      sourceRoot,
     },);
   }
   if (words[0] === 'uses' && words.length === 4
@@ -1558,6 +1701,7 @@ function allowLine({ line, oldFolder, answer, links, oldSourceText, newSourceTex
       answer,
       oldSourceText,
       movedEnd: 'left',
+      sourceRoot,
     },);
   }
   if (words[0] === 'glob' && second.startsWith(`${oldPath}/`,)) {
@@ -1567,7 +1711,7 @@ function allowLine({ line, oldFolder, answer, links, oldSourceText, newSourceTex
     },);
     if (placement === undefined) return undefined;
     return {
-      lines: [[`glob`, `src/native/${placement.targetFolder}/${lastSegment({ path: placement.target, },)}`, ...words.slice(2,),].join(' ',),],
+      lines: [[`glob`, `src/${sourceRoot}/${placement.targetFolder}/${lastSegment({ path: placement.target, },)}`, ...words.slice(2,),].join(' ',),],
       added: [],
     };
   }
@@ -1585,15 +1729,16 @@ function allowLine({ line, oldFolder, answer, links, oldSourceText, newSourceTex
 
  @example
  ```ts
- const next = splitUseLine({ line, other, answer, oldSourceText, movedEnd: 'right' });
+ const next = splitUseLine({ line, other, answer, oldSourceText, movedEnd: 'right', sourceRoot });
  ```
  */
-function splitUseLine({ line, other, answer, oldSourceText, movedEnd, }: {
+function splitUseLine({ line, other, answer, oldSourceText, movedEnd, sourceRoot, }: {
   readonly line: string;
   readonly other: string;
   readonly answer: PlacementAnswer;
   readonly oldSourceText: ReadonlyMap<string, string>;
   readonly movedEnd: 'left' | 'right';
+  readonly sourceRoot: string;
 },): { readonly lines: readonly string[]; readonly added: readonly AddedAllowLine[]; } {
   /**
    The folder at the line's other end, as this crate's sources are keyed.
@@ -1613,7 +1758,7 @@ function splitUseLine({ line, other, answer, oldSourceText, movedEnd, }: {
       movedEnd,
     },);
     if (proof.usedBy.length === 0) continue;
-    const named: string = `src/native/${target}`;
+    const named: string = `src/${sourceRoot}/${target}`;
     const next: string = movedEnd === 'right' ? `uses ${other} -> ${named}` : `uses ${named} -> ${other}`;
     if (written.length === 0) {
       written.push(next,);
@@ -1711,15 +1856,16 @@ function useProof({ answer, oldSourceText, folder, target, movedEnd, }: {
  const list = await planItemList({ crateRoot, oldFolder, answer });
  ```
  */
-async function planItemList({ crateRoot, oldFolder, answer, }: {
+async function planItemList({ crateRoot, oldFolder, answer, sourceRoot, }: {
   readonly crateRoot: string;
   readonly oldFolder: string;
   readonly answer: PlacementAnswer;
+  readonly sourceRoot: string;
 },): Promise<{ readonly path: string; readonly text: string; readonly lines: number; readonly renamed: number; }> {
   const path: string = join(
     crateRoot,
     'src',
-    'native',
+    sourceRoot,
     'source_guard',
     'items_nameable_from_outside_release.txt',
   );
@@ -1772,12 +1918,13 @@ async function planItemList({ crateRoot, oldFolder, answer, }: {
  const indexes = await planIndexes({ crateRoot, answer, blocks, newSourceText, moved });
  ```
  */
-async function planIndexes({ crateRoot, answer, blocks, newSourceText, moved, }: {
+async function planIndexes({ crateRoot, answer, blocks, newSourceText, moved, sourceRoot, }: {
   readonly crateRoot: string;
   readonly answer: PlacementAnswer;
   readonly blocks: ReadonlyMap<string, TargetBlock>;
   readonly newSourceText: ReadonlyMap<string, string>;
   readonly moved: readonly MovedPath[];
+  readonly sourceRoot: string;
 },): Promise<{ readonly reports: readonly IndexReport[]; readonly texts: ReadonlyMap<string, string>; }> {
   /**
    Each target folder's report, and the text the move writes for its index.
@@ -1786,7 +1933,7 @@ async function planIndexes({ crateRoot, answer, blocks, newSourceText, moved, }:
   const texts: Map<string, string> = new Map();
   for (const target of answer.targetFolders) {
     const indexMoved: MovedPath | undefined = moved.find(function isIndex(path): boolean {
-      return path.to === `src/native/${target}/mod.rs`;
+      return path.to === `src/${sourceRoot}/${target}/mod.rs`;
     },);
     if (indexMoved === undefined) continue;
     /**
@@ -2028,18 +2175,321 @@ function indexWithList({ text, order, block, }: {
 }
 
 /**
- Writes every text the plan holds, renames every path it moved, and stages both ends with Git.
+ One step of a move that a stop must undo, recorded as the step is made.
+ */
+type UndoStep =
+  | {
+    /** A file the move renamed, which a stop renames back. */
+    readonly kind: 'rename';
+    /** The path the file stood at. */
+    readonly from: string;
+    /** The path the file stands at now. */
+    readonly to: string;
+  }
+  | {
+    /** A file's text the move wrote, which a stop writes back. */
+    readonly kind: 'write';
+    /** The path the move wrote. */
+    readonly path: string;
+    /** The text the path held before the write, or nothing when the move created it. */
+    readonly before: string | null;
+  }
+  | {
+    /** A `uses/` link the move made under a new name, which a stop recreates under the old one. */
+    readonly kind: 'link';
+    /** The path the link stood at. */
+    readonly from: string;
+    /** The path the link stands at now. */
+    readonly to: string;
+    /** The folder the link pointed at before the move. */
+    readonly target: string;
+  }
+  | {
+    /** A folder the move made, which a stop removes when it holds nothing. */
+    readonly kind: 'folder-made';
+    /** The folder's path under the crate's root. */
+    readonly path: string;
+  }
+  | {
+    /** A folder the move emptied and removed, which a stop makes again. */
+    readonly kind: 'folder-removed';
+    /** The folder's path under the crate's root. */
+    readonly path: string;
+  };
 
- @param options - the move's options and the plan
+/**
+ What a stop put back.
+ */
+export interface UndoAnswer {
+  /** Every path the stop put back, in the order it put them back. */
+  readonly paths: readonly string[];
+  /** What Git answered for the index, or nothing when nothing was staged. */
+  readonly index: string | undefined;
+}
+
+/**
+ Every write one move makes, recorded in the order it makes them, so a stop puts back exactly those paths.
+
+ The record is the move's own, never Git's: a path the move wrote is put back to the bytes it read before the write, and
+ every path the move writes was proved to hold no uncommitted change before the first write, so those bytes are the
+ starting commit's. Git is asked only for the index, which a refused stage can leave holding paths.
+ */
+class UndoLog {
+  /**
+   The steps the move made, in the order it made them.
+   */
+  readonly #steps: UndoStep[] = [];
+
+  /**
+   Records a rename the move made.
+
+   @param step - the file's old path and its new one
+   */
+  public rename({ from, to, }: { readonly from: string; readonly to: string; },): void {
+    this.#steps.push({
+      kind: 'rename',
+      from,
+      to,
+    },);
+  }
+
+  /**
+   Records a text the move wrote, with what the path held before.
+
+   @param step - the path and the text it held, or nothing when the move created it
+   */
+  public write({ path, before, }: { readonly path: string; readonly before: string | null; },): void {
+    this.#steps.push({
+      kind: 'write',
+      path,
+      before,
+    },);
+  }
+
+  /**
+   Records a link the move made under a new name.
+
+   @param step - the link's old path, its new one and the folder it pointed at
+   */
+  public link({ from, to, target, }: { readonly from: string; readonly to: string; readonly target: string; },): void {
+    this.#steps.push({
+      kind: 'link',
+      from,
+      to,
+      target,
+    },);
+  }
+
+  /**
+   Records a folder the move made.
+
+   @param path - the folder's path under the crate's root
+   */
+  public folderMade({ path, }: { readonly path: string; },): void {
+    this.#steps.push({
+      kind: 'folder-made',
+      path,
+    },);
+  }
+
+  /**
+   Records a folder the move emptied and removed.
+
+   @param path - the folder's path under the crate's root
+   */
+  public folderRemoved({ path, }: { readonly path: string; },): void {
+    this.#steps.push({
+      kind: 'folder-removed',
+      path,
+    },);
+  }
+
+  /**
+   Puts back every path the move wrote, in the reverse of the order it wrote them, and unstages what Git holds.
+
+   @param options - the crate's root, the move's options, the commit the move started from and every path it wrote
+
+   @returns every path the stop put back, and what Git answered for the index
+
+   @example
+ ```ts
+ const putBack = await undo.undoAll({ crateRoot, options, startCommit, written });
+ ```
+   */
+  public async undoAll({ crateRoot, options, startCommit, written, }: {
+    readonly crateRoot: string;
+    readonly options: MoveOptions;
+    readonly startCommit: string;
+    readonly written: readonly string[];
+  },): Promise<UndoAnswer> {
+    /**
+     The paths the stop put back, in the order it put them back.
+     */
+    const paths: string[] = [];
+    for (const step of [...this.#steps,].reverse()) {
+      if (step.kind === 'write') {
+        if (step.before === null) await unlink(join(
+          crateRoot,
+          step.path,
+        ),).catch(function gone(): void {
+          return undefined;
+        },);
+        else await writeFile(
+          join(
+            crateRoot,
+            step.path,
+          ),
+          step.before,
+        );
+        paths.push(step.path,);
+        continue;
+      }
+      if (step.kind === 'rename') {
+        await rename(
+          join(
+            crateRoot,
+            step.to,
+          ),
+          join(
+            crateRoot,
+            step.from,
+          ),
+        );
+        paths.push(step.from,);
+        continue;
+      }
+      if (step.kind === 'link') {
+        await unlink(join(
+          crateRoot,
+          step.to,
+        ),).catch(function gone(): void {
+          return undefined;
+        },);
+        await mkdir(
+          dirname(join(
+            crateRoot,
+            step.from,
+          ),),
+          { recursive: true, },
+        );
+        await symlink(
+          step.target,
+          join(
+            crateRoot,
+            step.from,
+          ),
+          'dir',
+        );
+        paths.push(step.from,);
+        continue;
+      }
+      if (step.kind === 'folder-made') {
+        await rmdir(join(
+          crateRoot,
+          step.path,
+        ),).catch(function stillHolds(): void {
+          return undefined;
+        },);
+        continue;
+      }
+      await mkdir(
+        join(
+          crateRoot,
+          step.path,
+        ),
+        { recursive: true, },
+      );
+    }
+    return {
+      paths,
+      index: await unstagePaths({
+        options,
+        startCommit,
+        written,
+      },),
+    };
+  }
+}
+
+/**
+ Every path one plan writes, under the crate's root, in the order the move touches them.
+
+ @param options - the plan
+
+ @returns both ends of each rename, each rewritten text, and the two lists
 
  @example
  ```ts
- await applyPlan({ options, plan });
+ everyWrittenPath({ plan });
  ```
  */
-async function applyPlan({ options, plan, }: {
+function everyWrittenPath({ plan, }: {
+  readonly plan: WritePlan;
+},): readonly string[] {
+  return [
+    ...plan.moved.map(function newEnd(moved): string {
+      return moved.to;
+    },),
+    ...plan.moved.map(function oldEnd(moved): string {
+      return moved.from;
+    },),
+    ...plan.texts.keys(),
+    ...plan.allowList === undefined ? [] : [plan.allowList.path,],
+    ...plan.itemList === undefined ? [] : [plan.itemList.path,],
+  ];
+}
+
+/**
+ Refuses a move whose paths hold an uncommitted change, naming every path Git reports, before the first write.
+
+ @param options - the move's options, every path the move writes and the commit it starts from
+
+ @throws SourceFolderMoveRefusal when Git reports a change in one of those paths, or when Git cannot report
+
+ @example
+ ```ts
+ await refuseUncommittedPaths({ options, paths, startCommit });
+ ```
+ */
+async function refuseUncommittedPaths({ options, paths, startCommit, }: {
+  readonly options: MoveOptions;
+  readonly paths: readonly string[];
+  readonly startCommit: string;
+}): Promise<void> {
+  /**
+   The repository's own path for each path the move writes.
+   */
+  const named: readonly string[] = paths.map(function asRepositoryPath(path): string {
+    return repositoryPath({
+      crateRoot: options.crateRoot,
+      repositoryRoot: options.repositoryRoot,
+      path,
+    },);
+  },);
+  const status: string = await git({
+    options,
+    args: ['status', '--porcelain', '--untracked-files=all', '--', ...named,],
+  },);
+  if (status === '') return;
+  throw new SourceFolderMoveRefusal(
+    `the move writes ${String(named.length,)} paths, and ${String(status.split('\n',).length,)} of them hold an uncommitted change against ${startCommit}, so the move is refused before its first write:\n${status}`,
+  );
+}
+
+/**
+ Writes every text the plan holds, renames every path it moved, and records what a stop must put back.
+
+ @param options - the move's options, the plan and the record of what to undo
+
+ @example
+ ```ts
+ await applyPlan({ options, plan, undo });
+ ```
+ */
+async function applyPlan({ options, plan, undo, }: {
   readonly options: MoveOptions;
   readonly plan: WritePlan;
+  readonly undo: UndoLog;
 },): Promise<void> {
   const { crateRoot, } = options;
   /**
@@ -2076,6 +2526,10 @@ async function applyPlan({ options, plan, }: {
       crateRoot,
       moved.to,
     );
+    for (const folder of await foldersToMake({
+      crateRoot,
+      path: moved.to,
+    },)) undo.folderMade({ path: folder, },);
     await mkdir(
       dirname(to,),
       { recursive: true, },
@@ -2094,11 +2548,16 @@ async function applyPlan({ options, plan, }: {
           join(
             crateRoot,
             'src',
-            'native',
+            plan.sourceRoot,
             basename(moved.to,),
           ),
         );
     if (newTarget !== undefined && renamed.has(moved.from,)) {
+      undo.link({
+        from: moved.from,
+        to: moved.to,
+        target: newTarget,
+      },);
       await symlink(
         newTarget,
         to,
@@ -2107,6 +2566,11 @@ async function applyPlan({ options, plan, }: {
       continue;
     }
     if (newTarget !== undefined) {
+      undo.link({
+        from: moved.from,
+        to: moved.to,
+        target: newTarget,
+      },);
       await symlink(
         newTarget,
         to,
@@ -2116,35 +2580,47 @@ async function applyPlan({ options, plan, }: {
       renamed.add(moved.from,);
       continue;
     }
+    undo.rename({
+      from: moved.from,
+      to: moved.to,
+    },);
     await rename(
       from,
       to,
     );
     renamed.add(moved.from,);
   }
-  for (const [path, text] of plan.texts) await writeFile(
-    join(
-      crateRoot,
+  for (const [path, text] of plan.texts) {
+    undo.write({
       path,
-    ),
-    text,
-  );
-  if (plan.allowList !== undefined) {
+      before: await textOrNothing({ path: join(
+        crateRoot,
+        path,
+      ), },),
+    },);
     await writeFile(
       join(
         crateRoot,
-        plan.allowList.path,
+        path,
       ),
-      plan.allowList.text,
+      text,
     );
   }
-  if (plan.itemList !== undefined) {
+  for (const list of [plan.allowList, plan.itemList,]) {
+    if (list === undefined) continue;
+    undo.write({
+      path: list.path,
+      before: await textOrNothing({ path: join(
+        crateRoot,
+        list.path,
+      ), },),
+    },);
     await writeFile(
       join(
         crateRoot,
-        plan.itemList.path,
+        list.path,
       ),
-      plan.itemList.text,
+      list.text,
     );
   }
   /**
@@ -2154,12 +2630,202 @@ async function applyPlan({ options, plan, }: {
     sourceFolder: options.sourceFolder,
     moved: plan.moved,
   },)) {
+    if (!existsSync(join(
+      crateRoot,
+      folder,
+    ),)) continue;
+    undo.folderRemoved({ path: folder, },);
     await rmdir(join(
       crateRoot,
       folder,
     ),).catch(function stillHolds(): void {
       return undefined;
     },);
+  }
+}
+
+/**
+ A file's text, or nothing when the file does not stand there.
+
+ @param options - the file's absolute path
+
+ @returns the file's text, or nothing when it does not exist
+
+ @example
+ ```ts
+ await textOrNothing({ path: '/repo/package/git-policy/cli/src/native/lib.rs' });
+ ```
+ */
+async function textOrNothing({ path, }: {
+  readonly path: string;
+},): Promise<string | null> {
+  if (!existsSync(path,)) return null;
+  return readFile(
+    path,
+    'utf8',
+  );
+}
+
+/**
+ The folders one written path needs, from the shallowest that does not exist down to its own folder, each under the
+ crate's root.
+
+ @param options - the crate's root and the path the move writes under it
+
+ @returns each folder the write creates, shallowest first
+
+ @example
+ ```ts
+ await foldersToMake({ crateRoot, path: 'src/native/the_lock/uses/testing' });
+ ```
+ */
+async function foldersToMake({ crateRoot, path }: {
+  readonly crateRoot: string;
+  readonly path: string;
+},): Promise<readonly string[]> {
+  /**
+   The folders the write creates, shallowest first.
+   */
+  const made: string[] = [];
+  /**
+   The path's own folder, and each folder above it down to the crate's root.
+   */
+  const above: string[] = [];
+  for (let folder = dirname(path,); folder !== '.' && folder !== '/'; folder = dirname(folder,)) above.push(folder,);
+  for (const folder of above.reverse())
+    if (!existsSync(join(
+      crateRoot,
+      folder,
+    ),)) made.push(folder,);
+  return made;
+}
+
+/**
+ Runs the crate's formatter over every Rust file the move rewrote or renamed, so no move leaves an import out of order.
+
+ The formatter is `rustfmt`, the program the package's own `format:rust` task runs, given the crate's edition and only
+ the files this move wrote: a whole-crate format would rewrite files the move did not touch, and a stop would then have
+ to put back paths the move never planned. `skip_children` keeps it on those files alone, because the tree a move stands
+ in the middle of is no module tree: a target folder's index is written by the round that splits a folder's re-exports,
+ and a formatter that walked into a rewritten crate root would refuse the parent module it cannot yet resolve.
+
+ @param options - the move's options, the crate's edition, the plan and the record of what to undo
+
+ @returns every Rust file the formatter was given, in code unit order
+
+ @throws SourceFolderMoveRefusal when the formatter exits nonzero, naming it and the last lines it wrote
+
+ @example
+ ```ts
+ const formatted = await formatRewrittenRust({ options, edition: '2024', plan, undo });
+ ```
+ */
+async function formatRewrittenRust({ options, edition, plan, undo, }: {
+  readonly options: MoveOptions;
+  readonly edition: string;
+  readonly plan: WritePlan;
+  readonly undo: UndoLog;
+},): Promise<readonly string[]> {
+  /**
+   Every Rust file the move wrote: each renamed Rust file and each rewritten one.
+   */
+  const files: readonly string[] = [...new Set([
+    ...plan.moved.map(function renamed(moved): string {
+      return moved.to;
+    },),
+    ...plan.rewritten.map(function rewritten(file): string {
+      return file.path;
+    },),
+  ],),].filter(function isRust(path): boolean {
+    return path.endsWith('.rs',);
+  },).toSorted();
+  if (files.length === 0) return files;
+  for (const path of files) {
+    undo.write({
+      path,
+      before: await textOrNothing({ path: join(
+        options.crateRoot,
+        path,
+      ), },),
+    },);
+  }
+  const command: string = `rustfmt --edition ${edition} --config skip_children=true ${files.join(' ',)}`;
+  await new Promise<void>(function started(resolve, reject): void {
+    execFile(
+      'rustfmt',
+      ['--edition', edition, '--config', 'skip_children=true', ...files.map(function absolute(path): string {
+        return join(
+          options.crateRoot,
+          path,
+        );
+      },),],
+      {
+        cwd: options.crateRoot,
+        maxBuffer: 64 * 1024 * 1024,
+      },
+      function answered(error, stdout, stderr): void {
+        if (error === null) {
+          resolve();
+          return;
+        }
+        const tail: string = `${stdout}\n${stderr}`.split('\n',).slice(-20,).join('\n',);
+        reject(new SourceFolderMoveRefusal(
+          `the formatter '${command}' exited ${String(typeof (error as { readonly code?: unknown; }).code === 'number' ? (error as { readonly code: number; }).code : 1,)} after the move wrote its files and before the check command:\n${tail}`,
+        ),);
+      },
+    );
+  },);
+  return files;
+}
+
+/**
+ Asks Git to unstage the paths a refused stage left in the index, naming what Git answered.
+
+ Only the paths the starting commit holds are named: a target folder's new file is not in the index, and a `reset` of a
+ path neither the index nor the commit knows is an error rather than a no-op.
+
+ @param options - the move's options, the commit the move started from and every path it wrote
+
+ @returns what Git answered, or nothing when Git answered nothing or the paths were not held
+
+ @example
+ ```ts
+ await unstagePaths({ options, startCommit, written });
+ ```
+ */
+async function unstagePaths({ options, startCommit, written, }: {
+  readonly options: MoveOptions;
+  readonly startCommit: string;
+  readonly written: readonly string[];
+},): Promise<string | undefined> {
+  if (written.length === 0) return undefined;
+  /**
+   The repository's own path for each path the move wrote.
+   */
+  const named: readonly string[] = written.map(function asRepositoryPath(path): string {
+    return repositoryPath({
+      crateRoot: options.crateRoot,
+      repositoryRoot: options.repositoryRoot,
+      path,
+    },);
+  },);
+  try {
+    const held: string = await git({
+      options,
+      args: ['ls-tree', '--name-only', '-r', startCommit, '--', ...named,],
+    },);
+    const paths: readonly string[] = held.split('\n',).filter(function isPath(path): boolean {
+      return path !== '';
+    },);
+    if (paths.length === 0) return undefined;
+    await git({
+      options,
+      args: ['reset', '--quiet', startCommit, '--', ...paths,],
+    },);
+    return undefined;
+  }
+  catch (error) {
+    return (error as Error).message;
   }
 }
 

@@ -1,0 +1,621 @@
+/**
+ The every-folder command and the order it takes, run against a crate of the test's own.
+
+ Two controls read the order and the sweep as functions. Two more start the command itself, as a program: one dry run that
+ must write nothing and list every folder with its files, targets and refusals, and one real run that must stop at the
+ first refusal, naming the folder it stopped at, what it moved and what is left.
+
+ `git` in the fixture is the stand-in `native-source-folder-move.unit.test.ts` also writes: it records the words it was
+ given and answers `rev-parse` with a made-up hash. A stand-in holds no claim about Git; what the real run proves is the
+ shape of the sweep, not a repository's own answers.
+ */
+import {
+  chmod,
+  mkdir,
+  mkdtempDisposable,
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
+import { homedir, } from 'node:os';
+import {
+  join,
+  relative,
+} from 'node:path';
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import {
+  folderUses,
+  foldersBottomFirst,
+  foldersPlaced,
+} from './native-move-every-source-folder.ts';
+import { sourceTreeFiles, } from './source-tree-files.ts';
+
+/**
+ The data one fixture writes: one folder whose files a row places, and one whose file no rule places.
+ */
+const FIXTURE_DATA = {
+  after_the_reformat: {
+    placements: {
+      first_module: ['cli', 'first_target', 'first_module',],
+      second_module: ['cli', 'second_target', 'second_module',],
+      kept_module: ['cli', 'kept_folder', 'kept_module',],
+      a_module_of_a_folded_crate: ['a_folded_crate', 'a_folded_folder', 'a_module_of_a_folded_crate',],
+    },
+    folder_placement: {
+      'native/first_folder': [{ target: 'cli/first_target', files: 1, },],
+      'native/second_folder': [{ target: 'cli/second_target', files: 1, },],
+      'native/kept_folder': [{ target: 'cli/kept_folder', files: 1, },],
+    },
+    new_target_folders: {},
+    rows_whose_file_is_gone: [],
+  },
+};
+
+/**
+ The target tree's page the fixture writes, whose blocks name each target folder's one file.
+ */
+const FIXTURE_TARGET_TREE = `# Target tree of the fixture
+
+\`\`\`text
+package/fixture/src/
+  first_target/
+    first_module.rs  <- src/native/first_folder/first_module.rs
+      The first module of the fixture.
+  second_target/
+    second_module.rs  <- src/native/second_folder/second_module.rs
+      The second module of the fixture.
+\`\`\`
+`;
+
+/**
+ The crate's manifest the fixture writes.
+ */
+const FIXTURE_MANIFEST = `[package]
+name = "fixture"
+version = "0.0.0"
+edition = "2024"
+
+[lib]
+path = "src/native/lib.rs"
+`;
+
+/**
+ One fixture crate, made under the run's scratch parent.
+
+ @returns the fixture's root and the words the command is given
+
+ @example
+ ```ts
+ const fixture = await makeFixture();
+ ```
+ */
+async function makeFixture(): Promise<{
+  readonly root: string;
+  readonly liftsPath: string;
+  readonly gitLog: string;
+  readonly words: readonly string[];
+}> {
+  const root = await mkdtempDisposable(join(
+    homedir(),
+    'temp',
+    'agent',
+    'native-move-every-source-folder-',
+  ),);
+  await writeFile(
+    join(
+      root.path,
+      'data.json',
+    ),
+    `${JSON.stringify(FIXTURE_DATA, null, 2,)}\n`,
+  );
+  await writeFile(
+    join(
+      root.path,
+      'target-tree.md',
+    ),
+    FIXTURE_TARGET_TREE,
+  );
+  await writeFile(
+    join(
+      root.path,
+      'Cargo.toml',
+    ),
+    FIXTURE_MANIFEST,
+  );
+  const liftsPath: string = join(
+    root.path,
+    'lifts.json',
+  );
+  await writeFile(
+    liftsPath,
+    `${JSON.stringify({
+      'lifted, in the order of the lifts': ['a_lifted_crate',],
+      'folded into the program': ['a_folded_crate',],
+    }, null, 2,)}\n`,
+  );
+  await mkdir(
+    join(
+      root.path,
+      'decided',
+    ),
+  );
+  await mkdir(
+    join(
+      root.path,
+      'layout-allow-list',
+    ),
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      root.path,
+      'layout-allow-list',
+      'folder-rule.txt',
+    ),
+    '# The fixture\'s allow list.\n',
+  );
+  await mkdir(
+    join(
+      root.path,
+      'src',
+      'native',
+      'first_folder',
+    ),
+    { recursive: true, },
+  );
+  await mkdir(
+    join(
+      root.path,
+      'src',
+      'native',
+      'second_folder',
+    ),
+    { recursive: true, },
+  );
+  await mkdir(
+    join(
+      root.path,
+      'src',
+      'native',
+      'source_guard',
+    ),
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'source_guard',
+      'items_nameable_from_outside_release.txt',
+    ),
+    '# The fixture\'s published names.\n',
+  );
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'lib.rs',
+    ),
+    '//! The fixture\'s crate root.\npub mod first_folder;\npub mod second_folder;\n',
+  );
+  await mkdir(
+    join(
+      root.path,
+      'src',
+      'native',
+      'kept_folder',
+    ),
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'kept_folder',
+      'kept_module.rs',
+    ),
+    '//! The module the data places at the name it already holds.\n/// The kept function.\npub fn kept() {}\n',
+  );
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'first_folder',
+      'first_module.rs',
+    ),
+    '//! The first module of the fixture.\n/// The first function.\npub fn first() {}\n',
+  );
+  await writeFile(
+    join(
+      root.path,
+      'src',
+      'native',
+      'second_folder',
+      'second_module.rs',
+    ),
+    '//! The second module of the fixture.\n/// The second function.\npub fn second() {}\n',
+  );
+  /**
+   The link the first folder holds, which names the folder it uses and is what the move order reads.
+   */
+  await mkdir(
+    join(
+      root.path,
+      'src',
+      'native',
+      'first_folder',
+      'uses',
+    ),
+    { recursive: true, },
+  );
+  await mkdir(
+    join(
+      root.path,
+      'src',
+      'native',
+      'second_folder',
+      'uses',
+    ),
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      root.path,
+      'a_note_no_move_writes.txt',
+    ),
+    'A file of the fixture that no move of either folder writes.\n',
+  );
+  const gitLog: string = join(
+    root.path,
+    'git.jsonl',
+  );
+  const standInFolder: string = join(
+    root.path,
+    'stand-in',
+  );
+  await mkdir(standInFolder,);
+  const standIn: string = join(
+    standInFolder,
+    'git',
+  );
+  await writeFile(
+    standIn,
+    [
+      '#!/usr/bin/env node',
+      'const fs = require(\'node:fs\');',
+      'const log = process.env.FIXTURE_GIT_LOG;',
+      'fs.appendFileSync(log, JSON.stringify({ args: process.argv.slice(2) }) + \'\\n\');',
+      'if (process.argv[2] === \'rev-parse\') process.stdout.write(\'0123456789abcdef0123456789abcdef01234567\\n\');',
+      'process.exit(0);',
+      '',
+    ].join('\n',),
+  );
+  await chmod(
+    standIn,
+    0o755,
+  );
+  return {
+    root: root.path,
+    liftsPath,
+    gitLog,
+    words: [
+      join(
+        root.path,
+        'data.json',
+      ),
+      join(
+        root.path,
+        'decided',
+      ),
+      join(
+        root.path,
+        'target-tree.md',
+      ),
+      liftsPath,
+    ],
+  };
+}
+
+/**
+ Every file of one fixture tree with its bytes, keyed by its path relative to the fixture's root.
+
+ @param options - the fixture's root
+
+ @returns each regular file's text, keyed by its own path under the root
+
+ @example
+ ```ts
+ const before = await treeOf({ root: fixture.root });
+ ```
+ */
+async function treeOf({ root, }: {
+  readonly root: string;
+},): Promise<ReadonlyMap<string, string>> {
+  /**
+   Each file's text, keyed by its path under the root, without the stand-in `git` and its log.
+   */
+  const files: Map<string, string> = new Map();
+  for (const path of await sourceTreeFiles({ root, },)) {
+    const name: string = relative(
+      root,
+      path,
+    );
+    if (name === 'git.jsonl' || name.startsWith('stand-in/',)) continue;
+    files.set(
+      name,
+      await readFile(
+        path,
+        'utf8',
+      ),
+    );
+  }
+  return files;
+}
+
+/**
+ The command's own program, which a control starts as `node` starts it.
+
+ @returns its absolute path
+
+ @example
+ ```ts
+ commandPath(); // '/repo/package/git-policy/cli/bin/native-move-every-source-folder.ts'
+ ```
+ */
+function commandPath(): string {
+  return join(
+    import.meta.dirname,
+    'native-move-every-source-folder.ts',
+  );
+}
+
+await describe({
+  name: 'native-move-every-source-folder',
+  children: [
+    //region The order the plan gives
+
+    it({
+      name: 'orders the folders bottom first, each folder after the folders it uses',
+      fn: async () => {
+        const order: readonly string[] = foldersBottomFirst({
+          folders: ['native/uses_both', 'native/bottom', 'native/uses_bottom',],
+          uses: new Map([
+            ['native/uses_both', ['native/uses_bottom', 'native/bottom',],],
+            ['native/uses_bottom', ['native/bottom',],],
+            ['native/bottom', [],],
+          ],),
+        },);
+        expect(order,).toEqual(['native/bottom', 'native/uses_bottom', 'native/uses_both',],);
+      },
+    },),
+
+    it({
+      name: 'reads the folders each folder\'s uses/ links name, and the group a folder stands under',
+      fn: async () => {
+        const fixture = await makeFixture();
+        const uses = await folderUses({
+          crateRoot: fixture.root,
+          sourceRoot: 'native',
+          folders: ['native/first_folder', 'native/first_folder/a_child', 'native/second_folder',],
+        },);
+        expect(uses.get('native/first_folder/a_child',),).toEqual(['native/first_folder',],);
+        expect(uses.get('native/first_folder',),).toEqual([],);
+      },
+    },),
+
+    it({
+      name: 'takes every folder the data names and every folder of the source root that holds Rust files',
+      fn: async () => {
+        expect(foldersPlaced({
+          folders: ['native/a_folder_of_the_data',],
+          sourceFolders: ['native/a_folder_of_the_source_root',],
+        },),).toEqual(['native/a_folder_of_the_data', 'native/a_folder_of_the_source_root',],);
+      },
+    },),
+
+    //endregion The order the plan gives
+
+    //region The command
+
+    it({
+      name: 'lists every folder with its files, targets and refusals in a dry run, and writes nothing',
+      fn: async () => {
+        const fixture = await makeFixture();
+        const before: ReadonlyMap<string, string> = await treeOf({ root: fixture.root, },);
+        const result = await runCommand({
+          fixture,
+          words: ['--dry-run',],
+        },);
+        expect(result.status,).toBe(0,);
+        expect(result.output,).toContain('first_target/first_module.rs <- native/first_folder/first_module.rs',);
+        expect(result.output,).toContain('second_target/second_module.rs <- native/second_folder/second_module.rs',);
+        expect(result.output,).toContain('dry run of every folder the data places',);
+        expect(result.output,).toContain('already at its target: native/kept_folder (1 files)',);
+        expect(result.output,).toContain('folders: 2 read, 0 refused, 1 already at their target, 0 not in this crate, 0 left',);
+        expect(await treeOf({ root: fixture.root, },),).toEqual(before,);
+      },
+    },),
+
+    it({
+      name: 'moves every folder that places and stops at the first refusal, naming what it moved and what is left',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         A module no row, no split and no one target places, which the second folder holds so the sweep meets it: the
+         data gives that folder two targets, so the one-target rule cannot place a module no row names.
+         */
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'second_folder',
+            'lonely_module.rs',
+          ),
+          'pub fn lonely() {}\n',
+        );
+        await writeFile(
+          join(
+            fixture.root,
+            'data.json',
+          ),
+          `${JSON.stringify({
+            after_the_reformat: {
+              ...FIXTURE_DATA.after_the_reformat,
+              folder_placement: {
+                'native/first_folder': [{ target: 'cli/first_target', files: 1, },],
+                'native/second_folder': [{ target: 'cli/second_target', files: 1, }, { target: 'cli/other_target', files: 0, },],
+                'native/kept_folder': [{ target: 'cli/kept_folder', files: 1, },],
+              },
+            },
+          }, null, 2,)}\n`,
+        );
+        const result = await runCommand({
+          fixture,
+          words: [],
+        },);
+        expect(result.output,).toContain('moved native/first_folder:',);
+        expect(result.output,).toContain('stopped at \'native/second_folder\':',);
+        expect(result.output,).toContain('folders: 1 moved, 0 refused, 1 already at their target, 0 not in this crate, 1 left (native/second_folder)',);
+        expect(result.status,).toBe(1,);
+        /**
+         The commit the first folder made, which the sweep leaves standing, and the second folder's own tree, which no
+         move touched.
+         */
+        expect(await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'first_target',
+            'first_module.rs',
+          ),
+          'utf8',
+        ),).toContain('//! The first module of the fixture.',);
+        expect(await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'second_folder',
+            'second_module.rs',
+          ),
+          'utf8',
+        ),).toContain('//! The second module of the fixture.',);
+      },
+    },),
+
+    it({
+      name: 'reads a folder a first sweep already moved as already at its target, and moves the rest',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The first sweep, which moves both folders and commits each.
+         */
+        const first = await runCommand({
+          fixture,
+          words: [],
+        },);
+        expect(first.status,).toBe(0,);
+        expect(first.output,).toContain('folders: 2 moved, 0 refused, 1 already at their target, 0 not in this crate, 0 left',);
+        /**
+         The second sweep, which meets neither folder the first one moved and moves nothing, and leaves the folder the
+         data places at its own name where it stands.
+         */
+        const second = await runCommand({
+          fixture,
+          words: [],
+        },);
+        expect(second.status,).toBe(0,);
+        expect(second.output,).toContain('not in this crate: \'native/first_folder\'',);
+        expect(second.output,).toContain('already at its target: native/kept_folder (1 files)',);
+        expect(second.output,).toContain('folders: 0 moved, 0 refused, 1 already at their target, 2 not in this crate, 0 left',);
+        const calls = await readFile(
+          fixture.gitLog,
+          'utf8',
+        );
+        /**
+         The commits the two sweeps made, which are the first sweep's two and the second sweep's none.
+         */
+        expect(calls.split('\n',).filter(function isCommit(line): boolean {
+          return line.includes('[\"commit\"',);
+        },).length,).toBe(2,);
+      },
+    },),
+
+    //endregion The command
+  ],
+},);
+
+/**
+ Runs the command as a program, with the fixture's own words.
+
+ @param options - the fixture and the words the run is given
+
+ @returns what the command printed, and the exit status it ended with
+
+ @example
+ ```ts
+ const result = await runCommand({ fixture, words: ['--dry-run'] });
+ ```
+ */
+async function runCommand({ fixture, words, }: {
+  readonly fixture: Awaited<ReturnType<typeof makeFixture>>;
+  readonly words: readonly string[];
+},): Promise<{ readonly output: string; readonly status: number; }> {
+  const { spawn, } = await import('node:child_process',);
+  const { once, } = await import('node:events',);
+  const child = spawn('node', [
+    commandPath(),
+    '--crate-root',
+    fixture.root,
+    '--repository-root',
+    fixture.root,
+    '--data',
+    fixture.words[0] ?? '',
+    '--decided',
+    fixture.words[1] ?? '',
+    '--target-tree-files',
+    fixture.words[2] ?? '',
+    '--lifts',
+    fixture.words[3] ?? '',
+    '--message-prefix',
+    'refactor',
+    ...words,
+  ], {
+    env: {
+      PATH: `${join(
+        fixture.root,
+        'stand-in',
+      )}:/usr/bin:/bin`,
+      FIXTURE_GIT_LOG: fixture.gitLog,
+    },
+  },);
+  /**
+   What the command wrote to both of its streams.
+   */
+  let output = '';
+  child.stdout.on('data', function stdout(chunk: Buffer): void {
+    output += chunk.toString();
+  },);
+  child.stderr.on('data', function stderr(chunk: Buffer): void {
+    output += chunk.toString();
+  },);
+  const [status,] = await once(
+    child,
+    'exit',
+  ) as [number,];
+  return {
+    output,
+    status,
+  };
+}
