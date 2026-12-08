@@ -43,9 +43,9 @@ use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
-use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::testing::test_support::fixture_inode::the_same_object;
 use crate::testing::test_support::git_context;
 use crate::worktree::worktree_command_facts::RemovePlan;

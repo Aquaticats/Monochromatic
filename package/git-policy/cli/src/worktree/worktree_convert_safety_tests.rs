@@ -19,10 +19,10 @@ use crate::subvolume::subvolume_test_support_fixtures::{
     backdate,
     checkout_with_worktree,
 };
+use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
 /// The ceiling one child of a test is given,
 /// which is the crate's own bound for the `sleep` this file starts.
 use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
-use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
