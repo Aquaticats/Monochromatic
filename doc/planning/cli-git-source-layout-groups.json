@@ -4976,7 +4976,7 @@
       ],
       "branch_delete_audit": [
         "cli",
-        "what_each_git_command_accepts",
+        "saving_copies_of_what_a_command_would_throw_away",
         "branch_delete_audit"
       ],
       "call_catching_panics": [
