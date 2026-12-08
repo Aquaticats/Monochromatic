@@ -18,6 +18,7 @@
 //! if (!inAFixtureRootTakingAnyName('worktree::worktree_audit::tests::a_pointer_to_a_directory_that_is_not_text_names_it')) return;
 //! ```
 
+#[cfg(target_os = "linux")]
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_root_taking_any_name::in_a_root_taking_any_name;
 use crate::testing::test_support::fixture_root;
 

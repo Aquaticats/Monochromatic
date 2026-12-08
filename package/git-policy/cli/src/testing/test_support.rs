@@ -37,7 +37,6 @@ pub(crate) const REAL_GIT: &str = "/usr/bin/git";
 /// export * from './disposable_test_folders';
 /// ```
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    A_HIDDEN_PROGRAMS_UNLISTED_NAME,
     QUIET_WINDOW,
     age,
     an_empty_process_table,
@@ -52,7 +51,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 /// The shared helpers,
 /// named here so every `crate::testing::test_support::name` path stays the same.
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::{
-    restore_owner_access,
     settle_fixture,
     system_temporary_directories,
     this_test_binary,
@@ -70,7 +68,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 /// export { whileTestLives } from './test_alive';
 /// ```
 #[cfg(unix)]
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_alive::while_test_lives;
 
 /// What:
 ///  The owner of every helper process a control starts,
@@ -93,7 +90,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 
 /// The folder chooser and the runtime directory built to a length inside it,
 /// named here so every `crate::testing::test_support::name` path stays the same.
-use crate::testing::runtime_directory_folders::*;
 
 /// What:
 ///  Shows each notice to a buffer and answers the words it wrote,
@@ -143,14 +139,11 @@ use crate::testing::test_support::fixture_git_commands::with_no_account_setting:
 
 /// The owner helper the shared writer starts its child through: a private `use`, not a re-export,
 /// so the file both crates compile reaches it as `super::spawn_owned`.
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 
 #[cfg(unix)]
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 
 #[cfg(unix)]
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_inode::{
-    renew_inode,
     the_same_object,
 };
 
@@ -160,7 +153,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 pub(crate) mod fixture_notice_sinks;
 
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::{
-    STILL_WORKING_WINDOW,
     WAIT_LOOK_EVERY,
     WaitingFor,
     finished_within,

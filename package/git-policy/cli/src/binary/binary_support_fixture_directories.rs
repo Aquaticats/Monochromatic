@@ -241,11 +241,8 @@ pub fn remove(fixture: &Fixture) {
 /// named here so the writer of a fixture's executable beside it owns the `tee` it starts,
 /// as every other helper this crate starts is owned,
 /// and the unit tests reach the same name through their `test_support`.
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 
-use fixture_executable::executable;
 
-use text_without_the_paths_a_fixture_chose::without_the_paths;
 
 /// What:
 ///  The two files this crate names by their old place under `src/native/testing`,

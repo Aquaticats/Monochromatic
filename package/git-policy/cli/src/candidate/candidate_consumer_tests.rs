@@ -69,7 +69,6 @@ use std::rc::Rc;
 /// ```ts
 /// import * as childTestProcess from 'monochromatic-disposable-test-folders/…/child_test_process';
 /// ```
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process;
 
 /// The real Git 2.56.0 executable installed in the verification image.
 const REAL_GIT: &str = "/usr/bin/git";

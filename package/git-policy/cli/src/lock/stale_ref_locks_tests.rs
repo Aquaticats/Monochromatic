@@ -38,6 +38,7 @@ use crate::lock::stale_ref_lock_stage::{
     GONE_REF,
     Stage,
 };
+#[cfg(target_os = "linux")]
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::a_writer_a_nested_namespace_gives_its_number::{
     AWriterInANamespaceOfItsOwn,
     THE_NUMBER_THE_WRITER_IS_GIVEN,
