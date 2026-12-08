@@ -38,6 +38,19 @@ use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::AHolderThe
 use std::path::Path;
 
 /// What:
+///  The words this act's stop uses for the unit it stopped,
+///  which the sentence it prints and the guest arm that reads that sentence both spell the same way.
+/// Why:
+///  The arm judges the report by these words rather than by a copy of them,
+///  so a change to the sentence reaches the arm instead of leaving it judging words the stop no longer writes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_WORDS_OF_A_STOPPED_UNIT = 'stopped the service unit';
+/// ```
+pub(crate) const THE_WORDS_OF_A_STOPPED_UNIT: &str = "stopped the service unit";
+
+/// What:
 ///  The sentence a person reads about one unit this removal stopped.
 /// Why:
 ///  It names the unit,
@@ -64,12 +77,13 @@ pub(super) fn the_sentence_of_a_stopped_unit(
     // return `... start the unit again with `systemctl --user start -- ${shellQuote(Path.from(stopped.unit))}`.`;
     // ```
     return format!(
-        "two forces were given, so this removal of the slot {} stopped the service unit {} of this account's own user manager, which kept the clone at {} in mount namespace {}, and that copy went with the unit's namespace; start the unit again with `systemctl --user start -- {}`.",
+        "two forces were given, so this removal of the slot {} {words} {} of this account's own user manager, which kept the clone at {} in mount namespace {}, and that copy went with the unit's namespace; start the unit again with `systemctl --user start -- {}`.",
         shell_quote(Path::new(slot)),
         shell_quote(Path::new(stopped.unit.as_str())),
         the_points_of(holder),
         holder.namespace,
-        shell_quote(Path::new(stopped.unit.as_str()))
+        shell_quote(Path::new(stopped.unit.as_str())),
+        words = THE_WORDS_OF_A_STOPPED_UNIT
     );
 }
 

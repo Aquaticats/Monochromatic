@@ -1,0 +1,14 @@
+{
+  "native/subvolume/subvolume_tree_proof.rs": {
+    "crate": "cli",
+    "folder": "converting_the_main_checkout",
+    "file": "subvolume_tree_proof",
+    "why": "It proves byte for byte that an entry of a tree about to be deleted stands in the kept tree, which the conversion counts on before it removes anything."
+  },
+  "native/subvolume/subvolume_what_a_deletion_keeps.rs": {
+    "crate": "cli",
+    "folder": "converting_the_main_checkout",
+    "file": "subvolume_what_a_deletion_keeps",
+    "why": "It moves the entries a deletion cannot prove into a folder of their own and names them, which is what the conversion keeps of a person's bytes."
+  }
+}

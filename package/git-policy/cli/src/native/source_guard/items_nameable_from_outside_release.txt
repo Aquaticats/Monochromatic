@@ -7211,11 +7211,15 @@ service::service_fault const PRESTAGE_FLUSHED
 service::service_fault const PRESTAGE_STAGED
 service::service_fault const PRESTAGE_START
 service::service_fault const QUEUED_DIRECTORY_VARIABLE
+service::service_fault const STALL_MILLISECONDS_VARIABLE
+service::service_fault const STALL_VARIABLE
+service::service_fault const WORKTREE_REMOVAL_CLAIMED
 service::service_fault fn fails
 service::service_fault fn note
 service::service_fault fn pinned_first_batch
 service::service_fault fn queued
 service::service_fault fn reach
+service::service_fault fn stall
 service::service_files_a_gone_instance_left fn forget_stopped_instance
 service::service_files_of_a_stopped_instance fn journal_of_the_instance
 service::service_files_of_a_stopped_instance fn remove_journal_of_a_stopped_instance
@@ -13664,3 +13668,11 @@ health::doctor_zfs_route::checkout_record_checks struct CheckoutRecordFacts
 health::doctor_zfs_route::later_checks_report_lines field LaterCheckFacts::checkout_record
 health::doctor_zfs_route::route_checks field RouteFacts::checkout_record
 worktree_clone_mount_handler::handler_mode_words const RECORD_CHECKOUT_WORD
+
+# What changed on 2026-12-07, in the round that makes a slow step of a landed removal's hand-over common (issue
+#       6345): four names joined the list and none left it. `service::service_fault` gained the two switches a stall
+#       point is armed with, the name of the point a removal of a handed-over worktree is held at, and `fn stall`,
+#       which holds it; all four are `pub` because the executable's own control target arms them through
+#       `give_service_environment` and reads the point's name in its own assertion, exactly as that target reads
+#       `FAULT_VARIABLE` and the fault points, so nothing narrower reaches the caller. Nothing outside a build with
+#       `test-only-switches` reads either switch, and no release behaviour depends on any of them.
