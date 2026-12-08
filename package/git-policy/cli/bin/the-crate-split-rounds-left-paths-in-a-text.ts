@@ -276,7 +276,16 @@ function onePathFrom({
     text,
     from: from.at,
   },);
-  if (text.charAt(end,) !== BRACE_OPEN) {
+  /**
+   Whether the brace after the names is a list of a `use`, which stands only right after the separator: a name that
+   touches a brace with no separator before it is a struct literal's own brace, and the names inside it are no entries.
+   */
+  const opensAList = (text.charAt(end,) === BRACE_OPEN)
+    && (text.slice(
+      end - NAME_SEPARATOR.length,
+      end,
+    ) === NAME_SEPARATOR);
+  if (!opensAList) {
     return {
       paths: [{
         beginning,

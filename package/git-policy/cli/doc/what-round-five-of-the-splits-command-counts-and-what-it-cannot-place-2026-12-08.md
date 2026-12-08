@@ -36,7 +36,10 @@ whatever word it begins with:
 
 An entry of a brace list is a path of its own:
 `use super::{ONE, TWO}` writes two paths,
-and a list inside an entry is read as the entries it holds.
+and a list inside an entry is read as the entries it holds,
+so `use super::{bravo::{ONE, TWO}, THREE}` writes three paths and no path of the heads.
+An entry written `Alpha as Beta` is one path,
+counted with the module its first name reaches.
 A glob entry,
 `use super::{*}`,
 names every item of the module its own names spell,
@@ -169,8 +172,10 @@ which is why the count fell from 53 to 49 when the subject of a sidecar came fro
   which is how rustfmt writes them;
 - a brace list written with a space before its brace,
   `use super:: {ONE}`:
-  a `{` reads as a list only where it follows a path's names at once,
-  because a struct literal's brace follows a path after a space and holds no path at all.
+  a `{` reads as a list only where it follows the separator at once,
+  and a name that touches a brace with no separator before it,
+  `crate::first_module::Holder{held: crate::one_module::ONE}`,
+  is a struct literal whose brace opens no list.
   rustfmt writes `use super::{ONE}`,
   and the package's `format:rust -- --check` is what keeps a file from carrying the other form.
 - A path of another crate's name:
@@ -188,22 +193,28 @@ which is why the count fell from 53 to 49 when the subject of a sidecar came fro
 
 ## How it was proved able to fail
 
-`bin/the-crate-split-rounds-left-round-five-path-beginnings.unit.test.ts` holds thirteen cases,
+`bin/the-crate-split-rounds-left-round-five-path-beginnings.unit.test.ts` holds fourteen cases,
 each reading a fixture tree of its own:
 a path that stays in its own crate,
 one that reaches the program through `super::`,
 one through a `super::` brace list,
 one through a glob entry of a `super::` brace list,
 one through a `crate::` brace list,
+one whose list inside a list writes its entries and no path of its heads,
+one whose brace follows a name and no separator,
+which is no list of a use,
 one through `self::`,
 one from a sidecar whose subject the file above it declares,
 one inside a macro call,
 one into a library the order puts below its own,
 one into a library above it,
 one whose module the plan places nowhere,
-one whose first name is a module the tree holds and no row places,
-and one whose list of lifted libraries cannot be read.
+and one whose first name is a module the tree holds and no row places.
 
-All thirteen read red by name against the three files `main` holds,
-twelve from a failed assertion and the lift-list case from the refusal `main`'s reading raises instead of a reason,
-and all thirteen read PASS on this branch.
+The eleven cases this page first listed read red by name against the three files `main` holds,
+each from a failed assertion;
+the two this page's last change added read red by name from a failed assertion against the reading this branch held
+before their mend;
+and all fourteen read PASS on this branch.
+The case that read a list of lifted libraries the reading cannot read is `main`'s own case,
+in the merged round's file.

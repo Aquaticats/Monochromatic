@@ -440,6 +440,19 @@ export function braceListFrom({
     if (token.kind === 'close') {
       takeEntry({ frame, },);
       frames.pop();
+      /**
+       The entry the outer list was reading ended with the list that just closed: its names went into that list's
+       entries, so the outer frame takes no name of them and reads the next entry afresh.
+       */
+      const outer = frames.at(-1,);
+      if (outer !== undefined) {
+        replaceTop({
+          top: {
+            before: outer.before,
+            names: [],
+          },
+        },);
+      }
       continue;
     }
     if (token.kind === 'separator') {
