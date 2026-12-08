@@ -330,6 +330,7 @@ async function makeFixture({ root: givenRoot, refuseTheIndex = false, }: {
       'const fs = require(\'node:fs\');',
       'const log = process.env.FIXTURE_GIT_LOG;',
       'fs.appendFileSync(log, JSON.stringify({ args: process.argv.slice(2) }) + \'\\n\');',
+      'if (process.env.FIXTURE_GIT_ONLY_AT_ROOT && process.cwd() !== process.env.FIXTURE_REPOSITORY_ROOT) { process.stdout.write(JSON.stringify({ type: \'finding\', policyId: \'require-root\', code: \'require-root/not-at-root\', message: \'not at the root of the git repository\' }) + \'\\n\'); process.exit(1); }',
       'if (process.argv[2] === \'rev-parse\') process.stdout.write(\'0123456789abcdef0123456789abcdef01234567\\n\');',
       'if (process.argv[2] === \'status\' && process.env.FIXTURE_GIT_TREE_STATUS) process.stdout.write(process.env.FIXTURE_GIT_TREE_STATUS);',
       ...refuseTheIndex
@@ -876,6 +877,38 @@ await describe({
     },),
 
     it({
+      name: 'refuses a tree of one uncommitted path by name when the run is started below the repository root',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The run started two folders below the repository's root, with a stand-in `git` that refuses every question asked
+         anywhere but that root, as this wrapper on `PATH` does, and one path Git reports as changed.
+         */
+        const run = await runCommand({
+          fixture,
+          words: ['--dry-run'],
+          startedIn: join(
+            fixture.root,
+            'src',
+            'native',
+          ),
+          environment: {
+            FIXTURE_GIT_ONLY_AT_ROOT: '1',
+            FIXTURE_GIT_TREE_STATUS: ' M src/native/first_folder/first_module.rs\n',
+          },
+        },);
+        expect(run.status,).toBe(1,);
+        /**
+         The guard's own refusal, which reads the tree at the repository root whatever folder the run was started in, and
+         names the path Git reported.
+         */
+        expect(run.output,).toContain('the tree holds 1 paths with changes against HEAD',);
+        expect(run.output,).toContain('src/native/first_folder/first_module.rs',);
+        expect(run.output,).not.toContain('not at the root of the git repository',);
+      },
+    },),
+
+    it({
       name: 'reads a nested folder whose parent\'s move took its files as already at its target',
       fn: async () => {
         const fixture = await makeFixture();
@@ -1017,10 +1050,11 @@ await describe({
  const result = await runCommand({ fixture, words: ['--dry-run'] });
  ```
  */
-async function runCommand({ fixture, words, environment = {}, }: {
+async function runCommand({ fixture, words, environment = {}, startedIn, }: {
   readonly fixture: Awaited<ReturnType<typeof makeFixture>>;
   readonly words: readonly string[];
   readonly environment?: Readonly<Record<string, string>>;
+  readonly startedIn?: string | undefined;
 },): Promise<{ readonly output: string; readonly status: number; }> {
   const { spawn, } = await import('node:child_process',);
   const { once, } = await import('node:events',);
@@ -1043,12 +1077,14 @@ async function runCommand({ fixture, words, environment = {}, }: {
     'refactor',
     ...words,
   ], {
+    cwd: startedIn ?? undefined,
     env: {
       PATH: `${join(
         fixture.root,
         'stand-in',
       )}:/usr/bin:/bin`,
       FIXTURE_GIT_LOG: fixture.gitLog,
+      FIXTURE_REPOSITORY_ROOT: fixture.root,
       ...environment,
     },
   },);
