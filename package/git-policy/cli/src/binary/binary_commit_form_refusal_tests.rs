@@ -51,6 +51,8 @@ use super::support_a_full_standard_error::{
     started_on_a_full_pipe,
     wait_bounded,
 };
+/// The one reading of a command's own line that gives the bound its wait keeps.
+use super::support_observation_bound::line_bound_of;
 use super::support_program_names_and_time_bound::REAL_GIT;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
@@ -59,6 +61,8 @@ use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
 };
+/// A command run to its end under a ceiling of its own.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::OsStr;
 /// The descriptor whose waiting bytes a control counts.
 use std::os::fd::AsRawFd;
@@ -70,6 +74,9 @@ use std::process::{
     Command,
     Output,
 };
+/// A length of time,
+/// which each wait below keeps as the bound its command's own line states.
+use std::time::Duration;
 
 /// What a refusal must leave as it was:
 ///  the commit `HEAD` names,
@@ -192,7 +199,24 @@ fn refuses_as_git_does(
     let before: State = state(&fixture, wrapped_repo.as_path());
     let mut git_command: std::process::Command = direct(&fixture);
     git_command.current_dir(real_repo.as_path());
-    let real: Output = git_command.args(arguments).output().expect("real Git runs");
+    // What: the bound the command's own line states, read from that line.
+    // Why:  this fixture Git runs under `timeout --signal=KILL 600`, and a wait that ended at another figure would report
+    //       a bound that line never made.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = lineBoundOf(gitCommand).kept;
+    // ```
+    let real_bound: Duration = line_bound_of(&git_command).kept;
+    git_command.args(arguments);
+    // What: `output_of_within_bound` runs real Git on this thread and ends it at `real_bound`.
+    // Why:  `Command::output` waits for the child with no end, so Git itself could hold the suite.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const real = outputOfWithinBound(gitCommand, realBound);
+    // ```
+    let real: Output = output_of_within_bound(&mut git_command, real_bound).expect("real Git runs");
     let wrapped: Output =
         through_service(&fixture, wrapped_repo.as_path(), name.as_str(), arguments);
     assert_eq!(
@@ -218,7 +242,16 @@ fn refuses_as_git_does(
         "nothing changed: no commit, no reference, no record"
     );
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: `drop` runs the service handle's own end, which kills each of its children and reaps it.
+    // Why:  a wait on the handle here would wait with no end on children this file cannot reach, and the handle's own end
+    //       runs at this point either way: the one ledger line for that wait stands in
+    //       `binary_service_commit_tests.rs`, whose round pays it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // service.close();   // the handle's own end: kill and reap every child it started
+    // ```
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -394,7 +427,10 @@ fn a_commit_that_names_an_untracked_path_still_commits() {
         "u.txt"
     );
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: `drop` runs the handle's own end, which kills each child it started and reaps it.
+    // Why:  a wait here would wait with no end on children this file cannot reach, and that end runs at this point
+    //       either way; `binary_service_commit_tests.rs` holds the ledger line for it.
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -515,10 +551,24 @@ fn refuses_as_git_does_arranged(
     for (variable, value) in environment {
         git_command.env(variable, value);
     }
-    let real: Output = git_command
-        .args(real_arguments.as_slice())
-        .output()
-        .expect("real Git runs");
+    git_command.args(real_arguments.as_slice());
+    // What: the bound the command's own line states, read from that line.
+    // Why:  this fixture Git runs under `timeout --signal=KILL 600`, and the wait below keeps that figure rather than one
+    //       typed here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = lineBoundOf(gitCommand).kept;
+    // ```
+    let real_bound: Duration = line_bound_of(&git_command).kept;
+    // What: `output_of_within_bound` runs real Git on this thread and ends it at `real_bound`.
+    // Why:  `Command::output` waits for the child with no end, so Git itself could hold the suite.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const real = outputOfWithinBound(gitCommand, realBound);
+    // ```
+    let real: Output = output_of_within_bound(&mut git_command, real_bound).expect("real Git runs");
     let wrapped_arguments: Vec<String> = arguments(wrapped_root.as_path());
     let wrapped_words: Vec<&str> = wrapped_arguments.iter().map(String::as_str).collect();
     let mut wrapped_command: Command = wrapped_here(
@@ -530,7 +580,23 @@ fn refuses_as_git_does_arranged(
     for (variable, value) in environment {
         wrapped_command.env(variable, value);
     }
-    let wrapped: Output = wrapped_command.output().expect("the wrapped commit runs");
+    // What: the bound the wrapped commit's own line states, read from that line.
+    // Why:  the wrapped commit runs under its own `timeout`, and the wait below ends it at the figure that line carries.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = lineBoundOf(wrappedCommand).kept;
+    // ```
+    let wrapped_bound: Duration = line_bound_of(&wrapped_command).kept;
+    // What: `output_of_within_bound` runs the wrapped commit on this thread and ends it at `wrapped_bound`.
+    // Why:  `Command::output` waits for the child with no end, so a commit the service never answers would hold the suite.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const wrapped = outputOfWithinBound(wrappedCommand, wrappedBound);
+    // ```
+    let wrapped: Output = output_of_within_bound(&mut wrapped_command, wrapped_bound)
+        .expect("the wrapped commit runs");
     assert_eq!(
         wrapped.status.code(),
         real.status.code(),
@@ -554,7 +620,10 @@ fn refuses_as_git_does_arranged(
         "nothing changed anywhere: no commit, no staged path, no reference, no leftover"
     );
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: `drop` runs the handle's own end, which kills each child it started and reaps it.
+    // Why:  a wait here would wait with no end on children this file cannot reach, and that end runs at this point
+    //       either way; `binary_service_commit_tests.rs` holds the ledger line for it.
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -591,7 +660,16 @@ fn git_at(
 ) {
     let mut command: Command = direct_here();
     command.current_dir(directory).args(arguments);
-    let output: Output = command.output().expect("real Git runs");
+    // What: the bound this wait keeps: the shared backstop, because this command carries no `timeout` of its own.
+    // Why:  `Command::output` waits for the child with no end, and a row that makes a repository of its own must not hold
+    //       the suite; `SHARED.backstop` is the bound the whole harness keeps for a command that states none.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = lineBoundOf(command).kept;   // the shared backstop, 600 s
+    // ```
+    let bound: Duration = line_bound_of(&command).kept;
+    let output: Output = output_of_within_bound(&mut command, bound).expect("real Git runs");
     assert!(
         output.status.success(),
         "{arguments:?}: {}",
@@ -879,10 +957,23 @@ fn a_pathless_only_beside_an_amending_fixup_commits() {
     git_command
         .current_dir(real_repo.as_path())
         .env("GIT_EDITOR", "/bin/true");
-    let real: Output = git_command
-        .args(["commit", "-o", "--fixup=amend:HEAD"])
-        .output()
-        .expect("real Git runs");
+    git_command.args(["commit", "-o", "--fixup=amend:HEAD"]);
+    // What: the bound the command's own line states, read from that line.
+    // Why:  this fixture Git runs under `timeout --signal=KILL 600`, and the wait below keeps that figure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = lineBoundOf(gitCommand).kept;
+    // ```
+    let real_bound: Duration = line_bound_of(&git_command).kept;
+    // What: `output_of_within_bound` runs real Git on this thread and ends it at `real_bound`.
+    // Why:  `Command::output` waits for the child with no end, so Git itself could hold the suite.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const real = outputOfWithinBound(gitCommand, realBound);
+    // ```
+    let real: Output = output_of_within_bound(&mut git_command, real_bound).expect("real Git runs");
     let wrapped: Output = through_service_with(
         &fixture,
         wrapped_repo.as_path(),
@@ -933,7 +1024,10 @@ fn a_pathless_only_beside_an_amending_fixup_commits() {
         "the same subject as Git's"
     );
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: `drop` runs the handle's own end, which kills each child it started and reaps it.
+    // Why:  a wait here would wait with no end on children this file cannot reach, and that end runs at this point
+    //       either way; `binary_service_commit_tests.rs` holds the ledger line for it.
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -963,11 +1057,24 @@ fn a_refused_form_returns_with_its_standard_error_full() {
     let repo: PathBuf = a_staged_change(&fixture, "repo");
     let head_before: String = git_text(&fixture, repo.as_path(), &["rev-parse", "HEAD"]);
     let arguments: [&str; 7] = ["commit", "-i", "-o", "-m", "x", "--", "a.txt"];
-    let real: Output = direct(&fixture)
-        .current_dir(real_repo.as_path())
-        .args(arguments)
-        .output()
-        .expect("real Git runs");
+    let mut real_git: Command = direct(&fixture);
+    real_git.current_dir(real_repo.as_path()).args(arguments);
+    // What: the bound the command's own line states, read from that line.
+    // Why:  this fixture Git runs under `timeout --signal=KILL 600`, and the wait below keeps that figure.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = lineBoundOf(realGit).kept;
+    // ```
+    let real_bound: Duration = line_bound_of(&real_git).kept;
+    // What: `output_of_within_bound` runs real Git on this thread and ends it at `real_bound`.
+    // Why:  `Command::output` waits for the child with no end, so Git itself could hold the suite.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const real = outputOfWithinBound(realGit, realBound);
+    // ```
+    let real: Output = output_of_within_bound(&mut real_git, real_bound).expect("real Git runs");
     assert_ne!(
         real.status.code(),
         Some(0),

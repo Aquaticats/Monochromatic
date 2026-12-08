@@ -59,6 +59,8 @@ fn scene(name: &str) -> (PathBuf, PathBuf, PathBuf, RepairEnvironment) {
     let environment: RepairEnvironment = RepairEnvironment {
         search_path: Some(bin.clone().into_os_string()),
         quiet_window: Duration::from_secs(60),
+        // The program's own window for a tool whose connection is open, which a control must state.
+        connected_window: std::time::Duration::from_millis(150_000),
         ceiling: Duration::from_secs(600),
         workers: 1,
         start_directory: crate::foundation::start_directory::StartDirectory::at(root.as_path()),

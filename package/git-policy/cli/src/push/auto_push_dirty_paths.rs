@@ -16,6 +16,10 @@
 //! // overlappingPaths(statusPaths(statusZ), diffPaths(diffZ))
 //! ```
 
+// Whether `byte` is the NUL that ends each field of Git's `-z` output.
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
 /// What:
 ///  The paths named by `git status --porcelain=v1 -z`:
 /// each entry's path,
@@ -66,16 +70,11 @@ pub fn diff_paths(output: &[u8]) -> Vec<Vec<u8>> {
     return paths;
 }
 
-/// Whether `byte` is the NUL that ends each field of Git's `-z` output.
-fn is_nul(byte: &u8) -> bool {
-    return *byte == 0;
-}
-
 /// The fields of NUL-separated output,
 /// leaving out the empty ones.
 fn non_empty_fields(output: &[u8]) -> Vec<&[u8]> {
     let mut fields: Vec<&[u8]> = Vec::new();
-    for field in output.split(is_nul) {
+    for field in output.split(is_nul_byte) {
         if !field.is_empty() {
             fields.push(field);
         }
