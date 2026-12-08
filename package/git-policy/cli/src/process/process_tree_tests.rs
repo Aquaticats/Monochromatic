@@ -9,10 +9,14 @@ use crate::process::member_signalled_through_its_pidfd::{
 };
 use crate::process::process_tree_thread_child_lists::descendant_numbers_from_thread_lists;
 use crate::process::process_tree_thread_child_lists::read_proc_text_at;
+use crate::testing::disposable_test_folders::fixture;
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support_wait_bounds::finished_within_at;
 use std::io::{
     BufRead,
     BufReader,
 };
+use std::path::PathBuf;
 use std::process::{
     Child,
     Command,
@@ -279,7 +283,7 @@ fn the_cheap_walk_finds_the_descendants_the_pass_finds() {
 #[cfg(target_os = "linux")]
 #[test]
 fn the_read_of_the_kernels_own_text_refuses_a_link_a_pipe_and_bytes_that_are_not_text() {
-    let root: PathBuf = crate::testing::test_support::fixture("read-the-kernels-own-text");
+    let root: PathBuf = fixture("read-the-kernels-own-text");
     let held: PathBuf = root.join("held");
     let through_a_link: PathBuf = root.join("linked");
     let bytes: &[u8] = b"7 1 0:43 / / rw - btrfs none rw\n";
@@ -307,12 +311,9 @@ fn the_read_of_the_kernels_own_text_refuses_a_link_a_pipe_and_bytes_that_are_not
     let made: libc::c_int = unsafe { libc::mkfifo(name.as_ptr(), 0o600) };
     assert_eq!(made, 0, "mkfifo {}", stalled.display());
     let answered: Option<std::io::Result<String>> =
-        crate::testing::test_support::finished_within_at(
-            std::time::Duration::from_secs(10),
-            || {
-                return read_proc_text_at(stalled.as_path(), 4096);
-            },
-        );
+        finished_within_at(std::time::Duration::from_secs(10), || {
+            return read_proc_text_at(stalled.as_path(), 4096);
+        });
     assert!(
         answered.is_some_and(|answer| return answer.is_err()),
         "a pipe with no writer is refused at once instead of waiting for one"
@@ -327,7 +328,7 @@ fn the_read_of_the_kernels_own_text_refuses_a_link_a_pipe_and_bytes_that_are_not
         words.contains("it is not text"),
         "the refusal says the bytes are not text: {words}"
     );
-    crate::testing::test_support::remove(root.as_path());
+    remove(root.as_path());
 }
 
 /// How long a control waits for a process it did not signal to still be there,

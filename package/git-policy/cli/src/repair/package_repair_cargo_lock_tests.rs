@@ -5,10 +5,7 @@
 
 use super::*;
 use crate::repair::package_repair_cargo_lock_keeping_the_bytes::ExclusiveWrite;
-use crate::repair::package_repair_cargo_lock_names::{
-    LOCK_FILE,
-    STAGING_SUFFIX,
-};
+use crate::repair::package_repair_cargo_lock_names::LOCK_FILE;
 #[cfg(test)]
 use crate::repair::package_repair_cargo_lock_names::STAGING_SUFFIX;
 #[cfg(test)]
