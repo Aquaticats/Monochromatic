@@ -340,6 +340,15 @@ fn the_queued_line_names_the_bound_and_how_long_the_record_has_waited() {
         .expect("the record opens")
         .set_modified(aged)
         .expect("the record is aged");
+    // What: the remote does not hold the commit, read while the service is stopped.
+    // Why:  the sentence is about a record no service pushed, and only the state before the command that wakes a
+    //  service from its stop is that: the record is eligible the moment one looks at the queue, so a read after the
+    //  command measures how fast this host scheduled that service rather than what the command said. The command's own
+    //  answer is held to naming the record queued by the assertions below.
+    assert!(
+        !remote_has(&setup, commit.as_str()),
+        "nothing pushed it while no service ran"
+    );
     let said: Observed = run_without_settling(&setup, &["status", "--short"]);
     let text: String = stderr_of(&said);
     assert!(
@@ -363,10 +372,6 @@ fn the_queued_line_names_the_bound_and_how_long_the_record_has_waited() {
                 .as_str()
         ),
         "and gives the wait as it is: {text}"
-    );
-    assert!(
-        !remote_has(&setup, commit.as_str()),
-        "nothing pushed it while no service ran"
     );
     remove_settled(&setup.fixture);
 }
