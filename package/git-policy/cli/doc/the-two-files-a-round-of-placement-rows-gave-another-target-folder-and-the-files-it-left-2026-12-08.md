@@ -19,14 +19,21 @@ no file of `bin/` changed,
 no row under `layout-placement/decided/` changed,
 and every path below is written as it stands under `package/git-policy/cli/src/`.
 
-The two commits:
+The commits:
 
 - `98cd191e42` at `2026-12-08T16:29:57-05:00`,
   `docs(planning): place the conversion candidate in converting_the_main_checkout`;
 - `1cf99844e8` at `2026-12-08T16:42:17-05:00`,
-  `docs(planning): place the push stop in running_git_push_until_it_ends_or_stalls`.
+  `docs(planning): place the push stop in running_git_push_until_it_ends_or_stalls`;
+- `2376bb76d6` at `2026-12-08T16:49:34-05:00`,
+  this page;
+- `2d1d26353e` at `2026-12-08T16:54:23-05:00`,
+  which states the twelve cases of the group record's suite,
+  where this page first said ten cases of a planted fault.
+  That file lists nine planted faults and adds two more fixture cases,
+  so no measurement or row moved with that correction.
 
-Both are in `doc/planning/cli-git-source-layout-groups.json`,
+The two rows are in `doc/planning/cli-git-source-layout-groups.json`,
 under `after_the_reformat.placements`,
 in the shape its neighbours have:
 the crate,
