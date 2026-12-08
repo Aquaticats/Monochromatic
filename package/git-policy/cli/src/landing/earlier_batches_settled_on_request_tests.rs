@@ -22,6 +22,7 @@ use super::tests::{
     request,
 };
 use super::*;
+use crate::foundation::what_a_fold_is_given_and_what_it_answers::earlier_journals_folder;
 use crate::foundation::wrapper_names_old_and_new::DATA_FOLDER;
 use crate::landing::earlier_service_journal_adopted::{
     RequestedSettlement,
@@ -85,6 +86,31 @@ fn the_earlier_journals_are_named_from_the_state_folder() {
     assert_eq!(
         found.shared,
         PathBuf::from("/home/u/.local/state/cli-git/service")
+    );
+}
+
+/// What:
+///  The folder the fold names below a state folder is the shared earlier journal the landing file names.
+/// Why:
+///   The fold reads the folder shape itself,
+/// so this control holds its answer to `earlier_journals_in_state(state, instance).shared`:
+/// a drift between the two would make the look read a folder no earlier helper wrote in,
+/// miss a live earlier service and move kept names under it.
+///   It stands in this file,
+///  not beside the function,
+/// because landing uses the fold and the fold uses no file of landing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(earlierJournalsFolder('/home/u/.local/state')).toBe(earlierJournalsInState('/home/u/.local/state', 'abc').shared);
+/// ```
+#[test]
+fn the_folder_the_fold_names_is_the_shared_earlier_journal_the_landing_file_names() {
+    let state: &Path = Path::new("/home/u/.local/state");
+    assert_eq!(
+        earlier_journals_folder(state),
+        earlier_journals_in_state(state, "abc").shared,
+        "the fold and the landing file must name the same folder"
     );
 }
 

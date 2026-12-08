@@ -559,6 +559,32 @@ const FIXTURE_FOLDER_RULE = `# The folder, link and file-list findings the allow
 `;
 
 /**
+ The folder under the crate's source tree where the fixture's ledger files stand, which round 12 counts the entries of.
+
+ The ledger is one file for each source folder, so the round reads the folder rather than a file named for the whole
+ ledger, and a fixture that held one file would prove neither that the second file is read nor that a folder holding none
+ reads done.
+ */
+const LEDGER_FOLDER_PATH = `package/git-policy/cli/src/${OTHER_PROGRAM_GROUP}/${CHECK_FOLDER}/test_waits_not_yet_bounded`;
+
+/**
+ The fixture's ledger folder's page, which says what its files hold and is no ledger file itself.
+ */
+const FIXTURE_WAIT_LEDGER_README = `# The unbounded test waits, one file for each source folder
+\nThe guard reads every \`.txt\` file of this folder, and round 12 counts their entries.
+`;
+
+/**
+ The names of the fixture's ledger files, one for each source folder it plants a site in, and the folder each names.
+
+ Two of them, because a round that reads one file of the folder cannot tell a ledger of two files from a ledger of one.
+ */
+const FIXTURE_WAIT_LEDGERS: readonly string[] = [
+  'one_folder.txt',
+  'another_folder.txt',
+];
+
+/**
  The fixture's lifted package's file-loop allow list: the note a lift writes beside its crate, and no tolerated finding.
 
  The plan gives each lifted package the two layout rules with allow lists of its own, written by the round that lifts it,
@@ -659,9 +685,15 @@ function fixtureFiles(): readonly FixtureFile[] {
       text: FIXTURE_WAIT_GUARD,
     },
     {
-      path: `package/git-policy/cli/src/${OTHER_PROGRAM_GROUP}/${CHECK_FOLDER}/test_waits_not_yet_bounded.txt`,
-      text: FIXTURE_WAIT_LEDGER,
+      path: `${LEDGER_FOLDER_PATH}/README.md`,
+      text: FIXTURE_WAIT_LEDGER_README,
     },
+    ...FIXTURE_WAIT_LEDGERS.map(function ledger(name) {
+      return {
+        path: `${LEDGER_FOLDER_PATH}/${name}`,
+        text: FIXTURE_WAIT_LEDGER,
+      };
+    },),
     {
       path: `package/git-policy/cli/src/${OTHER_PROGRAM_GROUP}/${CHECK_FOLDER}/another_module.rs`,
       text: FIXTURE_ANOTHER_MODULE,
@@ -1089,7 +1121,7 @@ const PLANTED_FAULTS: readonly PlantedFault[] = [
     async plant(root) {
       await writeFixtureFile({
         root,
-        path: `package/git-policy/cli/src/${OTHER_PROGRAM_GROUP}/${CHECK_FOLDER}/test_waits_not_yet_bounded.txt`,
+        path: `${LEDGER_FOLDER_PATH}/${FIXTURE_WAIT_LEDGERS[0]}`,
         text: `${FIXTURE_WAIT_LEDGER}one_module.rs|thing|wait_with_output|the round that mends it has not run\n`,
       },);
     },
@@ -1512,6 +1544,65 @@ await describe({
     },),
 
     //endregion The unplanted fixture
+
+    //region The ledger folder round 12 reads
+
+    it({
+      name: 'round 12 counts the entries of every file of the ledger folder and names each file that holds one',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The readings of a copy whose ledger folder holds one entry in each of two files.
+         */
+        const readings = await withPlantedTree({
+          name: 'split-left-round-12-two-ledgers-',
+          plant: async function twoLedgers(root) {
+            await writeFixtureFile({
+              root,
+              path: `${LEDGER_FOLDER_PATH}/${FIXTURE_WAIT_LEDGERS[0]}`,
+              text: `${FIXTURE_WAIT_LEDGER}one_module.rs|thing|wait_with_output|the round that mends it has not run\n`,
+            },);
+            await writeFixtureFile({
+              root,
+              path: `${LEDGER_FOLDER_PATH}/${FIXTURE_WAIT_LEDGERS[1]}`,
+              text: `${FIXTURE_WAIT_LEDGER}one_module.rs|thing|wait_with_output|the round that mends it has not run\n`,
+            },);
+          },
+          read: readRounds,
+        },);
+        /**
+         Round 12's line, which names the ledger folder and each of its files that still holds an entry.
+         */
+        const reason = readings[11]?.reason
+          ?? '';
+        expect(notDone(readings,),).toEqual([12,],);
+        expect(readings[11]?.done,).toBe(false,);
+        expect(reason,).toContain('2 waits are given no bound in',);
+        expect(reason,).toContain(LEDGER_FOLDER_PATH,);
+        for (const name of FIXTURE_WAIT_LEDGERS)
+          expect(reason,).toContain(name,);
+      },
+    },),
+
+    it({
+      name: 'round 12 reads done when every file of the ledger folder holds no entry',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The readings of a copy whose two ledger files hold notes and no entry, which is the state the last paying round
+         leaves behind when it deletes its own file and the folder's page stays.
+         */
+        const readings = await withPlantedTree({
+          name: 'split-left-round-12-empty-ledger-',
+          read: readRounds,
+        },);
+        expect(notDone(readings,),).toEqual([],);
+        expect(readings[11]?.done,).toBe(true,);
+        expect(readings[11]?.reason,).toBe('the ledger of unbounded waits is empty and its guard stands',);
+      },
+    },),
+
+    //endregion The ledger folder round 12 reads
 
     //region One planted fault per round
 
