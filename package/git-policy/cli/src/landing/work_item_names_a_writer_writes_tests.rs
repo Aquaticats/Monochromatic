@@ -14,11 +14,11 @@ use super::*;
 // ```ts
 // import { fixture, remove, repository } from '../test_support';
 // ```
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
-    repository,
 };
+use crate::testing::test_support::fixture_repository_makers::repository;
 // What:     `use std::path::{Path, PathBuf};` imports the borrowed path type and its owned sibling.
 // Why:      The filling's paths are built inside a fixture and read as borrowed ones.
 //

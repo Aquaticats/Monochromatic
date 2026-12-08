@@ -11,11 +11,13 @@ use crate::repo_read::object_abbreviation_pack_index::{
     SortedNames,
     open_index,
 };
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
+    remove,
+};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
-    remove,
 };
 
 /// How many files the fixture commits:

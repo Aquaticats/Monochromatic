@@ -31,16 +31,6 @@
 //! ```ts
 //! await save(dir, plan); const plans = await load(dir); await remove(dir, gitDir, branchRef);
 //! ```
-
-/// Import what only the controls read:
-/// one listing's own entries and their reading,
-/// the item a plan schedules,
-/// and the two times a plan is ordered by.
-#[cfg(test)]
-pub(super) use super::push_retry_store_loaded::{
-    ListedPlan,
-    read_the_plans,
-};
 /// Import the plan's record,
 /// its extension,
 /// the bound a plan file is held to,

@@ -17,7 +17,7 @@ use crate::push::push_retry_store::{
 };
 use crate::push::push_retry_store_loaded::load;
 use crate::push::push_retry_store_plan_record::StoredPlan;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

@@ -18,10 +18,8 @@ use super::{
     common_directory_named_by,
     common_directory_of,
 };
-use crate::command::command_test_support::{
-    fixture,
-    remove,
-};
+use crate::command::command_test_support::fixture;
+use crate::testing::disposable_test_folders::remove;
 /// What:
 ///  `std::ffi::OsStr` is a borrowed piece of an operating system's own text,
 /// the type a path is made of,
@@ -164,13 +162,14 @@ fn a_commondir_that_is_a_named_pipe_names_nothing_at_once() {
     crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(own.join("commondir").as_path(), 0o600)
         .expect("a named pipe where a commondir goes");
     let inside: PathBuf = own.clone();
-    let answered = crate::testing::test_support::finished_within(move || {
-        return (
-            common_directory_of(inside.as_path()),
-            common_directory_named_by(inside.as_path()),
-            bytes_named(inside.as_path()).is_err(),
-        );
-    });
+    let answered =
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            return (
+                common_directory_of(inside.as_path()),
+                common_directory_named_by(inside.as_path()),
+                bytes_named(inside.as_path()).is_err(),
+            );
+        });
     let Some((own_answer, named, refused)) = answered else {
         panic!("a `commondir` that is a named pipe held the read")
     };
@@ -188,9 +187,10 @@ fn a_commondir_that_is_a_named_pipe_names_nothing_at_once() {
     );
     // The read this module made before, on the same fixture under the same bound, so the bound above is shown to see a wait.
     let pointer: PathBuf = own.join("commondir");
-    let waited = crate::testing::test_support::finished_within(move || {
-        return std::fs::read_to_string(pointer).ok();
-    });
+    let waited =
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            return std::fs::read_to_string(pointer).ok();
+        });
     assert!(
         waited.is_none(),
         "a plain read of the same name waits, so the bound above can see a wait"

@@ -98,7 +98,7 @@ fn names_of(
     if !owed.derived {
         return Ok(owed.paths.clone());
     }
-    let names: Vec<u8> = crate::landing::service_land_follow::derived_names(
+    let names: Vec<u8> = crate::landing::service_land_follow_index_reset_paths::derived_names(
         git,
         repository,
         owed.old.as_str(),

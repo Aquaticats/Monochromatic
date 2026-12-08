@@ -44,6 +44,9 @@ use crate::worktree_clone_forced_removal::the_acts_journal_lines::{
 use crate::worktree_clone_forced_removal::the_journal_entry_of_one_ending::the_line_and_its_entry;
 use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
 use crate::worktree_clone_forced_removal::the_refusal_sentences::WhatTheRemovalHasChanged;
+use crate::worktree_clone_forced_removal::the_refusals_the_endings_make::the_act_that_could_not_end_every_holder;
+use crate::worktree_clone_forced_removal::the_refusals_the_endings_make::the_points;
+use crate::worktree_clone_forced_removal::the_refusals_the_endings_make::the_refusal_of_a_holder_a_half_spares;
 use crate::worktree_clone_forced_removal::the_stop_of_one_locked_unit::TheStopsTheActMakes;
 use crate::worktree_clone_forced_removal::the_stops_the_act_makes::{
     StopsTheLockedUnits,
@@ -54,25 +57,6 @@ use crate::worktree_clone_forced_removal::the_tasks_the_act_weighs::ATaskTheActC
 use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::{
     AHolderTheActWeighed,
     TheActTheArmMakes,
-};
-
-/// What:
-///  The sentences of this act that another file of this folder prints,
-///  and the points of a holder's mounts they quote,
-///  re-exported where each caller already names them.
-/// Why:
-///  The four refusal builders and the points moved to `the_refusals_the_endings_make.rs`
-///  as one subject (`AGENTS.md` rule `MXL`),
-///  and a caller's own import line stays as it was.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { theActThatCouldNotEndEveryHolder, thePoints, theRefusalOfAHolderAHalfSpares } from './the_refusals_the_endings_make.js';
-/// ```
-pub(super) use crate::worktree_clone_forced_removal::the_refusals_the_endings_make::{
-    the_act_that_could_not_end_every_holder,
-    the_points,
-    the_refusal_of_a_holder_a_half_spares,
 };
 
 /// What:

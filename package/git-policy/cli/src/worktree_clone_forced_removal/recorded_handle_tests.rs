@@ -26,7 +26,7 @@ use super::{
     folder_facts,
     mount_id_of,
 };
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 
 #[test]
 fn the_handle_record_round_trips() {
