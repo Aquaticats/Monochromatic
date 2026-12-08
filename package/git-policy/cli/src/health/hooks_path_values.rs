@@ -1,25 +1,26 @@
 //! What:
-//!  Pathnames as Git prints them:
-//! one answer with its one terminator removed,
-//! a pathname from the bytes of it,
-//! the bytes of a file without the line breaks Git strips at their end,
-//! and every value of `core.hooksPath` with the scope it came from,
-//! with the answer whether such a value is one of the wrapper's own.
+//!  Every value of `core.hooksPath` with the scope it came from,
+//! the answer whether such a value is one of the wrapper's own,
+//! and the bytes of a file without the line breaks Git strips at their end.
 //! Why:
-//!   A pathname is a byte string,
-//! and a configured directory whose name holds a line feed or bytes that are not UTF-8
-//!  is still a directory Git runs hooks in;
-//! reading them as lines lost both,
+//!   A configured directory whose name holds a line feed or bytes that are not UTF-8
+//!  is still a directory Git runs hooks in,
+//! so a value is read as bytes and never as a line;
 //! and the listing of a path-valued key needs
 //!  its scopes to tell the wrapper's own override from the person's.
-//!  The report and its location questions share these,
-//! and they are a file of their own so the report's own file stays within the package's size limit.
+//!  A pathname from those bytes is one Git answer's own reader,
+//! which the report's file defines for every answer Git prints
+//! (`git_report_answers.rs`, `path_answer`),
+//! and this file asks it rather than keeping a second answer.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const value = withoutTheTerminator(await git(args)); const dir = pathAnswer(value);
+//! const dir = pathAnswer(await git(args));
 //! ```
 
+/// A pathname from the bytes Git printed for it,
+///  which the report's own file defines.
+use crate::commit::git_report_answers::path_answer;
 /// How the wrapper names its own data folder inside a Git directory,
 ///  and whether an identifier is one of its transaction names.
 use crate::foundation::random_id::is_canonical_uuid;
@@ -45,24 +46,6 @@ use std::path::{
 const COMMAND_SCOPE: &str = "command";
 
 /// What:
-///  One answer without the single line feed Git ends it with.
-/// Why:
-///   Exactly one line feed is the terminator;
-/// a pathname that ends with a line feed of its own keeps it,
-///  which trimming every trailing line feed threw away.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// bytes.endsWith('\n') ? bytes.slice(0, -1) : bytes
-/// ```
-pub(crate) fn without_the_terminator(answer: &[u8]) -> &[u8] {
-    return match answer.strip_suffix(b"\n".as_slice()) {
-        Some(body) => body,
-        None => answer,
-    };
-}
-
-/// What:
 ///  The bytes of a file Git wrote,
 /// without the line breaks Git takes from their end.
 /// Why:
@@ -81,40 +64,6 @@ pub(crate) fn without_trailing_newlines(bytes: &[u8]) -> &[u8] {
         end -= 1;
     }
     return &bytes[..end];
-}
-
-/// What:
-///  A pathname from the bytes Git printed for it.
-/// Why:
-///   A pathname is a byte string here,
-/// so a directory whose name is not UTF-8 is scanned like any other,
-///  as Git runs the hooks in it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// Buffer.from(bytes); // Node pathnames are byte strings
-/// ```
-#[cfg(unix)]
-pub(crate) fn path_answer(bytes: &[u8]) -> PathBuf {
-    use std::os::unix::ffi::OsStrExt;
-    return PathBuf::from(std::ffi::OsStr::from_bytes(bytes));
-}
-
-/// What:
-///  A pathname from the bytes Git printed for it,
-/// for a platform that spells pathnames in text.
-/// Why:
-///   Refusing a pathname Git named would hide a directory it runs hooks in,
-/// and naming it approximately is
-///  better than not looking at all.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// new TextDecoder().decode(bytes);
-/// ```
-#[cfg(not(unix))]
-pub(crate) fn path_answer(bytes: &[u8]) -> PathBuf {
-    return PathBuf::from(String::from_utf8_lossy(bytes).into_owned());
 }
 
 /// What:

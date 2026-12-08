@@ -409,12 +409,13 @@ pub async fn locate_hooks(
 }
 
 /// The bytes Git prints for a pathname,
-/// and the values of `core.hooksPath`.
-use crate::health::hooks_path_values::{
-    configured_hooks_directory,
+/// and one answer without its terminating line feed.
+use crate::commit::git_report_answers::{
     path_answer,
     without_the_terminator,
 };
+/// The values of `core.hooksPath`.
+use crate::health::hooks_path_values::configured_hooks_directory;
 use crate::health::lfs_shims::is_lfs_shim;
 use crate::health::lfs_shims::render_lfs_shims;
 

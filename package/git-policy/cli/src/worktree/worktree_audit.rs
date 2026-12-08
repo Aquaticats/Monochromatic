@@ -54,11 +54,9 @@ use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_fe
 // The answer is the shared one: `is_nul_byte`.
 use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
+use crate::commit::git_report_answers::path_answer;
 use crate::conflict::discard_audit_facts::AuditFact;
-use crate::health::hooks_path_values::{
-    path_answer,
-    without_trailing_newlines,
-};
+use crate::health::hooks_path_values::without_trailing_newlines;
 use crate::repo_read::git_metadata::{
     path_from_git_bytes,
     run_metadata_git,

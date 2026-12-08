@@ -10,7 +10,7 @@
 //! const target: [string, boolean] | null | undefined = dotGitTarget(worktree); // undefined: ask Git
 //! ```
 
-use crate::health::hooks_path_values::path_answer;
+use crate::commit::git_report_answers::path_answer;
 use crate::repo_read::repo_read_layout_disk_and_directory_facts::{
     is_hex_byte,
     small_file_bytes,
