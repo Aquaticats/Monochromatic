@@ -129,18 +129,70 @@ pub(crate) struct ThePlan {
     /// Each module name the data has a row for,
     /// mapped to the library (or `cli`) it goes to.
     placements: BTreeMap<String, String>,
+    /// Each place a row of the data sends a file to,
+    /// mapped to the library it goes to.
+    placements_at_their_destination: BTreeMap<String, String>,
     /// Each source folder the data gives exactly one target,
     /// mapped to the library of that target.
     one_target: BTreeMap<String, String>,
     /// Each path under `src` a decided row places,
     /// mapped to the library it goes to.
     decided: BTreeMap<String, String>,
+    /// Each place a decided row sends a file to,
+    /// mapped to the library it goes to.
+    decided_at_their_destination: BTreeMap<String, String>,
     /// The libraries that become packages of their own,
     /// in the order the list gives them.
     lifted: Vec<String>,
     /// Each source folder's module names,
     /// which the split rule reads to find the module a new file was split from.
     stems_of_a_folder: BTreeMap<String, Vec<String>>,
+}
+
+/// What:
+///  `pub(crate) struct TheDecidedRows` is every row of `layout-placement/decided/`,
+///  read twice:
+///  by the path its file came from,
+///  and by the place it sends a file to.
+/// Why:
+///  A row is the record of a move and is never rewritten after it,
+///  so a file that already stands where its row sends it is placed by that row as surely as one whose own path it
+///  keys (`layout-placement/README.md`,
+///  "Where a file's placement comes from").
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheDecidedRows = { byPath: Map<string, string>; byDestination: Map<string, string> };
+/// ```
+pub(crate) struct TheDecidedRows {
+    /// Each path under `src` a decided row names,
+    /// mapped to the library it goes to.
+    by_path: BTreeMap<String, String>,
+    /// Each place a decided row sends a file to,
+    /// mapped to the library it goes to.
+    by_destination: BTreeMap<String, String>,
+}
+
+/// What:
+///  `pub(crate) fn place_key(folder, file) -> String` is the key a row's destination is found by:
+///  the target folder's own name and the file name,
+///  as in `repairing_installed_packages/package_repair_request`.
+/// Why:
+///  A row names a target folder with its crate or library in front of it,
+///  and a file of the tree stands at that folder under that file name,
+///  so the folder's own name is what both sides share.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const placeKey = (folder, file) => `${folder.split('/').at(-1)}/${file}`;
+/// ```
+pub(crate) fn place_key(
+    folder: &str,
+    file: &str,
+) -> String {
+    // The target folder's own name, which is the last segment a row writes.
+    let folder_name: &str = folder.rsplit('/').next().unwrap_or(folder);
+    return format!("{folder_name}/{file}");
 }
 
 /// What:
@@ -209,9 +261,11 @@ impl ThePlan {
         let data: Value = serde_json::from_str(planning)
             .map_err(|error| return format!("{THE_PLANNING_DATA} is not JSON: {error}"))?;
         let after: &Map<String, Value> = object_of(&data, THE_FORMAT_KEY, THE_PLANNING_DATA)?;
-        // The rows the rescan wrote, one per module the data knows.
-        let placements: BTreeMap<String, String> =
-            library_of_each_row(object_of_map(after, "placements", THE_PLANNING_DATA)?)?;
+        // The rows the rescan wrote, one per module the data knows, read by the module and by the place they send it to.
+        let rows: &Map<String, Value> = object_of_map(after, "placements", THE_PLANNING_DATA)?;
+        let placements: BTreeMap<String, String> = library_of_each_row(rows)?;
+        let placements_at_their_destination: BTreeMap<String, String> =
+            destination_of_each_row(rows)?;
         // The folders the data gives one target, with that target's library.
         let one_target: BTreeMap<String, String> = one_target_of_each_folder(object_of_map(
             after,
@@ -225,6 +279,8 @@ impl ThePlan {
         for item in array_of(&lifted_value, THE_LIFTED_KEY, THE_LIFTED_LIST)? {
             libraries.push(text_of_value(item, THE_LIFTED_LIST)?.to_owned());
         }
+        // The rows a round decided, by the path they came from and by the place they send a file to.
+        let decided: TheDecidedRows = read_decided_rows(crate_folder)?;
         // Each source folder's module names, which the split rule reads.
         let mut stems_of_a_folder: BTreeMap<String, Vec<String>> = BTreeMap::new();
         for relative in source_files {
@@ -236,8 +292,10 @@ impl ThePlan {
         }
         return Ok(Self {
             placements,
+            placements_at_their_destination,
             one_target,
-            decided: read_decided_rows(crate_folder)?,
+            decided: decided.by_path,
+            decided_at_their_destination: decided.by_destination,
             lifted: libraries,
             stems_of_a_folder,
         });
@@ -251,9 +309,10 @@ impl ThePlan {
     ///  or nothing",
     ///  the owned `String` being the library's own name.
     /// Why:
-    ///  This is the whole question the guard asks of the data,
+    ///  This is the whole question the guards ask of the data,
     ///  in the one order the mover uses,
-    ///  so a file this answer leaves unplaced is a file the mover would refuse.
+    ///  so a file this answer leaves unplaced is a file the mover would refuse,
+    ///  and a caller that must name a file the plan places nowhere reads nothing here rather than a library.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -276,6 +335,11 @@ impl ThePlan {
         if let Some(library) = self.placements.get(stem.as_str()) {
             return Some(library.clone());
         }
+        // The data's row whose file already stands where this one stands, which is the row a move carried out.
+        let standing: String = place_key(folder_of(relative).as_str(), stem.as_str());
+        if let Some(library) = self.placements_at_their_destination.get(standing.as_str()) {
+            return Some(library.clone());
+        }
         let folder: String = folder_of(relative);
         // The longest module of this folder whose name this file's name begins, on an underscore boundary.
         let mut split_from: Option<&String> = None;
@@ -296,7 +360,14 @@ impl ThePlan {
         if let Some(subject) = split_from {
             return self.placements.get(subject.as_str()).cloned();
         }
-        return self.one_target.get(folder.as_str()).cloned();
+        if let Some(library) = self.one_target.get(folder.as_str()) {
+            return Some(library.clone());
+        }
+        // The decided row whose file already stands where this one stands, which is where a placement comes from last.
+        return self
+            .decided_at_their_destination
+            .get(standing.as_str())
+            .cloned();
     }
 
     /// What:
@@ -444,11 +515,14 @@ fn read_text(path: &Path) -> Result<String, String> {
 /// ```ts
 /// for (const name of readdirSync(decided)) rows.push(...Object.entries(JSON.parse(readFileSync(name)).map(...)))
 /// ```
-fn read_decided_rows(crate_folder: &Path) -> Result<BTreeMap<String, String>, String> {
+fn read_decided_rows(crate_folder: &Path) -> Result<TheDecidedRows, String> {
     let folder: PathBuf = crate_folder.join(THE_DECIDED_ROWS);
     let listing = std::fs::read_dir(folder.as_path())
         .map_err(|error| return format!("{} cannot be read: {error}", folder.display()))?;
-    let mut rows: BTreeMap<String, String> = BTreeMap::new();
+    let mut rows: TheDecidedRows = TheDecidedRows {
+        by_path: BTreeMap::new(),
+        by_destination: BTreeMap::new(),
+    };
     for entry in listing {
         // One directory entry, or the reason the folder could not be listed further.
         let readable = entry
@@ -474,7 +548,14 @@ fn read_decided_rows(crate_folder: &Path) -> Result<BTreeMap<String, String>, St
             let row_map: &Map<String, Value> = row
                 .as_object()
                 .ok_or_else(|| return format!("{at}: the row of {relative} is not an object"))?;
-            rows.insert(relative, text_of(row_map, "crate", at.as_str())?.to_owned());
+            // The library the row names, which both readings of it answer.
+            let library: &str = text_of(row_map, "crate", at.as_str())?;
+            rows.by_path.insert(relative, library.to_owned());
+            // The place the row sends its file to, which a file the move already renamed stands at.
+            let folder: &str = text_of(row_map, "folder", at.as_str())?;
+            let file: &str = text_of(row_map, "file", at.as_str())?;
+            rows.by_destination
+                .insert(place_key(folder, file), library.to_owned());
         }
     }
     return Ok(rows);
@@ -510,6 +591,44 @@ fn library_of_each_row(rows: &Map<String, Value>) -> Result<BTreeMap<String, Str
         libraries.insert(module.clone(), library.to_owned());
     }
     return Ok(libraries);
+}
+
+/// What:
+///  `fn destination_of_each_row(rows: &Map<String, Value>) -> Result<BTreeMap<String, String>, String>` is each place
+///  the planning data sends a file to,
+///  with the library it goes to.
+/// Why:
+///  A row is keyed by the module a file came from and names the folder and file name it goes to,
+///  so a file that already stands at that place is placed by that row as surely as one whose own name is its key:
+///  reading only the key leaves every file a move has renamed unplaced.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const destinations = new Map(Object.values(placements).map((row) => [`${row[1].split('/').at(-1)}/${row[2]}`, row[0]]));
+/// ```
+fn destination_of_each_row(rows: &Map<String, Value>) -> Result<BTreeMap<String, String>, String> {
+    let mut destinations: BTreeMap<String, String> = BTreeMap::new();
+    for (module, row) in rows {
+        // The row's own list of three texts, or the reason a row is not one.
+        let row_list: &Vec<Value> = row.as_array().ok_or_else(|| {
+            return format!("the planning data's row of {module} is not a list");
+        })?;
+        // The library, the target folder and the file name the row names.
+        let library: &str = row_list
+            .first()
+            .ok_or_else(|| return format!("the planning data's row of {module} is empty"))
+            .and_then(|entry| return text_of_value(entry, THE_PLANNING_DATA))?;
+        let target: &str = row_list
+            .get(1)
+            .ok_or_else(|| return format!("the planning data's row of {module} names no folder"))
+            .and_then(|entry| return text_of_value(entry, THE_PLANNING_DATA))?;
+        let file: &str = row_list
+            .get(2)
+            .ok_or_else(|| return format!("the planning data's row of {module} names no file"))
+            .and_then(|entry| return text_of_value(entry, THE_PLANNING_DATA))?;
+        destinations.insert(place_key(target, file), library.to_owned());
+    }
+    return Ok(destinations);
 }
 
 /// What:
@@ -828,4 +947,118 @@ fn a_planted_name_is_a_finding_only_where_the_plan_places_the_file_in_a_lifted_l
         "the planted files no rule places, which the guard must count and cannot read"
     );
     assert!(!plan.is_lifted("cli"), "the program is no lifted library");
+}
+
+/// What:
+///  A fixture for every branch `place` places a file by:
+///  the decided row at the file's own path,
+///  the data's row for its module,
+///  the data's row whose file already stands where this one stands,
+///  the split rule within its folder,
+///  the one target of its folder,
+///  the decided row whose file already stands where this one stands,
+///  and no branch at all.
+/// Why:
+///  Every branch is load-bearing for a reader of the plan,
+///  and the two destination branches are what the mover's own rename makes so:
+///  a row is the record of a move and is never re-keyed,
+///  so a file that stands where its row sends it is placed by that row and not by its own name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(plan.place('decided/a.rs')).toBe('safe-file-saving');
+/// expect(plan.place('reading/a_placed_module.rs')).toBe('starting-and-watching-programs');
+/// ```
+#[test]
+fn every_branch_a_file_is_placed_by_answers_with_its_library() {
+    let planning: &str = r#"{"after_the_reformat":{"placements":{"a_placed_module":["starting-and-watching-programs","reading","a_placed_module"],"a_row_a_move_carried_out":["parallel-work-within-a-budget","running","a_file_the_move_renamed"],"a_parent_the_split_rule_joins":["starting-and-watching-programs","reading","a_parent_the_split_rule_joins"]},"folder_placement":{"native/a_folder_with_one_target":[{"target":"text-time-and-log-line-formats/lines","files":2}]}}}"#;
+    let lifted: &str = r#"{"lifted, in the order of the lifts":["starting-and-watching-programs","parallel-work-within-a-budget","text-time-and-log-line-formats","safe-file-saving"]}"#;
+    // The crate's own folder, which holds the decided rows this reading opens; the fixture's own rows come from the
+    // tree, so each decided branch is asked of a path some row of `layout-placement/decided/` already names.
+    let crate_folder: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    // Every file the fixture asks about, which the split rule reads for its folder's modules.
+    let files: Vec<String> = vec![
+        String::from("reading/a_placed_module.rs"),
+        String::from("running/a_file_the_move_renamed.rs"),
+        String::from("reading/a_parent_the_split_rule_joins_the_child.rs"),
+        String::from("a_folder_with_one_target/anything.rs"),
+        String::from("reading/a_file_no_rule_places.rs"),
+    ];
+    let plan: ThePlan = ThePlan::of(planning, lifted, crate_folder.as_path(), files.as_slice())
+        .expect("the planted documents");
+    // The data's row for this module.
+    assert_eq!(
+        plan.place("reading/a_placed_module.rs").as_deref(),
+        Some("starting-and-watching-programs"),
+        "the row for a file's own module"
+    );
+    // The data's row whose file already stands where this one stands.
+    assert_eq!(
+        plan.place("running/a_file_the_move_renamed.rs").as_deref(),
+        Some("parallel-work-within-a-budget"),
+        "the row whose file stands where this one stands"
+    );
+    // The split rule, joining the placed module whose name this one begins.
+    assert_eq!(
+        plan.place("reading/a_parent_the_split_rule_joins_the_child.rs")
+            .as_deref(),
+        Some("starting-and-watching-programs"),
+        "the split rule"
+    );
+    // The one target of the file's own folder.
+    assert_eq!(
+        plan.place("a_folder_with_one_target/anything.rs")
+            .as_deref(),
+        Some("text-time-and-log-line-formats"),
+        "the one target of a file's folder"
+    );
+    // No branch at all.
+    assert_eq!(
+        plan.place("reading/a_file_no_rule_places.rs"),
+        None,
+        "a file no row and no rule places"
+    );
+}
+
+/// What:
+///  A decided row places a file by the path it names and by the place it sends a file to,
+///  and a file standing at that place is placed by the row even though the row is keyed by another path.
+/// Why:
+///  A move renames a file and never re-keys its row,
+///  so the destination end is the only placement such a file has,
+///  and a reading that kept one end would report it as a file the plan places nowhere.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rows = readDecidedRows(fixture); expect(rows.byDestination.get('a_folder/a_new_name')).toBe('safe-file-saving');
+/// ```
+#[test]
+fn a_decided_row_places_a_file_by_the_place_it_sends_it_to_as_well_as_by_its_path() {
+    // A fixture crate folder, whose one decided row file this reading opens.
+    let crate_folder: PathBuf = crate::testing::test_support::fixture("source-guard-decided-rows");
+    let row_folder: PathBuf = crate_folder.join(THE_DECIDED_ROWS);
+    std::fs::create_dir_all(row_folder.as_path()).expect("the fixture's decided rows folder");
+    // One row, whose path and whose destination are two different places.
+    std::fs::write(
+        row_folder.join("native__reading.json"),
+        b"{\"native/reading/a_file_the_move_renamed.rs\":{\"crate\":\"safe-file-saving\",\"folder\":\"saving/a_folder\",\"file\":\"a_new_name\",\"why\":\"a fixture's own row\"}}",
+    )
+    .expect("the fixture's row");
+    let rows: TheDecidedRows =
+        read_decided_rows(crate_folder.as_path()).expect("the fixture's decided rows");
+    assert_eq!(
+        rows.by_path
+            .get("native/reading/a_file_the_move_renamed.rs")
+            .map(String::as_str),
+        Some("safe-file-saving"),
+        "the row by the path it names"
+    );
+    assert_eq!(
+        rows.by_destination
+            .get("a_folder/a_new_name")
+            .map(String::as_str),
+        Some("safe-file-saving"),
+        "the row by the place it sends a file to"
+    );
+    crate::testing::test_support::remove(crate_folder.as_path());
 }

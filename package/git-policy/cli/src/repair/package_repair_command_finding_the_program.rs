@@ -32,7 +32,7 @@ use std::path::PathBuf;
 /// An entry without a leading slash names a directory of the directory this lookup happens in,
 /// and every repair starts its tool in the worktree,
 /// so the file is named where it was found rather than with a path the child would read from its own directory.
-/// That directory arrives as a value its caller read once where the program begins,
+/// That directory arrives as a value the program read where it built the request,
 /// as a path or as the operating system's own words for why there is none,
 /// so this file reads no directory of its own.
 /// A directory of this process that cannot be read names no file to start,

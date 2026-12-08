@@ -62,8 +62,8 @@ pub(super) fn finish_the_add(
     }
     #[cfg(target_os = "linux")]
     {
-        // The environment this add hands its repair, read once here: the request carries it, and no file of the repair
-        // reads the process's directory or names a ceiling.
+        // The environment this add hands its repair: the request carries it, and no file of the repair reads the
+        // process's directory or names a ceiling.
         let environment: crate::repair::package_repair_request::RepairEnvironment =
             crate::repair::package_repair_prewarm_job::the_environment_of_this_process();
         // What: the person's switches, read before Git is asked for the repair's manifests.

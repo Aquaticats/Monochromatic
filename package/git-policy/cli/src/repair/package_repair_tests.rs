@@ -17,7 +17,6 @@ use crate::repair::package_repair_report::{
     WhatTheRepairDid,
 };
 use crate::repair::package_repair_request::CommonDirectoryAskedAtMostOnce;
-use crate::repair::package_repair_request::REPAIR_TOOL_CEILING;
 use crate::repair::package_repair_request::RepairEnvironment;
 use crate::repair::package_repair_request::RepairRequest;
 use crate::repair::package_repair_request::RepairSwitch;
@@ -32,6 +31,39 @@ use crate::testing::test_support::{
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::time::Duration;
+
+/// What:
+///  The bound after which a tool of these controls would be announced,
+///  which none of them is about:
+///  an hour,
+///  so no tool a control here waits for is announced while it waits.
+/// Why:
+///  A notice inside a control would put a line on the process's standard error and make a run's own output say
+///  something no control asked for;
+///  one name per value keeps a control that is about something else from carrying a figure of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NO_NOTICE_INSIDE_A_CONTROL = 3_600_000;
+/// ```
+const NO_NOTICE_INSIDE_A_CONTROL: Duration = Duration::from_secs(3600);
+
+/// What:
+///  The longest a tool's start is given in these controls,
+///  which none of them is about.
+/// Why:
+///  The fixture programs a control starts answer their start at once,
+///  so a bound no control reaches keeps a start's bound out of what a control measures.
+const A_START_NO_CONTROL_REACHES: Duration = Duration::from_secs(60);
+
+/// What:
+///  The longest a notice's write is given in these controls,
+///  which none of them is about.
+/// Why:
+///  No control here stops draining a descriptor,
+///  so a write a reader could hold is a state only the notice's own control in
+///  `package_repair_command_tests.rs` builds.
+const A_NOTICE_WRITE_NO_CONTROL_REACHES: Duration = Duration::from_millis(250);
 
 /// The arguments of a command line as the wrapper receives them.
 fn words(values: &[&str]) -> Vec<OsString> {
@@ -191,11 +223,11 @@ fn scene(name: &str) -> Scene {
     let record: PathBuf = root.join("record");
     let environment: RepairEnvironment = RepairEnvironment {
         search_path: Some(bin.clone().into_os_string()),
-        quiet_window: Duration::from_secs(60),
+        quiet_window: A_START_NO_CONTROL_REACHES,
         ceiling: Duration::from_secs(600),
-        notice_after: Duration::from_secs(3600),
-        start_ceiling: Duration::from_secs(60),
-        notice_write_ceiling: Duration::from_millis(250),
+        notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+        start_ceiling: A_START_NO_CONTROL_REACHES,
+        notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         workers: 2,
         start_directory: Ok(root.to_path_buf()),
     };
@@ -397,29 +429,6 @@ fn a_missing_tool_names_the_command_to_run() {
     assert!(reason.contains("pnpm"), "{reason}");
     assert!(printed.contains(run_instead.as_str()), "{printed}");
     remove(&scene.root);
-}
-
-/// What:
-///  The ceiling the program hands every repair is past the quiet window,
-///  or the window would never end anything,
-///  and it is the repair's own published ceiling rather than a figure of its own.
-/// Why:
-///   The two bounds are read from the process's own values where the program begins,
-///  so a figure that drifted there would leave a tool that silence can never end,
-///  and this control names the one owner each value has.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const environment = theEnvironmentOfThisProcess();
-/// expect(environment.ceiling > environment.quietWindow).toBe(true);
-/// expect(environment.ceiling).toBe(REPAIR_TOOL_CEILING);
-/// ```
-#[test]
-fn the_shipped_ceiling_is_past_the_shipped_quiet_window() {
-    let environment: RepairEnvironment =
-        crate::repair::package_repair_prewarm_job::the_environment_of_this_process();
-    assert!(environment.ceiling > environment.quiet_window);
-    assert_eq!(environment.ceiling, REPAIR_TOOL_CEILING);
 }
 
 /// How long the fixture `pnpm` of the ceiling controls sleeps:

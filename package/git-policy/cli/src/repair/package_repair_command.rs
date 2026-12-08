@@ -114,7 +114,7 @@ use std::time::{
 ///  waited for until the ceiling (owner,
 /// 2026-11-04,
 /// "Silence plus a ceiling (Recommended)";
-/// `wait_ceilings.rs`,
+/// the program's `service/wait_ceilings.rs`,
 ///  `REPAIR_TOOL_CEILING`),
 /// where it is ended like a silent one.
 /// The program leads a process group of its own,
@@ -235,9 +235,10 @@ fn no_place_for_output(
 /// Why:
 ///   The wait for the tool is awaited on its pidfd,
 /// and the looks at the clock and the ceiling are made at `POLL_INTERVAL`.
-///  Every bound the run reads comes from `limits`:
+///  Every bound the run reads comes from `limits`,
+///  and nowhere else:
 ///  the start from `ToolLimits::start`,
-///  which a control makes milliseconds long,
+///  which the run that ships takes from the request and a control makes milliseconds long,
 ///  and the bound after which the tool is announced from `ToolLimits::notice_after`.
 ///  The tool is held before its own `exec` until the run lets it go (`package_repair_start.rs`),
 /// so a start the bound ends has run nothing of the tool,
@@ -251,28 +252,6 @@ pub async fn run_tool_reaping<Reap: AsyncFn(Child, &Capture) -> bool>(
     program: &Path,
     command: &ToolCommand,
     limits: ToolLimits,
-    reap: &Reap,
-) -> ToolRun {
-    return run_tool_reaping_started_within(program, command, limits, limits.start, reap).await;
-}
-
-/// What:
-///  `run_tool_reaping` with the bound on the start given,
-/// which a control reaches in milliseconds.
-/// Why:
-///   The bound is one a person chooses through no setting and a control cannot wait for,
-/// so the run that ships gives it the value its request carries
-///  and a control names its own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function runToolReapingStartedWithin(program, command, limits, startMs, reap): Promise<ToolRun>;
-/// ```
-pub async fn run_tool_reaping_started_within<Reap: AsyncFn(Child, &Capture) -> bool>(
-    program: &Path,
-    command: &ToolCommand,
-    limits: ToolLimits,
-    start: Duration,
     reap: &Reap,
 ) -> ToolRun {
     use std::os::unix::process::CommandExt;
@@ -298,7 +277,7 @@ pub async fn run_tool_reaping_started_within<Reap: AsyncFn(Child, &Capture) -> b
     for (name, value) in &command.set {
         starting.env(name, value);
     }
-    let mut child: OwnedChild = match start_within(start, starting).await {
+    let mut child: OwnedChild = match start_within(limits.start, starting).await {
         ToolStart::Running(not_yet_taken) => adopt(not_yet_taken.taken()),
         ToolStart::Refused(error) => {
             return ToolRun {
@@ -314,8 +293,9 @@ pub async fn run_tool_reaping_started_within<Reap: AsyncFn(Child, &Capture) -> b
             captured.discard();
             return ToolRun {
                 end: ToolEnd::Failed(format!(
-                    "{} could not start: it gave no answer within {start:?}, so nothing of it ran",
-                    program.display()
+                    "{} could not start: it gave no answer within {:?}, so nothing of it ran",
+                    program.display(),
+                    limits.start
                 )),
                 millis: started.elapsed().as_millis(),
                 stdout: Vec::new(),
@@ -328,8 +308,9 @@ pub async fn run_tool_reaping_started_within<Reap: AsyncFn(Child, &Capture) -> b
             captured.discard();
             return ToolRun {
                 end: ToolEnd::Failed(format!(
-                    "{} could not start: it was let go and its own start gave no answer within {start:?}, so it was stopped, and what it wrote before that stands",
-                    program.display()
+                    "{} could not start: it was let go and its own start gave no answer within {:?}, so it was stopped, and what it wrote before that stands",
+                    program.display(),
+                    limits.start
                 )),
                 millis: started.elapsed().as_millis(),
                 stdout: Vec::new(),
@@ -367,7 +348,8 @@ pub async fn run_tool_reaping_started_within<Reap: AsyncFn(Child, &Capture) -> b
         // What: A tool that is still running after the notice bound says what it is,
         //       where it runs and what ends it.
         // Why:  An add whose `pnpm` never ended printed its last line at two seconds and said nothing for the next 613 s, though the
-        //       quiet window and the ceiling above it were both running (`wait_ceilings.rs`, `REPAIR_TOOL_NOTICE_AFTER`).
+        //       quiet window and the ceiling above it were both running (the program's `service/wait_ceilings.rs`,
+        //       `REPAIR_TOOL_NOTICE_AFTER`).
         //       The bound is the program's, handed in on `limits`, and a control names one it can wait out.
         if !noticed && started.elapsed() >= limits.notice_after {
             noticed = true;

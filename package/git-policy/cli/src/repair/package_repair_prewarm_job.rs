@@ -188,9 +188,9 @@ pub async fn prewarm_awaiting(item: &WorkItem) -> Verdict {
 ///  and the directory this process was started in.
 /// Why:
 ///   The values are the process's,
-///  so the whole of them is read here,
-///  where a command of this program begins,
-///  and every repair that command starts is handed the one value:
+///  so a caller that starts a repair builds its environment here,
+///  reading the directory and the search path as it does,
+///  and hands that one value to every repair it starts:
 ///  no file of the repair reads the process's directory,
 ///  and no file of the repair names a ceiling,
 ///  so the library they are placed in stands alone
@@ -223,8 +223,9 @@ pub(crate) fn the_environment_of_this_process() -> RepairEnvironment {
     // Why:  a capped session gets its own share, and a host that reports nothing still runs one worker.
     let available: usize =
         std::thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get);
-    // What: the directory this process was started in, read once, or the operating system's own words for why there is none.
-    // Why:  a relative entry of the person's search path names a directory of it, and one read serves every repair below.
+    // What: the directory this process was started in, or the operating system's own words for why there is none.
+    // Why:  a relative entry of the person's search path names a directory of it, and the value is read once per
+    //       environment built, as `from_process` read it once per call on main.
     let start: crate::foundation::start_directory::StartDirectory =
         crate::foundation::start_directory::StartDirectory::read_from_the_process();
     return RepairEnvironment {

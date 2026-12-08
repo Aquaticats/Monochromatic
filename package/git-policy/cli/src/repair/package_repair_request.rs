@@ -233,17 +233,17 @@ pub fn workers_for(available: usize) -> usize {
 /// as a path or as the operating system's own words for why there is none.
 /// Why:
 ///   Tests give fixtures instead of the real environment,
-/// and the wrapper never reads the process more than once,
-///  so every value here is read where the program begins and handed to the repair as a value.
+/// and the wrapper reads the process once per environment it builds,
+///  so every value here is read where a caller builds a repair's request and handed to the repair as a value.
 ///  The directory travels as the two outcomes `PathBuf` and `String` carry rather than as the program's own type
-///  (`foundation/start_directory.rs`),
+///  (the program's `foundation/start_directory.rs`),
 ///  because a library may name no file of the program:
 ///  the repair reads no directory and reads no ceiling of its own,
-///  so the library stands alone and no read of the process happens twice.
+///  so the library stands alone and no file of it asks the process again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RepairEnvironment = { searchPath?: string; quietWindow: number; bounds: ToolLimits; workers: number; startDirectory: string | Error };
+/// type RepairEnvironment = { searchPath?: string; quietWindow: number; ceiling: number; noticeAfter: number; startCeiling: number; noticeWriteCeiling: number; workers: number; startDirectory: string | Error };
 /// ```
 #[derive(Clone, Debug)]
 pub struct RepairEnvironment {
@@ -267,7 +267,8 @@ pub struct RepairEnvironment {
     /// The most threads the repairs use together.
     pub workers: usize,
     /// The directory the process that repairs was started in,
-    ///  read once where the program begins;
+    ///  read where the program builds that request,
+    ///  once per repair environment;
     ///  a relative search path entry of a tool names a directory of it.
     ///  The outcome is the path,
     ///  or the operating system's own words for why a process has no directory to name.

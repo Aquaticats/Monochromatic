@@ -26,37 +26,56 @@ const GENEROUS: Duration = Duration::from_secs(60);
 /// A ceiling no control reaches unless the control is about the ceiling.
 const ROOMY: Duration = Duration::from_secs(3600);
 
-/// The bound after which a tool is announced,
-/// as `wait_ceilings.rs` ships it:
-/// the value every control that is about something else leaves as it is.
-const SHIPPED_NOTICE_AFTER: Duration = crate::service::wait_ceilings::REPAIR_TOOL_NOTICE_AFTER;
+/// What:
+///  The bound after which a tool of these controls would be announced,
+///  which none of them is about:
+///  an hour,
+///  so no tool a control here waits for is announced while it waits.
+/// Why:
+///  A notice inside a control puts a line on the descriptor the notice writes and makes a run's own output say
+///  something no control asked for,
+///  so the notice's own control below names the short bound it waits out and every other control names this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NO_NOTICE_INSIDE_A_CONTROL = 3_600_000;
+/// ```
+const NO_NOTICE_INSIDE_A_CONTROL: Duration = Duration::from_secs(3600);
 
-/// The longest a tool's start is given,
-/// as `wait_ceilings.rs` ships it.
-const SHIPPED_START: Duration = crate::service::wait_ceilings::REPAIR_TOOL_START_CEILING;
+/// What:
+///  The longest a tool's start is given in these controls,
+///  which none of them is about.
+/// Why:
+///  The fixture programs here answer their start at once,
+///  and the two controls about a start that never answers name their own bound in milliseconds.
+const A_START_NO_CONTROL_REACHES: Duration = Duration::from_secs(60);
 
-/// The longest a notice's write is given,
-/// as `wait_ceilings.rs` ships it.
-const SHIPPED_NOTICE_WRITE: Duration = crate::service::wait_ceilings::REPAIR_NOTICE_WRITE_CEILING;
+/// What:
+///  The longest a notice's write is given in these controls,
+///  which none of them is about.
+/// Why:
+///  The one control about a descriptor nobody drains gives its own value,
+///  and every other control's notice has an ordinary standard error to write to.
+const A_NOTICE_WRITE_NO_CONTROL_REACHES: Duration = Duration::from_millis(250);
 
 /// What:
 ///  The limits of a control that is about the quiet window only.
 /// Why:
-///   The three bounds about the notice and the start stay the shipped ones,
-///  so such a control's figures are the run that ships,
+///   The three bounds about the notice and the start stay the values no control here reaches,
+///  so such a control measures the window it is about,
 ///  and a control that is about one of those names its own value instead.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const limits = (window) => ({ window, ceiling: ROOMY, noticeAfter: SHIPPED_NOTICE_AFTER, start: SHIPPED_START, noticeWriteCeiling: SHIPPED_NOTICE_WRITE });
+/// const limits = (window) => ({ window, ceiling: ROOMY, noticeAfter: NO_NOTICE_INSIDE_A_CONTROL, start: A_START_NO_CONTROL_REACHES, noticeWriteCeiling: A_NOTICE_WRITE_NO_CONTROL_REACHES });
 /// ```
 fn limits(window: Duration) -> ToolLimits {
     return ToolLimits {
         window,
         ceiling: ROOMY,
-        notice_after: SHIPPED_NOTICE_AFTER,
-        start: SHIPPED_START,
-        notice_write_ceiling: SHIPPED_NOTICE_WRITE,
+        notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+        start: A_START_NO_CONTROL_REACHES,
+        notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
     };
 }
 
@@ -461,9 +480,9 @@ fn a_program_that_keeps_working_is_ended_at_its_ceiling_with_its_whole_process_g
         ToolLimits {
             window: WORKING_WINDOW,
             ceiling: SHORT_CEILING,
-            notice_after: SHIPPED_NOTICE_AFTER,
-            start: SHIPPED_START,
-            notice_write_ceiling: SHIPPED_NOTICE_WRITE,
+            notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+            start: A_START_NO_CONTROL_REACHES,
+            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
     );
     assert_eq!(
@@ -524,9 +543,9 @@ fn a_helper_that_keeps_the_output_open_after_the_leader_exits_does_not_hold_the_
             ToolLimits {
                 window: GENEROUS,
                 ceiling: GENEROUS,
-                notice_after: SHIPPED_NOTICE_AFTER,
-                start: SHIPPED_START,
-                notice_write_ceiling: SHIPPED_NOTICE_WRITE,
+                notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+                start: A_START_NO_CONTROL_REACHES,
+                notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
             },
         ));
     });
@@ -579,9 +598,9 @@ fn a_helper_that_keeps_writing_after_the_leader_exits_does_not_hold_the_run() {
             ToolLimits {
                 window: GENEROUS,
                 ceiling: GENEROUS,
-                notice_after: SHIPPED_NOTICE_AFTER,
-                start: SHIPPED_START,
-                notice_write_ceiling: SHIPPED_NOTICE_WRITE,
+                notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+                start: A_START_NO_CONTROL_REACHES,
+                notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
             },
         ));
     });
@@ -632,9 +651,9 @@ fn a_helper_outside_the_process_group_that_holds_the_output_does_not_hold_the_ce
             ToolLimits {
                 window: WORKING_WINDOW,
                 ceiling: SHORT_CEILING,
-                notice_after: SHIPPED_NOTICE_AFTER,
-                start: SHIPPED_START,
-                notice_write_ceiling: SHIPPED_NOTICE_WRITE,
+                notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+                start: A_START_NO_CONTROL_REACHES,
+                notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
             },
         ));
     });
@@ -669,9 +688,9 @@ fn a_program_that_finishes_before_its_ceiling_succeeds() {
         ToolLimits {
             window: GENEROUS,
             ceiling: GENEROUS,
-            notice_after: SHIPPED_NOTICE_AFTER,
-            start: SHIPPED_START,
-            notice_write_ceiling: SHIPPED_NOTICE_WRITE,
+            notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+            start: A_START_NO_CONTROL_REACHES,
+            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
     );
     assert_eq!(run.end, ToolEnd::Succeeded);
@@ -748,9 +767,9 @@ fn output_past_the_snapshot_is_disclosed_to_the_person() {
         ToolLimits {
             window: GENEROUS,
             ceiling: GENEROUS,
-            notice_after: SHIPPED_NOTICE_AFTER,
-            start: SHIPPED_START,
-            notice_write_ceiling: SHIPPED_NOTICE_WRITE,
+            notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+            start: A_START_NO_CONTROL_REACHES,
+            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
     );
     let ToolEnd::Failed(text) = &run.end else {
@@ -775,9 +794,9 @@ fn output_past_the_snapshot_is_disclosed_to_the_person() {
         ToolLimits {
             window: GENEROUS,
             ceiling: GENEROUS,
-            notice_after: SHIPPED_NOTICE_AFTER,
-            start: SHIPPED_START,
-            notice_write_ceiling: SHIPPED_NOTICE_WRITE,
+            notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+            start: A_START_NO_CONTROL_REACHES,
+            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
     );
     assert_eq!(succeeded.end, ToolEnd::Succeeded);
@@ -826,9 +845,9 @@ fn a_stopped_tool_is_reaped_through_the_budgeted_reaper_after_its_output_is_rele
         ToolLimits {
             window: ROOMY,
             ceiling: Duration::from_secs(3),
-            notice_after: SHIPPED_NOTICE_AFTER,
-            start: SHIPPED_START,
-            notice_write_ceiling: SHIPPED_NOTICE_WRITE,
+            notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+            start: A_START_NO_CONTROL_REACHES,
+            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
         &async |mut leader: Child, captured: &Capture| -> bool {
             calls.set(calls.get() + 1);
@@ -892,9 +911,9 @@ fn a_wait_that_fails_stops_the_tool_and_releases_its_output() {
         ToolLimits {
             window: ROOMY,
             ceiling: ROOMY,
-            notice_after: SHIPPED_NOTICE_AFTER,
-            start: SHIPPED_START,
-            notice_write_ceiling: SHIPPED_NOTICE_WRITE,
+            notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+            start: A_START_NO_CONTROL_REACHES,
+            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
         &async |mut leader: Child, captured: &Capture| -> bool {
             calls.set(calls.get() + 1);
@@ -941,9 +960,9 @@ fn the_wait_for_a_running_tool_lets_other_tasks_run() {
             ToolLimits {
                 window: GENEROUS,
                 ceiling: GENEROUS,
-                notice_after: SHIPPED_NOTICE_AFTER,
-                start: SHIPPED_START,
-                notice_write_ceiling: SHIPPED_NOTICE_WRITE,
+                notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+                start: A_START_NO_CONTROL_REACHES,
+                notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
             },
             &async |leader: Child, _captured: &Capture| -> bool {
                 return reap_within(leader, Duration::from_secs(1)).await;
@@ -1004,6 +1023,9 @@ fn the_reaping_of_a_leader_that_does_not_end_lets_other_tasks_run() {
 fn a_tool_that_outlasts_the_notice_bound_says_once_what_it_waits_for() {
     let root: PathBuf = fixture("says-what-it-waits-for");
     let program: PathBuf = root.join("pnpm");
+    // The bound this control waits out, which is the shortest a notice can be asked for and still be a wait:
+    // the tool sleeps past it and ends itself before the quiet window.
+    const NOTICE_WAITED_OUT: Duration = Duration::from_secs(2);
     // Long past the notice bound, and short of the quiet window so the tool ends by itself.
     executable(program.as_path(), b"#!/bin/sh\necho working\nsleep 3\n");
     let command: ToolCommand = ToolCommand {
@@ -1017,9 +1039,9 @@ fn a_tool_that_outlasts_the_notice_bound_says_once_what_it_waits_for() {
         ToolLimits {
             window: GENEROUS,
             ceiling: ROOMY,
-            notice_after: SHIPPED_NOTICE_AFTER,
-            start: SHIPPED_START,
-            notice_write_ceiling: SHIPPED_NOTICE_WRITE,
+            notice_after: NOTICE_WAITED_OUT,
+            start: A_START_NO_CONTROL_REACHES,
+            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
     );
     assert_eq!(run.end, ToolEnd::Succeeded);
@@ -1071,9 +1093,9 @@ fn a_tool_that_ends_before_the_notice_bound_says_nothing() {
         ToolLimits {
             window: GENEROUS,
             ceiling: ROOMY,
-            notice_after: SHIPPED_NOTICE_AFTER,
-            start: SHIPPED_START,
-            notice_write_ceiling: SHIPPED_NOTICE_WRITE,
+            notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+            start: A_START_NO_CONTROL_REACHES,
+            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
     );
     assert_eq!(run.end, ToolEnd::Succeeded);
@@ -1156,17 +1178,16 @@ fn a_start_that_gives_no_answer_ends_the_run_at_its_bound_and_stops_the_child_it
     crate::repair::package_repair_start::HOLD_BEFORE_EXEC
         .with(|seam| seam.set(Some(HELD_BEFORE_EXEC)));
     let began: Instant = Instant::now();
-    let run: ToolRun = run_on_runtime(run_tool_reaping_started_within(
+    let run: ToolRun = run_on_runtime(run_tool_reaping(
         program.as_path(),
         &command,
         ToolLimits {
             window: BRIEF,
             ceiling: SHORT_CEILING,
-            notice_after: SHIPPED_NOTICE_AFTER,
-            start: SHIPPED_START,
-            notice_write_ceiling: SHIPPED_NOTICE_WRITE,
+            notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+            start: BRIEF_START,
+            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
-        BRIEF_START,
         &reap_within_stop_grace,
     ))
     .expect("the runtime runs the tool");
@@ -1252,17 +1273,16 @@ fn a_start_that_gives_no_answer_never_lets_the_tool_run() {
     };
     crate::repair::package_repair_start::HOLD_BEFORE_EXEC
         .with(|seam| seam.set(Some(HELD_BEFORE_EXEC)));
-    let run: ToolRun = run_on_runtime(run_tool_reaping_started_within(
+    let run: ToolRun = run_on_runtime(run_tool_reaping(
         program.as_path(),
         &command,
         ToolLimits {
             window: BRIEF,
             ceiling: SHORT_CEILING,
-            notice_after: SHIPPED_NOTICE_AFTER,
-            start: SHIPPED_START,
-            notice_write_ceiling: SHIPPED_NOTICE_WRITE,
+            notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+            start: BRIEF_START,
+            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
-        BRIEF_START,
         &reap_within_stop_grace,
     ))
     .expect("the runtime runs the tool");
@@ -1410,17 +1430,16 @@ fn a_child_that_was_let_go_and_did_not_come_up_is_stopped_and_said_to_be_stopped
     crate::repair::package_repair_start::HOLD_AFTER_THE_LET_GO
         .with(|seam| seam.set(Some(HELD_AFTER_THE_LET_GO)));
     let began: Instant = Instant::now();
-    let run: ToolRun = run_on_runtime(run_tool_reaping_started_within(
+    let run: ToolRun = run_on_runtime(run_tool_reaping(
         program.as_path(),
         &command,
         ToolLimits {
             window: BRIEF,
             ceiling: SHORT_CEILING,
-            notice_after: SHIPPED_NOTICE_AFTER,
-            start: SHIPPED_START,
-            notice_write_ceiling: SHIPPED_NOTICE_WRITE,
+            notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+            start: BRIEF_START,
+            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
-        BRIEF_START,
         &reap_within_stop_grace,
     ))
     .expect("the runtime runs the tool");
@@ -1535,17 +1554,16 @@ fn a_child_handed_over_after_the_bound_is_stopped_collected_and_never_promised_u
     // control checks below is the scene it names, and never which of the two won a race.
     crate::repair::package_repair_start::WAIT_FOR_THE_TOOLS_NUMBER
         .with(|seam| *seam.borrow_mut() = Some(recorded.clone()));
-    let run: ToolRun = run_on_runtime(run_tool_reaping_started_within(
+    let run: ToolRun = run_on_runtime(run_tool_reaping(
         program.as_path(),
         &command,
         ToolLimits {
             window: GENEROUS,
             ceiling: ROOMY,
-            notice_after: SHIPPED_NOTICE_AFTER,
-            start: SHIPPED_START,
-            notice_write_ceiling: SHIPPED_NOTICE_WRITE,
+            notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+            start: AUDIT_START_BOUND,
+            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
-        AUDIT_START_BOUND,
         &reap_within_stop_grace,
     ))
     .expect("the runtime runs the tool");
@@ -1699,9 +1717,9 @@ fn a_standard_error_whose_reader_stopped_draining_does_not_hold_the_tool_past_it
             ToolLimits {
                 window: GENEROUS,
                 ceiling: NOTICE_CONTROL_CEILING,
-                notice_after: SHIPPED_NOTICE_AFTER,
-                start: SHIPPED_START,
-                notice_write_ceiling: SHIPPED_NOTICE_WRITE,
+                notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+                start: A_START_NO_CONTROL_REACHES,
+                notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
             },
         ));
     });
