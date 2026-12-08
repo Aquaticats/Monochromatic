@@ -51,13 +51,6 @@ use crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_
 use crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::verbose_enabled;
 /// The switch a warning answers to.
 use crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::warnings_suppressed;
-/// The entry the service's own log takes,
-///  which a line that asks for that route becomes.
-use crate::service::journald_native_the_words_of_one_entry::Priority;
-/// The one call that writes an entry of the service's log,
-///  with its priority,
-///  its words and the fields a reader filters the journal by.
-use crate::service::service_timing_log_entry::log_entry;
 /// The one lock that makes installing the layer happen once for a process,
 ///  whose straddling sibling `Mutex` would also serialize every read after it.
 use std::sync::OnceLock;
@@ -96,29 +89,64 @@ use tracing::{
 /// ```ts
 /// const THE_SERVICE_LOG_ROUTE = 'service-log';
 /// ```
-const THE_SERVICE_LOG_ROUTE: &str = "service-log";
+pub(crate) const THE_SERVICE_LOG_ROUTE: &str = "service-log";
 
 /// What:
-///  `priority_of(level)` is the service log's priority of one of the tracer's levels.
+///  `EntryOfTheServiceLog` is the shape of the function the program states for a line that asks for the service log's
+///  route:
+///  the level the line was said with,
+///  and its words.
 /// Why:
-///  The service's log has three priorities and the tracer five levels,
-///  and the entry keeps the seriousness the line was said with:
-///  an error stays the journal's error,
-///  a warning its warning,
-///  and everything quieter is an event of the service's ordinary life.
+///  A file of this folder may use no file of the service's folder,
+///  so which entry point the line becomes is the program's to say,
+///  and this file only calls what it was given;
+///  the level's priority is that function's business,
+///  and nothing of the service's types stands here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const priorityOf = (level) => level === 'error' ? 'err' : level === 'warn' ? 'warning' : 'info';
+/// type EntryOfTheServiceLog = (level: Level, message: string) => void;
 /// ```
-fn priority_of(level: &Level) -> Priority {
-    if *level == Level::ERROR {
-        return Priority::Error;
-    }
-    if *level == Level::WARN {
-        return Priority::Warning;
-    }
-    return Priority::Info;
+pub type EntryOfTheServiceLog = fn(&Level, &str);
+
+/// The function this process states for the service log's route,
+///  or nothing in a process that stated none.
+static THE_SERVICE_LOG_ENTRY: OnceLock<EntryOfTheServiceLog> = OnceLock::new();
+
+/// What:
+///  State the function that says one line as an entry of the service's log,
+///  once,
+///  at the program's start.
+/// Why:
+///  The service log's entry point stands in `service/`,
+///  and a file of this folder may use none of that folder;
+///  the program states it as it states its diagnostic words,
+///  and every line that asks for the route reaches it.
+///  A process that states none says the plain diagnostic line instead,
+///  and loses nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stateTheServiceLogEntry = (entry) => THE_SERVICE_LOG_ENTRY ??= entry;
+/// ```
+pub fn state_the_service_log_entry(entry: EntryOfTheServiceLog) {
+    let _ = THE_SERVICE_LOG_ENTRY.set(entry);
+}
+
+/// What:
+///  The function this process stated for the service log's route,
+///  or nothing when it stated none.
+/// Why:
+///  The caller tells the two apart:
+///  a stated function writes the entry,
+///  and a process that stated none falls back to its diagnostic line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theServiceLogEntry = () => THE_SERVICE_LOG_ENTRY.get();
+/// ```
+fn the_service_log_entry() -> Option<EntryOfTheServiceLog> {
+    return THE_SERVICE_LOG_ENTRY.get().copied();
 }
 
 /// What:
@@ -390,8 +418,10 @@ impl Subscriber for TheOutputLayer {
         event.record(&mut fields);
         // A line that asks for the service log's route is an entry of that log, as `service_error!` wrote it: the
         //  priority is the level's, and the entry carries the time field a reader filters the journal by.
-        if fields.route == THE_SERVICE_LOG_ROUTE {
-            let _delivered = log_entry(priority_of(level), fields.message.as_str(), &[]);
+        if fields.route == THE_SERVICE_LOG_ROUTE
+            && let Some(entry) = the_service_log_entry()
+        {
+            entry(level, fields.message.as_str());
             return;
         }
         // A line of this program states its tag as a field, so an event that states none is another crate's tracer event.
