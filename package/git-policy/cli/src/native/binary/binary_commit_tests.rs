@@ -758,7 +758,7 @@ fn a_temporary_pack_file_a_killed_repack_left_is_not_a_leftover_of_the_wrapper()
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    let mut repack: Child = spawn_owned(&mut command).expect("the repack starts");
+    let repack: Child = spawn_owned(&mut command).expect("the repack starts");
     // The number of the group the repack leads, which is the number this control's own start answered.
     let group: libc::pid_t = libc::pid_t::try_from(repack.id()).expect("a process ID fits");
     let began: Instant = Instant::now();
