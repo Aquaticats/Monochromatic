@@ -684,9 +684,9 @@ fn unexplained_by_the_ledger(
     for debt in debts {
         if debt.reason.is_empty() {
             found.push(format!(
-                "{}: the ledger line for `{}` in `{}` gives no reason, and a line without one says nothing to the round \
-                 that takes the site",
-                debt.ledger, debt.file, debt.call, debt.item
+                "{}: the ledger line for `{}` in `{}` of {} gives no reason, and a line without one says nothing to the \
+                 round that takes the site",
+                debt.ledger, debt.call, debt.item, debt.file
             ));
         }
         let is_a_source: bool = test_sources.iter().any(|path| return *path == debt.file);
@@ -792,7 +792,8 @@ fn excused_by_the_harness() -> Vec<&'static Harness> {
 /// The findings in this crate's own test sources, read against every file of the crate's own ledger folder.
 fn findings() -> Vec<String> {
     let root: PathBuf = source_root();
-    let ledgers: Vec<(String, String)> = ledger_texts(root.as_path()).expect("the crate's own ledger folder");
+    let ledgers: Vec<(String, String)> =
+        ledger_texts(root.as_path()).expect("the crate's own ledger folder");
     return findings_in(
         root.as_path(),
         real_roots().as_slice(),
@@ -1091,9 +1092,8 @@ fn a_ledger_entry_in_a_second_file_of_the_ledger_folder_is_read() {
     ];
     let ledgers: Vec<(String, String)> =
         ledger_texts(root.as_path()).expect("the fixture ledger folder");
-    let found: Vec<String> =
-        findings_in(root.as_path(), roots.as_slice(), ledgers.as_slice(), &[])
-            .expect("the fixture sources");
+    let found: Vec<String> = findings_in(root.as_path(), roots.as_slice(), ledgers.as_slice(), &[])
+        .expect("the fixture sources");
     // What: the second reading leaves the second file naming a function its own source no longer holds.
     // Why:  a sentence about a line sends its reader to the ledger file that holds it, which one file of the folder
     //       cannot do.
@@ -1111,9 +1111,13 @@ fn a_ledger_entry_in_a_second_file_of_the_ledger_folder_is_read() {
     );
     let stale_ledgers: Vec<(String, String)> =
         ledger_texts(root.as_path()).expect("the fixture ledger folder");
-    let stale: Vec<String> =
-        findings_in(root.as_path(), roots.as_slice(), stale_ledgers.as_slice(), &[])
-            .expect("the fixture sources");
+    let stale: Vec<String> = findings_in(
+        root.as_path(),
+        roots.as_slice(),
+        stale_ledgers.as_slice(),
+        &[],
+    )
+    .expect("the fixture sources");
     crate::testing::test_support::remove(root.as_path());
     assert!(
         found.is_empty(),
@@ -1157,9 +1161,13 @@ fn a_ledger_line_whose_site_is_gone_is_reported() {
     let stale: &str = "planted_tests.rs | unbounded | .wait( | one site, not moved yet\nplanted_tests.rs | unbounded | \
                        .wait( | a second site the file no longer holds\nmoved_away_tests.rs | gone | .wait( | a site of a \
                        file that is gone\n";
-    let found: Vec<String> =
-        findings_in(root.as_path(), roots.as_slice(), one_ledger(stale).as_slice(), &[])
-            .expect("the fixture sources");
+    let found: Vec<String> = findings_in(
+        root.as_path(),
+        roots.as_slice(),
+        one_ledger(stale).as_slice(),
+        &[],
+    )
+    .expect("the fixture sources");
     crate::testing::test_support::remove(root.as_path());
     assert!(
         found
@@ -1303,7 +1311,8 @@ fn a_ledger_line_that_names_no_wait_call_is_an_error() {
     let outcome: Result<Vec<String>, String> = findings_in(
         root.as_path(),
         roots.as_slice(),
-        one_ledger("planted_tests.rs | first | .waited( | a call the scan does not read\n").as_slice(),
+        one_ledger("planted_tests.rs | first | .waited( | a call the scan does not read\n")
+            .as_slice(),
         &[],
     );
     crate::testing::test_support::remove(root.as_path());
