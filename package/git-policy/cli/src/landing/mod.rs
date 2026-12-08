@@ -341,9 +341,6 @@
 //!   never prepared again from the worktree.
 //! - `claim_time.rs`:
 //!   the clocks a claim's lease is judged by.
-//! - `held_push_holder_and_verdict.rs`:
-//!   which command will decide a held commit's post-commit checks,
-//!   and the verdict that command left.
 //! - `service_amend_replayed_the_commit_made_again.rs`:
 //!   the commit an amend makes on the branch as it is now:
 //!   where it is written,
@@ -1643,10 +1640,6 @@ pub mod service_handoff_queued_push_words;
 
 /// Whether Git's own record of a branch's remote says a held push's commit has reached it.
 pub mod held_push_commit_on_the_remote;
-
-/// Which command will decide a held commit's post-commit checks,
-/// and the verdict that command left.
-pub mod held_push_holder_and_verdict;
 
 /// The wake a command gives the service when it releases a held push by itself.
 pub mod held_push_release_wakes_the_service;
