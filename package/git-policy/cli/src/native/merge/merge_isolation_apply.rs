@@ -91,7 +91,7 @@ use crate::merge::merge_isolation_run_types::{
 /// The command-line reading.
 use crate::merge::merge_options::MergeShape;
 /// Real Git.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
 };

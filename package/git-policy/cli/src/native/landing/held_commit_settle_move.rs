@@ -16,11 +16,11 @@
 
 use crate::landing::held_commit_record::Held;
 use crate::service::service_journal_intent_text_and_parse::Intent;
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
-    run_git,
 };
 use std::ffi::OsStr;
 

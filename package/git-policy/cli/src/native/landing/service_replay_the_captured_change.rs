@@ -25,10 +25,10 @@ use crate::landing::service_messages_what_a_failure_gives_a_person::NOTHING_CHAN
 use crate::landing::service_prepare_ready_shapes::Ready;
 use crate::merge::merge_second_pass_verdicts::Merged as MergedFile;
 use crate::service::service_protocol_messages_and_name_checks::LandedCapture;
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git_checked;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
-    run_git_checked,
 };
 use std::path::Path;
 

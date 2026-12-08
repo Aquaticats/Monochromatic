@@ -72,7 +72,7 @@ use crate::push::auto_push_single_flight::{
 use crate::push::one_push_attempt_and_its_failure::SingleFlightError;
 /// Import the Git context the settle is made with,
 /// and the owner a record names.
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::transaction::transaction_owner::current_transaction_owner;
 /// Import the borrowed and owned path types the record is written in.
 use std::path::{

@@ -820,7 +820,8 @@ fn a_failure_before_the_copy_keeps_the_record_of_the_worktree_that_was_never_fil
         .expect("canonical root")
         .join("topic");
     // The registration lookup works, and the Git question that follows it fails: the copy stops before it stages anything.
-    let mut broken: crate::transaction::transaction_git::GitContext = git_context();
+    let mut broken: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+        git_context();
     broken.real_git = std::fs::canonicalize(root.as_path())
         .expect("canonical root")
         .join("no-git-here");

@@ -38,7 +38,7 @@ use crate::repo_read::repository_location::{
     effective_directory,
 };
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_audit::{
     removal_facts,
     removal_target,

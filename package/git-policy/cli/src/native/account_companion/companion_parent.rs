@@ -51,13 +51,6 @@ use super::companion_test_switch::{
 /// How long one run may take before the add stops waiting for it.
 use std::time::Duration;
 
-/// The fork's retry budget and its pause,
-/// which `crate::account_companion::companion_parent_run` spends.
-pub use super::companion_parent_run::{
-    FORK_RETRY_BUDGET,
-    FORK_RETRY_PAUSE,
-};
-
 /// What:
 ///  The check as the add calls it,
 ///  with the runtime folder the add resolved:

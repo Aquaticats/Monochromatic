@@ -23,11 +23,11 @@
 //! afterAMerge(context, identity, window, code);           // after it ended; prints one line per worktree
 //! ```
 
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
-    run_git,
 };
 use crate::worktree::worktree_identity::WorktreeIdentity;
 use crate::worktree::worktree_landed_registrations::{

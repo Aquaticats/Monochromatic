@@ -26,7 +26,7 @@ use crate::service::service_protocol_messages_and_name_checks::{
     FailureCode,
     is_zero_object,
 };
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
 };

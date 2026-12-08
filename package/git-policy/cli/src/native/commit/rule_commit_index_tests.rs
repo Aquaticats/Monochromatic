@@ -129,10 +129,8 @@ fn the_index_check_starts_no_git() {
         git_text,
         repository,
     };
-    use crate::transaction::transaction_git::{
-        GitRequest,
-        run_git,
-    };
+    use crate::transaction::transaction_git::run_git;
+    use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
     let root: PathBuf = fixture("rule-commit-index-no-start");
     let repo: PathBuf = repository(root.as_path(), "repo");
     let (mut context, log) = recording_context(root.as_path());

@@ -43,7 +43,7 @@ use crate::policy::policy_checks::ShippedChecks;
 use crate::repo_read::repository_facts_git_provider::GitFacts;
 use crate::repo_read::repository_location::RepositoryLocation;
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_add_plan::{
     add_is_quiet,
     parse_add_plan,

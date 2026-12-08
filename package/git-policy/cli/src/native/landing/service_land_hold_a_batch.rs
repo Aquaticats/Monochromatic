@@ -50,7 +50,7 @@ use crate::service::service_protocol_messages_and_name_checks::{
 };
 use crate::service::service_server_land_group::forget_what_a_batch_owes;
 use crate::service::service_timing_records::LandTiming;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::ffi::OsString;
 use std::path::{
     Path,

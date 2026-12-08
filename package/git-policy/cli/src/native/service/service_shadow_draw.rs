@@ -34,7 +34,7 @@ use crate::foundation::scoped_start::{
 use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
 /// The facts a creation is made from,
 /// and where the pool's members are made from them.
-use crate::shadow::shadow_create::ShadowTemplate;
+use crate::shadow::shadow_create_template::ShadowTemplate;
 use crate::shadow::shadow_drawn::{
     DRAWN_LIMIT,
     draw,
@@ -47,7 +47,7 @@ use crate::shadow::shadow_pool::{
     pool_root_for,
 };
 /// The service's own log.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
 };

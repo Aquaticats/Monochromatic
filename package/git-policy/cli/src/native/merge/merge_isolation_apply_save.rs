@@ -87,7 +87,7 @@ use crate::policy::diagnostics::{
     render_engine_failure_with_hint,
 };
 /// One Git command's output.
-use crate::transaction::transaction_git::GitOutput;
+use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
 /// `Path` is a borrowed filesystem path,
 /// and `PathBuf` an owned one.
 use std::path::{

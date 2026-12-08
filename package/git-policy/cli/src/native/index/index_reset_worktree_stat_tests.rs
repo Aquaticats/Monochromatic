@@ -8,12 +8,14 @@
 //! and one of another kind record nothing.
 
 use super::{
-    ProofSeams,
-    WorktreeStatRequest,
     read_some,
     recorded_stat,
     recorded_stat_seamed,
     stamp_proves_one_version,
+};
+use crate::index::index_reset_worktree_stat_request::{
+    ProofSeams,
+    WorktreeStatRequest,
 };
 use crate::index::index_stat::{
     IndexStamp,

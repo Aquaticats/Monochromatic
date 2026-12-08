@@ -99,11 +99,11 @@ use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::repo_read::repo_read_odb::ref_store_is_reftable_in_the_repository;
 use crate::repo_read::repo_read_tree::FlatEntry;
 use crate::subvolume::subvolume_index_file_options::repository_hash_length;
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
-    run_git,
 };
 use crate::worktree::worktree_clean_content_attribute_sources::{
     ConversionEnvironment,

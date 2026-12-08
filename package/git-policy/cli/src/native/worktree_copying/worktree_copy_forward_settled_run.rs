@@ -13,7 +13,7 @@
 
 /// Where the landing a run serves writes the step it is inside.
 use crate::foundation::current_step_record::CurrentStepRecord;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_command_facts::CopyFacts;
 use crate::worktree_copying::worktree_copy::{
     Invocation,

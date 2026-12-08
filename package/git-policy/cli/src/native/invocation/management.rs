@@ -79,7 +79,7 @@ use crate::policy::policy_registry::PolicyId;
 use crate::subvolume::subvolume_arguments::MigrateArguments;
 #[cfg(target_os = "linux")]
 use crate::subvolume::subvolume_command::migrate_action;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_convert_arguments::ConvertArguments;
 /// The two ZFS route words the grammar admits,
 /// and the answer each prints.

@@ -26,7 +26,7 @@ use crate::transaction::recovery_error::{
     io_failure,
 };
 /// One Git start.
-use crate::transaction::transaction_git::GitRequest;
+use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.

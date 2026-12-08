@@ -48,13 +48,13 @@ use crate::foundation::plain_file::{
 use crate::foundation::ref_name::RefName;
 use crate::service::service_protocol_messages_and_name_checks::FailureCode;
 use crate::service::wait_ceilings::LANDING_STATE_CEILING;
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
-    run_git,
 };
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 use std::path::{
     Path,
     PathBuf,

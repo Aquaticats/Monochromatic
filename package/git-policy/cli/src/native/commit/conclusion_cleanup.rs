@@ -33,12 +33,14 @@ use crate::transaction::recovery_files::{
     read_optional,
     remove_file_if_present,
 };
-/// Running real Git.
 use crate::transaction::transaction_git::{
-    GitContext,
-    GitRequest,
     run_git,
     run_git_checked,
+};
+/// Running real Git.
+use crate::transaction::transaction_git_request_and_reply_types::{
+    GitContext,
+    GitRequest,
 };
 /// The ref storage backend.
 use crate::transaction::transaction_journal::RefFormat;
@@ -125,7 +127,8 @@ pub fn resolve_pseudoref(
     context: &GitContext,
     request: GitRequest,
 ) -> Option<String> {
-    let output: crate::transaction::transaction_git::GitOutput = run_git(context, &request).ok()?;
+    let output: crate::transaction::transaction_git_request_and_reply_types::GitOutput =
+        run_git(context, &request).ok()?;
     if !output.succeeded() {
         return None;
     }

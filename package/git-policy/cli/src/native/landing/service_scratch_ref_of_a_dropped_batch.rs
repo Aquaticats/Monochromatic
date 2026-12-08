@@ -80,10 +80,8 @@ use crate::service::service_journal_file_names::{
     batch_path,
 };
 use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
-use crate::transaction::transaction_git::{
-    GitContext,
-    NO_REFLOG_SETTING,
-};
+use crate::transaction::transaction_git::NO_REFLOG_SETTING;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::path::Path;
 
 /// What:

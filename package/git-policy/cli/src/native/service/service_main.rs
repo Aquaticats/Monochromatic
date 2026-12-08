@@ -72,7 +72,7 @@ use crate::service::service_units_of_removed_worktrees::{
     own_worktree_state,
     stop_own_socket_when_the_worktree_is_gone,
 };
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::time::Duration;

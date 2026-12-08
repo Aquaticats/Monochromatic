@@ -27,8 +27,8 @@ use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
 use crate::merge::merge_isolation_recovery_reads::resolve_commit_awaiting;
 use crate::merge::merge_isolation_recovery_record::MergeRefusal;
 use crate::transaction::recovery_error::RecoveryError;
-use crate::transaction::transaction_git::GitRequest;
 use crate::transaction::transaction_git_awaiting::run_git_checked_awaiting;
+use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
 use std::path::Path;
 
 /// The prefix of the names that keep a merge commit whose saved name no longer holds it.

@@ -58,7 +58,7 @@ use crate::service::wait_ceilings::{
     WITHDRAW_CEILING,
     waiting_notice_after,
 };
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::{
     deleting_name,
     removal_item,

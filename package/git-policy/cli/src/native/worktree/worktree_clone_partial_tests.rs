@@ -332,7 +332,8 @@ fn a_real_runner(
 /// const part = cloneThroughTheFence(dirty); // the worktree is proven before this returns
 /// ```
 fn clone_through_the_fence(dirty: &Dirty) -> PartCloned {
-    let context: crate::transaction::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+        git_context();
     let target: Target = target_of(dirty);
     let held_fence: AttributeFence =
         crate::worktree::worktree_clone_conversion_fence_attributes::fence_the_attributes(
@@ -845,7 +846,8 @@ fn a_path_staged_after_the_source_check_is_refused() {
     settle_the_index(repo.as_path());
     let destination: PathBuf = std::fs::canonicalize(root.join("topic")).expect("destination");
     let admin: PathBuf = repo.join(".git/worktrees/topic");
-    let context: crate::transaction::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+        git_context();
     let source: SnapshotSource =
         source_or_dirty(&context, &main_identity(repo.as_path())).expect("a source with changes");
     assert!(
@@ -963,7 +965,8 @@ fn a_split_that_leaves_git_more_paths_than_the_cut_is_refused_before_any_copy() 
     );
     let destination: PathBuf = std::fs::canonicalize(root.join("topic")).expect("destination");
     let admin: PathBuf = repo.join(".git/worktrees/topic");
-    let context: crate::transaction::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+        git_context();
     let source: SnapshotSource =
         source_or_dirty(&context, &main_identity(repo.as_path())).expect("a source with changes");
     assert!(
@@ -1053,7 +1056,8 @@ fn a_new_head_that_differs_is_brought_in_after_the_clones() {
         dirty.repo.as_path(),
         &["update-ref", "refs/heads/topic", commit.as_str()],
     );
-    let context: crate::transaction::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+        git_context();
     let mut target: Target = target_of(&dirty);
     target.commit = commit;
     target.differs = true;
@@ -1166,7 +1170,8 @@ fn a_staged_addition_reaches_no_destination_in_the_one_turn_arm_the_runtime_refu
             return;
         };
         let dirty: Dirty = repository_for_the_one_turn_arm(root.as_path());
-        let context: crate::transaction::transaction_git::GitContext = git_context();
+        let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+            git_context();
         let source: SnapshotSource =
             source_or_dirty(&context, &main_identity(dirty.repo.as_path()))
                 .expect("a source with changes");

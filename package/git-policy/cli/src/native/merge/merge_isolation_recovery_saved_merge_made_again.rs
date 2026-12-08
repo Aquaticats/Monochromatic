@@ -74,11 +74,11 @@ use crate::merge::merge_isolation_the_merges_paths_judged::{
     Judged,
     Standing,
 };
-/// The request one Git command of this decision is written as.
-use crate::transaction::transaction_git::GitRequest;
 /// The awaited start of a Git command,
 /// which is the only face a task of the runtime can use.
 use crate::transaction::transaction_git_awaiting::run_git_awaiting;
+/// The request one Git command of this decision is written as.
+use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
 /// Owned operating-system text,
 /// which a Git command's arguments are.
 use std::ffi::OsString;

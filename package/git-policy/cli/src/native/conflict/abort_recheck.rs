@@ -25,7 +25,7 @@ use crate::command::the_guarded_commands::GuardedCommand;
 use crate::conflict::discard_audit::record_audit;
 use crate::conflict::discard_audit_record::AuditOutcome;
 use crate::repo_read::repository_facts_git_provider::git_facts;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_identity::WorktreeIdentity;
 use std::ffi::OsString;
 use std::sync::Mutex;

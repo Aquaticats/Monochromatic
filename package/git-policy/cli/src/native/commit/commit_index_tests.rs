@@ -30,10 +30,8 @@ use crate::testing::test_support::{
     remove,
     repository,
 };
-use crate::transaction::transaction_git::{
-    GitFailure,
-    run_git_checked,
-};
+use crate::transaction::transaction_git::run_git_checked;
+use crate::transaction::transaction_git_request_and_reply_types::GitFailure;
 use crate::transaction::transaction_journal::RefFormat;
 use std::ffi::OsString;
 use std::fs::FileTimes;
@@ -763,7 +761,7 @@ fn unmerged_paths_are_listed_once() {
     let blob: String = git_text(repo.as_path(), &["hash-object", "-w", "a.txt"]);
     let info: String =
         format!("100644 {blob} 1\ta.txt\n100644 {blob} 2\ta.txt\n100644 {blob} 3\ta.txt\n");
-    let context: crate::transaction::transaction_git::GitContext =
+    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
         crate::testing::test_support::git_context();
     let mut request = indexed_request(
         &context,
@@ -798,7 +796,7 @@ fn unmerged_paths_of_a_nested_directory_are_named_from_the_top() {
     let blob: String = git_text(repo.as_path(), &["hash-object", "-w", "sub/f"]);
     let info: String =
         format!("100644 {blob} 1\tsub/f\n100644 {blob} 2\tsub/f\n100644 {blob} 3\tsub/f\n");
-    let context: crate::transaction::transaction_git::GitContext =
+    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
         crate::testing::test_support::git_context();
     let mut request = indexed_request(
         &context,
@@ -1133,7 +1131,7 @@ fn names_that_are_not_utf8_stay_bytes_from_the_pathspec_to_the_listings() {
         vec![b"caf\xe9.txt".to_vec()]
     );
     let blob: String = git_text(repo.as_path(), &["hash-object", "-w", "a.txt"]);
-    let context: crate::transaction::transaction_git::GitContext =
+    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
         crate::testing::test_support::git_context();
     let mut request = indexed_request(
         &context,

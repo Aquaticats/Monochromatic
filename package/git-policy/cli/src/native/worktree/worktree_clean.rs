@@ -41,7 +41,7 @@
 use crate::foundation::blocking_job::BlockingJobError;
 use crate::foundation::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
 use crate::foundation::lazy_runtime::run_on_runtime;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment;
 use crate::worktree::worktree_clean_state::{
     State,

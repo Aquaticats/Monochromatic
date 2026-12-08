@@ -34,7 +34,7 @@
 /// ```
 #[cfg(not(target_os = "linux"))]
 mod other {
-    use crate::transaction::transaction_git::GitContext;
+    use crate::transaction::transaction_git_request_and_reply_types::GitContext;
     use crate::worktree::worktree_command_facts::AddPlan;
     use crate::worktree::worktree_identity::WorktreeIdentity;
     use crate::worktree_copying::worktree_copy::{

@@ -47,17 +47,19 @@ use crate::push::start_retry::{
 };
 /// An in-process answer to an exact read-only command line.
 use crate::repo_read::repo_read_hook::try_request;
-/// Building a Git child from an argument array and an overlay,
-/// the private input file and the subject a notice names.
 use crate::transaction::transaction_git::{
-    GitContext,
-    GitFailure,
-    GitOutput,
-    GitRequest,
     RefusableGitRun,
     TermsOfRequest,
     WatchTermsSource,
     checked_from,
+};
+/// Building a Git child from an argument array and an overlay,
+/// the private input file and the subject a notice names.
+use crate::transaction::transaction_git_request_and_reply_types::{
+    GitContext,
+    GitFailure,
+    GitOutput,
+    GitRequest,
     command_text,
 };
 /// The step both faces start,

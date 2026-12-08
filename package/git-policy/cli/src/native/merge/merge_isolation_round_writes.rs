@@ -77,7 +77,7 @@ use crate::merge::merge_second_pass_verdicts::Merged;
 /// The number this command is known by in the journal.
 use crate::service::journald_native::CLIENT_IDENTIFIER;
 /// Real Git.
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 

@@ -88,7 +88,7 @@ use crate::policy::policy_events_kinds::PolicyEvent;
 use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 use crate::service::service_protocol_messages_and_name_checks::Change;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::transaction::transaction_journal::{
     AddedPath,
     Conclusion,

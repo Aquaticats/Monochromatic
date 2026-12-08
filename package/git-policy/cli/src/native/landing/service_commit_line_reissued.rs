@@ -42,10 +42,10 @@ use crate::policy::path_bytes::{
     argument_bytes,
     os_from_path_bytes,
 };
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git_checked;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
-    run_git_checked,
 };
 use std::ffi::{
     OsStr,

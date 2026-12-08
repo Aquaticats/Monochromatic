@@ -71,7 +71,7 @@ use crate::shadow::shadow_pool::{
 /// which is the question a claim asks and a draw asks the same way.
 use crate::shadow::shadow_pool_member::refusal;
 /// One Git start.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
 };

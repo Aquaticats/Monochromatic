@@ -43,7 +43,7 @@ use crate::repo_read::repo_read_layout::{
     RepoLayout,
     read_layout,
 };
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::collections::BTreeSet;
 use std::ffi::{
     OsStr,

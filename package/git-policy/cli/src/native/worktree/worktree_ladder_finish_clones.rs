@@ -17,7 +17,7 @@
 
 use crate::foundation::diagnostic_log::warn;
 use crate::foundation::parallel_budget::HostResources;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::add_timing_steps::{
     begin_step,
     end_step,

@@ -68,13 +68,13 @@ use crate::health::doctor_config::{
 use crate::health::doctor_fsmonitor::fsmonitor_report;
 /// The ceiling of each file system read of the report.
 use crate::service::wait_ceilings::REPORT_SCAN_CEILING;
+/// The same Git start awaited by a task of the runtime.
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 /// One required Git start with the caller's context.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
 };
-/// The same Git start awaited by a task of the runtime.
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
 use std::path::{
     Path,

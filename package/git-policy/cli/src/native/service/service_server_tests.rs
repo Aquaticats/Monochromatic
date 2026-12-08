@@ -247,7 +247,7 @@ fn a_restart_says_each_batch_it_settled() {
     use crate::service::journald_native_the_words_of_one_entry::Priority;
     use crate::service::service_journal::write_intent;
     use crate::service::service_journal_intent_text_and_parse::Intent;
-    use crate::transaction::transaction_git::GitContext;
+    use crate::transaction::transaction_git_request_and_reply_types::GitContext;
     let root = crate::testing::test_support::fixture("server-settled");
     let journal = root.join("journal");
     std::fs::create_dir_all(&journal).expect("journal");

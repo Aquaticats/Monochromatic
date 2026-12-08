@@ -79,7 +79,7 @@ use crate::push::push_failure_notice_record_text::{
 use crate::push::push_failure_notice_shown_then_removed::Notice;
 use crate::push::push_failure_notice_worktrees::CommitNamer;
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_identity::{
     WorktreeIdentity,
     common_directory,
@@ -745,7 +745,7 @@ pub(crate) fn sweep_shadow_pools_of_gone_worktrees<F: RepositoryFacts>(
         return;
     };
     let _removed: Vec<PathBuf> =
-        crate::shadow::shadow_pool::sweep_gone_worktrees(common_dir.as_path());
+        crate::shadow::shadow_pool_sweeps::sweep_gone_worktrees(common_dir.as_path());
     // What: The finished shadows the service drew ahead of commits and nothing renewed are collected by their age.
     // Why:  A command killed after it was handed one leaves a tree no other rule reaches: a drawn tree is used where it
     //       stands, and the pool's own removal takes the pool's folder and never this one. The command is the named event

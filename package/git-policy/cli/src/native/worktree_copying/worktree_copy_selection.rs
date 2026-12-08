@@ -20,10 +20,10 @@ use crate::policy::path_bytes::{
     os_from_path_bytes,
     path_bytes_of,
 };
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
-    run_git,
 };
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,

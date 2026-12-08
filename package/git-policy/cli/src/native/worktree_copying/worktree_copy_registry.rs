@@ -24,10 +24,10 @@
 
 use crate::foundation::json_record::quote;
 use crate::repo_read::git_metadata::path_from_git_bytes;
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
-    run_git,
 };
 use crate::worktree::worktree_add_binding::{
     Bound,

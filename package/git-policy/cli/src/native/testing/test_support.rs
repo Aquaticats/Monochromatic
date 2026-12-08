@@ -239,8 +239,9 @@ pub(crate) use crate::testing::fixture_environment_naming_a_cache_place::*;
 /// ```ts
 /// const context = { gitPath: '/usr/bin/git', overlay: isolatedOverlay(), globalPrefix: [] };
 /// ```
-pub(crate) fn git_context() -> crate::transaction::transaction_git::GitContext {
-    return crate::transaction::transaction_git::GitContext {
+pub(crate) fn git_context()
+-> crate::transaction::transaction_git_request_and_reply_types::GitContext {
+    return crate::transaction::transaction_git_request_and_reply_types::GitContext {
         real_git: PathBuf::from(REAL_GIT),
         overlay: isolated_overlay(),
         global_prefix: Vec::new(),

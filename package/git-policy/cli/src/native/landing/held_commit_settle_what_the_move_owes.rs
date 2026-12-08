@@ -31,7 +31,7 @@ use crate::landing::held_commit_record::{
 };
 use crate::landing::held_commit_settle_outcomes::Settled;
 use crate::service::service_journal_intent_text_and_parse::Intent;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 
 /// What:
 ///  Takes the index lock the batch's entries are installed under,

@@ -53,7 +53,7 @@ use crate::repo_read::repo_read_layout::read_layout_in;
 /// The transaction Git wrapper:
 ///  the context a question is asked in,
 ///  and the failure its answer is reported as.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
 };

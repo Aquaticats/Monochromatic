@@ -94,16 +94,6 @@
 //! ```ts
 //! const stat: StatData | undefined = recordedStat({ worktreeRoot, path, blob, mode, format, stamp, hashed });
 //! ```
-
-/// The source a landing names,
-/// which proves many paths against one worktree held open.
-pub use super::index_reset_worktree_stat_landing::LandingStat;
-/// What one path asks the proof for,
-/// and the seams a control changes the file at.
-pub use super::index_reset_worktree_stat_request::{
-    ProofSeams,
-    WorktreeStatRequest,
-};
 /// The seams the release executable has nothing between.
 use super::index_reset_worktree_stat_request::{
     do_nothing,

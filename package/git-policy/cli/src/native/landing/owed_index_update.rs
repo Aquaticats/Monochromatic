@@ -36,7 +36,7 @@ use crate::commit::commit_transaction::TransactionStop;
 use crate::commit::private_index_request::CaptureIndexes;
 use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::foundation::private_storage::write_private_file_unsynced;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::transaction::transaction_journal::TransactionMode;
 use std::path::{
     Path,

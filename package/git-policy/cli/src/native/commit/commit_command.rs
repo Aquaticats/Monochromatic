@@ -77,7 +77,7 @@ use crate::policy::policy_events::render_policy_events;
 use crate::policy::policy_events_kinds::PolicyEvent;
 use crate::policy::policy_trigger::Trigger;
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// `PathBuf` is an owned filesystem path.
 use std::path::PathBuf;
 /// `Instant` is a monotonic reading the phases are measured with.

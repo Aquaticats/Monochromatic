@@ -30,7 +30,7 @@ use super::support::{
     wrapped,
 };
 use git_policy_cli::foundation::current_step_record::CurrentStepRecord;
-use git_policy_cli::transaction::transaction_git::GitContext;
+use git_policy_cli::transaction::transaction_git_request_and_reply_types::GitContext;
 use git_policy_cli::worktree_copying::worktree_copy_journal::{
     create_journal_for,
     read_pending_journals,

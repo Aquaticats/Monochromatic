@@ -27,13 +27,13 @@ use crate::invocation::hooks_off::HOOK_EVENTS;
 /// The bytes of a path,
 /// for a file that names one.
 use crate::policy::path_bytes::path_bytes_of;
+use crate::transaction::transaction_git::run_git_checked;
 /// One required Git start,
 /// and its failure text.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
     GitRequest,
-    run_git_checked,
 };
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;

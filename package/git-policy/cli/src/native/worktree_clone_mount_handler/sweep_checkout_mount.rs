@@ -40,10 +40,12 @@ use std::path::{
 };
 
 /// The leaf name the design gives the checkout dataset.
-pub const DESIGN_CHECKOUT_DATASET_NAME: &str = crate::zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::DESIGN_CHECKOUT_DATASET_NAME;
+pub const DESIGN_CHECKOUT_DATASET_NAME: &str =
+    crate::zfs_mounted_dataset::the_dataset_names_the_design_fixes::DESIGN_CHECKOUT_DATASET_NAME;
 
 /// The leaf name the design gives the container of managed clones.
-pub const DESIGN_CONTAINER_DATASET_NAME: &str = crate::zfs_mounted_dataset::the_designs_datasets_in_the_mount_table::DESIGN_CONTAINER_DATASET_NAME;
+pub const DESIGN_CONTAINER_DATASET_NAME: &str =
+    crate::zfs_mounted_dataset::the_dataset_names_the_design_fixes::DESIGN_CONTAINER_DATASET_NAME;
 
 /// The prefix the kernel prints on a mount that delivers its mounts elsewhere.
 pub const SHARED_FIELD_PREFIX: &str = "shared:";

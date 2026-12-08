@@ -50,7 +50,7 @@ use crate::testing::test_support::{
     fixture,
     remove,
 };
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::ffi::OsString;
 use std::os::unix::fs::OpenOptionsExt as _;
 use std::path::PathBuf;
@@ -1565,8 +1565,8 @@ fn a_review_runs_through_the_real_handlers_in_a_service_context() {
     // ```ts
     // const own: Containment = containment();  // one per test, never a module-level singleton
     // ```
-    static OWN: crate::standards_review::standards_review_run::Containment =
-        crate::standards_review::standards_review_run::Containment::new();
+    static OWN: crate::standards_review::standards_review_run_containment::Containment =
+        crate::standards_review::standards_review_run_containment::Containment::new();
     use crate::standards_review::standards_review_input::{
         TRACKED_LOG_RELATIVE,
         shared_log_path,
@@ -2989,8 +2989,8 @@ fn a_repository_to_review(
 #[test]
 fn the_awaited_review_of_the_handlers_answers_what_the_synchronous_one_answers() {
     // This control's own runner, so no other control's review can find it busy.
-    static OWN: crate::standards_review::standards_review_run::Containment =
-        crate::standards_review::standards_review_run::Containment::new();
+    static OWN: crate::standards_review::standards_review_run_containment::Containment =
+        crate::standards_review::standards_review_run_containment::Containment::new();
     use crate::standards_review::standards_review_input::shared_log_path;
     use crate::standards_review::standards_review_mock::{
         Answer,

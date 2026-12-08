@@ -135,7 +135,8 @@ fn real_git_supplies_blobs() {
     let repo: PathBuf = repository(root.as_path(), "repo");
     std::fs::write(repo.join("a.txt"), b"alpha\n").expect("file");
     let alpha: String = git_text(repo.as_path(), &["hash-object", "-w", "a.txt"]);
-    let context: crate::transaction::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+        git_context();
     let loaded: HashMap<String, Vec<u8>> = load_blob_batch(
         &context,
         repo.as_path(),
@@ -157,8 +158,8 @@ fn real_git_supplies_blobs() {
         format!("{}\n", repo.join(".git").join("objects").display()),
     )
     .expect("alternates");
-    let mut write: crate::transaction::transaction_git::GitRequest =
-        crate::transaction::transaction_git::GitRequest::new(
+    let mut write: crate::transaction::transaction_git_request_and_reply_types::GitRequest =
+        crate::transaction::transaction_git_request_and_reply_types::GitRequest::new(
             repo.as_path(),
             &["hash-object", "-w", "--stdin"],
         );
@@ -197,8 +198,8 @@ fn real_git_supplies_blobs() {
         load_blob_batch(&context, repo.as_path(), std::slice::from_ref(&tree), None),
         Err(format!("Git blob batch returned tree for {tree}."))
     );
-    let unstartable: crate::transaction::transaction_git::GitContext =
-        crate::transaction::transaction_git::GitContext {
+    let unstartable: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+        crate::transaction::transaction_git_request_and_reply_types::GitContext {
             real_git: root.join("no-git"),
             // The in-process answers are off: this control is about a Git that cannot start.
             overlay: crate::repo_read::the_switch_that_turns_the_answers_off::switch_off().to_vec(),

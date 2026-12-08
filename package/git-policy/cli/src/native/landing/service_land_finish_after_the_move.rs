@@ -26,7 +26,7 @@ use crate::landing::service_land_follow::index_reset::IndexPaths;
 use crate::service::service_journal::mark_indexed;
 use crate::service::service_journal_intent_text_and_parse::Intent;
 use crate::service::service_protocol_messages_and_name_checks::FailureCode;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::path::Path;
 
 /// The index entries a batch's intent names.

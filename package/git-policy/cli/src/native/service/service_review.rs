@@ -39,16 +39,20 @@ use crate::standards_review::standards_review_input::{
     has_shadow_log,
 };
 use crate::standards_review::standards_review_run::{
-    Contained,
-    Containment,
-    EnvironmentVariables,
-    LandedCommitReader,
-    ReviewOptions,
     ReviewOutcome,
-    options_from_environment,
     review_landed,
     run_contained_in,
     run_contained_in_awaiting,
+};
+use crate::standards_review::standards_review_run_containment::{
+    Contained,
+    Containment,
+};
+use crate::standards_review::standards_review_run_options::{
+    EnvironmentVariables,
+    LandedCommitReader,
+    ReviewOptions,
+    options_from_environment,
 };
 use crate::standards_review::standards_review_source::{
     read_landed_commit,
@@ -56,7 +60,7 @@ use crate::standards_review::standards_review_source::{
     read_names,
 };
 use crate::standards_review::standards_review_text::commit_subject;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::path::{
     Path,
     PathBuf,
@@ -281,7 +285,7 @@ pub fn review_item_within(
     ceiling: Duration,
 ) -> Verdict {
     return review_item_in(
-        &crate::standards_review::standards_review_run::RUNNER,
+        &crate::standards_review::standards_review_run_containment::RUNNER,
         context,
         item,
         options,
@@ -365,7 +369,7 @@ pub async fn review_item_within_awaiting(
     ceiling: Duration,
 ) -> Verdict {
     return review_item_in_awaiting(
-        &crate::standards_review::standards_review_run::RUNNER,
+        &crate::standards_review::standards_review_run_containment::RUNNER,
         context,
         item,
         options,

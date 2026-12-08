@@ -1757,7 +1757,8 @@ fn measure_which_child_keeps_the_parent_death_signal() {
 ///  so a fixture that names no place writes the person's home cache here.
 #[test]
 fn the_cache_place_a_fixture_hands_its_work_is_a_folder_of_its_fixture() {
-    let context: crate::transaction::transaction_git::GitContext = git_context();
+    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+        git_context();
     // What: the environment the landing's own in-process index reset reads its facts from.
     // Why: any other way of asking would prove a place this control's subject never uses.
     let environment: crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment =

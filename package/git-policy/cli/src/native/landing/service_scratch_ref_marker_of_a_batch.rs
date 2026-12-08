@@ -51,7 +51,7 @@ use crate::service::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,
 };
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use serde_json::{
     Map,
     Value,

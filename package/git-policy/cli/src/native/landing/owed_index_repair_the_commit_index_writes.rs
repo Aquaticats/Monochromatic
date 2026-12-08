@@ -19,10 +19,10 @@ use crate::landing::owed_index_entries::{
     specs_of,
 };
 use crate::service::service_protocol_messages_and_name_checks::FailureCode;
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
-    run_git,
 };
 use std::collections::BTreeMap;
 use std::ffi::{

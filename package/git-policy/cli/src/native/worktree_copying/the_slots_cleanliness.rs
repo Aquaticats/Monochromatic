@@ -60,7 +60,7 @@
 //! const clean = liveCleanliness.theSlotIsClean({ slot, registration, commonDir }); // throws the reason
 //! ```
 
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_clean_a_removals_proof::{
     TheWorktreeToProve,
     check_clean_for_a_removal_by_content,

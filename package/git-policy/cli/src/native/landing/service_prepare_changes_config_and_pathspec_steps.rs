@@ -46,10 +46,8 @@ use crate::service::service_protocol_messages_and_name_checks::{
     is_object_name,
     is_plain_path,
 };
-use crate::transaction::transaction_git::{
-    GitContext,
-    run_git_checked,
-};
+use crate::transaction::transaction_git::run_git_checked;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::transaction::transaction_journal::AddedPath;
 use crate::worktree::worktree_completion::install_added_worktree_files;
 use std::ffi::OsString;

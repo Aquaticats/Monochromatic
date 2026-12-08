@@ -91,7 +91,7 @@ use crate::merge::merge_isolation_take_asides_proof::{
     may_remove_the_copy_awaiting,
 };
 /// Real Git.
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// Writing the lines a person reads.
 use std::io::Write;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.

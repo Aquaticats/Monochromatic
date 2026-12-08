@@ -52,15 +52,15 @@ use crate::index::index_reset_tree::{
     root_tree,
     tree_entries_at,
 };
-/// Where a new entry's stat data comes from,
-/// and the proof that answers with the worktree's.
-use crate::index::index_reset_worktree_stat::LandingStat;
 /// The stat data the index the commit was staged through can vouch for,
 /// and the fewest paths a change list holds before reading that index is worth its cost.
 use crate::index::index_reset_worktree_stat_carried::{
     CarriedStat,
     INDEX_ENTRIES_PER_PROVEN_PATH,
 };
+/// Where a new entry's stat data comes from,
+/// and the proof that answers with the worktree's.
+use crate::index::index_reset_worktree_stat_landing::LandingStat;
 use crate::index::index_reset_worktree_stat_source::WorktreeStat;
 /// The index paths a caller hands the landing.
 use crate::landing::service_land_follow::index_reset::IndexPaths;
@@ -72,7 +72,7 @@ use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::repo_read::repo_read_tree::FlatEntry;
 /// The Git context the worktree's attributes are read in,
 /// and the paths a caller resets.
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// The path the private copy is written to.
 use std::path::Path;
 /// The update,

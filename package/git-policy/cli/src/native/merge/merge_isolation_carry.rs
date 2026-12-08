@@ -45,7 +45,7 @@ use crate::merge::merge_isolation_carry_parts::{
 /// The worktree path of one path Git names.
 use crate::merge::merge_isolation_changes::worktree_path;
 /// Real Git.
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 

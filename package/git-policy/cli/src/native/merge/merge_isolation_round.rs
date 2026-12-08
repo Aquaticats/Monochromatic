@@ -101,7 +101,7 @@ use crate::push::auto_push_dirty_paths::{
     overlapping_paths,
 };
 /// Real Git.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
 };

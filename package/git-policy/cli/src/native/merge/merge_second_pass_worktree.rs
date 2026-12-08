@@ -94,7 +94,7 @@ use crate::merge::merge_second_pass_worktree_words::{
 };
 use crate::policy::path_bytes::path_message_text;
 use crate::service::journald_native::CLIENT_IDENTIFIER;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::collections::{
     BTreeMap,
     BTreeSet,

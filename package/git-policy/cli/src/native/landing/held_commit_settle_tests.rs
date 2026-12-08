@@ -45,7 +45,7 @@ use crate::testing::test_support::{
     git_text,
     remove,
 };
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::path::{
     Path,
     PathBuf,

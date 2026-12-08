@@ -1864,7 +1864,7 @@ fn preparation_starts(
     //  (`service_land_attempt_values.rs` names the batch's own common directory), so this fixture names the one it is
     //  about, as `testing/test_support.rs` and `kept_references/kept_reference_pass.rs` do.
     let (recorded, log) = crate::testing::recording_git::recording_context(root);
-    let context = crate::transaction::transaction_git::GitContext {
+    let context = crate::transaction::transaction_git_request_and_reply_types::GitContext {
         common_dir: Some(repo.join(".git")),
         ..recorded
     };

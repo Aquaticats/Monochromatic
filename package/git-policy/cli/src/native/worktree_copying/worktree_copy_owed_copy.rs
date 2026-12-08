@@ -35,7 +35,7 @@
 //! const notices = await finishOwedWorktreeCopies({ commonDir, verdicts, context, stderr });
 //! ```
 
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_add_binding_record::OwedSelection;
 use crate::worktree_copying::worktree_copy_ceiling::CopyCeiling;
 use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
@@ -71,7 +71,7 @@ pub(super) use crate::worktree_copying::worktree_copy_owed_copy_settling::settle
 // The sidecar reads this name through `use super::*`, and the making of one copy now lives in
 // `worktree_copy_owed_copy_making_it.rs`, so the name stays here for the test build alone.
 #[cfg(test)]
-pub use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
+pub(super) use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
 
 // The sidecar reads this name through `use super::*`, and the check that needs it now lives in
 // `worktree_copy_owed_copy_proofs.rs`, so the name stays here for the test build alone.

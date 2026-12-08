@@ -19,7 +19,7 @@ use crate::testing::test_support::{
     isolated_overlay,
 };
 /// The Git context the production runners take.
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// Borrowed and owned paths.
 use std::path::{
     Path,

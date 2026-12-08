@@ -55,13 +55,13 @@ use crate::landing::service_commit_args::{
 };
 use crate::landing::service_commit_args_message::cleanup_message;
 use crate::service::wait_ceilings::PREPARATION_READ_CEILING;
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
-    run_git,
 };
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 use std::path::{
     Path,
     PathBuf,

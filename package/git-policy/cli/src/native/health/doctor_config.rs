@@ -32,11 +32,11 @@ use crate::health::external_hooks::{
     explain_external_hooks,
 };
 use crate::service::wait_ceilings::LANDING_LOCK_CEILING;
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
 };
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 use std::path::{
     Path,
     PathBuf,

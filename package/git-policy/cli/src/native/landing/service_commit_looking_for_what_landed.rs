@@ -33,7 +33,7 @@ use crate::service::service_journal_records_read_from_the_journal::{
     newest_finished_batches_read_only,
 };
 use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::ffi::OsString;
 use std::path::{
     Path,

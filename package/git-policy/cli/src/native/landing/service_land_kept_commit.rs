@@ -34,7 +34,7 @@ use crate::landing::service_scratch_ref_of_a_dropped_batch::{
     value_of,
 };
 use crate::service::service_journal_intent_text_and_parse::Intent;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 
 /// What:
 ///  Keeps the commit of a batch that recovery drops on `refs/cli-git/kept/<number>`,

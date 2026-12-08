@@ -41,13 +41,13 @@ use crate::policy::path_bytes::os_from_path_bytes;
 use crate::repo_read::git_metadata::path_from_git_bytes;
 /// The repository location Git answered for the invocation the listing serves.
 use crate::repo_read::repository_location::RepositoryLocation;
+use crate::transaction::transaction_git::run_git_checked;
 /// The Git context and request the real index is listed in.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
     GitOutput,
     GitRequest,
-    run_git_checked,
 };
 /// The worktree top the listing runs in.
 use crate::worktree::worktree_identity::worktree_root;

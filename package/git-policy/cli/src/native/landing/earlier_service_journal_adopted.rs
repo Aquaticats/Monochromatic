@@ -135,7 +135,7 @@ use crate::service::service_journal_records_read_from_the_journal::list_intents_
 use crate::service::service_timing_log_entry::log_entry;
 /// How long that look may take.
 use crate::service::wait_ceilings::PROCESS_LOOK_CEILING;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::collections::HashMap;
 use std::path::{
     Path,

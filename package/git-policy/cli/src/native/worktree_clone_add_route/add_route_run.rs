@@ -73,7 +73,7 @@ use super::add_zfs::TheLiveDevice;
 /// Where the landing a run serves writes the step it is inside.
 use crate::foundation::current_step_record::CurrentStepRecord;
 use crate::subvolume::subvolume_command::REFUSED_EXIT_CODE;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_command_facts::CopyFacts;
 use crate::worktree::worktree_identity::WorktreeIdentity;
 use crate::worktree_clone_add_route::add_route_steps_facts_and_refusal::{

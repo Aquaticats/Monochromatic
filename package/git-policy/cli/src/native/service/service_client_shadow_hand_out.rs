@@ -39,7 +39,7 @@ use crate::service::service_protocol_messages_and_name_checks::{
 /// Where the service listens.
 use crate::service::service_server_socket_binding::Bind;
 /// The facts a creation is made from.
-use crate::shadow::shadow_create::ShadowTemplate;
+use crate::shadow::shadow_create_template::ShadowTemplate;
 /// Whether an answer names a tree of this worktree's drawn folder.
 use crate::shadow::shadow_drawn::is_a_drawn_tree;
 /// The connection and the reader over it.

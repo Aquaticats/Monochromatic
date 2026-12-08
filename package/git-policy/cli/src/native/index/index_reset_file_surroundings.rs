@@ -39,7 +39,7 @@ use crate::repo_read::repo_read_odb::ObjectDatabase;
 use crate::repo_read::the_switch_that_turns_the_answers_off::enabled;
 /// The environment Git would be started with,
 /// which the update reads instead of starting it.
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// The variables a run adds to this process's own,
 /// and the paths it works on.
 use std::ffi::OsString;

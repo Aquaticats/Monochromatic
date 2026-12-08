@@ -75,7 +75,7 @@ use crate::service::wait_ceilings::{
     WITHDRAW_CEILING,
     waiting_notice_after,
 };
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::the_names_and_the_manifest_of_the_trash::{
     PendingTrash,
     TRASH_PARENT,

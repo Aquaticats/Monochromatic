@@ -39,7 +39,7 @@ use crate::landing::service_work::Verdict;
 // ```ts
 // import type { GitContext } from '../transaction_git';
 // ```
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 // What:     `use crate::landing::work_item::WorkItem;` imports the durable record of one
 //           handed-over removal.
 // Why:      The worktree this removal acts on is the one that record names.

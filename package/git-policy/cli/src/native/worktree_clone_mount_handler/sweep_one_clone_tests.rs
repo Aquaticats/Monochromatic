@@ -27,9 +27,9 @@ use super::{
 use crate::start_probe::first_attach_record::{
     FIRST_ATTACH_NAME,
     FirstAttachClaim,
-    FirstAttachOutcome,
     FirstAttachPlace,
 };
+use crate::start_probe::first_attach_record_text::FirstAttachOutcome;
 use crate::start_probe::probe_fingerprint::ProbeFingerprint;
 use crate::subvolume::fs_mount_options::MountFacts;
 use crate::testing::root_namespace_test_support::in_a_root_namespace;

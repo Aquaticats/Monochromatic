@@ -17,7 +17,7 @@
 //! ```
 
 use crate::foundation::json_record::quote;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_add_binding_record::Binding;
 use crate::worktree::worktree_add_binding_registration_path::path_identity;
 use crate::worktree_copying::worktree_copy_ceiling::CopyCeiling;

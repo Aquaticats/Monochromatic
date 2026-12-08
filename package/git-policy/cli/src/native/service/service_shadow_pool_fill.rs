@@ -46,7 +46,7 @@ use crate::shadow::shadow_config::{
     RepositoryFormat,
     read_repository_format,
 };
-use crate::shadow::shadow_create::ShadowTemplate;
+use crate::shadow::shadow_create_template::ShadowTemplate;
 use crate::shadow::shadow_git::REPOSITORY_REDIRECT_VARIABLES;
 use crate::shadow::shadow_pool::{
     POOL_LIMIT,
@@ -54,12 +54,12 @@ use crate::shadow::shadow_pool::{
     members,
     pool_root_for,
 };
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git_checked;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
     GitOutput,
     GitRequest,
-    run_git_checked,
 };
 use crate::transaction::transaction_journal::RefFormat;
 use std::ffi::OsString;

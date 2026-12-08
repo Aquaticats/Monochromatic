@@ -48,7 +48,7 @@ use crate::landing::service_prepare_changes_config_and_pathspec_steps::{
     zero_object,
 };
 use crate::landing::service_prepare_ready_shapes::Scratch;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::transaction::transaction_journal::{
     Base,
     Conclusion,

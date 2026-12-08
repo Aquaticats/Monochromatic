@@ -44,11 +44,11 @@ use crate::policy::path_bytes::{
     os_from_path_bytes,
     path_bytes_of,
 };
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
-    run_git,
 };
 use std::collections::HashSet;
 use std::path::{

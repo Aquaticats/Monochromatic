@@ -32,7 +32,7 @@ use crate::policy::diagnostics::{
     render_engine_failure_with_hint,
 };
 /// Real Git.
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// The repository shape.
 use crate::worktree::worktree_identity::WorktreeIdentity;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.

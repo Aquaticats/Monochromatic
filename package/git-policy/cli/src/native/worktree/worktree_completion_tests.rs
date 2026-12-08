@@ -32,7 +32,7 @@ use crate::testing::test_support::{
     repository,
 };
 /// The Git context the production runners take.
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_completion_file_inspection::{
     identity_of,
     open_nonblocking,

@@ -48,11 +48,11 @@ use super::worktree_removal_what_a_record_holds::{
 // ```ts
 // import { runGit, type GitContext, type GitOutput, type GitRequest } from '../transaction/transaction_git';
 // ```
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
-    run_git,
 };
 // What:     `use crate::worktree::worktree_ladder_target::checkout_environment;` imports the two variables that make a Git read one
 //           named worktree rather than the one its working directory is in.

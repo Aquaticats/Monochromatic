@@ -39,7 +39,7 @@ use crate::landing::service_land_follow_index_reset_paths::{
     top_literal_spec,
 };
 use crate::service::service_protocol_messages_and_name_checks::FailureCode;
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
 };

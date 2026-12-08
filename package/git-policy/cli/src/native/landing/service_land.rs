@@ -49,7 +49,7 @@ use crate::service::service_journal_file_names::OPEN_EXTENSION;
 use crate::service::service_journal_intent_text_and_parse::Intent;
 use crate::service::service_journal_records_read_from_the_journal::list_intents;
 #[cfg(test)]
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 #[cfg(test)]
 use std::path::Path;
 

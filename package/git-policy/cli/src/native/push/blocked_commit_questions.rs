@@ -44,12 +44,12 @@ use crate::push::push_held_back_by_a_blocked_commit::{
     WhereThePushStops,
     where_the_push_stops,
 };
+use crate::transaction::transaction_git::run_git;
 /// The repository-wide questions a command asks with its own Git context.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
-    run_git,
 };
 
 /// The questions the queue asks the synchronous Git it pushes with.

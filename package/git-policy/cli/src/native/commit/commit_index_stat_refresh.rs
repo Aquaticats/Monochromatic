@@ -62,14 +62,14 @@ use crate::commit::commit_index_stat_staleness_walk::StaleStatData;
 /// A Git request naming one index,
 /// so the step is classed and bounded as the index writer it is.
 use crate::commit::private_index_request::indexed_request;
+use crate::transaction::transaction_git::run_git;
 /// One Git start,
 /// its output,
 /// and the context it runs in.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
-    run_git,
 };
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;

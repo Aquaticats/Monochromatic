@@ -57,7 +57,7 @@ use crate::landing::held_commit_settle_what_the_move_owes::{
     index_lock_of,
 };
 use crate::service::service_journal_intent_text_and_parse::Intent;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::path::{
     Path,
     PathBuf,

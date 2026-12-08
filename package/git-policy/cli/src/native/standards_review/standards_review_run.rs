@@ -36,30 +36,8 @@ use super::standards_review_run_containment::{
     IDLE,
     RUNNING,
 };
-/// The runner that contains one review,
-/// what it answered,
-/// and the one runner the service uses.
-pub use super::standards_review_run_containment::{
-    Contained,
-    Containment,
-    RUNNER,
-};
 /// The one gateway step of a review.
 use super::standards_review_run_gateway_step::ask_gateway;
-/// What the run was told,
-/// and where it reads a landed commit.
-pub use super::standards_review_run_options::{
-    ALLOW_VARIABLE,
-    EnvironmentVariables,
-    KEY_VARIABLES,
-    LOG_VARIABLE,
-    LandedCommitReader,
-    NO_KEY_MESSAGE,
-    ReviewOptions,
-    SHA_VARIABLE,
-    full_review_requested,
-    options_from_environment,
-};
 use crate::foundation::iso_time::format_iso_milliseconds;
 use crate::standards_review::standards_review_append::{
     deliver,

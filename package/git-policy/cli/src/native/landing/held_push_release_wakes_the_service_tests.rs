@@ -394,7 +394,7 @@ fn a_settled_records_values_reach_the_service_of_their_worktree() {
             // ```ts
             // const context = gitContext(); const ask = new AskTheService(context);
             // ```
-            let context: crate::transaction::transaction_git::GitContext =
+            let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
                 crate::testing::test_support::git_context();
             let ask: super::AskTheService<'_> = super::AskTheService {
                 context: &context,

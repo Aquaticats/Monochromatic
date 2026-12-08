@@ -44,11 +44,11 @@ use crate::transaction::recovery_files::{
     path_present,
     read_optional,
 };
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git_checked;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
     GitRequest,
-    run_git_checked,
 };
 /// Ref storage backend.
 use crate::transaction::transaction_journal::RefFormat;

@@ -38,9 +38,9 @@
 //! ```
 
 use crate::foundation::diagnostic_log::debug;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 #[cfg(test)]
-use crate::transaction::transaction_git::GitRequest;
+use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
 use crate::worktree::worktree_clone_conversion_fence::{
     Fence,
     decide_the_paths_with_sizes,

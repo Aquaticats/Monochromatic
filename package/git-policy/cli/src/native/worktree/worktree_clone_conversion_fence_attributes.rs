@@ -22,7 +22,7 @@
 //! refuseUntrackedAttributes(source); // the same refusal, decided before anything is read
 //! ```
 
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
 };

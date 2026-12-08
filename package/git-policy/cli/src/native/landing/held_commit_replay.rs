@@ -39,11 +39,11 @@ use crate::merge::merge_second_pass_tree_attributes::{
     AttributeProbe,
     attribute_tree_variables_on_the_runtime,
 };
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
-    run_git,
 };
 use std::ffi::OsString;
 use std::path::Path;

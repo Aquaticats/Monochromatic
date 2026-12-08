@@ -29,7 +29,7 @@ use crate::config::config_snapshot::ConfigSnapshot;
 use crate::foundation::diagnostic_log::debug;
 use crate::foundation::lazy_runtime::run_on_runtime;
 use crate::subvolume::fs_kind::is_subvolume_root;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::add_timing::{
     begin_work,
     end_work,

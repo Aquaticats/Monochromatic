@@ -21,7 +21,7 @@
 //! ```
 
 use crate::foundation::diagnostic_log::debug;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_add_binding_record::Binding;
 use crate::worktree_copying::worktree_copy_ceiling::CopyCeiling;
 use crate::worktree_copying::worktree_copy_error::{

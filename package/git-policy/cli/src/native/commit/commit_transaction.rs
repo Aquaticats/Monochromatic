@@ -45,7 +45,7 @@ use crate::policy::policy_convergence::Convergence;
 use crate::policy::policy_events_kinds::PolicyEvent;
 use crate::policy::policy_forbidden_strings_scanner::default_scanner_settings;
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
 };

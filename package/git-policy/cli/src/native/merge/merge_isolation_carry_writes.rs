@@ -43,7 +43,7 @@ use crate::merge::merge_isolation_carry_write_forms::{
 };
 use crate::merge::merge_isolation_changes::worktree_path;
 use crate::merge::merge_isolation_kept_copies::keep_the_copy;
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
 };

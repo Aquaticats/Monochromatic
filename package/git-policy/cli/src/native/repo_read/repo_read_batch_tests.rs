@@ -16,10 +16,10 @@ use crate::testing::test_support::{
     git_output,
     remove,
 };
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
-    run_git,
 };
 use std::ffi::OsString;
 use std::io::Write;

@@ -51,7 +51,7 @@ use crate::commit::private_index_request::CaptureIndexes;
 /// The transaction Git wrapper:
 ///  the context a step runs in,
 ///  and the failure it reports.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
 };

@@ -53,7 +53,7 @@ use crate::merge::merge_isolation_run_types::{
     refused,
 };
 /// One Git command's output.
-use crate::transaction::transaction_git::GitOutput;
+use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
 /// The owner of the intent record,
 /// and its identifier.
 use crate::transaction::transaction_owner::current_transaction_owner;

@@ -70,7 +70,7 @@ use crate::landing::work_item_record::WorkItem;
 use crate::policy::path_bytes::path_bytes_of;
 use crate::subvolume::fs_beneath_identity::ObjectId;
 use crate::subvolume::subvolume_sha::sha256;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 // What:     `use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::DELETE_REFERENCE;`
 //           imports the reference a record of a subvolume delete carries.
 // Why:      The record this file enqueues is written by the file that owns it, and

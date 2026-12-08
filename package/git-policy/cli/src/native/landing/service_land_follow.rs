@@ -46,7 +46,7 @@ use crate::service::service_protocol_messages_and_name_checks::{
     FailureCode,
 };
 use crate::service::wait_ceilings::RECONCILE_LOCK_CEILING;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::transaction::transaction_journal::RefFormat;
 use std::ffi::OsString;
 use std::path::Path;

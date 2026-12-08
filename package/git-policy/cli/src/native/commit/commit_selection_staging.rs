@@ -61,13 +61,15 @@ use crate::commit::private_index_request::{
     caller_pathspec_request,
 };
 use crate::transaction::transaction_git::{
+    checked_from,
+    run_git,
+    run_git_checked,
+};
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
     GitOutput,
     GitRequest,
-    checked_from,
-    run_git,
-    run_git_checked,
 };
 /// `OsString` owns one whole argument.
 use std::ffi::OsString;

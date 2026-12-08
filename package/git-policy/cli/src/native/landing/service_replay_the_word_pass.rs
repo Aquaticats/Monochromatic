@@ -33,10 +33,8 @@ use crate::merge::merge_second_pass_tree_attributes::{
 use crate::merge::merge_second_pass_verdicts::Merged as MergedFile;
 use crate::policy::policy_events_kinds::PolicyEvent;
 use crate::service::journald_native::CLIENT_IDENTIFIER;
-use crate::transaction::transaction_git::{
-    GitRequest,
-    run_git_checked,
-};
+use crate::transaction::transaction_git::run_git_checked;
+use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
 use std::ffi::OsString;
 use std::path::PathBuf;
 

@@ -35,7 +35,7 @@ use crate::merge::merge_isolation_changes::{
 /// The runner the word-level pass is given.
 use crate::merge::merge_second_pass_git_runner::ContextRunner;
 /// The Git context a read and a write take.
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// A place in the worktree.
 use std::path::Path;
 

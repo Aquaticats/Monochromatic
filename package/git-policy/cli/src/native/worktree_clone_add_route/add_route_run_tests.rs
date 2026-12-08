@@ -34,7 +34,7 @@ use crate::testing::the_destruction_plan_a_control_plants::{
     APlanAControlPlants,
     plant,
 };
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_command_facts::{
     AddPlan,
     CopyFacts,

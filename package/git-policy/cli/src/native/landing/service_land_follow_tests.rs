@@ -21,7 +21,7 @@ use crate::testing::test_support::{
     remove,
     repository,
 };
-use crate::transaction::transaction_git::GitOutput;
+use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
 use std::os::unix::ffi::OsStrExt;
 use std::path::PathBuf;
 

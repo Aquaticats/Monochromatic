@@ -50,7 +50,7 @@ use crate::service::service_protocol_messages_and_name_checks::{
     Change,
     CommitRequest,
 };
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::transaction::transaction_phase::{
     Phase,
     PhaseMarkerError,

@@ -30,8 +30,8 @@ use super::sweep_turn_context_and_outcome::{
     SweepContext,
 };
 use crate::foundation::diagnostic_log::debug;
-use crate::start_probe::first_attach_record::{
-    FirstAttachClaim,
+use crate::start_probe::first_attach_record::FirstAttachClaim;
+use crate::start_probe::first_attach_record_text::{
     FirstAttachOutcome,
     NONE as FIRST_ATTACH_NONE,
 };

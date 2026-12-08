@@ -30,11 +30,11 @@ use crate::merge::merge_second_pass_tree_attributes::{
 };
 /// Shadow runs and the raw runner for a merge whose exit status matters.
 use crate::shadow::shadow_git::shadow_request;
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
     GitRequest,
-    run_git,
 };
 /// Filesystem paths.
 use std::path::Path;

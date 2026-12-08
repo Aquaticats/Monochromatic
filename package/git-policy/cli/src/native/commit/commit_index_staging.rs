@@ -57,14 +57,14 @@ use crate::commit::private_index_request::{
     CaptureIndexes,
     indexed_request,
 };
+use crate::transaction::transaction_git::run_git_checked;
 /// The transaction Git wrapper:
 ///  the context a step runs in,
 ///  the request it is asked with,
 ///  and the start that requires success.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
-    run_git_checked,
 };
 /// Commit selection mode of the transaction.
 use crate::transaction::transaction_journal::TransactionMode;

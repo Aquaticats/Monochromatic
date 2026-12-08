@@ -22,7 +22,7 @@ use std::path::{
 fn place(name: &str) -> (PathBuf, PathBuf, ContextRunner<'static>) {
     let root: PathBuf = fixture(name);
     let repo: PathBuf = repository(root.as_path(), "repo");
-    let context: &'static crate::transaction::transaction_git::GitContext =
+    let context: &'static crate::transaction::transaction_git_request_and_reply_types::GitContext =
         Box::leak(Box::new(git_context()));
     let cwd: &'static Path = Box::leak(repo.clone().into_boxed_path());
     let runner: ContextRunner<'static> = ContextRunner {

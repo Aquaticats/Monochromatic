@@ -47,11 +47,11 @@ use super::worktree_removal_what_a_record_holds::as_git_prints_an_object_name;
 // ```ts
 // import { runGit, type GitContext, type GitOutput, type GitRequest } from '../transaction/transaction_git';
 // ```
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
-    run_git,
 };
 // What:     `use crate::worktree::worktree_removal_the_sentence_a_person_reads::Held;` imports one object a worktree's own state
 //           names, with its kind and the record that names it.

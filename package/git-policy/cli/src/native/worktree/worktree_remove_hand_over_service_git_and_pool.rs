@@ -30,7 +30,7 @@ use crate::invocation::real_git_resolution::{
     resolve_real_git,
 };
 use crate::landing::work_item_record::WorkItem;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::ffi::OsString;
 use std::path::{
     Path,

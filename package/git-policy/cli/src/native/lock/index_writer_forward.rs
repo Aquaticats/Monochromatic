@@ -74,7 +74,7 @@ use crate::policy::diagnostics::{
     render_engine_failure,
 };
 /// Running real Git for the location query.
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// Running real Git,
 /// settling the linked-worktree copy around it when one applies.
 /// The facts a settled forward carries.

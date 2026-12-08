@@ -33,12 +33,12 @@ use crate::invocation::git_version_cache::{
     read_version_text,
     store_version_text,
 };
+use crate::transaction::transaction_git::run_git;
 /// Running real Git.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
-    run_git,
 };
 /// OS strings and paths for the cache location.
 use std::ffi::OsString;

@@ -70,7 +70,7 @@ use crate::merge::pull_untracked_paths_in_the_way::keep_the_untracked_paths_in_t
 use crate::merge::pull_untracked_paths_in_the_way_kept::UntrackedInTheWay;
 use crate::merge::pull_untracked_paths_in_the_way_words::recovery_words;
 /// Running real Git for the queries.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
 };

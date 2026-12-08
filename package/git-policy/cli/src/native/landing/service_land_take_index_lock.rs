@@ -25,7 +25,7 @@ use crate::service::service_protocol_messages_and_name_checks::{
 };
 use crate::service::service_timing_records::LandTiming;
 use crate::service::service_timing_wait_line::wait_line;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::path::Path;
 use std::time::Duration;
 use std::time::Instant;

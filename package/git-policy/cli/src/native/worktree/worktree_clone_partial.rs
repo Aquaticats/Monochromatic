@@ -41,12 +41,10 @@
 use crate::foundation::diagnostic_log::debug;
 use crate::foundation::parallel_budget::HostResources;
 use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 #[cfg(test)]
-use crate::transaction::transaction_git::{
-    GitRequest,
-    run_git,
-};
+use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
 use crate::worktree::add_timing_steps::{
     begin_step,
     end_step,

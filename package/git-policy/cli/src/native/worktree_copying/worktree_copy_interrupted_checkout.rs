@@ -34,11 +34,11 @@ use crate::subvolume::fs_beneath_owned_removal::{
     Owned,
     remove_if_identical,
 };
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
-    run_git,
 };
 use crate::worktree::worktree_add_binding::bind_registration;
 use crate::worktree::worktree_add_binding_registration_path::path_identity;

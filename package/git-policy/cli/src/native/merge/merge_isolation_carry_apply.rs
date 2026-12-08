@@ -83,7 +83,7 @@ use crate::merge::merge_isolation_changes::{
 /// and the Git context every read and write names.
 use crate::merge::merge_second_pass_git_runner::ContextRunner;
 /// The Git context a read and a write take.
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// A path of the worktree.
 use std::path::Path;
 

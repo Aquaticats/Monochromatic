@@ -41,17 +41,6 @@ use crate::push::start_retry::{
 };
 use crate::push::wait_progress::Cadence;
 use crate::repo_read::repo_read_hook::try_request;
-/// The request,
-/// reply and failure types and the text of a command line,
-/// re-exported so `crate::transaction::transaction_git::GitRequest`
-///  and the other paths that name them keep working.
-pub use crate::transaction::transaction_git_request_and_reply_types::{
-    GitContext,
-    GitFailure,
-    GitOutput,
-    GitRequest,
-    command_text,
-};
 /// The test of a run the system refused,
 /// re-exported under the path it had in this file,
 /// which the shadow's creation asks for.

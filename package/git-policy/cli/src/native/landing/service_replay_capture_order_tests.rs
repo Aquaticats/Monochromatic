@@ -22,7 +22,7 @@ use crate::testing::test_support::{
     repository,
 };
 /// The context the queries of a site run through.
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::path::PathBuf;
 
 /// A capture of a commit that was never landed,

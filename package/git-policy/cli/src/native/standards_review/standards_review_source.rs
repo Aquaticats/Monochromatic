@@ -32,10 +32,10 @@ use crate::standards_review::standards_review_input::{
     LandedCommit,
     MAX_EXCERPT_FILES,
 };
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
-    run_git,
 };
 use std::collections::BTreeMap;
 use std::ffi::OsString;

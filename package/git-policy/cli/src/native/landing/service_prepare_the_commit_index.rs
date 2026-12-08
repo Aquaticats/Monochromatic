@@ -53,7 +53,7 @@ use crate::landing::service_replay_the_merge_onto_the_branch::{
 use crate::landing::service_replay_the_word_pass::word_merge_notice;
 use crate::merge::merge_second_pass_verdicts::Merged as MergedFile;
 use crate::policy::policy_events_kinds::PolicyEvent;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::path::Path;
 
 /// What:

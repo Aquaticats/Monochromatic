@@ -42,7 +42,7 @@ use crate::service::service_reply::Reply;
 use crate::service::service_server_queue_types_and_send::Queued;
 use crate::service::service_shadow_draw::DrawnShadows;
 use crate::service::service_timing_records::Arrival;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::collections::HashMap;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;

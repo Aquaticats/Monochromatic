@@ -1020,13 +1020,13 @@ fn a_git_read_asked_inside_a_blocking_job_of_the_pool_is_refused() {
     let root: PathBuf = fixture("round-git-inside-a-job");
     let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
     let context = crate::testing::test_support::git_context();
-    let request: crate::transaction::transaction_git::GitRequest =
-        crate::transaction::transaction_git::GitRequest::new(
+    let request: crate::transaction::transaction_git_request_and_reply_types::GitRequest =
+        crate::transaction::transaction_git_request_and_reply_types::GitRequest::new(
             repo.as_path(),
             &["rev-parse", "--show-toplevel"],
         );
     let asked: Result<
-        std::io::Result<crate::transaction::transaction_git::GitOutput>,
+        std::io::Result<crate::transaction::transaction_git_request_and_reply_types::GitOutput>,
         crate::foundation::blocking_job::BlockingJobError,
     > = crate::foundation::lazy_runtime::run_on_runtime(async move {
         return crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(

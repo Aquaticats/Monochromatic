@@ -48,21 +48,6 @@ use std::path::{
     PathBuf,
 };
 
-// What: `pub use` of the design's three dataset names from the file that holds
-//       them, which also puts them in this file's own scope.
-// Why: every caller outside this folder names the names here, and this file's
-//      lookups match on them, so one line serves both.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// export { DESIGN_CHECKOUT_DATASET_NAME, DESIGN_CONTAINER_DATASET_NAME, DESIGN_PROBE_DATASET_UNDER_THE_POOL } from './the_dataset_names_the_design_fixes.ts';
-// ```
-pub use super::the_dataset_names_the_design_fixes::{
-    DESIGN_CHECKOUT_DATASET_NAME,
-    DESIGN_CONTAINER_DATASET_NAME,
-    DESIGN_PROBE_DATASET_UNDER_THE_POOL,
-};
-
 /// The last `/`-separated component of a dataset name,
 /// which is the leaf name the design fixes.
 fn leaf_of(dataset: &str) -> &str {

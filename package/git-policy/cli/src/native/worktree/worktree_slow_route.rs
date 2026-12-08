@@ -32,7 +32,7 @@ use crate::subvolume::fs_kind::{
     filesystem_kind,
     is_subvolume_root,
 };
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_identity::WorktreeIdentity;
 use crate::worktree::worktree_snapshot_source_changed_paths::plain;
 use crate::worktree::worktree_snapshot_source_refusal::{

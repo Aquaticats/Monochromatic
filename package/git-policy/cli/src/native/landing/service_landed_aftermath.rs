@@ -83,7 +83,7 @@ use crate::landing::service_prepare_ready_shapes::{
 };
 use crate::service::wait_ceilings::HAND_OVER_GREETING_WAIT;
 /// The Git the short name of a held commit is asked for.
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// A path on the filesystem.
 use std::io::Write;
 use std::path::{

@@ -74,7 +74,7 @@ use crate::service::service_instance::{
     instance_of,
 };
 use crate::service::wait_ceilings::SETTLE_LOCK_CEILING;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::ffi::OsString;
 use std::path::{
     Path,

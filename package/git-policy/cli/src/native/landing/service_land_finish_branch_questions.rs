@@ -31,13 +31,13 @@ use crate::service::service_journal::{
     recovery_for,
 };
 use crate::service::service_journal_intent_text_and_parse::Intent;
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
-    run_git,
 };
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 
 /// The exit status `git rev-parse --verify --quiet` gives for a name that is no object:
 /// the one answer that means "not there".

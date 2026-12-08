@@ -250,7 +250,7 @@ impl crate::worktree_clone_mount_handler::sweep_first_attach::FirstAttachRecorde
     fn record(
         &self,
         _claim: &crate::start_probe::first_attach_record::FirstAttachClaim,
-        _outcome: &crate::start_probe::first_attach_record::FirstAttachOutcome,
+        _outcome: &crate::start_probe::first_attach_record_text::FirstAttachOutcome,
     ) {
     }
 }

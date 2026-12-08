@@ -27,7 +27,7 @@ use crate::service::service_journal_records_read_from_the_journal::{
     indexed_state,
     read_start,
 };
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::path::Path;
 
 /// What:

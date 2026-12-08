@@ -45,7 +45,7 @@ use crate::service::service_protocol_messages_and_name_checks::{
     FailureCode,
 };
 use crate::service::service_timing_records::LandTiming;
-use crate::transaction::transaction_git::GitOutput;
+use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
 
 /// The landing itself;
 /// `land_batch_timed` adds what is told when a step is ended at its ceiling.

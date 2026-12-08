@@ -227,7 +227,7 @@ fn fake_pnpm(
 /// const ask = () => commonDirectoryAwaiting(git, destination);
 /// ```
 fn the_common_directory_ask(
-    context: &crate::transaction::transaction_git::GitContext,
+    context: &crate::transaction::transaction_git_request_and_reply_types::GitContext,
     worktree: &std::path::Path,
 ) -> Box<
     dyn Fn() -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<PathBuf, String>> + Send>>

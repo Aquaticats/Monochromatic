@@ -444,7 +444,7 @@ pub fn report_recovered(
 pub fn recover_pending_worktree_copies(
     common_dir: &Path,
     destinations: RecoveryDestinations<'_>,
-    context: &crate::transaction::transaction_git::GitContext,
+    context: &crate::transaction::transaction_git_request_and_reply_types::GitContext,
     stderr: &mut dyn Write,
 ) -> Result<(), WorktreeCopyError> {
     // Any item at all is work: a journal to resume, a claim or a record to settle, a stage to reap, or a temporary a

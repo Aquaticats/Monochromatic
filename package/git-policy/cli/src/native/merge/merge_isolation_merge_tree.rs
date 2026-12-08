@@ -48,7 +48,7 @@ use crate::merge::merge_second_pass_tree_attributes::{
 use crate::merge::merge_second_pass_verdicts::Merged;
 use crate::policy::path_bytes::path_message_text;
 /// Real Git.
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// Owned operating-system text.
 use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path.

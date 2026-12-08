@@ -45,7 +45,7 @@ use crate::landing::service_land_follow::index_reset::IndexPaths;
 use crate::repo_read::repo_read_hook::guarded;
 /// The Git context the guard is read in,
 /// and the lock and copy only the landing's holder has.
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// The repository and the private copy's path.
 use std::path::{
     Path,

@@ -46,7 +46,7 @@ use crate::merge::merge_isolation_carry_write_forms::{
 };
 use crate::merge::merge_isolation_changes::Change;
 use crate::merge::merge_second_pass_git_runner::GitRunner;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::path::Path;
 
 /// The mode a plain file is written with when neither side names one.

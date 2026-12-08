@@ -49,7 +49,7 @@ use crate::repo_read::the_facts_a_repository_reads::{
 /// The image's real Git,
 ///  which prepares candidates for scripted facts.
 use crate::testing::test_support::REAL_GIT;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// Branch names and global options are operating-system text.
 use std::ffi::{
     OsStr,

@@ -266,7 +266,7 @@ fn a_failed_status_is_told_with_its_error_and_the_remedies() {
         stub.as_path(),
         b"#!/bin/sh\necho 'fatal: index file corrupt' >&2\nexit 128\n",
     );
-    let failing = crate::transaction::transaction_git::GitContext {
+    let failing = crate::transaction::transaction_git_request_and_reply_types::GitContext {
         real_git: stub,
         ..git_context()
     };

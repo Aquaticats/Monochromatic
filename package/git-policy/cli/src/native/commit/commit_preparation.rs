@@ -38,13 +38,13 @@ use crate::shadow::shadow_git::{
     git_dir_option,
     shadow_request,
 };
+use crate::transaction::transaction_git::run_git_checked;
 /// Context,
 /// one required Git start and failure text.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
     GitOutput,
-    run_git_checked,
 };
 /// `OsString` is owned operating-system text.
 use std::ffi::OsString;

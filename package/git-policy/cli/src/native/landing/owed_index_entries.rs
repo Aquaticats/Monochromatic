@@ -22,10 +22,10 @@ use crate::service::service_protocol_messages_and_name_checks::{
     FailureCode,
     is_zero_object,
 };
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
-    run_git,
 };
 use std::collections::BTreeMap;
 use std::ffi::{
@@ -135,7 +135,7 @@ pub(crate) fn with_specs(
     index: Option<&Path>,
     words: &[&str],
     names: &[Vec<u8>],
-) -> Result<crate::transaction::transaction_git::GitOutput, FailureCode> {
+) -> Result<crate::transaction::transaction_git_request_and_reply_types::GitOutput, FailureCode> {
     let specs: Vec<OsString> = specs_of(names);
     let mut arguments: Vec<&OsStr> = words.iter().map(OsStr::new).collect();
     arguments.push(OsStr::new("--"));

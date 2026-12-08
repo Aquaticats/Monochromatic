@@ -14,7 +14,7 @@
 //! await proveRestored({ context, target, workTree, carried }); // throws the first thing that is not as Git's checkout leaves it
 //! ```
 
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_dirty_restore_stage_git_questions::{
     ask,
     is_nonempty_name,

@@ -35,9 +35,9 @@ use crate::transaction::recovery_error::{
     RecoveryError,
     io_failure,
 };
-/// The request one Git command of these steps is written as.
-use crate::transaction::transaction_git::GitRequest;
 use crate::transaction::transaction_git_awaiting::run_git_checked_awaiting;
+/// The request one Git command of these steps is written as.
+use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
 /// `Path` is a borrowed filesystem path;
 /// the steps own no path of their own.
 use std::path::Path;

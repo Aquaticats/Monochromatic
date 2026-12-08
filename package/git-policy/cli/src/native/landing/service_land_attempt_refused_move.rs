@@ -45,7 +45,7 @@ use crate::service::service_journal_file_names::{
 };
 use crate::service::service_journal_records_read_from_the_journal::remove_start;
 use crate::service::service_protocol_messages_and_name_checks::FailureCode;
-use crate::transaction::transaction_git::GitOutput;
+use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
 use std::time::Instant;
 
 /// What a refused branch write of one attempt came to.

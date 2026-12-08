@@ -17,7 +17,7 @@ use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::
 use crate::foundation::diagnostic_log::debug;
 use crate::foundation::json_record::quote;
 use crate::foundation::random_id::random_uuid;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree_copying::worktree_copy_ceiling::CopyCeiling;
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,

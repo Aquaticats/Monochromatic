@@ -27,10 +27,10 @@ use crate::testing::test_support::{
     remove,
     repository,
 };
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git_checked;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitOutput,
     GitRequest,
-    run_git_checked,
 };
 use crate::transaction::transaction_journal::RefFormat;
 use std::ffi::OsString;

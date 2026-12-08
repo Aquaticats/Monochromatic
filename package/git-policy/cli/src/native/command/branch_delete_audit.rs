@@ -24,7 +24,7 @@ use crate::conflict::discard_audit_facts::AuditFact;
 use crate::foundation::path_bytes_in_records::hex_of_bytes;
 use crate::repo_read::git_metadata::run_metadata_git;
 use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// `OsString` is owned operating-system text of raw bytes,
 ///  `&OsStr` its borrowed form and `Path` a borrowed path.
 use std::ffi::{

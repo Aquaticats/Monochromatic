@@ -31,7 +31,7 @@ use crate::service::service_protocol_messages_and_name_checks::{
     is_zero_object,
 };
 use crate::service::service_timing_records::LandTiming;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::path::{
     Path,
     PathBuf,

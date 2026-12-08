@@ -65,9 +65,9 @@ use crate::merge::merge_isolation_the_merges_paths_judged::{
 /// The fail-closed recovery failure,
 /// and the refusal that says whether the merge began.
 use crate::transaction::recovery_error::RecoveryError;
-/// Running real Git.
-use crate::transaction::transaction_git::GitRequest;
 use crate::transaction::transaction_git_awaiting::run_git_checked_awaiting;
+/// Running real Git.
+use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
 /// The maps of records a settling asks by path.
 use std::collections::HashMap;
 /// `Path` is a borrowed filesystem path.

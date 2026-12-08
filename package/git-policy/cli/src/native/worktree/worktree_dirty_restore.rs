@@ -57,10 +57,10 @@ use crate::subvolume::fs_beneath_directory_chain::DirectoryChain;
 use crate::subvolume::fs_beneath_entries::remove_at;
 use crate::subvolume::fs_beneath_names::plain_components;
 use crate::subvolume::fs_beneath_open::open_root;
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
-    run_git,
 };
 use crate::worktree::inner_git_words::record_words;
 use crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment;

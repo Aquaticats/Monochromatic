@@ -13,7 +13,7 @@
 
 use crate::conflict::conflict_side_modes::MODE_VARIABLES;
 use crate::landing::service_prepare_unmerged_staging::unmerged_staging_request;
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
 };

@@ -31,10 +31,10 @@ use crate::service::service_journal_intent_text_and_parse::{
     Intent,
     parse_intent,
 };
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
-    run_git,
 };
 use std::path::PathBuf;
 

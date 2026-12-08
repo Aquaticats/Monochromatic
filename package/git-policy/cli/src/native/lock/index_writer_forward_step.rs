@@ -79,7 +79,7 @@ use crate::merge::merge_second_pass_worktree_watch::Watch;
 use crate::push::auto_push_trigger_watched_branch::TipWatch;
 /// The branch as the merge found it,
 /// for the sweep after it landed.
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_landed_after_a_merge::LandedWindow;
 
 /// What:

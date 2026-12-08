@@ -27,11 +27,11 @@
 //! const alone = ignoredEntriesAloneHere(git, worktree, admin, source); // { names, more }
 //! ```
 
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
-    run_git,
 };
 use crate::worktree::worktree_ladder_target::checkout_environment;
 use crate::worktree::worktree_snapshot_source_changed_paths::plain;

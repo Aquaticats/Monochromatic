@@ -33,13 +33,13 @@ use crate::push::child_watch_step_bounds_and_errors::{
     is_not_known,
 };
 use crate::service::service_protocol_messages_and_name_checks::FailureCode;
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
-    run_git,
 };
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 
 /// Keeps the sentence of a step that was ended at its ceiling,
 /// for the landing that answers it.

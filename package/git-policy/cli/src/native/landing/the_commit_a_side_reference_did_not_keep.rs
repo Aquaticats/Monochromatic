@@ -49,10 +49,10 @@ use crate::landing::the_write_of_a_side_reference::{
     the_reference_itself_names_awaiting,
 };
 use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::NO_REFLOG_SETTING;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
-    NO_REFLOG_SETTING,
 };
 use std::path::Path;
 
