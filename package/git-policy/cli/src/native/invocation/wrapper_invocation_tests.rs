@@ -27,7 +27,7 @@ use super::{
     strip_wrapper_controls,
     the_answer_takes_no_lock,
 };
-use crate::command::command_options_types::OptionErrorKind;
+use crate::command::command_options::OptionErrorKind;
 use crate::command::command_test_support::os_arguments;
 use crate::foundation::wrapper_names_old_and_new::COMMAND_WORD;
 use crate::invocation::global_arguments::GlobalOutcome;

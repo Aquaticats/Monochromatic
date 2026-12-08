@@ -44,6 +44,11 @@ use crate::invocation::child_environment::{
     environment_home,
     environment_value,
 };
+/// The notes the doctor's action gains on standard error at its end.
+pub use crate::invocation::management_action_notes::{
+    with_earlier_batches_note,
+    with_units_note,
+};
 use crate::invocation::management_arguments::{
     MANAGEMENT_HELP,
     ManagementAction,
@@ -65,8 +70,8 @@ use crate::invocation::management_service_repository_selection::{
 use crate::invocation::management_service_settle_earlier_batches::plan_settle_earlier_batches;
 use crate::invocation::management_service_stop::plan_service_stop;
 use crate::invocation::management_service_stop_units_of_removed_worktrees::plan_stop_units_of_removed_worktrees;
-use crate::invocation::real_git::ResolutionInputs;
-use crate::invocation::real_git_resolution::{
+use crate::invocation::real_git::{
+    ResolutionInputs,
     ResolvedGit,
     resolve_real_git,
 };
@@ -74,12 +79,12 @@ use crate::invocation::wrapper_controls::Controls;
 /// The listing of the references the wrapper keeps commits on,
 /// and one pruning of them.
 use crate::kept_references::kept_reference_command::plan_kept_references;
-use crate::landing::service_route_what_the_status_answers::service_status;
+use crate::landing::service_route::service_status;
 use crate::policy::policy_registry::PolicyId;
 use crate::subvolume::subvolume_arguments::MigrateArguments;
 #[cfg(target_os = "linux")]
 use crate::subvolume::subvolume_command::migrate_action;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use crate::worktree::worktree_convert_arguments::ConvertArguments;
 /// The two ZFS route words the grammar admits,
 /// and the answer each prints.

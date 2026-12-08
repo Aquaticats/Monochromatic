@@ -29,21 +29,23 @@
 use crate::invocation::child_environment::environment_with_overlay;
 use crate::landing::held_commit_record::Held;
 use crate::landing::service_amend_replayed::{
+    BuildSite,
     rebuilt_onto,
     stored_commit_fields,
 };
-use crate::landing::service_amend_replayed_the_commit_made_again::BuildSite;
-use crate::merge::merge_second_pass_conflicts::conflicts_of_merge_tree;
-use crate::merge::merge_second_pass_git_runner::ContextRunner;
-use crate::merge::merge_second_pass_tree_attributes::{
+use crate::merge::merge_second_pass::{
+    ContextRunner,
+    conflicts_of_merge_tree,
+};
+use crate::merge::merge_second_pass_tree::{
     AttributeProbe,
     attribute_tree_variables_on_the_runtime,
 };
-use crate::transaction::transaction_git::run_git;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
+    run_git,
 };
 use std::ffi::OsString;
 use std::path::Path;

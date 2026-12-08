@@ -47,7 +47,7 @@ use crate::process::quiet_ledger::{
     object_json,
 };
 /// The release this record names.
-use crate::service::service_protocol_messages_and_name_checks::RELEASE;
+use crate::service::service_protocol::RELEASE;
 use crate::transaction::transaction_step_durations::steps_json;
 /// `Duration` is an elapsed stretch of time from the monotonic clock.
 use std::time::Duration;

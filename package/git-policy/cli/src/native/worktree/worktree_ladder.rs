@@ -21,6 +21,14 @@
 //! const { git: status, carried } = await ladder.finish(git, ...);
 //! ```
 
+#[cfg(target_os = "linux")]
+pub use crate::worktree::worktree_ladder_run::{
+    Ladder,
+    LadderResult,
+    begin_ladder,
+    begin_ladder_holding,
+};
+
 /// What:
 ///  The ladder on a system without btrfs subvolumes and snapshots:
 /// nothing is prepared and nothing is settled.
@@ -34,7 +42,7 @@
 /// ```
 #[cfg(not(target_os = "linux"))]
 mod other {
-    use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+    use crate::transaction::transaction_git::GitContext;
     use crate::worktree::worktree_command_facts::AddPlan;
     use crate::worktree::worktree_identity::WorktreeIdentity;
     use crate::worktree_copying::worktree_copy::{
@@ -42,7 +50,7 @@ mod other {
         GitStatus,
         GitStep,
     };
-    use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
+    use crate::worktree_copying::worktree_copy_stage_claim::StageClaim;
     use std::io::Write;
     use std::path::PathBuf;
 
@@ -57,7 +65,7 @@ mod other {
         pub carried: Option<PathBuf>,
         /// The object that destination names now,
         /// when a rung put its own there.
-        pub placed: Option<crate::subvolume::fs_beneath_identity::ObjectId>,
+        pub placed: Option<crate::subvolume::fs_beneath::ObjectId>,
     }
 
     /// Prepare nothing.
@@ -83,9 +91,7 @@ mod other {
     impl Ladder {
         /// No destination was made before real Git on this system,
         /// so the lifecycle reserves its own.
-        pub fn destination_identity(
-            &self
-        ) -> Option<crate::subvolume::fs_beneath_identity::ObjectId> {
+        pub fn destination_identity(&self) -> Option<crate::subvolume::fs_beneath::ObjectId> {
             return None;
         }
 

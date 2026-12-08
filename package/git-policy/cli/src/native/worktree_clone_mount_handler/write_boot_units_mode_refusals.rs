@@ -21,7 +21,7 @@
 //! ```
 
 use crate::checkout_boot_units::boot_unit_facts::UnitTextRefusal;
-use crate::worktree_clone_mount_handler::record_checkout_mode_record::RecordCheckoutFailure;
+use crate::worktree_clone_mount_handler::record_checkout_mode::RecordCheckoutFailure;
 use crate::worktree_clone_mount_handler::root_mode_caller::NotRootRefusal;
 use std::path::PathBuf;
 

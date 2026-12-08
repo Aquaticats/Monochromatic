@@ -29,7 +29,16 @@
 //! ```
 
 use super::{
+    Limits,
+    Listing,
+    ProblemKind,
+    Reason,
+    Stamped,
+    YOUNG_FLOOR_MILLISECONDS,
+    doctor_section,
     list_stamped,
+    parse_stamp,
+    plan,
     prune,
     prune_with,
 };
@@ -39,30 +48,15 @@ use crate::command::command_test_support::{
     remove,
 };
 use crate::conflict::discard_audit::AUDIT_FILE;
-use crate::conflict::discarded_prune_limits::Limits;
 /// The listing of the folder with a step run for each directory between the two looks the listing takes at it,
 /// which is how a control arranges a meeting with a sibling pass.
 use crate::conflict::discarded_prune_listing::list_in_with;
-use crate::conflict::discarded_prune_plan::{
-    Reason,
-    plan,
-};
-use crate::conflict::discarded_prune_problems::{
-    Listing,
-    ProblemKind,
-};
 /// The removal one directory of a pass goes through,
 /// which the control of a directory whose change time did not move calls directly.
 use crate::conflict::discarded_prune_removal::{
     Removal,
     remove_entry,
 };
-use crate::conflict::discarded_prune_stamps::{
-    Stamped,
-    YOUNG_FLOOR_MILLISECONDS,
-    parse_stamp,
-};
-use crate::conflict::discarded_report::doctor_section;
 /// The folder of saved copies,
 /// opened once without following a link.
 use crate::conflict::discarded_store::Store;
@@ -671,8 +665,7 @@ fn a_directory_whose_change_time_did_not_move_is_judged_by_what_it_holds() {
         now_millis: NOW,
         listed_files: &listing.listed_files,
     };
-    let mut outcome: crate::conflict::discarded_prune_removal::PruneOutcome =
-        crate::conflict::discarded_prune_removal::PruneOutcome::default();
+    let mut outcome: super::PruneOutcome = super::PruneOutcome::default();
     remove_entry(
         &mut context,
         entry,
@@ -724,23 +717,22 @@ fn passes_emptying_one_directory_together_audit_every_copy_once() {
     }
     let total: usize = copies * 2 + 1;
     let starting: std::sync::Barrier = std::sync::Barrier::new(SHARED_PASSES);
-    let outcomes: Vec<crate::conflict::discarded_prune_removal::PruneOutcome> =
-        std::thread::scope(|scope| {
-            let passes: Vec<_> = (0..SHARED_PASSES)
-                .map(|_| {
-                    return scope.spawn(|| {
-                        starting.wait();
-                        return prune(common.as_path(), NOW, age_only(), None);
-                    });
-                })
-                .collect();
-            return passes
-                .into_iter()
-                .map(|pass| {
-                    return pass.join().expect("a pass finished");
-                })
-                .collect();
-        });
+    let outcomes: Vec<super::PruneOutcome> = std::thread::scope(|scope| {
+        let passes: Vec<_> = (0..SHARED_PASSES)
+            .map(|_| {
+                return scope.spawn(|| {
+                    starting.wait();
+                    return prune(common.as_path(), NOW, age_only(), None);
+                });
+            })
+            .collect();
+        return passes
+            .into_iter()
+            .map(|pass| {
+                return pass.join().expect("a pass finished");
+            })
+            .collect();
+    });
     for outcome in &outcomes {
         assert!(outcome.problems.is_empty(), "{outcome:?}");
     }
@@ -873,7 +865,7 @@ fn the_floor_and_the_age_limit_count_from_the_end_of_the_named_second() {
         name: String::from("2026-11-02T14-01-07"),
         millis: stamped,
         bytes: 1 << 30,
-        identity: crate::conflict::discarded_store_records::Identity::default(),
+        identity: super::Identity::default(),
     };
     let tight: Limits = Limits {
         max_age_days: 1,
@@ -928,7 +920,7 @@ fn an_age_that_overflows_chooses_nothing() {
         name: name_at(0),
         millis: NOW,
         bytes: 1,
-        identity: crate::conflict::discarded_store_records::Identity::default(),
+        identity: super::Identity::default(),
     };
     let limits: Limits = Limits {
         max_age_days: u64::MAX,
@@ -943,7 +935,7 @@ fn an_age_that_overflows_chooses_nothing() {
         name: name_at(0),
         millis: i64::MIN,
         bytes: 1,
-        identity: crate::conflict::discarded_store_records::Identity::default(),
+        identity: super::Identity::default(),
     };
     assert_eq!(
         plan(
@@ -970,19 +962,19 @@ fn sizes_that_pass_a_sixty_four_bit_count_still_add_up() {
             name: name_at(5 * DAY),
             millis: NOW - 5 * DAY,
             bytes: huge,
-            identity: crate::conflict::discarded_store_records::Identity::default(),
+            identity: super::Identity::default(),
         },
         Stamped {
             name: name_at(4 * DAY),
             millis: NOW - 4 * DAY,
             bytes: huge,
-            identity: crate::conflict::discarded_store_records::Identity::default(),
+            identity: super::Identity::default(),
         },
         Stamped {
             name: name_at(3 * DAY),
             millis: NOW - 3 * DAY,
             bytes: huge,
-            identity: crate::conflict::discarded_store_records::Identity::default(),
+            identity: super::Identity::default(),
         },
     ];
     let limits: Limits = Limits {

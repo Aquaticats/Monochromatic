@@ -204,6 +204,44 @@ thread_local! {
     pub(crate) static AFTER_THE_SLOT_IS_READ: std::cell::RefCell<Option<Box<dyn Fn()>>> = const { std::cell::RefCell::new(None) };
 }
 
+// What:     every name a control reaches through this module, re-exported where
+//           it was declared before the split, because the walk's steps and the
+//           two names it answers with now live in siblings; a test build only,
+//           because no code here reads them.
+// Why:      the control file globs this module and the guest arms name it by
+//           path, so a step or a name a control drives must still reach it
+//           through the module the control reads.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// export { CloneSlotRefusal, WalkRefusal, WalkRefusalReason, identityOf } from './theWalk.js';   // for the controls
+// export * from './cloneSlotWalkToTheParent.js'; export * from './cloneSlotWalkToTheSlot.js';
+// ```
+#[cfg(test)]
+pub use super::clone_slot_walk_after_the_attach::{
+    look_again_at_the_slot,
+    mount_id_at_the_held_target,
+};
+#[cfg(test)]
+pub use super::clone_slot_walk_names::WORKTREES_PARENT_NAMES;
+#[cfg(test)]
+pub use super::clone_slot_walk_refusals::{
+    CloneSlotRefusal,
+    WalkRefusal,
+    WalkRefusalReason,
+};
+#[cfg(test)]
+pub use super::clone_slot_walk_to_the_parent::hold_the_worktrees_parent;
+#[cfg(test)]
+pub use super::clone_slot_walk_to_the_slot::{
+    hold_clone_slot,
+    hold_clone_slot_under_root_control,
+    observe_the_clone_slot,
+    observe_the_clone_slot_under_root_control,
+};
+#[cfg(test)]
+pub use crate::subvolume::fs_beneath::identity_of;
+
 /// Controls stay out of the release executable.
 #[cfg(test)]
 #[path = "clone_slot_walk_tests.rs"]

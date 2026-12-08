@@ -30,7 +30,7 @@ use super::service_work_handlers_and_verdicts::Verdict;
 use crate::config::config_snapshot::read_config_snapshot;
 use crate::config::config_snapshot::read_config_snapshot_awaiting;
 use crate::invocation::child_environment::environment_with_overlay;
-use crate::landing::work_item_record::WorkItem;
+use crate::landing::work_item::WorkItem;
 use crate::lfs::lfs_pre_push::uses_lfs;
 use crate::push::auto_push_single_flight::PushGit;
 use crate::service::service_review::{
@@ -40,8 +40,8 @@ use crate::service::service_review::{
     review_variables,
 };
 use crate::service::service_review_key::ReviewKey;
-use crate::standards_review::standards_review_run_options::ReviewOptions;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::standards_review::standards_review_run::ReviewOptions;
+use crate::transaction::transaction_git::GitContext;
 use std::path::{
     Path,
     PathBuf,
@@ -71,8 +71,7 @@ pub struct GitHandlers {
     /// and a crate's tests run as threads of one process,
     /// so a control that reviewed in the shared one failed while another control's review held it (issue 6500).
     #[cfg(test)]
-    review_runner:
-        Option<&'static crate::standards_review::standards_review_run_containment::Containment>,
+    review_runner: Option<&'static crate::standards_review::standards_review_run::Containment>,
     /// Variables a test adds to the environment of the push,
     /// such as a short stall window.
     #[cfg(test)]
@@ -144,7 +143,7 @@ impl GitHandlers {
     #[cfg(test)]
     pub fn with_review_runner(
         mut self,
-        runner: &'static crate::standards_review::standards_review_run_containment::Containment,
+        runner: &'static crate::standards_review::standards_review_run::Containment,
     ) -> GitHandlers {
         // What: `Some(runner)` is this instance's answer from now on: a runner of the control's, never the shared one.
         // Why: the control's reviews then see only each other's jobs, and never another control's.
@@ -197,7 +196,7 @@ impl GitHandlers {
     /// ```
     fn review_runner_of(
         &self
-    ) -> &'static crate::standards_review::standards_review_run_containment::Containment {
+    ) -> &'static crate::standards_review::standards_review_run::Containment {
         #[cfg(test)]
         {
             // What: `Some(own)` is the runner a control handed these handlers, and it wins over the shared one.
@@ -218,7 +217,7 @@ impl GitHandlers {
         // ```ts
         // return RUNNER;
         // ```
-        return &crate::standards_review::standards_review_run_containment::RUNNER;
+        return &crate::standards_review::standards_review_run::RUNNER;
     }
 
     /// The credential held for this repository,

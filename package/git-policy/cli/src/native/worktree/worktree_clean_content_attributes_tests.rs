@@ -2,7 +2,7 @@
 //! a file that grows under the read may not hand over a byte the caller's bound never counted.
 
 use super::*;
-use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::repo_read::repo_read_layout::ObjectFormat;
 use crate::testing::test_support::{
     fixture,
     git,
@@ -66,7 +66,7 @@ fn an_attributes_file_that_grows_under_the_read_takes_no_byte_past_the_room() {
         crate::testing::fixture_content_decision::content_environment();
     let git_dir: std::path::PathBuf = root.join(".git");
     let held: std::fs::File =
-        crate::subvolume::fs_beneath_open::open_root(root.as_path()).expect("the worktree opens");
+        crate::subvolume::fs_beneath::open_root(root.as_path()).expect("the worktree opens");
     let mut judge: ContentJudge<'_> = ContentJudge::new(
         &held,
         git_dir.as_path(),
@@ -134,7 +134,7 @@ fn an_attributes_file_rewritten_under_the_read_is_refused() {
         crate::testing::fixture_content_decision::content_environment();
     let git_dir: std::path::PathBuf = root.join(".git");
     let held: std::fs::File =
-        crate::subvolume::fs_beneath_open::open_root(root.as_path()).expect("the worktree opens");
+        crate::subvolume::fs_beneath::open_root(root.as_path()).expect("the worktree opens");
     let mut judge: ContentJudge<'_> = ContentJudge::new(
         &held,
         git_dir.as_path(),
@@ -185,7 +185,7 @@ fn an_interrupted_attribute_read_is_tried_again() {
         crate::testing::fixture_content_decision::content_environment();
     let git_dir: std::path::PathBuf = root.join(".git");
     let held: std::fs::File =
-        crate::subvolume::fs_beneath_open::open_root(root.as_path()).expect("the worktree opens");
+        crate::subvolume::fs_beneath::open_root(root.as_path()).expect("the worktree opens");
     let mut judge: ContentJudge<'_> = ContentJudge::new(
         &held,
         git_dir.as_path(),
@@ -229,7 +229,7 @@ fn identity_at(
         crate::testing::fixture_content_decision::content_environment();
     let git_dir: std::path::PathBuf = root.join(".git");
     let held: std::fs::File =
-        crate::subvolume::fs_beneath_open::open_root(root).expect("the worktree opens");
+        crate::subvolume::fs_beneath::open_root(root).expect("the worktree opens");
     let mut judge: ContentJudge<'_> = ContentJudge::new(
         &held,
         git_dir.as_path(),
@@ -336,7 +336,7 @@ fn a_configured_attributes_link_swapped_under_the_read_is_refused() {
         crate::testing::fixture_content_decision::content_environment();
     let git_dir: std::path::PathBuf = root.join(".git");
     let held: std::fs::File =
-        crate::subvolume::fs_beneath_open::open_root(root.as_path()).expect("the worktree opens");
+        crate::subvolume::fs_beneath::open_root(root.as_path()).expect("the worktree opens");
     let mut judge: ContentJudge<'_> = ContentJudge::new(
         &held,
         git_dir.as_path(),
@@ -381,7 +381,7 @@ fn repeatedly_interrupted_attribute_reads_end_in_a_refusal() {
         crate::testing::fixture_content_decision::content_environment();
     let git_dir: std::path::PathBuf = root.join(".git");
     let held: std::fs::File =
-        crate::subvolume::fs_beneath_open::open_root(root.as_path()).expect("the worktree opens");
+        crate::subvolume::fs_beneath::open_root(root.as_path()).expect("the worktree opens");
     let mut judge: ContentJudge<'_> = ContentJudge::new(
         &held,
         git_dir.as_path(),

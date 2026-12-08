@@ -4,7 +4,7 @@
 //! and that a folder which never answers does not hold the doctor.
 
 use super::*;
-use crate::conflict::discarded_prune_limits::Limits;
+use crate::conflict::discarded_prune::Limits;
 use crate::testing::test_support::{
     fixture,
     remove,

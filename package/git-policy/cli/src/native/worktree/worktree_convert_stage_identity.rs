@@ -18,14 +18,14 @@
 //! const stage = stageIdentityOf(path); // ObjectId | undefined
 //! ```
 
-use crate::subvolume::fs_beneath_identity::{
+use crate::subvolume::fs_beneath::{
     ObjectId,
     identity_at,
+    open_root,
 };
-use crate::subvolume::fs_beneath_open::open_root;
 use crate::subvolume::subvolume_error::MigrateError;
 use crate::worktree::worktree_convert_inspection::converting_path;
-use crate::worktree::worktree_convert_journal_writes::io_step;
+use crate::worktree::worktree_convert_journal::io_step;
 use std::path::{
     Path,
     PathBuf,

@@ -25,8 +25,8 @@
 //! for (const tool of entry.tools) { const refusal = refusalOf(held, item, entry); if (refusal) return refusal; await tool(); }
 //! ```
 
-use crate::landing::service_work_handlers_and_verdicts::Verdict;
-use crate::landing::work_item_record::WorkItem;
+use crate::landing::service_work_handlers_replanning_and_acceptance::Verdict;
+use crate::landing::work_item::WorkItem;
 use crate::worktree::worktree_registration_proof::{
     RegistrationRefusal,
     is_absent,
@@ -53,7 +53,7 @@ use std::path::{
 /// ```
 pub(super) fn refusal_of_a_replaced_or_unregistered_worktree(
     item: &WorkItem,
-    entry: &crate::repair::package_repair_relink_record::RelinkEntry,
+    entry: &crate::repair::package_repair_relink::RelinkEntry,
     held: &HeldWorktree,
 ) -> Option<Verdict> {
     if !held.still_at(entry.root.as_path()) {
@@ -131,7 +131,7 @@ pub(super) struct HeldWorktree {
     /// which keeps naming the directory it was opened on.
     directory: std::fs::File,
     /// The identity the directory had when it was opened.
-    identity: crate::subvolume::fs_beneath_identity::ObjectId,
+    identity: crate::subvolume::fs_beneath::ObjectId,
     /// The canonical path the descriptor was opened on,
     /// which is what the tools run in and what their root variable names.
     named: PathBuf,
@@ -170,7 +170,7 @@ impl HeldWorktree {
             }
         };
         let directory: std::fs::File =
-            match crate::subvolume::fs_beneath_open::open_root(named.as_path()) {
+            match crate::subvolume::fs_beneath::open_root(named.as_path()) {
                 Ok(opened) => opened,
                 Err(error)
                     if is_absent(&error) || error.kind() == std::io::ErrorKind::InvalidInput =>
@@ -187,7 +187,7 @@ impl HeldWorktree {
                     )));
                 }
             };
-        return match crate::subvolume::fs_beneath_identity::identity_of(&directory) {
+        return match crate::subvolume::fs_beneath::identity_of(&directory) {
             Ok(identity) => Ok(HeldWorktree {
                 directory,
                 identity,
@@ -265,10 +265,7 @@ impl HeldWorktree {
         if std::fs::canonicalize(root).ok().as_deref() != Some(self.named.as_path()) {
             return false;
         }
-        return crate::worktree::worktree_add_binding_registration_path::path_identity(
-            self.named.as_path(),
-        )
-        .as_ref()
+        return crate::worktree::worktree_add_binding::path_identity(self.named.as_path()).as_ref()
             == Some(&self.identity);
     }
 }

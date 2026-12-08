@@ -19,7 +19,7 @@
 //!   | { kind: 'moved' };
 //! ```
 
-use crate::service::service_protocol_messages_and_name_checks::LandedCapture;
+use crate::service::service_protocol::LandedCapture;
 /// What a request came to.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Submitted {

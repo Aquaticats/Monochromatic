@@ -27,7 +27,7 @@
 //! const narrowed = narrowPlan(plan, layout); // undefined: nothing to upload; same plan: ask git-lfs
 //! ```
 
-use crate::lfs::lfs_upload_plan_itself::UploadPlan;
+use crate::lfs::lfs_upload_plan::UploadPlan;
 use crate::repo_read::repo_read_layout::RepoLayout;
 
 /// What:
@@ -76,7 +76,7 @@ mod unix {
         SCAN_BUDGET,
         new_pointer_objects,
     };
-    use crate::lfs::lfs_upload_plan_itself::UploadPlan;
+    use crate::lfs::lfs_upload_plan::UploadPlan;
     use crate::repo_read::repo_read_layout::RepoLayout;
     use crate::repo_read::repo_read_object::{
         ObjectKind,

@@ -30,11 +30,6 @@
 
 /// Import the selectable rules.
 use git_policy_cli::config::config_schema::MarkdownRule;
-/// Import the event form of a pathname and its encoder.
-use git_policy_cli::policy::event_path::{
-    EventPath,
-    base64_standard,
-};
 /// Import the one-rule configuration builder.
 use git_policy_cli::markdown::markdown_linter_config::{
     MARKDOWN_FILE_PATTERNS,
@@ -49,6 +44,11 @@ use git_policy_cli::markdown::markdown_linter_output::{
     MAX_FIXED_BYTES,
     RemainingFinding,
     interpret_embedded_run,
+};
+/// Import the event form of a pathname and its encoder.
+use git_policy_cli::policy::event_path::{
+    EventPath,
+    base64_standard,
 };
 /// Import the finding event and its renderer.
 use git_policy_cli::policy::policy_events::{

@@ -33,10 +33,12 @@
 //! for (const notice of keptWorktreeNotices(commonDir)) notice.show(stderr);
 //! ```
 
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::foundation::kept_names_in_the_git_directories::path_for_reading;
-use crate::foundation::private_storage::write_private_file_unsynced;
-use crate::push::auto_push_branch_key::fnv_hex;
+use crate::foundation::private_storage::{
+    create_private_directory_all,
+    write_private_file_unsynced,
+};
+use crate::push::push_failure_notice::fnv_hex;
 use crate::push::push_failure_notice_claimed_by_one_command::{
     ClaimToken,
     claim,

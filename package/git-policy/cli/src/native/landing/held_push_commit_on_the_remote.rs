@@ -30,10 +30,10 @@
 //! const there = onTheRemote(git, cwd, 'refs/heads/main', commit); // 'there' | 'not-there' | 'unknown'
 //! ```
 
-use crate::transaction::transaction_git::run_git;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
+    run_git,
 };
 use std::path::Path;
 

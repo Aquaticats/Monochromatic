@@ -34,6 +34,7 @@
 //! ```
 
 use super::add_route_gate::RouteFacts;
+use super::add_route_steps::StepRefusal;
 use super::add_zfs::OpenedDevice;
 use crate::health::doctor_zfs_route::{
     Check,
@@ -50,7 +51,6 @@ use crate::health::doctor_zfs_route::{
     missing_grants,
     place_dataset,
 };
-use crate::worktree_clone_add_route::add_route_steps_facts_and_refusal::StepRefusal;
 
 /// The permissions this add's own steps use,
 /// which the preflight refuses a delegation for.

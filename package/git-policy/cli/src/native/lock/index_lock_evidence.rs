@@ -34,9 +34,13 @@
 
 /// Whether a process's command name is Git's.
 use crate::lock::git_command_name::names_git_command;
+/// The sentences about a live holder.
+pub use crate::lock::index_lock_holder_words::holder_way_out;
 /// Open-holder scans.
-use crate::lock::holder_scan_evidence::HolderEvidence;
-use crate::lock::index_lock_holders::scan_platform_holders;
+use crate::lock::index_lock_holders::{
+    HolderEvidence,
+    scan_platform_holders,
+};
 /// Process start times.
 use crate::process::process_start::{
     ProcessStart,

@@ -14,7 +14,7 @@ use crate::testing::test_support::{
     remove,
     repository,
 };
-use crate::worktree::worktree_clean_stat_verdicts::CleanRefusalKind;
+use crate::worktree::worktree_clean::CleanRefusalKind;
 use crate::worktree::worktree_ladder_test_support::{
     main_identity,
     plan_to,
@@ -198,10 +198,8 @@ fn btrfs_a_source_that_is_no_subvolume_is_told_to_convert_and_another_filesystem
     let identity: WorktreeIdentity = main_identity(repo.as_path());
     let plan = plan_to(root.join("topic"));
     let reason: String =
-        crate::worktree::worktree_snapshot_source_cheap_refusals::snapshot_refusal(
-            &identity, &plan,
-        )
-        .expect("an ordinary directory is refused");
+        crate::worktree::worktree_snapshot_source::snapshot_refusal(&identity, &plan)
+            .expect("an ordinary directory is refused");
     let route: SlowRoute =
         explain_cheap_refusal(&identity, reason.as_str()).expect("a sentence on btrfs");
     assert_eq!(route.word(), "not-subvolume");
@@ -266,7 +264,7 @@ fn a_failed_status_is_told_with_its_error_and_the_remedies() {
         stub.as_path(),
         b"#!/bin/sh\necho 'fatal: index file corrupt' >&2\nexit 128\n",
     );
-    let failing = crate::transaction::transaction_git_request_and_reply_types::GitContext {
+    let failing = crate::transaction::transaction_git::GitContext {
         real_git: stub,
         ..git_context()
     };

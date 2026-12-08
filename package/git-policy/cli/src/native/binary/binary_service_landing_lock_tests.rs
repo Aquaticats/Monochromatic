@@ -94,7 +94,7 @@ pub(super) fn service_with_arguments(
             .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
             .env("CLI_GIT_WAIT_NOTICE_SECONDS", notice_seconds)
             .env(
-                git_policy_cli::service::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+                git_policy_cli::service::journald_native::TEST_SOCKET_VARIABLE,
                 super::support::journal_nobody_listens_at(),
             )
             .stdin(Stdio::null())
@@ -419,18 +419,18 @@ impl std::io::Write for SignalOnNotice {
 ///  the control of the client's side.
 #[test]
 fn the_service_sends_heartbeats_to_a_request_that_waits_behind_a_long_foreign_hold() {
-    use git_policy_cli::service::service_client_send_and_wait::submit;
-    use git_policy_cli::service::service_client_settings_and_watches::{
+    use git_policy_cli::service::service_client::{
         Activation,
         ClientConfig,
+        Submitted,
+        submit,
     };
-    use git_policy_cli::service::service_client_what_a_request_came_to::Submitted;
-    use git_policy_cli::service::service_protocol_messages_and_name_checks::{
+    use git_policy_cli::service::service_protocol::{
         ALLOWED_MODES,
         Change,
         CommitRequest,
     };
-    use git_policy_cli::service::service_server_socket_binding::Bind;
+    use git_policy_cli::service::service_server::Bind;
     let fixture: Fixture = fixture("landing-lock-heartbeat");
     let repo: PathBuf = base_repository(&fixture);
     let name: String = format!("ll-beat-{}", std::process::id());

@@ -33,11 +33,11 @@ use super::support::{
     start_fixture_service,
 };
 use git_policy_cli::landing::service_work::work_directory;
-use git_policy_cli::landing::work_item_kinds_and_their_names::WorkKind;
-use git_policy_cli::landing::work_item_record::WorkItem;
-use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
+use git_policy_cli::landing::work_item::{
     DONE,
     HELD,
+    WorkItem,
+    WorkKind,
     state_directory,
 };
 use git_policy_cli::service::service_fault::FAULT_VARIABLE;

@@ -55,9 +55,9 @@ use crate::foundation::diagnostic_log::{
     warn,
 };
 use crate::landing::service_work::Verdict;
-use crate::landing::work_item_record::WorkItem;
-use crate::subvolume::fs_beneath_entries::rename_at;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::landing::work_item::WorkItem;
+use crate::subvolume::fs_beneath::rename_at;
+use crate::transaction::transaction_git::GitContext;
 use crate::worktree::worktree_removal_interrupted_destroy::record_leaving;
 use crate::worktree::worktree_removal_leaving_that_outlives_its_record::{
     Leaving,
@@ -89,6 +89,22 @@ use std::fs::File;
 use std::path::Path;
 
 /// What:
+///  The name a subvolume this program leaves for the service takes,
+///  and the record that names its delete,
+///  re-exported where every reader of them already names them.
+/// Why:
+///   The shape of a leaving name and of its record is one subject
+/// (`worktree_removal_leaves_a_subvolume_for_the_service.rs`),
+/// and a caller names them by this module,
+/// so the subject moved and the names did not.
+pub use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::{
+    DELETE_REFERENCE,
+    DELETING_PREFIX,
+    deleting_name,
+    removal_item,
+};
+
+/// What:
 ///  The move that leaves one subvolume for the service,
 ///  re-exported so every caller keeps naming it by this module.
 /// Why:
@@ -97,6 +113,23 @@ use std::path::Path;
 /// (`worktree_removal_leaves_a_subvolume_for_the_service.rs`),
 /// so the names stay where the callers already read them.
 pub(crate) use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::leave_a_subvolume_for_the_service;
+
+/// What:
+///  The calls one command of the repository makes about the records a removal queues,
+///  re-exported where every caller of them already names them.
+/// Why:
+///   A wake and a queueing that a command makes are read where the command already looks for them,
+/// and the file that holds them is one of this subject's own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { handOverWorktreeRemoval, requeueRemovalsAnEarlierReleaseRefused, wakeTheService } from './queue-and-wake';
+/// ```
+pub use crate::worktree::worktree_remove_hand_over_queue_and_wake::{
+    hand_over_worktree_removal,
+    requeue_removals_an_earlier_release_refused,
+    wake_the_service,
+};
 
 /// What:
 ///  Who is told that a record waits for the service,

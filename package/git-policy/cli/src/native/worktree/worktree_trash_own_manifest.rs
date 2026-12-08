@@ -30,15 +30,13 @@
 //! ```
 
 use crate::foundation::plain_file::write_plain_file;
-use crate::subvolume::fs_beneath_identity::identity_of;
-use crate::subvolume::fs_beneath_names::{
+use crate::subvolume::fs_beneath::{
     handle_path,
-    plain_components,
-};
-use crate::subvolume::fs_beneath_open::{
+    identity_of,
     open_directory_at,
     open_file_at,
     open_root,
+    plain_components,
 };
 use crate::worktree::the_names_and_the_manifest_of_the_trash::{
     MANIFEST_FILE_NAME,
@@ -158,7 +156,7 @@ pub fn its_own(
     if !file.metadata().ok()?.file_type().is_file() {
         return None;
     }
-    let carrier: crate::subvolume::fs_beneath_identity::ObjectId = identity_of(&file).ok()?;
+    let carrier: crate::subvolume::fs_beneath::ObjectId = identity_of(&file).ok()?;
     let mut bytes: Vec<u8> = Vec::new();
     std::io::Read::read_to_end(
         &mut std::io::Read::take(&file, MANIFEST_LIMIT + 1),

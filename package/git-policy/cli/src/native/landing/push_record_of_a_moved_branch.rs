@@ -30,13 +30,15 @@ use crate::landing::service_handoff::{
     ServiceHandoff,
     unqueued_branch_note,
 };
+use crate::landing::service_messages::ClientFailure;
 use crate::landing::service_messages_of_a_work_that_was_not_handed_over::not_handed_over;
-use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::landing::service_work::work_directory;
-use crate::landing::work_item::enqueue_waiting_for_its_programs;
-use crate::landing::work_item_kinds_and_their_names::WorkKind;
-use crate::landing::work_item_record::WorkItem;
-use crate::service::service_client_wake::wake;
+use crate::landing::work_item::{
+    WorkItem,
+    WorkKind,
+    enqueue_waiting_for_its_programs,
+};
+use crate::service::service_client::wake;
 use std::io::Write;
 
 /// What:

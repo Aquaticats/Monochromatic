@@ -22,6 +22,7 @@
 //! const outcome = answerTheAttach(context, verified, request, stepOutcome);
 //! ```
 
+use super::sweep_attach_step::AttachStepOutcome;
 use super::sweep_clone_check::VerifiedClone;
 use super::sweep_one_clone_answers::{
     answer_the_standing_mount,
@@ -34,7 +35,6 @@ use super::sweep_turn_context_and_outcome::{
     SweepContext,
 };
 use crate::foundation::diagnostic_log::warn;
-use crate::worktree_clone_mount_handler::sweep_attach_step_answers::AttachStepOutcome;
 use crate::worktree_clone_mount_protocol::{
     CloneMountReceipt,
     MountIntent,

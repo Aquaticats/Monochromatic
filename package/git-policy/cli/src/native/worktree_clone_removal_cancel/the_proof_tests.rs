@@ -17,7 +17,11 @@
 //! expect(() => proveTheSlotIsARemovals(input)).toThrow(/is not a slot name/);
 //! ```
 
-use super::prove_the_slot_is_a_removals;
+use super::{
+    TheRecordsProof,
+    WORKTREES_FOLDER,
+    prove_the_slot_is_a_removals,
+};
 use crate::testing::test_support::fixture;
 use crate::worktree_clone_mount_protocol::clone_mount_intent::MountOperation;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
@@ -26,10 +30,6 @@ use crate::worktree_clone_removal_cancel::cancel_stand_ins::{
     NeverRead,
     a_pool_carrying,
     a_repository_with_its_pointer,
-};
-use crate::worktree_clone_removal_cancel::the_proof::the_proof_inputs::{
-    TheRecordsProof,
-    WORKTREES_FOLDER,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
     RemovalFixture,

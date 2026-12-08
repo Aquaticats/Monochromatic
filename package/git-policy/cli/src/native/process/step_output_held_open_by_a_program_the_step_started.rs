@@ -21,7 +21,7 @@ use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };
-use crate::process::process_use_targets_and_answers::ProcessUser;
+use crate::process::process_use::ProcessUser;
 use std::time::Duration;
 
 /// How long the read of a step's output may go on after the step itself has ended.

@@ -18,18 +18,18 @@
 //! ```
 
 use crate::foundation::diagnostic_log::debug;
+use crate::subvolume::subvolume_index::{
+    StatFields,
+    StatLookup,
+};
 #[cfg(any(test, feature = "measurement-routes"))]
-use crate::subvolume::subvolume_index_install_into_new_worktree::install_index_in;
-use crate::subvolume::subvolume_index_install_into_new_worktree::{
+use crate::subvolume::subvolume_index_files::install_index_in;
+use crate::subvolume::subvolume_index_files::{
     discard_index_under_a_name,
     publish_index_under_a_name,
     write_index_under_a_name,
 };
-use crate::subvolume::subvolume_index_rewrite_contract::{
-    StatFields,
-    StatLookup,
-};
-use crate::worktree::add_timing_steps::{
+use crate::worktree::add_timing::{
     begin_step,
     end_step,
 };

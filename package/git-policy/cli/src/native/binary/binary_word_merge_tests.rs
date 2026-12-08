@@ -290,7 +290,7 @@ fn run_with_journal(
     let observed: Observed = observe(
         wrapped(fixture)
             .env(
-                git_policy_cli::service::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+                git_policy_cli::service::journald_native::TEST_SOCKET_VARIABLE,
                 format!("@{name}"),
             )
             .current_dir(repo)

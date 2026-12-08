@@ -55,9 +55,9 @@
 
 use crate::foundation::parallel_budget::HostResources;
 use crate::foundation::side_by_side_on_the_runtime::AJob;
-use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
+use crate::subvolume::subvolume_index::StatFields;
+use crate::worktree::worktree_clean::stored_stats;
 use crate::worktree::worktree_clean_stat_verdicts::StatEntry;
-use crate::worktree::worktree_clean_state::stored_stats;
 use crate::worktree::worktree_clone_entries::clone_with_entries;
 use crate::worktree::worktree_clone_entry::{
     Seams,
@@ -65,6 +65,7 @@ use crate::worktree::worktree_clone_entry::{
 };
 #[cfg(any(test, feature = "measurement-routes"))]
 pub(crate) use crate::worktree::worktree_clone_index::install_the_index;
+pub use crate::worktree::worktree_clone_paths::Created;
 pub(crate) use crate::worktree::worktree_clone_paths::Directories;
 use crate::worktree::worktree_clone_slices::{
     clone_in_slices,

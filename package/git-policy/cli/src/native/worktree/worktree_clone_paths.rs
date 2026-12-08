@@ -15,9 +15,11 @@
 //! const directories = new Map<string[], File>();
 //! ```
 
-use crate::subvolume::fs_beneath_entries::make_directory_at;
-use crate::subvolume::fs_beneath_names::plain_components;
-use crate::subvolume::fs_beneath_open::open_directory_at;
+use crate::subvolume::fs_beneath::{
+    make_directory_at,
+    open_directory_at,
+    plain_components,
+};
 use crate::subvolume::fs_beneath_walk_chain::open_directory_beneath;
 use crate::worktree::worktree_path_failure_message::subject_failure;
 use std::collections::HashMap;
@@ -220,8 +222,8 @@ pub(crate) fn ensure_parents<'a>(
                 &name.to_string_lossy(),
                 "cannot be entered",
             )?;
-            if crate::subvolume::fs_beneath_identity::device_of(&next).ok()
-                != crate::subvolume::fs_beneath_identity::device_of(held).ok()
+            if crate::subvolume::fs_beneath::device_of(&next).ok()
+                != crate::subvolume::fs_beneath::device_of(held).ok()
             {
                 return Err(format!("{} is on another device", name.to_string_lossy()));
             }

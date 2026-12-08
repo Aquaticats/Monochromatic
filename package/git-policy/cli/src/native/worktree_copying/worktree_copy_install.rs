@@ -18,7 +18,10 @@
 //! ```
 
 use crate::foundation::json_record::quote;
-use crate::worktree_copying::worktree_copy_compare_entry_match::entry_matches;
+use crate::worktree_copying::worktree_copy_compare::{
+    entry_matches,
+    lstat_or_absent,
+};
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,
@@ -30,7 +33,6 @@ use crate::worktree_copying::worktree_copy_install_entry::{
     ensure_parents_remembering,
 };
 use crate::worktree_copying::worktree_copy_install_leaves::install_leaves;
-use crate::worktree_copying::worktree_copy_vanished_entry::lstat_or_absent;
 // What: the entry count below which one batch's leaves are created by one worker, which only a control states.
 // Why: the sidecar asks for it by this file's name, so the name stays where it looks for it.
 #[cfg(test)]
@@ -40,11 +42,11 @@ use crate::worktree_copying::worktree_copy_manifest::{
     WorktreeCopyEntry,
     apply_entry_modes,
 };
-use crate::worktree_copying::worktree_copy_repository_path::{
+use crate::worktree_copying::worktree_copy_rollback::rollback_created;
+use crate::worktree_copying::worktree_copy_selection::{
     filesystem_path,
     shown_repository_path,
 };
-use crate::worktree_copying::worktree_copy_rollback::rollback_created;
 use std::collections::BTreeSet;
 use std::path::{
     Path,
@@ -55,6 +57,11 @@ use std::path::{
 // Why:  this file compares a file's own modification time with the moment a claim was written, which needs exactly this
 //       type and not one of the two beside it.
 use std::time::SystemTime;
+
+// What: the durable record an installation reports its batches to, defined in the file beside it.
+// Why: the journal slice names it through this file, so no caller of the installer changes.
+pub use crate::worktree_copying::worktree_copy_install_recorder::InstallRecorder;
+pub use crate::worktree_copying::worktree_copy_install_recorder::NoRecord;
 
 /// What:
 ///  The number of manifest entries claimed by one durable intent record and settled by one creation record.
@@ -470,8 +477,8 @@ fn install_all(
     // ```ts
     // const proven = identityOf(destinationRoot);
     // ```
-    let proven: Option<crate::subvolume::fs_beneath_identity::ObjectId> =
-        crate::worktree::worktree_add_binding_registration_path::path_identity(destination_root);
+    let proven: Option<crate::subvolume::fs_beneath::ObjectId> =
+        crate::worktree::worktree_add_binding::path_identity(destination_root);
     let preflight: Preflight = preflight_destination(stage_root, destination_root, entries, claim)?;
     let absent: BTreeSet<Vec<u8>> = preflight.absent;
     let preflighted: std::time::Duration = started.elapsed();
@@ -487,9 +494,7 @@ fn install_all(
         //  batch written after it is a batch written into a directory that is no longer the worktree (issue 6298).
         //  Nothing of this installation is rolled back after this answer, because the names it would remove are made
         //  in whatever directory stands at the path now.
-        if crate::worktree::worktree_add_binding_registration_path::path_identity(destination_root)
-            != proven
-        {
+        if crate::worktree::worktree_add_binding::path_identity(destination_root) != proven {
             return Err(InstallFailure::TheWorktreeIsNotTheOneProven(
                 failure_with_cause(
                     format!(

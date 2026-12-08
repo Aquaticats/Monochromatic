@@ -3,7 +3,7 @@
 
 use super::*;
 /// The place a reading runs in.
-use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
+use crate::merge::merge_isolation_recovery_steps::RecoveryPlace;
 /// Fixtures,
 /// and the counters that weigh a pass (`foundation/collected_elements_looked_at.rs`).
 use crate::testing::test_support::{

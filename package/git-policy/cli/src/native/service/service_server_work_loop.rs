@@ -26,8 +26,10 @@
 //! ```
 
 use crate::landing::service_claim_watch::ClaimWatch;
-use crate::landing::service_work::Wake;
-use crate::landing::service_work_git_handlers::GitHandlers;
+use crate::landing::service_work::{
+    GitHandlers,
+    Wake,
+};
 use crate::push::push_retry::PushRetries;
 use crate::service::service_server_work_loop_awaiting::work_loop_awaiting;
 use std::sync::Arc;

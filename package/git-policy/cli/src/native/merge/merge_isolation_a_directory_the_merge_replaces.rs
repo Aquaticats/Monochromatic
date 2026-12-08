@@ -50,7 +50,7 @@ use crate::merge::merge_isolation_changes::{
     worktree_path,
 };
 use crate::push::auto_push_dirty_paths::listed;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
 };

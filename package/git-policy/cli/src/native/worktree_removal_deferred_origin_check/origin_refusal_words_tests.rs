@@ -26,10 +26,10 @@ use super::super::fixtures::{
     SLOT,
     every_cause,
 };
+use super::super::origin_refusal::OriginRefusal;
 use super::super::origin_refusals::RefusalForm;
 use super::super::removal_history::RemovalHistory;
 use super::message;
-use crate::worktree_removal_deferred_origin_check::planned_origin::OriginRefusal;
 
 /// The cause one label names.
 fn cause(label: &str) -> OriginRefusal {

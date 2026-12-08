@@ -44,17 +44,29 @@ use crate::policy::path_bytes::{
     os_from_path_bytes,
     path_bytes_of,
 };
-use crate::transaction::transaction_git::run_git;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
+    run_git,
 };
 use std::collections::HashSet;
 use std::path::{
     Path,
     PathBuf,
 };
+
+/// What a pull kept of the person's untracked files,
+/// and what it could not keep,
+/// named here so every caller keeps its import path.
+pub use crate::merge::pull_untracked_paths_in_the_way_kept::{
+    KeptPath,
+    PathLeftInTheWay,
+    UntrackedInTheWay,
+};
+/// The words a pull prints about the files it kept live in a file of their own;
+/// named here so `pull_isolation.rs` keeps its import path.
+pub use crate::merge::pull_untracked_paths_in_the_way_words::recovery_words;
 
 /// Module tag for diagnostics.
 const TAG: &str = "pullUntrackedPathsInTheWay";

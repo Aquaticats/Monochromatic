@@ -36,9 +36,9 @@ use crate::health::doctor_zfs_route::checkout_record_checks::{
 };
 /// The refusal a record's read answers,
 /// whose reason is what the report names a file by.
-use crate::worktree_clone_mount_handler::record_checkout_mode_record::RecordCheckoutFailure;
+use crate::worktree_clone_mount_handler::record_checkout_mode::RecordCheckoutFailure;
 /// The record as the reader answers it.
-use crate::worktree_clone_mount_handler::record_checkout_mode_record::RecordedCheckout;
+use crate::worktree_clone_mount_handler::record_checkout_mode::RecordedCheckout;
 /// The record's own reader,
 /// which both root modes ask before they act.
 use crate::worktree_clone_mount_handler::record_checkout_mode_record_file::read_record;

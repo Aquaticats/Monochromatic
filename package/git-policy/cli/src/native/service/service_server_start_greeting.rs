@@ -61,7 +61,7 @@ use crate::service::service_client_listen_and_ask_to_retire::{
 /// ```ts
 /// import type { Bind } from './service_server.js';
 /// ```
-use crate::service::service_server_socket_binding::Bind;
+use crate::service::service_server::Bind;
 /// What:
 ///  `BufReader` reads a stream's lines through a buffer,
 ///  and `UnixStream` is one connection to a socket file.
@@ -181,9 +181,7 @@ pub(crate) fn answered(address: &Bind) -> bool {
     let mut reader: BufReader<std::os::unix::net::UnixStream> = BufReader::new(stream);
     return matches!(
         listen(&mut reader),
-        Heard::Message(
-            crate::service::service_protocol_messages_and_name_checks::ServiceMessage::Welcome { .. }
-        )
+        Heard::Message(crate::service::service_protocol::ServiceMessage::Welcome { .. })
     );
 }
 

@@ -34,15 +34,15 @@ use crate::landing::maintenance_decision::{
     auto_maintenance_arguments,
     parse_config_records,
 };
-use crate::transaction::transaction_git::run_git;
-/// The same start awaited by a task of the runtime.
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 /// The real-Git context and the captured output of one start.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
+    run_git,
 };
+/// The same start awaited by a task of the runtime.
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 /// Where Git's words go now that the run carries no `--quiet`.
 use crate::worktree::inner_git_words::record_words;
 /// Ordered map of the maintenance keys to their canonical text.

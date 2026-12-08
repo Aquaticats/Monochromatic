@@ -343,7 +343,7 @@ fn a_stalled_push_is_stopped_and_reported_as_a_failed_push() {
     std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).expect("mode");
     let mut git = push_git(&repo);
     git.environment.push((
-        OsString::from(crate::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE),
+        OsString::from(crate::push::bounded_push::PUSH_DEADLINE_VARIABLE),
         OsString::from("1"),
     ));
     let mut err: Vec<u8> = Vec::new();
@@ -357,7 +357,7 @@ fn a_stalled_push_is_stopped_and_reported_as_a_failed_push() {
     assert_eq!(result.outcome, AutoPushOutcome::Failed);
     assert_eq!(
         result.exit_code,
-        crate::push::stop_cause_and_words::STOPPED_EXIT_CODE
+        crate::push::bounded_push::STOPPED_EXIT_CODE
     );
     assert!(
         result.shown.contains("made no progress for 1 seconds"),
@@ -366,7 +366,7 @@ fn a_stalled_push_is_stopped_and_reported_as_a_failed_push() {
     );
     assert!(shown.contains(PUSH_FAILED_NOTE), "{shown}");
     assert!(
-        shown.contains(crate::push::stop_cause_and_words::PUSH_QUEUED_LINE),
+        shown.contains(crate::push::bounded_push::PUSH_QUEUED_LINE),
         "the command's output says the push is queued: {shown}"
     );
     assert_eq!(read_log(&log), "", "the replaced hook logs nothing");
@@ -1687,8 +1687,8 @@ fn the_awaited_push_answers_what_the_synchronous_push_answers() {
 /// the remote took the commit and the reference names the commit before it.
 #[test]
 fn a_push_whose_tracking_reference_could_not_be_written_says_so() {
-    let stage: crate::lock::stale_ref_lock_stage::Stage =
-        crate::lock::stale_ref_lock_stage::stage("auto-push-tracking-ref-locked", true);
+    let stage: crate::lock::stale_ref_lock_killed_git::Stage =
+        crate::lock::stale_ref_lock_killed_git::stage("auto-push-tracking-ref-locked", true);
     let mut held: crate::lock::stale_ref_lock_killed_git::Held =
         crate::lock::stale_ref_lock_killed_git::hold_push(&stage);
     assert!(

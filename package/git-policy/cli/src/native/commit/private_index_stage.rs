@@ -23,11 +23,11 @@
 
 use crate::candidate::candidate_object::CandidateMode;
 use crate::policy::policy_content::Correction;
-use crate::transaction::transaction_git::run_git;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
+    run_git,
 };
 use std::path::{
     Path,

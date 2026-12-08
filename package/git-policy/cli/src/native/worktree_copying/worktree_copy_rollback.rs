@@ -12,18 +12,20 @@
 //! const retained = await rollbackCreated({ snapshot, destinationRoot, created });
 //! ```
 
-use crate::worktree_copying::worktree_copy_compare_entry_match::entry_matches;
+use crate::worktree_copying::worktree_copy_compare::{
+    entry_matches,
+    lstat_or_absent,
+};
 use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
 use crate::worktree_copying::worktree_copy_install_entry::InstalledPath;
 use crate::worktree_copying::worktree_copy_manifest::{
     EntryKind,
     WorktreeCopyEntry,
 };
-use crate::worktree_copying::worktree_copy_repository_path::{
+use crate::worktree_copying::worktree_copy_selection::{
     filesystem_path,
     shown_repository_path,
 };
-use crate::worktree_copying::worktree_copy_vanished_entry::lstat_or_absent;
 use std::collections::BTreeMap;
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;

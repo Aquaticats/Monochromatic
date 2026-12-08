@@ -13,7 +13,7 @@ use crate::testing::test_support::{
     git_context,
     remove,
 };
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::path::PathBuf;
 use std::sync::OnceLock;
 

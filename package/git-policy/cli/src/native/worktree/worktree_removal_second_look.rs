@@ -32,7 +32,7 @@
 
 use crate::lock::lock_birth_times::birth_time_of;
 use crate::merge::merge_isolation_run_types::IN_PROGRESS_MARKERS;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use crate::worktree::worktree_landed_ignored_files::ignored_entries_alone_here;
 use crate::worktree::worktree_landed_registrations::{
     RegisteredWorktree,

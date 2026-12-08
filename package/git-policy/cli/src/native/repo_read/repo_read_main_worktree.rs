@@ -16,9 +16,11 @@
 //! // const main = mainWorktreeFromAnswer(await git([...globalPrefix, 'worktree', 'list', '--porcelain', '-z']));
 //! ```
 
-use crate::repo_read::git_metadata::path_from_git_bytes;
 /// The captured-query runner's output type and its byte helpers.
-use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
+use crate::repo_read::git_metadata::{
+    MetadataOutput,
+    path_from_git_bytes,
+};
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
 ///  Sibling the reader might

@@ -29,16 +29,18 @@ use crate::command::command_worktree::{
     worktree_removal,
 };
 use crate::command::rule_linked_worktree::AuditedCommand;
-use crate::conflict::discard_audit::record_audit_with_facts;
+use crate::conflict::discard_audit::{
+    AuditOutcome,
+    record_audit_with_facts,
+};
 use crate::conflict::discard_audit_facts::AuditFact;
-use crate::conflict::discard_audit_record::AuditOutcome;
 use crate::invocation::global_arguments::command_tokens;
+use crate::repo_read::repository_facts::RepositoryFacts;
 use crate::repo_read::repository_location::{
     RepositoryLocation,
     effective_directory,
 };
-use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use crate::worktree::worktree_audit::{
     removal_facts,
     removal_target,

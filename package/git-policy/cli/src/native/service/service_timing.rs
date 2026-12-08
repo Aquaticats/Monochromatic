@@ -43,10 +43,66 @@
 //! ```ts
 //! console.error(`cli-git-service: answered request=${id} queued_ms=${queued} lock_wait_ms=${lockWait} total_ms=${total}`);
 //! ```
+
+/// The one line an answered request gets,
+/// with every figure of its wait and its landing.
+pub use crate::service::service_timing_answered_line::answered_line;
 /// The line a second retire gets,
 /// named through this door like the others and kept inside the crate:
 /// no caller outside it writes that line.
 pub(crate) use crate::service::service_timing_life_lines::retire_again_line;
+/// The lines about the service's own life:
+/// its start,
+/// a retire request,
+/// the repository a line is about,
+/// and its exit.
+pub use crate::service::service_timing_life_lines::{
+    ExitReason,
+    exit_line,
+    in_the_repository_at,
+    repository_label,
+    retire_line,
+    started_line,
+};
+/// The prefix of every line,
+/// the wall clock it states,
+/// and the text of one line.
+pub use crate::service::service_timing_line_text::{
+    LOG_PREFIX,
+    stamped_line,
+    wall_millis,
+};
+/// What a control sees of the entries the code under test writes.
+#[cfg(test)]
+pub use crate::service::service_timing_log_entry::capture;
+/// Writing one entry:
+/// the sink it goes to,
+/// whether this process is the resident service,
+/// the release and instance it carries,
+/// and the macros every call site uses.
+pub use crate::service::service_timing_log_entry::{
+    in_service,
+    log,
+    log_entry,
+    set_context,
+    sink,
+};
+/// What one request's timing is made of.
+pub use crate::service::service_timing_records::{
+    Answered,
+    Arrival,
+    LandTiming,
+    ReadSplit,
+};
+/// The line about the wait for the index lock,
+/// when it is written at all,
+/// and the duration a line already written states for the index step.
+pub use crate::service::service_timing_wait_line::{
+    SLOW_LOCK_STEP,
+    index_update_ms_of,
+    lock_notes_fields,
+    wait_line,
+};
 
 /// The lines,
 /// their fields,

@@ -27,7 +27,7 @@ use super::readers::Reading;
 /// which a look leaves out so its own reading never counts as the run's work.
 use crate::process::thread_quiet::current_thread_id;
 /// How often a run is looked at.
-use crate::push::push_progress_meter::SAMPLE_INTERVAL;
+use crate::push::push_progress::SAMPLE_INTERVAL;
 /// Writing the report on standard error,
 /// whose failure is ignored so the ending always runs.
 use std::io::Write as _;

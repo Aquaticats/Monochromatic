@@ -19,14 +19,14 @@
 
 /// The generator cursor shared with the owner and index-lock records.
 use super::owners::Cursor;
+/// The folder names a claim file's first line is spelled with,
+/// the current release's first.
+use git_policy_cli::foundation::wrapper_names_old_and_new::DATA_FOLDER;
 /// The decoder under test and the record it returns.
 use git_policy_cli::lock::single_owner_claim::{
     ClaimRecord,
     decode,
 };
-/// The folder names a claim file's first line is spelled with,
-/// the current release's first.
-use git_policy_cli::foundation::wrapper_names_old_and_new::DATA_FOLDER;
 
 /// The rest of a claim file's first line after the folder name.
 /// Restated here instead of read from the subject,

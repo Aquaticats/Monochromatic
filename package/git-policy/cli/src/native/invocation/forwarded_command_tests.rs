@@ -17,7 +17,7 @@ use crate::testing::test_support::{
     isolated_overlay,
     remove,
 };
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// `OsStr` is borrowed operating-system text of raw bytes.
 use std::ffi::OsStr;
 use std::path::{

@@ -128,7 +128,7 @@
 //! const sweep = sweepLandedWorktrees({ context, commonDir, currentRoot, procRoot }, before, now, branch);
 //! ```
 
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use crate::worktree::worktree_landed_registrations::{
     RegisteredWorktree,
     registered_worktrees,
@@ -145,12 +145,22 @@ use crate::worktree::worktree_landed_removal_one_candidate::{
     Examined,
     examine_and_remove,
 };
+pub use crate::worktree::worktree_landed_removal_records::{
+    HandedOverWorktree,
+    KeptWorktree,
+    LandedPlace,
+    LandedSweep,
+    RemovedAroundWorktree,
+    RemovedWorktree,
+    UnfinishedWorktree,
+    UnprovenWorktree,
+};
 use crate::worktree::worktree_removal_held_commits::{
     KeptCommits,
     keep_held_commits,
 };
 use crate::worktree::worktree_removal_rescue::snapshot_linked_worktrees;
-use crate::worktree::worktree_remove_operations::LinuxOperations;
+use crate::worktree::worktree_remove::LinuxOperations;
 use std::collections::HashSet;
 use std::path::Path;
 

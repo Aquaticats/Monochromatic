@@ -30,18 +30,18 @@ use crate::landing::earlier_service_journal_adopted::{
     open_batch_count,
     settle_on_request,
 };
-use crate::landing::earlier_service_process_look_answers::Hold;
+use crate::landing::earlier_service_process_look::Hold;
 use crate::landing::held_commit_record::{
     Holding,
     hold,
 };
-use crate::service::service_journal::write_intent;
-use crate::service::service_journal_file_names::{
+use crate::service::service_journal::{
     OPEN_EXTENSION,
     batch_path,
+    list_intents,
+    parse_intent,
+    write_intent,
 };
-use crate::service::service_journal_intent_text_and_parse::parse_intent;
-use crate::service::service_journal_records_read_from_the_journal::list_intents;
 use crate::testing::test_support::{
     git_text,
     remove,
@@ -176,7 +176,7 @@ fn an_open_batch_is_finished_when_asked_and_each_batch_is_logged() {
     );
     let proc_root: PathBuf = empty_proc(&world);
     let mut settled: Option<RequestedSettlement> = None;
-    let entries = crate::service::service_timing_log_entry::capture::capture::entries_of(|| {
+    let entries = crate::service::service_timing::capture::entries_of(|| {
         settled = Some(settle(&world, state.as_path(), proc_root.as_path()));
     });
     let Some(RequestedSettlement::Settled {
@@ -567,7 +567,7 @@ fn the_log_line_of_a_held_settling_names_the_program_and_folder_and_no_other_arg
         ],
     );
     let mut settled: Option<RequestedSettlement> = None;
-    let entries = crate::service::service_timing_log_entry::capture::capture::entries_of(|| {
+    let entries = crate::service::service_timing::capture::entries_of(|| {
         settled = Some(settle(&world, state.as_path(), proc_root.as_path()));
     });
     assert!(

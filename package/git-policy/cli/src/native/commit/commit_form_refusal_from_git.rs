@@ -54,12 +54,12 @@ use crate::commit::commit_index_bytes::copy_index_with_timestamps;
 use crate::foundation::random_id::random_uuid;
 /// The directory a refused commit's scratch files are made in.
 use crate::foundation::scratch_location::prepare_repository_scratch;
-use crate::transaction::transaction_git::run_git;
 /// Running one real-Git start and reading its answer.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
+    run_git,
 };
 /// `OsString` is owned operating-system text of raw bytes,
 ///  so an argument Git reads keeps the bytes the person wrote.

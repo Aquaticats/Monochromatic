@@ -17,7 +17,7 @@
 //! function deviceOf(path: string): bigint | undefined;
 //! ```
 
-use crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file;
+use crate::foundation::private_storage::read_regular_file;
 use std::ffi::OsString;
 use std::path::{
     Path,

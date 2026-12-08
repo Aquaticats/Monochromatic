@@ -261,10 +261,10 @@ fn start_the_units_program(
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
         .env(
-            git_policy_cli::service::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+            git_policy_cli::service::journald_native::TEST_SOCKET_VARIABLE,
             journal_nobody_listens_at(),
         )
-        .env_remove(git_policy_cli::service::journald_native_the_sink::STREAM_VARIABLE)
+        .env_remove(git_policy_cli::service::journald_native::STREAM_VARIABLE)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(the_stream_a_fixture_service_writes_to())

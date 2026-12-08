@@ -19,10 +19,10 @@
 //! test('a child that cannot enter reports the errno', () => { expect(runIn(ownNamespace, work).outcome).toBe('failed'); });
 //! ```
 
-use super::run_in;
-use crate::worktree_clone_forced_removal::the_childs_report::{
+use super::{
     ActOutcome,
     ActReport,
+    run_in,
 };
 
 /// This process's own mount namespace.

@@ -16,10 +16,10 @@
 //! await reproduceConclusionCleanup({ gitPath, cwd, gitDir, shadowPath, transactionDirectory, refFormat });
 //! ```
 
-/// Tree removal and private files.
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::remove_tree;
 /// Debug diagnostics.
 use crate::foundation::diagnostic_log::debug;
+/// Tree removal and private files.
+use crate::foundation::private_storage::remove_tree;
 /// Shadow commands.
 use crate::shadow::shadow_git::shadow_request;
 /// The fail-closed recovery failure.
@@ -33,14 +33,12 @@ use crate::transaction::recovery_files::{
     read_optional,
     remove_file_if_present,
 };
-use crate::transaction::transaction_git::{
-    run_git,
-    run_git_checked,
-};
 /// Running real Git.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
+    run_git,
+    run_git_checked,
 };
 /// The ref storage backend.
 use crate::transaction::transaction_journal::RefFormat;
@@ -127,8 +125,7 @@ pub fn resolve_pseudoref(
     context: &GitContext,
     request: GitRequest,
 ) -> Option<String> {
-    let output: crate::transaction::transaction_git_request_and_reply_types::GitOutput =
-        run_git(context, &request).ok()?;
+    let output: crate::transaction::transaction_git::GitOutput = run_git(context, &request).ok()?;
     if !output.succeeded() {
         return None;
     }

@@ -43,14 +43,14 @@ use crate::repair::package_repair_cargo_workspaces::{
     Workspace,
     read_workspace_awaiting,
 };
-use crate::repair::package_repair_command::run_tool_awaiting;
 /// Import the command one tool run is given,
 /// its bounds and how it ended.
-use crate::repair::package_repair_command_answers::{
+use crate::repair::package_repair_command::{
     ToolCommand,
     ToolEnd,
     ToolLimits,
     ToolRun,
+    run_tool_awaiting,
 };
 /// Import what the commit service is asked to fill,
 /// and the entry one workspace hands it.

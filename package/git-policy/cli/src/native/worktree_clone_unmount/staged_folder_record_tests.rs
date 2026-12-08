@@ -13,15 +13,13 @@
 //! ```
 
 use crate::worktree_clone_mount_protocol::DatasetGuid;
-use crate::worktree_clone_unmount::staged_folder_error::StagedFolderRefusal;
 use crate::worktree_clone_unmount::staged_folder_identity::StagedFolderIdentity;
 use crate::worktree_clone_unmount::staged_folder_record::{
-    read_record_text,
-    write_record,
-};
-use crate::worktree_clone_unmount::staged_folder_record_text::{
     StagedFolderRecord,
+    StagedFolderRefusal,
+    read_record_text,
     record_from_text,
+    write_record,
 };
 use std::os::unix::fs::MetadataExt;
 
@@ -151,7 +149,7 @@ fn an_oversized_record_is_refused() {
         vec![
             b'x';
             usize::try_from(
-                crate::worktree_clone_unmount::staged_folder_record_text::MAXIMUM_RECORD_BYTES
+                crate::worktree_clone_unmount::staged_folder_record::MAXIMUM_RECORD_BYTES
             )
             .expect("the bound fits")
                 + 1

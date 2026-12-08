@@ -22,21 +22,23 @@
 //! ```
 
 use crate::repo_read::repo_read_index::IndexEntry;
-use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::subvolume::fs_beneath::{
+    entry_metadata_at,
+    open_root,
+    plain_components,
+};
 use crate::subvolume::fs_beneath_directory_chain::DirectoryChain;
-use crate::subvolume::fs_beneath_entries::entry_metadata_at;
-use crate::subvolume::fs_beneath_names::plain_components;
-use crate::subvolume::fs_beneath_open::open_root;
+use crate::subvolume::subvolume_index::StatFields;
 use crate::subvolume::subvolume_index_files::{
     fields_of,
     matches_stored_exactly,
 };
-use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
 use crate::worktree::worktree_clean_content::{
     ContentJudge,
+    ConversionEnvironment,
     Place,
 };
-use crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment;
 use crate::worktree::worktree_clean_stat_verdicts::{
     CleanRefusal,
     StatEntry,

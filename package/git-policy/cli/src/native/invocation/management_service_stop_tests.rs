@@ -15,11 +15,11 @@
 
 use super::*;
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
-use crate::service::service_protocol_encode_service_messages::encode_service;
-use crate::service::service_protocol_messages_and_name_checks::{
+use crate::service::service_protocol::{
     PROTOCOL_VERSION,
     ServiceMessage,
 };
+use crate::service::service_protocol_encode_messages_to_lines::encode_service;
 use crate::testing::test_support::{
     fixture,
     remove,
@@ -1107,8 +1107,8 @@ fn a_silent_service_at(address: &Bind) -> Child {
     // ```ts
     // const listener = bind(address);
     // ```
-    let listener: UnixListener = crate::service::service_server_socket_binding::bind(address)
-        .expect("the service's address");
+    let listener: UnixListener =
+        crate::service::service_server::bind(address).expect("the service's address");
     // What: a copy of the listening descriptor, so the child owns one and this control closes its own.
     // Why:  `Stdio::from_raw_fd` takes ownership of the number it is given, so the child must be handed a copy.
     //

@@ -57,7 +57,7 @@ use crate::worktree::worktree_clean_a_removals_proof::the_registration_holds_a_s
 // ```ts
 // import { convertingPath } from './worktree_convert';
 // ```
-use crate::worktree::worktree_convert_inspection::converting_path;
+use crate::worktree::worktree_convert::converting_path;
 // What:     `use crate::worktree::worktree_convert_leftover_stage_record::recorded_stage_of;` imports the
 //           record a conversion writes beside the worktree while it has a stage left there.
 // Why:      A directory at the converting name without this record is the person's own, so only
@@ -306,7 +306,7 @@ pub(super) fn no_process_works_in_the_worktree(
         && let Some(working) = process_seen_working_inside(
             target,
             registration.admin.as_path(),
-            Path::new(crate::process::process_use_targets_and_answers::PROC_ROOT),
+            Path::new(crate::process::process_use::PROC_ROOT),
             worktree_age(registration.admin.as_path()),
         )
     {

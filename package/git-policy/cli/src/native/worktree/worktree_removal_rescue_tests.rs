@@ -8,13 +8,15 @@
 
 use super::*;
 use crate::landing::service_work::work_directory;
-use crate::landing::work_item_enqueue::enqueue;
-use crate::landing::work_item_record::WorkItem;
+use crate::landing::work_item::{
+    WorkItem,
+    enqueue,
+};
 use crate::push::push_failure_notice::{
+    ORPHAN_NOTICE_DIRECTORY,
     orphaned_push_failures,
     record_push_failure,
 };
-use crate::push::push_failure_notice_record_text::ORPHAN_NOTICE_DIRECTORY;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::test_support::{
     fixture,
@@ -120,7 +122,7 @@ fn records(repo: &Repo) {
         repo.linked.as_path(),
         BRANCH,
         COMMIT,
-        crate::push::push_failure_notice_words::PushOutcome::Refused,
+        crate::push::push_failure_notice::PushOutcome::Refused,
         "refused by test policy",
     )
     .expect("notice");
@@ -504,7 +506,7 @@ fn a_recorded_failure_keeps_its_words_over_the_pending_push_of_the_same_commit()
         repo.linked.as_path(),
         BRANCH,
         COMMIT,
-        crate::push::push_failure_notice_words::PushOutcome::Refused,
+        crate::push::push_failure_notice::PushOutcome::Refused,
         "refused by test policy",
     )
     .expect("notice");
@@ -531,7 +533,7 @@ fn a_claimed_push_is_reported_and_other_work_is_not() {
     let work: PathBuf = work_directory(repo.linked.as_path());
     enqueue(work.as_path(), &item(WorkKind::Push, COMMIT)).expect("push");
     enqueue(work.as_path(), &item(WorkKind::Maintenance, OTHER_COMMIT)).expect("upkeep");
-    let claimed = crate::landing::work_item_claim_taking::claim_next_of(
+    let claimed = crate::landing::work_item::claim_next_of(
         work.as_path(),
         &crate::landing::claim_time::ClaimTime::read(),
         &[WorkKind::Push],
@@ -755,7 +757,7 @@ fn a_push_record_that_moved_between_states_is_found_where_it_is() {
         .expect("read")
         .expect("found");
     assert_eq!(pending.0, PENDING);
-    let claimed = crate::landing::work_item_claim_taking::claim_next_of(
+    let claimed = crate::landing::work_item::claim_next_of(
         work.as_path(),
         &crate::landing::claim_time::ClaimTime::read(),
         &[WorkKind::Push],

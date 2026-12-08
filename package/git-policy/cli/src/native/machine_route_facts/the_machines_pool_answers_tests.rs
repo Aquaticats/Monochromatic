@@ -16,7 +16,7 @@
 /// The mapping a control judges.
 use super::abi_facts_of;
 /// The report's three states for the layout.
-use crate::health::doctor_zfs_route::zfs_checks_machine_prerequisites::AbiFacts;
+use crate::health::doctor_zfs_route::zfs_checks::AbiFacts;
 /// The facts a pass of the gate read.
 use crate::zfs_compatibility_gate::Facts;
 /// The gate's verdict and its files.

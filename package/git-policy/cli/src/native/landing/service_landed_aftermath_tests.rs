@@ -17,7 +17,7 @@ use crate::testing::test_support::{
     git_text,
     remove,
 };
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::path::PathBuf;
 
 /// The file the held commit changes.
@@ -99,7 +99,7 @@ fn a_held_commit_ends_the_command_with_success_and_no_landed_commit() {
         step_record: CurrentStepRecord::nothing(),
     };
     let before: String = git_text(repo.as_path(), &["status", "--porcelain=v1"]);
-    let ending: crate::landing::service_landed_aftermath::ServiceCommit =
+    let ending: crate::landing::service_commit::ServiceCommit =
         the_held_ending(&context, repo.as_path(), &held);
     assert_eq!(
         ending.result.exit_code, 0,
@@ -214,7 +214,7 @@ fn a_held_commit_s_answer_returns_while_nobody_drains_its_standard_error() {
                 step_record: CurrentStepRecord::nothing(),
             };
             let began: std::time::Instant = std::time::Instant::now();
-            let ending: crate::landing::service_landed_aftermath::ServiceCommit =
+            let ending: crate::landing::service_commit::ServiceCommit =
                 the_held_ending(&context, repo.as_path(), &held);
             let took: std::time::Duration = began.elapsed();
             assert_eq!(

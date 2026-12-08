@@ -53,21 +53,31 @@ use crate::service::service_host_of_a_worktree::{
     state_dir_of,
 };
 use crate::service::service_instance::try_instance_of;
-use crate::service::service_server_socket_binding::Bind;
+use crate::service::service_server::Bind;
 use crate::service::wait_ceilings::ROUTE_STATE_CEILING;
-use crate::transaction::transaction_git::run_git;
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
+    run_git,
 };
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 use std::ffi::OsString;
 use std::path::{
     Path,
     PathBuf,
 };
 use std::time::Duration;
+
+/// What the status of a worktree's service answers,
+/// and the words it answers with,
+/// are declared beside this file
+/// (`service_route_what_the_status_answers.rs`),
+/// because the route that names the address is at its line bound.
+pub use crate::landing::service_route_what_the_status_answers::{
+    StatusReport,
+    service_status,
+};
 
 /// What:
 ///  The one path a release build remembers of its own executable,

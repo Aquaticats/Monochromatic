@@ -693,7 +693,7 @@ fn a_server_a_command_starts_writes_the_record_beside_its_socket_and_a_later_com
         text.contains(record.to_string_lossy().as_ref()),
         "the notice names the file it read: {text}"
     );
-    let address: git_policy_cli::service::service_server_socket_binding::Bind =
+    let address: git_policy_cli::service::service_server::Bind =
         super::service_starts::address_of(runtime.as_path(), repo.as_path());
     super::service_starts::leave(&address, runtime.as_path(), &fixture);
 }

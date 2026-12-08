@@ -30,7 +30,7 @@ use super::support::{
     repository,
     wrapped,
 };
-use git_policy_cli::worktree::worktree_slow_route_words::LEAD;
+use git_policy_cli::worktree::worktree_slow_route::LEAD;
 use git_policy_cli::worktree::worktree_trash::MAIN_SNAPSHOT_NOTE;
 use std::ffi::OsStr;
 use std::path::{

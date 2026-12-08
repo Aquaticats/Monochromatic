@@ -19,25 +19,23 @@
 //! // lfs-upload-explanations.ts: failedMessage, stoppedWords, loginNeeded, captureFailed, guardFailed, explained
 //! ```
 
-use crate::lfs::lfs_output_mask::mask_url_secrets_text;
 /// The masks and the hosts a destination or a failure names.
-use crate::lfs::lfs_output_mask_url_parts::{
+use crate::lfs::lfs_output_mask::{
     host_of,
     hosts_in,
+    mask_url_secrets_text,
 };
 /// The texts of a failed or refused upload,
 /// and the reading that says a login was needed.
 use crate::lfs::lfs_pre_push::{
     LFS_PROGRAM,
     failed_message,
+    host_key_not_known_sentence,
     login_needed_message,
     reads_as_a_key_failure,
     reads_as_a_login_failure,
-    start_failed_message,
-};
-use crate::lfs::lfs_pre_push_host_key_refusal::{
-    host_key_not_known_sentence,
     reads_as_unknown_host_key,
+    start_failed_message,
 };
 /// The folders searched and the refusal that names them.
 use crate::lfs::lfs_program_search::{
@@ -45,22 +43,22 @@ use crate::lfs::lfs_program_search::{
     missing_program_message,
 };
 /// The failure record of a push the wrapper ran.
-use crate::push::one_push_attempt_and_its_failure::PushAttempt;
+use crate::push::auto_push_single_flight::PushAttempt;
 /// The limit a stopped child was ended by,
 /// which window it was,
 /// and the status the wrapper's own stop carries.
-use crate::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE;
-/// The variable that sets the floor,
-/// which is how a person on a slower line gets through.
-use crate::push::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE;
-/// What a stop says the connection carried.
-use crate::push::stop_cause_and_words::traffic_clause;
-use crate::push::stop_cause_and_words::{
+use crate::push::bounded_push::{
+    PUSH_DEADLINE_VARIABLE,
     STOPPED_EXIT_CODE,
     StopCause,
     StopReport,
     StopWindow,
 };
+/// The variable that sets the floor,
+/// which is how a person on a slower line gets through.
+use crate::push::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE;
+/// What a stop says the connection carried.
+use crate::push::stop_cause_and_words::traffic_clause;
 
 /// The most standard error text one run keeps and relays;
 /// the rest is dropped,

@@ -21,15 +21,18 @@ use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };
-use crate::process::process_use::processes_using;
-use crate::process::process_use_targets_and_answers::UseTarget;
+use crate::process::process_use::{
+    UseTarget,
+    processes_using,
+};
 use crate::subvolume::subvolume_error::MigrateError;
 use crate::subvolume::subvolume_platform::Platform;
 use crate::subvolume::subvolume_remove::remove_tree;
-use crate::worktree::worktree_convert_candidate::Candidate;
-use crate::worktree::worktree_convert_inspection::converting_path;
-use crate::worktree::worktree_convert_job::Job;
-use crate::worktree::worktree_convert_journal_text::{
+use crate::worktree::worktree_convert_inspection::{
+    Candidate,
+    converting_path,
+};
+use crate::worktree::worktree_convert_journal::{
     Journal,
     Phase,
 };
@@ -37,11 +40,12 @@ use crate::worktree::worktree_convert_leftover_stage_record::{
     forget_leftover_stage,
     leftover_stage_of,
 };
-use crate::worktree::worktree_convert_stage_identity::{
+use crate::worktree::worktree_convert_phases::{
+    Job,
+    finish,
     identity_of_path,
     stage_identity_of,
 };
-use crate::worktree::worktree_convert_swap_and_removal::finish;
 use crate::worktree::worktree_convert_verdict_and_options::Verdict;
 use std::path::{
     Path,
@@ -207,8 +211,7 @@ pub(crate) fn abandon_leftover_stage_seamed(
     after_scan();
     // The last look at which object the name holds, immediately before the destroy: a directory renamed in and put there by
     // another process is not one this conversion recorded, and it is kept.
-    let now: Option<crate::subvolume::fs_beneath_identity::ObjectId> =
-        identity_of_path(&converting);
+    let now: Option<crate::subvolume::fs_beneath::ObjectId> = identity_of_path(&converting);
     if now != Some(found) {
         return Ok(Some(Verdict::Skipped(vec![format!(
             "{} changed while the command was about to destroy it (it is {}, and the record names {}), so it is left alone: look at it, and remove it yourself if it is a copy you do not want",

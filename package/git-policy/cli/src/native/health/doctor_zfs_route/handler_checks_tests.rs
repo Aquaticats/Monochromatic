@@ -16,21 +16,11 @@
 //! expect(check_handler_folders({ readiness: ownedBy(1000, 0o755), results })).toMatchObject({ kind: 'finding', field: 'owner' });
 //! ```
 
-use crate::health::doctor_zfs_route::handler_checks_configuration::{
-    HandlerConfigurationFacts,
-    check_handler_configuration,
-};
-use crate::health::doctor_zfs_route::handler_checks_folder_modes::{
+use super::{
     FolderFacts,
-    check_handler_folders,
-};
-use crate::health::doctor_zfs_route::handler_checks_installation::{
+    HandlerConfigurationFacts,
     HandlerInstallationFacts,
-    check_handler_installation,
-    check_modes,
-    check_root_modes,
-};
-use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::{
+    HandlerWiringFacts,
     PathFacts,
     PathState,
     READINESS_DIRECTORY_MODE,
@@ -38,18 +28,16 @@ use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::{
     RESULTS_DIRECTORY_MODE,
     ROOT_MODE_EXECUTABLE_PATH,
     ROOT_OWNER,
-    ZEDLET_EVENT_PATH,
-};
-use crate::health::doctor_zfs_route::handler_checks_readiness::{
     ReadinessFacts,
-    check_readiness,
-};
-use crate::health::doctor_zfs_route::handler_checks_unresolved_requests::{
     RequestFacts,
+    ZEDLET_EVENT_PATH,
+    check_handler_configuration,
+    check_handler_folders,
+    check_handler_installation,
+    check_modes,
+    check_readiness,
+    check_root_modes,
     check_unresolved_requests,
-};
-use crate::health::doctor_zfs_route::handler_checks_zed_wiring::{
-    HandlerWiringFacts,
     check_zed_wiring,
 };
 use crate::health::doctor_zfs_route::route_test_facts::{

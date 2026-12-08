@@ -33,7 +33,7 @@ use super::check_outcome::{
     unknown,
 };
 use crate::subvolume::fs_mount_options::MountFacts;
-use crate::worktree_clone_mount::attach_the_clones_words::ZFS_FILE_SYSTEM_TYPE;
+use crate::worktree_clone_mount::attach_the_clone::ZFS_FILE_SYSTEM_TYPE;
 use std::collections::BTreeMap;
 use std::path::{
     Path,

@@ -46,8 +46,8 @@ use std::process::{
 // What: How the child ended, with the exit-code mapping the wrapper's exit uses.
 use crate::invocation::forwarding::ChildOutcome;
 // What: The guard whose handlers a started child is published to, and the token that points them at it.
+use crate::process::signal_relay::SignalGuard;
 use crate::process::signal_relay_relayed_child::RelayedChild;
-use crate::process::signal_relay_without_relay::SignalGuard;
 // What: The three readings this file's halves are finished by: the terminal the child writes to, the bytes relayed from it, and
 //       the descriptor flags the relay needs.
 // Why:  The wait, the terminal and the copy each keep their own file under the package's length limit (`rust/max-lines`).

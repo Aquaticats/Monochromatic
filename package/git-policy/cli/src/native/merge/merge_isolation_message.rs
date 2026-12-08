@@ -20,11 +20,11 @@
 //! const message = await mergeMessage({ description, log, given });
 //! ```
 
-use crate::transaction::transaction_git::run_git_checked;
 /// Running real Git on a request.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
+    run_git_checked,
 };
 
 /// What:

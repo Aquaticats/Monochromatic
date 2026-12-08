@@ -64,7 +64,7 @@ use crate::worktree_clone_mount_handler::handler_mode_words::{
 };
 /// The record's own format version,
 /// and the record as its reader answers one.
-use crate::worktree_clone_mount_handler::record_checkout_mode_record::{
+use crate::worktree_clone_mount_handler::record_checkout_mode::{
     RECORD_VERSION,
     RecordedCheckout,
 };

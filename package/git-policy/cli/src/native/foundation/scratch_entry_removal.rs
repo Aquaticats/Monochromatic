@@ -25,10 +25,10 @@
 //! const removal = removeWithin(path, 30_000); // 'finished' | 'unfinished' | { failed }
 //! ```
 
-/// The recursive removal of a directory tree.
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::remove_tree;
 /// Debug lines for the removals that do not finish.
 use crate::foundation::diagnostic_log::debug;
+/// The recursive removal of a directory tree.
+use crate::foundation::private_storage::remove_tree;
 /// The two costs a command pays outside its phases,
 /// one of which is removing a scratch tree.
 use crate::foundation::time_spent_outside_the_phases::note_scratch_removal;

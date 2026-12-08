@@ -59,7 +59,7 @@ use crate::merge::merge_isolation_changes::{
 /// which go back before a path is judged.
 use crate::merge::merge_isolation_take_asides::put_back_stranded_takes_awaiting;
 /// The Git context a read and a write take.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// A path of the worktree.
 use std::path::Path;
 

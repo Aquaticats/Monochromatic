@@ -23,12 +23,12 @@
 
 use crate::foundation::diagnostic_log::debug;
 use crate::landing::service_work::Verdict;
-use crate::landing::work_item_record::WorkItem;
-use crate::transaction::transaction_git::run_git;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::landing::work_item::WorkItem;
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
+    run_git,
 };
 use crate::worktree::worktree_added_by_the_wrapper::added_by_the_wrapper;
 use crate::worktree::worktree_removal_held_commits::{

@@ -22,7 +22,7 @@
 //! ```
 
 use super::*;
-use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item::WorkKind;
 use crate::standards_review::standards_review_input::{
     TRACKED_LOG_RELATIVE,
     shared_log_path,
@@ -158,8 +158,8 @@ fn a_code_commit_is_reviewed_and_appended() {
     // ```ts
     // const own: Containment = containment();  // one per test, never a module-level singleton
     // ```
-    static OWN: crate::standards_review::standards_review_run_containment::Containment =
-        crate::standards_review::standards_review_run_containment::Containment::new();
+    static OWN: crate::standards_review::standards_review_run::Containment =
+        crate::standards_review::standards_review_run::Containment::new();
     let fixture: Fixture = fixture_with_log("review-code");
     let item: WorkItem = commit(
         &fixture,
@@ -205,8 +205,8 @@ fn a_code_commit_is_reviewed_and_appended() {
 #[test]
 fn a_repeated_item_adds_nothing() {
     // This control's own runner, so no other control's review can find it busy.
-    static OWN: crate::standards_review::standards_review_run_containment::Containment =
-        crate::standards_review::standards_review_run_containment::Containment::new();
+    static OWN: crate::standards_review::standards_review_run::Containment =
+        crate::standards_review::standards_review_run::Containment::new();
     let fixture: Fixture = fixture_with_log("review-repeat");
     let item: WorkItem = commit(&fixture, &[("src/a.rs", "fn a() {}\n")], "feat(a): add a");
     let mock: Mock = Mock::start(Answer::Bytes(http_reply("200 OK", ANSWER)));
@@ -241,8 +241,8 @@ fn a_repeated_item_adds_nothing() {
 #[test]
 fn skips_and_log_only_commits_make_no_call() {
     // This control's own runner, so no other control's review can find it busy.
-    static OWN: crate::standards_review::standards_review_run_containment::Containment =
-        crate::standards_review::standards_review_run_containment::Containment::new();
+    static OWN: crate::standards_review::standards_review_run::Containment =
+        crate::standards_review::standards_review_run::Containment::new();
     let fixture: Fixture = fixture_with_log("review-skip");
     let unused: &str = "http://127.0.0.1:1/unused";
     let doc: WorkItem = commit(&fixture, &[("doc/a.md", "text\n")], "docs(a): text");
@@ -298,8 +298,8 @@ fn skips_and_log_only_commits_make_no_call() {
 #[test]
 fn a_linked_worktrees_entry_goes_to_the_repositorys_one_log() {
     // This control's own runner, so no other control's review can find it busy.
-    static OWN: crate::standards_review::standards_review_run_containment::Containment =
-        crate::standards_review::standards_review_run_containment::Containment::new();
+    static OWN: crate::standards_review::standards_review_run::Containment =
+        crate::standards_review::standards_review_run::Containment::new();
     let fixture: Fixture = fixture_with_log("review-linked");
     let linked: PathBuf = fixture.parent.join("linked");
     git(
@@ -375,8 +375,8 @@ fn a_linked_worktrees_entry_goes_to_the_repositorys_one_log() {
 #[test]
 fn a_repository_without_a_shadow_log_is_left_alone() {
     // This control's own runner, so no other control's review can find it busy.
-    static OWN: crate::standards_review::standards_review_run_containment::Containment =
-        crate::standards_review::standards_review_run_containment::Containment::new();
+    static OWN: crate::standards_review::standards_review_run::Containment =
+        crate::standards_review::standards_review_run::Containment::new();
     let parent: PathBuf = fixture("review-no-log");
     let root: PathBuf = repository(parent.as_path(), "repo");
     std::fs::write(root.join("a.ts"), "x\n").expect("write");
@@ -416,8 +416,8 @@ fn a_repository_without_a_shadow_log_is_left_alone() {
 #[test]
 fn a_gateway_failure_is_logged_and_an_unreadable_commit_fails_the_item() {
     // This control's own runner, so no other control's review can find it busy.
-    static OWN: crate::standards_review::standards_review_run_containment::Containment =
-        crate::standards_review::standards_review_run_containment::Containment::new();
+    static OWN: crate::standards_review::standards_review_run::Containment =
+        crate::standards_review::standards_review_run::Containment::new();
     let fixture: Fixture = fixture_with_log("review-failures");
     let item: WorkItem = commit(&fixture, &[("src/a.js", "let a\n")], "feat(a): add a");
     let mock: Mock = Mock::start(Answer::Bytes(http_reply("503 Service Unavailable", "busy")));
@@ -459,8 +459,8 @@ fn a_gateway_failure_is_logged_and_an_unreadable_commit_fails_the_item() {
 #[test]
 fn a_silent_gateway_ends_the_review_when_it_has_been_silent_for_the_quiet_window() {
     // This control's own runner, so no other control's review can find it busy.
-    static OWN: crate::standards_review::standards_review_run_containment::Containment =
-        crate::standards_review::standards_review_run_containment::Containment::new();
+    static OWN: crate::standards_review::standards_review_run::Containment =
+        crate::standards_review::standards_review_run::Containment::new();
     let fixture: Fixture = fixture_with_log("review-silent");
     let item: WorkItem = commit(&fixture, &[("src/a.ts", "x\n")], "feat(a): add a");
     let window: Duration = Duration::from_millis(500);
@@ -503,8 +503,8 @@ fn options_follow_the_item() {
 #[test]
 fn the_key_from_the_message_reaches_the_gateway() {
     // This control's own runner, so no other control's review can find it busy.
-    static OWN: crate::standards_review::standards_review_run_containment::Containment =
-        crate::standards_review::standards_review_run_containment::Containment::new();
+    static OWN: crate::standards_review::standards_review_run::Containment =
+        crate::standards_review::standards_review_run::Containment::new();
     let fixture: Fixture = fixture_with_log("review-key-reaches");
     let item: WorkItem = commit(
         &fixture,
@@ -537,8 +537,8 @@ fn the_key_from_the_message_reaches_the_gateway() {
 #[test]
 fn a_review_without_a_key_records_no_key() {
     // This control's own runner, so no other control's review can find it busy.
-    static OWN: crate::standards_review::standards_review_run_containment::Containment =
-        crate::standards_review::standards_review_run_containment::Containment::new();
+    static OWN: crate::standards_review::standards_review_run::Containment =
+        crate::standards_review::standards_review_run::Containment::new();
     let fixture: Fixture = fixture_with_log("review-no-key");
     let item: WorkItem = commit(
         &fixture,
@@ -558,7 +558,7 @@ fn a_review_without_a_key_records_no_key() {
     assert!(
         log.contains(&format!(
             "Luna failed: {}",
-            crate::standards_review::standards_review_run_options::NO_KEY_MESSAGE
+            crate::standards_review::standards_review_run::NO_KEY_MESSAGE
         )),
         "{log}"
     );
@@ -650,8 +650,8 @@ fn the_review_ceiling_is_past_the_call_ceiling_and_the_quiet_window() {
 #[test]
 fn a_stalled_log_blocks_later_reviews_without_piling_threads_and_the_item_is_reviewed_again_after()
 {
-    static OWN: crate::standards_review::standards_review_run_containment::Containment =
-        crate::standards_review::standards_review_run_containment::Containment::new();
+    static OWN: crate::standards_review::standards_review_run::Containment =
+        crate::standards_review::standards_review_run::Containment::new();
     let fixture: Fixture = fixture_with_log("review-log-stall");
     let first: WorkItem = commit(&fixture, &[("src/a.rs", "fn a() {}\n")], "feat(a): add a");
     let second: WorkItem = commit(&fixture, &[("src/b.rs", "fn b() {}\n")], "feat(b): add b");
@@ -766,8 +766,8 @@ fn where_no_thread_can_start_the_review_names_the_limit() {
         module_path!(),
         "where_no_thread_can_start_the_review_names_the_limit",
         || {
-            static OWN: crate::standards_review::standards_review_run_containment::Containment =
-                crate::standards_review::standards_review_run_containment::Containment::new();
+            static OWN: crate::standards_review::standards_review_run::Containment =
+                crate::standards_review::standards_review_run::Containment::new();
             // The fixture is made of Git processes, which the refusal refuses as well, so it is made while a process may start.
             crate::testing::no_threads_child_test_support::let_threads_start_again()
                 .expect("the process limit rises");

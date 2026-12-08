@@ -438,12 +438,10 @@ fn a_handover_with_no_route_still_leaves_the_push_queued() {
         "the words say what became of the push: {said}"
     );
     let work: PathBuf = crate::landing::service_work::work_directory(repo.join(".git").as_path());
-    let queued: Vec<String> = std::fs::read_dir(
-        crate::landing::work_item_state_directories_and_claim_names::state_directory(
-            work.as_path(),
-            crate::landing::work_item_state_directories_and_claim_names::PENDING,
-        ),
-    )
+    let queued: Vec<String> = std::fs::read_dir(crate::landing::work_item::state_directory(
+        work.as_path(),
+        crate::landing::work_item::PENDING,
+    ))
     .map(|listing| {
         return listing
             .flatten()
@@ -453,8 +451,8 @@ fn a_handover_with_no_route_still_leaves_the_push_queued() {
             .collect();
     })
     .unwrap_or_default();
-    let wanted: String = crate::landing::work_item_record::WorkItem {
-        kind: crate::landing::work_item_kinds_and_their_names::WorkKind::Push,
+    let wanted: String = crate::landing::work_item::WorkItem {
+        kind: crate::landing::work_item::WorkKind::Push,
         repository: PathBuf::new(),
         git_dir: PathBuf::new(),
         branch_ref: String::from("refs/heads/main"),

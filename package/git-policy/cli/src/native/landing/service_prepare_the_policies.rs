@@ -37,8 +37,8 @@ use crate::policy::policy_pass::{
     PassResult,
     run_policy_pass,
 };
-use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::transaction::transaction_git::GitContext;
 use std::path::Path;
 
 /// What:

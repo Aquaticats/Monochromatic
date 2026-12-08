@@ -18,7 +18,7 @@ use crate::lfs::lfs_program_search::PUSH_FROM_SERVICE;
 /// The LFS step's refusal of a push whose `PATH` holds no program,
 /// read through the code that makes it rather than through words written here.
 use crate::lfs::lfs_push_precheck::lfs_refusal;
-use crate::push::push_retry_pauses::pause_before;
+use crate::push::push_retry::pause_before;
 use std::ffi::OsString;
 use std::time::Duration;
 

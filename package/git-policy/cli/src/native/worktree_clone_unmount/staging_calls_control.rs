@@ -14,12 +14,12 @@
 //! const calls = new RecordingCalls(); calls.mountId = 41; expect(calls.calls).toEqual(['mount-id']);
 //! ```
 
-use crate::subvolume::fs_mount_options::MountFacts;
-use crate::worktree_clone_unmount::staging_call_words::{
+use super::staging_calls::{
     StagingCall,
     StagingCallRefusal,
+    StagingCalls,
 };
-use crate::worktree_clone_unmount::staging_calls_contract::StagingCalls;
+use crate::subvolume::fs_mount_options::MountFacts;
 use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::ffi::OsStr;

@@ -23,7 +23,7 @@ use crate::command::rule_abort_operation::{
     SEQUENCER_DIRECTORY,
 };
 use crate::command::rule_worktree_dirty::nul_separated_paths;
-use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
+use crate::repo_read::git_metadata::MetadataOutput;
 use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::path::{

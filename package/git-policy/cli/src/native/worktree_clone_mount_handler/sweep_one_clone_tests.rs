@@ -20,16 +20,20 @@
 //! ```
 
 use super::{
+    CloneOutcome,
+    IDENTITY_RECORD_STEP,
     MountTableSource,
+    StandingMounts,
+    SweepContext,
     is_this_clones_own_mount,
     sweep_one_clone,
 };
 use crate::start_probe::first_attach_record::{
     FIRST_ATTACH_NAME,
     FirstAttachClaim,
+    FirstAttachOutcome,
     FirstAttachPlace,
 };
-use crate::start_probe::first_attach_record_text::FirstAttachOutcome;
 use crate::start_probe::probe_fingerprint::ProbeFingerprint;
 use crate::subvolume::fs_mount_options::MountFacts;
 use crate::testing::root_namespace_test_support::in_a_root_namespace;
@@ -45,11 +49,11 @@ use crate::worktree_clone_mount::{
     publish_parent_identity_under_root_control,
 };
 use crate::worktree_clone_mount_handler::per_slot_root_claim::SlotClaimDirectory;
-use crate::worktree_clone_mount_handler::sweep_attach_step_answers::{
+use crate::worktree_clone_mount_handler::sweep_attach_step::{
     AttachRequest,
     AttachStepOutcome,
+    CloneAttachStep,
 };
-use crate::worktree_clone_mount_handler::sweep_attach_step_calls::CloneAttachStep;
 use crate::worktree_clone_mount_handler::sweep_dataset_facts::{
     DEVICES_PROPERTY,
     DMU_OBJECT_SET_FILESYSTEM,
@@ -66,12 +70,6 @@ use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
     ReadFailure,
 };
 use crate::worktree_clone_mount_handler::sweep_first_attach::FirstAttachRecorder;
-use crate::worktree_clone_mount_handler::sweep_standing_mounts::StandingMounts;
-use crate::worktree_clone_mount_handler::sweep_turn_context_and_outcome::{
-    CloneOutcome,
-    IDENTITY_RECORD_STEP,
-    SweepContext,
-};
 use crate::worktree_clone_mount_protocol::{
     CloneMountReceipt,
     DESIRED_STATE_PROPERTY,
@@ -2156,10 +2154,8 @@ fn a_standing_sweep_reads_the_mount_table_once_and_again_after_one_change() {
         vec![table_mount(7_000_001, "/fixture/second", "pool/two")],
     ]);
     let control: ScriptedTable = source.clone();
-    let standing: crate::worktree_clone_mount_handler::sweep_standing_mounts::LiveStandingMounts =
-        crate::worktree_clone_mount_handler::sweep_standing_mounts::LiveStandingMounts::from_source(
-            Box::new(source),
-        );
+    let standing: super::LiveStandingMounts =
+        super::LiveStandingMounts::from_source(Box::new(source));
     assert_eq!(
         standing.table_reads(),
         1,
@@ -2204,10 +2200,8 @@ fn a_standing_sweep_reads_the_mount_table_once_and_again_after_one_change() {
 #[test]
 fn a_mount_the_table_does_not_hold_is_read_live() {
     let source: ScriptedTable = ScriptedTable::new(vec![Vec::new()]);
-    let standing: crate::worktree_clone_mount_handler::sweep_standing_mounts::LiveStandingMounts =
-        crate::worktree_clone_mount_handler::sweep_standing_mounts::LiveStandingMounts::from_source(
-            Box::new(source),
-        );
+    let standing: super::LiveStandingMounts =
+        super::LiveStandingMounts::from_source(Box::new(source));
     let root: std::fs::File = std::fs::File::open("/").expect("the root opens");
     let live_id: u64 = crate::subvolume::fs_beneath_mount_facts::mount_id_of(&root)
         .expect("the root's mount number reads");
@@ -2241,10 +2235,8 @@ fn a_mount_replaced_under_a_reused_id_is_read_again_after_the_poll() {
         vec![table_mount(7_000_002, "/fixture/one", "pool/bystander")],
     ]);
     let control: ScriptedTable = source.clone();
-    let standing: crate::worktree_clone_mount_handler::sweep_standing_mounts::LiveStandingMounts =
-        crate::worktree_clone_mount_handler::sweep_standing_mounts::LiveStandingMounts::from_source(
-            Box::new(source),
-        );
+    let standing: super::LiveStandingMounts =
+        super::LiveStandingMounts::from_source(Box::new(source));
     let before: MountFacts = standing
         .facts_of(7_000_002)
         .expect("the first table holds the id");
@@ -2296,8 +2288,7 @@ fn a_mount_whose_flags_change_in_place_is_read_again_after_the_poll() {
         .join("one");
     std::fs::create_dir_all(slot.as_path()).expect("the slot folder is made");
     let slot_mount: MountedSlot = MountedSlot::at(slot.as_path());
-    let standing: crate::worktree_clone_mount_handler::sweep_standing_mounts::LiveStandingMounts =
-        the_slots_mount_reads(CLONE, "/");
+    let standing: super::LiveStandingMounts = the_slots_mount_reads(CLONE, "/");
     let checkout: PathBuf = root.join("checkout");
     let request: LookAgainAtSlotRequest<'_> = LookAgainAtSlotRequest {
         checkout: checkout.as_path(),

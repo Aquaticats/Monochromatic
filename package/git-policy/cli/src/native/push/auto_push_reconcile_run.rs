@@ -20,14 +20,14 @@
 
 /// The diagnostic log of the wrapper.
 use crate::foundation::diagnostic_log::debug;
-use crate::merge::merge_second_pass_tree::announce;
 /// The files a word-level merge resolved,
 /// which the words of a published merge list,
 /// and the line that announces it.
-use crate::merge::merge_second_pass_verdicts::Merged;
+use crate::merge::merge_second_pass::Merged;
+use crate::merge::merge_second_pass_tree::announce;
 /// Where the merge is published,
 /// and the read that names it.
-use crate::push::auto_push_destination_settings::Destination;
+use crate::push::auto_push_destination::Destination;
 /// What bounds the attempts,
 /// the tag the run's diagnostics carry,
 /// the fetch of the remote tip,
@@ -61,12 +61,12 @@ use crate::push::auto_push_reconcile_plan::{
     Wording,
     wording_of,
 };
-use crate::push::auto_push_single_flight::PushGit;
 /// The coordinator's Git,
 /// the attempt a push ended in,
 /// and its error type.
-use crate::push::one_push_attempt_and_its_failure::{
+use crate::push::auto_push_single_flight::{
     PushAttempt,
+    PushGit,
     SingleFlightError,
 };
 /// The phrase a conflicted merge is reported with.

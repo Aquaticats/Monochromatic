@@ -69,6 +69,14 @@ use super::systemd_dbus_failures::{
     remaining,
     zbus_failure,
 };
+pub use super::systemd_dbus_manager_calls_and_error_names::{
+    EXCHANGE_WAIT,
+    MANAGER_INTERFACE,
+    MANAGER_NAME,
+    MANAGER_PATH,
+    NO_SUCH_UNIT,
+    STOP_ALONE_MODE,
+};
 use super::systemd_dbus_manager_calls_and_error_names::{
     PROPERTIES_INTERFACE,
     UNIT_INTERFACE,
@@ -90,6 +98,14 @@ use super::systemd_dbus_manager_calls_and_error_names::{
 /// ```
 #[cfg(test)]
 pub(crate) use super::systemd_dbus_session_address::is_the_system_bus;
+pub use super::systemd_dbus_session_address::session_bus_path;
+pub use crate::service::systemd_dbus_wire_format::{
+    CallError,
+    Reply,
+    Target,
+    decode_reply,
+    encode_call,
+};
 use std::path::Path;
 use std::time::{
     Duration,

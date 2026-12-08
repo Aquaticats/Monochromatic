@@ -31,15 +31,13 @@ use crate::conflict::discarded_prune_stamps::{
     Stamped,
     parse_stamp,
 };
-use crate::conflict::discarded_store::{
-    OpenFailure,
-    Store,
-};
 /// The opened folder,
 /// the plain values of one directory and what a walk left.
-use crate::conflict::discarded_store_records::{
+use crate::conflict::discarded_store::{
     Identity,
     Interrupted,
+    OpenFailure,
+    Store,
     Tally,
 };
 /// `OsStr` is a borrowed file name in the system's own bytes.

@@ -31,7 +31,7 @@ use crate::commit::prepare_work_spans::{
     note_span,
 };
 /// The failure a step of the commit reports.
-use crate::transaction::transaction_git_request_and_reply_types::GitFailure;
+use crate::transaction::transaction_git::GitFailure;
 /// `FileTimes` carries the copied access and modification times.
 use std::fs::FileTimes;
 /// `Permissions` carries the copied mode.

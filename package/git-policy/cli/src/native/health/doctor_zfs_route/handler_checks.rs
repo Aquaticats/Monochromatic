@@ -61,6 +61,53 @@
 /// which a control reads through `super::`.
 #[cfg(test)]
 use super::check_outcome::CheckOutcome;
+/// The handler's configuration file.
+pub use super::handler_checks_configuration::{
+    HandlerConfigurationFacts,
+    check_handler_configuration,
+};
+/// The two root-owned folders.
+pub use super::handler_checks_folder_modes::{
+    FolderFacts,
+    check_handler_folders,
+};
+/// The installed halves and the root modes the one executable must answer.
+pub use super::handler_checks_installation::{
+    HandlerInstallationFacts,
+    check_handler_installation,
+    check_modes,
+    check_root_modes,
+};
+/// What one look at a path answered,
+/// and the paths,
+/// owners and modes every check compares against.
+pub use super::handler_checks_paths_and_modes::{
+    EXECUTABLE_BIT,
+    PathFacts,
+    PathState,
+    READINESS_DIRECTORY_MODE,
+    REQUIRED_ROOT_MODES,
+    RESULTS_DIRECTORY_MODE,
+    ROOT_MODE_EXECUTABLE_PATH,
+    ROOT_OWNER,
+    ZEDLET_EVENT_PATH,
+};
+/// The latest readiness record.
+pub use super::handler_checks_readiness::{
+    ReadinessFacts,
+    check_readiness,
+};
+/// The clone requests no receipt of this boot answers.
+pub use super::handler_checks_unresolved_requests::{
+    RequestFacts,
+    check_unresolved_requests,
+};
+/// ZED's unit,
+/// its enablement and the other zedlets an enablement runs.
+pub use super::handler_checks_zed_wiring::{
+    HandlerWiringFacts,
+    check_zed_wiring,
+};
 
 /// Controls stay out of the release executable.
 #[cfg(test)]

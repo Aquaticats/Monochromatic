@@ -5,12 +5,14 @@
 //!  a resume finds the swap already done,
 //!  and a `.git` the manifest does not name refuses.
 
-use super::exchange_the_git_entry;
+use super::{
+    exchange_the_git_entry,
+    prepare_the_exchange,
+};
 use crate::testing::test_support::{
     fixture,
     remove,
 };
-use crate::worktree_clone_add_route::add_exchange_preparation::prepare_the_exchange;
 use std::path::PathBuf;
 
 /// A clone root holding the copied administration and the pointer bytes.
@@ -68,11 +70,9 @@ fn a_resume_finds_the_swap_done_and_does_not_swap_again() {
         prepare_the_exchange(root.as_path(), pointer.as_slice(), None).expect("the preparation");
     exchange_the_git_entry(root.as_path(), &prepared).expect("the exchange");
     let carried =
-        crate::worktree_clone_add_route::add_fill_leave_outs::the_trash_of_a_filled_clone(
-            root.as_path(),
-        )
-        .expect("the trash reads")
-        .expect("one trash stands");
+        crate::worktree_clone_add_route::add_fill::the_trash_of_a_filled_clone(root.as_path())
+            .expect("the trash reads")
+            .expect("one trash stands");
     let again = prepare_the_exchange(root.as_path(), pointer.as_slice(), Some(carried))
         .expect("the resume's preparation");
     assert!(
@@ -113,11 +113,9 @@ fn a_slot_that_is_not_the_pointer_the_add_saved_refuses() {
     let other: Vec<u8> = b"gitdir: /another/registration\n".to_vec();
     std::fs::write(root.join(".git"), other.as_slice()).expect("another pointer");
     let carried =
-        crate::worktree_clone_add_route::add_fill_leave_outs::the_trash_of_a_filled_clone(
-            root.as_path(),
-        )
-        .expect("the trash reads")
-        .expect("one trash stands");
+        crate::worktree_clone_add_route::add_fill::the_trash_of_a_filled_clone(root.as_path())
+            .expect("the trash reads")
+            .expect("one trash stands");
     let refusal: String = prepare_the_exchange(root.as_path(), pointer.as_slice(), Some(carried))
         .expect_err("another pointer is refused");
     assert!(

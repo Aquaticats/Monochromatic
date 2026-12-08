@@ -3,7 +3,7 @@
 //!  and every kind of entry that Git could resolve is reported as maybe present.
 
 use super::*;
-use crate::commit::capture_invocation_head_and_conclusion::resolve_conclusion_kind;
+use crate::commit::capture_invocation::resolve_conclusion_kind;
 use crate::repo_read::ref_files::tests::{
     Probe,
     probe,
@@ -20,7 +20,7 @@ use crate::testing::test_support::{
     remove,
     repository,
 };
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
 };

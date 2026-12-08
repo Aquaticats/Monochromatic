@@ -11,7 +11,7 @@ use crate::landing::service_claim_watch::{
     WATCH_DIRECTORY,
     next_service_note_point,
 };
-use crate::landing::work_item_record::WORK_DIRECTORY;
+use crate::landing::work_item::WORK_DIRECTORY;
 use crate::service::service_fault::hooks::{
     HoldOnAnyThread,
     hold_on_any_thread,

@@ -20,20 +20,22 @@
 //! const outcome = await removeRecordedOldTree({ platform, parent, name, oldRoot, installed }); // 'removed' | 'absent' | { kept: reason } | { differs: reason }
 //! ```
 
-use crate::subvolume::fs_beneath_entries::remove_at;
-use crate::subvolume::fs_beneath_identity::{
+use crate::subvolume::fs_beneath::{
     ObjectId,
+    handle_path,
     identity_at,
     identity_of,
+    open_directory_at,
+    remove_at,
 };
-use crate::subvolume::fs_beneath_names::handle_path;
-use crate::subvolume::fs_beneath_open::open_directory_at;
 use crate::subvolume::subvolume_error::MigrateError;
 use crate::subvolume::subvolume_platform::Platform;
 use crate::subvolume::subvolume_remove::remove_tree;
 use crate::worktree::worktree_convert_compare::first_difference_after;
-use crate::worktree::worktree_convert_journal_text::is_recorded_object;
-use crate::worktree::worktree_convert_journal_writes::io_step;
+use crate::worktree::worktree_convert_journal::{
+    io_step,
+    is_recorded_object,
+};
 use std::ffi::OsStr;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{

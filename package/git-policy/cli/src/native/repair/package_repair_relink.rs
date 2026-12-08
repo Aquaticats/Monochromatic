@@ -40,9 +40,11 @@
 use crate::foundation::diagnostic_log::debug;
 /// Import the client configuration every session of this wrapper reaches a service with.
 use crate::landing::service_commit_input_notes_and_embedded_commit::managed_client_config;
-use crate::landing::service_messages::render;
 /// Import the words and the rendering of a client's failure.
-use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
+use crate::landing::service_messages::{
+    ClientFailure,
+    render,
+};
 /// Import the route a session's environment names.
 use crate::landing::service_route::route_from_environment;
 /// Import the directory the queue's states live in.
@@ -52,20 +54,34 @@ use crate::landing::service_work::work_directory;
 /// its pending state,
 /// the work to add,
 /// and the directory a state lives in.
-use crate::landing::work_item_enqueue::{
+use crate::landing::work_item::{
     Enqueued,
-    enqueue,
-};
-use crate::landing::work_item_record::WorkItem;
-use crate::landing::work_item_state_directories_and_claim_names::{
     PENDING,
+    WorkItem,
+    enqueue,
     state_directory,
+};
+/// Import the record's entry,
+/// the tool names it carries,
+/// the entry's object name,
+/// and the item the queue stores.
+pub use crate::repair::package_repair_relink_record::{
+    RELINK_REFERENCE,
+    RelinkEntry,
+    RelinkTool,
+    SearchPathOfTheAdd,
+    decode,
+    encode,
+};
+pub use crate::repair::package_repair_relink_work_item::{
+    item_of,
+    object_name_of,
 };
 /// Import the client that wakes a service,
 /// and the configuration a wake is given.
-use crate::service::service_client_wake::wake;
+use crate::service::service_client::wake;
 /// Import the address a wake is sent to.
-use crate::service::service_server_socket_binding::Bind;
+use crate::service::service_server::Bind;
 /// Import the bound a hand-over waits for a greeting.
 use crate::service::wait_ceilings::HAND_OVER_GREETING_WAIT;
 /// Import what a hand-over may reach:
@@ -372,7 +388,7 @@ fn render_failure(failure: ClientFailure) -> String {
 
 /// The client configuration type the wake takes,
 /// named here so the import list stays one word per line.
-type ClientConfig = crate::service::service_client_settings_and_watches::ClientConfig;
+type ClientConfig = crate::service::service_client::ClientConfig;
 
 /// What:
 ///  The hand-over of a relink record as a job of the process's blocking pool.

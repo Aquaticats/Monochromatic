@@ -31,7 +31,7 @@ use crate::support::{
 };
 /// The states a record is moved between,
 /// which are the queue's own words for them.
-use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
+use git_policy_cli::landing::work_item::{
     DONE,
     HELD,
     PENDING,

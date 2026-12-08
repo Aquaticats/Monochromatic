@@ -26,10 +26,10 @@
 //! const maximum = (attempts: number) => HEADER + ATTEMPT_LINE * attempts;
 //! ```
 
-use crate::worktree_clone_binding_record::plan_folder_read::PLAN_HEADER;
 use crate::worktree_clone_removal_proof_and_plan::plan_words::{
     ATTEMPT_KEY,
     ATTEMPT_NAME_KEY,
+    PLAN_HEADER,
     SNAPSHOT_KIND,
 };
 

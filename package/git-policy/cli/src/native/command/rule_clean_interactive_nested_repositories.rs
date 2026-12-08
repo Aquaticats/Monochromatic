@@ -48,11 +48,11 @@ use crate::invocation::global_arguments::{
     GlobalOutcome,
     global_layout,
 };
+/// The facts interface this transform asks.
+use crate::repo_read::repository_facts::RepositoryFacts;
 /// The directory the paths Git prints are below,
 ///  and the one it printed them in.
 use crate::repo_read::repository_location::effective_directory;
-/// The facts interface this transform asks.
-use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 use crate::worktree::worktree_identity::worktree_root;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;

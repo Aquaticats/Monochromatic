@@ -22,20 +22,20 @@
 //! const refusal = pairRefusal({ root, oldPath, atRoot, atOld, installed, what }); // undefined when the pair is right
 //! ```
 
-use crate::subvolume::fs_beneath_identity::{
+use crate::subvolume::fs_beneath::{
     ObjectId,
     identity_at,
     identity_of,
-};
-use crate::subvolume::fs_beneath_open::{
     open_directory_at,
     open_root,
 };
 use crate::subvolume::subvolume_error::MigrateError;
-use crate::subvolume::subvolume_preflight_refusal::Refusal;
-use crate::subvolume::subvolume_preflight_rollback_refusals::INSTALLED_ROOT;
+use crate::subvolume::subvolume_preflight::{
+    INSTALLED_ROOT,
+    Refusal,
+};
 use crate::subvolume::subvolume_run::Run;
-use crate::worktree::worktree_convert_stage_identity::identity_of_path;
+use crate::worktree::worktree_convert_phases::identity_of_path;
 use std::path::{
     Path,
     PathBuf,

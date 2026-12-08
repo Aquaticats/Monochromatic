@@ -16,23 +16,21 @@
 /// The recorder under test.
 use super::{
     ADD_TIMING_FILE,
+    Recorder,
+    begin,
+    begin_step,
     begin_work,
+    end_step,
     end_work,
     finish,
+    git_step_label,
+    note,
 };
 use crate::command::command_test_support::{
     fixture,
     remove,
 };
 use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
-use crate::worktree::add_timing_record::Recorder;
-use crate::worktree::add_timing_steps::{
-    begin,
-    begin_step,
-    end_step,
-    git_step_label,
-    note,
-};
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -359,11 +357,7 @@ fn an_add_the_ladder_does_not_serve_records_the_route_it_took() {
             std::fs::create_dir(common.as_path()).expect("a common directory");
             let clause: String =
                 String::from("because the folder it goes in, \"/never/made\", does not exist yet");
-            crate::worktree::add_timing_steps::begin_on_route(
-                common.clone(),
-                false,
-                Some(clause.clone()),
-            );
+            super::begin_on_route(common.clone(), false, Some(clause.clone()));
             note("steps", "none of the ladder's");
             finish(0);
             let text: String = std::fs::read_to_string(common.join(ADD_TIMING_FILE))

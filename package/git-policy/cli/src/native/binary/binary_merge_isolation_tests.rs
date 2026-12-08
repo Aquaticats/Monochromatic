@@ -2374,7 +2374,7 @@ fn what_git_says_of_the_fast_forward_reaches_the_journal_and_not_the_person() {
         .expect("a read timeout");
     let observed: Observed = observe(
         wrapped_in(&fixture, dirty.as_path(), &["merge", "feature"]).env(
-            git_policy_cli::service::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+            git_policy_cli::service::journald_native::TEST_SOCKET_VARIABLE,
             format!("@{name}"),
         ),
         b"",

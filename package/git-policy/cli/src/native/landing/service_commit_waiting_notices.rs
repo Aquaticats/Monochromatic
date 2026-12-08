@@ -15,17 +15,17 @@
 //! await submitSayingWhereItStands(config, request, trace) // notices on a thread of their own
 //! ```
 
-use crate::commit::commit_timing_submit::SubmitTrace;
+use crate::commit::commit_timing::SubmitTrace;
 use crate::foundation::notice_stream_that_does_not_hold_its_writer::NoticeStreamThatDoesNotHoldItsWriter;
 use crate::foundation::scratch_location::SCRATCH_REFRESH_EVERY;
-use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
-use crate::service::service_client_send_and_wait::submit_traced;
-use crate::service::service_client_settings_and_watches::{
+use crate::landing::service_messages::ClientFailure;
+use crate::service::service_client::{
     ClientConfig,
     FreshScratch,
+    Submitted,
+    submit_traced,
 };
-use crate::service::service_client_what_a_request_came_to::Submitted;
-use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
+use crate::service::service_protocol::CommitRequest;
 use std::path::Path;
 
 /// What:

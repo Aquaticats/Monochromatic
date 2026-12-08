@@ -17,7 +17,7 @@ use crate::testing::test_support::{
     remove,
     repository,
 };
-use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
+use crate::worktree::worktree_trash::TRASH_PARENT;
 use crate::worktree::worktree_trash_ignore_rule::trash_location_is_ignored;
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt as _;

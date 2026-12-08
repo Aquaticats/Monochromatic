@@ -14,19 +14,19 @@ use super::{
     DropTheBatch,
     end_a_batch_the_write_never_started,
 };
+use crate::landing::service_index_lock::Announce;
 use crate::landing::service_land_context::LandContext;
 use crate::landing::service_scratch_ref_of_a_dropped_batch::{
     kept_ref,
     scratch_ref,
 };
-use crate::landing::the_names_of_the_index_lock::Announce;
-use crate::service::service_journal::write_intent;
-use crate::service::service_journal_file_names::{
+use crate::service::service_journal::{
+    Intent,
     OPEN_EXTENSION,
     batch_path,
+    write_intent,
 };
-use crate::service::service_journal_intent_text_and_parse::Intent;
-use crate::service::service_protocol_messages_and_name_checks::FailureCode;
+use crate::service::service_protocol::FailureCode;
 use crate::testing::test_support::{
     fixture,
     git,
@@ -136,7 +136,7 @@ fn end_the_batch(
     };
     let said: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
     let announce = |note: Announce| {
-        if let crate::landing::the_names_of_the_index_lock::Announce::Waiting(text) = note {
+        if let crate::landing::service_index_lock::Announce::Waiting(text) = note {
             said.lock().expect("lock").push(text);
         }
     };

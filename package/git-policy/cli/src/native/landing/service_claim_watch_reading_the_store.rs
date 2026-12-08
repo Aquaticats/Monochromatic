@@ -32,9 +32,9 @@ use super::service_claim_watch_note_format::{
     decode,
 };
 use super::service_claim_watch_whose_repository_it_is::of_another_instance;
-use crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal;
 use crate::foundation::kept_names_in_the_git_directories::path_for_reading;
-use crate::landing::work_item_record::WORK_DIRECTORY;
+use crate::foundation::private_storage::ReadRefusal;
+use crate::landing::work_item::WORK_DIRECTORY;
 use std::path::{
     Path,
     PathBuf,

@@ -23,7 +23,11 @@ use crate::worktree_copying::worktree_copy_interrupted_add_settlement::{
     Settlement,
     settle_interrupted_add,
 };
-use crate::worktree_copying::worktree_copy_journal::read_pending_journals;
+use crate::worktree_copying::worktree_copy_journal::{
+    Role,
+    assert_private_path,
+    read_pending_journals,
+};
 use crate::worktree_copying::worktree_copy_journal_removal::{
     remove_file_if_present,
     remove_stage,
@@ -31,10 +35,6 @@ use crate::worktree_copying::worktree_copy_journal_removal::{
 use crate::worktree_copying::worktree_copy_owed_taking::{
     Filling,
     the_command_filling_the_stage,
-};
-use crate::worktree_copying::worktree_copy_private_path::{
-    Role,
-    assert_private_path,
 };
 use crate::worktree_copying::worktree_copy_recovery_destinations::RecoveryDestinations;
 use crate::worktree_copying::worktree_copy_stage_claim::{

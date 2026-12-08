@@ -39,8 +39,8 @@ use crate::worktree_copying::worktree_copy_manifest::{
     retained_mode,
 };
 use crate::worktree_copying::worktree_copy_prune::Prune;
-use crate::worktree_copying::worktree_copy_repository_path::filesystem_path;
-use crate::worktree_copying::worktree_copy_stage_entry_copying::{
+use crate::worktree_copying::worktree_copy_selection::filesystem_path;
+use crate::worktree_copying::worktree_copy_stage_leaf_copying::{
     CopiedLeaf,
     copy_one_leaf,
 };

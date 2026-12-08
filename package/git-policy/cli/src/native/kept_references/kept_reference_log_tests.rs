@@ -23,7 +23,7 @@ use crate::kept_references::kept_reference_limits::{
     KEPT_REFERENCE_MAX_BYTES,
     KeptReferenceLimits,
 };
-use crate::kept_references::kept_reference_pass_answers::{
+use crate::kept_references::kept_reference_pass::{
     Pruned,
     WhyPruned,
 };

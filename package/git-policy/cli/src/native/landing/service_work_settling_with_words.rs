@@ -22,10 +22,10 @@
 //! ```
 
 use crate::landing::service_claim_renewal::HeldClaims;
-use crate::landing::service_work_handlers_and_verdicts::Verdict;
+use crate::landing::service_work_handlers_replanning_and_acceptance::Verdict;
 use crate::landing::service_work_storage_awaited::settle_all_awaiting;
-use crate::landing::work_item_record::Claimed;
-use crate::landing::work_item_state_directories_and_claim_names::{
+use crate::landing::work_item::{
+    Claimed,
     DONE,
     FAILED,
 };

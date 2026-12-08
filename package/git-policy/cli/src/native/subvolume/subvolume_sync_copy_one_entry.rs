@@ -18,12 +18,10 @@
 
 use crate::subvolume::fs_primitive_error::PrimitiveError;
 use crate::subvolume::subvolume_error::MigrateError;
-use crate::subvolume::subvolume_sync_attrs_extended::carried_attributes_equal;
-use crate::subvolume::subvolume_sync_attrs_fifo::{
+use crate::subvolume::subvolume_sync_attrs::{
+    carried_attributes_equal,
     make_fifo,
     open_fifo,
-};
-use crate::subvolume::subvolume_sync_attrs_owner_and_times::{
     preserve_on_descriptor,
     preserve_on_link,
 };

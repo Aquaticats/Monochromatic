@@ -5,6 +5,7 @@
 //! with the other files of the tree untouched and no scratch index left.
 
 use super::*;
+use crate::merge::merge_second_pass::ContextRunner;
 use crate::merge::merge_second_pass::tests::{
     Change,
     World,
@@ -14,14 +15,13 @@ use crate::merge::merge_second_pass::tests::{
     runner,
     world,
 };
-use crate::merge::merge_second_pass_git_runner::ContextRunner;
 use crate::testing::test_support::{
     git,
     git_context,
     git_text,
     remove,
 };
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -516,7 +516,7 @@ impl GitRunner for Refusing {
     ) -> std::pin::Pin<
         Box<
             dyn std::future::Future<
-                    Output = Result<crate::merge::merge_second_pass_git_runner::GitReply, String>,
+                    Output = Result<crate::merge::merge_second_pass::GitReply, String>,
                 > + Send
                 + 'a,
         >,
@@ -891,17 +891,16 @@ fn the_synchronous_start_is_refused_from_a_task_of_the_runtime() {
     let root: PathBuf = crate::testing::test_support::fixture("second-pass-tree-sync-refused");
     let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
     let context: GitContext = git_context();
-    let request: crate::transaction::transaction_git_request_and_reply_types::GitRequest =
-        crate::transaction::transaction_git_request_and_reply_types::GitRequest::new(
+    let request: crate::transaction::transaction_git::GitRequest =
+        crate::transaction::transaction_git::GitRequest::new(
             repo.as_path(),
             &["rev-parse", "--show-toplevel"],
         );
-    let refused: std::io::Result<
-        crate::transaction::transaction_git_request_and_reply_types::GitOutput,
-    > = crate::foundation::lazy_runtime::run_on_runtime(async {
-        return crate::transaction::transaction_git::run_git(&context, &request);
-    })
-    .expect("the runtime");
+    let refused: std::io::Result<crate::transaction::transaction_git::GitOutput> =
+        crate::foundation::lazy_runtime::run_on_runtime(async {
+            return crate::transaction::transaction_git::run_git(&context, &request);
+        })
+        .expect("the runtime");
     let error: std::io::Error = refused.expect_err(
         "a step that is ended at its ceiling registers its pipes by entering the runtime",
     );

@@ -43,6 +43,10 @@ use std::path::{
     PathBuf,
 };
 
+/// The bound one representative mount table is read within,
+/// the wrapper's own bound for a table another namespace holds.
+pub use crate::mount_namespace_scan::MOUNT_TABLE_LIMIT;
+
 /// What:
 ///  Why the scan could not say which namespaces mention the source.
 /// Why:

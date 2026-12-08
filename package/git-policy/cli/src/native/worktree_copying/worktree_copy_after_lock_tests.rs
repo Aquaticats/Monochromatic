@@ -8,21 +8,19 @@ use super::*;
 /// The switch a build made for tests takes the route's runtime directory from,
 /// which this control hands in.
 use crate::foundation::session_runtime_directory_and_bus_address::RUNTIME_DIRECTORY_SWITCH;
-use crate::landing::work_item_kinds_and_their_names::WorkKind;
-use crate::landing::work_item_record::WorkItem;
-use crate::landing::work_item_state_directories_and_claim_names::{
+use crate::landing::work_item::{
     PENDING,
+    WorkItem,
+    WorkKind,
     state_directory,
 };
-use crate::subvolume::fs_beneath_identity::{
+use crate::subvolume::fs_beneath::{
     ObjectId,
     identity_at,
     identity_of,
-};
-use crate::subvolume::fs_beneath_names::plain_components;
-use crate::subvolume::fs_beneath_open::{
     open_directory_at,
     open_root,
+    plain_components,
 };
 use crate::subvolume::fs_beneath_walk_chain::open_directory_beneath;
 use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
@@ -31,13 +29,11 @@ use crate::testing::test_support::{
     git_context,
     remove,
 };
-use crate::worktree::the_names_and_the_manifest_of_the_trash::{
+use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::worktree::worktree_trash::{
     PendingTrash,
     TRASH_PARENT,
     TRASH_REFERENCE,
-};
-use crate::worktree::worktree_identity::WorktreeIdentity;
-use crate::worktree::worktree_trash_manifest::{
     TrashManifest,
     entry_name,
 };
@@ -118,7 +114,7 @@ fn creating_invocation() -> Invocation {
         short_circuit: false,
         context: git_context(),
         add_plan: None,
-        repair: crate::repair::package_repair_request::RepairSwitch::default(),
+        repair: crate::repair::package_repair::RepairSwitch::default(),
         quiet: false,
     };
 }

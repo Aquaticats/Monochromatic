@@ -20,7 +20,7 @@
 //! cause.step(); // 'origin-mark'
 //! ```
 
-use crate::worktree_removal_deferred_origin_check::planned_origin::OriginRefusal;
+use super::origin_refusal::OriginRefusal;
 
 impl OriginRefusal {
     /// What:

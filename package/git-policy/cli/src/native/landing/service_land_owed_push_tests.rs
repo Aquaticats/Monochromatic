@@ -12,15 +12,15 @@ use super::tests::{
 };
 use super::*;
 use crate::landing::service_captures::CaptureMemory;
-use crate::landing::work_item_kinds_and_their_names::WorkKind;
-use crate::landing::work_item_state_directories_and_claim_names::{
+use crate::landing::work_item::{
     PENDING,
+    WorkKind,
     state_directory,
 };
-use crate::service::service_protocol_messages_and_name_checks::ServiceMessage;
+use crate::service::service_protocol::ServiceMessage;
 use crate::service::service_reply::Reply;
 use crate::service::service_server_land_group::land_group;
-use crate::service::service_timing_records::Arrival;
+use crate::service::service_timing::Arrival;
 use crate::testing::test_support::{
     git_text,
     remove,
@@ -80,7 +80,7 @@ fn a_landed_commit_holds_its_push_where_no_round_runs_it() {
     assert!(!already);
     let git_dir: PathBuf = world.repo.join(".git");
     let work_dir: PathBuf = crate::landing::service_work::work_directory(git_dir.as_path());
-    let id: String = crate::landing::work_item_record::WorkItem {
+    let id: String = crate::landing::work_item::WorkItem {
         kind: WorkKind::Push,
         repository: world.repo.clone(),
         git_dir: world.repo.join(".git"),
@@ -99,20 +99,14 @@ fn a_landed_commit_holds_its_push_where_no_round_runs_it() {
         "no runnable push record waits for a slot: another round cannot push the commit before its gate"
     );
     assert!(
-        state_directory(
-            work_dir.as_path(),
-            crate::landing::work_item_state_directories_and_claim_names::HELD
-        )
-        .join(id.as_str())
-        .exists(),
+        state_directory(work_dir.as_path(), crate::landing::work_item::HELD)
+            .join(id.as_str())
+            .exists(),
         "the push waits where nothing drains it, until the wrapper's gate promotes it"
     );
     // The producer's decision is one rename; a refused one unlinks the held record and leaves nothing runnable.
     assert!(
-        crate::landing::work_item_holding_the_verdicts_and_the_promotion::promote(
-            work_dir.as_path(),
-            id.as_str()
-        ),
+        crate::landing::work_item::promote(work_dir.as_path(), id.as_str()),
         "the gate's approval makes it runnable"
     );
     assert!(
@@ -120,10 +114,7 @@ fn a_landed_commit_holds_its_push_where_no_round_runs_it() {
             .join(id.as_str())
             .exists()
     );
-    crate::landing::work_item_holding_the_verdicts_and_the_promotion::forget_held(
-        work_dir.as_path(),
-        id.as_str(),
-    );
+    crate::landing::work_item::forget_held(work_dir.as_path(), id.as_str());
     assert!(
         wakes.try_recv().is_err(),
         "the service wakes no work of its own: the wrapper's hand-off is what asks for the push"
@@ -157,7 +148,7 @@ fn a_held_push_stays_held_when_the_service_restarts() {
     let commit: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
     let work_dir: PathBuf =
         crate::landing::service_work::work_directory(world.repo.join(".git").as_path());
-    let held_name: String = crate::landing::work_item_record::WorkItem {
+    let held_name: String = crate::landing::work_item::WorkItem {
         kind: WorkKind::Push,
         repository: world.repo.clone(),
         git_dir: world.repo.join(".git"),
@@ -169,17 +160,12 @@ fn a_held_push_stays_held_when_the_service_restarts() {
         transport: false,
     }
     .id();
-    let held: PathBuf = state_directory(
-        work_dir.as_path(),
-        crate::landing::work_item_state_directories_and_claim_names::HELD,
-    )
-    .join(held_name.as_str());
+    let held: PathBuf = state_directory(work_dir.as_path(), crate::landing::work_item::HELD)
+        .join(held_name.as_str());
     assert!(held.exists(), "the landing held the push");
     // The restart: the queue is drained as a service start does, and nothing about an owner is judged.
-    let handlers: crate::landing::service_work_git_handlers::GitHandlers =
-        crate::landing::service_work_git_handlers::GitHandlers::new(
-            crate::testing::test_support::git_context(),
-        );
+    let handlers: crate::landing::service_work::GitHandlers =
+        crate::landing::service_work::GitHandlers::new(crate::testing::test_support::git_context());
     let _drained = crate::landing::service_work::drain(
         world.repo.join(".git").as_path(),
         &handlers,
@@ -208,7 +194,7 @@ fn every_command_says_which_commit_is_held() {
     let landed: CommitRequest = request(&world, "landed", "one.txt", "one\n");
     land_with_failed_index(&world, 1, &[landed]);
     let commit: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
-    let shown: Vec<String> = crate::landing::service_handoff_push_notices::held_push_notices(
+    let shown: Vec<String> = crate::landing::service_handoff::held_push_notices(
         world.repo.join(".git").as_path(),
         &crate::landing::held_push_commit_on_the_remote::NothingAsked,
         &crate::landing::held_push_release_wakes_the_service::NothingWoken,
@@ -234,7 +220,7 @@ fn every_command_says_which_commit_is_held() {
     assert!(!shown[0].contains("stopped"), "{}", shown[0]);
     // The state stands, so the line stands while the record does: nothing has to be written or cleared for it.
     assert_eq!(
-        crate::landing::service_handoff_push_notices::held_push_notices(
+        crate::landing::service_handoff::held_push_notices(
             world.repo.join(".git").as_path(),
             &crate::landing::held_push_commit_on_the_remote::NothingAsked,
             &crate::landing::held_push_release_wakes_the_service::NothingWoken
@@ -245,7 +231,7 @@ fn every_command_says_which_commit_is_held() {
     // The record itself is still held: a notice is not a release.
     let work_dir: PathBuf =
         crate::landing::service_work::work_directory(world.repo.join(".git").as_path());
-    let held_name: String = crate::landing::work_item_record::WorkItem {
+    let held_name: String = crate::landing::work_item::WorkItem {
         kind: WorkKind::Push,
         repository: world.repo.clone(),
         git_dir: world.repo.join(".git"),
@@ -258,12 +244,9 @@ fn every_command_says_which_commit_is_held() {
     }
     .id();
     assert!(
-        state_directory(
-            work_dir.as_path(),
-            crate::landing::work_item_state_directories_and_claim_names::HELD
-        )
-        .join(held_name.as_str())
-        .exists(),
+        state_directory(work_dir.as_path(), crate::landing::work_item::HELD)
+            .join(held_name.as_str())
+            .exists(),
         "the push is still held"
     );
     remove(world.root.as_path());
@@ -285,25 +268,24 @@ fn a_batchs_programs_are_held_against_the_record_its_commit_becomes() {
     let git_dir: PathBuf = repo.join(".git");
     let base: String = String::from("a".repeat(40));
     let commit: String = String::from("b".repeat(40));
-    let intent: crate::service::service_journal_intent_text_and_parse::Intent =
-        crate::service::service_journal_intent_text_and_parse::Intent {
-            seq: 1,
-            repository: repo.clone(),
-            common_dir: git_dir.clone(),
-            reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
-            old: base.clone(),
-            new: commit.clone(),
-            ids: vec![String::from("landed")],
-            commits: vec![commit.clone()],
-            holders: vec![String::new()],
-            transports: vec![false],
-            paths: Vec::new(),
-            derived: false,
-            cleanup: None,
-            index: git_dir.join("index"),
-            git_dir: git_dir.clone(),
-            staging_index: None,
-        };
+    let intent: crate::service::service_journal::Intent = crate::service::service_journal::Intent {
+        seq: 1,
+        repository: repo.clone(),
+        common_dir: git_dir.clone(),
+        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        old: base.clone(),
+        new: commit.clone(),
+        ids: vec![String::from("landed")],
+        commits: vec![commit.clone()],
+        holders: vec![String::new()],
+        transports: vec![false],
+        paths: Vec::new(),
+        derived: false,
+        cleanup: None,
+        index: git_dir.join("index"),
+        git_dir: git_dir.clone(),
+        staging_index: None,
+    };
     let programs: crate::service::service_push_programs_held_in_memory::PushPrograms =
         crate::service::service_push_programs_held_in_memory::of(&[(
             OsString::from("PATH"),
@@ -313,18 +295,17 @@ fn a_batchs_programs_are_held_against_the_record_its_commit_becomes() {
         &intent,
         &[Some(programs.clone())],
     );
-    let item: crate::landing::work_item_record::WorkItem =
-        crate::landing::work_item_record::WorkItem {
-            kind: WorkKind::Push,
-            repository: repo.clone(),
-            git_dir: git_dir.clone(),
-            branch_ref: String::from("refs/heads/main"),
-            oid: commit.clone(),
-            parent: base,
-            created: String::new(),
-            tries: 0,
-            transport: false,
-        };
+    let item: crate::landing::work_item::WorkItem = crate::landing::work_item::WorkItem {
+        kind: WorkKind::Push,
+        repository: repo.clone(),
+        git_dir: git_dir.clone(),
+        branch_ref: String::from("refs/heads/main"),
+        oid: commit.clone(),
+        parent: base,
+        created: String::new(),
+        tries: 0,
+        transport: false,
+    };
     assert_eq!(
         crate::service::service_push_programs_held_in_memory::held(
             git_dir.as_path(),
@@ -354,43 +335,38 @@ fn a_batchs_hold_names_the_command_that_will_decide_the_checks() {
     let holder: String = String::from("11520000/4242/linux:1700000000");
     let base: String = String::from("a".repeat(40));
     let commit: String = String::from("b".repeat(40));
-    let intent: crate::service::service_journal_intent_text_and_parse::Intent =
-        crate::service::service_journal_intent_text_and_parse::Intent {
-            seq: 1,
-            repository: repo.clone(),
-            common_dir: git_dir.clone(),
-            reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
-            old: base.clone(),
-            new: commit.clone(),
-            ids: vec![String::from("landed")],
-            commits: vec![commit.clone()],
-            holders: vec![holder.clone()],
-            paths: Vec::new(),
-            derived: false,
-            cleanup: None,
-            index: git_dir.join("index"),
-            git_dir: git_dir.clone(),
-            transports: Vec::new(),
-            staging_index: None,
-        };
+    let intent: crate::service::service_journal::Intent = crate::service::service_journal::Intent {
+        seq: 1,
+        repository: repo.clone(),
+        common_dir: git_dir.clone(),
+        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        old: base.clone(),
+        new: commit.clone(),
+        ids: vec![String::from("landed")],
+        commits: vec![commit.clone()],
+        holders: vec![holder.clone()],
+        paths: Vec::new(),
+        derived: false,
+        cleanup: None,
+        index: git_dir.join("index"),
+        git_dir: git_dir.clone(),
+        transports: Vec::new(),
+        staging_index: None,
+    };
     crate::service::service_server_land_group::hold_the_pushes_of(&intent);
-    let item: crate::landing::work_item_record::WorkItem =
-        crate::landing::work_item_record::WorkItem {
-            kind: WorkKind::Push,
-            repository: repo.clone(),
-            git_dir: git_dir.clone(),
-            branch_ref: String::from("refs/heads/main"),
-            oid: commit.clone(),
-            parent: base,
-            created: String::new(),
-            tries: 0,
-            transport: false,
-        };
-    let held: PathBuf = state_directory(
-        work_dir.as_path(),
-        crate::landing::work_item_state_directories_and_claim_names::HELD,
-    )
-    .join(item.id());
+    let item: crate::landing::work_item::WorkItem = crate::landing::work_item::WorkItem {
+        kind: WorkKind::Push,
+        repository: repo.clone(),
+        git_dir: git_dir.clone(),
+        branch_ref: String::from("refs/heads/main"),
+        oid: commit.clone(),
+        parent: base,
+        created: String::new(),
+        tries: 0,
+        transport: false,
+    };
+    let held: PathBuf =
+        state_directory(work_dir.as_path(), crate::landing::work_item::HELD).join(item.id());
     let text: String =
         std::fs::read_to_string(held.as_path()).expect("the batch held the commit's push");
     let holding: crate::landing::held_push_holder_and_verdict::Holding =
@@ -425,32 +401,31 @@ fn a_batch_that_never_lands_gives_back_the_values_held_against_its_pushes() {
     let git_dir: PathBuf = repo.join(".git");
     let base: String = String::from("a".repeat(40));
     let commit: String = String::from("b".repeat(40));
-    let intent: crate::service::service_journal_intent_text_and_parse::Intent =
-        crate::service::service_journal_intent_text_and_parse::Intent {
-            seq: 1,
-            repository: repo.clone(),
-            common_dir: git_dir.clone(),
-            reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
-            old: base.clone(),
-            new: commit.clone(),
-            ids: vec![String::from("landed")],
-            commits: vec![commit.clone()],
-            holders: vec![String::new()],
-            transports: vec![true],
-            paths: Vec::new(),
-            derived: false,
-            cleanup: None,
-            index: git_dir.join("index"),
-            git_dir: git_dir.clone(),
-            staging_index: None,
-        };
+    let intent: crate::service::service_journal::Intent = crate::service::service_journal::Intent {
+        seq: 1,
+        repository: repo.clone(),
+        common_dir: git_dir.clone(),
+        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        old: base.clone(),
+        new: commit.clone(),
+        ids: vec![String::from("landed")],
+        commits: vec![commit.clone()],
+        holders: vec![String::new()],
+        transports: vec![true],
+        paths: Vec::new(),
+        derived: false,
+        cleanup: None,
+        index: git_dir.join("index"),
+        git_dir: git_dir.clone(),
+        staging_index: None,
+    };
     let programs: crate::service::service_push_programs_held_in_memory::PushPrograms =
         crate::service::service_push_programs_held_in_memory::of(&[(
             OsString::from("GIT_SSH_COMMAND"),
             OsString::from("ssh -i /nowhere/control-fake"),
         )]);
     crate::service::service_server_land_group::what_a_batch_owes(&intent, &[Some(programs)]);
-    let id: String = crate::landing::work_item_record::WorkItem {
+    let id: String = crate::landing::work_item::WorkItem {
         kind: WorkKind::Push,
         repository: repo.clone(),
         git_dir: git_dir.clone(),

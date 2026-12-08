@@ -27,7 +27,7 @@ use crate::command::rule_abort_operation::{
     operation_name,
 };
 use crate::command::rule_worktree_dirty::SHARED_PATHS_NAMED;
-use crate::repo_read::the_facts_a_repository_reads::DiscardBaseline;
+use crate::repo_read::repository_facts_abort_discard::DiscardBaseline;
 
 /// What:
 ///  The command an operation's abort or skip is spelled with.
@@ -261,7 +261,7 @@ pub fn discarded_list(
     staged: &[Vec<u8>],
     conflicted: &[Vec<u8>],
 ) -> String {
-    let union: Vec<Vec<u8>> = crate::repo_read::repository_facts_abort_discard_query_arguments_and_readings::both_listings(
+    let union: Vec<Vec<u8>> = crate::repo_read::repository_facts_abort_discard::both_listings(
         worktree.to_vec(),
         staged.to_vec(),
     );

@@ -30,7 +30,7 @@ use crate::invocation::forwarding::{
 /// the announced query is the command the person typed.
 use crate::invocation::hooks_off::StartOwner;
 /// A settled or plain run of the forwarded command.
-use crate::worktree_copying::worktree_copy_forward_outcome::ForwardedRun;
+use crate::worktree_copying::worktree_copy_forward::ForwardedRun;
 /// `OsString` is owned operating-system text of raw OS bytes;
 ///  the announced query's arguments and overlay are passed through unchanged.
 use std::ffi::OsString;

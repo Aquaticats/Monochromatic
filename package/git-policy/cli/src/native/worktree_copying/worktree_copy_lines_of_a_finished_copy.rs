@@ -25,7 +25,7 @@ use crate::worktree_copying::worktree_copy_notices::{
     NOTICE_PATHS,
     left_out_notices,
 };
-use crate::worktree_copying::worktree_copy_repository_path::shown_repository_path;
+use crate::worktree_copying::worktree_copy_selection::shown_repository_path;
 use crate::worktree_copying::worktree_copy_stage_left_out::StagedLeftOut;
 use std::path::Path;
 

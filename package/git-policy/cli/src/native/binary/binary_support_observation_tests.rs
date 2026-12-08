@@ -47,7 +47,7 @@ use crate::support_observation_bound::{
 };
 /// The five folders a record of the after-commit queue stands in,
 /// which the wait's control moves one record through.
-use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
+use git_policy_cli::landing::work_item::{
     CLAIMED,
     DONE,
     FAILED,

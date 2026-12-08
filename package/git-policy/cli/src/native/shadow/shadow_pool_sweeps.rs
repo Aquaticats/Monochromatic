@@ -19,7 +19,7 @@
 //! ```
 
 /// Removing a tree made of the wrapper's own entries.
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::remove_tree;
+use crate::foundation::private_storage::remove_tree;
 /// What the pool's folder is called,
 /// beside the repository scratch directory.
 use crate::foundation::wrapper_names_old_and_new::SHADOW_POOL_FOLDER;

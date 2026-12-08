@@ -19,14 +19,12 @@
 //! const [write, note, target] = await planWorktreeAwaiting(places, change, entry);
 //! ```
 
-use crate::merge::merge_isolation_carry_layer_sides::{
-    Layer,
-    Side,
-};
 use crate::merge::merge_isolation_carry_layers::{
     Decision,
+    Layer,
     MODIFY_DELETE,
     Outcome,
+    Side,
     decide,
     write_layer_bytes,
 };
@@ -45,8 +43,8 @@ use crate::merge::merge_isolation_carry_write_forms::{
     IndexWrite,
 };
 use crate::merge::merge_isolation_changes::Change;
-use crate::merge::merge_second_pass_git_runner::GitRunner;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::merge::merge_second_pass::GitRunner;
+use crate::transaction::transaction_git::GitContext;
 use std::path::Path;
 
 /// The mode a plain file is written with when neither side names one.

@@ -36,7 +36,7 @@ fn a_host() -> ServiceHost {
 fn the_paths_are_the_ones_the_unit_used_to_name() {
     let host: ServiceHost = a_host();
     assert_eq!(
-        crate::service::service_server_socket_binding::address_text(&host.server().address),
+        crate::service::service_server::address_text(&host.server().address),
         format!("/run/user/1000/{SOCKET_DIRECTORY}/3f9a.sock")
     );
     assert_eq!(

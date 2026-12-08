@@ -49,6 +49,24 @@ use crate::landing::landing_state_carried_by_its_task::{
 use crate::landing::service_index_identity::own_identity;
 use crate::landing::service_index_marker::marker_text;
 use crate::landing::service_index_placement::sync_file;
+use crate::landing::service_index_staging::stage_marker;
+use crate::landing::the_names_of_the_index_lock::lock_path_of;
+use crate::process::process_identity::ProcessIdentityError;
+use std::path::{
+    Path,
+    PathBuf,
+};
+use std::sync::atomic::{
+    AtomicBool,
+    Ordering,
+};
+
+#[cfg(test)]
+pub use crate::landing::service_index_prestage_the_markers_made_ahead::COMMIT_WAITING;
+/// The marker this service keeps made ahead is declared beside this file
+/// (`service_index_prestage_the_markers_made_ahead.rs`),
+/// because the making and the taking are at their line bound.
+pub use crate::landing::service_index_prestage_the_markers_made_ahead::Prestaged;
 pub(crate) use crate::landing::service_index_prestage_the_markers_made_ahead::Slot;
 use crate::landing::service_index_prestage_the_markers_made_ahead::{
     MADE_AHEAD,
@@ -60,17 +78,6 @@ use crate::landing::service_index_prestage_the_markers_made_ahead::{
     record_the_file,
     remove_the_recorded_file,
     still_there,
-};
-use crate::landing::service_index_staging::stage_marker;
-use crate::landing::the_names_of_the_index_lock::lock_path_of;
-use crate::process::process_identity::ProcessIdentityError;
-use std::path::{
-    Path,
-    PathBuf,
-};
-use std::sync::atomic::{
-    AtomicBool,
-    Ordering,
 };
 
 /// The pre-staged markers are kept in the state a landing carries,

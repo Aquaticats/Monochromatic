@@ -64,7 +64,7 @@ use crate::landing::service_scratch_ref_of_a_dropped_batch::{
     kept_ref,
     rescue_ref,
 };
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use crate::worktree::worktree_removal_held_commits_keeping::{
     Keeping,
     keep_one,

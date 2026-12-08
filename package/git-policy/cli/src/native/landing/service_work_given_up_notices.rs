@@ -18,8 +18,10 @@
 //! ```
 
 use super::service_work_kinds_and_a_wake::MAX_TRIES;
-use crate::landing::work_item_kinds_and_their_names::WorkKind;
-use crate::landing::work_item_record::WorkItem;
+use crate::landing::work_item::{
+    WorkItem,
+    WorkKind,
+};
 use crate::push::push_failure_notice::record_push_skip;
 use std::path::{
     Path,
@@ -66,9 +68,7 @@ fn tell_one_abandoned_relink(
             Err(problem) => crate::service_error!(
                 "the abandoned relink of {} {} could not be recorded in the worktree's own Git directory ({}), so it is recorded where the record was drained from instead: {problem}",
                 item.id(),
-                crate::service::service_timing_life_lines::in_the_repository_at(
-                    item.repository.as_path()
-                ),
+                crate::service::service_timing::in_the_repository_at(item.repository.as_path()),
                 worktree_git_dir.display()
             ),
         }
@@ -83,9 +83,7 @@ fn tell_one_abandoned_relink(
             crate::service_error!(
                 "the abandoned relink of {} {} could not be recorded for the person: {problem}",
                 item.id(),
-                crate::service::service_timing_life_lines::in_the_repository_at(
-                    item.repository.as_path()
-                )
+                crate::service::service_timing::in_the_repository_at(item.repository.as_path())
             );
             return false;
         }
@@ -145,7 +143,7 @@ pub(crate) fn tell_about_given_up(
                     crate::service_error!(
                         "the abandoned relink of {} {} names no tool this release knows, so no notice names a command to run",
                         item.id(),
-                        crate::service::service_timing_life_lines::in_the_repository_at(
+                        crate::service::service_timing::in_the_repository_at(
                             item.repository.as_path()
                         )
                     );
@@ -170,9 +168,7 @@ pub(crate) fn tell_about_given_up(
             crate::service_error!(
                 "the abandoned push of {} {} could not be recorded for the person: {problem}",
                 item.oid,
-                crate::service::service_timing_life_lines::in_the_repository_at(
-                    item.repository.as_path()
-                )
+                crate::service::service_timing::in_the_repository_at(item.repository.as_path())
             );
             told = false;
         }

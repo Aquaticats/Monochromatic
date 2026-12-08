@@ -93,10 +93,12 @@ use crate::landing::service_work_storage_awaited::{
     settle_all_awaiting,
     still_held_awaiting,
 };
-use crate::landing::work_item::ClaimsOfALook;
-use crate::landing::work_item_kinds_and_their_names::WorkKind;
-use crate::landing::work_item_record::Claimed;
-use crate::landing::work_item_state_directories_and_claim_names::FAILED;
+use crate::landing::work_item::{
+    Claimed,
+    ClaimsOfALook,
+    FAILED,
+    WorkKind,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -189,7 +191,7 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
         //  claimed while that command lives (`push_record_waiting_for_its_programs.rs`); the look it was left by owes the
         //  moment when the command may be gone, which is the same pause every other later look takes.
         if !claims.waiting_for_programs.is_empty() {
-            crate::service::service_timing_log_entry::log(
+            crate::service::service_timing::log(
                 crate::landing::push_record_waiting_for_its_programs::the_look_left_them_waiting(
                     claims.waiting_for_programs.as_slice(),
                     LOOK_AGAIN_AFTER_DEFERRING,

@@ -23,9 +23,9 @@
 
 /// Diagnostics for the log.
 use crate::foundation::diagnostic_log::debug;
-use crate::landing::service_index_watch::POLL_PAUSE;
 /// The watch on the Git directory and how long a wait without one sleeps between looks.
-use crate::landing::service_index_watch::Watch;
+use crate::landing::service_index_lock::Watch;
+use crate::landing::service_index_watch::POLL_PAUSE;
 /// The state the wait watches,
 /// and the look at it that starts no Git.
 use crate::merge::merge_isolation_a_merge_that_is_open::{

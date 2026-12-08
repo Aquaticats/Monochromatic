@@ -44,30 +44,30 @@ use crate::foundation::diagnostic_log::{
     warn,
 };
 use crate::lock::index_writer_forward::CoordinatedForward;
-use crate::merge::merge_second_pass_conflicts::Conflict;
-use crate::merge::merge_second_pass_finish::plan_finish;
+use crate::merge::merge_second_pass::{
+    AttributeSource,
+    Conflict,
+    ContextRunner,
+    GitRunner,
+    Merged,
+    REPORT_MARK,
+    config_options,
+    is_attributes_path,
+};
+use crate::merge::merge_second_pass_finish::{
+    plan_finish,
+    split_cmdline,
+};
 /// The finish a resolved operation is ended by,
 /// and the words of one that failed.
 use crate::merge::merge_second_pass_finish_step::finishing;
-use crate::merge::merge_second_pass_finish_words::split_cmdline;
-use crate::merge::merge_second_pass_git_runner::{
-    ContextRunner,
-    GitRunner,
-    config_options,
-};
 use crate::merge::merge_second_pass_message::{
     a_merge_is_waiting,
     keep_the_pass_lines,
     part_lines_block,
     prepare_the_message,
 };
-use crate::merge::merge_second_pass_report::REPORT_MARK;
 use crate::merge::merge_second_pass_tree::announce;
-use crate::merge::merge_second_pass_verdicts::{
-    AttributeSource,
-    Merged,
-    is_attributes_path,
-};
 /// What a second pass leaves for the caller that ends the operation,
 /// and the words a finish that failed adds.
 pub(crate) use crate::merge::merge_second_pass_worktree_resolution::{
@@ -94,7 +94,7 @@ use crate::merge::merge_second_pass_worktree_words::{
 };
 use crate::policy::path_bytes::path_message_text;
 use crate::service::journald_native::CLIENT_IDENTIFIER;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::collections::{
     BTreeMap,
     BTreeSet,
@@ -104,6 +104,14 @@ use std::io::Write;
 use crate::merge::merge_second_pass_worktree_remerge::{
     SecondPassParts,
     second_pass_parts,
+};
+/// The paths an operation had already left unmerged when it started,
+/// and the conflicts the index holds for the paths it created,
+/// reachable at this module's path as they were before the split.
+pub use crate::merge::merge_second_pass_worktree_watch::{
+    Watch,
+    conflicts_of_index,
+    watch_before,
 };
 use crate::merge::merge_second_pass_worktree_watch::{
     index_entries,

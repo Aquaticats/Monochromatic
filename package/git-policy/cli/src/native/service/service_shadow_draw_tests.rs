@@ -11,7 +11,7 @@ use crate::commit::capture_invocation::{
     capture_invocation_base,
     capture_invocation_layout,
 };
-use crate::shadow::shadow_create_template::ShadowTemplate;
+use crate::shadow::shadow_create::ShadowTemplate;
 use crate::shadow::shadow_drawn::drawn_root_for;
 use crate::shadow::shadow_pool::{
     fill,

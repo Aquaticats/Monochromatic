@@ -58,10 +58,59 @@
 //! ```ts
 //! if (sameFile(process.env.JOURNAL_STREAM, stderr)) socket.send(`PRIORITY=6\nMESSAGE=${line}\n`); else console.error(line);
 //! ```
+
+/// The address native journal entries are sent to.
+pub use crate::service::journald_native_socket_target::Target;
+/// The most characters of a message,
+/// of a field value and of a field name.
+pub use crate::service::journald_native_the_bounds_of_one_entry::{
+    FIELD_LIMIT,
+    FIELD_NAME_LIMIT,
+    MESSAGE_LIMIT,
+};
+/// The sender's identifier,
+/// the fields of one entry,
+/// and the entry itself.
+pub use crate::service::journald_native_the_fields_of_one_entry::{
+    IDENTIFIER,
+    datagram,
+    datagram_as,
+    valid_field_name,
+};
+/// Where the entries of one process go,
+/// decided once,
+/// and the count of the entries a full stream dropped.
+pub use crate::service::journald_native_the_sink::{
+    Delivery,
+    LOST_FIELD,
+    STREAM_VARIABLE,
+    Sink,
+    TEST_SOCKET_VARIABLE,
+};
+/// A write to the journal's stream that never waits for room.
+pub use crate::service::journald_native_the_stream_writer::{
+    PIPE_CHUNK,
+    StreamWriter,
+    send_without_waiting,
+};
 /// The mark a cut message ends with,
 /// named here for the controls of this module.
 #[cfg(test)]
 pub(crate) use crate::service::journald_native_the_words_of_one_entry::CUT_MARK;
+/// How serious an entry is,
+/// and the text of one entry.
+pub use crate::service::journald_native_the_words_of_one_entry::{
+    Priority,
+    cut,
+    one_line,
+};
+/// Whether standard error is the journal,
+/// and the C address a datagram is sent to.
+pub use crate::service::journald_native_where_an_entry_goes::{
+    raw_address,
+    stderr_identity,
+    stream_matches,
+};
 
 /// The `SYSLOG_IDENTIFIER` of an entry the wrapper itself sends,
 /// as the command a person ran,

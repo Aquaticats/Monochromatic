@@ -19,7 +19,7 @@ use super::support::{
     scene,
 };
 use super::*;
-use crate::repo_read::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE;
+use crate::repo_read::repo_read_hook::SWITCH_VARIABLE;
 use crate::testing::recording_git::{
     recorded_starts,
     recording_context,
@@ -104,7 +104,7 @@ fn follow_up_falls_back(
     context.common_dir = Some(scene.repo.join(".git"));
     let index: PathBuf = scene.repo.join(".git").join("index");
     let paths: Vec<Vec<u8>> = named(&["a"]);
-    let held = crate::landing::service_index_lock_without_a_wait::try_acquire(index.as_path(), 7)
+    let held = crate::landing::service_index_lock::try_acquire(index.as_path(), 7)
         .expect("the lock is free");
     let built = crate::landing::service_land_follow::build_index(
         &context,

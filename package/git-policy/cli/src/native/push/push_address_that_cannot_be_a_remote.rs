@@ -55,10 +55,12 @@ use crate::landing::unreachable_git_dir_proven_gone::{
     prove,
     the_mounts,
 };
-use crate::push::auto_push_destination::named_push_awaiting;
 /// The destination the push itself resolved,
 /// so the address read here is the one Git pushes to.
-use crate::push::auto_push_destination_settings::NamedPush;
+use crate::push::auto_push_destination::{
+    NamedPush,
+    named_push_awaiting,
+};
 /// The service's Git,
 /// and the one bounded query this reading asks it.
 use crate::push::auto_push_single_flight::{
@@ -66,7 +68,7 @@ use crate::push::auto_push_single_flight::{
     run_query_awaiting,
 };
 /// The answer a bounded query gives.
-use crate::push::bounded_query_run_of_one_command::QueryOutput;
+use crate::push::bounded_query::QueryOutput;
 /// The first of Git's own lines that gives a reason for a failure,
 /// which a journal line names.
 use crate::push::push_retry_cause_line::cause_or_silence;
@@ -305,7 +307,7 @@ pub(crate) fn journal_line(
     return format!(
         "monochromatic-git-policy-cli: the retry plan of {branch_ref} for {commit} {} ended: the push of this clone \
          goes to `{address}`, and {proof}: no try is planned, and the person is told once. cause: {cause}",
-        crate::service::service_timing_life_lines::in_the_repository_at(repository),
+        crate::service::service_timing::in_the_repository_at(repository),
         proof = PROOF_WORDS,
         cause = cause_or_silence(said)
     );

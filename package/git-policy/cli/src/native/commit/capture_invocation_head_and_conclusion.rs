@@ -30,7 +30,7 @@ use crate::repo_read::sequencer_marker::markers_maybe_present;
 ///  the context a question is asked in,
 ///  the failure its answer is reported as,
 ///  and the output it prints.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
     GitOutput,

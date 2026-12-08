@@ -49,9 +49,11 @@ use super::support_observation_bound::{
     PIPE_GRACE,
     draining,
 };
-use git_policy_cli::landing::service_messages::render;
-use git_policy_cli::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
-use git_policy_cli::landing::service_messages_what_a_failure_gives_a_person::NOTHING_CHANGED;
+use git_policy_cli::landing::service_messages::{
+    ClientFailure,
+    NOTHING_CHANGED,
+    render,
+};
 use std::os::fd::FromRawFd as _;
 use std::path::{
     Path,

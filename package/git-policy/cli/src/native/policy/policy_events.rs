@@ -56,6 +56,21 @@ use crate::policy::policy_trigger::{
     trigger_name,
 };
 
+/// The events themselves,
+///  their fields and the hints they carry,
+///  which the sibling file defines and every reader of them names.
+pub use crate::policy::policy_events_kinds::{
+    EngineFailureHint,
+    FindingEvent,
+    FindingLocation,
+    LEFT_ALONE_HINT,
+    PolicyEvent,
+    STOPPED_READ_HINT,
+    UNPROVEN_RIPPLE_HINT,
+    WARN_UNSAFE_CODE,
+    event_blocks,
+};
+
 /// What:
 ///  The opening every event shares:
 ///  schema version,

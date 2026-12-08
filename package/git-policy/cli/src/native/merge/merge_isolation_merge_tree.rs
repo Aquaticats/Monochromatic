@@ -31,24 +31,24 @@ use crate::merge::merge_isolation_run_types::{
 };
 /// The command-line reading.
 use crate::merge::merge_options::MergeShape;
-use crate::merge::merge_second_pass_conflicts::conflicts_of_merge_tree;
 /// The word-level second pass over the conflicts of the merge tree,
 /// and the attribute tree it reads.
-use crate::merge::merge_second_pass_git_runner::{
+use crate::merge::merge_second_pass::{
     ContextRunner,
     GitReply,
     GitRunner,
+    Merged,
     config_options,
+    conflicts_of_merge_tree,
 };
-use crate::merge::merge_second_pass_tree::resolve_tree;
-use crate::merge::merge_second_pass_tree_attributes::{
+use crate::merge::merge_second_pass_tree::{
     AttributeProbe,
     attribute_tree_variables,
+    resolve_tree,
 };
-use crate::merge::merge_second_pass_verdicts::Merged;
 use crate::policy::path_bytes::path_message_text;
 /// Real Git.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// Owned operating-system text.
 use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path.

@@ -2,9 +2,9 @@
 //!  a refusal keeps the wrapper's refused status and a Git failure keeps Git's,
 //!  and the stop switch's steps are named in the add's order.
 
+use super::StepRefusal;
 use crate::subvolume::subvolume_command::REFUSED_EXIT_CODE;
 use crate::worktree_clone_add_route::add_route_plan::STOP_STEPS;
-use crate::worktree_clone_add_route::add_route_steps_facts_and_refusal::StepRefusal;
 
 #[test]
 fn a_refusal_and_a_git_failure_keep_their_statuses() {

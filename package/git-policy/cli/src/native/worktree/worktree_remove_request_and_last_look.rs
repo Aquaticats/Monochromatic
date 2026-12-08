@@ -28,7 +28,7 @@
 // ```ts
 // import type { GitContext } from '../transaction/git_context';
 // ```
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 
 // What:     `use crate::worktree::worktree_command_facts::RemovePlan;` imports the record of
 //           the one `git worktree remove` this plan serves: the target, the operand

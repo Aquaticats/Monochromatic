@@ -26,13 +26,15 @@ use crate::command::command_commit::{
     CommitRegion,
     parse_commit_region,
 };
-use crate::command::command_options_types::OptionError;
+use crate::command::command_options::OptionError;
 use crate::command::command_push::{
     PushRegion,
     parse_push_region,
 };
-use crate::commit::commit_command::run_commit_command;
-use crate::commit::commit_command_input::CommitCommand;
+use crate::commit::commit_command::{
+    CommitCommand,
+    run_commit_command,
+};
 use crate::config::config_loading::{
     ConfigLoading,
     classify_config_loading,
@@ -92,10 +94,10 @@ use crate::policy::policy_engine::{
     pass_exit_code,
     run_policy_stage,
 };
-use crate::policy::policy_events::render_policy_events;
-use crate::policy::policy_events_kinds::{
+use crate::policy::policy_events::{
     EngineFailureHint,
     PolicyEvent,
+    render_policy_events,
 };
 use crate::policy::policy_pass::{
     PassResult,
@@ -110,8 +112,8 @@ use crate::policy::unported::{
     unported_from_unavailable,
     unported_notice,
 };
+use crate::repo_read::repository_facts::RepositoryFacts;
 use crate::repo_read::repository_location::RepositoryLocation;
-use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 use crate::repository_link_check::repository_link_answer::EXIT_GIT_FATAL;
 use crate::worktree::worktree_identity::worktree_root;
 /// What:

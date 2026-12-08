@@ -47,6 +47,45 @@
 //! and `fs_beneath_permissions` the widening of a directory.
 
 pub(crate) use super::fs_beneath_entries::a_directory_stands_at;
+pub use super::fs_beneath_entries::{
+    create_file_at,
+    entry_metadata_at,
+    exchange_at,
+    make_directory_at,
+    read_link_at,
+    remove_at,
+    rename_at,
+    set_times_at,
+    symlink_at,
+};
+pub use super::fs_beneath_identity::{
+    ObjectId,
+    device_of,
+    identity_at,
+    identity_of,
+};
+pub use super::fs_beneath_names::{
+    handle_path,
+    plain_components,
+};
+pub use super::fs_beneath_open::{
+    handle_directory_at,
+    open_directory_at,
+    open_directory_crossing_one_mount,
+    open_file_at,
+    open_handle_at_a_mount,
+    open_root,
+};
+pub use super::fs_beneath_owned_removal::{
+    Owned,
+    link_open_file_at,
+    remove_if_identical,
+};
+pub use super::fs_beneath_permissions::{
+    open_directory_widening,
+    widen_directory,
+    widen_through_a_handle,
+};
 // The `RESOLVE_*` bits and the open they go to are the folder's own: `fs_beneath_walk_chain` builds its last hop from
 // them, so they are re-exported at the visibility they had here.
 pub(super) use super::fs_beneath_open::{

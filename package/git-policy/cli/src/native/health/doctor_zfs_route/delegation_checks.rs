@@ -91,6 +91,12 @@ use super::delegation_checks_grant_commands::{
     satisfaction,
     unallow_command,
 };
+/// How one permission was met,
+/// and the commands that grant or remove one.
+pub use super::delegation_checks_grant_commands::{
+    allow_command,
+    place_dataset,
+};
 /// The wider grants a person narrows,
 /// and the line that names them.
 use super::delegation_checks_narrowing::{
@@ -98,6 +104,14 @@ use super::delegation_checks_narrowing::{
     each_line_once,
     narrowings,
     scope_detail,
+};
+/// The permissions the design requires,
+/// forbids and names the place of.
+pub use super::delegation_checks_permissions::{
+    FORBIDDEN_PERMISSIONS,
+    GrantPlace,
+    REQUIRED_GRANTS,
+    RequiredGrant,
 };
 /// The grants the kernel's reply became,
 /// and the tests that read one.

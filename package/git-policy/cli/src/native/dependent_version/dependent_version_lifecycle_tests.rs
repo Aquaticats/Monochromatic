@@ -38,7 +38,7 @@ use crate::dependent_version::dependent_version_content::{
     WorkspaceContent,
 };
 /// A corrected file.
-use crate::policy::direct_fix_install_records::InstallChange;
+use crate::policy::direct_fix_install::InstallChange;
 /// The object name of a revision.
 use crate::repo_read::git_metadata::strip_git_line;
 /// Shared fixture directories and real Git.

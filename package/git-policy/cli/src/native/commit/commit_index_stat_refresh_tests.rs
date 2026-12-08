@@ -5,7 +5,7 @@
 //! and a Git that cannot start is answered without a failure.
 
 use super::*;
-use crate::commit::commit_index_stat_staleness_staging::WorktreeStaging;
+use crate::commit::commit_index_stat_staleness::WorktreeStaging;
 use crate::testing::test_support::{
     fixture,
     git,
@@ -15,7 +15,7 @@ use crate::testing::test_support::{
     renew_inode,
     repository,
 };
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;
 use std::time::Instant;

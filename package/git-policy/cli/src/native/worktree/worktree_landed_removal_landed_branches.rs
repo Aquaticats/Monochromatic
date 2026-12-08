@@ -23,10 +23,10 @@
 //! const candidates = landedBranches(place, earlier, landed, thisMerge);
 //! ```
 
-use crate::transaction::transaction_git::run_git;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitOutput,
     GitRequest,
+    run_git,
 };
 use crate::worktree::worktree_branch_reflog::{
     MergeMove,

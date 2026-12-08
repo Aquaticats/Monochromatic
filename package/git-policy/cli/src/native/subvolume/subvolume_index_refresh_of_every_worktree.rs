@@ -40,13 +40,13 @@ use crate::foundation::parallel_runner_on_the_runtime_awaiting::{
     run_ordered_awaiting_on_the_runtime,
 };
 use crate::subvolume::subvolume_error::MigrateError;
-use crate::subvolume::subvolume_index_file_options::{
+use crate::subvolume::subvolume_index_files::{
     IndexLock,
     RefreshOptions,
+    linked_worktrees_inside,
+    refresh_index_file_with,
     repository_hash_length,
 };
-use crate::subvolume::subvolume_index_files::refresh_index_file_with;
-use crate::subvolume::subvolume_registered_worktrees::linked_worktrees_inside;
 use std::future::Future;
 use std::path::{
     Path,

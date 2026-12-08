@@ -22,7 +22,7 @@
 //! ```
 
 use crate::foundation::private_storage::write_private_file_unsynced;
-use crate::landing::work_item_record::WorkItem;
+use crate::landing::work_item::WorkItem;
 use crate::worktree::worktree_registration_proof::read_record_here;
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt as _;

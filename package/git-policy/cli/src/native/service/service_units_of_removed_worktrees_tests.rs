@@ -661,11 +661,11 @@ fn a_journal_with_a_plan(
     oid: &str,
 ) -> PathBuf {
     let journal: PathBuf = machine.settled_journal_of(instance);
-    let plan: crate::push::push_retry_store_plan_record::StoredPlan =
-        crate::push::push_retry_store_plan_record::StoredPlan {
+    let plan: crate::push::push_retry_store::StoredPlan =
+        crate::push::push_retry_store::StoredPlan {
             git_dir: git_dir.to_path_buf(),
-            item: crate::landing::work_item_record::WorkItem {
-                kind: crate::landing::work_item_kinds_and_their_names::WorkKind::Push,
+            item: crate::landing::work_item::WorkItem {
+                kind: crate::landing::work_item::WorkKind::Push,
                 repository: repository.to_path_buf(),
                 git_dir: git_dir.to_path_buf(),
                 branch_ref: String::from("refs/heads/main"),
@@ -679,7 +679,7 @@ fn a_journal_with_a_plan(
         };
     crate::push::push_retry_store::save(
         journal
-            .join(crate::push::push_retry_pauses::PLAN_DIRECTORY)
+            .join(crate::push::push_retry::PLAN_DIRECTORY)
             .as_path(),
         &plan,
     )
@@ -742,9 +742,9 @@ fn a_service_of_a_gone_worktree_ends_the_plan_of_that_repository_and_keeps_the_j
             .expect("stopped");
     assert_eq!(gone, Some(git_dir.clone()));
     assert!(
-        crate::push::push_retry_store_loaded::load(
+        crate::push::push_retry_store::load(
             journal
-                .join(crate::push::push_retry_pauses::PLAN_DIRECTORY)
+                .join(crate::push::push_retry::PLAN_DIRECTORY)
                 .as_path()
         )
         .is_empty(),
@@ -806,11 +806,11 @@ fn a_journal_that_keeps_a_plan_of_a_repository_that_is_there_stays() {
         repository.as_path(),
         "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     );
-    let kept_plan: crate::push::push_retry_store_plan_record::StoredPlan =
-        crate::push::push_retry_store_plan_record::StoredPlan {
+    let kept_plan: crate::push::push_retry_store::StoredPlan =
+        crate::push::push_retry_store::StoredPlan {
             git_dir: alive_git_dir.clone(),
-            item: crate::landing::work_item_record::WorkItem {
-                kind: crate::landing::work_item_kinds_and_their_names::WorkKind::Push,
+            item: crate::landing::work_item::WorkItem {
+                kind: crate::landing::work_item::WorkKind::Push,
                 repository: alive_repository.clone(),
                 git_dir: alive_git_dir.clone(),
                 branch_ref: String::from("refs/heads/main"),
@@ -824,7 +824,7 @@ fn a_journal_that_keeps_a_plan_of_a_repository_that_is_there_stays() {
         };
     crate::push::push_retry_store::save(
         journal
-            .join(crate::push::push_retry_pauses::PLAN_DIRECTORY)
+            .join(crate::push::push_retry::PLAN_DIRECTORY)
             .as_path(),
         &kept_plan,
     )
@@ -838,12 +838,11 @@ fn a_journal_that_keeps_a_plan_of_a_repository_that_is_there_stays() {
         journal.exists(),
         "the plan of a repository that is there keeps the journal"
     );
-    let plans: Vec<crate::push::push_retry_store_plan_record::StoredPlan> =
-        crate::push::push_retry_store_loaded::load(
-            journal
-                .join(crate::push::push_retry_pauses::PLAN_DIRECTORY)
-                .as_path(),
-        );
+    let plans: Vec<crate::push::push_retry_store::StoredPlan> = crate::push::push_retry_store::load(
+        journal
+            .join(crate::push::push_retry::PLAN_DIRECTORY)
+            .as_path(),
+    );
     assert_eq!(
         plans.len(),
         1,
@@ -976,7 +975,7 @@ fn a_note_that_is_a_named_pipe_names_nobody_at_once() {
     let instance: &str = "0123456789abcdef";
     let note: PathBuf = note_path(machine.runtime.as_path(), instance);
     std::fs::create_dir_all(note.parent().expect("the note's folder")).expect("the notes folder");
-    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(note.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs::make_fifo(note.as_path(), 0o600)
         .expect("a named pipe where a note goes");
     let answered = crate::testing::test_support::finished_within({
         let runtime: PathBuf = machine.runtime.clone();

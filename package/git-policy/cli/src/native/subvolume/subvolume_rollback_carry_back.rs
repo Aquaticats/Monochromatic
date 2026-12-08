@@ -23,10 +23,10 @@ use crate::foundation::plain_file::{
     read_plain_file,
 };
 use crate::subvolume::subvolume_error::MigrateError;
-use crate::subvolume::subvolume_preflight_refusal::Refusal;
+use crate::subvolume::subvolume_preflight::Refusal;
 use crate::subvolume::subvolume_rollback_identity::shown_left_out;
 use crate::subvolume::subvolume_run::Run;
-use crate::subvolume::subvolume_sync_pass_state_and_checks::SyncStats;
+use crate::subvolume::subvolume_sync::SyncStats;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{
     Path,

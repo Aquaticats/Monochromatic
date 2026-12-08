@@ -39,19 +39,27 @@
 use crate::config::config_fsync::FsyncComponents;
 /// Debug logging of a snapshot that could not be used.
 use crate::foundation::diagnostic_log::debug;
-use crate::transaction::transaction_git::run_git;
-/// The same start awaited by a caller that is a task of the runtime.
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 /// One required Git start with the caller's context.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
+    run_git,
 };
+/// The same start awaited by a caller that is a task of the runtime.
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 /// Ordered map of the four maintenance keys to the text Git prints for them.
 use std::collections::BTreeMap;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
+
+/// One value's bytes read as the type a lookup asks for,
+/// spelled the way Git spells it.
+pub use crate::config::config_snapshot_value_conversions::{
+    canonical_bool,
+    canonical_bool_or_int,
+    plain_path,
+};
 
 /// Keys the maintenance decision reads,
 /// spelled as `git config --list` prints them.

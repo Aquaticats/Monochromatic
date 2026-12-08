@@ -44,21 +44,23 @@ use crate::repair::package_repair_cargo_clean_arguments::{
     locked_clean_arguments,
     manual_command,
 };
-use crate::repair::package_repair_cargo_lock::read_lock;
 /// Import the restore of only the clean's own bytes over the checked-out lock.
 use crate::repair::package_repair_cargo_lock::restore_only_the_cleans_own;
 /// Import the lock file's name and the read of it.
-use crate::repair::package_repair_cargo_lock_names::LOCK_FILE;
-use crate::repair::package_repair_command::run_tool_awaiting;
+use crate::repair::package_repair_cargo_lock::{
+    LOCK_FILE,
+    read_lock,
+};
 /// Import the command and the bounds of one tool.
-use crate::repair::package_repair_command_answers::{
+use crate::repair::package_repair_command::{
     ToolCommand,
     ToolLimits,
 };
 /// Import the end of a run and the awaited run of one tool.
-use crate::repair::package_repair_command_answers::{
+use crate::repair::package_repair_command::{
     ToolEnd,
     ToolRun,
+    run_tool_awaiting,
 };
 /// Import the two variables a clean is given and the record's entry.
 use crate::repair::package_repair_prewarm::{
@@ -66,10 +68,12 @@ use crate::repair::package_repair_prewarm::{
     PrewarmEntry,
     TARGET_DIRECTORY_VARIABLE,
 };
-use crate::repair::package_repair_tree_clone::clone_tree_awaiting;
 /// Import the clone of a directory tree with its modes,
 /// times and links.
-use crate::repair::package_repair_tree_clone_entries_and_places::Cloned;
+use crate::repair::package_repair_tree_clone::{
+    Cloned,
+    clone_tree_awaiting,
+};
 /// Import the owned argument a command is started with.
 use std::ffi::OsString;
 /// Import native paths.

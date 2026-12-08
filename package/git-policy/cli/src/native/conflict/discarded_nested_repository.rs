@@ -29,9 +29,11 @@ use crate::conflict::conflict_sides::{
     depth_deepest_first,
     fresh_saved_directory,
 };
-use crate::foundation::a_record_made_durable_with_a_sync::sync_directory;
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
-use crate::subvolume::fs_beneath_names::plain_components;
+use crate::foundation::private_storage::{
+    create_private_directory_all,
+    sync_directory,
+};
+use crate::subvolume::fs_beneath::plain_components;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths,
 ///  and a set of them keeps every directory synced once.
 use std::collections::BTreeSet;

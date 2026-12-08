@@ -56,7 +56,7 @@ use crate::worktree_clone_mount::{
     WHEN_THE_STORE_IS_LISTED,
     hold_the_worktrees_parent,
 };
-use crate::worktree_clone_mount_handler::handler_mode_arguments_requests::AdoptRequest;
+use crate::worktree_clone_mount_handler::handler_mode_arguments::AdoptRequest;
 use std::path::Path;
 use std::path::PathBuf;
 

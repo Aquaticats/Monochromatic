@@ -33,7 +33,7 @@ use crate::health::doctor_zfs_route::{
     finding,
     pass,
 };
-use crate::worktree_clone_mount_handler::sweep_clone_property_values::CLONE_ORIGIN_SNAPSHOT_PREFIX;
+use crate::worktree_clone_mount_handler::sweep_clone_check::CLONE_ORIGIN_SNAPSHOT_PREFIX;
 
 use super::decided_coverage::CoverageDecision;
 use super::measured_dataset_tree::MeasuredTree;

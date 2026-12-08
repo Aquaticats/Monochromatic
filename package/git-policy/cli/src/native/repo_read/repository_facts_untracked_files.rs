@@ -29,11 +29,11 @@ use crate::command::rule_worktree_dirty::{
     untracked_paths_queries,
     with_ancestors,
 };
+/// The captured-query runner's output type.
+use crate::repo_read::git_metadata::MetadataOutput;
 /// The provider whose Git,
 ///  global options and environment answer the queries.
 use crate::repo_read::repository_facts_git_provider::GitFacts;
-/// The captured-query runner's output type.
-use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
 /// `OsStr` is borrowed operating-system text of raw bytes.
 use std::ffi::OsStr;
 

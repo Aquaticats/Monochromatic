@@ -32,6 +32,8 @@
 //! The boundary such a walk may not cross,
 //! and the words of the refusal it gives,
 //! are `subvolume_remove_walk_boundary_and_refusal.rs`.
+
+pub use super::subvolume_remove_walk_boundary_and_refusal::Boundary;
 pub(crate) use super::subvolume_remove_walk_boundary_and_refusal::{
     A_MOUNT_POINT,
     ANOTHER_FILESYSTEM,
@@ -43,11 +45,11 @@ use super::subvolume_remove_walk_boundary_and_refusal::{
     boundary_met_after_the_listing,
     refused_words,
 };
-use crate::subvolume::fs_beneath_entries::remove_at;
-use crate::subvolume::fs_beneath_identity::device_of;
-use crate::subvolume::fs_beneath_names::handle_path;
-use crate::subvolume::fs_beneath_permissions::{
+use crate::subvolume::fs_beneath::{
+    device_of,
+    handle_path,
     open_directory_widening,
+    remove_at,
     widen_directory,
 };
 use std::ffi::{

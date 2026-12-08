@@ -34,9 +34,17 @@
 use crate::commit::capture_invocation::InvocationCapture;
 use crate::commit::commit_transaction::TransactionStop;
 use crate::commit::private_index_request::CaptureIndexes;
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
-use crate::foundation::private_storage::write_private_file_unsynced;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::foundation::private_storage::{
+    create_private_directory_all,
+    write_private_file_unsynced,
+};
+pub use crate::landing::owed_index_repair::{
+    exclude_what_a_landed_commit_left,
+    exclude_with_note,
+    excluded_notice,
+    unreadable_notice,
+};
+use crate::transaction::transaction_git::GitContext;
 use crate::transaction::transaction_journal::TransactionMode;
 use std::path::{
     Path,
@@ -44,6 +52,18 @@ use std::path::{
 };
 
 use crate::landing::the_record_of_an_owed_index_update::encode;
+pub use crate::landing::the_record_of_an_owed_index_update::{
+    OWED_EXTENSION,
+    OWED_VERSION,
+    Owed,
+    SETTLED_EXTENSION,
+    batch_number_of_path,
+    directory_of,
+    of_intent,
+    path_of,
+    records_and_unreadable,
+    records_of,
+};
 
 /// What:
 ///  Records that a batch's index update is owed,
@@ -70,9 +90,7 @@ pub fn write(owed: &Owed) -> Option<PathBuf> {
         crate::service_error!(
             "batch {} {}: the record of its owed index update cannot be made in {} ({error})",
             owed.seq,
-            crate::service::service_timing_life_lines::in_the_repository_at(
-                owed.repository.as_path()
-            ),
+            crate::service::service_timing::in_the_repository_at(owed.repository.as_path()),
             folder.display()
         );
         return None;
@@ -95,9 +113,7 @@ pub fn write(owed: &Owed) -> Option<PathBuf> {
             crate::service_error!(
                 "batch {} {}: the record of its owed index update cannot be written in {} ({error})",
                 owed.seq,
-                crate::service::service_timing_life_lines::in_the_repository_at(
-                    owed.repository.as_path()
-                ),
+                crate::service::service_timing::in_the_repository_at(owed.repository.as_path()),
                 path.display()
             );
             None
@@ -174,7 +190,7 @@ pub fn exclude_or_stop(
     captured: &crate::landing::service_land_start::IndexWitness,
 ) -> Result<(Vec<String>, Option<String>), TransactionStop> {
     let mut note: Option<String> = None;
-    let repair: Result<Vec<String>, String> = crate::landing::owed_index_repair::exclude_with_note(
+    let repair: Result<Vec<String>, String> = crate::landing::owed_index_update::exclude_with_note(
         context,
         capture.layout.repository_root.as_path(),
         capture.layout.git_dir.as_path(),

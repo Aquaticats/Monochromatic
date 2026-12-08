@@ -38,9 +38,11 @@ use crate::landing::service_work::{
     Verdict,
 };
 use crate::landing::service_work_drains_awaiting::drain_planned_with_awaiting;
-use crate::landing::work_item_kinds_and_their_names::WorkKind;
-use crate::landing::work_item_record::WorkItem;
-use crate::push::push_retry_waiting_branches::{
+use crate::landing::work_item::{
+    WorkItem,
+    WorkKind,
+};
+use crate::push::push_retry::{
     RetryChange,
     Retrying,
 };
@@ -519,9 +521,7 @@ fn the_mount_table_is_read_again_after_a_drive_is_mounted() {
         "the table is read again, so the mounted root that is answering proves the repository gone"
     );
     assert!(
-        crate::service::service_unit_folders_and_the_worktree_of_an_instance::worktree_is_gone(
-            git_dir.as_path()
-        ),
+        crate::service::service_units_of_removed_worktrees::worktree_is_gone(git_dir.as_path()),
         "the question the service asks reads the same table and answers the same"
     );
     drop(mounted);
@@ -620,7 +620,7 @@ fn retrying_for(
     };
     return Retrying {
         first: Some(FIRST_PAUSE),
-        due: vec![crate::push::push_retry_waiting_branches::Due {
+        due: vec![crate::push::push_retry::Due {
             git_dir: git_dir.to_path_buf(),
             item,
             attempt: 4,
@@ -693,7 +693,7 @@ fn a_repository_renamed_back_before_the_change_lands_keeps_its_plans() {
     // The round of the service's work takes the due plan out of the schedule before it drains the directory, and hands the plan
     //  to the worker; the plan the drain ends is therefore this one, and it is the one the repository's return must keep
     //  (`service_work_run_round.rs`, `plan_the_round`).
-    let taken: Vec<crate::push::push_retry_waiting_branches::Due> = retries.take_due(
+    let taken: Vec<crate::push::push_retry::Due> = retries.take_due(
         git_dir.as_path(),
         std::time::Instant::now() + FIRST_PAUSE + Duration::from_secs(1),
     );
@@ -736,7 +736,7 @@ fn a_repository_renamed_back_before_the_change_lands_keeps_its_plans() {
             .is_some(),
         "the running service still has a wait for the repository whose plan its drain ended on a reading that went stale"
     );
-    let due: Vec<crate::push::push_retry_waiting_branches::Due> = retries.take_due(
+    let due: Vec<crate::push::push_retry::Due> = retries.take_due(
         git_dir.as_path(),
         std::time::Instant::now() + FIRST_PAUSE + Duration::from_secs(1),
     );

@@ -29,8 +29,10 @@ use crate::landing::held_commit_record::{
     hold,
 };
 use crate::landing::owed_index_update;
-use crate::landing::service_land_context::LandContext;
-use crate::landing::service_land_finish::recover;
+use crate::landing::service_land::{
+    LandContext,
+    recover,
+};
 use crate::landing::service_land_finish::{
     Handled,
     RecoveryReport,
@@ -38,17 +40,13 @@ use crate::landing::service_land_finish::{
 use crate::landing::service_land_start::witness_of;
 use crate::service::service_fault::hooks;
 use crate::service::service_journal::{
+    Intent,
+    OPEN_EXTENSION,
     Recovery,
+    batch_path,
+    parse_intent,
     write_intent,
     write_start,
-};
-use crate::service::service_journal_file_names::{
-    OPEN_EXTENSION,
-    batch_path,
-};
-use crate::service::service_journal_intent_text_and_parse::{
-    Intent,
-    parse_intent,
 };
 use crate::testing::test_support::{
     fixture,
@@ -57,7 +55,7 @@ use crate::testing::test_support::{
     remove,
     repository,
 };
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::path::{
     Path,
     PathBuf,

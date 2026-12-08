@@ -34,14 +34,14 @@
 
 /// The pool read one clone's facts are about.
 use super::clone_retention_checks::AccountingFacts;
-/// What stands at the destruction plan's own file name.
-use super::removal_plan_checks::PlanFileReading;
 /// What stands at one path,
 /// as every handler check reads it.
-use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::PathState;
+use super::handler_checks::PathState;
+/// What stands at the destruction plan's own file name.
+use super::removal_plan_checks::PlanFileReading;
 /// What one check could read,
 /// and the three answers a read of one object gives.
-use crate::health::doctor_zfs_route::zfs_checks_reading::Reading;
+use super::zfs_checks::Reading;
 /// Every ZFS dataset mount one process's table listed.
 use crate::subvolume::fs_mount_options::MountFacts;
 use crate::worktree_clone_managed_lock::Classification;

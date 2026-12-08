@@ -44,6 +44,7 @@
 //! const answer = run({ dataset: '…/clones/one', nonce: '…' }); // the result's text and the counts
 //! ```
 
+use super::handler_mode_arguments::HolderScanInvocation;
 use super::sweep_dataset_reader::{
     DatasetReader,
     ZfsDatasetReader,
@@ -56,7 +57,6 @@ use crate::clone_holder_scan::holder_scan::{
 use crate::foundation::iso_time::now_iso;
 use crate::mount_namespace_scan::mount_namespace_tasks::RootIdentity;
 use crate::mount_namespace_scan::namespace_target;
-use crate::worktree_clone_mount_handler::handler_mode_arguments_requests::HolderScanInvocation;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use std::path::Path;

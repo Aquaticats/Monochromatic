@@ -39,11 +39,9 @@ use crate::worktree_clone_binding_record::registration_home::{
 };
 use crate::worktree_clone_binding_record::registration_recipe::{
     NoSeams,
-    clear_registration,
-};
-use crate::worktree_clone_binding_record::registration_removals::{
     RecipeRefusal,
     ToClear,
+    clear_registration,
 };
 use crate::worktree_clone_mount_protocol::RequestNonce;
 use crate::worktree_clone_record_settling::settling_refusal::SettlingStop;
@@ -270,18 +268,16 @@ fn clear_the_registration(to: &RemovalsToMake<'_>) -> Result<(), SettlingStop> {
                 };
             })?;
     let worktrees_parent_path: PathBuf = to.common_dir.join("worktrees");
-    let slot_parent: std::fs::File = crate::subvolume::fs_beneath_open::open_root(
-        slot_parent_path.as_path(),
-    )
-    .map_err(|error| {
-        return SettlingStop::TheRecipeStopped {
-            said: format!(
-                "the folder {} cannot be opened ({error})",
-                slot_parent_path.display()
-            ),
-        };
-    })?;
-    let worktrees_parent: std::fs::File = crate::subvolume::fs_beneath_open::open_root(
+    let slot_parent: std::fs::File =
+        crate::subvolume::fs_beneath::open_root(slot_parent_path.as_path()).map_err(|error| {
+            return SettlingStop::TheRecipeStopped {
+                said: format!(
+                    "the folder {} cannot be opened ({error})",
+                    slot_parent_path.display()
+                ),
+            };
+        })?;
+    let worktrees_parent: std::fs::File = crate::subvolume::fs_beneath::open_root(
         worktrees_parent_path.as_path(),
     )
     .map_err(|error| {

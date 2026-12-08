@@ -25,7 +25,7 @@ use crate::subvolume::subvolume_error::{
 };
 use crate::subvolume::subvolume_platform::Platform;
 use crate::subvolume::subvolume_remove::remove_tree;
-use crate::subvolume::subvolume_sync_attrs_losses::{
+use crate::subvolume::subvolume_sync_attrs::{
     AttributeFailure,
     AttributeLosses,
 };

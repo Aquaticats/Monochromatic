@@ -9,7 +9,7 @@
 //! because the service is the only writer of a commit.
 
 use super::*;
-use crate::landing::service_messages_what_a_failure_gives_a_person::DENYLIST;
+use crate::landing::service_messages::DENYLIST;
 
 /// Every term of the denylist,
 /// matched as whole words and ignoring case,

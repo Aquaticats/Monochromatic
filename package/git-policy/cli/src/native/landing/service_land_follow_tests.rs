@@ -6,7 +6,7 @@
 
 use super::*;
 use crate::index::index_reset_file::support::git_with;
-use crate::repo_read::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE;
+use crate::repo_read::repo_read_hook::SWITCH_VARIABLE;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::recording_git::{
     recorded_starts,
@@ -21,7 +21,7 @@ use crate::testing::test_support::{
     remove,
     repository,
 };
-use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
+use crate::transaction::transaction_git::GitOutput;
 use std::os::unix::ffi::OsStrExt;
 use std::path::PathBuf;
 
@@ -71,11 +71,9 @@ fn derived_paths_cover_names_that_are_not_text_and_lists_past_the_request_limit(
         b"line\nbreak.txt".to_vec(),
     ];
     files.extend(
-        (0..crate::service::service_protocol_messages_and_name_checks::MAX_CHANGES + 50).map(
-            |number| {
-                return format!("many/file-{number}.txt").into_bytes();
-            },
-        ),
+        (0..crate::service::service_protocol::MAX_CHANGES + 50).map(|number| {
+            return format!("many/file-{number}.txt").into_bytes();
+        }),
     );
     let (root, repo, first, second) = index_behind("service-follow-derived", files.as_slice());
     assert!(
@@ -746,7 +744,7 @@ fn what_reset_says_is_kept_in_the_journal() {
     let mut context: GitContext = git_context();
     context.real_git = shim;
     let listed: Vec<String> = vec![String::from("new.txt")];
-    let entries = crate::service::service_timing_log_entry::capture::capture::entries_of(|| {
+    let entries = crate::service::service_timing::capture::entries_of(|| {
         update_index(
             &context,
             repo.as_path(),
@@ -788,9 +786,8 @@ fn the_follow_up_starts_no_git_reset_and_no_git_diff_tree() {
         };
         let index: PathBuf = repo.join(".git").join("index");
         // The service builds the index while it holds the live index lock.
-        let held =
-            crate::landing::service_index_lock_without_a_wait::try_acquire(index.as_path(), 1)
-                .expect("the lock is free");
+        let held = crate::landing::service_index_lock::try_acquire(index.as_path(), 1)
+            .expect("the lock is free");
         let built = build_index(
             &context,
             repo.as_path(),
@@ -841,8 +838,10 @@ fn staged_against(
 /// and no Git starts.
 #[test]
 fn what_was_staged_before_the_lock_survives_and_a_stage_after_it_is_refused() {
-    use crate::landing::service_index_lock_without_a_wait::try_acquire;
-    use crate::landing::the_names_of_the_index_lock::lock_path_of;
+    use crate::landing::service_index_lock::{
+        lock_path_of,
+        try_acquire,
+    };
     let files: Vec<Vec<u8>> = vec![b"top.txt".to_vec(), b"dir/inner.txt".to_vec()];
     let (root, repo, _first, second) = index_behind("service-follow-staged", files.as_slice());
     std::fs::write(repo.join("unselected.txt"), b"staged by another session\n").expect("write");
@@ -909,8 +908,10 @@ fn what_was_staged_before_the_lock_survives_and_a_stage_after_it_is_refused() {
 /// index and stays with that program.
 #[test]
 fn a_failed_installation_keeps_the_index_and_a_replaced_lock_is_left_alone() {
-    use crate::landing::service_index_lock_without_a_wait::try_acquire;
-    use crate::landing::the_names_of_the_index_lock::lock_path_of;
+    use crate::landing::service_index_lock::{
+        lock_path_of,
+        try_acquire,
+    };
     let files: Vec<Vec<u8>> = vec![b"top.txt".to_vec()];
     let (root, repo, _first, second) = index_behind("service-follow-install", files.as_slice());
     let mut context = git_context();
@@ -973,7 +974,7 @@ fn a_failed_installation_keeps_the_index_and_a_replaced_lock_is_left_alone() {
 /// racily clean path still staged.
 #[test]
 fn a_racily_clean_entry_sends_the_follow_up_to_git_with_the_same_result() {
-    use crate::landing::service_index_lock_without_a_wait::try_acquire;
+    use crate::landing::service_index_lock::try_acquire;
     let files: Vec<Vec<u8>> = vec![b"top.txt".to_vec()];
     let (root, repo, _first, second) = index_behind("service-follow-racy", files.as_slice());
     let racy: PathBuf = repo.join("racy.txt");
@@ -1026,8 +1027,10 @@ fn a_racily_clean_entry_sends_the_follow_up_to_git_with_the_same_result() {
 /// and the error is returned.
 #[test]
 fn the_record_is_made_between_the_installation_and_the_unlock_and_a_failed_record_keeps_the_lock() {
-    use crate::landing::service_index_lock_without_a_wait::try_acquire;
-    use crate::landing::the_names_of_the_index_lock::lock_path_of;
+    use crate::landing::service_index_lock::{
+        lock_path_of,
+        try_acquire,
+    };
     let files: Vec<Vec<u8>> = vec![b"top.txt".to_vec()];
     let (root, repo, _first, second) = index_behind("service-follow-record", files.as_slice());
     let mut context = git_context();
@@ -1096,7 +1099,7 @@ fn the_record_is_made_between_the_installation_and_the_unlock_and_a_failed_recor
 /// and nothing staged in it is lost.
 #[test]
 fn a_live_index_named_like_a_private_copy_is_not_taken_for_one() {
-    use crate::landing::service_index_lock_without_a_wait::try_acquire;
+    use crate::landing::service_index_lock::try_acquire;
     let files: Vec<Vec<u8>> = vec![b"top.txt".to_vec()];
     let (root, repo, _first, second) = index_behind("service-follow-alias-live", files.as_slice());
     std::fs::write(repo.join("unselected.txt"), b"staged\n").expect("write");
@@ -1142,7 +1145,7 @@ fn a_live_index_named_like_a_private_copy_is_not_taken_for_one() {
 /// Another client's index that happens to have the name of the private copy is not overwritten or removed.
 #[test]
 fn another_clients_file_with_the_private_name_is_left_alone() {
-    use crate::landing::service_index_lock_without_a_wait::try_acquire;
+    use crate::landing::service_index_lock::try_acquire;
     let files: Vec<Vec<u8>> = vec![b"top.txt".to_vec()];
     let (root, repo, _first, second) = index_behind("service-follow-alias-other", files.as_slice());
     let index: PathBuf = repo.join(".git").join("index");
@@ -1179,11 +1182,11 @@ fn locked_index(
     PathBuf,
     PathBuf,
     PathBuf,
-    crate::landing::service_index_hold::IndexLock,
+    crate::landing::service_index_lock::IndexLock,
 ) {
     let (root, repo, _first, _second) = index_behind(name, &[b"top.txt".to_vec()]);
     let index: PathBuf = repo.join(".git").join("index");
-    let held = crate::landing::service_index_lock_without_a_wait::try_acquire(index.as_path(), 1)
+    let held = crate::landing::service_index_lock::try_acquire(index.as_path(), 1)
         .expect("the lock is free");
     return (root, repo, index, held);
 }
@@ -1203,8 +1206,7 @@ fn a_long_index_name_still_gets_a_private_copy() {
         .find_map(|length| {
             let long: PathBuf = dot_git.join("i".repeat(length));
             std::fs::copy(dot_git.join("index"), &long).ok()?;
-            let held =
-                crate::landing::service_index_lock_without_a_wait::try_acquire(long.as_path(), 1)?;
+            let held = crate::landing::service_index_lock::try_acquire(long.as_path(), 1)?;
             return Some((long, held));
         })
         .expect("some index name takes the lock");
@@ -1292,11 +1294,9 @@ fn only_a_dead_services_leftover_is_removed() {
     std::fs::write(&plain, b"not a directory").expect("plain");
     // A copy a live owner holds, whatever its marker says.
     std::fs::copy(dot_git.join("index"), dot_git.join("other-index")).expect("another index");
-    let owner = crate::landing::service_index_lock_without_a_wait::try_acquire(
-        dot_git.join("other-index").as_path(),
-        2,
-    )
-    .expect("a lock on another index in the same directory");
+    let owner =
+        crate::landing::service_index_lock::try_acquire(dot_git.join("other-index").as_path(), 2)
+            .expect("a lock on another index in the same directory");
     let alive = PrivateCopy::make(&owner, 2).expect("a live owner's copy");
     std::fs::write(
         alive.directory().join("owner"),
@@ -1334,7 +1334,7 @@ fn only_a_dead_services_leftover_is_removed() {
 /// so no name beside the index is shared.
 #[test]
 fn a_foreign_lock_at_the_old_copy_name_does_not_stop_a_landing_without_an_index() {
-    use crate::landing::service_index_lock_without_a_wait::try_acquire;
+    use crate::landing::service_index_lock::try_acquire;
     let files: Vec<Vec<u8>> = vec![b"top.txt".to_vec()];
     let (root, repo, _first, second) =
         index_behind("service-follow-foreign-lock", files.as_slice());
@@ -1494,10 +1494,8 @@ fn a_repeated_handoff_ends_at_the_ceiling() {
         );
         let _sent = sender.send(answered);
     });
-    let ended: Result<
-        Result<(), crate::service::service_protocol_messages_and_name_checks::FailureCode>,
-        _,
-    > = receiver.recv_timeout(std::time::Duration::from_secs(20));
+    let ended: Result<Result<(), crate::service::service_protocol::FailureCode>, _> =
+        receiver.recv_timeout(std::time::Duration::from_secs(20));
     stop.store(true, std::sync::atomic::Ordering::SeqCst);
     holder.join().expect("the holder ends");
     let _ = waiting.join();
@@ -1505,7 +1503,7 @@ fn a_repeated_handoff_ends_at_the_ceiling() {
     let answered = ended.expect("the update ended rather than waiting through every handoff");
     assert!(
         answered.is_ok()
-            || answered == Err(crate::service::service_protocol_messages_and_name_checks::FailureCode::IndexInUse),
+            || answered == Err(crate::service::service_protocol::FailureCode::IndexInUse),
         "{answered:?}"
     );
     remove(root.as_path());

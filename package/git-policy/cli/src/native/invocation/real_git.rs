@@ -25,6 +25,12 @@ use crate::invocation::real_git_candidate::{
     CandidateKind,
     classify_candidate,
 };
+/// `pub use` re-exports names so callers keep importing the resolution from this module.
+pub use crate::invocation::real_git_resolution::{
+    RecordedGit,
+    ResolvedGit,
+    resolve_real_git,
+};
 /// What:
 ///  `OsStr`/`OsString` are borrowed/owned operating-system text of raw OS bytes
 ///       (siblings `&str`/`String` must be UTF-8).

@@ -273,19 +273,15 @@ pub fn write_claim(
 ) -> Result<(), ClaimRefusal> {
     let temporary: OsString = OsString::from(format!("{}.tmp", staging_claim_name(claim.guid)));
     let final_name: OsString = OsString::from(staging_claim_name(claim.guid));
-    let _stale =
-        crate::subvolume::fs_beneath_entries::remove_at(directory, temporary.as_os_str(), false);
-    let mut file: std::fs::File = crate::subvolume::fs_beneath_entries::create_file_at(
-        directory,
-        temporary.as_os_str(),
-        0o644,
-    )
-    .map_err(|error| {
-        return ClaimRefusal::Unreadable {
-            path: temporary.to_string_lossy().to_string(),
-            reason: error.to_string(),
-        };
-    })?;
+    let _stale = crate::subvolume::fs_beneath::remove_at(directory, temporary.as_os_str(), false);
+    let mut file: std::fs::File =
+        crate::subvolume::fs_beneath::create_file_at(directory, temporary.as_os_str(), 0o644)
+            .map_err(|error| {
+                return ClaimRefusal::Unreadable {
+                    path: temporary.to_string_lossy().to_string(),
+                    reason: error.to_string(),
+                };
+            })?;
     file.write_all(claim.encode().as_bytes()).map_err(|error| {
         return ClaimRefusal::Unreadable {
             path: temporary.to_string_lossy().to_string(),
@@ -299,7 +295,7 @@ pub fn write_claim(
         };
     })?;
     drop(file);
-    crate::subvolume::fs_beneath_entries::rename_at(
+    crate::subvolume::fs_beneath::rename_at(
         directory,
         temporary.as_os_str(),
         directory,
@@ -328,7 +324,7 @@ pub fn read_claim(
 ) -> Result<Option<StagingClaim>, ClaimRefusal> {
     let name: OsString = OsString::from(staging_claim_name(guid));
     let file: std::fs::File =
-        match crate::subvolume::fs_beneath_open::open_file_at(directory, name.as_os_str()) {
+        match crate::subvolume::fs_beneath::open_file_at(directory, name.as_os_str()) {
             Ok(file) => file,
             Err(error) if error.raw_os_error() == Some(libc::ENOENT) => return Ok(None),
             Err(error) => {

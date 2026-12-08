@@ -15,7 +15,7 @@
 //! const same = matchesStored(now, entry.stored);  // Git's own comparison
 //! ```
 
-use crate::subvolume::subvolume_index_rewrite_contract::{
+use crate::subvolume::subvolume_index::{
     StatFields,
     StoredStat,
 };

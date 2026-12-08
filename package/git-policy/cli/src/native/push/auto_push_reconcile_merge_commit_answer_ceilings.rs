@@ -24,10 +24,10 @@
 //! ```
 
 /// The largest stage one command of the pass takes.
-use crate::merge::merge_second_pass_verdicts::LARGEST_STAGE_BYTES;
+use crate::merge::merge_second_pass::LARGEST_STAGE_BYTES;
 /// The push report's own cap,
 ///  which every command of the pass but a whole `merge-file` answer keeps.
-use crate::push::push_wait_until_done::MAX_PUSH_OUTPUT;
+use crate::push::bounded_push::MAX_PUSH_OUTPUT;
 
 /// The bytes one `git cat-file --batch` header may take:
 /// the object name,

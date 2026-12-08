@@ -62,19 +62,19 @@ use crate::landing::earlier_service_journal_adopted::{
     open_batch_count,
     settle_on_request,
 };
-use crate::landing::earlier_service_process_look_answers::{
+use crate::landing::earlier_service_process_look::{
     Hold,
     Holding,
 };
 use crate::landing::earlier_service_unsure_program::UnsureProgram;
-use crate::landing::service_land_finish::Handled;
+use crate::landing::service_land::Handled;
 use crate::service::service_instance::{
     earlier_service_unit_instance,
     earlier_socket_unit_instance,
     instance_of,
 };
 use crate::service::wait_ceilings::SETTLE_LOCK_CEILING;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::ffi::OsString;
 use std::path::{
     Path,

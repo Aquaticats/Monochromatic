@@ -29,7 +29,7 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     parse_claim_name,
     state_directory,
 };
-use crate::service::service_timing_log_entry::log;
+use crate::service::service_timing::log;
 use std::path::{
     Path,
     PathBuf,

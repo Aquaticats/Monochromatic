@@ -48,11 +48,13 @@ use crate::merge::merge_isolation_journal::{
     remove_merge_intent,
     write_merge_intent,
 };
-use crate::merge::merge_isolation_recovery::settle_failed_merge_awaiting;
-use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
 /// Import the settling of a merge whose owner died,
 /// and the place it reads Git in.
-use crate::merge::merge_isolation_recovery_record::MergeRecoveryAction;
+use crate::merge::merge_isolation_recovery::{
+    MergeRecoveryAction,
+    RecoveryPlace,
+    settle_failed_merge_awaiting,
+};
 use crate::push::auto_push_dirty_paths::{
     diff_paths,
     listed,
@@ -67,12 +69,12 @@ use crate::push::auto_push_reconcile_basics_and_limits::{
 /// Import the probe's Git runner and its awaited queries.
 use crate::push::auto_push_single_flight::{
     PushGit,
+    SingleFlightError,
     run_query_awaiting,
 };
-use crate::push::one_push_attempt_and_its_failure::SingleFlightError;
 /// Import the Git context the settle is made with,
 /// and the owner a record names.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use crate::transaction::transaction_owner::current_transaction_owner;
 /// Import the borrowed and owned path types the record is written in.
 use std::path::{

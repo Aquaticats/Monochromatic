@@ -794,8 +794,7 @@ fn a_chunk_of_arguments_stays_under_half_the_argument_limit() {
     assert!(limit > 0, "the argument limit is known");
     let half: usize = usize::try_from(limit).expect("a positive limit") / 2;
     let paths: usize = crate::candidate::candidate_pathspec_chunk_size::PATHSPEC_CHUNK_SIZE
-        * (crate::service::service_protocol_messages_and_name_checks::P99_CHANGED_PATH_CHARACTERS
-            + 1);
+        * (crate::service::service_protocol::P99_CHANGED_PATH_CHARACTERS + 1);
     let names: usize = crate::candidate::candidate_pathspec_chunk_size::PATHSPEC_CHUNK_SIZE
         * (LONGEST_OBJECT_NAME_CHARACTERS + 1);
     assert!(

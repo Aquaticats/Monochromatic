@@ -46,7 +46,7 @@ use crate::repo_read::repo_read_query_refs::tracking_ref;
 use crate::repo_read::repo_read_refs::Refs;
 /// Import the reader of a commit object's parents,
 /// which is what the walk follows.
-use crate::repo_read::the_fields_and_subject_of_a_commit::parse_commit;
+use crate::repo_read::repo_read_tree::parse_commit;
 /// Import the queue of object names still to walk and the set of those already walked.
 use std::collections::{
     HashSet,

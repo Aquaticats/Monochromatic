@@ -44,7 +44,7 @@ use crate::push::bounded_query_input::{
 };
 /// The word a stopped child is named by,
 /// and the refusal a stop gives.
-use crate::push::child_watch_step_bounds_and_errors::{
+use crate::push::child_watch::{
     ended_by_the_stop,
     refused_while_stopping,
 };

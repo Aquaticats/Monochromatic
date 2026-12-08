@@ -32,13 +32,13 @@ use crate::lfs::lfs_output_mask::mask_url_secrets_text;
 use crate::service::client_journal::record_entry;
 /// The priority an entry carries,
 /// and the service's way to write one.
-use crate::service::journald_native_the_words_of_one_entry::Priority;
-use crate::service::service_timing_log_entry::{
+use crate::service::journald_native::Priority;
+use crate::service::service_timing::{
     in_service,
     log_entry,
 };
 /// The captured output of one Git start.
-use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
+use crate::transaction::transaction_git::GitOutput;
 
 /// The field a reader filters the journal on to find the entries of this module.
 pub const COMMAND_FIELD: &str = "CLI_GIT_INNER_COMMAND";

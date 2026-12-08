@@ -37,10 +37,23 @@ use crate::command::rule_abort_operation::{
     in_progress_operation,
     restored_revision,
 };
-use crate::command::the_guarded_commands::GuardedCommand;
-use crate::repo_read::repository_facts_git_provider::GitFacts;
+use crate::command::rule_linked_worktree::GuardedCommand;
 /// `use` brings the names this file needs from the sibling modules that own them.
-use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
+use crate::repo_read::git_metadata::MetadataOutput;
+pub use crate::repo_read::repository_facts_abort_discard_query_arguments_and_readings::StateAnswer;
+pub use crate::repo_read::repository_facts_abort_discard_query_arguments_and_readings::both_listings;
+pub use crate::repo_read::repository_facts_abort_discard_query_arguments_and_readings::listed_paths;
+pub use crate::repo_read::repository_facts_abort_discard_query_arguments_and_readings::merge_result_queries;
+pub use crate::repo_read::repository_facts_abort_discard_query_arguments_and_readings::state_answer;
+pub use crate::repo_read::repository_facts_abort_discard_query_arguments_and_readings::state_from_presence;
+pub use crate::repo_read::repository_facts_abort_discard_query_arguments_and_readings::state_query_arguments;
+pub use crate::repo_read::repository_facts_abort_discard_query_arguments_and_readings::uncommitted_queries;
+pub use crate::repo_read::repository_facts_abort_discard_query_arguments_and_readings::unresolved_query;
+use crate::repo_read::repository_facts_git_provider::GitFacts;
+pub use crate::repo_read::the_facts_a_repository_reads::{
+    AbortDiscard,
+    DiscardBaseline,
+};
 use std::ffi::{
     OsStr,
     OsString,

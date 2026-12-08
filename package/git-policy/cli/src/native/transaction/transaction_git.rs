@@ -25,13 +25,13 @@ use crate::push::child_class::{
     CHILD_WAIT_VARIABLE,
     ChildClass,
 };
-use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
-use crate::push::child_watch_clock_marks_and_stopping::grace_for;
-use crate::push::child_watch_one_shot_run::output_watched_within_for_a_stop;
 /// The bound of a step,
 /// which the controls of the steps' bounds still ask.
 #[cfg(test)]
-use crate::push::child_watch_step_bounds_and_errors::StepBound;
+use crate::push::child_watch::StepBound;
+use crate::push::child_watch::WatchTerms;
+use crate::push::child_watch_clock_marks_and_stopping::grace_for;
+use crate::push::child_watch_one_shot_run::output_watched_within_for_a_stop;
 use crate::push::push_deadline_and_patience_settings::connected_window;
 /// Starts that ride out a short shortage of processes.
 use crate::push::start_retry::{
@@ -41,6 +41,17 @@ use crate::push::start_retry::{
 };
 use crate::push::wait_progress::Cadence;
 use crate::repo_read::repo_read_hook::try_request;
+/// The request,
+/// reply and failure types and the text of a command line,
+/// re-exported so `crate::transaction::transaction_git::GitRequest`
+///  and the other paths that name them keep working.
+pub use crate::transaction::transaction_git_request_and_reply_types::{
+    GitContext,
+    GitFailure,
+    GitOutput,
+    GitRequest,
+    command_text,
+};
 /// The test of a run the system refused,
 /// re-exported under the path it had in this file,
 /// which the shadow's creation asks for.
@@ -109,22 +120,21 @@ pub fn run_git(
     if let Some(answered) = try_request(context, request) {
         return Ok(answered);
     }
-    let label: String =
-        crate::worktree::add_timing_steps::git_step_label(request.arguments.as_slice());
+    let label: String = crate::worktree::add_timing::git_step_label(request.arguments.as_slice());
     // A step that is starting takes the note of an earlier failure with it: only the step running last can be the reason a
     //  command stops (`git_step_failure.rs`). A run beside another step of the command is not that step, so it leaves the
     //  note where it found it (`GitRequest::beside_another_step`).
     if !request.beside_another_step {
         crate::commit::git_step_failure::clear_failed_step();
     }
-    let entered: bool = crate::worktree::add_timing_steps::begin_step(label.as_str());
+    let entered: bool = crate::worktree::add_timing::begin_step(label.as_str());
     let output: std::io::Result<GitOutput> = run_git_pausing(
         context,
         request,
         START_RETRY_BUDGET,
         &mut std::thread::sleep,
     );
-    crate::worktree::add_timing_steps::end_step(entered);
+    crate::worktree::add_timing::end_step(entered);
     return output;
 }
 
@@ -419,7 +429,7 @@ fn run_git_once_with(
         Err(error)
             if error.kind() == std::io::ErrorKind::TimedOut
                 && may_be_rerun(request)
-                && !crate::push::child_watch_step_bounds_and_errors::is_ceiling(&error) =>
+                && !crate::push::child_watch::is_ceiling(&error) =>
         {
             step_is_run_again(request);
             run_git_watched(context, request, terms.terms())
@@ -534,7 +544,7 @@ pub(crate) fn checked_from(
     outcome: std::io::Result<GitOutput>,
     arguments: &[OsString],
 ) -> Result<GitOutput, GitFailure> {
-    let step: String = crate::worktree::add_timing_steps::git_step_label(arguments);
+    let step: String = crate::worktree::add_timing::git_step_label(arguments);
     let output: GitOutput = match outcome {
         Ok(finished) => finished,
         Err(error) if error.kind() == std::io::ErrorKind::TimedOut => {

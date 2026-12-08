@@ -16,17 +16,15 @@
 //! ```
 
 use super::{
+    ATTACH_FSMOUNT_ATTRIBUTES,
+    AttachCall,
+    Placement,
     attach_with,
     unmount_through_descriptor,
 };
 use crate::subvolume::fs_beneath_mount_facts::mount_id_of;
 use crate::subvolume::fs_mount_options::parse_mount_table;
 use crate::worktree_clone_mount::ATTACH_MOUNT_FLAGS;
-use crate::worktree_clone_mount::attach_the_clones_words::{
-    ATTACH_FSMOUNT_ATTRIBUTES,
-    AttachCall,
-    Placement,
-};
 
 /// A filesystem type this kernel does not have,
 /// which is what a machine with no loaded `zfs` module answers to `fsopen`.

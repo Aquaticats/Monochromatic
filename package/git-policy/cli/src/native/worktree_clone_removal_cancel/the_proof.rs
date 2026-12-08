@@ -45,6 +45,13 @@ pub mod the_proof_inputs;
 /// read and refused.
 #[path = "the_proof_reads.rs"]
 mod the_proof_reads;
+
+/// What the proof reads and everything it establishes.
+pub use self::the_proof_inputs::{
+    TheRecordsProof,
+    WORKTREES_FOLDER,
+    WhatTheRecordsProve,
+};
 /// The reads the proof makes,
 /// each with the refusal it owes.
 use self::the_proof_reads::{

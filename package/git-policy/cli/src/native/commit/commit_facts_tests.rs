@@ -5,7 +5,7 @@
 use super::*;
 use crate::candidate::candidate_prediction::CandidateRequest;
 use crate::process::captured_child_run_to_its_end::output_of_within_bound;
-use crate::repo_read::repository_facts_git_provider::git_facts;
+use crate::repo_read::repository_facts::git_facts;
 use crate::testing::test_support::{
     FIXTURE_GIT_BOUND,
     REAL_GIT,
@@ -18,7 +18,7 @@ use std::path::PathBuf;
 
 /// The names of the candidates a request lists.
 fn names(
-    facts: &mut PrivateIndexFacts<crate::repo_read::repository_facts_git_provider::GitFacts>,
+    facts: &mut PrivateIndexFacts<crate::repo_read::repository_facts::GitFacts>,
     scope: &str,
 ) -> Vec<String> {
     let request: CandidateRequest = CandidateRequest::StagedAtBase {

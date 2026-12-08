@@ -32,7 +32,7 @@ use crate::subvolume::fs_mount_options::{
     parse_mount_table,
     read_mount_facts,
 };
-use crate::worktree_clone_mount::attach_the_clones_words::ZFS_FILE_SYSTEM_TYPE;
+use crate::worktree_clone_mount::attach_the_clone::ZFS_FILE_SYSTEM_TYPE;
 use std::path::{
     Path,
     PathBuf,

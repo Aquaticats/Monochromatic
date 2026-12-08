@@ -31,8 +31,12 @@ use crate::landing::held_commit_record::{
     Held,
     list,
 };
-use crate::landing::service_index_reclaim::remove_stale;
+use crate::landing::service_index_lock::remove_stale;
 use crate::landing::service_land_context::LandContext;
+pub use crate::landing::service_land_finish_after_the_move::{
+    finish_after_move,
+    follow_up,
+};
 pub(crate) use crate::landing::service_land_finish_replay_gate::{
     Settled,
     settle,
@@ -41,21 +45,17 @@ use crate::landing::service_scratch_ref_marker_of_a_batch::clear_recorded_scratc
 use crate::landing::service_scratch_ref_of_a_dropped_batch::clear_after_dropped_batch;
 use crate::service::service_instance::instance_of;
 use crate::service::service_journal::{
-    Recovery,
-    mark_done,
-};
-use crate::service::service_journal_file_names::{
     INDEXED_EXTENSION,
+    Intent,
     OPEN_EXTENSION,
-};
-use crate::service::service_journal_intent_text_and_parse::Intent;
-use crate::service::service_journal_intent_text_and_parse::parse_intent;
-use crate::service::service_journal_records_read_from_the_journal::{
+    Recovery,
     list_intents,
     list_intents_read_only,
+    mark_done,
     remove_start,
 };
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::service::service_journal_intent_text_and_parse::parse_intent;
+use crate::transaction::transaction_git::GitContext;
 use std::path::{
     Path,
     PathBuf,
@@ -247,9 +247,7 @@ fn recover_selected(
             //  finding 1). It is kept and named instead, and what it owed is settled from its own record in the worktree
             //  (`owed_index_update.rs`) or by the person.
             let named: String =
-                crate::landing::the_record_of_an_owed_index_update::batch_number_of_path(
-                    path.as_path(),
-                );
+                crate::landing::owed_index_update::batch_number_of_path(path.as_path());
             crate::service_error!(
                 "batch {named}: its open record {} cannot be read, so it is kept and nothing of it is settled; its owed index update is \
 settled from the worktree's own record of it, and the file may be removed once that record is gone",
@@ -319,9 +317,7 @@ settled from the worktree's own record of it, and the file may be removed once t
                 "batch {} stays open: Git gave no answer about {} {}, so its intent is kept",
                 intent.seq,
                 intent.reference,
-                crate::service::service_timing_life_lines::in_the_repository_at(
-                    intent.repository.as_path()
-                )
+                crate::service::service_timing::in_the_repository_at(intent.repository.as_path())
             );
             continue;
         };
@@ -347,7 +343,7 @@ settled from the worktree's own record of it, and the file may be removed once t
                 );
                 let _removed = std::fs::remove_file(&path);
                 let _record_removed =
-                    std::fs::remove_file(crate::service::service_journal_file_names::batch_path(
+                    std::fs::remove_file(crate::service::service_journal::batch_path(
                         context.journal.as_path(),
                         intent.seq,
                         INDEXED_EXTENSION,
@@ -414,7 +410,7 @@ pub fn settle_a_recorded_hold(
         crate::landing::held_commit_settle::one(
             git,
             &held,
-            crate::landing::held_commit_settle_what_stands_in_the_way::Clearing::Proved,
+            crate::landing::held_commit_settle::Clearing::Proved,
         );
     let seq: u64 = intent.seq;
     crate::service_log!(
@@ -458,9 +454,7 @@ pub fn say_settled_batch_record_cannot_be_read(
         "batch {} {}: its open record {} cannot be read after the batch was settled, so it is kept and nothing of it is \
 settled; its owed index update is settled from the worktree's own record of it",
         intent.seq,
-        crate::service::service_timing_life_lines::in_the_repository_at(
-            intent.repository.as_path()
-        ),
+        crate::service::service_timing::in_the_repository_at(intent.repository.as_path()),
         path.display()
     );
 }

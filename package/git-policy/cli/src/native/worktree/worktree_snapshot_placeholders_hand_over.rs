@@ -25,9 +25,11 @@ use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
-use crate::subvolume::fs_beneath_entries::make_directory_at;
-use crate::subvolume::fs_beneath_identity::ObjectId;
-use crate::subvolume::fs_beneath_open::open_directory_at;
+use crate::subvolume::fs_beneath::{
+    ObjectId,
+    make_directory_at,
+    open_directory_at,
+};
 use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
 use crate::worktree::worktree_path_failure_message::subject_failure;
 use crate::worktree::worktree_snapshot_placeholders_entries::{

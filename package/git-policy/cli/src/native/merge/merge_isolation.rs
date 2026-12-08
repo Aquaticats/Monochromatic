@@ -50,6 +50,11 @@ use crate::merge::merge_isolation_run_types::{
     TAG,
     refused,
 };
+/// Owned operating-system text.
+pub use crate::merge::merge_isolation_run_types::{
+    IsolatedMerge,
+    IsolatedMergeInput,
+};
 /// The notices of a round that is made again.
 use std::io::Write;
 

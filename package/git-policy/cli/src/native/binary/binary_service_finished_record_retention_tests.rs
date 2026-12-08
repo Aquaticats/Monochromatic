@@ -34,33 +34,29 @@ use super::support::{
     start_fixture_service,
 };
 use git_policy_cli::landing::claim_time::ClaimTime;
-use git_policy_cli::service::service_client_send_and_wait::submit;
-use git_policy_cli::service::service_client_settings_and_watches::{
+use git_policy_cli::service::service_client::{
     Activation,
     ClientConfig,
+    Submitted,
+    submit,
 };
-use git_policy_cli::service::service_client_what_a_request_came_to::Submitted;
 use git_policy_cli::service::service_instance::{
     instance_of,
     socket_for,
 };
-use git_policy_cli::service::service_journal::mark_done;
-use git_policy_cli::service::service_journal_file_names::{
+use git_policy_cli::service::service_journal::{
     DONE_EXTENSION,
+    DONE_RETAINED,
+    Intent,
     OPEN_EXTENSION,
     batch_path,
-};
-use git_policy_cli::service::service_journal_intent_text_and_parse::{
-    Intent,
     intent_text,
+    list_intents,
+    mark_done,
 };
 use git_policy_cli::service::service_journal_record_age::stamp_line;
-use git_policy_cli::service::service_journal_records_read_from_the_journal::{
-    DONE_RETAINED,
-    list_intents,
-};
-use git_policy_cli::service::service_protocol_messages_and_name_checks::CommitRequest;
-use git_policy_cli::service::service_server_socket_binding::Bind;
+use git_policy_cli::service::service_protocol::CommitRequest;
+use git_policy_cli::service::service_server::Bind;
 use git_policy_cli::service::wait_ceilings::A_FINISHED_RECORD_IS_READ;
 use std::ffi::OsStr;
 use std::path::{
@@ -254,10 +250,8 @@ fn landed(
     request: &CommitRequest,
     what: &str,
 ) -> Submitted {
-    let answered: Result<
-        Submitted,
-        git_policy_cli::landing::service_messages_the_failures_a_person_can_meet::ClientFailure,
-    > = submit(config, request, &mut std::io::sink());
+    let answered: Result<Submitted, git_policy_cli::landing::service_messages::ClientFailure> =
+        submit(config, request, &mut std::io::sink());
     return answered
         .unwrap_or_else(|failure| panic!("{what}: the service did not answer: {failure:?}"));
 }

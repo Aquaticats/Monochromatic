@@ -10,23 +10,25 @@
 //! ```
 
 use super::*;
-use crate::landing::service_land::land_batch;
-use crate::landing::service_land_context::LandContext;
+use crate::landing::service_land::{
+    LandContext,
+    land_batch,
+};
 use crate::service::service_client_listen_and_ask_to_retire::read_message;
 use crate::service::service_fault::hooks;
-use crate::service::service_journal_file_names::{
+use crate::service::service_journal::{
     DONE_EXTENSION,
     OPEN_EXTENSION,
     batch_path,
 };
-use crate::service::service_protocol_encode_client_messages::encode_client;
-use crate::service::service_protocol_messages_and_name_checks::{
+use crate::service::service_protocol::{
     ALLOWED_MODES,
     Change,
     ClientMessage,
     CommitRequest,
     HEARTBEAT_EVERY,
     ServiceMessage,
+    encode_client,
 };
 use crate::testing::test_support::{
     git_text,

@@ -17,7 +17,7 @@ use crate::testing::test_support::{
     git,
     remove,
 };
-use crate::worktree::worktree_clean_state::stored_stats;
+use crate::worktree::worktree_clean::stored_stats;
 use std::path::PathBuf;
 
 /// A repository with two files and one commit.

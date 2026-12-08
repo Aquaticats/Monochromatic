@@ -65,6 +65,16 @@ use std::time::{
 };
 
 pub(crate) use crate::landing::service_durable_the_background_sync_thread::Pending;
+/// The handle a landing queues,
+/// the background task that makes those syncs after the landing answered,
+/// and the wait a control makes for the queue,
+/// are declared beside this file
+/// (`service_durable_the_background_sync_thread.rs`),
+/// because the deferral that hands it the batches is at its line bound.
+pub use crate::landing::service_durable_the_background_sync_thread::{
+    BACKGROUND_SYNCED,
+    drain,
+};
 use crate::landing::service_durable_the_background_sync_thread::{
     hand_to_the_background,
     sync_all_at_once,

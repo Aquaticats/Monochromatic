@@ -42,6 +42,9 @@ use super::clone_retention_checks::{
     check_clone_retention,
 };
 use super::clone_snapshot_checks::check_clone_snapshots;
+/// What stands at one path,
+/// and the registration line.
+use super::handler_checks::PathState;
 /// The namespaces that hold a clone.
 use super::holder_checks::check_holders;
 use super::registration_checks::check_registration;
@@ -53,10 +56,7 @@ use super::removal_plan_checks::{
 /// and the facts one gather answers.
 use super::route_checks::CloneFacts;
 use super::route_test_facts::healthy_clone;
-/// What stands at one path,
-/// and the registration line.
-use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::PathState;
-use crate::health::doctor_zfs_route::zfs_checks_reading::Reading;
+use super::zfs_checks::Reading;
 /// This process's mount rows.
 use crate::subvolume::fs_mount_options::MountFacts;
 /// The binding words a record without a clone is written at,

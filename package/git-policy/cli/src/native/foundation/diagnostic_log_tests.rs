@@ -102,7 +102,7 @@ fn git_words_in_a_verbose_debug_line_reach_standard_error_without_the_userinfo()
     assert!(!verbose.contains(FAKE_USER), "{verbose}");
     assert!(!verbose.contains(FAKE_PASSWORD), "{verbose}");
     assert!(
-        verbose.contains(crate::lfs::lfs_output_mask_url_parts::CREDENTIALS_MASK),
+        verbose.contains(crate::lfs::lfs_output_mask::CREDENTIALS_MASK),
         "{verbose}"
     );
     // The positive control for the switch: without it the debug line is absent, so the line above came from the switch.

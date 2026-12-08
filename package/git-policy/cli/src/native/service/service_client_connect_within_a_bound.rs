@@ -18,7 +18,7 @@
 //! const socket = connectWithin(address); // an error when the socket takes nothing within 5 s
 //! ```
 
-use crate::service::service_server_socket_binding::Bind;
+use crate::service::service_server::Bind;
 use crate::service::wait_ceilings::CONNECT_CEILING;
 use std::io::ErrorKind;
 use std::os::fd::{

@@ -22,11 +22,11 @@ use crate::landing::service_land_follow_index_reset_git_questions::{
     run,
     run_awaiting,
 };
-use crate::service::service_protocol_messages_and_name_checks::{
+use crate::service::service_protocol::{
     FailureCode,
     is_zero_object,
 };
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
 };

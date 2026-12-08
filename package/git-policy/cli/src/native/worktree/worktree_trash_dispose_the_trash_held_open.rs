@@ -20,14 +20,12 @@
 //! function prepareTrashRemoval({ repository, gitDir, manifest }): HeldTrash | undefined;
 //! ```
 
-use crate::subvolume::fs_beneath_identity::{
+use crate::subvolume::fs_beneath::{
     device_of,
     identity_of,
-};
-use crate::subvolume::fs_beneath_names::plain_components;
-use crate::subvolume::fs_beneath_open::{
     open_directory_at,
     open_root,
+    plain_components,
 };
 use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
 use crate::worktree::worktree_path_failure_message::path_failure;

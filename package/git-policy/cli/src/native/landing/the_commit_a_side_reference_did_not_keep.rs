@@ -30,15 +30,15 @@ use crate::landing::landing_state_carried_by_its_task::{
     LandingState,
     on_the_landing_state,
 };
+use crate::landing::service_index_lock::{
+    Announce,
+    Announcer,
+};
 use crate::landing::service_land_context::LandContext;
 use crate::landing::service_scratch_ref_of_a_dropped_batch::kept_ref;
 use crate::landing::the_answer_of_one_git_step_of_a_side_reference::{
     StepAnswer,
     answering,
-};
-use crate::landing::the_names_of_the_index_lock::{
-    Announce,
-    Announcer,
 };
 use crate::landing::the_side_references_a_commit_is_kept_on::{
     keep_the_batches_commit,
@@ -48,11 +48,11 @@ use crate::landing::the_write_of_a_side_reference::{
     the_batch_reference_names,
     the_reference_itself_names_awaiting,
 };
-use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
-use crate::transaction::transaction_git::NO_REFLOG_SETTING;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::service::service_protocol::CommitRequest;
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
+    NO_REFLOG_SETTING,
 };
 use std::path::Path;
 
@@ -225,7 +225,7 @@ pub(crate) fn keep_an_unlanded_commit(
     }
     crate::service_warn!(
         "batch {seq} {}: the commit {tip} is kept, and its scratch reference {held} was left as it is: it does not name that commit any more, or it could not be removed",
-        crate::service::service_timing_life_lines::in_the_repository_at(repository)
+        crate::service::service_timing::in_the_repository_at(repository)
     );
     return kept;
 }

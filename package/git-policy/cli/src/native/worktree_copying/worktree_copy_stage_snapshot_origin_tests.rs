@@ -4,8 +4,10 @@
 
 use super::*;
 use crate::testing::test_support::remove;
-use crate::worktree_copying::worktree_copy_atomic_write::write_atomic;
-use crate::worktree_copying::worktree_copy_journal::journal_root;
+use crate::worktree_copying::worktree_copy_journal::{
+    journal_root,
+    write_atomic,
+};
 use std::path::PathBuf;
 
 /// A subvolume that stands for a checkout,

@@ -44,16 +44,14 @@
 use crate::invocation::action::Action;
 use crate::invocation::child_environment::environment_value;
 use crate::invocation::management_service_settle_earlier_batches::state_dir_of;
-use crate::service::service_instances_with_units_and_their_survey::survey;
-use crate::service::service_unit_folders_and_the_worktree_of_an_instance::{
-    UnitFolders,
-    UnitWorktree,
-    worktree_of,
-};
 use crate::service::service_units_of_removed_worktrees::{
     SweepOutcome,
+    UnitFolders,
+    UnitWorktree,
     journals_folder_in_words,
     stop_units_of_gone_worktrees,
+    survey,
+    worktree_of,
 };
 use std::ffi::OsString;
 use std::path::{

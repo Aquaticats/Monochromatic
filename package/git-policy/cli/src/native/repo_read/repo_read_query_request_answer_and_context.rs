@@ -36,8 +36,10 @@ use crate::repo_read::repo_read_object::{
     from_hex,
 };
 use crate::repo_read::repo_read_odb::ObjectDatabase;
-use crate::repo_read::repo_read_tree::FlatEntry;
-use crate::repo_read::the_fields_and_subject_of_a_commit::parse_commit;
+use crate::repo_read::repo_read_tree::{
+    FlatEntry,
+    parse_commit,
+};
 use std::ffi::{
     OsStr,
     OsString,
@@ -190,12 +192,11 @@ impl Context {
 
     /// The index entries and the cache-tree extension.
     pub(crate) fn index_with_tree(&self) -> Option<ParsedIndex> {
-        let bytes: Vec<u8> =
-            crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file(
-                self.index_path.as_path(),
-                1 << 30,
-            )
-            .ok()?;
+        let bytes: Vec<u8> = crate::foundation::private_storage::read_regular_file(
+            self.index_path.as_path(),
+            1 << 30,
+        )
+        .ok()?;
         return parse_index_with_tree(bytes.as_slice(), self.layout.object_format);
     }
 

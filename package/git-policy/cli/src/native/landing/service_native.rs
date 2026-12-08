@@ -49,7 +49,7 @@ use crate::invocation::global_arguments::global_layout;
 /// before Git's own read of it.
 use crate::landing::service_pruned::reach_service_phase;
 use crate::shadow::shadow_create::take_or_create_shadow;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use crate::transaction::transaction_journal::TransactionMode;
 /// The phases a commit reaches,
 /// which the service's own marker helper numbers.

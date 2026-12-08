@@ -14,7 +14,14 @@
 //! ```
 #![cfg(unix)]
 
-use super::head_file_exists;
+/// The provider under test,
+///  the fact types and the real-Git fixture helpers.
+use super::{
+    GitFacts,
+    RepositoryFacts,
+    git_facts,
+    head_file_exists,
+};
 use crate::command::command_test_support::{
     git,
     git_status,
@@ -25,14 +32,7 @@ use crate::command::command_test_support::{
 use crate::command::rule_add_explicit::StagedSelection;
 use crate::commit::rule_commit_index::IndexVsHead;
 use crate::commit::rule_commit_sequencer::SequencerState;
-/// The provider under test,
-///  the fact types and the real-Git fixture helpers.
-use crate::repo_read::repository_facts_git_provider::{
-    GitFacts,
-    git_facts,
-};
 use crate::repo_read::repository_location::RepositoryLocation;
-use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 use crate::testing::test_support::{
     REAL_GIT,
     executable,

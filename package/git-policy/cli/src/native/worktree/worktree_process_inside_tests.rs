@@ -11,6 +11,8 @@
 //! ```
 
 use super::{
+    WorkingFolder,
+    WorkingProcess,
     process_working_inside,
     started_before,
 };
@@ -24,10 +26,6 @@ use crate::testing::test_support::{
     saying_its_program_is,
     spawn_owned,
     wait_until,
-};
-use crate::worktree::worktree_process_inside_answers::{
-    WorkingFolder,
-    WorkingProcess,
 };
 use std::path::{
     Path,

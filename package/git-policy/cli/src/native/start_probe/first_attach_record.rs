@@ -56,6 +56,31 @@ use std::path::{
     PathBuf,
 };
 
+/// What:
+///  The record's words and its text,
+///  re-exported so the writer and the controls keep naming this module.
+/// Why:
+///  A split of a file may not move a caller's path to what it names,
+///  so the words this file's records are written with are reachable here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './first_attach_record_text';
+/// ```
+pub use super::first_attach_record_text::{
+    ATTACHED,
+    FINISHED,
+    FIRST_ATTACH_KIND,
+    FIRST_ATTACH_OPERATION,
+    FIRST_ATTACH_VERSION,
+    FirstAttachOutcome,
+    NONE,
+    REFUSED,
+    STARTED,
+    outcome_record,
+    started_record,
+};
+
 /// The file beside the probe's record that keeps this boot's first real attach.
 pub const FIRST_ATTACH_NAME: &str = "first-attach";
 

@@ -15,7 +15,7 @@
 /// The decision under test,
 ///  its result type and the shared argument builder.
 use super::atomic_push;
-use crate::command::command_options_types::{
+use crate::command::command_options::{
     OptionError,
     OptionErrorKind,
 };

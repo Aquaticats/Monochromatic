@@ -16,15 +16,15 @@
 //! const { created, stats, failure } = cloneTheEntries({ entries, positions, source, root, destination, seams, failed });
 //! ```
 
-use crate::subvolume::fs_beneath_open::open_root;
-use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
-use crate::worktree::add_timing_steps::{
+use crate::subvolume::fs_beneath::open_root;
+use crate::subvolume::subvolume_index::StatFields;
+use crate::worktree::add_timing::{
     begin_step,
     end_step,
 };
-use crate::worktree::worktree_clean_stat_verdicts::StatEntry;
+use crate::worktree::worktree_clean::StatEntry;
 #[cfg(test)]
-use crate::worktree::worktree_clean_state::stored_stats;
+use crate::worktree::worktree_clean::stored_stats;
 use crate::worktree::worktree_clone_entry::{
     EntryResults,
     OneEntry,

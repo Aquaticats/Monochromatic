@@ -23,6 +23,12 @@
 
 use crate::foundation::json_record::quote;
 use crate::foundation::random_id::random_uuid;
+pub use crate::worktree_copying::worktree_copy_atomic_write::{
+    temporary_path,
+    temporary_writer_token,
+    write_atomic,
+    write_atomic_unsynced,
+};
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,
@@ -30,25 +36,27 @@ use crate::worktree_copying::worktree_copy_error::{
     raw_failure_of,
 };
 use crate::worktree_copying::worktree_copy_journal_encoding_and_validation::{
-    JournalRefusal,
-    encode_journal,
-    parse_journal_reading,
-};
-use crate::worktree_copying::worktree_copy_journal_names_and_shapes::UNREADABLE_FOLDER;
-use crate::worktree_copying::worktree_copy_journal_names_and_shapes::{
     JOURNAL_PARENT_NAME,
     JOURNAL_SUFFIX,
     JOURNAL_VERSION_NAME,
     Journal,
+    JournalRefusal,
     PendingJournal,
     Phase,
+    encode_journal,
+    parse_journal_reading,
 };
+use crate::worktree_copying::worktree_copy_journal_names_and_shapes::UNREADABLE_FOLDER;
 use crate::worktree_copying::worktree_copy_owner::{
     CopyOwner,
     current_copy_owner,
     token_owner_is_dead,
 };
-use crate::worktree_copying::worktree_copy_repository_path::by_js_order;
+pub use crate::worktree_copying::worktree_copy_private_path::{
+    Role,
+    assert_private_path,
+};
+use crate::worktree_copying::worktree_copy_selection::by_js_order;
 use crate::worktree_copying::worktree_copy_stage_snapshot::StagedSnapshot;
 use std::path::{
     Path,

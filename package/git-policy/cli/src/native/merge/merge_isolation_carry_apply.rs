@@ -81,11 +81,28 @@ use crate::merge::merge_isolation_changes::{
 };
 /// The runner the word-level pass is given,
 /// and the Git context every read and write names.
-use crate::merge::merge_second_pass_git_runner::ContextRunner;
+use crate::merge::merge_second_pass::ContextRunner;
 /// The Git context a read and a write take.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// A path of the worktree.
 use std::path::Path;
+
+/// What Git's own update left at each path,
+/// which tells the merge's own file from a save that accepts it.
+pub use crate::merge::merge_isolation_carry_landed::{
+    LandedFile,
+    landed_file_at,
+    the_file_git_landed,
+};
+/// The paths the merge changes,
+/// read again by whoever holds a `merge_isolation_carry_reads` name.
+pub use crate::merge::merge_isolation_carry_reads::{
+    changes_between,
+    changes_between_awaiting,
+};
+/// Why a carry stopped.
+pub use crate::merge::merge_isolation_carry_write_failures::CarryFailure;
+pub use crate::merge::merge_isolation_carry_writes::LockWait;
 
 /// What the capture and the merge's change say about one path,
 /// and the context this step's reads and the layer merge start from.
@@ -100,6 +117,14 @@ use crate::merge::merge_isolation_carry_apply_at_the_worktree_top::{
     old_entry_of,
     rooted,
     runner_of,
+};
+/// The two writes that put a path back without a merge,
+/// named here so a caller of the carry keeps one path.
+pub use crate::merge::merge_isolation_carry_apply_clear_and_restore::{
+    clear,
+    clear_awaiting,
+    restore,
+    restore_awaiting,
 };
 
 /// What:

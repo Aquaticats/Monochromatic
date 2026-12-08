@@ -31,7 +31,7 @@ use super::support::{
     git,
     repository,
 };
-use git_policy_cli::service::service_journal_file_names::DONE_EXTENSION;
+use git_policy_cli::service::service_journal::DONE_EXTENSION;
 use std::ffi::OsStr;
 use std::path::{
     Path,

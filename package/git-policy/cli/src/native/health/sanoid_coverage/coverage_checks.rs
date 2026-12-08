@@ -39,6 +39,13 @@
 //! ```ts
 //! const answer = checkCoverage(facts); // { outcome, findings: [{ field, detail, correction }], unproved }
 //! ```
+
+/// The facts the comparison reads,
+/// re-exported so a caller and a control name them here.
+pub use super::coverage_facts::{
+    COVERAGE_CHECK_NAME,
+    CoverageFacts,
+};
 /// The answer one comparison gives,
 /// and the finding each step of it builds.
 use super::coverage_finding::{

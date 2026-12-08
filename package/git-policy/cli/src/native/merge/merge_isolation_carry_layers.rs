@@ -39,20 +39,22 @@ use crate::merge::merge_isolation_carry_layer_sides::{
     the_kind_of,
     the_same_entry,
 };
+/// The two sides of one layer,
+/// named here so a caller of the decision keeps one path.
+pub use crate::merge::merge_isolation_carry_layer_sides::{
+    Layer,
+    Side,
+};
+use crate::merge::merge_second_pass::AttributeSource;
 use crate::merge::merge_second_pass::{
+    Conflict,
+    GitRunner,
+    Left,
+    Stage,
+    Verdict,
     second_pass,
     unfit,
-};
-use crate::merge::merge_second_pass_conflicts::{
-    Conflict,
-    Stage,
-};
-use crate::merge::merge_second_pass_git_runner::GitRunner;
-use crate::merge::merge_second_pass_objects::write_blob;
-use crate::merge::merge_second_pass_verdicts::AttributeSource;
-use crate::merge::merge_second_pass_verdicts::{
-    Left,
-    Verdict,
+    write_blob,
 };
 use crate::merge::word_merge::MergedPart;
 use crate::merge::word_merge::{

@@ -29,7 +29,7 @@ use crate::invocation::hooks_off::NO_HOOKS_DIRECTORY;
 /// the wrapper's own work,
 /// not the person's command.
 use crate::invocation::hooks_off::StartOwner;
-use crate::process::signal_relay_without_relay::SignalGuard;
+use crate::process::signal_relay::SignalGuard;
 /// Shadow removal,
 /// so a failed preparation leaves no shadow.
 /// The shadow request and the real-Git command builder.
@@ -38,13 +38,13 @@ use crate::shadow::shadow_git::{
     git_dir_option,
     shadow_request,
 };
-use crate::transaction::transaction_git::run_git_checked;
 /// Context,
 /// one required Git start and failure text.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
     GitOutput,
+    run_git_checked,
 };
 /// `OsString` is owned operating-system text.
 use std::ffi::OsString;
@@ -237,7 +237,7 @@ pub fn run_native_commit(
         context,
         cwd,
         request,
-        crate::commit::native_commit_waiting_notice_ceiling::scratch_ceiling(),
+        crate::commit::native_commit_waiting_notice::scratch_ceiling(),
     );
 }
 
@@ -278,7 +278,7 @@ pub fn run_native_commit_within(
     }
     // This step runs with the terminal attached and no watch, so no other record knows it: its own entry says how long it took,
     //  signing and an editor included.
-    let step: String = crate::worktree::add_timing_steps::git_step_label(arguments.as_slice());
+    let step: String = crate::worktree::add_timing::git_step_label(arguments.as_slice());
     let cadence: crate::push::wait_progress::Cadence =
         crate::transaction::transaction_git::watch_terms_of(
             crate::push::child_class::ChildClass::Object,
@@ -362,7 +362,7 @@ pub fn run_native_commit_within(
                 },
                 the_stall: &the_stall,
                 the_usual_ceiling: ceiling,
-                signs: crate::commit::native_commit_waiting_notice_signing::signs_commit(
+                signs: crate::commit::native_commit_waiting_notice::signs_commit(
                     snapshot,
                     request.commit_args,
                 ),

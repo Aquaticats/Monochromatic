@@ -15,6 +15,7 @@
 //! ```
 
 use crate::foundation::json_record::quote;
+use crate::worktree_copying::worktree_copy_compare::lstat_or_absent;
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,
@@ -25,13 +26,12 @@ use crate::worktree_copying::worktree_copy_manifest::{
     EntryKind,
     WorktreeCopyEntry,
 };
-use crate::worktree_copying::worktree_copy_repository_path::{
+use crate::worktree_copying::worktree_copy_selection::{
     filesystem_path,
     is_separator_byte,
     parent_of_repository_path,
     shown_repository_path,
 };
-use crate::worktree_copying::worktree_copy_vanished_entry::lstat_or_absent;
 use std::os::unix::fs::{
     DirBuilderExt,
     MetadataExt,
@@ -279,7 +279,7 @@ fn install_file(
         }
     }
     let temporary: std::ffi::OsString =
-        crate::worktree_copying::worktree_copy_publish_file_temporary_name::temporary_name_of(
+        crate::worktree_copying::worktree_copy_publish_file::temporary_name_of(
             stage_container_name(stage_root).as_str(),
             entry.relative_path.as_slice(),
         );

@@ -24,13 +24,15 @@
 //! ```
 
 use crate::foundation::diagnostic_log::debug;
-use crate::push::auto_push_destination_settings::Destination;
+use crate::push::auto_push_destination::Destination;
 /// The synchronous reading of a start's output,
 /// which only the controls that compare the two faces still ask.
 #[cfg(test)]
 use crate::push::auto_push_single_flight::git_output;
 use crate::push::auto_push_single_flight::{
+    PushAttempt,
     PushGit,
+    SingleFlightError,
     git_command,
     git_output_awaiting,
     run_query,
@@ -40,16 +42,16 @@ use crate::push::auto_push_single_flight::{
 /// which only the control that compares the two faces still asks.
 #[cfg(test)]
 use crate::push::bounded_push::run_bounded_push;
-use crate::push::bounded_push::run_bounded_push_awaiting;
-use crate::push::bounded_query_run_of_one_command::QueryOutput;
-use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
-use crate::push::one_push_attempt_and_its_failure::{
-    PushAttempt,
-    SingleFlightError,
+use crate::push::bounded_push::{
+    STOP_GRACE,
+    run_bounded_push_awaiting,
 };
+use crate::push::bounded_query::QueryOutput;
 use crate::push::push_progress::push_patience;
-use crate::service::journald_native::CLIENT_IDENTIFIER;
-use crate::service::journald_native_the_fields_of_one_entry::IDENTIFIER;
+use crate::service::journald_native::{
+    CLIENT_IDENTIFIER,
+    IDENTIFIER,
+};
 use crate::worktree::inner_git_words::record_text;
 use std::ffi::OsString;
 /// Tag used for diagnostics from this module.

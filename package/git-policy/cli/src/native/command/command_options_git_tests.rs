@@ -14,7 +14,7 @@
 
 /// The tokenizer modes,
 ///  the comparison harness and the fixture helpers.
-use crate::command::command_options_types::{
+use super::{
     DEFAULT_MODE,
     ParseMode,
 };

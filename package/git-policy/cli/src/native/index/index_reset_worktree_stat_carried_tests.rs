@@ -35,7 +35,7 @@ use crate::index::index_stat::{
     IndexStamp,
     StatData,
 };
-use crate::landing::service_land_follow::index_reset::IndexPaths;
+use crate::landing::service_land_follow::IndexPaths;
 use crate::testing::test_support::{
     age,
     git,

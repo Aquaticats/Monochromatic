@@ -24,7 +24,7 @@ use crate::testing::test_support::{
     git,
     git_context,
 };
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use crate::worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy;
 use std::path::PathBuf;
 

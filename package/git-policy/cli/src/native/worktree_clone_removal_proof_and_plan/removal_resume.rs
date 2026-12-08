@@ -66,6 +66,10 @@ use crate::worktree_clone_removal_proof_and_plan::removal_entry_unmount_and_plan
 use crate::worktree_clone_removal_proof_and_plan::removal_force::RemovalForce;
 use crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::ForcedActs;
 use crate::worktree_clone_removal_proof_and_plan::removal_forced_start::the_forced_start_past_a_plan;
+use crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::{
+    CloneAbsence,
+    the_clone_absence,
+};
 use crate::worktree_clone_removal_proof_and_plan::removal_identities::{
     RecordedBinding,
     read_the_recorded_binding,
@@ -81,10 +85,6 @@ use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
     RemovalStop,
     WhatThePlanCouldNotDo,
     WhatThisRunDidToTheClone,
-};
-use crate::worktree_clone_removal_proof_and_plan::the_clones_absence::{
-    CloneAbsence,
-    the_clone_absence,
 };
 use crate::worktree_clone_removal_proof_and_plan::the_holder_refusals_before_the_unmount::{
     TheHoldersABriefReadSees,

@@ -41,6 +41,9 @@ use crate::merge::merge_isolation_a_special_file_the_merge_changes::{
     a_special_file_the_merge_changes,
     the_line as a_special_file_line,
 };
+/// The merge tree of an isolated merge,
+/// and the word-level second pass over its conflicts.
+use crate::merge::merge_isolation_apply::merge_tree;
 /// The paths a merge that writes or deletes them would discard.
 use crate::merge::merge_isolation_dirty_paths::dirty_paths;
 /// The questions an isolated merge asks Git and the terminal.
@@ -54,9 +57,6 @@ use crate::merge::merge_isolation_git_reads::{
 };
 /// The paths a merge changes whose edit Git's status does not show.
 use crate::merge::merge_isolation_marks_the_status_hides::paths_the_status_hides;
-/// The merge tree of an isolated merge,
-/// and the word-level second pass over its conflicts.
-use crate::merge::merge_isolation_merge_tree::merge_tree;
 /// The merge messages.
 use crate::merge::merge_isolation_message::describe_merge_source;
 /// The merge another command left open in this checkout,
@@ -95,13 +95,13 @@ use crate::merge::merge_options::{
 };
 /// The word-level second pass over the conflicts of the merge tree,
 /// and the files it merged.
-use crate::merge::merge_second_pass_verdicts::Merged;
+use crate::merge::merge_second_pass::Merged;
 use crate::push::auto_push_dirty_paths::{
     diff_paths,
     overlapping_paths,
 };
 /// Real Git.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
 };

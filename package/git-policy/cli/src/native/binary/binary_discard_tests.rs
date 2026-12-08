@@ -37,7 +37,7 @@ use super::support::{
     stub_manual_viewer,
     wrapped,
 };
-use git_policy_cli::command::the_guarded_commands::GuardedCommand;
+use git_policy_cli::command::rule_linked_worktree::GuardedCommand;
 use git_policy_cli::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 use git_policy_cli::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
 use std::ffi::OsStr;

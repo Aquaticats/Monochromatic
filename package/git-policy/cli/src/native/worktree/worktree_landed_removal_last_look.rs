@@ -30,7 +30,7 @@ use crate::worktree::worktree_landed_registrations::{
 };
 use crate::worktree::worktree_removal_rescue::snapshot_one;
 use crate::worktree::worktree_removal_second_look::nested_worktree_reason_of_every_registration;
-use crate::worktree::worktree_remove_request_and_last_look::LastLook;
+use crate::worktree::worktree_remove::LastLook;
 use std::path::Path;
 
 /// What:

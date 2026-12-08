@@ -30,12 +30,23 @@
 //! ```ts
 //! import { Verdict, WorkHandlers, isAcceptable, plannedRetry } from './service_work';
 //! ```
+
+/// The work directory of a repository,
+/// which items are acceptable work,
+/// and what becomes of the claims this instance holds.
+pub use super::service_work_acceptable_records_and_claims::{
+    is_acceptable,
+    work_directory,
+};
 /// Settling every claim to a state,
 /// and keeping only the claims a renewal still holds.
 pub(crate) use super::service_work_acceptable_records_and_claims::{
     settle_all,
     still_held,
 };
+/// What one drain of a directory hands back,
+/// and the retry state it works with.
+pub use super::service_work_drained_and_replanning::Drained;
 /// The retry state one drain works with.
 pub(crate) use super::service_work_drained_and_replanning::Replanning;
 /// The notice the recovery hands each record it gave up on.
@@ -44,6 +55,23 @@ pub(crate) use super::service_work_given_up_notices::SkipNotice;
 /// which the controls of this folder and of `repair/` ask for by this name.
 #[cfg(test)]
 pub(crate) use super::service_work_given_up_notices::tell_about_given_up;
+/// What a handler came to and what runs each kind of work.
+pub use super::service_work_handlers_and_verdicts::{
+    Verdict,
+    WorkHandlers,
+};
+/// The kinds of work the service runs,
+/// the kinds one round claims,
+/// the kinds the slow lane claims,
+/// how many times an item is tried,
+/// and the repository and review credential a wake names.
+pub use super::service_work_kinds_and_a_wake::{
+    MAX_TRIES,
+    PUSH_KINDS,
+    SERVICE_KINDS,
+    SLOW_KINDS,
+    Wake,
+};
 /// The words and the plan of a push that is tried again,
 /// and what such a push came to.
 pub(crate) use super::service_work_planned_retry::{

@@ -31,6 +31,14 @@
 //! const checkout = checkoutPath(textOrNone, configurationPath, liveMountedDatasets);
 //! const source = sourceName(textOrNone, configurationPath, liveMountedDatasets, checkout);
 //! ```
+
+/// The keys of the one object the project answered holds both names,
+/// re-exported under the paths they had in this file.
+pub use super::probe_configuration_refusal::{
+    CHECKOUT_KEY,
+    DATASET_KEY,
+    START_PROBE_KEY,
+};
 use super::probe_configuration_refusal::{
     CheckoutRefusal,
     SourceRefusal,

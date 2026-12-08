@@ -37,15 +37,15 @@ fn every_key_is_the_spelling_the_file_holds() {
 #[test]
 fn the_wrapper_and_the_root_modes_name_these_constants() {
     assert_eq!(
-        crate::start_probe::probe_configuration_refusal::START_PROBE_KEY,
+        crate::start_probe::probe_configuration::START_PROBE_KEY,
         START_PROBE_KEY
     );
     assert_eq!(
-        crate::start_probe::probe_configuration_refusal::DATASET_KEY,
+        crate::start_probe::probe_configuration::DATASET_KEY,
         PROBE_DATASET_KEY
     );
     assert_eq!(
-        crate::start_probe::probe_configuration_refusal::CHECKOUT_KEY,
+        crate::start_probe::probe_configuration::CHECKOUT_KEY,
         PROBE_CHECKOUT_KEY
     );
     assert_eq!(

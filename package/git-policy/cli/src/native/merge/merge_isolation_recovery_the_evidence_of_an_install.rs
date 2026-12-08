@@ -24,7 +24,6 @@
 
 /// The raw differences of an aggregate merge.
 use crate::merge::merge_isolation_changes::Change;
-use crate::merge::merge_isolation_index_reading::index_standings_awaiting;
 use crate::merge::merge_isolation_journal::MergeIntent;
 /// Where recovery runs Git.
 use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
@@ -37,13 +36,18 @@ use crate::merge::merge_isolation_recovery_reads::{
 /// What one recovery came to,
 /// and the refusal that carries whether the merge began.
 use crate::merge::merge_isolation_recovery_record::MergeRefusal;
+use crate::merge::merge_isolation_recovery_steps::{
+    index_standings_awaiting,
+    judge_changes_awaiting,
+};
 /// The paths a merge changes,
 /// the putting back of what a killed take left beside them,
 /// the index standings,
 /// and the judgement of each changed path.
-use crate::merge::merge_isolation_recovery_steps::merge_changes_awaiting;
-use crate::merge::merge_isolation_take_asides::put_back_stranded_takes_awaiting;
-use crate::merge::merge_isolation_the_merges_paths_judged::judge_changes_awaiting;
+use crate::merge::merge_isolation_recovery_steps::{
+    merge_changes_awaiting,
+    put_back_stranded_takes_awaiting,
+};
 use crate::merge::merge_isolation_the_merges_paths_judged::{
     Judged,
     Standing,

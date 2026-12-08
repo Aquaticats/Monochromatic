@@ -33,9 +33,11 @@ use crate::invocation::forwarding::git_command;
 /// not the person's command.
 use crate::invocation::hooks_off::StartOwner;
 /// The watch that announces a request that takes long and stops the process at the bound.
-use crate::push::child_watch::ChildWatch;
-use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
-use crate::push::child_watch_step_bounds_and_errors::watched_timeout_text;
+use crate::push::child_watch::{
+    ChildWatch,
+    WatchTerms,
+    watched_timeout_text,
+};
 /// Starts that ride out a short shortage of processes.
 use crate::push::start_retry::RetryStart;
 /// What:

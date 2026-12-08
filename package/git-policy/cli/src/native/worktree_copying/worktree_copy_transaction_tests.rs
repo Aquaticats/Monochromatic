@@ -312,8 +312,10 @@ fn beginning_the_installation_persists_the_installing_phase() {
 #[cfg(unix)]
 #[test]
 fn a_destination_replaced_after_the_check_is_not_installed_into() {
-    use crate::worktree::worktree_add_binding::bind_registration;
-    use crate::worktree::worktree_add_binding_registration_path::path_identity;
+    use crate::worktree::worktree_add_binding::{
+        bind_registration,
+        path_identity,
+    };
     use crate::worktree_copying::worktree_copy_stage_binding::record_stage_binding;
     let root: PathBuf = fixture("transaction-destination-replaced");
     let (source, destination) = ignored_source(root.as_path());

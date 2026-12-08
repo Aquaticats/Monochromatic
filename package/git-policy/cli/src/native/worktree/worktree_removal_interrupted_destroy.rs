@@ -30,7 +30,6 @@
 //! const problems = await finishInterruptedDestroys(commonDir); // on the next command
 //! ```
 
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::foundation::diagnostic_log::{
     debug,
     warn,
@@ -40,8 +39,9 @@ use crate::foundation::path_bytes_in_records::{
     path_of_hex,
 };
 use crate::foundation::plain_file::read_plain_file;
+use crate::foundation::private_storage::create_private_directory_all;
 use crate::process::process_identity::current_birth_identity;
-use crate::subvolume::fs_beneath_identity::ObjectId;
+use crate::subvolume::fs_beneath::ObjectId;
 use crate::subvolume::subvolume_file_write_steps::write_beside_then_rename;
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;

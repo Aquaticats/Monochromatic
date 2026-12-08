@@ -15,7 +15,7 @@
 //! ```
 
 use crate::foundation::json_record::quote;
-use crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX;
+use crate::worktree_copying::worktree_copy_selection::STAGE_PREFIX;
 use std::path::Path;
 
 /// What:

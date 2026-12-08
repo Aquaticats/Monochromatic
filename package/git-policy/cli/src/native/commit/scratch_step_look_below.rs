@@ -25,6 +25,10 @@ use crate::commit::scratch_step_stall_decided_once::HeldProgram;
 use crate::process::process_tree::ProcessUse;
 /// One process of a tree.
 use crate::process::process_tree::TreeMember;
+/// What:
+///   the process numbers below this one,
+/// from the kernel's per-thread child lists.
+use crate::process::process_tree::descendant_numbers_from_thread_lists;
 /// The processes below a process,
 /// read from `/proc` where the kernel has no child lists.
 use crate::process::process_tree::descendants_of_read;
@@ -33,10 +37,6 @@ use crate::process::process_tree::descendants_of_read;
 /// state and processor time,
 /// from one `/proc/<pid>/stat`.
 use crate::process::process_tree::use_of;
-/// What:
-///   the process numbers below this one,
-/// from the kernel's per-thread child lists.
-use crate::process::process_tree_thread_child_lists::descendant_numbers_from_thread_lists;
 /// Time spans,
 /// for the processor time a look reports.
 use std::time::Duration;

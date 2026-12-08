@@ -16,31 +16,29 @@
 //! // expect(JSON.parse(timing.line(total, 0)).otherMs).toBe(total - sumOfPhases);
 //! ```
 
+/// The record and its writer.
 use super::{
+    Accounting,
     CommitTiming,
+    ReachTrace,
+    SubmitTrace,
     TIMING_FILE,
     TIMING_SCHEMA_VERSION,
+    UNANNOUNCED,
     whole_milliseconds,
 };
 use crate::command::command_test_support::{
     fixture,
     remove,
 };
-/// The record and its writer.
-use crate::commit::commit_accounting::Accounting;
 use crate::commit::commit_prepare_part_durations::PreparePart;
-use crate::commit::commit_reach_trace::{
-    ReachTrace,
-    UNANNOUNCED,
-};
 /// The reason one commit did not land,
 /// which the controls state and read back.
 use crate::commit::commit_stop_reason::CommitStopReason;
-use crate::commit::commit_timing_submit::SubmitTrace;
 use crate::conflict::discard_audit::AUDIT_FILE;
 use crate::foundation::time_spent_outside_the_phases::OutsideThePhases;
 use crate::service::service_instance::instance_of;
-use crate::service::service_protocol_messages_and_name_checks::{
+use crate::service::service_protocol::{
     LandingFigures,
     LandingSync,
     RELEASE,
@@ -628,8 +626,8 @@ fn whole_milliseconds_drop_the_part_of_a_millisecond() {
 /// A record of a commit that did not wait states null.
 #[test]
 fn the_holder_kind_follows_what_the_notice_says() {
-    use crate::commit::commit_reach_trace::holder_kind_of;
-    use crate::landing::service_index_holder_look::COMMIT_WITHDRAWN;
+    use super::holder_kind_of;
+    use crate::landing::service_index_attempts::COMMIT_WITHDRAWN;
     use crate::service::wait_ceilings::LANDING_LOCK_CEILING;
     let end: crate::lock::index_lock_evidence_words::WaitEnd<'_> =
         crate::lock::index_lock_evidence_words::WaitEnd {
@@ -785,8 +783,8 @@ fn the_record_states_every_index_build_with_whether_it_kept_the_stat_data() {
 /// and a notice that proves an earlier unproven wait counts.
 #[test]
 fn a_holder_proven_alive_stays_proven_after_any_later_notice() {
-    use crate::commit::commit_reach_trace::holder_kind_after;
-    use crate::landing::service_index_holder_look::COMMIT_WITHDRAWN;
+    use super::holder_kind_after;
+    use crate::landing::service_index_attempts::COMMIT_WITHDRAWN;
     use crate::service::wait_ceilings::LANDING_LOCK_CEILING;
     let end: crate::lock::index_lock_evidence_words::WaitEnd<'_> =
         crate::lock::index_lock_evidence_words::WaitEnd {

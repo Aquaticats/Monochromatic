@@ -55,9 +55,11 @@ use crate::worktree_clone_forced_removal::recorded_handle::{
     RecordedHandle,
     name_the_handle,
 };
-use crate::worktree_clone_forced_removal::the_copy_taken_out_of_a_namespace::NamespaceCopy;
-use crate::worktree_clone_forced_removal::the_structural_stage::make_the_way_ready;
-use crate::worktree_clone_forced_removal::the_unmount_stage::take_the_copy_out;
+use crate::worktree_clone_forced_removal::the_copy_taken_out_of_a_namespace::{
+    NamespaceCopy,
+    make_the_way_ready,
+    take_the_copy_out,
+};
 use std::path::{
     Path,
     PathBuf,

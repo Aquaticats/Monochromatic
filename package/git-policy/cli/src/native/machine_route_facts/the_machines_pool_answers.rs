@@ -38,6 +38,10 @@ use crate::health::doctor_zfs_route::delegation_reply::{
     Grant,
     grants_of,
 };
+use crate::health::doctor_zfs_route::zfs_checks::{
+    AbiFacts,
+    DeviceState,
+};
 /// What one dataset's read answered,
 /// and the rule that reads a failed read.
 use crate::health::doctor_zfs_route::zfs_checks_dataset_roles::{
@@ -45,10 +49,6 @@ use crate::health::doctor_zfs_route::zfs_checks_dataset_roles::{
     DatasetRole,
 };
 use crate::health::doctor_zfs_route::zfs_checks_limits::ENCRYPTION_OFF;
-use crate::health::doctor_zfs_route::zfs_checks_machine_prerequisites::{
-    AbiFacts,
-    DeviceState,
-};
 use crate::health::doctor_zfs_route::zfs_checks_reading::{
     Reading,
     reading_of,

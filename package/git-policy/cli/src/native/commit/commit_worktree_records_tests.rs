@@ -3,9 +3,9 @@
 use super::*;
 /// Where the landing a run serves writes the step it is inside.
 use crate::foundation::current_step_record::CurrentStepRecord;
-use crate::policy::direct_fix_install_records::InstallChange;
+use crate::policy::direct_fix_install::InstallChange;
 /// The object format a repository hashes its blobs under.
-use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::repo_read::repo_read_layout::ObjectFormat;
 use crate::testing::test_support::{
     REAL_GIT,
     fixture,

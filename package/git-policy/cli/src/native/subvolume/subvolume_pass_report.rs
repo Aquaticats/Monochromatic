@@ -23,7 +23,7 @@
 //! sayWhatAPassCouldNotCarry('copy', stats, say);
 //! ```
 
-use crate::subvolume::subvolume_sync_pass_state_and_checks::SyncStats;
+use crate::subvolume::subvolume_sync::SyncStats;
 
 /// What:
 ///  One line for each kind of entry a pass could not carry,

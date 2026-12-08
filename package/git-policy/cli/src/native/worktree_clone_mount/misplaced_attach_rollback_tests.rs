@@ -4,12 +4,14 @@
 //! and a retained mount is reported with both paths and the administrator's way forward.
 
 use super::*;
-use crate::subvolume::fs_beneath_identity::identity_of;
+use crate::subvolume::fs_beneath::{
+    identity_of,
+    open_root,
+};
 use crate::subvolume::fs_beneath_mount_facts::{
     mount_id_of,
     observed_path,
 };
-use crate::subvolume::fs_beneath_open::open_root;
 use crate::testing::test_support::{
     fixture,
     remove,
@@ -103,7 +105,7 @@ fn the_plan_names_the_mount_and_carries_the_target_descriptor() {
     let misplaced: MisplacedAttach = misplaced(root.as_path(), attached);
     let target: std::fs::File = a_held_target(root.as_path(), "moved-one");
     let expected: PathBuf = observed_path(&target).expect("the target's path");
-    let target_identity: crate::subvolume::fs_beneath_identity::ObjectId =
+    let target_identity: crate::subvolume::fs_beneath::ObjectId =
         identity_of(&target).expect("identity");
     let plan: RollbackPlan =
         plan_rollback(&misplaced, target, parent).expect("a mount with its own number is planned");

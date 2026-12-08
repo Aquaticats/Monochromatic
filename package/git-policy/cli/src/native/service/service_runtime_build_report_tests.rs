@@ -10,6 +10,7 @@
 
 use super::*;
 use crate::foundation::lazy_runtime::{
+    BuiltFlavor,
     LateRuntimeForTheControl,
     RefusalForTheControl,
     a_control_refuses_every_task,
@@ -20,7 +21,6 @@ use crate::foundation::lazy_runtime::{
     run_on_runtime,
     tasks_can_run,
 };
-use crate::foundation::what_a_built_runtime_is::BuiltFlavor;
 
 /// What:
 ///  A runtime this process built as the multi-thread one says nothing about its build.

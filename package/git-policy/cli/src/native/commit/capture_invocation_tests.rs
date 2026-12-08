@@ -657,7 +657,7 @@ fn the_report_git_prints_is_read_as_bytes() {
     let mut context: GitContext = git_context();
     context
         .overlay
-        .extend(crate::repo_read::the_switch_that_turns_the_answers_off::switch_off());
+        .extend(crate::repo_read::repo_read_hook::switch_off());
     let layout: InvocationLayout = capture_invocation_layout(&context, repo.as_path(), false)
         .expect("the report Git printed for a repository whose name is not UTF-8");
     require_layout_inside(repo.as_path(), &layout);
@@ -679,7 +679,7 @@ fn a_pathname_holding_a_line_feed_is_asked_for_on_its_own() {
     let mut context: GitContext = git_context();
     context
         .overlay
-        .extend(crate::repo_read::the_switch_that_turns_the_answers_off::switch_off());
+        .extend(crate::repo_read::repo_read_hook::switch_off());
     let layout: InvocationLayout = capture_invocation_layout(&context, repo.as_path(), false)
         .expect("the report Git printed for a repository whose name holds a line feed");
     require_layout_inside(repo.as_path(), &layout);

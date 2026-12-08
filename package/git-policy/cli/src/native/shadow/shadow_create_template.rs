@@ -26,7 +26,7 @@ use crate::shadow::shadow_config::{
     repository_format_from_snapshot,
 };
 /// Process context and why reading the facts can fail.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
 };

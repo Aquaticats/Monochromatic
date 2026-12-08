@@ -20,7 +20,7 @@ use super::{
     StashSubcommand,
     parse_stash_region,
 };
-use crate::command::command_options_types::{
+use crate::command::command_options::{
     OptionError,
     OptionErrorKind,
     OptionSpec,

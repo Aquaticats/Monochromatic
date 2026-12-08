@@ -30,10 +30,10 @@ use super::{
 };
 use crate::foundation::ref_name::RefName;
 use crate::landing::service_captures::CaptureMemory;
-use crate::landing::service_land_context::LandContext;
-use crate::service::journald_native_the_words_of_one_entry::Priority;
+use crate::landing::service_land::LandContext;
+use crate::service::journald_native::Priority;
 use crate::service::service_busy::LandingBoard;
-use crate::service::service_protocol_messages_and_name_checks::{
+use crate::service::service_protocol::{
     CommitRequest,
     FailureCode,
     ServiceMessage,
@@ -42,7 +42,7 @@ use crate::service::service_reply::Reply;
 use crate::service::service_server_queue_types_and_send::Queued;
 use crate::service::service_shadow_draw::DrawnShadows;
 use crate::service::service_timing_records::Arrival;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::collections::HashMap;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
@@ -164,9 +164,7 @@ fn a_request() -> CommitRequest {
 /// ```ts
 /// const errorLines = (entries: Captured[]): string[] => entries.filter((e) => e.priority === 'err').map((e) => e.message);
 /// ```
-fn error_lines(
-    entries: &[crate::service::service_timing_log_entry::capture::capture::Captured]
-) -> Vec<String> {
+fn error_lines(entries: &[crate::service::service_timing::capture::Captured]) -> Vec<String> {
     return entries
         .iter()
         .filter(|entry| return entry.priority == Priority::Error)
@@ -282,7 +280,7 @@ fn the_line_for_a_request_whose_record_cannot_be_written_names_the_operating_sys
     // ```ts
     // const entries = entriesOf(() => landTheGroup(context, group));
     // ```
-    let entries = crate::service::service_timing_log_entry::capture::capture::entries_of(|| {
+    let entries = crate::service::service_timing::capture::entries_of(|| {
         // What: `&context` and `&drawn` lend what the landing only reads, and `&mut` lends what it changes.
         // Why:  the landing keeps its own copy of nothing it is handed.
         let ended: TheGroupLanding = land_the_group(

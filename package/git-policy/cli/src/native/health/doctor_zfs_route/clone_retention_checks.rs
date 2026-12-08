@@ -46,7 +46,7 @@ use super::check_outcome::{
     pass,
     unknown,
 };
-use crate::health::doctor_zfs_route::zfs_checks_reading::Reading;
+use super::zfs_checks::Reading;
 use crate::worktree_clone_mount_handler::sweep_dataset_facts::PropertyValue;
 
 /// The property naming the space one object and its descendants hold.

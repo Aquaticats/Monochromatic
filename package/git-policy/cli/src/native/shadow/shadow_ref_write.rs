@@ -38,12 +38,12 @@ use crate::shadow::shadow_refs::{
     SnapshotSources,
     list_real_refs_from,
 };
-use crate::transaction::transaction_git::run_git_checked;
 /// The runner every Git start of a transaction goes through.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
     GitRequest,
+    run_git_checked,
 };
 /// Journal enums:
 /// the ref backend,

@@ -280,17 +280,17 @@ fn the_fixture_service_support_takes_both_roads_to_the_machines_journal_away() {
         matches!(
             stated(
                 &support,
-                git_policy_cli::service::journald_native_the_sink::STREAM_VARIABLE
+                git_policy_cli::service::journald_native::STREAM_VARIABLE
             ),
             Stated::Taken
         ),
         "the support leaves `{}` as the run has it, so a fixture's service under a unit believes its own stream is the \
          journal and sends every line there",
-        git_policy_cli::service::journald_native_the_sink::STREAM_VARIABLE
+        git_policy_cli::service::journald_native::STREAM_VARIABLE
     );
     match stated(
         &support,
-        git_policy_cli::service::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+        git_policy_cli::service::journald_native::TEST_SOCKET_VARIABLE,
     ) {
         Stated::Given(text) => {
             assert!(
@@ -305,7 +305,7 @@ fn the_fixture_service_support_takes_both_roads_to_the_machines_journal_away() {
         Stated::Taken | Stated::Inherited => panic!(
             "the support leaves `{}` as the run has it, so a fixture's service sends the entries of its own work to the \
              journal socket of this machine",
-            git_policy_cli::service::journald_native_the_sink::TEST_SOCKET_VARIABLE
+            git_policy_cli::service::journald_native::TEST_SOCKET_VARIABLE
         ),
     }
 }
@@ -348,11 +348,11 @@ fn a_service_hands_its_words_to_the_journal_only_when_the_roads_are_open() {
         // The two facts a unit of the user manager hands a service, put here by the control because the support takes
         //  them away and a control may not change the process it runs in.
         .env(
-            git_policy_cli::service::journald_native_the_sink::STREAM_VARIABLE,
+            git_policy_cli::service::journald_native::STREAM_VARIABLE,
             identity_of(open_log.as_path()),
         )
         .env(
-            git_policy_cli::service::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+            git_policy_cli::service::journald_native::TEST_SOCKET_VARIABLE,
             stand_in.address(),
         )
         .stderr(Stdio::from(open_stream));
@@ -391,7 +391,7 @@ fn a_service_hands_its_words_to_the_journal_only_when_the_roads_are_open() {
         .arg("--abstract")
         .arg(&closed_name)
         .env(
-            git_policy_cli::service::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+            git_policy_cli::service::journald_native::TEST_SOCKET_VARIABLE,
             stand_in.address(),
         )
         .stderr(Stdio::from(closed_stream));

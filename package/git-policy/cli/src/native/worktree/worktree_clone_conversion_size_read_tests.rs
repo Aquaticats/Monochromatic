@@ -15,9 +15,9 @@ use crate::testing::test_support::{
 };
 use crate::worktree::add_timing::{
     ADD_TIMING_FILE,
+    begin as begin_timing,
     finish as finish_timing,
 };
-use crate::worktree::add_timing_steps::begin as begin_timing;
 use crate::worktree::worktree_clone_conversion_fence::fence_the_clone;
 use crate::worktree::worktree_ladder_run::{
     Ladder,
@@ -2133,7 +2133,7 @@ fn a_read_and_the_fence_complete_on_the_current_thread_stand_in() {
             );
             assert_eq!(
                 crate::foundation::lazy_runtime::built_flavor(),
-                Some(crate::foundation::what_a_built_runtime_is::BuiltFlavor::CurrentThreadAfterDeadline),
+                Some(crate::foundation::lazy_runtime::BuiltFlavor::CurrentThreadAfterDeadline),
                 "the process ran on the stand-in"
             );
             remove(root.as_path());

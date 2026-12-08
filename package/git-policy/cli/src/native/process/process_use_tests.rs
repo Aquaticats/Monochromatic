@@ -481,15 +481,13 @@ fn a_record_past_the_bound_is_a_file_that_may_be_held() {
 fn read_the_link(
     process: &Path,
     fd: &std::ffi::OsStr,
-) -> std::io::Result<crate::process::the_file_a_descriptor_holds_open::OpenedFile> {
+) -> std::io::Result<crate::process::open_file_of_a_descriptor::OpenedFile> {
     use std::os::unix::fs::MetadataExt as _;
     let opened: std::fs::Metadata = std::fs::metadata(process.join("fd").join(fd))?;
-    return Ok(
-        crate::process::the_file_a_descriptor_holds_open::OpenedFile {
-            device: opened.dev(),
-            inode: opened.ino(),
-        },
-    );
+    return Ok(crate::process::open_file_of_a_descriptor::OpenedFile {
+        device: opened.dev(),
+        inode: opened.ino(),
+    });
 }
 
 /// A scan that reached the moment it was given says it did not finish,

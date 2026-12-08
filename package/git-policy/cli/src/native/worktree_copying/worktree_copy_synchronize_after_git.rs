@@ -47,7 +47,7 @@ use crate::worktree_copying::worktree_copy_source_still_being_filled::{
     source_is_still_being_filled,
     source_still_being_filled_notice,
 };
-use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
+use crate::worktree_copying::worktree_copy_stage_claim::StageClaim;
 use crate::worktree_copying::worktree_copy_synchronize::synchronize_created_worktree_noting;
 use std::io::Write;
 use std::path::{
@@ -142,7 +142,7 @@ pub(crate) fn synchronize_after(
         return Ok(Vec::new());
     }
     // The object the destination was when this command decided it was his: the registration it takes must be that one.
-    let expected: Option<crate::subvolume::fs_beneath_identity::ObjectId> = match reserved {
+    let expected: Option<crate::subvolume::fs_beneath::ObjectId> = match reserved {
         Reservation::Mine(made) => made.identity,
         Reservation::Anothers(identity) => *identity,
         Reservation::NotAttempted => None,

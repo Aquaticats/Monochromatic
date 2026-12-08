@@ -26,22 +26,24 @@ use crate::landing::service_round::{
     drain_directories,
 };
 use crate::landing::service_work::{
+    GitHandlers,
     Verdict,
     Wake,
     work_directory,
 };
-use crate::landing::service_work_git_handlers::GitHandlers;
-use crate::landing::service_work_handlers_and_verdicts::WorkHandlers;
+use crate::landing::service_work_handlers_replanning_and_acceptance::WorkHandlers;
 use crate::landing::service_work_items_side_by_side::A_HOST_THAT_BOUNDS_NO_BATCH;
-use crate::landing::work_item_enqueue::enqueue;
-use crate::landing::work_item_kinds_and_their_names::WorkKind;
-use crate::landing::work_item_record::WorkItem;
-use crate::landing::work_item_state_directories_and_claim_names::{
+use crate::landing::work_item::{
     DONE,
+    WorkItem,
+    WorkKind,
+    enqueue,
     state_directory,
 };
-use crate::push::push_retry::PushRetries;
-use crate::push::push_retry_pauses::PLAN_DIRECTORY;
+use crate::push::push_retry::{
+    PLAN_DIRECTORY,
+    PushRetries,
+};
 use crate::service::service_server_work_loop_awaiting::work_loop_awaiting;
 use crate::testing::test_support::{
     fixture,
@@ -589,7 +591,7 @@ fn plant_trash(
             worktree,
             format!(
                 "{}/{name}/{}/file",
-                crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT,
+                crate::worktree::worktree_trash::TRASH_PARENT,
                 crate::worktree::worktree_trash_manifest::entry_name(index)
             )
             .as_str(),
@@ -597,22 +599,21 @@ fn plant_trash(
         );
     }
     let root: std::fs::File =
-        crate::subvolume::fs_beneath_open::open_root(worktree).expect("the worktree");
-    let names: Vec<std::ffi::OsString> = crate::subvolume::fs_beneath_names::plain_components(
-        Path::new(crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT),
-    )
+        crate::subvolume::fs_beneath::open_root(worktree).expect("the worktree");
+    let names: Vec<std::ffi::OsString> = crate::subvolume::fs_beneath::plain_components(Path::new(
+        crate::worktree::worktree_trash::TRASH_PARENT,
+    ))
     .expect("plain parent");
     let parent: std::fs::File =
         crate::subvolume::fs_beneath_walk_chain::open_directory_beneath(&root, names.as_slice())
             .expect("the trash parent");
     let trash: std::fs::File =
-        crate::subvolume::fs_beneath_open::open_directory_at(&parent, std::ffi::OsStr::new(name))
+        crate::subvolume::fs_beneath::open_directory_at(&parent, std::ffi::OsStr::new(name))
             .expect("the trash");
-    let mut entries: Vec<crate::subvolume::fs_beneath_identity::ObjectId> =
-        Vec::with_capacity(count);
+    let mut entries: Vec<crate::subvolume::fs_beneath::ObjectId> = Vec::with_capacity(count);
     for index in 0..count {
         entries.push(
-            crate::subvolume::fs_beneath_identity::identity_at(
+            crate::subvolume::fs_beneath::identity_at(
                 &trash,
                 std::ffi::OsStr::new(
                     crate::worktree::worktree_trash_manifest::entry_name(index).as_str(),
@@ -623,7 +624,7 @@ fn plant_trash(
     }
     return crate::worktree::worktree_trash_manifest::TrashManifest {
         name: String::from(name),
-        trash: crate::subvolume::fs_beneath_identity::identity_of(&trash).expect("trash identity"),
+        trash: crate::subvolume::fs_beneath::identity_of(&trash).expect("trash identity"),
         entries,
     };
 }
@@ -1021,7 +1022,7 @@ fn plant_a_big_trash_item(
     work: &Path,
 ) {
     let inside: PathBuf = worktree
-        .join(crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT)
+        .join(crate::worktree::worktree_trash::TRASH_PARENT)
         .join(name)
         .join(crate::worktree::worktree_trash_manifest::entry_name(0));
     std::fs::create_dir_all(&inside).expect("the entry directory");
@@ -1029,24 +1030,23 @@ fn plant_a_big_trash_item(
         std::fs::write(inside.join(format!("file-{index}")), b"left out\n").expect("file");
     }
     let root: std::fs::File =
-        crate::subvolume::fs_beneath_open::open_root(worktree).expect("the worktree");
-    let names: Vec<std::ffi::OsString> = crate::subvolume::fs_beneath_names::plain_components(
-        Path::new(crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT),
-    )
+        crate::subvolume::fs_beneath::open_root(worktree).expect("the worktree");
+    let names: Vec<std::ffi::OsString> = crate::subvolume::fs_beneath::plain_components(Path::new(
+        crate::worktree::worktree_trash::TRASH_PARENT,
+    ))
     .expect("plain parent");
     let parent: std::fs::File =
         crate::subvolume::fs_beneath_walk_chain::open_directory_beneath(&root, names.as_slice())
             .expect("the trash parent");
     let trash: std::fs::File =
-        crate::subvolume::fs_beneath_open::open_directory_at(&parent, std::ffi::OsStr::new(name))
+        crate::subvolume::fs_beneath::open_directory_at(&parent, std::ffi::OsStr::new(name))
             .expect("the trash");
     let manifest: crate::worktree::worktree_trash_manifest::TrashManifest =
         crate::worktree::worktree_trash_manifest::TrashManifest {
             name: String::from(name),
-            trash: crate::subvolume::fs_beneath_identity::identity_of(&trash)
-                .expect("trash identity"),
+            trash: crate::subvolume::fs_beneath::identity_of(&trash).expect("trash identity"),
             entries: vec![
-                crate::subvolume::fs_beneath_identity::identity_at(
+                crate::subvolume::fs_beneath::identity_at(
                     &trash,
                     std::ffi::OsStr::new(
                         crate::worktree::worktree_trash_manifest::entry_name(0).as_str(),
@@ -1059,9 +1059,7 @@ fn plant_a_big_trash_item(
         kind: WorkKind::Trash,
         repository: worktree.to_path_buf(),
         git_dir: staged.repo.join(".git"),
-        branch_ref: String::from(
-            crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_REFERENCE,
-        ),
+        branch_ref: String::from(crate::worktree::worktree_trash_dispose::TRASH_REFERENCE),
         oid: manifest.name.clone(),
         parent: manifest.encode(),
         created: String::from("2026-11-11T08:50:59.000Z"),
@@ -1094,9 +1092,7 @@ fn plant_a_trash_item(
         kind: WorkKind::Trash,
         repository: worktree.to_path_buf(),
         git_dir: staged.repo.join(".git"),
-        branch_ref: String::from(
-            crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_REFERENCE,
-        ),
+        branch_ref: String::from(crate::worktree::worktree_trash_dispose::TRASH_REFERENCE),
         oid: manifest.name.clone(),
         parent: manifest.encode(),
         created: String::from("2026-11-11T08:50:59.000Z"),
@@ -1384,10 +1380,7 @@ fn claimed(
     world: &World,
     kind: WorkKind,
 ) -> usize {
-    let listing = state_directory(
-        world.work.as_path(),
-        crate::landing::work_item_state_directories_and_claim_names::CLAIMED,
-    );
+    let listing = state_directory(world.work.as_path(), crate::landing::work_item::CLAIMED);
     return listing.read_dir().map_or(0, |entries| {
         return entries
             .flatten()

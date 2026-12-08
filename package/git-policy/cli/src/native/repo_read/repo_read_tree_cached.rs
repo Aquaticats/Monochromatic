@@ -26,11 +26,11 @@ use crate::repo_read::repo_read_diff::{
     Change,
     diff_sorted,
 };
+use crate::repo_read::repo_read_layout::ObjectFormat;
 use crate::repo_read::repo_read_object::{
     ObjectKind,
     name_length,
 };
-use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::repo_read::repo_read_odb::ObjectDatabase;
 use crate::repo_read::repo_read_tree::{
     FlatEntry,

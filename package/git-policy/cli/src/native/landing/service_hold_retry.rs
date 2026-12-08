@@ -43,7 +43,7 @@ use crate::landing::service_index_wait::{
 use crate::push::start_retry::RetryStart;
 use crate::push::wait_progress::Cadence;
 use crate::service::wait_ceilings::SERVICE_HOLD_CEILING;
-use crate::worktree_copying::worktree_copy_forward_outcome::ForwardedRun;
+use crate::worktree_copying::worktree_copy_forward::ForwardedRun;
 use std::ffi::OsString;
 use std::io::{
     Read,

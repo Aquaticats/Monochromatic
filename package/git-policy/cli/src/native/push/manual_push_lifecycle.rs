@@ -39,10 +39,12 @@ use crate::lfs::lfs_destination_confirms_tracking_refs::DestinationHeads;
 use crate::push::auto_push_single_flight::PushGit;
 use crate::push::manual_push_cause::ManualPushCause;
 use crate::push::manual_push_probe::{
+    GitRefusal,
+    MOST_CONCURRENT_LOCAL_QUERIES,
+    PushUpdate,
     QUERY_MEMORY,
     probe_manual_push_and_destination,
 };
-use crate::push::manual_push_probe_error::GitRefusal;
 use crate::push::manual_push_range::{
     UpdateScope,
     update_scope,
@@ -53,10 +55,6 @@ use crate::push::manual_push_range_published_tips::{
     tracking_commits,
 };
 use crate::push::manual_push_update_and_query_limits::ManualPushRangeError;
-use crate::push::manual_push_update_and_query_limits::{
-    MOST_CONCURRENT_LOCAL_QUERIES,
-    PushUpdate,
-};
 /// Maps keyed by remote name and by object name,
 /// and the sets that answer whether a commit or tree is already listed.
 use std::collections::{
@@ -126,9 +124,7 @@ impl std::error::Error for ManualPushFailure {}
 /// ```ts
 /// caughtValueText(error)
 /// ```
-fn from_probe(
-    error: &crate::push::manual_push_probe_error::ManualPushProbeError
-) -> ManualPushFailure {
+fn from_probe(error: &crate::push::manual_push_probe::ManualPushProbeError) -> ManualPushFailure {
     return ManualPushFailure {
         message: error.message.clone(),
         refusal: error.refusal.clone(),

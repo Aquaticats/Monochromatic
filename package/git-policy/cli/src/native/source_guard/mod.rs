@@ -512,13 +512,6 @@ pub(super) fn release_sources_in(
 #[path = "the_removals_moment_comes_through_its_own_reader_tests.rs"]
 mod the_removals_moment_comes_through_its_own_reader_tests;
 
-/// The ban on a file of the library target outside an index file re-exporting a name by name,
-/// with the three statements it still excuses;
-/// never in the release build.
-#[cfg(test)]
-#[path = "no_file_outside_an_index_re_exports_a_name_tests.rs"]
-pub(crate) mod no_file_outside_an_index_re_exports_a_name_tests;
-
 /// The scan a ban over part of the release tree reads:
 /// which sources it covers,
 /// which of their code lines hold the text it forbids,

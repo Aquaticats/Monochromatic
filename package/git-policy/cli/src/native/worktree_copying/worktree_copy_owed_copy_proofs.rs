@@ -18,19 +18,21 @@
 //! const cleared = clearTheOwnStage(container, destination); // false when the container is not the copy's own
 //! ```
 
-use crate::worktree::worktree_add_binding::bind_registration;
-use crate::worktree::worktree_add_binding_record::Binding;
+use crate::worktree::worktree_add_binding::{
+    Binding,
+    bind_registration,
+};
 use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
 use crate::worktree_copying::worktree_copy_interrupted_add_settlement::{
     add_is_finished,
     registration_directory,
 };
-use crate::worktree_copying::worktree_copy_journal_names_and_shapes::TEMPORARY_SUFFIX;
-use crate::worktree_copying::worktree_copy_journal_removal::remove_stage;
-use crate::worktree_copying::worktree_copy_private_path::{
+use crate::worktree_copying::worktree_copy_journal::{
     Role,
     assert_private_path,
 };
+use crate::worktree_copying::worktree_copy_journal_encoding_and_validation::TEMPORARY_SUFFIX;
+use crate::worktree_copying::worktree_copy_journal_removal::remove_stage;
 use crate::worktree_copying::worktree_copy_stage_binding::stage_binding;
 use crate::worktree_copying::worktree_copy_stage_claim_reaping::SCRATCH_SUFFIX;
 use std::path::{

@@ -15,9 +15,11 @@
 //! // const outcome = decideTheAbortCarveOut(facts, command, identity, seen);
 //! ```
 
-use crate::command::rule_linked_worktree::LINKED_WORKTREE_REQUIRED_CODE;
 /// The linked-worktree rule core.
-use crate::command::the_guarded_commands::GuardedCommand;
+use crate::command::rule_linked_worktree::{
+    GuardedCommand,
+    LINKED_WORKTREE_REQUIRED_CODE,
+};
 /// The verdict of the operation a form ends,
 ///  and the question that reads it.
 use crate::conflict::abort_discard_guard::{
@@ -29,9 +31,11 @@ use crate::conflict::abort_recheck::{
     AbortRecheckPlan,
     plan_the_second_look,
 };
-use crate::conflict::discard_audit::record_audit;
 /// The record of every decision.
-use crate::conflict::discard_audit_record::AuditOutcome;
+use crate::conflict::discard_audit::{
+    AuditOutcome,
+    record_audit,
+};
 /// The engine's findings and outcomes.
 use crate::policy::policy_engine::PolicyOutcome;
 /// Two of the three endings every check shares.
@@ -40,7 +44,7 @@ use crate::policy::the_answers_a_policy_gives::{
     rejected,
 };
 /// The facts interface every check asks.
-use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+use crate::repo_read::repository_facts::RepositoryFacts;
 /// The identity the audit record is written under.
 use crate::worktree::worktree_identity::WorktreeIdentity;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).

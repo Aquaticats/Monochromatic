@@ -18,7 +18,7 @@
 
 use crate::foundation::blocking_job::run_blocking_job;
 use crate::service::service_instance::instance_of;
-use crate::service::service_protocol_messages_and_name_checks::{
+use crate::service::service_protocol::{
     FailureCode,
     ServiceMessage,
 };

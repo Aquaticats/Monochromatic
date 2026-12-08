@@ -27,7 +27,7 @@ use super::push_retry_store_plan_record::{
 };
 /// Import the storage reader that answers a pipe,
 /// a link and a size bound.
-use crate::foundation::a_record_read_with_the_reason_it_was_refused::{
+use crate::foundation::private_storage::{
     ReadRefusal,
     read_regular_file,
 };

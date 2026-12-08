@@ -1939,11 +1939,10 @@ fn half_checked_out_worktree_setup(fixture: &Fixture) -> PathBuf {
         std::fs::canonicalize(fixture.root.join("one")).expect("canonical worktree");
     std::fs::write(destination.join("a.txt"), b"").expect("the file the killed clone left empty");
     let source: PathBuf = std::fs::canonicalize(repo.as_path()).expect("canonical source");
-    let owed: git_policy_cli::worktree::worktree_add_binding_record::OwedCopy =
-        git_policy_cli::worktree::worktree_add_binding_record::OwedCopy {
+    let owed: git_policy_cli::worktree::worktree_add_binding::OwedCopy =
+        git_policy_cli::worktree::worktree_add_binding::OwedCopy {
             source,
-            selection:
-                git_policy_cli::worktree::worktree_add_binding_record::OwedSelection::MainCheckout,
+            selection: git_policy_cli::worktree::worktree_add_binding::OwedSelection::MainCheckout,
         };
     let claim =
         git_policy_cli::worktree_copying::worktree_copy_stage_claim::claim_stage_for_add_as_owing(

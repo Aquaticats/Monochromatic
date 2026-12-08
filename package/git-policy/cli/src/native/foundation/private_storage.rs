@@ -31,24 +31,6 @@
 //! await writePrivateFile({ path, bytes }); await syncDirectory(dirname(path));
 //! ```
 
-/// The flush of the staging file when the write must be durable,
-/// which the other file of this folder reaches this module for.
-pub(super) use crate::foundation::a_record_made_durable_with_a_sync::sync_when_durable;
-/// Whether this process's syncs must reach the disk,
-/// as the readers of a durable routine ask it.
-pub(crate) use crate::foundation::a_record_made_durable_with_a_sync::syncing_is_faithful;
-/// What this process's durability syncs left,
-/// which a control of a durable routine reads and empties,
-/// and the switch that makes them no-ops.
-#[cfg(test)]
-pub(crate) use crate::foundation::a_record_made_durable_with_a_sync::{
-    skip_the_durability_syncs_here,
-    take_directory_syncs,
-    take_file_syncs,
-};
-/// The change that makes the staging file's permission bits exact,
-/// which every write of this file applies before the record appears.
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::protect_when_asked;
 /// Diagnostics for a decision no failure reports.
 use crate::foundation::diagnostic_log::debug;
 /// The in-memory claim that makes the checked rename one step to the other threads of the process.
@@ -77,6 +59,46 @@ use std::io::Write;
 /// `Path` is a borrowed filesystem path of raw bytes.
 use std::path::Path;
 use std::time::Duration;
+
+/// The sync of a folder that makes a new or renamed entry durable.
+pub use crate::foundation::a_record_made_durable_with_a_sync::sync_directory;
+/// The flush of the staging file when the write must be durable,
+/// which the other file of this folder reaches this module for.
+pub(super) use crate::foundation::a_record_made_durable_with_a_sync::sync_when_durable;
+/// Whether this process's syncs must reach the disk,
+/// as the readers of a durable routine ask it.
+pub(crate) use crate::foundation::a_record_made_durable_with_a_sync::syncing_is_faithful;
+/// What this process's durability syncs left,
+/// which a control of a durable routine reads and empties,
+/// and the switch that makes them no-ops.
+#[cfg(test)]
+pub(crate) use crate::foundation::a_record_made_durable_with_a_sync::{
+    skip_the_durability_syncs_here,
+    take_directory_syncs,
+    take_file_syncs,
+};
+/// The change that makes the staging file's permission bits exact,
+/// which every write of this file applies before the record appears.
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::protect_when_asked;
+/// The permission bits a private file and a private folder are made with,
+/// the change that makes them exact whatever the caller's `umask` is,
+/// the folders the wrapper creates with them,
+/// and the removal of a tree it retires.
+pub use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::{
+    PRIVATE_DIRECTORY_MODE,
+    PRIVATE_FILE_MODE,
+    create_private_directory,
+    create_private_directory_all,
+    protect_path,
+    remove_tree,
+};
+/// The record a read refuses,
+/// and the two reads that name the reason.
+pub use crate::foundation::a_record_read_with_the_reason_it_was_refused::{
+    ReadRefusal,
+    open_regular_file,
+    read_regular_file,
+};
 
 /// How long the checked rename waits for another thread of this process that is publishing the same name:
 /// the bound of "nothing

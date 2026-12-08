@@ -24,7 +24,7 @@ use super::{
     is_derived_folder_name,
     staging_binds,
 };
-use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::{
+use crate::health::doctor_zfs_route::handler_checks::{
     PathState,
     ROOT_OWNER,
 };

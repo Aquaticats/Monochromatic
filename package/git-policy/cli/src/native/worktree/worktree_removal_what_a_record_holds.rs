@@ -75,20 +75,18 @@ pub(super) const NAME_RECORD_LIMIT: u64 = 8 << 20;
 /// ```ts
 /// function refusalWords(refusal): string;
 /// ```
-pub(super) fn refusal_words(
-    refusal: &crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal
-) -> String {
+pub(super) fn refusal_words(refusal: &crate::foundation::private_storage::ReadRefusal) -> String {
     return match refusal {
-        crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing => {
+        crate::foundation::private_storage::ReadRefusal::Missing => {
             String::from("nothing exists at that name")
         }
-        crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal::NotRegular => {
+        crate::foundation::private_storage::ReadRefusal::NotRegular => {
             String::from("it is not a plain file (a named pipe, a device or a directory)")
         }
-        crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal::TooLarge => {
+        crate::foundation::private_storage::ReadRefusal::TooLarge => {
             format!("it holds more than {NAME_RECORD_LIMIT} bytes")
         }
-        crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Io(error) => {
+        crate::foundation::private_storage::ReadRefusal::Io(error) => {
             format!("the file system refused the read ({error})")
         }
     };
@@ -149,10 +147,7 @@ pub(super) fn read_a_record_or_nothing(
     path: &std::path::Path,
     holder: &str,
 ) -> Result<Vec<u8>, String> {
-    return match crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file(
-        path,
-        NAME_RECORD_LIMIT,
-    ) {
+    return match crate::foundation::private_storage::read_regular_file(path, NAME_RECORD_LIMIT) {
         // What:     the record's bytes, which every reader of them takes as they are.
         // Why:      the record is there and plain, so its bytes are what Git wrote there.
         //
@@ -168,9 +163,7 @@ pub(super) fn read_a_record_or_nothing(
         // ```ts
         // if (refusal.kind === 'missing') return new Uint8Array();
         // ```
-        Err(
-            crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing,
-        ) => Ok(Vec::new()),
+        Err(crate::foundation::private_storage::ReadRefusal::Missing) => Ok(Vec::new()),
         // What:     every other refusal, said as the reason the removal keeps the worktree.
         // Why:      a permission, a named pipe or a size beyond the bound may hide the one name of a commit.
         //

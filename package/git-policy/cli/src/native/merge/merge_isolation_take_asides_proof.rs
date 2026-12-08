@@ -20,13 +20,13 @@
 /// One file call of a removal handed to the blocking pool,
 ///  so a disk that makes it wait holds no worker of the runtime.
 use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
+use crate::lock::index_lock_holders::scan_platform_holders_bounded;
 /// Every process this platform can read,
 ///  as one scan of the file's holders found them.
-use crate::lock::holder_scan_evidence::{
+use crate::lock::index_lock_holders::{
     Holder,
     HolderEvidence,
 };
-use crate::lock::index_lock_holders::scan_platform_holders_bounded;
 /// The scan's reason for a process another account owns,
 ///  which a platform without leases acts through.
 #[cfg(not(target_os = "linux"))]

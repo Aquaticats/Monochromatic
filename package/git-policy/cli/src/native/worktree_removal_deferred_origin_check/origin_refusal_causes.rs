@@ -23,7 +23,7 @@ use super::origin_mark::{
     MARK_ON,
     UserHolds,
 };
-use crate::worktree_removal_deferred_origin_check::planned_origin::OriginRefusal;
+use super::origin_refusal::OriginRefusal;
 
 /// A count with the noun that agrees with it.
 fn noun(

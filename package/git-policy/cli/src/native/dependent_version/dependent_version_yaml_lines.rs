@@ -94,6 +94,9 @@ impl YamlProblem {
 
 /// The quoted-scalar reader `split_key` shares with the scalar reader.
 use crate::dependent_version::dependent_version_yaml_lines_scalar::read_quoted;
+/// Every scalar form,
+/// re-exported so callers keep reading it from this module.
+pub use crate::dependent_version::dependent_version_yaml_lines_scalar::read_scalar;
 /// The spacing test and the indicator test a line and its scalar both ask.
 use crate::dependent_version::dependent_version_yaml_lines_scalar::{
     is_space_or_tab,

@@ -5,8 +5,8 @@
 //! both histories reach the remote and the active worktree stays byte-identical.
 
 use super::*;
+use crate::merge::merge_second_pass::GitRunner;
 use crate::merge::merge_second_pass::tests::await_it;
-use crate::merge::merge_second_pass_git_runner::GitRunner;
 use crate::push::auto_push::{
     AutoPushOutcome,
     AutoPushResult,
@@ -2436,7 +2436,7 @@ fn a_word_merged_answer_bigger_than_the_push_output_cap_is_published() {
     let s = scenario("ar-word-large");
     // The answer holds the shared text around the one conflict, so shared text past the cap makes the answer larger than
     // the cap; the margin is the region, the marker lines and the text the push reports around them.
-    let shared: usize = usize::try_from(crate::push::push_wait_until_done::MAX_PUSH_OUTPUT)
+    let shared: usize = usize::try_from(crate::push::bounded_push::MAX_PUSH_OUTPUT)
         .expect("the cap is a size")
         + 512 * 1024;
     let mut base: String = String::new();
@@ -2447,7 +2447,7 @@ fn a_word_merged_answer_bigger_than_the_push_output_cap_is_published() {
     base.push_str(tail);
     assert!(
         u64::try_from(base.len()).expect("the fixture's size")
-            < crate::merge::merge_second_pass_verdicts::LARGEST_STAGE_BYTES,
+            < crate::merge::merge_second_pass::LARGEST_STAGE_BYTES,
         "the fixture is a stage the pass takes"
     );
     let both: &str = base.strip_suffix(tail).expect("the tail is there");
@@ -2764,7 +2764,7 @@ fn what_the_fetch_and_the_fast_forward_say_is_kept_in_the_journal() {
     let s = scenario("ar-words");
     advance_remote(&s, "a.txt", "remote\n");
     let landed = commit_local(&s, "b.txt", "local\n");
-    let entries = crate::service::service_timing_log_entry::capture::capture::entries_of(|| {
+    let entries = crate::service::service_timing::capture::entries_of(|| {
         let (result, err) = run(&s, &landed);
         assert_eq!(
             (result.outcome, result.exit_code),
@@ -2772,7 +2772,7 @@ fn what_the_fetch_and_the_fast_forward_say_is_kept_in_the_journal() {
             "{err}"
         );
     });
-    let said = |command: &str| -> Vec<&crate::service::service_timing_log_entry::capture::capture::Captured> {
+    let said = |command: &str| -> Vec<&crate::service::service_timing::capture::Captured> {
         return entries
             .iter()
             .filter(|entry| {
@@ -2919,7 +2919,7 @@ fn a_second_pass_command_that_stalls_is_stopped_and_named() {
     let mut git: PushGit = push_git(repo.as_path());
     git.real_git = shim;
     git.environment.push((
-        OsString::from(crate::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE),
+        OsString::from(crate::push::bounded_push::PUSH_DEADLINE_VARIABLE),
         OsString::from(STALLED_WINDOW),
     ));
     let runner: PushRunner<'_> = PushRunner {

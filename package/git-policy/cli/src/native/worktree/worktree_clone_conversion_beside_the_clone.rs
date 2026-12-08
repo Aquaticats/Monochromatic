@@ -46,9 +46,9 @@
 //! ```
 
 use crate::foundation::side_by_side_on_the_runtime::AJob;
-use crate::subvolume::subvolume_index_file_zeroed_stat::with_zeroed_stat;
-use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::subvolume::subvolume_index::StatFields;
+use crate::subvolume::subvolume_index_files::with_zeroed_stat;
+use crate::transaction::transaction_git::GitContext;
 use crate::worktree::add_timing::{
     begin_work,
     end_work,
@@ -56,10 +56,10 @@ use crate::worktree::add_timing::{
 #[cfg(test)]
 use crate::worktree::worktree_clone_conversion_fence::fence_the_clone;
 use crate::worktree::worktree_clone_conversion_fence::{
+    AttributeFence,
     Fence,
     decide_the_paths,
 };
-use crate::worktree::worktree_clone_conversion_fence_attributes::AttributeFence;
 use crate::worktree::worktree_clone_index::{
     PendingIndex,
     install_the_index_beside_the_write,

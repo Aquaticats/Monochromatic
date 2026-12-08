@@ -53,9 +53,11 @@
 //! ```
 
 use crate::foundation::diagnostic_log::debug;
-use crate::subvolume::fs_beneath_entries::remove_at;
-use crate::subvolume::fs_beneath_names::plain_components;
-use crate::subvolume::fs_beneath_open::open_directory_at;
+use crate::subvolume::fs_beneath::{
+    open_directory_at,
+    plain_components,
+    remove_at,
+};
 use crate::worktree::worktree_command_facts::AddPlan;
 use crate::worktree::worktree_path_failure_message::subject_failure;
 /// One entry of a folder that holds worktrees,

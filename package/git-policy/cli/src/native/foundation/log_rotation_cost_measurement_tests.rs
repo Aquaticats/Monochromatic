@@ -39,9 +39,11 @@ use crate::command::command_test_support::{
     os_arguments,
     remove,
 };
-use crate::command::the_guarded_commands::GuardedCommand;
-use crate::conflict::discard_audit::AUDIT_RETENTION;
-use crate::conflict::discard_audit_record::AuditOutcome;
+use crate::command::rule_linked_worktree::GuardedCommand;
+use crate::conflict::discard_audit::{
+    AUDIT_RETENTION,
+    AuditOutcome,
+};
 use crate::conflict::discard_audit_record::{
     AuditRecord,
     DecidedForm,

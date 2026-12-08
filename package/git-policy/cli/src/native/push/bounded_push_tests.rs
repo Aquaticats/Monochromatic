@@ -887,7 +887,7 @@ fn the_words_of_a_wait_name_the_program_once() {
         "the line names the program once: {line}"
     );
     // The diagnostic names this program once in its own prefix and tags the wait itself, so no name is printed twice in a row.
-    let diagnostic: String = crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::diagnostic_line(
+    let diagnostic: String = crate::foundation::diagnostic_log::diagnostic_line(
         "warn",
         "2026-11-19T00:00:00.000Z",
         "wait_with_clock",

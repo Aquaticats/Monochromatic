@@ -6,13 +6,13 @@
 //! and the plans of the branches waiting for one.
 
 use super::*;
-use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item::WorkKind;
 use crate::push::push_retry_store::{
+    StoredPlan,
+    load,
     remove,
     save,
 };
-use crate::push::push_retry_store_loaded::load;
-use crate::push::push_retry_store_plan_record::StoredPlan;
 
 fn item_of(
     branch: &str,

@@ -33,7 +33,7 @@ use crate::shadow::replay_subsumption_text::{
     TextSubsumptionError,
     subsumed_text_paths,
 };
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
 };

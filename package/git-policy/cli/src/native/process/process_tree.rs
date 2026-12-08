@@ -29,6 +29,11 @@
 //! ```ts
 //! const tree = await descendantsOf(child.pid); child.kill('SIGTERM'); for (const process of tree) process.signalIfSame('SIGTERM');
 //! ```
+
+/// The process numbers below a process,
+///  read from the kernel's per-thread child lists,
+///  re-exported so a caller of this module names it here.
+pub use crate::process::process_tree_thread_child_lists::descendant_numbers_from_thread_lists;
 /// Time spans of a process's processor use.
 use std::time::Duration;
 

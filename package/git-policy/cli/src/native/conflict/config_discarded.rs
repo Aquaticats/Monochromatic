@@ -29,7 +29,7 @@ use crate::config::config_values::{
     text,
     wrong_kind,
 };
-use crate::conflict::discarded_prune_limits::{
+use crate::conflict::discarded_prune::{
     Limits,
     parse_size,
 };

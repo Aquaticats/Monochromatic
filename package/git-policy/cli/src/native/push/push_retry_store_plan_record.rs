@@ -19,7 +19,7 @@
 /// which is what a directory whose name is not text needs.
 use crate::foundation::path_bytes_in_records as path_bytes;
 /// Import the push item a plan schedules.
-use crate::landing::work_item_record::WorkItem;
+use crate::landing::work_item::WorkItem;
 /// Import the map and the value a plan's JSON record is built from.
 use serde_json::{
     Map,

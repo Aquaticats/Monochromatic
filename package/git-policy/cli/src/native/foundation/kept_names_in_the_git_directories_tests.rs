@@ -27,7 +27,7 @@ use crate::foundation::earlier_log_lines_added_to_current_log::NeverStopped;
 use crate::foundation::earlier_name_moved_to_current_in_place::place_kept_name;
 /// The surroundings the controls give the fold,
 /// which name no process and no state folder of this host.
-use crate::foundation::what_a_fold_is_given_and_what_it_answers::FoldSurroundings;
+use crate::foundation::earlier_names_folded_into_current::FoldSurroundings;
 use crate::foundation::wrapper_names_old_and_new::{
     COMMIT_TIMING_LOG,
     DATA_FOLDER,

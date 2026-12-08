@@ -47,10 +47,10 @@ use crate::shadow::replay_subsumption::{
     SubsumptionBase,
     subsume_landed_changes,
 };
-use crate::transaction::transaction_git::run_git_checked;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
+    run_git_checked,
 };
 use std::collections::BTreeMap;
 use std::path::Path;

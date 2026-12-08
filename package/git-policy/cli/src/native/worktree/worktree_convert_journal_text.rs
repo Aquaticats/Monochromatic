@@ -22,7 +22,7 @@
 //! const journal = Journal.decode(text); // a refusal when the shape is unknown
 //! ```
 
-use crate::subvolume::fs_beneath_identity::ObjectId;
+use crate::subvolume::fs_beneath::ObjectId;
 use crate::subvolume::subvolume_error::MigrateError;
 
 /// The name of the journal inside the worktree's administrative directory.

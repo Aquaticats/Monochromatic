@@ -79,7 +79,7 @@ use super::route_checks::CloneFacts;
 /// The staging folder's live binds.
 use super::staging_folder_checks::staging_binds;
 /// What a read of one object answered.
-use crate::health::doctor_zfs_route::zfs_checks_reading::Reading;
+use super::zfs_checks::Reading;
 /// The record one add wrote,
 /// and what step 12 read of it.
 use crate::worktree_clone_binding_record::binding_record::BindingRecord;

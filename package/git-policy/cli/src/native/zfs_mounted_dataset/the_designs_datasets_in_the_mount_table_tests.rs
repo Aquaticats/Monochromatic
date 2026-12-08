@@ -21,6 +21,8 @@
 //! ```
 
 use super::{
+    DESIGN_CONTAINER_DATASET_NAME,
+    DESIGN_PROBE_DATASET_UNDER_THE_POOL,
     instances_of,
     the_checkout_dataset_at,
     the_designs_container_beside,
@@ -38,10 +40,6 @@ use crate::zfs_mounted_dataset::mounted_dataset_instance::{
     dataset_mounts_of,
 };
 use crate::zfs_mounted_dataset::mounted_dataset_refusal::MountedDatasetRefusal;
-use crate::zfs_mounted_dataset::the_dataset_names_the_design_fixes::{
-    DESIGN_CONTAINER_DATASET_NAME,
-    DESIGN_PROBE_DATASET_UNDER_THE_POOL,
-};
 use std::path::{
     Path,
     PathBuf,

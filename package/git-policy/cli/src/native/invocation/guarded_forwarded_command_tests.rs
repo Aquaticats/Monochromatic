@@ -12,8 +12,10 @@ use super::{
     GuardedForwarded,
     decide_guarded_forwarded,
 };
-use crate::command::rule_linked_worktree::LinkedWorktreeDecision;
-use crate::command::the_guarded_commands::GuardedCommand;
+use crate::command::rule_linked_worktree::{
+    GuardedCommand,
+    LinkedWorktreeDecision,
+};
 /// Where the landing a run serves writes the step it is inside.
 use crate::foundation::current_step_record::CurrentStepRecord;
 use crate::invocation::forwarded_command::MAX_ALIAS_EXPANSIONS;
@@ -24,7 +26,7 @@ use crate::testing::test_support::{
     isolated_overlay,
     remove,
 };
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::ffi::OsString;
 use std::path::Path;
 use std::path::PathBuf;

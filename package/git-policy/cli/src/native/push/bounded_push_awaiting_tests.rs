@@ -94,7 +94,7 @@ fn the_stop_of_a_push_that_ignores_the_request_lets_other_tasks_run() {
 #[test]
 fn the_wait_for_a_running_query_lets_other_tasks_run() {
     let (output, ticks): (
-        Result<crate::push::bounded_query_run_of_one_command::QueryOutput, SingleFlightError>,
+        Result<crate::push::bounded_query::QueryOutput, SingleFlightError>,
         u32,
     ) = with_a_ticker_beside(crate::push::bounded_query::run_bounded_query_awaiting(
         shell("sleep 0.3; echo out"),
@@ -238,7 +238,7 @@ fn a_query_running_when_the_service_is_stopped_is_ended_and_says_the_stop_did_it
             match error {
                 SingleFlightError::Start(cause) => {
                     assert!(
-                        crate::push::child_watch_step_bounds_and_errors::is_ended_by_stop(&cause),
+                        crate::push::child_watch::is_ended_by_stop(&cause),
                         "{cause}"
                     )
                 }

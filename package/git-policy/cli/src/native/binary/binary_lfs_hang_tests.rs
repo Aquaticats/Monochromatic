@@ -25,8 +25,10 @@ use super::support::{
     repository,
     stderr_of,
 };
-use git_policy_cli::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
-use git_policy_cli::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE;
+use git_policy_cli::push::bounded_push::{
+    PUSH_DEADLINE_VARIABLE,
+    STOP_GRACE,
+};
 use std::ffi::OsStr;
 use std::path::{
     Path,

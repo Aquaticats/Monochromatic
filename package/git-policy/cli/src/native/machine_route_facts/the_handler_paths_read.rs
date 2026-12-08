@@ -42,18 +42,18 @@ use crate::health::doctor_zfs_route::check_outcome::{
     Check,
     CheckReport,
 };
+/// What one look at a path answered,
+/// and the path a finding names beside it.
+use crate::health::doctor_zfs_route::handler_checks::{
+    PathFacts,
+    PathState,
+};
 /// The handler's configuration file and whether its text parsed.
 use crate::health::doctor_zfs_route::handler_checks_configuration::HandlerConfigurationFacts;
 /// The readiness and results folders.
 use crate::health::doctor_zfs_route::handler_checks_folder_modes::FolderFacts;
 /// The handler's two installed files.
 use crate::health::doctor_zfs_route::handler_checks_installation::HandlerInstallationFacts;
-/// What one look at a path answered,
-/// and the path a finding names beside it.
-use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::{
-    PathFacts,
-    PathState,
-};
 /// ZED's unit,
 /// its enablement and the other zedlets an enablement runs.
 use crate::health::doctor_zfs_route::handler_checks_zed_wiring::HandlerWiringFacts;

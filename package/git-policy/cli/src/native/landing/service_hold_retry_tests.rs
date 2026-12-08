@@ -1,8 +1,10 @@
 //! Controls for running a forwarded index writer again when the commit service took the index before its Git did.
 
 use super::*;
-use crate::landing::service_index_marker::LOCK_MARKER;
-use crate::landing::the_names_of_the_index_lock::lock_path_of;
+use crate::landing::service_index_lock::{
+    LOCK_MARKER,
+    lock_path_of,
+};
 use crate::testing::test_support::{
     fixture,
     remove,

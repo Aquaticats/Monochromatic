@@ -43,7 +43,7 @@
 
 use crate::foundation::plain_file::read_plain_text;
 /// `ClientFailure` is the failure a person reads for a start that sent no greeting.
-use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
+use crate::landing::service_messages::ClientFailure;
 use crate::process::process_identity::{
     current_birth_identity,
     process_birth_identity,
@@ -53,9 +53,9 @@ use crate::service::service_files_of_a_stopped_instance_note_beside_socket::note
 /// `ServiceHost` is what one command knows about this worktree's service,
 /// and what a start is handed.
 use crate::service::service_host_of_a_worktree::ServiceHost;
-use crate::service::service_server_earlier_release_units::retire_the_earlier_release;
 #[cfg(test)]
-use crate::service::service_server_socket_binding::Bind;
+use crate::service::service_server::Bind;
+use crate::service::service_server_earlier_release_units::retire_the_earlier_release;
 #[cfg(test)]
 use crate::service::service_server_start_greeting::waits_for_a_greeting;
 use crate::service::service_server_start_greeting::{
@@ -404,10 +404,10 @@ pub(crate) fn start_the_server_of(host: &ServiceHost) -> Result<(), ClientFailur
 ///
 /// The folder could not be made private.
 fn make_the_folder_private(folder: &Path) -> std::io::Result<()> {
-    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(folder)?;
-    return crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::protect_path(
+    crate::foundation::private_storage::create_private_directory_all(folder)?;
+    return crate::foundation::private_storage::protect_path(
         folder,
-        crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::PRIVATE_DIRECTORY_MODE,
+        crate::foundation::private_storage::PRIVATE_DIRECTORY_MODE,
     );
 }
 

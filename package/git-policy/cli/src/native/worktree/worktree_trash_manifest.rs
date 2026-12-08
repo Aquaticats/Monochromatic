@@ -17,7 +17,7 @@
 //! const text = encodeManifest(manifest); const same = decodeManifest(name, text);
 //! ```
 
-use crate::subvolume::fs_beneath_identity::ObjectId;
+use crate::subvolume::fs_beneath::ObjectId;
 
 /// Separates the identities in the encoded manifest;
 /// an encoded identity holds only digits,

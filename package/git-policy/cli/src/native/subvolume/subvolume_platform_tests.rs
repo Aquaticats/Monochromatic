@@ -144,7 +144,7 @@ fn the_platform_learns_the_system_files_from_the_git_it_forwards_to() {
         return path.is_absolute();
     }));
     assert!(
-        matches!(&knowing.system_attributes, crate::worktree::worktree_clean_content_attribute_sources::SystemAttributes::File(path) if path.is_absolute()),
+        matches!(&knowing.system_attributes, crate::worktree::worktree_clean_content::SystemAttributes::File(path) if path.is_absolute()),
         "{:?}",
         knowing.system_attributes
     );
@@ -153,7 +153,7 @@ fn the_platform_learns_the_system_files_from_the_git_it_forwards_to() {
     assert!(unaware.scope.unresolvable && unaware.scope.system_default.is_none());
     assert_eq!(
         unaware.system_attributes,
-        crate::worktree::worktree_clean_content_attribute_sources::SystemAttributes::Unknown
+        crate::worktree::worktree_clean_content::SystemAttributes::Unknown
     );
     let default: ConversionEnvironment = LinuxPlatform::default().conversion_environment();
     assert!(default.scope.unresolvable && default.variables.is_empty());
@@ -191,7 +191,7 @@ fn a_platform_settled_early_reads_the_facts_the_late_answer_gives() {
         .with_its_conversion_environment_settled();
     assert_eq!(
         unaware.conversion_environment().system_attributes,
-        crate::worktree::worktree_clean_content_attribute_sources::SystemAttributes::Unknown
+        crate::worktree::worktree_clean_content::SystemAttributes::Unknown
     );
     remove(root.as_path());
 }

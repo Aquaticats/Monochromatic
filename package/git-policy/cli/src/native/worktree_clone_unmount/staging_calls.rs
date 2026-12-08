@@ -44,6 +44,16 @@ use std::os::fd::{
 };
 use std::path::PathBuf;
 
+/// The call names a receipt carries,
+/// and one refusal's words.
+pub use super::staging_call_words::{
+    StagingCall,
+    StagingCallRefusal,
+};
+
+/// The contract every staging call and every control keeps.
+pub use super::staging_calls_contract::StagingCalls;
+
 use super::staging_call_words::refused;
 
 /// The kernel file that names this boot.
@@ -75,8 +85,7 @@ struct FileHandle {
     /// which the kernel reports.
     handle_type: libc::c_int,
     /// The handle's bytes.
-    f_handle: [libc::c_uchar;
-        crate::worktree_clone_unmount::staged_folder_record_text::MAXIMUM_HANDLE_BYTES],
+    f_handle: [libc::c_uchar; super::staged_folder_record::MAXIMUM_HANDLE_BYTES],
 }
 
 /// What:
@@ -121,7 +130,7 @@ impl StagingCalls for LiveStagingCalls {
         let cache_id: u64 =
             mount_id_of(cache).map_err(|error| return refused(StagingCall::Bind, error))?;
         let opened: std::fs::File =
-            crate::subvolume::fs_beneath_open::open_directory_crossing_one_mount(cache, name)
+            crate::subvolume::fs_beneath::open_directory_crossing_one_mount(cache, name)
                 .map_err(|error| return refused(StagingCall::OpenBind, error))?;
         let opened_id: u64 =
             mount_id_of(&opened).map_err(|error| return refused(StagingCall::OpenBind, error))?;
@@ -248,12 +257,9 @@ impl StagingCalls for LiveStagingCalls {
         folder: &std::fs::File,
     ) -> Result<(i32, Vec<u8>), StagingCallRefusal> {
         let mut handle: FileHandle = FileHandle {
-            handle_bytes:
-                crate::worktree_clone_unmount::staged_folder_record_text::MAXIMUM_HANDLE_BYTES
-                    as u32,
+            handle_bytes: super::staged_folder_record::MAXIMUM_HANDLE_BYTES as u32,
             handle_type: 0,
-            f_handle: [0;
-                crate::worktree_clone_unmount::staged_folder_record_text::MAXIMUM_HANDLE_BYTES],
+            f_handle: [0; super::staged_folder_record::MAXIMUM_HANDLE_BYTES],
         };
         let mut mount_id: libc::c_int = 0;
         let empty: CString = CString::new("").expect("no NUL in an empty path");
@@ -275,7 +281,7 @@ impl StagingCalls for LiveStagingCalls {
         }
         let bytes: usize = usize::try_from(handle.handle_bytes)
             .unwrap_or(0)
-            .min(crate::worktree_clone_unmount::staged_folder_record_text::MAXIMUM_HANDLE_BYTES);
+            .min(super::staged_folder_record::MAXIMUM_HANDLE_BYTES);
         return Ok((handle.handle_type, handle.f_handle[..bytes].to_vec()));
     }
 
@@ -285,9 +291,7 @@ impl StagingCalls for LiveStagingCalls {
         handle_type: i32,
         handle: &[u8],
     ) -> Result<std::fs::File, StagingCallRefusal> {
-        if handle.len()
-            > crate::worktree_clone_unmount::staged_folder_record_text::MAXIMUM_HANDLE_BYTES
-        {
+        if handle.len() > super::staged_folder_record::MAXIMUM_HANDLE_BYTES {
             return Err(StagingCallRefusal {
                 call: StagingCall::OpenHandle,
                 errno: libc::EINVAL,
@@ -297,8 +301,7 @@ impl StagingCalls for LiveStagingCalls {
         let mut owned: FileHandle = FileHandle {
             handle_bytes: u32::try_from(handle.len()).unwrap_or(0),
             handle_type,
-            f_handle: [0;
-                crate::worktree_clone_unmount::staged_folder_record_text::MAXIMUM_HANDLE_BYTES],
+            f_handle: [0; super::staged_folder_record::MAXIMUM_HANDLE_BYTES],
         };
         owned.f_handle[..handle.len()].copy_from_slice(handle);
         // SAFETY: `owned` is a live handle of the size it declares, and the descriptor is the caller's cache mount; the cast is to the libc type the call takes.
@@ -324,7 +327,7 @@ impl StagingCalls for LiveStagingCalls {
         cache: &std::fs::File,
         name: &OsStr,
     ) -> Result<std::fs::File, StagingCallRefusal> {
-        return crate::subvolume::fs_beneath_open::open_directory_crossing_one_mount(cache, name)
+        return crate::subvolume::fs_beneath::open_directory_crossing_one_mount(cache, name)
             .map_err(|error| return refused(StagingCall::OpenBind, error));
     }
 

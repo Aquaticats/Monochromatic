@@ -13,11 +13,11 @@
 //! probeArgs({ globalPrefix, args }); await git(['remote', 'get-url', '--push', '--all', remote]);
 //! ```
 
-use crate::command::command_options::parse_options;
 /// The push's own reading of its destination.
-use crate::command::command_options_types::{
+use crate::command::command_options::{
     Boundary,
     DEFAULT_MODE,
+    parse_options,
 };
 use crate::command::command_push::PUSH_TABLE;
 /// The probe's Git runner and its bounded queries.

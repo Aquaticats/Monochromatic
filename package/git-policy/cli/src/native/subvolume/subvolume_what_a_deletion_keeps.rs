@@ -29,7 +29,7 @@
 //! ```
 
 use crate::subvolume::subvolume_error::MigrateError;
-use crate::subvolume::subvolume_preflight_refusal::Refusal;
+use crate::subvolume::subvolume_preflight::Refusal;
 use crate::subvolume::subvolume_tree_proof::{
     is_bookkeeping_of_this_program,
     proved_to_stand,

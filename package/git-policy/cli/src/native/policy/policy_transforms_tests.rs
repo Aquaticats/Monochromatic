@@ -29,7 +29,7 @@ use crate::commit::rule_commit_only_message::{
 };
 use crate::commit::rule_commit_sequencer::SequencerState;
 use crate::policy::diagnostics::EngineFailureCode;
-use crate::policy::policy_events_kinds::PolicyEvent;
+use crate::policy::policy_events::PolicyEvent;
 use crate::policy::policy_test_support::{
     ScriptedFacts,
     scripted_facts,
@@ -216,7 +216,7 @@ fn pathless_commit_asks_for_the_sequencer_state() {
             arguments: os_arguments(&["commit", "-m", "x"]),
             events: vec![PolicyEvent::EngineFailure {
                 code: EngineFailureCode::CoreIncomplete,
-                hint: crate::policy::policy_events_kinds::EngineFailureHint::OfCode,
+                hint: crate::policy::policy_events::EngineFailureHint::OfCode,
                 message: String::from("no sequencer answer"),
                 trigger: None,
                 policy: None,

@@ -18,7 +18,7 @@ use crate::foundation::parallel_runner::{
     OrderedEvents,
 };
 use crate::subvolume::subvolume_error::MigrateError;
-use crate::worktree::worktree_convert_verdict_and_options::Verdict;
+use crate::worktree::worktree_convert::Verdict;
 use std::path::PathBuf;
 
 /// What:

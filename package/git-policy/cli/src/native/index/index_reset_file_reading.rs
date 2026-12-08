@@ -36,10 +36,10 @@ use crate::index::index_full::{
 /// The date of the index file,
 /// which decides whether an entry is racily clean.
 use crate::index::index_stat::IndexStamp;
+/// The object hash the file's own checksum is computed in.
+use crate::repo_read::repo_read_layout::ObjectFormat;
 /// The length of one object name in that hash.
 use crate::repo_read::repo_read_object::name_length;
-/// The object hash the file's own checksum is computed in.
-use crate::repo_read::repo_read_object_format::ObjectFormat;
 /// One entry of the commit's tree,
 /// whose `.gitattributes` the index may hold.
 use crate::repo_read::repo_read_tree::FlatEntry;
@@ -53,11 +53,7 @@ pub(super) fn read_index(
     format: ObjectFormat,
 ) -> Option<(FullIndex, IndexStamp)> {
     let bytes: Vec<u8> =
-        crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file(
-            file,
-            INDEX_LIMIT,
-        )
-        .ok()?;
+        crate::foundation::private_storage::read_regular_file(file, INDEX_LIMIT).ok()?;
     let hash_length: usize = name_length(format);
     let (body, stored) = bytes.split_at(bytes.len().checked_sub(hash_length)?);
     // Git refuses a file whose checksum is wrong; an all-zero checksum is what a skipped hash looks like.

@@ -43,7 +43,7 @@ use crate::merge::merge_isolation_take_asides_proof::{
     the_file_form_of_awaiting,
 };
 /// Real Git.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::{
     Path,

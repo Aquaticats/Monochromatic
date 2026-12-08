@@ -39,10 +39,10 @@ use crate::foundation::standard_error_off_the_calling_thread::{
 use crate::foundation::time_spent_outside_the_phases::MeasuredStandardError;
 /// The sentences a refused request is rendered with.
 use crate::landing::service_messages::render;
-use crate::policy::policy_events::render_policy_events;
-use crate::policy::policy_events_kinds::{
+use crate::policy::policy_events::{
     EngineFailureHint,
     PolicyEvent,
+    render_policy_events,
 };
 use crate::policy::policy_trigger::Trigger;
 /// `Write` is the trait whose `write_all` and `flush` the counted stream answers.

@@ -63,7 +63,7 @@
 //! ```
 
 use crate::policy::path_bytes::path_bytes_of;
-use crate::subvolume::subvolume_sync_attrs_extended::carried_attributes_equal;
+use crate::subvolume::subvolume_sync_attrs::carried_attributes_equal;
 use crate::worktree_copying::worktree_copy_compare::COMPARE_BUFFER_BYTES;
 use crate::worktree_copying::worktree_copy_prune::{
     holds_nothing_a_copy_carries,

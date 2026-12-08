@@ -21,7 +21,7 @@
 use crate::config::config_snapshot::ConfigEntry;
 /// A pathname from the bytes a configuration value holds.
 use crate::health::hooks_path_values::path_answer;
-use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::repo_read::repo_read_layout::ObjectFormat;
 use crate::repo_read::repo_read_odb::ObjectDatabase;
 use crate::repo_read::repo_read_tree::{
     FlatEntry,

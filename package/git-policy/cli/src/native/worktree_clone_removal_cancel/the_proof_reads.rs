@@ -53,15 +53,15 @@ use crate::worktree_clone_removal_cancel::cancel_refusal::{
 };
 use crate::worktree_clone_removal_proof_and_plan::plan_reading::read_an_existing_plan;
 use crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan;
+use crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::{
+    CloneAbsence,
+    the_clone_absence,
+};
 use crate::worktree_clone_removal_proof_and_plan::removal_identities::{
     RecordedBinding,
     read_the_recorded_binding,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
-use crate::worktree_clone_removal_proof_and_plan::the_clones_absence::{
-    CloneAbsence,
-    the_clone_absence,
-};
 use crate::worktree_clone_unmount::staging_folder_name::staging_record_name;
 use std::path::{
     Path,

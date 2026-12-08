@@ -38,7 +38,7 @@
 
 use crate::foundation::diagnostic_log::debug;
 use crate::foundation::json_record::quote;
-use crate::worktree::worktree_add_binding_record::{
+use crate::worktree::worktree_add_binding::{
     Recorded,
     decode_record,
 };

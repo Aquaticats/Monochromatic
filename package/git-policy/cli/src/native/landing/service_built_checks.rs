@@ -27,25 +27,23 @@
 //! ```
 
 use crate::config::config_snapshot::ConfigSnapshot;
+use crate::repo_read::repo_read_layout::ObjectFormat;
 use crate::repo_read::repo_read_object::{
     ObjectKind,
     from_hex,
     name_length,
     to_hex,
 };
-use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::repo_read::repo_read_odb::ObjectDatabase;
 use crate::repo_read::repo_read_tree::{
+    CommitFields,
     MODE_GITLINK,
     TreeEntry,
     is_tree_mode,
+    parse_commit,
     parse_tree,
 };
-use crate::repo_read::the_fields_and_subject_of_a_commit::{
-    CommitFields,
-    parse_commit,
-};
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::collections::HashMap;
 use std::path::Path;
 

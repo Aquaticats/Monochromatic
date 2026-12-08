@@ -12,7 +12,7 @@
 //! await holdThePush(request, commit);
 //! ```
 
-use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
+use crate::service::service_protocol::CommitRequest;
 
 /// What:
 ///  Takes everything a batch owes before its branch moves:
@@ -27,12 +27,10 @@ use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
 /// whatABatchOwes(intent) // owed-index record, held pushes
 /// ```
 pub(crate) fn what_a_batch_owes(
-    intent: &crate::service::service_journal_intent_text_and_parse::Intent,
+    intent: &crate::service::service_journal::Intent,
     programs: &[Option<crate::service::service_push_programs_held_in_memory::PushPrograms>],
 ) {
-    crate::landing::owed_index_update::write(
-        &crate::landing::the_record_of_an_owed_index_update::of_intent(intent),
-    );
+    crate::landing::owed_index_update::write(&crate::landing::owed_index_update::of_intent(intent));
     hold_the_pushes_of(intent);
     remember_the_programs_of(intent, programs);
 }
@@ -55,7 +53,7 @@ pub(crate) fn what_a_batch_owes(
 /// const rememberTheProgramsOf = (intent, programs) => intent.commits.forEach((commit, at) => { const held = programs[at]; if (held) remember(intent.gitDir, pushIdOf(intent, commit), held); });
 /// ```
 fn remember_the_programs_of(
-    intent: &crate::service::service_journal_intent_text_and_parse::Intent,
+    intent: &crate::service::service_journal::Intent,
     programs: &[Option<crate::service::service_push_programs_held_in_memory::PushPrograms>],
 ) {
     let Some(reference) = intent.reference.text() else {
@@ -65,7 +63,7 @@ fn remember_the_programs_of(
         let Some(held) = programs.get(at).and_then(Option::as_ref) else {
             continue;
         };
-        let item: crate::landing::work_item_record::WorkItem = push_item_of(
+        let item: crate::landing::work_item::WorkItem = push_item_of(
             intent.repository.as_path(),
             intent.git_dir.as_path(),
             reference,
@@ -92,16 +90,12 @@ fn remember_the_programs_of(
 /// ```ts
 /// forgetWhatABatchOwes(intent)
 /// ```
-pub(crate) fn forget_what_a_batch_owes(
-    intent: &crate::service::service_journal_intent_text_and_parse::Intent
-) {
+pub(crate) fn forget_what_a_batch_owes(intent: &crate::service::service_journal::Intent) {
     crate::landing::owed_index_update::remove(intent.git_dir.as_path(), intent.seq);
     forget_the_pushes_of(intent);
 }
 
-pub(crate) fn hold_the_pushes_of(
-    intent: &crate::service::service_journal_intent_text_and_parse::Intent
-) {
+pub(crate) fn hold_the_pushes_of(intent: &crate::service::service_journal::Intent) {
     // A push record names its branch in text, so a branch whose name is not text has none: it is said on the service's own
     //  error stream, and the commit itself is on the branch whatever happens to its push (`service_handoff.rs`).
     let Some(reference) = intent.reference.text() else {
@@ -166,9 +160,9 @@ fn push_item_of(
     commit: &str,
     parent: &str,
     transport: bool,
-) -> crate::landing::work_item_record::WorkItem {
-    return crate::landing::work_item_record::WorkItem {
-        kind: crate::landing::work_item_kinds_and_their_names::WorkKind::Push,
+) -> crate::landing::work_item::WorkItem {
+    return crate::landing::work_item::WorkItem {
+        kind: crate::landing::work_item::WorkKind::Push,
         repository: repository.to_path_buf(),
         git_dir: git_dir.to_path_buf(),
         branch_ref: reference.to_string(),
@@ -183,9 +177,7 @@ fn push_item_of(
 /// Forgets the pushes of a batch that does not land,
 /// under the name this release writes and under the name a release before it wrote,
 /// and the programs and transport settings held against each of them.
-pub(crate) fn forget_the_pushes_of(
-    intent: &crate::service::service_journal_intent_text_and_parse::Intent
-) {
+pub(crate) fn forget_the_pushes_of(intent: &crate::service::service_journal::Intent) {
     // A branch whose name is not text held no record (`hold_the_pushes_of`), so there is none to forget.
     let Some(reference) = intent.reference.text() else {
         return;
@@ -193,7 +185,7 @@ pub(crate) fn forget_the_pushes_of(
     let work_dir: std::path::PathBuf =
         crate::landing::service_work::work_directory(intent.git_dir.as_path());
     for commit in &intent.commits {
-        let item: crate::landing::work_item_record::WorkItem = push_item_of(
+        let item: crate::landing::work_item::WorkItem = push_item_of(
             intent.repository.as_path(),
             intent.git_dir.as_path(),
             reference,
@@ -202,10 +194,7 @@ pub(crate) fn forget_the_pushes_of(
             false,
         );
         for name in [item.id(), item.id_before_the_branch()] {
-            crate::landing::work_item_holding_the_verdicts_and_the_promotion::forget_held(
-                work_dir.as_path(),
-                name.as_str(),
-            );
+            crate::landing::work_item::forget_held(work_dir.as_path(), name.as_str());
             // What: The values of that record go with it, because nothing can run it now.
             // Why:  They live in this service's memory alone, and one of them can hold a password, so a record a batch gave back
             //  keeps none of them (`service_push_programs_held_in_memory`).
@@ -234,14 +223,13 @@ fn hold_one(
     holder: &str,
     transport: bool,
 ) {
-    let item: crate::landing::work_item_record::WorkItem =
+    let item: crate::landing::work_item::WorkItem =
         push_item_of(repository, git_dir, reference, commit, parent, transport);
     let work_dir: std::path::PathBuf = crate::landing::service_work::work_directory(git_dir);
-    if let Err(reason) = crate::landing::work_item_holding::hold(work_dir.as_path(), &item, holder)
-    {
+    if let Err(reason) = crate::landing::work_item::hold(work_dir.as_path(), &item, holder) {
         crate::service_error!(
             "the push of the landed commit {commit} {} could not be held for its gate ({reason})",
-            crate::service::service_timing_life_lines::in_the_repository_at(repository)
+            crate::service::service_timing::in_the_repository_at(repository)
         );
     }
 }
@@ -274,45 +262,41 @@ pub(crate) fn hold_the_push(
         say_no_push_record_was_held(&request.reference, &[String::from(commit)]);
         return;
     };
-    let item: crate::landing::work_item_record::WorkItem =
-        crate::landing::work_item_record::WorkItem {
-            kind: crate::landing::work_item_kinds_and_their_names::WorkKind::Push,
-            repository: request.repository.clone(),
-            git_dir: request.git_dir.clone(),
-            branch_ref: reference.to_string(),
-            oid: commit.to_string(),
-            parent: request.base.clone(),
-            created: crate::foundation::iso_time::now_iso(),
-            tries: 0,
-            // The command that asked for this commit is the one whose push this record is, so it is the one whose transport
-            //  choice the record remembers.
-            transport: request.programs.as_ref().is_some_and(|programs| {
-                return programs.transport;
-            }),
-        };
+    let item: crate::landing::work_item::WorkItem = crate::landing::work_item::WorkItem {
+        kind: crate::landing::work_item::WorkKind::Push,
+        repository: request.repository.clone(),
+        git_dir: request.git_dir.clone(),
+        branch_ref: reference.to_string(),
+        oid: commit.to_string(),
+        parent: request.base.clone(),
+        created: crate::foundation::iso_time::now_iso(),
+        tries: 0,
+        // The command that asked for this commit is the one whose push this record is, so it is the one whose transport
+        //  choice the record remembers.
+        transport: request.programs.as_ref().is_some_and(|programs| {
+            return programs.transport;
+        }),
+    };
     let work_dir: std::path::PathBuf =
         crate::landing::service_work::work_directory(request.git_dir.as_path());
     // The record this batch already held names no command; naming this request's command here is what lets a later command
     //  tell a wait that has a command behind it from one whose command is gone (`held_push_holder_and_verdict.rs`).
-    let named: bool =
-        crate::landing::work_item_holding_the_verdicts_and_the_promotion::record_verdict(
-            work_dir.as_path(),
-            item.id().as_str(),
-            request.holder.as_str(),
-            crate::landing::held_push_holder_and_verdict::Verdict::Undecided,
-            "",
-        );
+    let named: bool = crate::landing::work_item::record_verdict(
+        work_dir.as_path(),
+        item.id().as_str(),
+        request.holder.as_str(),
+        crate::landing::held_push_holder_and_verdict::Verdict::Undecided,
+        "",
+    );
     if named {
         return;
     }
     if let Err(reason) =
-        crate::landing::work_item_holding::hold(work_dir.as_path(), &item, request.holder.as_str())
+        crate::landing::work_item::hold(work_dir.as_path(), &item, request.holder.as_str())
     {
         crate::service_error!(
             "the push of the landed commit {commit} {} could not be held for its gate ({reason})",
-            crate::service::service_timing_life_lines::in_the_repository_at(
-                request.repository.as_path()
-            )
+            crate::service::service_timing::in_the_repository_at(request.repository.as_path())
         );
     }
 }

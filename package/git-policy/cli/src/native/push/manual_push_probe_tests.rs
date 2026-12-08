@@ -715,7 +715,7 @@ fn only_a_remote_name_needs_the_push_url_query() {
         "the destination is still confirmed: {typed}"
     );
     assert!(
-        typed.contains(crate::push::manual_push_probe_confirmation::ALL_HEADS_PATTERN),
+        typed.contains(crate::push::manual_push_probe::ALL_HEADS_PATTERN),
         "the one confirmation reads the branch heads the upload plan asks about: {typed}"
     );
     let named: String = starts_after("origin");

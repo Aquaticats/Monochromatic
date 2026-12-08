@@ -4,7 +4,7 @@
 //! Each control that needs objects runs real Git in a disposable repository.
 
 use super::*;
-use crate::merge::merge_second_pass_git_runner::ContextRunner;
+use crate::merge::merge_second_pass::ContextRunner;
 use crate::testing::test_support::{
     fixture,
     git_context,
@@ -22,7 +22,7 @@ use std::path::{
 fn place(name: &str) -> (PathBuf, PathBuf, ContextRunner<'static>) {
     let root: PathBuf = fixture(name);
     let repo: PathBuf = repository(root.as_path(), "repo");
-    let context: &'static crate::transaction::transaction_git_request_and_reply_types::GitContext =
+    let context: &'static crate::transaction::transaction_git::GitContext =
         Box::leak(Box::new(git_context()));
     let cwd: &'static Path = Box::leak(repo.clone().into_boxed_path());
     let runner: ContextRunner<'static> = ContextRunner {

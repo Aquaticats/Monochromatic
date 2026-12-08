@@ -131,7 +131,7 @@ Both are the wrapper's own and are removed or published when the filling ends.\n
 /// ```
 pub(super) fn marker_claims(marker: &Path) -> bool {
     let limit: u64 = (MARKER_TEXT.len() as u64).saturating_add(1);
-    return matches!(crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file(marker, limit), Ok(text) if text == MARKER_TEXT);
+    return matches!(crate::foundation::private_storage::read_regular_file(marker, limit), Ok(text) if text == MARKER_TEXT);
 }
 
 /// What:

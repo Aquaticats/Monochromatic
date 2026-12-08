@@ -24,16 +24,16 @@
 use crate::foundation::scratch_location::state_directory;
 use crate::landing::held_commit_record::Held;
 use crate::landing::service_branch_shows::what_the_branch_shows;
-use crate::landing::service_messages_the_failures_a_person_can_meet::WhatTheBranchShows;
-use crate::service::service_journal_file_names::OPEN_EXTENSION;
-use crate::service::service_journal_folder_of_an_instance::journal_of;
-use crate::service::service_journal_intent_text_and_parse::Intent;
-use crate::service::service_journal_records_read_from_the_journal::{
+use crate::landing::service_messages::WhatTheBranchShows;
+use crate::service::service_journal::{
+    Intent,
+    OPEN_EXTENSION,
     list_intents_read_only,
     newest_finished_batches_read_only,
 };
-use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::service::service_protocol::CommitRequest;
+use crate::service::service_units_of_removed_worktrees::journal_of;
+use crate::transaction::transaction_git::GitContext;
 use std::ffi::OsString;
 use std::path::{
     Path,

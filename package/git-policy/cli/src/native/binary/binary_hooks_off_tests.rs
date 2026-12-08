@@ -31,7 +31,7 @@ use super::support::{
     stderr_of,
     wrapper_first_path,
 };
-use git_policy_cli::health::lfs_shims::lfs_shim_text;
+use git_policy_cli::health::doctor::lfs_shim_text;
 use std::ffi::OsStr;
 use std::path::PathBuf;
 

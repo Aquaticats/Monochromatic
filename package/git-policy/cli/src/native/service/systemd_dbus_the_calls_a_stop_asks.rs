@@ -25,9 +25,11 @@
 //! class TheBus implements Manager { /* the client's own stop */ }
 //! ```
 
-use crate::service::systemd_dbus::Bus;
-use crate::service::systemd_dbus_manager_calls_and_error_names::NO_SUCH_UNIT;
-use crate::service::systemd_dbus_wire_format::CallError;
+use crate::service::systemd_dbus::{
+    Bus,
+    CallError,
+    NO_SUCH_UNIT,
+};
 use std::time::Duration;
 
 /// What:

@@ -4,12 +4,12 @@
 //! and the last hop crosses a mount that a walk refusing the crossing would stop at.
 
 use super::*;
-use crate::subvolume::fs_beneath_identity::{
+use crate::subvolume::fs_beneath::{
     identity_at,
     identity_of,
+    open_root,
 };
 use crate::subvolume::fs_beneath_mount_facts::mount_id_of;
-use crate::subvolume::fs_beneath_open::open_root;
 use crate::testing::standing_slot_mounts::MountedSlot;
 use crate::testing::test_support::{
     fixture,

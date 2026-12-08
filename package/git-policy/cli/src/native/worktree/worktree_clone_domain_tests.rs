@@ -15,9 +15,9 @@ use crate::worktree::worktree_ladder_test_support::{
 };
 use crate::worktree::worktree_snapshot_source::{
     CloneRungQuestions,
+    clone_refusal,
     clone_refusal_asked,
 };
-use crate::worktree::worktree_snapshot_source_cheap_refusals::clone_refusal;
 
 /// The dataset the design gives the checkout:
 /// `doc/planning/cli-git-zfs-worktree-design-proposal.md`,

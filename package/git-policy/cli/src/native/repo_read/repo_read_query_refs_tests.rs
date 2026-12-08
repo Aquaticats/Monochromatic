@@ -4,14 +4,16 @@
 //!  and the states Git words by more than the files say are declined.
 
 use crate::repo_read::repo_read_config_scan::ScopeEnvironment;
-use crate::repo_read::repo_read_query::answer_with;
 use crate::repo_read::repo_read_query::tests::{
     answered,
     declined,
     mine,
     scope,
 };
-use crate::repo_read::repo_read_query_request_answer_and_context::Query;
+use crate::repo_read::repo_read_query::{
+    Query,
+    answer_with,
+};
 use crate::testing::test_support::{
     REAL_GIT,
     fixture,

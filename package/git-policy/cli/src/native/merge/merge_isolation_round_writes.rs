@@ -65,6 +65,8 @@ use crate::merge::merge_isolation_run_types::{
 };
 /// The command-line reading.
 use crate::merge::merge_options::MergeShape;
+/// The word-level second pass over the conflicts of the merge tree.
+use crate::merge::merge_second_pass::Merged;
 /// The block a merge commit's message carries for every part the pass settled.
 use crate::merge::merge_second_pass_message::{
     message_with_the_block,
@@ -72,12 +74,10 @@ use crate::merge::merge_second_pass_message::{
 };
 /// The lines that name the files the word pass merged.
 use crate::merge::merge_second_pass_tree::announce;
-/// The word-level second pass over the conflicts of the merge tree.
-use crate::merge::merge_second_pass_verdicts::Merged;
 /// The number this command is known by in the journal.
 use crate::service::journald_native::CLIENT_IDENTIFIER;
 /// Real Git.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
 

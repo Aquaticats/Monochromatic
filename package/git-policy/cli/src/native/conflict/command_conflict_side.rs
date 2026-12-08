@@ -37,13 +37,13 @@ use crate::command::command_checkout_table::{
     PATCH,
     PATHSPEC_FROM_FILE,
 };
-use crate::command::command_options::parse_options;
-use crate::command::command_options_query::is_stated;
-use crate::command::command_options_types::{
+use crate::command::command_options::{
     Boundary,
     DEFAULT_MODE,
     ParsedOptions,
+    parse_options,
 };
+use crate::command::command_options_query::is_stated;
 use crate::foundation::diagnostic_log::debug;
 use std::ffi::OsString;
 

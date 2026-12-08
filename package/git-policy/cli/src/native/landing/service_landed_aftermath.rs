@@ -41,7 +41,7 @@ use crate::landing::service_amend_replayed::AmendedCommit;
 /// What the branch shows once the service went silent.
 use crate::landing::service_branch_shows::the_silent_service_after_a_prepare;
 /// How to reach the service.
-use crate::service::service_client_settings_and_watches::ClientConfig;
+use crate::service::service_client::ClientConfig;
 /// The result and the after-commit work.
 /// What the service path returns:
 /// the transaction result for the lifecycle,
@@ -73,17 +73,19 @@ use crate::landing::service_commit_looking_for_what_landed::{
 use crate::landing::service_commit_requests_and_landing_report::report_landing;
 /// The after-commit work handed to the service.
 use crate::landing::service_handoff::ServiceHandoff;
-use crate::landing::service_messages::render;
 /// The words of a failure.
-use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
+use crate::landing::service_messages::{
+    ClientFailure,
+    render,
+};
 /// The prepared commit and what it came to.
-use crate::landing::service_prepare_ready_shapes::{
+use crate::landing::service_prepare::{
     NativeInputs,
     Ready,
 };
 use crate::service::wait_ceilings::HAND_OVER_GREETING_WAIT;
 /// The Git the short name of a held commit is asked for.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// A path on the filesystem.
 use std::io::Write;
 use std::path::{
@@ -102,7 +104,7 @@ pub(crate) struct LandedAftermath<'landed> {
     pub(crate) ready: &'landed Ready,
     /// The events the preparation captured,
     /// which the result carries.
-    pub(crate) events: Vec<crate::policy::policy_events_kinds::PolicyEvent>,
+    pub(crate) events: Vec<crate::policy::policy_events::PolicyEvent>,
     /// The native inputs of the command.
     pub(crate) native_inputs: &'landed NativeInputs,
     /// The commit the command prepared,
@@ -250,7 +252,7 @@ pub(crate) fn after_a_silent_or_failed_service(
     }
     // A commit the person interrupted is not made, and the command ends as the signal ends it: the words say what became of the
     //  commit, and the shell reports the death an interrupted native Git reports (`commit_command.rs`, `report_stop`).
-    if let crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure::Interrupted {
+    if let crate::landing::service_messages::ClientFailure::Interrupted {
         signal,
         sender,
         ..
@@ -378,7 +380,7 @@ fn report_after_a_landing(reported: Result<(), TransactionStop>) {
             "serviceCommit",
             format!(
                 "the commit landed and the work after it failed ({}): {}",
-                crate::landing::service_messages_of_a_failure::failure_code(&failure),
+                crate::landing::service_messages::failure_code(&failure),
                 crate::landing::service_messages::render(&failure)
             )
             .as_str(),

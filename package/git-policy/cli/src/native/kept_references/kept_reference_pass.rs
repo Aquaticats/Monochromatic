@@ -55,6 +55,14 @@
 //! ```ts
 //! const pass = await runThePass(git, commonDir, { dryRun });
 //! ```
+
+/// The three bounds one pass is held to,
+/// re-exported so a reader of the pass finds them here.
+pub use super::kept_reference_pass_bounds::{
+    A_PASS_WITHIN,
+    A_RECORD_OUTLIVES_ITS_REFERENCE_FOR,
+    THE_MOST_A_PASS_PRUNES,
+};
 /// The judgement one reading makes of the limits.
 use super::kept_reference_pass_plan::{
     ThePlan,
@@ -72,6 +80,14 @@ use crate::kept_references::kept_reference_limits::{
 /// The line one pruned reference leaves in the repository's log,
 /// which is written before the reference goes.
 use crate::kept_references::kept_reference_log::log_one_pruning;
+/// The answers one pass gives about a reference,
+/// re-exported so a reader of the pass finds them here.
+pub use crate::kept_references::kept_reference_pass_answers::{
+    Kept,
+    Pruned,
+    WhyNotPruned,
+    WhyPruned,
+};
 use crate::kept_references::kept_reference_pass_answers::{
     ThePass,
     age_at,
@@ -91,7 +107,7 @@ use crate::kept_references::kept_references_reading::{
     read_the_kept_references,
 };
 /// The Git context the pass asks its questions in.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// The common Git directory every question is asked of,
 /// and the worktree directory it is found from.
 use std::path::{

@@ -27,11 +27,11 @@
 
 use super::add_capture::Capture;
 use super::add_capture_record::{
+    capture_bound,
     encode_capture,
     parse_capture,
 };
-use crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file;
-use crate::worktree_clone_add_route::add_capture_record_bound::capture_bound;
+use crate::foundation::private_storage::read_regular_file;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use std::ffi::OsStr;
 use std::io::Read as _;
@@ -187,21 +187,17 @@ pub fn marker_is_ours(
     nonce: &RequestNonce,
 ) -> Result<bool, String> {
     let path: PathBuf = home.join(marker_name(slot));
-    let bytes: Vec<u8> = match read_regular_file(
-        path.as_path(),
-        marker_bytes(nonce).len() as u64 + 1,
-    ) {
-        Ok(found) => found,
-        Err(
-            crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing,
-        ) => return Ok(false),
-        Err(refusal) => {
-            return Err(format!(
-                "the proof marker {} cannot be read ({refusal:?})",
-                path.display()
-            ));
-        }
-    };
+    let bytes: Vec<u8> =
+        match read_regular_file(path.as_path(), marker_bytes(nonce).len() as u64 + 1) {
+            Ok(found) => found,
+            Err(crate::foundation::private_storage::ReadRefusal::Missing) => return Ok(false),
+            Err(refusal) => {
+                return Err(format!(
+                    "the proof marker {} cannot be read ({refusal:?})",
+                    path.display()
+                ));
+            }
+        };
     if bytes != marker_bytes(nonce) {
         let found: String = String::from_utf8_lossy(bytes.as_slice()).trim().to_string();
         return Err(format!(
@@ -304,7 +300,7 @@ fn publish_once(
         .open(staging_path.as_path())?;
     file.write_all(bytes)?;
     file.sync_all()?;
-    crate::subvolume::fs_beneath_owned_removal::link_open_file_at(&file, home, OsStr::new(name))?;
+    crate::subvolume::fs_beneath::link_open_file_at(&file, home, OsStr::new(name))?;
     drop(file);
     std::fs::remove_file(staging_path.as_path())?;
     home.sync_all()?;
@@ -317,7 +313,7 @@ fn home_path(
     home: &std::fs::File,
     name: &str,
 ) -> std::io::Result<PathBuf> {
-    return Ok(crate::subvolume::fs_beneath_names::handle_path(home).join(name));
+    return Ok(crate::subvolume::fs_beneath::handle_path(home).join(name));
 }
 
 /// The first bytes of a capture file,
@@ -328,9 +324,9 @@ fn read_prefix(
 ) -> Result<Option<Vec<u8>>, String> {
     let path: PathBuf = home.join(name);
     let file: std::fs::File =
-        match crate::foundation::a_record_read_with_the_reason_it_was_refused::open_regular_file(path.as_path()) {
+        match crate::foundation::private_storage::open_regular_file(path.as_path()) {
             Ok(opened) => opened,
-            Err(crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing) => return Ok(None),
+            Err(crate::foundation::private_storage::ReadRefusal::Missing) => return Ok(None),
             Err(refusal) => {
                 return Err(format!(
                     "the capture {} cannot be read ({refusal:?})",

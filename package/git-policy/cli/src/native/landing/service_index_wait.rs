@@ -30,10 +30,12 @@ use crate::landing::service_index_identity::{
     mark_names_a_gone_holder,
     marker_of,
 };
-use crate::landing::service_index_marker::LOCK_MARKER;
+use crate::landing::service_index_lock::{
+    LOCK_MARKER,
+    Watch,
+    lock_path_of,
+};
 use crate::landing::service_index_watch::POLL_PAUSE;
-use crate::landing::service_index_watch::Watch;
-use crate::landing::the_names_of_the_index_lock::lock_path_of;
 use crate::push::wait_progress::{
     Cadence,
     Ticker,

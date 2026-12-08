@@ -129,13 +129,13 @@ fn samples() -> Vec<ClientFailure> {
             took_nothing: false,
         },
         ClientFailure::ServiceSilentAfterPreparing {
-            shows: crate::landing::service_messages_the_failures_a_person_can_meet::WhatTheBranchShows::Made,
+            shows: crate::landing::service_messages::WhatTheBranchShows::Made,
         },
         ClientFailure::ServiceSilentAfterPreparing {
-            shows: crate::landing::service_messages_the_failures_a_person_can_meet::WhatTheBranchShows::NotMade,
+            shows: crate::landing::service_messages::WhatTheBranchShows::NotMade,
         },
         ClientFailure::ServiceSilentAfterPreparing {
-            shows: crate::landing::service_messages_the_failures_a_person_can_meet::WhatTheBranchShows::Unread,
+            shows: crate::landing::service_messages::WhatTheBranchShows::Unread,
         },
         ClientFailure::StepTooSlow,
         ClientFailure::StillWithService {
@@ -1032,7 +1032,7 @@ fn the_log_command_reads_the_identifier_the_service_stamps_and_no_unit() {
         LOG_COMMAND,
         format!(
             "journalctl --identifier={}",
-            crate::service::journald_native_the_fields_of_one_entry::IDENTIFIER
+            crate::service::journald_native::IDENTIFIER
         ),
         "the command reads the lines the service stamps with its own identifier"
     );

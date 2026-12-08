@@ -41,12 +41,12 @@ use crate::health::hooks_path_values::{
     without_trailing_newlines,
 };
 use crate::repo_read::git_metadata::{
+    MetadataOutput,
     path_from_git_bytes,
     run_metadata_git,
     run_metadata_git_within,
 };
-use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// `OsString`/`OsStr` are owned/borrowed operating-system text of raw bytes,
 ///  and `Path`/`PathBuf` owned/borrowed paths.
 use std::ffi::{

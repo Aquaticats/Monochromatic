@@ -35,8 +35,10 @@
 
 use super::*;
 use crate::landing::service_index_identity::own_identity;
-use crate::landing::service_index_lock::acquire_noting_wait;
-use crate::landing::service_index_marker::marker_text;
+use crate::landing::service_index_lock::{
+    acquire_noting_wait,
+    marker_text,
+};
 use crate::landing::service_index_placement::sync_file;
 use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
 use crate::testing::test_support::{
@@ -181,7 +183,7 @@ fn a_marker_made_ahead_is_placed_without_a_flush_at_the_commit() {
                     "the flush ran while the service was idle"
                 );
                 FLUSHES.store(0, Ordering::SeqCst);
-                let mut notes = crate::landing::service_index_found::WaitNotes::default();
+                let mut notes = crate::landing::service_index_lock::WaitNotes::default();
                 let lock = acquire_noting_wait(&index, 7, &|_| {}, &mut notes).expect("taken");
                 assert_eq!(
                     FLUSHES.load(Ordering::SeqCst),
@@ -190,9 +192,9 @@ fn a_marker_made_ahead_is_placed_without_a_flush_at_the_commit() {
                 );
                 assert_eq!(notes.stage_kind, "pre");
                 assert_eq!(
-                    std::fs::read_to_string(
-                        crate::landing::the_names_of_the_index_lock::lock_path_of(&index)
-                    )
+                    std::fs::read_to_string(crate::landing::service_index_lock::lock_path_of(
+                        &index
+                    ))
                     .expect("marker"),
                     marker_text(7, &own_identity).expect("text")
                 );
@@ -370,16 +372,16 @@ fn a_commit_that_comes_during_the_flush_takes_the_lock_without_waiting_for_it() 
                     !GATED_FLUSH_DONE.load(Ordering::SeqCst),
                     "the premise: the flush is still held when the commit comes"
                 );
-                let mut notes = crate::landing::service_index_found::WaitNotes::default();
+                let mut notes = crate::landing::service_index_lock::WaitNotes::default();
                 let lock = acquire_noting_wait(&index, 8, &|_| {}, &mut notes).expect("taken");
                 assert_eq!(
                     notes.stage_kind, "cold",
                     "the commit staged its own marker instead of waiting for the flush"
                 );
                 assert_eq!(
-                    std::fs::read_to_string(
-                        crate::landing::the_names_of_the_index_lock::lock_path_of(&index)
-                    )
+                    std::fs::read_to_string(crate::landing::service_index_lock::lock_path_of(
+                        &index
+                    ))
                     .expect("marker"),
                     marker_text(8, &own_identity).expect("text"),
                     "the lock holds this batch's marker"
@@ -567,13 +569,13 @@ fn a_marker_for_another_batch_is_removed_and_the_commit_stages_its_own() {
                 let (root, index) = index_in("prestage-other-batch");
                 start_with(sync_file, &index, 10);
                 until_made();
-                let mut notes = crate::landing::service_index_found::WaitNotes::default();
+                let mut notes = crate::landing::service_index_lock::WaitNotes::default();
                 let lock = acquire_noting_wait(&index, 11, &|_| {}, &mut notes).expect("taken");
                 assert_eq!(notes.stage_kind, "cold");
                 assert_eq!(
-                    std::fs::read_to_string(
-                        crate::landing::the_names_of_the_index_lock::lock_path_of(&index)
-                    )
+                    std::fs::read_to_string(crate::landing::service_index_lock::lock_path_of(
+                        &index
+                    ))
                     .expect("marker"),
                     marker_text(11, &own_identity).expect("text")
                 );
@@ -601,7 +603,7 @@ fn a_marker_for_another_index_is_removed() {
                 let other_index: PathBuf = other.join("index");
                 start_with(sync_file, &other_index, 12);
                 until_made();
-                let mut notes = crate::landing::service_index_found::WaitNotes::default();
+                let mut notes = crate::landing::service_index_lock::WaitNotes::default();
                 let lock = acquire_noting_wait(&index, 12, &|_| {}, &mut notes).expect("taken");
                 assert_eq!(notes.stage_kind, "cold");
                 assert!(
@@ -637,7 +639,7 @@ fn a_marker_whose_file_is_gone_is_staged_again_cold() {
                     std::fs::remove_file(index.parent().expect("directory").join(name))
                         .expect("the file goes");
                 }
-                let mut notes = crate::landing::service_index_found::WaitNotes::default();
+                let mut notes = crate::landing::service_index_lock::WaitNotes::default();
                 let lock =
                     acquire_noting_wait(&index, 13, &|_| {}, &mut notes).expect("taken cold");
                 assert_eq!(notes.stage_kind, "cold");
@@ -744,7 +746,7 @@ fn a_pathname_that_names_another_file_is_left_alone_by_the_commit() {
                 std::fs::remove_file(&staged).expect("the marker's file goes");
                 std::fs::write(&staged, "someone else's file")
                     .expect("another file takes the name");
-                let mut notes = crate::landing::service_index_found::WaitNotes::default();
+                let mut notes = crate::landing::service_index_lock::WaitNotes::default();
                 let lock =
                     acquire_noting_wait(&index, 20, &|_| {}, &mut notes).expect("taken cold");
                 assert_eq!(notes.stage_kind, "cold");
@@ -806,14 +808,14 @@ fn a_link_in_the_place_of_the_flushed_file_is_not_placed() {
                 let moved: PathBuf = root.join("moved-marker");
                 std::fs::rename(&staged, &moved).expect("the file moves");
                 std::os::unix::fs::symlink(&moved, &staged).expect("a link takes its place");
-                let mut notes = crate::landing::service_index_found::WaitNotes::default();
+                let mut notes = crate::landing::service_index_lock::WaitNotes::default();
                 let lock =
                     acquire_noting_wait(&index, 23, &|_| {}, &mut notes).expect("taken cold");
                 assert_eq!(notes.stage_kind, "cold");
                 assert!(
-                    std::fs::symlink_metadata(
-                        crate::landing::the_names_of_the_index_lock::lock_path_of(&index)
-                    )
+                    std::fs::symlink_metadata(crate::landing::service_index_lock::lock_path_of(
+                        &index
+                    ))
                     .expect("lock")
                     .file_type()
                     .is_file(),
@@ -861,7 +863,7 @@ fn a_commit_that_comes_to_a_failing_flush_stages_its_own_without_joining_it() {
                 FLUSH_MAY_FINISH.store(false, Ordering::SeqCst);
                 start_with(held_failing_flush, &index, 24);
                 until_staged(&index);
-                let mut notes = crate::landing::service_index_found::WaitNotes::default();
+                let mut notes = crate::landing::service_index_lock::WaitNotes::default();
                 let lock = acquire_noting_wait(&index, 24, &|_| {}, &mut notes)
                     .expect("taken cold beside the flush");
                 assert_eq!(notes.stage_kind, "cold");
@@ -921,7 +923,7 @@ fn a_marker_of_another_batch_that_is_still_flushing_is_left_to_finish() {
                 FLUSH_MAY_FINISH.store(false, Ordering::SeqCst);
                 start_with(held_flush, &index, 25);
                 until_staged(&index);
-                let mut notes = crate::landing::service_index_found::WaitNotes::default();
+                let mut notes = crate::landing::service_index_lock::WaitNotes::default();
                 let lock =
                     acquire_noting_wait(&index, 26, &|_| {}, &mut notes).expect("taken cold");
                 assert_eq!(notes.stage_kind, "cold");
@@ -990,7 +992,7 @@ fn measure_the_lock_path_with_and_without_the_marker_made_ahead() {
             std::thread::sleep(Duration::from_millis(60));
         }
         let began: Instant = Instant::now();
-        let mut notes = crate::landing::service_index_found::WaitNotes::default();
+        let mut notes = crate::landing::service_index_lock::WaitNotes::default();
         let lock = acquire_noting_wait(&index, seq, &|_| {}, &mut notes).expect("taken");
         times.push(began.elapsed().as_secs_f64() * 1000.0);
         if kind == "pre" {
@@ -1048,8 +1050,7 @@ fn a_file_left_under_a_reused_process_number_is_removed_by_its_marker() {
         "a_file_left_under_a_reused_process_number_is_removed_by_its_marker",
         || {
             let (root, index) = index_in("prestage-reused-number");
-            let lock_path: PathBuf =
-                crate::landing::the_names_of_the_index_lock::lock_path_of(&index);
+            let lock_path: PathBuf = crate::landing::service_index_lock::lock_path_of(&index);
             let alive: u32 = std::process::id();
             let named = |tag: &str| -> PathBuf {
                 return PathBuf::from(format!(
@@ -1063,7 +1064,7 @@ fn a_file_left_under_a_reused_process_number_is_removed_by_its_marker() {
                 &reused,
                 format!(
                     "{}{}1 {alive} linux:1#{}#1{}\n",
-                    crate::landing::service_index_marker::LOCK_MARKER,
+                    crate::landing::service_index_lock::LOCK_MARKER,
                     crate::landing::service_index_marker::MARKER_VERSION,
                     "0".repeat(32),
                     Some(crate::landing::claim_time::current_machine_id())

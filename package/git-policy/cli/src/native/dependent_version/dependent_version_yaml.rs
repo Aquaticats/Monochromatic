@@ -34,9 +34,9 @@ use crate::dependent_version::dependent_version_yaml_lines::{
     is_item,
     item_content,
     read_lines,
+    read_scalar,
     split_key,
 };
-use crate::dependent_version::dependent_version_yaml_lines_scalar::read_scalar;
 /// `HashSet` holds the keys of one mapping for the duplicate check.
 use std::collections::HashSet;
 

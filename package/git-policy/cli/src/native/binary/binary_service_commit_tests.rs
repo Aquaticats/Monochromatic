@@ -217,7 +217,7 @@ fn serve_into(
             // The road of the service's own entries to the journal's native socket, which this environment clears
             //  along with everything else it takes: an address nothing listens at is where they go instead (issue 6385).
             .env(
-                git_policy_cli::service::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+                git_policy_cli::service::journald_native::TEST_SOCKET_VARIABLE,
                 super::support::journal_nobody_listens_at(),
             )
             .stdin(Stdio::null())
@@ -330,7 +330,7 @@ fn a_commit_whose_changed_paths_would_not_fit_one_line_lands_anyway() {
     ) {
         return;
     }
-    use git_policy_cli::service::service_protocol_messages_and_name_checks::{
+    use git_policy_cli::service::service_protocol::{
         MAX_CHANGES,
         P99_CHANGED_PATH_CHARACTERS,
     };
@@ -388,8 +388,7 @@ fn a_commit_whose_changed_paths_would_not_fit_one_line_lands_anyway() {
         })
         .filter(|path| {
             return path.extension().is_some_and(|extension| {
-                return extension
-                    == git_policy_cli::service::service_journal_file_names::DONE_EXTENSION;
+                return extension == git_policy_cli::service::service_journal::DONE_EXTENSION;
             });
         })
         .collect();
@@ -607,8 +606,7 @@ fn a_scoped_commit_through_the_service_equals_the_native_commit() {
         .flatten()
         .filter(|entry| {
             return entry.path().extension().is_some_and(|extension| {
-                return extension
-                    == git_policy_cli::service::service_journal_file_names::DONE_EXTENSION;
+                return extension == git_policy_cli::service::service_journal::DONE_EXTENSION;
             });
         })
         .count();
@@ -693,8 +691,7 @@ fn the_fixture_service_takes_a_wrapped_commit_and_goes_with_its_owner() {
         .flatten()
         .filter(|entry| {
             return entry.path().extension().is_some_and(|extension| {
-                return extension
-                    == git_policy_cli::service::service_journal_file_names::DONE_EXTENSION;
+                return extension == git_policy_cli::service::service_journal::DONE_EXTENSION;
             });
         })
         .count();
@@ -1130,8 +1127,7 @@ fn a_commit_from_a_pid_namespace_lands() {
         .flatten()
         .filter(|entry| {
             return entry.path().extension().is_some_and(|extension| {
-                return extension
-                    == git_policy_cli::service::service_journal_file_names::DONE_EXTENSION;
+                return extension == git_policy_cli::service::service_journal::DONE_EXTENSION;
             });
         })
         .count();

@@ -32,12 +32,12 @@ use std::ffi::OsString;
 // ```ts
 // type OptionSpec = { short?: string; long?: string; arity: 'none' | 'required' | 'optional' };
 // ```
-use crate::command::command_options::parse_options;
-use crate::command::command_options_types::{
+use crate::command::command_options::{
     Arity,
     DEFAULT_MODE,
     OptionSpec,
     ParsedOptions,
+    parse_options,
 };
 
 /// What:
@@ -135,7 +135,7 @@ const fn row(
     arity: Arity,
 ) -> OptionSpec {
     return OptionSpec {
-        id: crate::command::command_options_types::UNREAD,
+        id: crate::command::command_options::UNREAD,
         short,
         long,
         arity,

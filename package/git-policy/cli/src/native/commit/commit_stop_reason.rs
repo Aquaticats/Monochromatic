@@ -32,14 +32,16 @@ use crate::commit::commit_transaction::TransactionStop;
 use crate::commit::git_step_failure::FailedStep;
 /// Escaping of a name inside a JSON string.
 use crate::foundation::json_record::quote;
-use crate::landing::service_messages_of_a_failure::failure_code;
 /// The failure a command decided its own stop from,
 /// and the word the record names it by.
-use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
+use crate::landing::service_messages::{
+    ClientFailure,
+    failure_code,
+};
 /// The wire spelling of an engine failure code.
 use crate::policy::diagnostics::engine_failure_code_name;
 /// The events a refused or ended commit reports.
-use crate::policy::policy_events_kinds::{
+use crate::policy::policy_events::{
     PolicyEvent,
     event_blocks,
 };

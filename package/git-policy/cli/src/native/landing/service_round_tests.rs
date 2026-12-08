@@ -14,11 +14,11 @@ use crate::landing::service_work::{
     Verdict,
     work_directory,
 };
-use crate::landing::work_item_enqueue::enqueue;
-use crate::landing::work_item_kinds_and_their_names::WorkKind;
-use crate::landing::work_item_record::WorkItem;
-use crate::landing::work_item_state_directories_and_claim_names::{
+use crate::landing::work_item::{
     DONE,
+    WorkItem,
+    WorkKind,
+    enqueue,
     state_directory,
 };
 use crate::testing::parallel_test_support::{
@@ -370,7 +370,7 @@ fn the_retry_list_keeps_the_order_the_directories_were_named() {
             &foreign,
         )
         .expect("enqueue");
-        crate::landing::work_item_claim_taking::claim_next_of(
+        crate::landing::work_item::claim_next_of(
             work_directory(repository.common.as_path()).as_path(),
             &ClaimTime::read(),
             &[WorkKind::Review],
@@ -596,7 +596,7 @@ fn planned_world(
             &foreign,
         )
         .expect("enqueue");
-        crate::landing::work_item_claim_taking::claim_next_of(
+        crate::landing::work_item::claim_next_of(
             work_directory(repository.common.as_path()).as_path(),
             &ClaimTime::read(),
             &[WorkKind::Review],
@@ -899,34 +899,22 @@ fn a_panicking_push_fails_its_record_alone_and_its_lane_goes_on() {
         answered.changes
     );
     assert_eq!(
-        in_state(
-            &made[0].common,
-            crate::landing::work_item_state_directories_and_claim_names::FAILED
-        ),
+        in_state(&made[0].common, crate::landing::work_item::FAILED),
         1,
         "the record whose push panicked is settled as failed"
     );
     assert_eq!(
-        in_state(
-            &made[0].common,
-            crate::landing::work_item_state_directories_and_claim_names::CLAIMED
-        ),
+        in_state(&made[0].common, crate::landing::work_item::CLAIMED),
         0,
         "its claim is released, so no later round pushes it again"
     );
     assert_eq!(
-        in_state(
-            &linked,
-            crate::landing::work_item_state_directories_and_claim_names::DONE
-        ),
+        in_state(&linked, crate::landing::work_item::DONE),
         1,
         "the record behind it in the same lane ran, because that lane went on"
     );
     assert_eq!(
-        in_state(
-            &linked,
-            crate::landing::work_item_state_directories_and_claim_names::PENDING
-        ),
+        in_state(&linked, crate::landing::work_item::PENDING),
         0,
         "that record is not left waiting for another round"
     );
@@ -1020,13 +1008,13 @@ fn a_git_read_asked_inside_a_blocking_job_of_the_pool_is_refused() {
     let root: PathBuf = fixture("round-git-inside-a-job");
     let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
     let context = crate::testing::test_support::git_context();
-    let request: crate::transaction::transaction_git_request_and_reply_types::GitRequest =
-        crate::transaction::transaction_git_request_and_reply_types::GitRequest::new(
+    let request: crate::transaction::transaction_git::GitRequest =
+        crate::transaction::transaction_git::GitRequest::new(
             repo.as_path(),
             &["rev-parse", "--show-toplevel"],
         );
     let asked: Result<
-        std::io::Result<crate::transaction::transaction_git_request_and_reply_types::GitOutput>,
+        std::io::Result<crate::transaction::transaction_git::GitOutput>,
         crate::foundation::blocking_job::BlockingJobError,
     > = crate::foundation::lazy_runtime::run_on_runtime(async move {
         return crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
@@ -1203,7 +1191,7 @@ fn a_job_that_outlasted_its_ceiling_does_not_hold_the_drains_next_storage_step()
                         let step = crate::landing::service_work_storage_awaited::claim_all_within_awaiting(
                             THE_STEPS_CEILING,
                             work_dir.as_path(),
-                            crate::landing::service_work_kinds_and_a_wake::SERVICE_KINDS,
+                            crate::landing::service_work_handlers_replanning_and_acceptance::SERVICE_KINDS,
                         )
                         .await;
                         return (read, step);

@@ -21,7 +21,7 @@ use crate::subvolume::subvolume_platform::{
     LinuxPlatform,
     Platform,
 };
-use crate::subvolume::subvolume_preflight_paths::{
+use crate::subvolume::subvolume_preflight::{
     Layout,
     layout_of,
 };

@@ -23,7 +23,7 @@
 //! const layout = layoutFromIdentity(identity, globalPrefix, overlay); // undefined: ask Git
 //! ```
 
-use crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file;
+use crate::foundation::private_storage::read_regular_file;
 use crate::repo_read::repo_read_config_text::{
     CONFIG_TEXT_LIMIT,
     ConfigEntry,

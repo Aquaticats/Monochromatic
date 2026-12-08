@@ -244,8 +244,7 @@ fn the_rule_refuses_exactly_what_git_refuses_and_the_question_changes_nothing() 
     std::fs::write(repo.join("a.txt"), "a changed\n").expect("file");
     git(repo.as_path(), &["add", "--", "a.txt"]);
     std::fs::write(repo.join("paths.txt"), "a.txt\n").expect("pathspecs");
-    let mut context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
-        git_context();
+    let mut context: crate::transaction::transaction_git::GitContext = git_context();
     // Git's own words are English whatever locale the machine runs with, so the classification below reads them.
     context
         .overlay

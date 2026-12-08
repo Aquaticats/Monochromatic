@@ -45,18 +45,39 @@
 //! ```ts
 //! const pause = retries.schedule(item, attempt); /* later */ for (const due of retries.takeDue(gitDir)) await push(due);
 //! ```
+
+/// Publish the pause before each new try,
+/// the two bounds it is counted between,
+/// and the directory the plan is kept in.
+pub use super::push_retry_pauses::{
+    FIRST_PAUSE,
+    LONGEST_PAUSE,
+    PLAN_DIRECTORY,
+    RETRY_VARIABLE,
+    first_pause_from,
+    pause_before,
+};
 /// Import the branch waiting for a new try,
 /// which the list keeps,
 /// and the seam a control kills a service through.
 use super::push_retry_waiting_branches::Waiting;
 #[cfg(test)]
 pub(crate) use super::push_retry_waiting_branches::stop_after_in_a_control;
+/// Publish the branch waiting for a new try,
+/// the tries due again,
+/// the request a worker is given,
+/// and the change it asks of the plan.
+pub use super::push_retry_waiting_branches::{
+    Due,
+    RetryChange,
+    Retrying,
+};
 /// Import the push item a plan pushes again.
-use crate::landing::work_item_record::WorkItem;
+use crate::landing::work_item::WorkItem;
 /// Import the plan on disk:
 /// what a start reads,
 /// and what the workers write.
-use crate::push::push_retry_store_loaded::LoadedPlans;
+use crate::push::push_retry_store::LoadedPlans;
 /// Import the borrowed and owned path types,
 /// and the two clock readings the pauses are counted between.
 use std::path::{
@@ -168,7 +189,7 @@ impl PushRetries {
             unread: false,
             read_failures: 0,
         };
-        let read: LoadedPlans = crate::push::push_retry_store_loaded::load_reporting(directory);
+        let read: LoadedPlans = crate::push::push_retry_store::load_reporting(directory);
         let now: Instant = Instant::now();
         for saved in read.plans {
             list.waiting.push(Waiting {
@@ -299,8 +320,7 @@ impl PushRetries {
             self.unread = false;
             return Vec::new();
         };
-        let read: LoadedPlans =
-            crate::push::push_retry_store_loaded::load_reporting(directory.as_path());
+        let read: LoadedPlans = crate::push::push_retry_store::load_reporting(directory.as_path());
         let now: Instant = Instant::now();
         let mut found: Vec<PathBuf> = Vec::new();
         for saved in read.plans {

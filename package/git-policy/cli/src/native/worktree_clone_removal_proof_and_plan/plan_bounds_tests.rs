@@ -25,8 +25,10 @@ use super::{
     widest_attempt_line_bytes,
     widest_header_bytes,
 };
-use crate::worktree_clone_binding_record::plan_folder_read::PLAN_HEADER;
-use crate::worktree_clone_removal_proof_and_plan::plan_words::PLAN_KEYS_IN_ORDER;
+use crate::worktree_clone_removal_proof_and_plan::plan_words::{
+    PLAN_HEADER,
+    PLAN_KEYS_IN_ORDER,
+};
 
 #[test]
 fn the_widest_header_a_writer_reaches_is_under_the_readers_cap() {

@@ -52,22 +52,28 @@
 //! ```
 
 use crate::repo_read::repo_read_index::parse_index;
-use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::subvolume::fs_beneath::{
+    open_root,
+    plain_components,
+    remove_at,
+};
 use crate::subvolume::fs_beneath_directory_chain::DirectoryChain;
-use crate::subvolume::fs_beneath_entries::remove_at;
-use crate::subvolume::fs_beneath_names::plain_components;
-use crate::subvolume::fs_beneath_open::open_root;
-use crate::transaction::transaction_git::run_git;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
+    run_git,
 };
 use crate::worktree::inner_git_words::record_words;
-use crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment;
-use crate::worktree::worktree_clean_state::stored_stats;
-use crate::worktree::worktree_clean_tree_walk_by_content::{
+use crate::worktree::worktree_clean::{
     ContentTarget,
     paths_whose_content_differs,
+    stored_stats,
+};
+use crate::worktree::worktree_clean_content::ConversionEnvironment;
+pub use crate::worktree::worktree_dirty_restore_left_out::{
+    left_out_note,
+    record_left_out,
 };
 use crate::worktree::worktree_dirty_restore_proof::prove_restored;
 use crate::worktree::worktree_dirty_restore_stage_git_questions::{
@@ -80,8 +86,10 @@ use crate::worktree::worktree_ladder_target::{
     run_step,
 };
 use crate::worktree::worktree_path_failure_message::subject_failure;
-use crate::worktree::worktree_snapshot_source::SnapshotSource;
-use crate::worktree::worktree_snapshot_source_changed_paths::ChangedPaths;
+use crate::worktree::worktree_snapshot_source::{
+    ChangedPaths,
+    SnapshotSource,
+};
 use crate::worktree_copying::worktree_copy::GitRunner;
 use std::ffi::{
     OsStr,
@@ -121,7 +129,7 @@ fn index_unexamined(error: std::io::Error) -> String {
 }
 
 /// The words of a refusal the content decision made.
-fn the_reason_of(refusal: crate::worktree::worktree_clean_stat_verdicts::CleanRefusal) -> String {
+fn the_reason_of(refusal: crate::worktree::worktree_clean::CleanRefusal) -> String {
     return refusal.reason;
 }
 

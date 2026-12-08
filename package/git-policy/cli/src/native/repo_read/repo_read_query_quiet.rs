@@ -53,13 +53,13 @@ use crate::repo_read::repo_read_tree::{
     FlatEntry,
     MODE_GITLINK,
     flatten_tree_shared,
+    parse_commit,
 };
 use crate::repo_read::repo_read_tree_cached::{
     UnequalParts,
     outside,
     unequal_parts,
 };
-use crate::repo_read::the_fields_and_subject_of_a_commit::parse_commit;
 
 /// The commit `HEAD` names,
 /// for a branch under `refs/heads/` or a detached head.

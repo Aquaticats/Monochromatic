@@ -40,7 +40,7 @@ use crate::policy::policy_engine::{
     StageResult,
     run_policy_stage,
 };
-use crate::policy::policy_events_kinds::PolicyEvent;
+use crate::policy::policy_events::PolicyEvent;
 use crate::policy::policy_registry::{
     POLICY_REGISTRY,
     PolicyId,
@@ -50,7 +50,7 @@ use crate::policy::policy_transforms::{
     apply_fixed_transforms,
 };
 use crate::policy::policy_trigger::Trigger;
-use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+use crate::repo_read::repository_facts::RepositoryFacts;
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
 ///  Sibling the reader might

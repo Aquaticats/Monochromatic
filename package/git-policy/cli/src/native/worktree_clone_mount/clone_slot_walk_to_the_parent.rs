@@ -37,7 +37,7 @@ use super::clone_slot_walk_refusals::{
     chain_walk_refusal,
 };
 use crate::foundation::diagnostic_log::debug;
-use crate::subvolume::fs_beneath_open::open_root;
+use crate::subvolume::fs_beneath::open_root;
 use crate::subvolume::fs_beneath_walk_chain::open_chain_beneath;
 use std::ffi::OsString;
 use std::path::{

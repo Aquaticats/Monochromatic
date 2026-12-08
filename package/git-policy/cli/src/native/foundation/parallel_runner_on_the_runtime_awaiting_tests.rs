@@ -275,7 +275,7 @@ fn a_lane_runs_its_items_one_after_another() {
 /// and the child's end is awaited through its pidfd.
 struct AskGit {
     /// The repository the question is put to.
-    context: crate::transaction::transaction_git_request_and_reply_types::GitContext,
+    context: crate::transaction::transaction_git::GitContext,
     /// The directory of the repository.
     directory: PathBuf,
 }
@@ -288,8 +288,8 @@ impl OrderedAwaitingWork<u64, Option<String>> for AskGit {
         _say: LinesToTheConsumer<Option<String>>,
     ) -> Pin<Box<dyn Future<Output = Option<String>> + Send + 'a>> {
         return Box::pin(async move {
-            let request: crate::transaction::transaction_git_request_and_reply_types::GitRequest =
-                crate::transaction::transaction_git_request_and_reply_types::GitRequest::new(
+            let request: crate::transaction::transaction_git::GitRequest =
+                crate::transaction::transaction_git::GitRequest::new(
                     self.directory.as_path(),
                     &["rev-parse", "--show-toplevel"],
                 );

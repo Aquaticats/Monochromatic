@@ -234,6 +234,6 @@ pub fn unreadable_record_names(common_dir: &Path) -> Result<Vec<String>, Worktre
                 .into_owned(),
         );
     }
-    names.sort_by(crate::worktree_copying::worktree_copy_repository_path::by_js_order);
+    names.sort_by(crate::worktree_copying::worktree_copy_selection::by_js_order);
     return Ok(names);
 }

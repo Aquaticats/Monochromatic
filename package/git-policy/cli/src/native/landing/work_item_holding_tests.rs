@@ -35,7 +35,7 @@ const REASON: &str = "final-newline: the file does not end with a newline";
 /// ```
 fn push_item(root: &Path) -> WorkItem {
     return WorkItem {
-        kind: crate::landing::work_item_kinds_and_their_names::WorkKind::Push,
+        kind: crate::landing::work_item::WorkKind::Push,
         repository: root.to_path_buf(),
         git_dir: root.to_path_buf(),
         branch_ref: String::from("refs/heads/main"),
@@ -338,9 +338,9 @@ fn a_held_record_that_is_a_named_pipe_is_answered_at_once() {
     create_private_directory_all(held.as_path()).expect("held");
     let record: PathBuf = held.join(format!(
         "{}-{OID}",
-        crate::landing::work_item_kinds_and_their_names::WorkKind::Push.name()
+        crate::landing::work_item::WorkKind::Push.name()
     ));
-    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(record.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs::make_fifo(record.as_path(), 0o600)
         .expect("a named pipe where a held record goes");
     let inside: PathBuf = work.clone();
     let answered = crate::testing::test_support::finished_within(move || {

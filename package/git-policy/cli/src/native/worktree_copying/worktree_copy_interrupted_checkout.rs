@@ -23,25 +23,27 @@
 //! ```
 
 use crate::foundation::json_record::quote;
-use crate::lock::holder_scan_evidence::HolderEvidence;
-use crate::lock::index_lock_holders::scan_platform_holders;
-use crate::subvolume::fs_beneath_identity::{
-    ObjectId,
-    identity_at,
+use crate::lock::index_lock_holders::{
+    HolderEvidence,
+    scan_platform_holders,
 };
-use crate::subvolume::fs_beneath_open::open_root;
-use crate::subvolume::fs_beneath_owned_removal::{
+use crate::subvolume::fs_beneath::{
+    ObjectId,
     Owned,
+    identity_at,
+    open_root,
     remove_if_identical,
 };
-use crate::transaction::transaction_git::run_git;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
+    run_git,
 };
-use crate::worktree::worktree_add_binding::bind_registration;
-use crate::worktree::worktree_add_binding_registration_path::path_identity;
+use crate::worktree::worktree_add_binding::{
+    bind_registration,
+    path_identity,
+};
 use crate::worktree_copying::worktree_copy_ceiling::CopyCeiling;
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,

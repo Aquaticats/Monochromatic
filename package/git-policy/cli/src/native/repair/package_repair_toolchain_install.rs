@@ -39,18 +39,18 @@ use crate::foundation::blocking_job::BlockingJobError;
 use crate::foundation::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
 /// Import the one diagnostic log this crate writes.
 use crate::foundation::diagnostic_log::debug;
-use crate::repair::package_repair_command::{
-    run_refused,
-    run_tool_awaiting,
-};
-/// Import the run of one package-manager program.
-use crate::repair::package_repair_command_answers::ToolRun;
 /// Import the command and the bounds of one package-manager program.
-use crate::repair::package_repair_command_answers::{
+use crate::repair::package_repair_command::{
     ToolCommand,
     ToolLimits,
 };
-use crate::repair::package_repair_command_finding_the_program::find_program;
+/// Import the run of one package-manager program.
+use crate::repair::package_repair_command::{
+    ToolRun,
+    find_program,
+    run_refused,
+    run_tool_awaiting,
+};
 /// Import the finding and the outcome a repair reports.
 use crate::repair::package_repair_report::{
     Finding,

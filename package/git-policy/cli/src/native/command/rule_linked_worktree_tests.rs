@@ -15,11 +15,19 @@
 ///  its texts and the argument builder.
 use super::{
     DirtyQuestion,
+    GuardedCommand,
     LINKED_WORKTREE_REQUIRED_CODE,
     LinkedWorktreeDecision,
+    TargetTree,
     decide_linked_worktree,
     dirty_question,
+    exemption_notice,
+    ignored_file_message,
+    main_worktree_message,
+    outside_worktree_message,
+    repository_stash_message,
     resolve_linked_worktree,
+    target_tree,
 };
 use crate::command::command_test_support::{
     fixture,
@@ -35,19 +43,7 @@ use crate::command::rule_linked_worktree_dirty_refusal::{
     DirtyWorktree,
     dirty_worktree_message,
 };
-use crate::command::rule_linked_worktree_messages::{
-    exemption_notice,
-    ignored_file_message,
-    main_worktree_message,
-    outside_worktree_message,
-    repository_stash_message,
-};
-use crate::command::rule_linked_worktree_target_tree::{
-    TargetTree,
-    target_tree,
-};
 use crate::command::rule_worktree_dirty::DirtyScope;
-use crate::command::the_guarded_commands::GuardedCommand;
 use crate::invocation::effective_target::EffectiveTarget;
 use std::ffi::OsString;
 use std::path::{

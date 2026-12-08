@@ -47,6 +47,20 @@
 //! the permission bits and the times,
 //! and `subvolume_sync_attrs_fifo` the named pipes.
 
+pub use crate::subvolume::subvolume_sync_attrs_extended::carried_attributes_equal;
+pub use crate::subvolume::subvolume_sync_attrs_fifo::{
+    make_fifo,
+    open_fifo,
+};
+pub use crate::subvolume::subvolume_sync_attrs_losses::{
+    AttributeFailure,
+    AttributeLosses,
+};
+pub use crate::subvolume::subvolume_sync_attrs_owner_and_times::{
+    preserve_on_descriptor,
+    preserve_on_link,
+};
+
 // The pieces the module's own controls reach, at the visibility this module gave them.
 #[cfg(test)]
 pub(super) use crate::subvolume::subvolume_sync_attrs_extended::{

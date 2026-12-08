@@ -12,6 +12,8 @@
 
 use super::{
     Examined,
+    LandedPlace,
+    LandedSweep,
     examine_and_remove,
     holds_its_own_commits,
     sweep_landed_worktrees,
@@ -22,13 +24,13 @@ use crate::landing::held_commit_record::{
 };
 use crate::landing::service_work::Verdict;
 use crate::push::push_failure_notice::{
+    PushOutcome,
+    notice_directory,
     orphaned_push_failures,
     record_push_failure,
 };
-use crate::push::push_failure_notice_record_text::notice_directory;
-use crate::push::push_failure_notice_words::PushOutcome;
 use crate::shadow::shadow_pool::pool_root_for;
-use crate::subvolume::fs_beneath_names::handle_path;
+use crate::subvolume::fs_beneath::handle_path;
 use crate::testing::test_support::{
     A_HIDDEN_PROGRAMS_UNLISTED_NAME,
     REAL_GIT,
@@ -51,22 +53,18 @@ use crate::worktree::worktree_landed_registrations::{
     registered_before,
     registered_worktrees,
 };
-use crate::worktree::worktree_landed_removal_records::{
-    LandedPlace,
-    LandedSweep,
-};
-use crate::worktree::worktree_removal_holds_the_worktree::Held as HeldDirectories;
 use crate::worktree::worktree_removal_rescue::{
     SNAPSHOT_DIRECTORY,
     settle_removals,
     snapshot_linked_worktrees,
 };
 use crate::worktree::worktree_removal_snapshot_promotion::files_of;
-use crate::worktree::worktree_remove_operations::{
+use crate::worktree::worktree_remove::{
+    Held as HeldDirectories,
     LinuxOperations,
     RemoveOperations,
+    RemoveRequest,
 };
-use crate::worktree::worktree_remove_request_and_last_look::RemoveRequest;
 use std::path::{
     Path,
     PathBuf,
@@ -179,7 +177,7 @@ fn a_repository_with_a_worktree_and_ignore_rules(
 /// const noServiceAnswers = () => Ok;
 /// ```
 fn no_service_answers(
-    _context: &crate::transaction::transaction_git_request_and_reply_types::GitContext,
+    _context: &crate::transaction::transaction_git::GitContext,
     _git_dir: &Path,
 ) -> Result<(), String> {
     return Ok(());
@@ -189,7 +187,7 @@ fn no_service_answers(
 /// with the fixture's own process table.
 fn place_of<'a>(
     landed: &'a Landed,
-    context: &'a crate::transaction::transaction_git_request_and_reply_types::GitContext,
+    context: &'a crate::transaction::transaction_git::GitContext,
     registered_before: &'a RegisteredBefore,
     proc_root: &'a Path,
     git_dir: &'a Path,
@@ -429,10 +427,7 @@ fn land_feature(landed: &Landed) -> LandedSweep {
 /// ```
 fn land_feature_hearing(
     landed: &Landed,
-    told: &dyn Fn(
-        &crate::transaction::transaction_git_request_and_reply_types::GitContext,
-        &Path,
-    ) -> Result<(), String>,
+    told: &dyn Fn(&crate::transaction::transaction_git::GitContext, &Path) -> Result<(), String>,
 ) -> LandedSweep {
     let before: String = head_of(landed.main.as_path());
     // Taken before the merge starts, as the command that runs a merge takes it: a worktree added while the merge runs is
@@ -449,8 +444,7 @@ fn land_feature_hearing(
         ],
     );
     let after: String = head_of(landed.main.as_path());
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
-        git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let table: PathBuf = an_empty_process_table(landed.root.as_path());
     let place: LandedPlace<'_> = LandedPlace {
         context: &context,
@@ -605,8 +599,7 @@ fn sweep_of(
     run: MergeRun<'_>,
 ) -> LandedSweep {
     let now: String = head_of(run.worktree);
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
-        git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let table: PathBuf = fixture.root.join("proc");
     std::fs::create_dir_all(table.as_path()).expect("an empty process table");
     let place: LandedPlace<'_> = LandedPlace {
@@ -717,8 +710,7 @@ fn a_worktree_whose_branch_holds_no_commit_of_its_own_is_not_removed_by_another_
         ],
     );
     let now: String = head_of(merged_in.as_path());
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
-        git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let table: PathBuf = root.join("proc");
     std::fs::create_dir_all(table.as_path()).expect("an empty process table");
     // The common Git directory, where a handed-over removal is recorded: the record a person's own removal writes names it too.
@@ -878,7 +870,7 @@ fn a_swept_worktrees_unshown_push_failure_is_shown_by_the_next_command() {
         admin.as_path(),
         "refs/heads/feature",
         commit.as_str(),
-        crate::push::push_failure_notice_words::PushOutcome::Refused,
+        crate::push::push_failure_notice::PushOutcome::Refused,
         "refused by test policy",
     )
     .expect("a failed push nobody has seen yet");
@@ -1077,18 +1069,17 @@ fn a_landed_worktree_is_handed_to_the_commit_service_instead_of_being_removed_by
         1,
         "the landed worktree waits for the commit service: {sweep:?}"
     );
-    let handed: &crate::worktree::worktree_landed_removal_records::HandedOverWorktree =
-        &sweep.handed_over[0];
+    let handed: &super::HandedOverWorktree = &sweep.handed_over[0];
     assert_eq!(handed.worktree, landed.worktree);
     assert_eq!(handed.branch, "refs/heads/feature");
     assert!(
         landed.worktree.exists(),
         "the worktree is still there when the merge ends"
     );
-    let item: &crate::landing::work_item_record::WorkItem = &handed.record;
+    let item: &crate::landing::work_item::WorkItem = &handed.record;
     assert_eq!(
         item.kind,
-        crate::landing::work_item_kinds_and_their_names::WorkKind::SubvolumeDelete
+        crate::landing::work_item::WorkKind::SubvolumeDelete
     );
     assert_eq!(
         item.parent,
@@ -1150,13 +1141,12 @@ fn a_hand_over_wakes_the_service_of_the_queue_it_wrote_to() {
     record(landed.common.as_path(), landed.worktree.as_path())
         .expect("the record of a worktree this program made");
     let woken: std::cell::RefCell<Vec<PathBuf>> = std::cell::RefCell::new(Vec::new());
-    let told =
-        |_context: &crate::transaction::transaction_git_request_and_reply_types::GitContext,
-         git_dir: &Path|
-         -> Result<(), String> {
-            woken.borrow_mut().push(git_dir.to_path_buf());
-            return Ok(());
-        };
+    let told = |_context: &crate::transaction::transaction_git::GitContext,
+                git_dir: &Path|
+     -> Result<(), String> {
+        woken.borrow_mut().push(git_dir.to_path_buf());
+        return Ok(());
+    };
     let sweep: LandedSweep = land_feature_hearing(&landed, &told);
     assert_eq!(
         sweep.handed_over.len(),
@@ -1378,8 +1368,7 @@ fn a_landed_worktree_with_a_process_inside_stays() {
         ],
     );
     let after: String = head_of(landed.main.as_path());
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
-        git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let place: LandedPlace<'_> = place_of(
         &landed,
         &context,
@@ -1430,8 +1419,7 @@ fn a_landed_worktree_with_a_hidden_process_inside_stays() {
         ],
     );
     let after: String = head_of(landed.main.as_path());
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
-        git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let place: LandedPlace<'_> = place_of(
         &landed,
         &context,
@@ -1498,8 +1486,7 @@ fn a_landed_worktree_whose_hidden_process_is_a_listed_program_is_removed_past_it
         ],
     );
     let after: String = head_of(landed.main.as_path());
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
-        git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let place: LandedPlace<'_> = place_of(
         &landed,
         &context,
@@ -1571,8 +1558,7 @@ fn a_landed_worktree_with_a_listed_process_working_inside_stays() {
         ],
     );
     let after: String = head_of(landed.main.as_path());
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
-        git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let place: LandedPlace<'_> = place_of(
         &landed,
         &context,
@@ -1679,8 +1665,7 @@ fn a_landed_worktree_whose_file_is_held_open_from_elsewhere_stays() {
         ],
     );
     let after: String = head_of(landed.main.as_path());
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
-        git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let place: LandedPlace<'_> = place_of(
         &landed,
         &context,
@@ -1825,8 +1810,7 @@ fn a_landed_worktree_the_command_itself_was_started_in_stays() {
         ],
     );
     let after: String = head_of(landed.main.as_path());
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
-        git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let place: LandedPlace<'_> = place_of(
         &landed,
         &context,
@@ -2195,8 +2179,7 @@ fn a_refused_landed_sweep_names_a_command_that_finishes_the_removal() {
         std::fs::remove_file(landed.common.join(format!("{name}.lock")))
             .expect("the lock nothing holds is removed");
     }
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
-        git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     crate::worktree::worktree_removal_rescue::snapshot_linked_worktrees(landed.common.as_path());
     let kept: crate::worktree::worktree_removal_held_commits::KeptCommits =
         crate::worktree::worktree_removal_held_commits::keep_held_commits(
@@ -2276,8 +2259,7 @@ fn a_worktree_added_after_the_merge_is_not_removed_by_its_sweep() {
     );
     record(landed.common.as_path(), late.as_path())
         .expect("the record of a worktree this program made");
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
-        git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let table: PathBuf = an_empty_process_table(landed.root.as_path());
     let place: LandedPlace<'_> = place_of(
         &landed,
@@ -2406,8 +2388,7 @@ fn a_nested_worktree_added_after_the_registrations_were_read_keeps_the_worktree_
     let notes: PathBuf = inside.join("notes.txt");
     std::fs::write(notes.as_path(), b"work the person has not committed\n")
         .expect("an untracked file the person wrote there");
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
-        git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let table: PathBuf = an_empty_process_table(landed.root.as_path());
     let place: LandedPlace<'_> = place_of(
         &landed,
@@ -2583,8 +2564,7 @@ fn a_nested_worktree_added_while_the_removal_proves_the_worktree_clean_keeps_the
         proof_ran: std::cell::Cell::new(false),
         proof_refusal: std::cell::RefCell::new(None),
     };
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
-        git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let table: PathBuf = an_empty_process_table(landed.root.as_path());
     let place: LandedPlace<'_> = place_of(
         &landed,
@@ -2673,8 +2653,7 @@ fn a_push_failure_recorded_after_the_removal_snapshot_reaches_the_person() {
         "refused after the removal snapshot",
     )
     .expect("a failed push nobody has seen yet, recorded after the snapshot");
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
-        git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let table: PathBuf = an_empty_process_table(landed.root.as_path());
     let place: LandedPlace<'_> = place_of(
         &landed,
@@ -2864,8 +2843,7 @@ fn a_worktree_whose_branch_was_reset_onto_another_branchs_commit_is_not_removed(
         ],
     );
     let now: String = head_of(merged_in.as_path());
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
-        git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let table: PathBuf = root.join("proc");
     std::fs::create_dir_all(table.as_path()).expect("an empty process table");
     let place: LandedPlace<'_> = LandedPlace {
@@ -3376,17 +3354,15 @@ fn a_merge_whose_service_does_not_answer_tells_it_once() {
         ],
     );
     let after: String = head_of(landed.main.as_path());
-    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
-        git_context();
+    let context: crate::transaction::transaction_git::GitContext = git_context();
     let table: PathBuf = an_empty_process_table(landed.root.as_path());
     let asked: std::cell::RefCell<usize> = std::cell::RefCell::new(0);
-    let silent =
-        |_context: &crate::transaction::transaction_git_request_and_reply_types::GitContext,
-         _git_dir: &Path|
-         -> Result<(), String> {
-            *asked.borrow_mut() += 1;
-            return Err(String::from("no service answers here"));
-        };
+    let silent = |_context: &crate::transaction::transaction_git::GitContext,
+                  _git_dir: &Path|
+     -> Result<(), String> {
+        *asked.borrow_mut() += 1;
+        return Err(String::from("no service answers here"));
+    };
     let place: LandedPlace<'_> = LandedPlace {
         context: &context,
         cwd: landed.main.as_path(),
@@ -3646,7 +3622,7 @@ fn the_service_goes_around_a_volume_that_appeared_after_the_hand_over() {
         "the worktree's registration is gone"
     );
     let notices: Vec<String> = shown_notices(
-        crate::worktree::worktree_removal_goes_around_a_foreign_volume_records::left_in_place_notices(
+        crate::worktree::worktree_removal_goes_around_a_foreign_volume::left_in_place_notices(
             landed.common.as_path(),
         ),
     );

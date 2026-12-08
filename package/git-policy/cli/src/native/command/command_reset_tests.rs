@@ -22,7 +22,7 @@ use super::{
     parse_reset_region,
     reset_changes_worktree,
 };
-use crate::command::command_options_types::OptionErrorKind;
+use crate::command::command_options::OptionErrorKind;
 use crate::command::command_test_completion::{
     git_completion,
     render_completion,

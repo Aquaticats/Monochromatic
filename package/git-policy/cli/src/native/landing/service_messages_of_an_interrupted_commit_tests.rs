@@ -3,9 +3,11 @@
 //! or that whether it was made is not known,
 //! and it never uses an implementation term.
 
-use crate::landing::service_messages::render;
-use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
-use crate::landing::service_messages_what_a_failure_gives_a_person::NOTHING_CHANGED;
+use crate::landing::service_messages::{
+    ClientFailure,
+    NOTHING_CHANGED,
+    render,
+};
 
 /// What:
 ///  A commit the service gave up after the person interrupted it says that it was not made,

@@ -31,7 +31,7 @@ use crate::worktree_clone_unmount::slot_walk_calls::{
     DatasetGuids,
     SlotWalk,
 };
-use crate::worktree_clone_unmount::staging_calls_contract::StagingCalls;
+use crate::worktree_clone_unmount::staging_calls::StagingCalls;
 use crate::zfs_mounted_dataset::mounted_dataset_instance::MountedDatasets;
 
 /// What:

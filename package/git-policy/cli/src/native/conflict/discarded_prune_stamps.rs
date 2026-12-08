@@ -12,7 +12,7 @@
 //! const millis = parseStamp("2026-11-02T14-01-07"); // number | undefined
 //! ```
 
-use crate::conflict::discarded_store_records::Identity;
+use crate::conflict::discarded_store::Identity;
 
 /// A copy younger than this is never removed,
 /// by either limit.

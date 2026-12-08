@@ -19,11 +19,11 @@
 //! const claimed = paths.filter((path) => hasMarkerLines(blobAt(commit, path), markerSizeOf(path)));
 //! ```
 
-use crate::transaction::transaction_git::run_git;
 /// Running real Git for the committed blobs and the attribute.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
+    run_git,
 };
 /// Owned operating-system text.
 use std::ffi::OsString;

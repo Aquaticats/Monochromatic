@@ -22,7 +22,7 @@
 //! ```
 
 /// The guarded poll that silences the hook's notice of an expected panic.
-use crate::foundation::call_catching_panics::while_panics_are_expected;
+use crate::invocation::panic_notice::while_panics_are_expected;
 use std::future::Future;
 use std::pin::Pin;
 use std::task::{

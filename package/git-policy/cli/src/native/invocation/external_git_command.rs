@@ -41,12 +41,12 @@ use crate::invocation::global_arguments::directory_changes;
 /// The directory a `--exec-path=` global names,
 ///  read from the caller's own options.
 use crate::invocation::global_arguments::exec_path_option;
-use crate::transaction::transaction_git::run_git;
 /// Running real Git,
 ///  for the exec path only Git knows.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
+    run_git,
 };
 /// `OsStr`/`OsString` hold raw native text.
 use std::ffi::{

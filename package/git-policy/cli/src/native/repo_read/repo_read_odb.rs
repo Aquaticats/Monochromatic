@@ -21,16 +21,16 @@
 
 #![cfg(unix)]
 
-use crate::foundation::a_record_read_with_the_reason_it_was_refused::{
+use crate::foundation::private_storage::{
     ReadRefusal,
     read_regular_file,
 };
-use crate::repo_read::applying_a_git_delta::BaseByName;
 use crate::repo_read::repo_read_config_scan::read_following;
 use crate::repo_read::repo_read_config_text::{
     last_entry,
     parse_config_text,
 };
+use crate::repo_read::repo_read_layout::ObjectFormat;
 use crate::repo_read::repo_read_object::{
     OBJECT_SIZE_LIMIT,
     RawObject,
@@ -38,8 +38,10 @@ use crate::repo_read::repo_read_object::{
     parse_loose,
     to_hex,
 };
-use crate::repo_read::repo_read_object_format::ObjectFormat;
-use crate::repo_read::repo_read_pack::Pack;
+use crate::repo_read::repo_read_pack::{
+    BaseByName,
+    Pack,
+};
 use std::ffi::OsStr;
 use std::path::{
     Path,

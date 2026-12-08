@@ -122,7 +122,7 @@ fn a_stalled_query_is_reported_instead_of_waited_for() {
     let mut git = push_git(&root);
     git.real_git = fake;
     git.environment.push((
-        OsString::from(crate::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE),
+        OsString::from(crate::push::bounded_push::PUSH_DEADLINE_VARIABLE),
         OsString::from("1"),
     ));
     let failure = git_output(&git, &argv(&["rev-parse", "HEAD"])).expect_err("stalls");
@@ -214,7 +214,7 @@ fn a_stalled_awaited_query_is_reported_and_lets_other_tasks_run() {
     let mut git = push_git(&root);
     git.real_git = fake;
     git.environment.push((
-        OsString::from(crate::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE),
+        OsString::from(crate::push::bounded_push::PUSH_DEADLINE_VARIABLE),
         OsString::from("1"),
     ));
     let (failure, ticks): (Result<String, SingleFlightError>, u32) =

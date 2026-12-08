@@ -31,10 +31,10 @@
 //! const verdict = snapshotAhead(item); // names the folder, makes one snapshot of item.repository, or says why not
 //! ```
 
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::foundation::diagnostic_log::debug;
+use crate::foundation::private_storage::create_private_directory_all;
 use crate::landing::service_work::Verdict;
-use crate::landing::work_item_record::WorkItem;
+use crate::landing::work_item::WorkItem;
 use crate::subvolume::fs_btrfs_ioctl::snapshot_create_at;
 use crate::subvolume::fs_kind::FilesystemKind::Btrfs;
 use crate::subvolume::fs_kind::{
@@ -42,11 +42,11 @@ use crate::subvolume::fs_kind::{
     is_subvolume_root,
 };
 use crate::subvolume::fs_primitive_error::PrimitiveError;
-use crate::worktree::worktree_snapshot_ahead::pool_folder;
-use crate::worktree::worktree_snapshot_ahead_names::{
+use crate::worktree::worktree_snapshot_ahead::{
     AHEAD_KEPT,
     ahead_name,
     kept_in,
+    pool_folder,
 };
 use std::ffi::OsString;
 use std::path::{
@@ -186,13 +186,12 @@ fn copies_that_stay(
     pool: &Path,
     root: &Path,
 ) -> usize {
-    let queued: std::collections::HashSet<String> =
-        crate::landing::work_item_queued_ids::queued_ids(
-            crate::landing::service_work::work_directory(git_dir).as_path(),
-        );
+    let queued: std::collections::HashSet<String> = crate::landing::work_item::queued_ids(
+        crate::landing::service_work::work_directory(git_dir).as_path(),
+    );
     let mut staying: usize = 0;
     for name in kept_in(pool, root) {
-        let leaving: crate::landing::work_item_record::WorkItem =
+        let leaving: crate::landing::work_item::WorkItem =
             crate::worktree::worktree_snapshot_ahead::deletion_item(
                 git_dir,
                 pool,

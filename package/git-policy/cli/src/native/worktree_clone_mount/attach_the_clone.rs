@@ -30,6 +30,26 @@ use super::attach_the_clones_calls::{
     open_context,
     set_source,
 };
+// What:     every word and shape of this module's attach, re-exported where
+//           they were declared before the split, so a caller that names this
+//           module still finds them.
+// Why:      the route's other files name these through this module's path,
+//           and a split that moved them silently would break every one of them.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// export { AttachCall, AttachRefusal, AttachedMount, Placement, ZFS_FILE_SYSTEM_TYPE } from './attachTheClonesWords.js';
+// ```
+pub use super::attach_the_clones_words::{
+    ATTACH_CLOSE_ON_EXEC,
+    ATTACH_FSMOUNT_ATTRIBUTES,
+    AttachCall,
+    AttachRefusal,
+    AttachedMount,
+    Placement,
+    SOURCE_OPTION,
+    ZFS_FILE_SYSTEM_TYPE,
+};
 use super::attach_the_clones_words::{
     TAG,
     refused,

@@ -278,8 +278,7 @@ pub(crate) fn the_machines_route_facts(
     let pool: &dyn TheMachinesPool = reads.pool;
     let mut unread: Vec<CheckReport> = Vec::new();
     let device = the_device_facts(places, pool);
-    let abi: crate::health::doctor_zfs_route::zfs_checks_machine_prerequisites::AbiFacts =
-        pool.the_layouts_verdict();
+    let abi: crate::health::doctor_zfs_route::zfs_checks::AbiFacts = pool.the_layouts_verdict();
     let pool_facts = the_pool_facts(&layout, pool);
     let datasets = the_dataset_facts(&layout, pool, &mut unread);
     let mounts = the_mount_facts(places, &layout, &mut unread);

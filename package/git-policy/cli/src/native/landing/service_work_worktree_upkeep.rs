@@ -27,7 +27,7 @@ use crate::landing::maintenance_run::{
     AutoMaintenanceOutcome,
     run_auto_maintenance_with_awaiting,
 };
-use crate::landing::work_item_record::WorkItem;
+use crate::landing::work_item::WorkItem;
 
 /// The thread name one removal of a whole worktree carries in a process listing,
 /// so a removal that gave no answer is recognisable.
@@ -39,7 +39,7 @@ use crate::landing::work_item_record::WorkItem;
 const REMOVAL_THREAD_NAME: &str = "cli-git-worktree-removal";
 
 pub(super) fn trash(item: &WorkItem) -> Verdict {
-    return crate::worktree::worktree_trash_dispose::empty_trash(item);
+    return crate::worktree::worktree_trash::empty_trash(item);
 }
 
 /// What:
@@ -61,7 +61,7 @@ pub(super) fn trash_awaiting<'a>(
     item: &'a WorkItem
 ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
     return Box::pin(async move {
-        return crate::worktree::worktree_trash_dispose_awaiting::empty_trash_awaiting(item).await;
+        return crate::worktree::worktree_trash::empty_trash_awaiting(item).await;
     });
 }
 

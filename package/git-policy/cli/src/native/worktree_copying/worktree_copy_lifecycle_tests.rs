@@ -25,7 +25,7 @@ use crate::testing::test_support::{
 };
 /// The trash a snapshot leaves in a new worktree.
 #[cfg(target_os = "linux")]
-use crate::worktree::the_names_and_the_manifest_of_the_trash::PendingTrash;
+use crate::worktree::worktree_trash::PendingTrash;
 /// What is left to do once a created worktree holds its ignored state.
 use crate::worktree_copying::worktree_copy_after_lock::AfterLock;
 /// The entry point of the lifecycle and the creating command it hands its work to,
@@ -219,7 +219,7 @@ fn added_worktree_receives_ignored_state_without_a_lock() {
             short_circuit: false,
             context: git_context(),
             add_plan: None,
-            repair: crate::repair::package_repair_request::RepairSwitch::default(),
+            repair: crate::repair::package_repair::RepairSwitch::default(),
             quiet: false,
         },
         &mut |_step: &GitStep<'_>| return Ok(run_real(source_canonical.as_path(), args.as_slice())),
@@ -273,7 +273,7 @@ fn opted_out_invocation_skips_synchronization() {
             short_circuit: false,
             context: git_context(),
             add_plan: None,
-            repair: crate::repair::package_repair_request::RepairSwitch::default(),
+            repair: crate::repair::package_repair::RepairSwitch::default(),
             quiet: false,
         },
         &mut |_step: &GitStep<'_>| {
@@ -317,7 +317,7 @@ fn main_worktree_command_that_creates_nothing_is_not_settled() {
             short_circuit: false,
             context: git_context(),
             add_plan: None,
-            repair: crate::repair::package_repair_request::RepairSwitch::default(),
+            repair: crate::repair::package_repair::RepairSwitch::default(),
             quiet: false,
         },
         &mut |_step: &GitStep<'_>| {
@@ -362,7 +362,7 @@ fn non_worktree_command_runs_without_settlement() {
             short_circuit: false,
             context: git_context(),
             add_plan: None,
-            repair: crate::repair::package_repair_request::RepairSwitch::default(),
+            repair: crate::repair::package_repair::RepairSwitch::default(),
             quiet: false,
         },
         &mut |_step: &GitStep<'_>| {
@@ -392,7 +392,7 @@ fn journal_for(
     common: &Path,
     destination: &Path,
     owner: &crate::worktree_copying::worktree_copy_owner::CopyOwner,
-) -> crate::worktree_copying::worktree_copy_journal_names_and_shapes::PendingJournal {
+) -> crate::worktree_copying::worktree_copy_journal_encoding_and_validation::PendingJournal {
     use crate::worktree_copying::worktree_copy_selection::CopySelection;
     use crate::worktree_copying::worktree_copy_stage::{
         new_stage_container,
@@ -427,7 +427,7 @@ fn creation_from(
         short_circuit: false,
         context: git_context(),
         add_plan: None,
-        repair: crate::repair::package_repair_request::RepairSwitch::default(),
+        repair: crate::repair::package_repair::RepairSwitch::default(),
         quiet: false,
     };
 }
@@ -486,8 +486,8 @@ fn a_snapshot_trash_is_handed_over_within_the_add_and_still_stands_when_it_ends(
         named.as_slice(),
         &["DBUS_SESSION_BUS_ADDRESS"],
         || {
-            use crate::subvolume::fs_beneath_identity::ObjectId;
-            use crate::worktree::worktree_trash_manifest::TrashManifest;
+            use crate::subvolume::fs_beneath::ObjectId;
+            use crate::worktree::worktree_trash::TrashManifest;
             let root: PathBuf = fixture("lifecycle-trash-hand-over");
             let (main, common) = source(root.as_path());
             let pending: PendingTrash = PendingTrash {
@@ -519,12 +519,11 @@ fn a_snapshot_trash_is_handed_over_within_the_add_and_still_stands_when_it_ends(
                 Vec::<u8>::new(),
                 "a quiet add says nothing, and a hand-over that fails is a warning of its own"
             );
-            let record: PathBuf =
-                crate::landing::work_item_state_directories_and_claim_names::state_directory(
-                    crate::landing::service_work::work_directory(common.as_path()).as_path(),
-                    crate::landing::work_item_state_directories_and_claim_names::PENDING,
-                )
-                .join(format!("trash-{}", pending.manifest.name));
+            let record: PathBuf = crate::landing::work_item::state_directory(
+                crate::landing::service_work::work_directory(common.as_path()).as_path(),
+                crate::landing::work_item::PENDING,
+            )
+            .join(format!("trash-{}", pending.manifest.name));
             assert!(
                 record.exists(),
                 "the record that names the trash outlives the command: {}",
@@ -561,9 +560,8 @@ fn recorded_names(common: &Path) -> Vec<String> {
                 .into_owned();
         })
         .filter(|name| {
-            return !name.ends_with(
-                crate::worktree_copying::worktree_copy_journal_names_and_shapes::TEMPORARY_SUFFIX,
-            );
+            return !name
+                .ends_with(crate::worktree_copying::worktree_copy_journal_encoding_and_validation::TEMPORARY_SUFFIX);
         })
         .collect();
     names.sort();
@@ -618,7 +616,7 @@ fn an_add_aimed_at_a_registered_worktree_does_not_mark_it_as_being_filled() {
                 short_circuit: false,
                 context: git_context(),
                 add_plan: None,
-                repair: crate::repair::package_repair_request::RepairSwitch::default(),
+                repair: crate::repair::package_repair::RepairSwitch::default(),
                 quiet: false,
             };
             let _settled = run_with_worktree_copy(
@@ -705,7 +703,7 @@ fn two_adds_at_one_destination_copy_once_into_the_reserved_directory() {
             short_circuit: false,
             context: git_context(),
             add_plan: None,
-            repair: crate::repair::package_repair_request::RepairSwitch::default(),
+            repair: crate::repair::package_repair::RepairSwitch::default(),
             quiet: false,
         },
         &mut |_step: &GitStep<'_>| {
@@ -820,8 +818,7 @@ fn a_failure_before_the_copy_keeps_the_record_of_the_worktree_that_was_never_fil
         .expect("canonical root")
         .join("topic");
     // The registration lookup works, and the Git question that follows it fails: the copy stops before it stages anything.
-    let mut broken: crate::transaction::transaction_git_request_and_reply_types::GitContext =
-        git_context();
+    let mut broken: crate::transaction::transaction_git::GitContext = git_context();
     broken.real_git = std::fs::canonicalize(root.as_path())
         .expect("canonical root")
         .join("no-git-here");
@@ -903,7 +900,7 @@ fn one_of_two_adds_at_one_destination_fills_it_and_the_other_writes_nothing() {
             short_circuit: false,
             context: git_context(),
             add_plan: None,
-            repair: crate::repair::package_repair_request::RepairSwitch::default(),
+            repair: crate::repair::package_repair::RepairSwitch::default(),
             quiet: false,
         },
         &mut |_: &GitStep<'_>| {
@@ -1141,7 +1138,7 @@ fn a_skipped_unfinished_source_keeps_the_record_of_the_worktree_it_did_not_fill(
             short_circuit: false,
             context: git_context(),
             add_plan: None,
-            repair: crate::repair::package_repair_request::RepairSwitch::default(),
+            repair: crate::repair::package_repair::RepairSwitch::default(),
             quiet: false,
         },
         &mut |_: &GitStep<'_>| {
@@ -1334,7 +1331,7 @@ fn a_refused_add_leaves_no_record_for_the_worktree_another_command_completed() {
                 short_circuit: false,
                 context: git_context(),
                 add_plan: None,
-                repair: crate::repair::package_repair_request::RepairSwitch::default(),
+                repair: crate::repair::package_repair::RepairSwitch::default(),
                 quiet: false,
             };
             let _settled = run_with_worktree_copy(
@@ -1529,7 +1526,7 @@ fn add_arguments(
 #[cfg(unix)]
 #[test]
 fn a_creating_command_records_its_destination_before_real_git_runs() {
-    use crate::worktree::worktree_add_binding_record::{
+    use crate::worktree::worktree_add_binding::{
         Recorded,
         decode_record,
     };
@@ -2312,7 +2309,7 @@ fn a_creation_from_a_source_still_being_filled_copies_nothing_and_says_so() {
             short_circuit: false,
             context: git_context(),
             add_plan: None,
-            repair: crate::repair::package_repair_request::RepairSwitch::default(),
+            repair: crate::repair::package_repair::RepairSwitch::default(),
             quiet: false,
         },
         &mut |_step: &GitStep<'_>| {
@@ -2444,7 +2441,7 @@ fn a_creation_in_the_worktree_recovers_its_dead_journal_first() {
                 short_circuit: false,
                 context: git_context(),
                 add_plan: None,
-                repair: crate::repair::package_repair_request::RepairSwitch::default(),
+                repair: crate::repair::package_repair::RepairSwitch::default(),
                 quiet: false,
             };
             let mut stderr: Vec<u8> = Vec::new();
@@ -2667,7 +2664,7 @@ fn a_creation_names_a_dead_journal_it_does_not_finish_and_that_worktree_finishes
                     short_circuit: false,
                     context: git_context(),
                     add_plan: None,
-                    repair: crate::repair::package_repair_request::RepairSwitch::default(),
+                    repair: crate::repair::package_repair::RepairSwitch::default(),
                     quiet: false,
                 },
                 &mut |_step: &GitStep<'_>| {
@@ -2947,7 +2944,7 @@ fn add_from_main(
             short_circuit: false,
             context: git_context(),
             add_plan: None,
-            repair: crate::repair::package_repair_request::RepairSwitch::default(),
+            repair: crate::repair::package_repair::RepairSwitch::default(),
             quiet: false,
         },
         &mut |_step: &GitStep<'_>| return Ok(run_real(main, args.as_slice())),
@@ -2980,7 +2977,7 @@ fn assert_nothing_left(
         })
         .filter(|name| {
             return name
-                .starts_with(crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX);
+                .starts_with(crate::worktree_copying::worktree_copy_selection::STAGE_PREFIX);
         })
         .collect();
     assert!(leftovers.is_empty(), "{leftovers:?}");
@@ -3337,7 +3334,7 @@ fn a_worktree_add_between_paths_that_are_not_text_copies_the_ignored_state() {
             short_circuit: false,
             context: git_context(),
             add_plan: None,
-            repair: crate::repair::package_repair_request::RepairSwitch::default(),
+            repair: crate::repair::package_repair::RepairSwitch::default(),
             quiet: false,
         },
         &mut |_step: &GitStep<'_>| {

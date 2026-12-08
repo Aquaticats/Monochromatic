@@ -56,17 +56,13 @@
 
 use crate::landing::claim_time::ClaimTime;
 use crate::landing::work_item::{
+    CLAIMED,
+    Claimed,
     entries_oldest_first,
+    id_of_entry,
     parse_claim_name,
-};
-use crate::landing::work_item_record::Claimed;
-use crate::landing::work_item_settling::{
     renew_claim,
     settle_named,
-};
-use crate::landing::work_item_state_directories_and_claim_names::{
-    CLAIMED,
-    id_of_entry,
 };
 use std::cell::RefCell;
 use std::path::{

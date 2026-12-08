@@ -22,15 +22,13 @@
 //! ```
 
 use crate::foundation::lazy_runtime::{
+    BUILD_DEADLINE,
+    BuiltFlavor,
+    RuntimeBuild,
     flavor_words,
     runtime_build,
     spawn_on_runtime_within,
     the_worker_answers,
-};
-use crate::foundation::the_build_of_the_process_runtime::BUILD_DEADLINE;
-use crate::foundation::what_a_built_runtime_is::{
-    BuiltFlavor,
-    RuntimeBuild,
 };
 use crate::service::wait_ceilings::RUNTIME_BUILD_PATIENCE;
 

@@ -43,23 +43,25 @@
 
 use crate::foundation::json_record::quote;
 use crate::foundation::plain_file::read_plain_file;
-use crate::subvolume::fs_beneath_entries::remove_at;
-use crate::subvolume::fs_beneath_identity::ObjectId;
-use crate::subvolume::fs_beneath_open::{
+use crate::subvolume::fs_beneath::{
+    ObjectId,
     open_directory_at,
     open_root,
+    remove_at,
 };
 use crate::worktree::shell_quote::shell_quote;
-use crate::worktree::worktree_add_binding_record::{
+use crate::worktree::worktree_add_binding::{
     Binding,
     Recorded,
     decode_record,
+    path_identity,
 };
-use crate::worktree::worktree_add_binding_registration_path::path_identity;
-use crate::worktree::worktree_convert_candidate::GIT_FILE_LIMIT;
+use crate::worktree::worktree_convert_inspection::GIT_FILE_LIMIT;
 use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_copying::worktree_copy_stage_claim::DESTINATION_SUFFIX;
-use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
+use crate::worktree_copying::worktree_copy_stage_claim::{
+    DESTINATION_SUFFIX,
+    StageClaim,
+};
 use crate::worktree_copying::worktree_copy_stage_made_object::{
     MadeObject,
     read_made,
@@ -398,7 +400,7 @@ fn clear_the_displaced_directory(
     let container: &Path = swapped.made.container.as_path();
     let destination: &Path = swapped.binding.destination.as_path();
     if swapped.at_the_destination == AtTheDestination::TheSnapshot {
-        let notes: Vec<String> = crate::worktree::worktree_snapshot_place::settle_displaced(
+        let notes: Vec<String> = crate::worktree::worktree_snapshot::settle_displaced(
             container,
             destination,
             swapped.binding.destination_id,

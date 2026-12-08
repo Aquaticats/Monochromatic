@@ -13,7 +13,7 @@
 //! ```
 
 /// Table row types and the real-Git fixture helper.
-use crate::command::command_options_types::{
+use crate::command::command_options::{
     Arity,
     OptionSpec,
 };

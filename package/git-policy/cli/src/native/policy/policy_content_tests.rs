@@ -45,7 +45,7 @@ use crate::candidate::scanner_test_support::{
     run_isolated,
 };
 use crate::policy::diagnostics::EngineFailureCode;
-use crate::policy::direct_fix_install_records::InstallChange;
+use crate::policy::direct_fix_install::InstallChange;
 use crate::policy::policy_engine::PolicyOutcome;
 use crate::policy::policy_test_support::{
     ScriptedFacts,

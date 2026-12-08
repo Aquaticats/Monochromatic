@@ -43,20 +43,24 @@ use crate::subvolume::subvolume_error::{
     Interrupt,
     MigrateError,
 };
-use crate::subvolume::subvolume_migrate::migrate;
-use crate::subvolume::subvolume_migrate_options::{
+use crate::subvolume::subvolume_migrate::{
     MigrateOptions,
     Verdict,
+    migrate,
 };
 use crate::subvolume::subvolume_platform::{
     LinuxPlatform,
     Platform,
 };
-use crate::subvolume::subvolume_preflight_paths::layout_of;
-use crate::subvolume::subvolume_preflight_refusal::Refusal;
-use crate::subvolume::subvolume_rollback::rollback;
-use crate::subvolume::subvolume_rollback_refusals::refusals_of_the_mode;
-use crate::subvolume::subvolume_rollback_removal::remove_old_tree;
+use crate::subvolume::subvolume_preflight::{
+    Refusal,
+    layout_of,
+};
+use crate::subvolume::subvolume_rollback::{
+    refusals_of_the_mode,
+    remove_old_tree,
+    rollback,
+};
 use crate::subvolume::subvolume_run::Run;
 use std::io::Write;
 /// What:

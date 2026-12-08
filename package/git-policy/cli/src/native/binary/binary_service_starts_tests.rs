@@ -38,7 +38,7 @@ use git_policy_cli::service::service_address_of_a_worktree::{
     the_address_is_there,
 };
 use git_policy_cli::service::service_instance::instance_of;
-use git_policy_cli::service::service_server_socket_binding::Bind;
+use git_policy_cli::service::service_server::Bind;
 use std::path::{
     Path,
     PathBuf,

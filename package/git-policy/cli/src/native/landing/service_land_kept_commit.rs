@@ -33,8 +33,8 @@ use crate::landing::service_scratch_ref_of_a_dropped_batch::{
     kept_ref,
     value_of,
 };
-use crate::service::service_journal_intent_text_and_parse::Intent;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::service::service_journal::Intent;
+use crate::transaction::transaction_git::GitContext;
 
 /// What:
 ///  Keeps the commit of a batch that recovery drops on `refs/cli-git/kept/<number>`,
@@ -62,9 +62,8 @@ pub(crate) fn keep_what_the_branch_does_not_show(
     intent: &Intent,
 ) {
     let kept: String = kept_ref(intent.seq);
-    let repository: String = crate::service::service_timing_life_lines::in_the_repository_at(
-        intent.repository.as_path(),
-    );
+    let repository: String =
+        crate::service::service_timing::in_the_repository_at(intent.repository.as_path());
     match value_of(git, intent.repository.as_path(), kept.as_str()) {
         RefValue::Names(named) if named == intent.new => {
             crate::service_log!(

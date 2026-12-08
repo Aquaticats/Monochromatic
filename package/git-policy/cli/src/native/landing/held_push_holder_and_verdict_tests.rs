@@ -25,8 +25,10 @@ use super::{
     with_holding,
 };
 use crate::landing::claim_time::current_boot_id;
-use crate::landing::work_item_kinds_and_their_names::WorkKind;
-use crate::landing::work_item_record::WorkItem;
+use crate::landing::work_item::{
+    WorkItem,
+    WorkKind,
+};
 use crate::process::process_identity::current_birth_identity;
 use crate::testing::test_support::spawn_owned;
 use std::path::PathBuf;

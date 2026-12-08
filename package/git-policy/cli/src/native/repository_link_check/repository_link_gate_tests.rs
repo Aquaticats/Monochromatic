@@ -270,7 +270,7 @@ fn an_identity_file_that_is_a_named_pipe_lets_the_command_go_on_at_once() {
     let home: PathBuf = fixture("link-gate-named-pipe");
     let path: PathBuf = home.join(IDENTITY_RELATIVE_PATH);
     std::fs::create_dir_all(path.parent().expect("parent")).expect("config folder");
-    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(path.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs::make_fifo(path.as_path(), 0o600)
         .expect("a named pipe where the identity file goes");
     let inside: PathBuf = home.clone();
     let answered = crate::testing::test_support::finished_within(move || {

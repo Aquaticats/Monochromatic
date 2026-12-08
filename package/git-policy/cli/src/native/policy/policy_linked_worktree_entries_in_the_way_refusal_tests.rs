@@ -11,8 +11,10 @@ use super::{
     EntriesInTheWay,
     refuse_entries_a_form_would_write_over,
 };
-use crate::command::rule_linked_worktree_target_tree::TargetTree;
-use crate::command::the_guarded_commands::GuardedCommand;
+use crate::command::rule_linked_worktree::{
+    GuardedCommand,
+    TargetTree,
+};
 use crate::policy::policy_engine::PolicyOutcome;
 use crate::policy::policy_test_support::{
     ScriptedFacts,

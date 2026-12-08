@@ -5,9 +5,11 @@
 //! and the paths the walk names are exactly the stale ones,
 //! so a refresh can look at those and no others.
 
-use super::stale_stat_data;
-use crate::commit::commit_index_stat_staleness_staging::WorktreeStaging;
-use crate::commit::commit_index_stat_staleness_walk::StaleStatData;
+use super::{
+    StaleStatData,
+    WorktreeStaging,
+    stale_stat_data,
+};
 /// The walk,
 /// the slices it takes and the measurements its break-even rests on,
 ///  which this file drives directly.

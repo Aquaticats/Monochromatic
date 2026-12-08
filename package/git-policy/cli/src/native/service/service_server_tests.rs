@@ -244,10 +244,12 @@ fn a_request_that_lands_alone_neither_joins_nor_is_joined() {
 /// because that is where the person finds the commit.
 #[test]
 fn a_restart_says_each_batch_it_settled() {
-    use crate::service::journald_native_the_words_of_one_entry::Priority;
-    use crate::service::service_journal::write_intent;
-    use crate::service::service_journal_intent_text_and_parse::Intent;
-    use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+    use crate::service::journald_native::Priority;
+    use crate::service::service_journal::{
+        Intent,
+        write_intent,
+    };
+    use crate::transaction::transaction_git::GitContext;
     let root = crate::testing::test_support::fixture("server-settled");
     let journal = root.join("journal");
     std::fs::create_dir_all(&journal).expect("journal");
@@ -300,7 +302,7 @@ fn a_restart_says_each_batch_it_settled() {
         on_objects_written: None,
         lock_ceiling: crate::service::wait_ceilings::LANDING_LOCK_CEILING,
     };
-    let entries = crate::service::service_timing_log_entry::capture::capture::entries_of(|| {
+    let entries = crate::service::service_timing::capture::entries_of(|| {
         let _reports = settle_open_batches(&context, None);
     });
     assert_eq!(entries.len(), 2, "{entries:?}");

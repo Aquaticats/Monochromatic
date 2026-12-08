@@ -30,9 +30,9 @@ use crate::push::auto_push_reconcile_basics_and_limits::{
 /// Import the probe's Git runner and its awaited queries.
 use crate::push::auto_push_single_flight::{
     PushGit,
+    SingleFlightError,
     run_query_awaiting,
 };
-use crate::push::one_push_attempt_and_its_failure::SingleFlightError;
 /// Import the record of what a Git step said,
 /// so the fast-forward's own words reach the service's log.
 use crate::worktree::inner_git_words::record_streams;

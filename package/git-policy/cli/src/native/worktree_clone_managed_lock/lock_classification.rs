@@ -56,7 +56,10 @@ use super::registration_finding::{
     TheRegistration,
     find_the_slot_registration,
 };
-use super::registration_proof_two_facts::prove_the_registration;
+use super::registration_proof_two_facts::{
+    TwoFactRefusal,
+    prove_the_registration,
+};
 use crate::worktree_clone_binding_record::binding_encoding::FolderIdentity;
 use crate::worktree_clone_binding_record::lock_words::{
     LOCK_WORDS_MAXIMUM_BYTES,
@@ -65,7 +68,6 @@ use crate::worktree_clone_binding_record::lock_words::{
 };
 use crate::worktree_clone_binding_record::registration_home::home_folder;
 use crate::worktree_clone_binding_record::registration_resume::EntryDecision;
-use crate::worktree_clone_managed_lock::registration_proof_two_facts_refusals::TwoFactRefusal;
 use crate::worktree_clone_mount_protocol::RequestNonce;
 use crate::zfs_mounted_dataset::mounted_dataset_instance::MountedDatasets;
 use std::path::{

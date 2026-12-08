@@ -94,7 +94,7 @@ use crate::index::index_stat::{
     StatData,
 };
 /// The object hash the staged index is read in.
-use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::repo_read::repo_read_layout::ObjectFormat;
 /// A path's bytes,
 /// which the index spells `/` separated.
 use std::os::unix::ffi::OsStrExt;

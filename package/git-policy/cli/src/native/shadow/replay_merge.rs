@@ -16,25 +16,25 @@
 
 /// The attribute tree a merge from objects reads.
 use crate::invocation::child_environment::environment_with_overlay;
+use crate::merge::merge_second_pass::ContextRunner;
 /// The conflicts of a merge tree,
 /// with their stages,
 /// for the word-level second pass.
-use crate::merge::merge_second_pass_conflicts::{
+use crate::merge::merge_second_pass::{
     Conflict,
     conflicts_of_merge_tree,
 };
-use crate::merge::merge_second_pass_git_runner::ContextRunner;
-use crate::merge::merge_second_pass_tree_attributes::{
+use crate::merge::merge_second_pass_tree::{
     AttributeProbe,
     attribute_tree_variables_on_the_runtime,
 };
 /// Shadow runs and the raw runner for a merge whose exit status matters.
 use crate::shadow::shadow_git::shadow_request;
-use crate::transaction::transaction_git::run_git;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
     GitRequest,
+    run_git,
 };
 /// Filesystem paths.
 use std::path::Path;

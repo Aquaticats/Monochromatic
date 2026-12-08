@@ -61,8 +61,7 @@ fn the_text_reader_takes_the_callers_own_limit() {
 fn anything_that_is_not_a_plain_file_is_refused_at_once() {
     let parent: PathBuf = fixture("plain-file-kinds");
     let pipe: PathBuf = parent.join("pipe");
-    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(pipe.as_path(), 0o600)
-        .expect("named pipe");
+    crate::subvolume::subvolume_sync_attrs::make_fifo(pipe.as_path(), 0o600).expect("named pipe");
     let read = crate::testing::test_support::finished_within(move || {
         return read_plain_file(pipe.as_path(), SMALL_FILE_LIMIT).map_err(|error| {
             return error.to_string();
@@ -131,8 +130,7 @@ fn a_plain_file_is_written_and_anything_else_is_refused() {
         "the file it points at keeps its bytes"
     );
     let pipe: PathBuf = parent.join("pipe");
-    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(pipe.as_path(), 0o600)
-        .expect("named pipe");
+    crate::subvolume::subvolume_sync_attrs::make_fifo(pipe.as_path(), 0o600).expect("named pipe");
     let written = crate::testing::test_support::finished_within(move || {
         return write_plain_file(pipe.as_path(), b"into a pipe")
             .map_err(|error| return error.to_string());
@@ -176,8 +174,7 @@ fn bytes_that_are_not_text_are_refused_as_text() {
 fn the_non_blocking_open_answers_a_pipe_and_a_directory_at_once() {
     let parent: PathBuf = fixture("plain-file-open-without-blocking");
     let pipe: PathBuf = parent.join("pipe");
-    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(pipe.as_path(), 0o600)
-        .expect("named pipe");
+    crate::subvolume::subvolume_sync_attrs::make_fifo(pipe.as_path(), 0o600).expect("named pipe");
     let directory: PathBuf = parent.join("directory");
     std::fs::create_dir(directory.as_path()).expect("directory");
     let opened = crate::testing::test_support::finished_within(move || {

@@ -28,14 +28,16 @@ use super::reattach::{
     ReattachResult,
     roll_back_to_slot,
 };
+use super::staging_calls::{
+    StagingCallRefusal,
+    StagingCalls,
+};
 use super::unmount_turn_answers::{
     ReattachCause,
     UnmountOutcome,
 };
 use super::unmount_turn_request::UnmountRequest;
 use crate::subvolume::fs_mount_options::MountFacts;
-use crate::worktree_clone_unmount::staging_call_words::StagingCallRefusal;
-use crate::worktree_clone_unmount::staging_calls_contract::StagingCalls;
 use std::ffi::OsStr;
 
 /// One topmost mount at the staging name.

@@ -15,7 +15,7 @@
 //! const one = claimNextOf(workDir, now, kinds); const all = claimAllOf(workDir, kinds);
 //! ```
 
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use crate::foundation::private_storage::create_private_directory_all;
 use crate::landing::claim_time::ClaimTime;
 use crate::landing::push_record_waiting_for_its_programs::Reading;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
@@ -35,7 +35,7 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     new_generation,
     state_directory,
 };
-use crate::service::service_timing_log_entry::log;
+use crate::service::service_timing::log;
 use std::path::{
     Path,
     PathBuf,

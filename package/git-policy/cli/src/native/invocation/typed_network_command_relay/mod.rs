@@ -93,7 +93,7 @@ use crate::invocation::hooks_off::StartOwner;
 use crate::invocation::forwarding::git_command;
 // What: The guard that owns this process's relaying handlers, and how the child ended.
 use crate::invocation::forwarding::ChildOutcome;
-use crate::process::signal_relay_without_relay::SignalGuard;
+use crate::process::signal_relay::SignalGuard;
 // What: The two halves of the error-stream relay, and the shape K2 decides between.
 use git_error_stream_relayed_as_it_arrives::{
     ErrorStreamShape,

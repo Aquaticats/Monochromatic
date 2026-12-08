@@ -9,7 +9,7 @@
 //! so these controls need a repository on any filesystem.
 
 use super::*;
-use crate::subvolume::fs_beneath_open::open_root;
+use crate::subvolume::fs_beneath::open_root;
 use crate::subvolume::subvolume_index_files::fields_of;
 use crate::testing::test_support::{
     fixture,
@@ -19,8 +19,8 @@ use crate::testing::test_support::{
     remove,
     repository,
 };
-use crate::worktree::worktree_clean_state::stored_stats;
-use crate::worktree::worktree_clone_conversion_fence_attributes::fence_the_attributes;
+use crate::worktree::worktree_clean::stored_stats;
+use crate::worktree::worktree_clone_conversion_fence::fence_the_attributes;
 use crate::worktree::worktree_clone_index::PendingIndex;
 use crate::worktree::worktree_ladder_test_support::{
     commit_all,
@@ -318,7 +318,7 @@ fn the_installed_index_vouches_for_no_path_git_still_has_to_write() {
         gits_size,
         "the bytes on disk at this moment are not the ones Git's checkout writes, so a stat that vouched for them would have been a lie"
     );
-    crate::worktree::worktree_clone_conversion_fence_write::checkout_index_through_the_index_at(
+    crate::worktree::worktree_clone_conversion_fence::checkout_index_through_the_index_at(
         (admin.as_path(), destination.as_path(), &git_context()),
         pending.path_in(),
         fence.git_writes.as_slice(),

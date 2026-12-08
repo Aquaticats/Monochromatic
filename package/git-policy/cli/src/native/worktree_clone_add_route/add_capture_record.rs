@@ -47,6 +47,28 @@ use crate::worktree_clone_binding_record::binding_encoding::bytes_as_hexadecimal
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 
+/// The first line of a capture,
+/// naming the grammar's version.
+pub use super::add_capture_record_bound::CAPTURE_HEADER;
+
+/// The keys the fixed part writes,
+/// in the order it writes them.
+pub use super::add_capture_record_bound::CAPTURE_FIXED_KEYS;
+
+/// The largest capture one entry count and its digests can name.
+pub use super::add_capture_record_bound::capture_bound;
+
+/// One captured entry's widest line,
+/// which the bound counts per entry.
+pub use super::add_capture_record_bound::CAPTURE_ENTRY_LINE_MAXIMUM_BYTES;
+
+/// One digest's widest line,
+/// which the bound counts per digest.
+pub use super::add_capture_record_bound::CAPTURE_DIGEST_LINE_MAXIMUM_BYTES;
+
+/// The capture's fixed lines' widest total.
+pub use super::add_capture_record_bound::CAPTURE_FIXED_BYTES;
+
 /// What:
 ///  A capture's bytes,
 ///  in the grammar's order.

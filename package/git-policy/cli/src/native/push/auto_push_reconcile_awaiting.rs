@@ -26,8 +26,10 @@
 use crate::foundation::diagnostic_log::debug;
 /// The awaited push of one merge.
 use crate::lfs::lfs_bounded_push::run_push_awaiting;
-use crate::push::auto_push_destination::read_destination_awaiting;
-use crate::push::auto_push_destination_settings::Destination;
+use crate::push::auto_push_destination::{
+    Destination,
+    read_destination_awaiting,
+};
 /// The words of a push that says its update is stale,
 /// which decides whether a refused merge is tried again.
 use crate::push::auto_push_reconcile_basics_and_limits::was_rejected_as_stale;
@@ -53,12 +55,14 @@ pub(crate) use crate::push::auto_push_reconcile_run::{
     ReconcileStep,
     Reconciling,
 };
+/// The attempt a push ended in.
+use crate::push::auto_push_single_flight::PushAttempt;
 /// The coordinator's Git,
 /// and its error type.
-use crate::push::auto_push_single_flight::PushGit;
-/// The attempt a push ended in.
-use crate::push::one_push_attempt_and_its_failure::PushAttempt;
-use crate::push::one_push_attempt_and_its_failure::SingleFlightError;
+use crate::push::auto_push_single_flight::{
+    PushGit,
+    SingleFlightError,
+};
 use std::ffi::OsString;
 use std::future::Future;
 use std::pin::Pin;

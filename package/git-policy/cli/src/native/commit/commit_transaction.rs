@@ -42,10 +42,10 @@ use crate::policy::policy_checks::{
 };
 use crate::policy::policy_content::LifecycleContent;
 use crate::policy::policy_convergence::Convergence;
-use crate::policy::policy_events_kinds::PolicyEvent;
-use crate::policy::policy_forbidden_strings_scanner::default_scanner_settings;
-use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::policy::policy_events::PolicyEvent;
+use crate::policy::policy_forbidden_strings::default_scanner_settings;
+use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
 };
@@ -125,7 +125,7 @@ pub enum TransactionStop {
     ///  a service that refused the request.
     ///  Carrying the failure rather than the words it rendered is what lets the timing record say which one it was,
     ///  where a `Message` of the wrapper's own still needs a separate answer (`commit_stop_reason.rs`).
-    Client(crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure),
+    Client(crate::landing::service_messages::ClientFailure),
     /// A transaction failure reported as an engine failure event with status 2.
     Failed {
         /// The failure's stable code.
@@ -189,9 +189,7 @@ pub fn failed(message: String) -> TransactionStop {
 /// ```ts
 /// const clientStop = (failure) => new TransactionStop(failure);
 /// ```
-pub fn client_stop(
-    failure: crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure
-) -> TransactionStop {
+pub fn client_stop(failure: crate::landing::service_messages::ClientFailure) -> TransactionStop {
     return TransactionStop::Client(failure);
 }
 

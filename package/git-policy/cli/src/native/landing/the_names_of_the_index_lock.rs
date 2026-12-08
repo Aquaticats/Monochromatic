@@ -19,7 +19,7 @@
 //! lockPathOf(indexPath); noticeEvery(); announce(note); storageFailure(error)
 //! ```
 
-use crate::service::service_protocol_messages_and_name_checks::FailureCode;
+use crate::service::service_protocol::FailureCode;
 use std::path::{
     Path,
     PathBuf,

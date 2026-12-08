@@ -28,7 +28,7 @@ use super::readings::{
 };
 use crate::merge::merge_isolation_recovery_records::recover_interrupted_merges;
 /// The put-back of the files a killed take left beside their paths.
-use crate::merge::merge_isolation_take_asides::put_back_stranded_takes_awaiting;
+use crate::merge::merge_isolation_recovery_steps::put_back_stranded_takes_awaiting;
 use crate::testing::test_support::remove;
 use std::path::PathBuf;
 

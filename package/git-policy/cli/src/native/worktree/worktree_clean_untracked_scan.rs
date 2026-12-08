@@ -17,13 +17,13 @@
 //! const untracked = await untrackedFileAwaiting(context, root); // the first name no ignore rule covers
 //! ```
 
-use crate::transaction::transaction_git::run_git;
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
+    run_git,
 };
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 use crate::worktree::add_timing::{
     begin_work,
     end_work,

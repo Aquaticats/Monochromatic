@@ -27,12 +27,12 @@ use crate::invocation::external_git_command::{
     is_record_break,
     printed_path,
 };
-use crate::transaction::transaction_git::run_git;
 /// Running real Git,
 ///  for the two questions only Git answers.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
+    run_git,
 };
 /// `OsString` holds raw native text.
 use std::ffi::OsString;

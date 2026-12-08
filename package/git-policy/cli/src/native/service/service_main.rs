@@ -51,28 +51,32 @@
 /// Where the landing a run serves writes the step it is inside.
 use crate::foundation::current_step_record::CurrentStepRecord;
 use crate::foundation::wrapper_names_old_and_new::COMMAND_WORD;
-use crate::landing::service_land_context::LandContext;
-use crate::landing::service_land_finish::recover_instance;
-use crate::service::service_journal_records_read_from_the_journal::{
+use crate::landing::service_land::{
+    LandContext,
+    recover_instance,
+};
+use crate::service::service_journal::{
     DONE_RETAINED,
     prune_done,
 };
-use crate::service::service_protocol_messages_and_name_checks::PROTOCOL_VERSION;
-use crate::service::service_server::serve;
-use crate::service::service_server_batch_and_idle_limits::IDLE_EXIT;
-use crate::service::service_server_serve_settings::ServeSettings;
-use crate::service::service_server_socket_binding::{
+use crate::service::service_protocol::PROTOCOL_VERSION;
+use crate::service::service_server::{
     Bind,
+    IDLE_EXIT,
+    ServeSettings,
     bind,
+    serve,
 };
-use crate::service::service_timing_life_lines::started_line;
-use crate::service::service_timing_log_entry::log;
+use crate::service::service_timing::{
+    log,
+    started_line,
+};
 use crate::service::service_units_of_removed_worktrees::{
     OwnWorktree,
     own_worktree_state,
     stop_own_socket_when_the_worktree_is_gone,
 };
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -310,9 +314,7 @@ pub fn run(arguments: &[String]) -> i32 {
     };
     // A person who typed `git monochromatic-git-policy-cli service run` has no socket from the manager and named no address: the refusal comes before
     //  anything is read, created or bound, so no stray server and no stray directory is left.
-    if matches!(address, Bind::Inherited)
-        && !crate::service::service_server_socket_binding::socket_passed_in()
-    {
+    if matches!(address, Bind::Inherited) && !crate::service::service_server::socket_passed_in() {
         crate::service_error!(
             "monochromatic-git-policy-cli service run is started by the service manager, which passes it the listening socket of one worktree's commit service; no socket was passed in and no address was named, so nothing was started. Nothing needs starting by hand: the first commit in a worktree sets the service up. For a development run name an address with --path <socket> or --abstract <name>"
         );
@@ -416,7 +418,7 @@ pub fn run(arguments: &[String]) -> i32 {
     // The unit instance names the worktree this service is for; a message about any other worktree is refused.
     settings.instance = named_instance;
     // Every later entry carries the release and the instance.
-    crate::service::service_timing_log_entry::set_context(
+    crate::service::service_timing::set_context(
         settings.release.as_str(),
         settings.instance.as_deref(),
     );

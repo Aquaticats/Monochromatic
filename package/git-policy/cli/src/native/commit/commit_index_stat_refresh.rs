@@ -51,25 +51,27 @@
 //! const outcome = statRefreshIfStale({ context, cwd, index, staging });
 //! ```
 
-use crate::commit::commit_index_stat_staleness::stale_stat_data;
 /// What a commit stages from the worktree,
 /// which decides whose recorded stat data still matters.
-use crate::commit::commit_index_stat_staleness_staging::WorktreeStaging;
+use crate::commit::commit_index_stat_staleness::WorktreeStaging;
 /// What the walk found about the index's stat data,
 /// answered without starting Git,
 /// and the paths a refresh has to look at.
-use crate::commit::commit_index_stat_staleness_walk::StaleStatData;
+use crate::commit::commit_index_stat_staleness::{
+    StaleStatData,
+    stale_stat_data,
+};
 /// A Git request naming one index,
 /// so the step is classed and bounded as the index writer it is.
 use crate::commit::private_index_request::indexed_request;
-use crate::transaction::transaction_git::run_git;
 /// One Git start,
 /// its output,
 /// and the context it runs in.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
+    run_git,
 };
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;

@@ -17,19 +17,17 @@
 /// Trim with JavaScript's whitespace rules,
 /// as `String.prototype.trim` does.
 use crate::foundation::js_text::trim_javascript;
-use crate::transaction::transaction_git::{
-    run_git,
-    run_git_checked,
-};
 /// The transaction Git wrapper:
 ///  the request a question is asked with,
 ///  the failure its answer is reported as,
 ///  and the two starts that differ only in what a nonzero exit means.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
     GitOutput,
     GitRequest,
+    run_git,
+    run_git_checked,
 };
 /// `OsStr` is borrowed operating-system text of raw bytes.
 use std::ffi::OsStr;

@@ -16,10 +16,12 @@ use crate::commit::commit_build_part_durations::BuildPartClock;
 /// The one rename that publishes a reading whole,
 /// which a control writes a renewal reading through.
 use crate::foundation::private_storage_replacing_a_record::replace_private_file_unsynced;
-use crate::service::service_protocol_encode_service_messages::encode_service;
 /// The stand-in service of one control,
 /// and the protocol lines it answers.
-use crate::service::service_protocol_messages_and_name_checks::ServiceMessage;
+use crate::service::service_protocol::{
+    ServiceMessage,
+    encode_service,
+};
 /// The stock the service keeps its drawn trees in,
 /// which a control asks exactly as the service's answer does.
 use crate::service::service_shadow_draw::DrawnShadows;
@@ -39,7 +41,7 @@ use crate::testing::test_support::{
     remove,
     repository,
 };
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::io::{
     BufRead,
     BufReader,
@@ -445,7 +447,7 @@ fn a_tree_a_command_holds_is_kept_when_the_wall_clock_steps_forward() {
     );
     // A century of wall clock is a step no machine is given, and the tree is still somebody's: no step takes it now.
     let a_century: Duration =
-        crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER * (365 * 100);
+        crate::foundation::scratch_location::SCRATCH_STALE_AFTER * (365 * 100);
     let swept_again: Vec<PathBuf> =
         sweep_drawn(template.common_dir.as_path(), SystemTime::now() + a_century);
     assert!(
@@ -772,8 +774,7 @@ fn a_stand_in_a_drawn_tree(
         let welcome: String = format!(
             "{}\n",
             encode_service(&ServiceMessage::Welcome {
-                version:
-                    crate::service::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
+                version: crate::service::service_protocol::PROTOCOL_VERSION,
                 release: Some(String::from("test"))
             })
         );

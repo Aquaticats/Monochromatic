@@ -22,7 +22,7 @@
 //! const settled = settleThePlansRegistration(commonDir, slot, plan, settle);
 //! ```
 
-use crate::subvolume::fs_beneath_identity::{
+use crate::subvolume::fs_beneath::{
     ObjectId,
     identity_of,
 };

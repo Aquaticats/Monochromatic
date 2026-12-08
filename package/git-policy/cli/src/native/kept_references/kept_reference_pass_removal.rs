@@ -15,13 +15,13 @@
 //! const removed = await git(['update-ref', '--no-deref', '-d', name, old]); // refused when the value moved
 //! ```
 
-/// The Git start that answers with the removal's own words.
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 /// The Git context and the request one update-ref is run as.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
 };
+/// The Git start that answers with the removal's own words.
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 /// The common Git directory the reference is removed from.
 use std::path::Path;
 /// What:

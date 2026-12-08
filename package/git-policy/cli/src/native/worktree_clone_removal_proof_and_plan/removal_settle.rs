@@ -27,18 +27,18 @@
 //! ```
 
 use crate::foundation::entries_of_one_open_folder::entry_names;
-use crate::subvolume::fs_beneath_entries::remove_at;
-use crate::subvolume::fs_beneath_identity::{
+use crate::subvolume::fs_beneath::{
     ObjectId,
     identity_of,
+    open_directory_at,
+    remove_at,
 };
-use crate::subvolume::fs_beneath_open::open_directory_at;
 use crate::worktree_clone_binding_record::registration_recipe::{
     NoSeams,
+    ToClear,
     clear_registration_with,
 };
 use crate::worktree_clone_binding_record::registration_removals::TheSubmodulesFolder;
-use crate::worktree_clone_binding_record::registration_removals::ToClear;
 use crate::worktree_clone_managed_lock::clone_destruction_proof::CloneDestructionProof;
 use crate::worktree_clone_managed_lock::lock_installation::{
     InstallAnswer,

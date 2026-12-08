@@ -33,13 +33,13 @@ use crate::foundation::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
 /// Entering the runtime,
 /// for the synchronous face beside each awaited one.
 use crate::foundation::lazy_runtime::run_on_runtime;
-/// The Git child awaited on the runtime.
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 /// The real Git and one request it runs.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
 };
+/// The Git child awaited on the runtime.
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 /// A borrowed and an owned filesystem path.
 use std::path::{
     Path,

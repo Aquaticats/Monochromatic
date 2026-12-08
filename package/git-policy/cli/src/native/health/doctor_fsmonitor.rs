@@ -30,13 +30,13 @@
 //! const text = renderFsmonitor(parseFsmonitorEntries(await git(['config', '--list', '--show-origin', '--show-scope', '-z'])));
 //! ```
 
-use crate::config::config_snapshot_value_conversions::canonical_bool;
+use crate::config::config_snapshot::canonical_bool;
 use crate::foundation::diagnostic_log::debug;
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
 };
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 use std::path::Path;
 
 /// The key this section reads,

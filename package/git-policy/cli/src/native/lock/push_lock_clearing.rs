@@ -26,11 +26,11 @@
 use crate::foundation::diagnostic_log::warn;
 use crate::lock::stale_ref_lock_judge::Judge;
 use crate::lock::stale_ref_locks::clear_stale_ref_locks;
-use crate::push::bounded_push::run_bounded_push_once_naming;
-use crate::push::one_push_attempt_and_its_failure::{
+use crate::push::auto_push_single_flight::{
     PushAttempt,
     SingleFlightError,
 };
+use crate::push::bounded_push::run_bounded_push_once_naming;
 use crate::push::push_progress::Patience;
 use crate::repo_read::git_directory_roots::roots_of_command;
 use std::ffi::OsString;

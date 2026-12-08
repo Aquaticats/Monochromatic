@@ -15,13 +15,13 @@
 //! // queue.ts: type Queued, GroupKey, Job; function placeInGroups(); function send(stream, message)
 //! ```
 
-use crate::service::service_protocol_encode_service_messages::encode_service;
-use crate::service::service_protocol_messages_and_name_checks::{
+use crate::service::service_protocol::{
     CommitRequest,
     ServiceMessage,
+    encode_service,
 };
 use crate::service::service_reply::Reply;
-use crate::service::service_timing_records::Arrival;
+use crate::service::service_timing::Arrival;
 /// A request waiting to be landed:
 /// what the client sent,
 /// the connection to answer it on,

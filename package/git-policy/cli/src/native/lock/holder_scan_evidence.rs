@@ -34,7 +34,7 @@ use std::path::Path;
 /// or a control's own read of a link for a table the kernel does not know.
 #[cfg(unix)]
 pub type OpenedFileReader =
-    fn(&Path, &OsStr) -> io::Result<crate::process::the_file_a_descriptor_holds_open::OpenedFile>;
+    fn(&Path, &OsStr) -> io::Result<crate::process::open_file_of_a_descriptor::OpenedFile>;
 
 /// What:
 ///  One process holding the lock open.

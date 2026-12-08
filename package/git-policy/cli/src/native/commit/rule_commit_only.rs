@@ -37,8 +37,8 @@ use crate::command::command_commit::{
     FixupKind,
     parse_commit_region,
 };
+use crate::command::command_options::OptionError;
 use crate::command::command_options_query::without_tokens;
-use crate::command::command_options_types::OptionError;
 use crate::command::rule_argument_rewrite::insert_tokens;
 use crate::commit::rule_commit_index::IndexVsHead;
 use crate::commit::rule_commit_only_message::{

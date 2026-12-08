@@ -49,6 +49,20 @@ use std::path::{
     PathBuf,
 };
 
+// What:     the refusal a caller of the proof names through this module, whose
+//           enum and sentences now live in a sibling, re-exported where it was
+//           declared before the split.
+// Why:      the lock's own classification and another folder's link facts name
+//           it through this module's path, and the control file that is named
+//           for this module reaches it with `super::`, so a split that moved it
+//           would break each of them.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// export { TwoFactRefusal } from './registrationProofTwoFactsRefusals.js';   // for the controls
+// ```
+pub use super::registration_proof_two_facts_refusals::TwoFactRefusal;
+
 /// The name of a registration's back-link to its worktree.
 pub const GITDIR_FILE_NAME: &str = "gitdir";
 

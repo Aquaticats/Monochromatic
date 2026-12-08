@@ -39,15 +39,13 @@ use crate::foundation::diagnostic_log::{
 };
 use crate::foundation::plain_file::read_plain_file;
 use crate::process::process_identity::process_birth_identity;
-use crate::subvolume::fs_beneath_entries::remove_at;
-use crate::subvolume::fs_beneath_identity::{
+use crate::subvolume::fs_beneath::{
     ObjectId,
+    handle_path,
     identity_of,
-};
-use crate::subvolume::fs_beneath_names::handle_path;
-use crate::subvolume::fs_beneath_open::{
     open_directory_at,
     open_root,
+    remove_at,
 };
 use crate::subvolume::subvolume_remove_walk::{
     empty_directory,

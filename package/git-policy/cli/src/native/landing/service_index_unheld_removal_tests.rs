@@ -12,27 +12,25 @@
 use super::*;
 use crate::landing::service_index_identity::own_identity;
 use crate::landing::service_index_lock::{
+    Announce,
+    LockFailure,
     acquire_on,
     acquire_within,
+    lock_path_of,
 };
 use crate::landing::service_index_marker::marker_text;
 use crate::landing::service_index_placement::{
     Platform,
     SYSTEM,
 };
-use crate::landing::the_names_of_the_index_lock::{
-    Announce,
-    LockFailure,
-    lock_path_of,
-};
-use crate::lock::holder_scan_evidence::Holder;
-use crate::lock::index_lock_holders::scan_platform_holders_bounded;
-use crate::lock::proc_fd_holder_scan::{
+use crate::lock::index_lock_holders::{
+    Holder,
     ScanLimit,
+    scan_platform_holders_bounded,
     scan_proc_fd_holders_stopping,
 };
 use crate::service::service_fault::hooks;
-use crate::service::service_protocol_messages_and_name_checks::FailureCode;
+use crate::service::service_protocol::FailureCode;
 use crate::testing::test_support::{
     fixture,
     remove,

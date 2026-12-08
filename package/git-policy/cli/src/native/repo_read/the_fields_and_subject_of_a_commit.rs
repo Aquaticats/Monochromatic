@@ -21,7 +21,7 @@
 
 #![cfg(unix)]
 
-use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::repo_read::repo_read_layout::ObjectFormat;
 
 /// Whether `byte` is a newline.
 fn is_newline(byte: &u8) -> bool {

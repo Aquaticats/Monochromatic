@@ -20,7 +20,7 @@ use super::add_route_steps_facts_and_refusal::{
     Steps,
     write_the_record,
 };
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use crate::foundation::private_storage::create_private_directory_all;
 use crate::invocation::forwarding::{
     ChildOutcome,
     run_real_git,
@@ -29,10 +29,10 @@ use crate::invocation::hooks_off::StartOwner;
 use crate::worktree_clone_add_route::add_git_words::the_locked_add_words;
 use crate::worktree_clone_add_route::add_registration::{
     Registration,
+    ScanInput,
     ScanOutcome,
     scan_and_settle,
 };
-use crate::worktree_clone_add_route::add_registration_reads::ScanInput;
 use crate::worktree_clone_binding_record::binding_encoding::FolderIdentity;
 use crate::worktree_clone_binding_record::binding_record::BindingRecord;
 use crate::worktree_clone_binding_record::binding_words::Phase;

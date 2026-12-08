@@ -25,7 +25,7 @@ use crate::health::doctor_zfs_route::route_test_facts::{
     DatasetBuilder,
     healthy_route_facts,
 };
-use crate::health::doctor_zfs_route::zfs_checks_reading::{
+use crate::health::doctor_zfs_route::zfs_checks::{
     Reading,
     reading_of,
 };
@@ -123,7 +123,7 @@ fn one_broken_fact_moves_one_answer() {
         .map(|dataset| {
             if dataset.name == CHECKOUT_DATASET {
                 return crate::health::doctor_zfs_route::route_test_facts::dataset(
-                    crate::health::doctor_zfs_route::zfs_checks_dataset_roles::DatasetRole::Checkout {
+                    crate::health::doctor_zfs_route::zfs_checks::DatasetRole::Checkout {
                         mount_point: std::path::PathBuf::from(
                             crate::health::doctor_zfs_route::route_test_facts::CHECKOUT,
                         ),
@@ -149,7 +149,7 @@ fn one_broken_fact_moves_one_answer() {
 #[test]
 fn a_gone_pool_is_a_finding_in_the_whole_report() {
     let mut facts: RouteFacts = healthy_route_facts();
-    facts.pool = crate::health::doctor_zfs_route::zfs_checks_machine_prerequisites::PoolFacts {
+    facts.pool = crate::health::doctor_zfs_route::zfs_checks::PoolFacts {
         pool: String::from("zpcachyos"),
         reading: reading_of(Err(ReadFailure {
             said: String::from("dataset does not exist"),
@@ -202,7 +202,7 @@ fn a_container_that_can_show_its_snapshots_moves_one_answer() {
         .into_iter()
         .map(|dataset| {
             if dataset.name == crate::health::doctor_zfs_route::route_test_facts::CONTAINER_DATASET {
-                return crate::health::doctor_zfs_route::route_test_facts::dataset(crate::health::doctor_zfs_route::zfs_checks_dataset_roles::DatasetRole::Container, DatasetBuilder::container().snapdir(Some(crate::health::doctor_zfs_route::snapshot_directory_checks::SNAPDIR_VISIBLE)).build());
+                return crate::health::doctor_zfs_route::route_test_facts::dataset(crate::health::doctor_zfs_route::zfs_checks::DatasetRole::Container, DatasetBuilder::container().snapdir(Some(crate::health::doctor_zfs_route::snapshot_directory_checks::SNAPDIR_VISIBLE)).build());
             }
             return dataset;
         })
@@ -336,20 +336,19 @@ fn the_report_is_built_from_facts_alone() {
     facts
         .datasets
         .retain(|dataset| return dataset.name != CHECKOUT_DATASET);
-    facts.datasets.push(
-        crate::health::doctor_zfs_route::zfs_checks_dataset_roles::DatasetFacts {
-            role:
-                crate::health::doctor_zfs_route::zfs_checks_dataset_roles::DatasetRole::Checkout {
-                    mount_point: std::path::PathBuf::from(
-                        crate::health::doctor_zfs_route::route_test_facts::CHECKOUT,
-                    ),
-                },
+    facts
+        .datasets
+        .push(crate::health::doctor_zfs_route::zfs_checks::DatasetFacts {
+            role: crate::health::doctor_zfs_route::zfs_checks::DatasetRole::Checkout {
+                mount_point: std::path::PathBuf::from(
+                    crate::health::doctor_zfs_route::route_test_facts::CHECKOUT,
+                ),
+            },
             name: String::from(CHECKOUT_DATASET),
             reading: Reading::Unreadable {
                 why: String::from("permission denied"),
             },
-        },
-    );
+        });
     let reports: Vec<CheckReport> = route_checks(&facts);
     let checkout: &CheckReport = reports
         .iter()

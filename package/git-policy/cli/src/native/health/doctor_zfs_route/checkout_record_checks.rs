@@ -42,7 +42,7 @@ use super::check_outcome::{
 use crate::worktree_clone_mount_handler::handler_mode_words::the_words_to_record;
 /// The record's own five facts,
 /// as the reader of the record's file answers them.
-use crate::worktree_clone_mount_handler::record_checkout_mode_record::RecordedCheckout;
+use crate::worktree_clone_mount_handler::record_checkout_mode::RecordedCheckout;
 /// An owned path.
 use std::path::PathBuf;
 

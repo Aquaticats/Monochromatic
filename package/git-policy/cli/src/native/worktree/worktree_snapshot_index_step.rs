@@ -25,29 +25,31 @@
 //! ```
 
 use crate::repo_read::repo_read_index::parse_index;
-use crate::repo_read::repo_read_object_format::ObjectFormat;
-use crate::subvolume::fs_beneath_open::{
+use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::subvolume::fs_beneath::{
     open_directory_at,
     open_file_at,
     open_root,
 };
-use crate::subvolume::subvolume_index_file_zeroed_stat::with_zeroed_stat;
-use crate::subvolume::subvolume_index_install_into_new_worktree::install_index_in;
-use crate::subvolume::subvolume_index_rewrite_contract::{
+use crate::subvolume::subvolume_index::{
     StatFields,
     StatLookup,
 };
-use crate::worktree::add_timing_steps::{
+use crate::subvolume::subvolume_index_files::{
+    install_index_in,
+    with_zeroed_stat,
+};
+use crate::worktree::add_timing::{
     begin_step,
     end_step,
 };
-use crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment;
-use crate::worktree::worktree_clean_stat_verdicts::StatEntry;
-use crate::worktree::worktree_clean_state::stored_stats;
-use crate::worktree::worktree_clean_tree_walk_by_content::{
+use crate::worktree::worktree_clean::{
     ContentTarget,
+    StatEntry,
+    stored_stats,
     tree_fields_by_content,
 };
+use crate::worktree::worktree_clean_content::ConversionEnvironment;
 use crate::worktree::worktree_path_failure_message::subject_failure;
 use crate::worktree::worktree_snapshot_source::SnapshotSource;
 use std::collections::HashSet;

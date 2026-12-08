@@ -27,18 +27,20 @@
 use crate::config::config_snapshot::read_config_snapshot;
 use crate::invocation::forwarding::NoChildRecorded;
 use crate::landing::landed_summary::short_name;
+use crate::repo_read::repo_read_layout::ObjectFormat;
 use crate::repo_read::repo_read_object::from_hex;
-use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::repo_read::repo_read_odb::ObjectDatabase;
-use crate::repo_read::the_fields_and_subject_of_a_commit::{
+use crate::repo_read::repo_read_tree::{
     parse_commit,
     subject_of,
 };
-use crate::subvolume::fs_beneath_names::handle_path;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-use crate::worktree::worktree_add_binding::Bound;
-use crate::worktree::worktree_add_binding_registration_path::path_identity;
-use crate::worktree::worktree_clean_state::head_commit;
+use crate::subvolume::fs_beneath::handle_path;
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::worktree_add_binding::{
+    Bound,
+    path_identity,
+};
+use crate::worktree::worktree_clean::head_commit;
 use crate::worktree::worktree_command_facts::AddPlan;
 #[cfg(test)]
 use crate::worktree::worktree_ladder_target_conversion_agreement::{

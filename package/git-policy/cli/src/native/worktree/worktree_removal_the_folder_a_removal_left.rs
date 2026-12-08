@@ -47,7 +47,7 @@
 // ```ts
 // import { identityAt } from '../fs_beneath';
 // ```
-use crate::subvolume::fs_beneath_identity::identity_at;
+use crate::subvolume::fs_beneath::identity_at;
 // What:     `use crate::worktree::worktree_remove_reports::AWriterOfOurs;` imports the record of one writer of
 //           this program, and `a_folder_that_came_back_report` the words for a folder that stays.
 // Why:      A folder that comes back is answered in one line that names the writer this wrapper knows,
@@ -354,31 +354,27 @@ impl TheRecordsPresent<'_> {
         target: &Path,
     ) -> Option<AWriterOfOurs> {
         let work: PathBuf =
-            crate::landing::service_work_acceptable_records_and_claims::work_directory(
+            crate::landing::service_work_handlers_replanning_and_acceptance::work_directory(
                 self.common_dir,
             );
         for state in [
-            crate::landing::work_item_state_directories_and_claim_names::PENDING,
-            crate::landing::work_item_state_directories_and_claim_names::CLAIMED,
-            crate::landing::work_item_state_directories_and_claim_names::RECOVERING,
+            crate::landing::work_item::PENDING,
+            crate::landing::work_item::CLAIMED,
+            crate::landing::work_item::RECOVERING,
         ] {
             for (name, _queued) in
                 crate::landing::work_item::entries_oldest_first(work.as_path(), state)
             {
                 let record: PathBuf =
-                    crate::landing::work_item_state_directories_and_claim_names::state_directory(
-                        work.as_path(),
-                        state,
-                    )
-                    .join(name.as_str());
+                    crate::landing::work_item::state_directory(work.as_path(), state)
+                        .join(name.as_str());
                 // A record this command cannot read proves nothing either way, so the loop goes on: the
                 //  words say what a record names, never a guess at one.
                 let Ok(text) = crate::foundation::plain_file::read_plain_text(record.as_path())
                 else {
                     continue;
                 };
-                let Ok(item) = crate::landing::work_item_record::WorkItem::decode(text.as_str())
-                else {
+                let Ok(item) = crate::landing::work_item::WorkItem::decode(text.as_str()) else {
                     continue;
                 };
                 if item.repository != target {
@@ -388,11 +384,11 @@ impl TheRecordsPresent<'_> {
                 //  queue item, a push and a review write nothing there. A filling says which build
                 //  directories it fills; a relink says which tools it runs, and no name of its own.
                 let (what, writes): (&'static str, Option<Vec<OsString>>) = match item.kind {
-                    crate::landing::work_item_kinds_and_their_names::WorkKind::Prewarm => (
+                    crate::landing::work_item::WorkKind::Prewarm => (
                         "the package state of this worktree, which is still to be filled",
                         crate::landing::work_item::the_names_a_writer_writes(&item),
                     ),
-                    crate::landing::work_item_kinds_and_their_names::WorkKind::Relink => (
+                    crate::landing::work_item::WorkKind::Relink => (
                         "the package state of this worktree, which is still to be relinked",
                         None,
                     ),
@@ -671,7 +667,7 @@ pub(crate) fn the_folder_a_removal_left(
     // ```ts
     // const parent = fs.openSync(parentPath, fs.constants.O_DIRECTORY | fs.constants.O_NOFOLLOW);
     // ```
-    let parent: File = match crate::subvolume::fs_beneath_open::open_root(parent_path) {
+    let parent: File = match crate::subvolume::fs_beneath::open_root(parent_path) {
         Ok(opened) => opened,
         // A parent that is gone took the name with it, so nothing is left there.
         Err(_gone) => return None,

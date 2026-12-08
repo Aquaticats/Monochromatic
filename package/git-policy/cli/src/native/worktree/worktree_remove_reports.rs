@@ -33,7 +33,7 @@
 //! const unreadable = unwalkableRegistrationReport({ target, admin, reason });
 //! ```
 
-use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::Boundary;
+use crate::subvolume::subvolume_remove_walk::Boundary;
 use crate::worktree::worktree_remove_registry::Registration;
 use std::ffi::OsString;
 use std::path::{
@@ -242,19 +242,18 @@ pub(crate) fn stage_state(
     target: &Path,
     converting: &Path,
 ) -> StageState {
-    let journal = match crate::worktree::worktree_convert_journal_text::Journal::load(admin) {
+    let journal = match crate::worktree::worktree_convert_journal::Journal::load(admin) {
         Ok(Some(found)) => found,
         // A journal that cannot be read is not a conversion this report can finish; the copy is treated as one a removal
         // left, which is the state `--abandon` reaches.
         Ok(None) | Err(_) => return StageState::NoJournal,
     };
-    if journal.phase >= crate::worktree::worktree_convert_journal_text::Phase::Exchanged {
+    if journal.phase >= crate::worktree::worktree_convert_journal::Phase::Exchanged {
         return StageState::PastTheSwap;
     }
-    if journal.phase == crate::worktree::worktree_convert_journal_text::Phase::Synced
-        && crate::worktree::worktree_convert_swap_and_removal::old_tree_is_at(
-            &journal, target, converting,
-        ) == crate::worktree::worktree_convert_swap_and_removal::Where::AtConverting
+    if journal.phase == crate::worktree::worktree_convert_journal::Phase::Synced
+        && crate::worktree::worktree_convert_phases::old_tree_is_at(&journal, target, converting)
+            == crate::worktree::worktree_convert_phases::Where::AtConverting
     {
         return StageState::PastTheSwap;
     }

@@ -32,7 +32,7 @@ use crate::command::command_test_support::{
 };
 /// The provider,
 /// built on a fixture repository.
-use crate::repo_read::repository_facts_git_provider::{
+use crate::repo_read::repository_facts::{
     GitFacts,
     git_facts,
 };

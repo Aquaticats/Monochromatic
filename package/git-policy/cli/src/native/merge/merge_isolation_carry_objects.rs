@@ -21,14 +21,14 @@
 use crate::merge::merge_isolation_carry_parts::CapturedIndex;
 /// The worktree path a filter name is built from.
 use crate::merge::merge_isolation_changes::worktree_path;
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 /// Real Git,
 /// on either face.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
 };
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 /// Owned operating-system text.
 use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path.

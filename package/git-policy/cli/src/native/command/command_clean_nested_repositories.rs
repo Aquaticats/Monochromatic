@@ -32,9 +32,9 @@
 use crate::foundation::plain_file::read_plain_file;
 /// The answer Git gave one dry run,
 ///  and what a failed one means.
-use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
+use crate::repo_read::git_metadata::MetadataOutput;
 /// `plain_components` reads a Git-printed relative path as the plain names below the worktree it must be.
-use crate::subvolume::fs_beneath_names::plain_components;
+use crate::subvolume::fs_beneath::plain_components;
 /// `OsStr`/`OsString` are operating-system text of raw bytes.
 use std::ffi::{
     OsStr,

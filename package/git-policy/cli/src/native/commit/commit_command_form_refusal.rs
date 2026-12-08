@@ -49,7 +49,7 @@ use crate::commit::rule_commit_region_git_refuses::{
 use crate::foundation::diagnostic_log::debug;
 /// The transaction Git wrapper,
 ///  whose context the question runs in.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
 /// `PathBuf` is an owned filesystem path.

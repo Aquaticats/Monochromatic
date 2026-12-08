@@ -32,20 +32,24 @@
 //! ```
 
 use crate::command::command_clean_nested_repositories::repositories_beneath;
+use crate::subvolume::fs_beneath::{
+    entry_metadata_at,
+    open_root,
+    plain_components,
+};
 use crate::subvolume::fs_beneath_directory_chain::DirectoryChain;
-use crate::subvolume::fs_beneath_entries::entry_metadata_at;
-use crate::subvolume::fs_beneath_names::plain_components;
-use crate::subvolume::fs_beneath_open::open_root;
-use crate::transaction::transaction_git::run_git;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
+    run_git,
 };
-use crate::worktree::worktree_clean_state::stored_stats;
+use crate::worktree::worktree_clean::stored_stats;
 use crate::worktree::worktree_clean_untracked_scan::UNTRACKED_LISTING_WORDS;
-use crate::worktree::worktree_snapshot_source::SnapshotSource;
-use crate::worktree::worktree_snapshot_source_changed_paths::plain;
+use crate::worktree::worktree_snapshot_source::{
+    SnapshotSource,
+    plain,
+};
 use std::ffi::{
     OsStr,
     OsString,

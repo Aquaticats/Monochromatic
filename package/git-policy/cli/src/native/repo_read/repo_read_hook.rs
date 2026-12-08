@@ -16,13 +16,23 @@
 use crate::foundation::call_catching_panics::call_catching_panics;
 #[cfg(unix)]
 use crate::repo_read::repo_read_config_scan::ScopeEnvironment;
-use crate::repo_read::repo_read_query::answer_with;
 #[cfg(unix)]
-use crate::repo_read::repo_read_query_request_answer_and_context::{
+use crate::repo_read::repo_read_query::{
     Answer,
     Query,
+    answer_with,
 };
 use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
+/// The overlay entry a control writes to make every read start Git.
+#[cfg(test)]
+pub use crate::repo_read::the_switch_that_turns_the_answers_off::switch_off;
+/// The switch that turns these answers off,
+/// which the layout reader asks too,
+/// and which lives in a file of its own so that neither file uses the other.
+pub use crate::repo_read::the_switch_that_turns_the_answers_off::{
+    SWITCH_VARIABLE,
+    enabled,
+};
 use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,

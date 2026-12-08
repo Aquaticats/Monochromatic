@@ -22,8 +22,8 @@
 
 use crate::foundation::diagnostic_log::debug;
 use crate::landing::service_work::Verdict;
-use crate::landing::work_item_record::WorkItem;
-use crate::subvolume::fs_beneath_open::{
+use crate::landing::work_item::WorkItem;
+use crate::subvolume::fs_beneath::{
     open_directory_at,
     open_root,
 };

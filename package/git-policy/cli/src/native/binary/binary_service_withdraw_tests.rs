@@ -43,19 +43,19 @@ use super::support::{
     Fixture,
     fixture,
 };
-use git_policy_cli::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
-use git_policy_cli::service::service_client_send_and_wait::submit;
-use git_policy_cli::service::service_client_settings_and_watches::{
+use git_policy_cli::landing::service_messages::ClientFailure;
+use git_policy_cli::service::service_client::{
     Activation,
     ClientConfig,
+    Submitted,
+    submit,
 };
-use git_policy_cli::service::service_client_what_a_request_came_to::Submitted;
-use git_policy_cli::service::service_protocol_messages_and_name_checks::{
+use git_policy_cli::service::service_protocol::{
     ALLOWED_MODES,
     Change,
     CommitRequest,
 };
-use git_policy_cli::service::service_server_socket_binding::Bind;
+use git_policy_cli::service::service_server::Bind;
 use std::path::{
     Path,
     PathBuf,

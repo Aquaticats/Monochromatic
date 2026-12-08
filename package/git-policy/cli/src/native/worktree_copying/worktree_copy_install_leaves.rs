@@ -25,6 +25,7 @@ use crate::foundation::parallel_budget::{
     sliced_workers,
 };
 use crate::foundation::side_by_side_on_the_runtime::run_all_side_by_side_on_the_runtime;
+use crate::worktree_copying::worktree_copy_compare::lstat_or_absent;
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,
@@ -35,9 +36,8 @@ use crate::worktree_copying::worktree_copy_install_entry::{
     create_selected_entry,
 };
 use crate::worktree_copying::worktree_copy_manifest::WorktreeCopyEntry;
-use crate::worktree_copying::worktree_copy_repository_path::filesystem_path;
+use crate::worktree_copying::worktree_copy_selection::filesystem_path;
 use crate::worktree_copying::worktree_copy_stage_leaf_copying::PARALLEL_COPY_MAX_WORKERS;
-use crate::worktree_copying::worktree_copy_vanished_entry::lstat_or_absent;
 use std::path::{
     Path,
     PathBuf,

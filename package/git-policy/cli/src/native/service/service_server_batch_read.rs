@@ -19,8 +19,8 @@
 //! ```ts
 //! answerTheWithdrawals(jobs, landed, withdrawn); const batch = groupTheBatch(jobs, withdrawn);
 //! ```
-use crate::service::service_journal_records_read_from_the_journal::DONE_RETAINED;
-use crate::service::service_protocol_messages_and_name_checks::ServiceMessage;
+use crate::service::service_journal::DONE_RETAINED;
+use crate::service::service_protocol::ServiceMessage;
 use crate::service::service_server_queue_types_and_send::{
     GroupKey,
     Job,

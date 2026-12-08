@@ -23,7 +23,7 @@
 use crate::foundation::blocking_job::BlockingJobError;
 /// Why the runtime could not run the jobs,
 /// carried by the variant that has no other reason.
-use crate::foundation::what_a_built_runtime_is::RuntimeError;
+use crate::foundation::lazy_runtime::RuntimeError;
 
 /// Why an ordered run on the runtime did not finish every item.
 #[derive(Debug)]

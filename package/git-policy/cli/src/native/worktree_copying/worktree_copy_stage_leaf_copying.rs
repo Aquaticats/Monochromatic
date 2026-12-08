@@ -32,8 +32,7 @@ use crate::worktree_copying::worktree_copy_manifest::{
     FileStamp,
     WorktreeCopyEntry,
 };
-use crate::worktree_copying::worktree_copy_repository_path::filesystem_path;
-pub(crate) use crate::worktree_copying::worktree_copy_stage_file_copying::stamp_is_settled;
+use crate::worktree_copying::worktree_copy_selection::filesystem_path;
 use std::path::{
     Path,
     PathBuf,
@@ -43,6 +42,15 @@ use std::sync::atomic::{
     AtomicBool,
     Ordering,
 };
+// What: the names the rest of the crate reaches through this file, defined in the two files beside it.
+// Why: a split moves code, never a caller, so every path outside this folder stays what it was.
+pub use crate::worktree_copying::worktree_copy_stage_entry_copying::CopiedLeaf;
+pub use crate::worktree_copying::worktree_copy_stage_entry_copying::copy_one_leaf;
+pub use crate::worktree_copying::worktree_copy_stage_file_copying::copy_file_exclusive;
+pub use crate::worktree_copying::worktree_copy_stage_file_copying::copy_file_exclusive_with;
+pub use crate::worktree_copying::worktree_copy_stage_file_copying::create_private_tree;
+pub(crate) use crate::worktree_copying::worktree_copy_stage_file_copying::stamp_is_settled;
+pub use crate::worktree_copying::worktree_copy_stage_file_copying::try_clone;
 
 // What: the four names only a control asks for, so a release build holds no copy of them.
 // Why: the controls that pin a clock or read a settled stamp are the only readers outside this folder.

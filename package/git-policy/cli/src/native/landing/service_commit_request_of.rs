@@ -47,12 +47,12 @@ use crate::landing::service_native::{
     build_with_git,
 };
 /// What a preparation handed back.
-use crate::landing::service_prepare_ready_shapes::{
+use crate::landing::service_prepare::{
     NativeInputs,
     Ready,
 };
 /// The commit's request shape.
-use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
+use crate::service::service_protocol::CommitRequest;
 use std::ffi::OsString;
 
 /// What:

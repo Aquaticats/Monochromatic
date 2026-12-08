@@ -11,16 +11,20 @@ use crate::commit::capture_invocation::{
     capture_invocation_layout,
 };
 use crate::commit::commit_build_part_durations::BuildPartClock;
-use crate::commit::commit_index::initialize_commit_index;
-use crate::commit::commit_index_selection::IndexSelection;
+use crate::commit::commit_index::{
+    IndexSelection,
+    initialize_commit_index,
+};
 use crate::commit::commit_preparation::{
     PreparationRequest,
     read_prepared_commit,
     run_native_commit,
 };
 use crate::commit::private_index_request::CaptureIndexes;
-use crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER;
-use crate::foundation::scratch_location::prepare_repository_scratch;
+use crate::foundation::scratch_location::{
+    SCRATCH_STALE_AFTER,
+    prepare_repository_scratch,
+};
 use crate::foundation::wrapper_names_old_and_new::{
     REPOSITORY_SCRATCH,
     SERVICE_SCRATCH_PREFIX,
@@ -37,7 +41,7 @@ use crate::testing::test_support::{
     remove,
     repository,
 };
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use crate::transaction::transaction_journal::TransactionMode;
 use std::ffi::OsString;
 use std::path::{

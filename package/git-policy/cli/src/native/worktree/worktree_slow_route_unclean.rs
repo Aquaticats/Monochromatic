@@ -16,14 +16,14 @@
 //! const route = explainUnclean({ context, root, subject, kind, reason });
 //! ```
 
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-use crate::worktree::worktree_clean_stat_verdicts::CleanRefusalKind;
+use crate::transaction::transaction_git::GitContext;
+use crate::worktree::worktree_clean::CleanRefusalKind;
 use crate::worktree::worktree_slow_route_words::{
     LEAD,
     SlowRoute,
     THEN_QUICK,
 };
-use crate::worktree::worktree_snapshot_source_changed_paths::{
+use crate::worktree::worktree_snapshot_source::{
     ChangedPaths,
     changed_paths,
     plain,

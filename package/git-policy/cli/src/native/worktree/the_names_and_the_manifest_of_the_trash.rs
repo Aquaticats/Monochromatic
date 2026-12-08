@@ -67,7 +67,7 @@ pub struct OwnManifest {
     /// What the leave-out made and moved.
     pub manifest: TrashManifest,
     /// The object that held those bytes when they were read.
-    pub file: crate::subvolume::fs_beneath_identity::ObjectId,
+    pub file: crate::subvolume::fs_beneath::ObjectId,
 }
 
 /// What:

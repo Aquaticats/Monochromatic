@@ -33,6 +33,14 @@ use crate::process::process_tree::{
     descendants_of,
     member_of,
 };
+/// What one look at one process found,
+/// and the identities a look at a tree's sockets works with.
+pub use crate::push::push_progress_signs::{
+    Signs,
+    holds_no_socket,
+    inodes_of,
+    start_time_of,
+};
 /// The connected sockets of the machine with their byte counts,
 /// and the sockets a process holds.
 use crate::push::tcp_sockets::{

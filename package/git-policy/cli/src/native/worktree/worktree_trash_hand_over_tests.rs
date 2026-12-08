@@ -13,33 +13,31 @@ use crate::landing::service_work::{
     Verdict,
     work_directory,
 };
-use crate::landing::work_item_kinds_and_their_names::WorkKind;
-use crate::landing::work_item_record::WorkItem;
-use crate::landing::work_item_state_directories_and_claim_names::{
+use crate::landing::work_item::{
     DONE,
     FAILED,
     PENDING,
+    WorkItem,
+    WorkKind,
     state_directory,
 };
 use crate::service::service_host_of_a_worktree::ServiceHost;
-use crate::service::service_protocol_encode_client_messages::encode_client;
-use crate::service::service_protocol_encode_service_messages::encode_service;
-use crate::service::service_protocol_messages_and_name_checks::{
+use crate::service::service_protocol::{
     ClientMessage,
     PROTOCOL_VERSION,
     RELEASE,
     ServiceMessage,
+    encode_client,
+    encode_service,
 };
-use crate::service::service_server_socket_binding::Bind;
-use crate::subvolume::fs_beneath_identity::{
+use crate::service::service_server::Bind;
+use crate::subvolume::fs_beneath::{
     ObjectId,
     identity_at,
     identity_of,
-};
-use crate::subvolume::fs_beneath_names::plain_components;
-use crate::subvolume::fs_beneath_open::{
     open_directory_at,
     open_root,
+    plain_components,
 };
 use crate::subvolume::fs_beneath_walk_chain::open_directory_beneath;
 use crate::testing::test_support::{
@@ -47,14 +45,12 @@ use crate::testing::test_support::{
     git_context,
     remove,
 };
-use crate::worktree::the_names_and_the_manifest_of_the_trash::{
+use crate::worktree::worktree_trash::{
     PendingTrash,
     TRASH_PARENT,
     TRASH_REFERENCE,
-};
-use crate::worktree::worktree_trash_dispose::empty_trash;
-use crate::worktree::worktree_trash_manifest::{
     TrashManifest,
+    empty_trash,
     entry_name,
 };
 use std::cell::RefCell;
@@ -142,7 +138,7 @@ fn no_service(
 /// A starter that starts nothing.
 fn nothing_to_set_up(
     _host: &crate::service::service_host_of_a_worktree::ServiceHost
-) -> Result<(), crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure> {
+) -> Result<(), crate::landing::service_messages::ClientFailure> {
     return Ok(());
 }
 
@@ -185,13 +181,11 @@ fn a_hand_over_starts_the_service_itself_when_nothing_listens() {
     };
     let router = |_git: &Path, _directory: &Path| return Some(route.clone());
     let asked: RefCell<Vec<PathBuf>> = RefCell::new(Vec::new());
-    let recording = |asked_host: &ServiceHost| -> Result<
-        (),
-        crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure,
-    > {
-        asked.borrow_mut().push(asked_host.service_binary.clone());
-        return Ok(());
-    };
+    let recording =
+        |asked_host: &ServiceHost| -> Result<(), crate::landing::service_messages::ClientFailure> {
+            asked.borrow_mut().push(asked_host.service_binary.clone());
+            return Ok(());
+        };
     let pending: PendingTrash = pending_of(worktree.as_path(), common.as_path(), manifest.clone());
     let mut notices: Vec<u8> = Vec::new();
     let _reason: String = hand_over_with(
@@ -334,7 +328,7 @@ fn a_trash_whose_record_the_service_gave_up_on_is_not_handed_over_again() {
     let (root, worktree, common, manifest) =
         worktree_with_planted_trash("hand-over-given-up", name.as_str(), 1);
     let pending: PendingTrash = pending_of(worktree.as_path(), common.as_path(), manifest.clone());
-    crate::worktree::worktree_trash_hand_over::record_the_trash(&pending)
+    crate::worktree::worktree_trash::record_the_trash(&pending)
         .expect("the record the add writes before it returns");
     let item: WorkItem = record_of(common.as_path(), &manifest);
     let waiting: PathBuf =
@@ -548,7 +542,7 @@ fn a_start_that_fails_keeps_the_record_and_names_its_reason() {
     let router = |_git: &Path, _directory: &Path| return Some(route.clone());
     let refusing = |_host: &crate::service::service_host_of_a_worktree::ServiceHost| {
         return Err(
-            crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure::CouldNotStart(String::from(
+            crate::landing::service_messages::ClientFailure::CouldNotStart(String::from(
                 "the service did not come up",
             )),
         );

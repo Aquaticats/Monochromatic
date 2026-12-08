@@ -41,7 +41,7 @@ use crate::process::child_awaited_through_a_pidfd::adopt;
 use crate::process::output_capture::Capture;
 /// The pipes of a step that is ended at its ceiling,
 /// read to their end on the runtime.
-use crate::process::step_output_pipes_attached_before_the_child_starts::{
+use crate::process::step_output_read_whole_through_pipes::{
     StepPipes,
     attach_pipes_awaiting,
     release_write_ends,
@@ -54,8 +54,10 @@ use crate::process::stop_of_the_service_noticed_by_its_children::{
 };
 /// The watch of one child,
 /// its terms and the wording of its endings.
-use crate::push::child_watch::ChildWatch;
-use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
+use crate::push::child_watch::{
+    ChildWatch,
+    WatchTerms,
+};
 /// The bound of a step and the errors of its endings.
 use crate::push::child_watch_step_bounds_and_errors::{
     NotKnown,
@@ -278,8 +280,8 @@ pub async fn output_watched_within_for_a_stop_awaiting(
     }
     // Nothing here ends the step but this wait, unless a watch whose pin proves the process does: that watch ends it at the ceiling
     // and this wait is the backstop behind it, later by the ending such a watch needs. A step with no ceiling is waited for as before.
-    let carried: Option<crate::process::step_output_ceiling_carried_by_the_wait::CarriedCeiling> =
-        crate::process::step_output_ceiling_carried_by_the_wait::carried_for(
+    let carried: Option<crate::process::step_output_read_whole_through_pipes::CarriedCeiling> =
+        crate::process::step_output_read_whole_through_pipes::carried_for(
             ceiling,
             watch.what_watches_the_step(),
         );

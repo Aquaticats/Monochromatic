@@ -19,7 +19,6 @@ use crate::testing::test_support::{
     remove,
     repository,
 };
-use crate::worktree::the_names_and_the_manifest_of_the_trash::PendingTrash;
 use crate::worktree::worktree_add_binding::Bound;
 use crate::worktree::worktree_identity::WorktreeIdentity;
 use crate::worktree::worktree_ladder_finish_snapshot::Ended;
@@ -36,8 +35,11 @@ use crate::worktree::worktree_ladder_test_support::{
     tracked,
     tracked_sparse,
 };
-use crate::worktree::worktree_snapshot_place::PlaceError;
-use crate::worktree::worktree_trash_manifest::TrashManifest;
+use crate::worktree::worktree_snapshot::PlaceError;
+use crate::worktree::worktree_trash::{
+    PendingTrash,
+    TrashManifest,
+};
 use crate::worktree_copying::worktree_copy::GitStep;
 use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
 use crate::worktree_copying::worktree_copy_journal::journal_root;
@@ -194,9 +196,7 @@ fn btrfs_a_source_at_the_target_commit_is_served_with_no_git_step() {
     // The swap put the snapshot where Git's directory stood, so the destination is the object the rung made and not the one that was reserved before Git ran.
     assert_eq!(
         result.placed,
-        crate::worktree::worktree_add_binding_registration_path::path_identity(
-            root.join("topic").as_path()
-        ),
+        crate::worktree::worktree_add_binding::path_identity(root.join("topic").as_path()),
         "the destination is the snapshot the rung swapped in"
     );
     // The snapshot's own `.git` is a copy of the whole common directory, and it goes into the trash even when the leave-out moved nothing, so the add hands one record over whatever its source holds.
@@ -624,7 +624,7 @@ fn btrfs_a_snapshot_hands_its_trash_to_the_caller_instead_of_emptying_it() {
     assert!(!pending.quiet);
     let trash: PathBuf = root
         .join("topic")
-        .join(crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT)
+        .join(crate::worktree::worktree_trash::TRASH_PARENT)
         .join(&pending.manifest.name);
     assert!(
         trash.join("d0/.pnpm-store/data").is_file() || trash.join("d0/data").is_file(),
@@ -658,10 +658,8 @@ fn a_trash_whose_record_cannot_be_written_is_emptied_before_the_rung_returns() {
     let worktree: PathBuf = root.join("topic");
     let common: PathBuf = root.join("common");
     std::fs::create_dir_all(common.join("worktrees/topic")).expect("admin");
-    std::fs::create_dir_all(
-        worktree.join(crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT),
-    )
-    .expect("the trash parent");
+    std::fs::create_dir_all(worktree.join(crate::worktree::worktree_trash::TRASH_PARENT))
+        .expect("the trash parent");
     std::fs::write(
         worktree.join(".git"),
         format!("gitdir: {}\n", common.join("worktrees/topic").display()),
@@ -670,29 +668,28 @@ fn a_trash_whose_record_cannot_be_written_is_emptied_before_the_rung_returns() {
     let name: String = "f".repeat(40);
     std::fs::create_dir_all(
         worktree
-            .join(crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT)
+            .join(crate::worktree::worktree_trash::TRASH_PARENT)
             .join(&name)
             .join("d0/payload"),
     )
     .expect("an entry");
     let held: std::fs::File =
-        crate::subvolume::fs_beneath_open::open_root(worktree.as_path()).expect("the worktree");
-    let names: Vec<std::ffi::OsString> = crate::subvolume::fs_beneath_names::plain_components(
-        Path::new(crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT),
-    )
+        crate::subvolume::fs_beneath::open_root(worktree.as_path()).expect("the worktree");
+    let names: Vec<std::ffi::OsString> = crate::subvolume::fs_beneath::plain_components(Path::new(
+        crate::worktree::worktree_trash::TRASH_PARENT,
+    ))
     .expect("a plain parent");
     let parent: std::fs::File =
         crate::subvolume::fs_beneath_walk_chain::open_directory_beneath(&held, names.as_slice())
             .expect("the trash parent");
     let trash: std::fs::File =
-        crate::subvolume::fs_beneath_open::open_directory_at(&parent, std::ffi::OsStr::new(&name))
+        crate::subvolume::fs_beneath::open_directory_at(&parent, std::ffi::OsStr::new(&name))
             .expect("the trash");
     let manifest: TrashManifest = TrashManifest {
         name: name.clone(),
-        trash: crate::subvolume::fs_beneath_identity::identity_of(&trash)
-            .expect("the trash identity"),
+        trash: crate::subvolume::fs_beneath::identity_of(&trash).expect("the trash identity"),
         entries: vec![
-            crate::subvolume::fs_beneath_identity::identity_at(&trash, std::ffi::OsStr::new("d0"))
+            crate::subvolume::fs_beneath::identity_at(&trash, std::ffi::OsStr::new("d0"))
                 .expect("the entry identity"),
         ],
     };
@@ -700,7 +697,7 @@ fn a_trash_whose_record_cannot_be_written_is_emptied_before_the_rung_returns() {
     std::fs::create_dir_all(common.join("monochromatic-git-policy-cli"))
         .expect("the queue's parent");
     std::fs::write(
-        common.join(crate::landing::work_item_record::WORK_DIRECTORY),
+        common.join(crate::landing::work_item::WORK_DIRECTORY),
         b"not a directory\n",
     )
     .expect("a file where the queue's directory would be");
@@ -718,7 +715,7 @@ fn a_trash_whose_record_cannot_be_written_is_emptied_before_the_rung_returns() {
     );
     assert!(
         !worktree
-            .join(crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT)
+            .join(crate::worktree::worktree_trash::TRASH_PARENT)
             .exists(),
         "and the add empties it before it returns"
     );
@@ -764,19 +761,17 @@ fn btrfs_a_snapshot_records_its_trash_before_the_rung_returns() {
     let pending: PendingTrash = result
         .trash
         .expect("the snapshot left a trash for the disposal");
-    let record: PathBuf =
-        crate::landing::work_item_state_directories_and_claim_names::state_directory(
-            crate::landing::service_work::work_directory(pending.common_dir.as_path()).as_path(),
-            crate::landing::work_item_state_directories_and_claim_names::PENDING,
-        )
-        .join(format!("trash-{}", pending.manifest.name));
-    let item: crate::landing::work_item_record::WorkItem =
-        crate::landing::work_item_record::WorkItem::decode(
-            std::fs::read_to_string(record.as_path())
-                .expect("the record is written before the rung returns")
-                .as_str(),
-        )
-        .expect("a work item");
+    let record: PathBuf = crate::landing::work_item::state_directory(
+        crate::landing::service_work::work_directory(pending.common_dir.as_path()).as_path(),
+        crate::landing::work_item::PENDING,
+    )
+    .join(format!("trash-{}", pending.manifest.name));
+    let item: crate::landing::work_item::WorkItem = crate::landing::work_item::WorkItem::decode(
+        std::fs::read_to_string(record.as_path())
+            .expect("the record is written before the rung returns")
+            .as_str(),
+    )
+    .expect("a work item");
     assert_eq!(
         item.repository, pending.destination,
         "the record names the worktree that holds the trash"
@@ -792,7 +787,7 @@ fn btrfs_a_snapshot_records_its_trash_before_the_rung_returns() {
     );
     let trash: PathBuf = pending
         .destination
-        .join(crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT)
+        .join(crate::worktree::worktree_trash::TRASH_PARENT)
         .join(&pending.manifest.name);
     assert!(
         trash.is_dir(),
@@ -1310,7 +1305,7 @@ fn btrfs_the_clone_rung_writes_nothing_when_the_registration_was_replaced() {
     let reason: String = serve_clones(
         &source,
         crate::worktree::worktree_clone_conversion_beside_the_clone::CloneFence::Beside(
-            crate::worktree::worktree_clone_conversion_fence_attributes::fence_the_attributes(
+            crate::worktree::worktree_clone_conversion_fence::fence_the_attributes(
                 &source,
                 &git_context(),
             )
@@ -1966,7 +1961,7 @@ fn btrfs_a_rung_two_fall_through_does_not_wait_for_the_read_before_its_copies() 
                 crate::worktree::worktree_ladder_test_support::plan_to(root.join("topic"));
             let hold =
                 crate::worktree::worktree_clone_conversion_size_read::a_control_holds_the_read();
-            crate::worktree::add_timing_steps::begin(repo.join(".git"), true);
+            crate::worktree::add_timing::begin(repo.join(".git"), true);
             let ladder: Ladder = begin_ladder(Some(&plan), &git_context(), &identity);
             let why = ladder
                 .slow

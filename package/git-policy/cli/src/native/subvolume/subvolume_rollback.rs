@@ -34,14 +34,16 @@
 
 use crate::subvolume::subvolume_arguments::MIGRATE_RISK_NOTICE;
 use crate::subvolume::subvolume_error::MigrateError;
-use crate::subvolume::subvolume_index_file_options::IndexLock;
+use crate::subvolume::subvolume_index_files::IndexLock;
 use crate::subvolume::subvolume_index_refresh_of_every_worktree::refresh_all_indexes;
 use crate::subvolume::subvolume_lock::{
     release_all,
     token_of,
 };
-use crate::subvolume::subvolume_preflight_refusal::Refusal;
-use crate::subvolume::subvolume_preflight_rollback_refusals::rollback_refusals;
+use crate::subvolume::subvolume_preflight::{
+    Refusal,
+    rollback_refusals,
+};
 use crate::subvolume::subvolume_rollback_identity::installed_identity_refusal;
 use crate::subvolume::subvolume_rollback_stage::stage_is_not_a_subvolume;
 use crate::subvolume::subvolume_rollback_subvolume_removal::{
@@ -49,10 +51,16 @@ use crate::subvolume::subvolume_rollback_subvolume_removal::{
     remove_subvolume_tree,
 };
 use crate::subvolume::subvolume_rollback_swap::swap_back;
-#[cfg(test)]
-pub(super) use crate::subvolume::subvolume_rollback_swap::swap_back_seamed;
 use crate::subvolume::subvolume_run::Run;
 use std::path::PathBuf;
+
+pub use crate::subvolume::subvolume_rollback_refusals::refusals_of_the_mode;
+pub use crate::subvolume::subvolume_rollback_removal::{
+    remove_old_tree,
+    remove_old_tree_seamed,
+};
+#[cfg(test)]
+pub(super) use crate::subvolume::subvolume_rollback_swap::swap_back_seamed;
 
 /// What:
 ///  The rollback.

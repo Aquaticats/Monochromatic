@@ -53,13 +53,13 @@ use crate::landing::service_handoff::{
     hand_over,
     promote_the_push,
 };
-use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
-use crate::service::service_client_what_a_request_came_to::Submitted;
+use crate::landing::service_messages::ClientFailure;
+use crate::service::service_client::Submitted;
 use crate::service::service_fault::hooks::{
     HoldOnAnyThread,
     hold_on_any_thread,
 };
-use crate::service::service_server_serve_settings::ServeSettings;
+use crate::service::service_server::ServeSettings;
 use crate::testing::test_support::{
     git_text,
     remove,

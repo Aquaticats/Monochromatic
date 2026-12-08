@@ -42,7 +42,7 @@ use super::support::{
 use git_policy_cli::subvolume::fs_btrfs_ioctl::subvolume_create_at;
 use git_policy_cli::subvolume::fs_kind::is_subvolume_root;
 use git_policy_cli::worktree::shell_quote::shell_quote;
-use git_policy_cli::worktree::worktree_remove_notices::DESTROY_NOTICE;
+use git_policy_cli::worktree::worktree_remove::DESTROY_NOTICE;
 use std::ffi::OsStr;
 use std::os::unix::fs::{
     MetadataExt,
@@ -1006,9 +1006,8 @@ fn the_registration_of(
 
 /// The identity of a directory as the removal records it.
 fn identity_text(path: &Path) -> String {
-    let held =
-        git_policy_cli::subvolume::fs_beneath_open::open_root(path).expect("the directory opens");
-    return git_policy_cli::subvolume::fs_beneath_identity::identity_of(&held)
+    let held = git_policy_cli::subvolume::fs_beneath::open_root(path).expect("the directory opens");
+    return git_policy_cli::subvolume::fs_beneath::identity_of(&held)
         .expect("the directory has an identity")
         .encode();
 }

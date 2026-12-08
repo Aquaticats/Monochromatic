@@ -50,6 +50,15 @@ use crate::transaction::transaction_journal::AddedPath;
 /// import { identityUnchanged } from './worktree_completion_file_inspection';
 /// ```
 use crate::worktree::worktree_completion_file_inspection::identity_unchanged;
+/// The look at one copy,
+///  and the words it answers with.
+pub use crate::worktree::worktree_completion_file_inspection::{
+    InstallResult,
+    WorktreeFileIdentity,
+    WorktreeFileState,
+    inspect_worktree_file,
+    is_conflict_error,
+};
 /// The trait that gives files `.write_all`.
 use std::io::Write;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
@@ -82,7 +91,7 @@ fn write_prepared(
     let mut file: std::fs::File = options.open(prepared)?;
     file.write_all(bytes)?;
     drop(file);
-    return crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::protect_path(prepared, mode);
+    return crate::foundation::private_storage::protect_path(prepared, mode);
 }
 
 /// What:

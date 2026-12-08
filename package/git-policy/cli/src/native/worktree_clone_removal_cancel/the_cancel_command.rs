@@ -49,11 +49,9 @@ use crate::worktree_clone_removal_cancel::the_plan_it_leaves::{
     ThePlansFate,
     the_plan_a_cancellation_leaves,
 };
-use crate::worktree_clone_removal_cancel::the_proof::the_proof_inputs::{
+use crate::worktree_clone_removal_cancel::the_proof::{
     TheRecordsProof,
     WhatTheRecordsProve,
-};
-use crate::worktree_clone_removal_cancel::the_proof::{
     prove_the_slot_is_a_removals,
     prove_the_slots_records,
 };

@@ -19,7 +19,7 @@
 
 /// The host a URL names,
 /// with any userinfo left out.
-use crate::lfs::lfs_output_mask_url_parts::host_of;
+use crate::lfs::lfs_output_mask::host_of;
 /// The one test of a colon,
 /// which the destination of an upload reads too.
 use crate::lfs::lfs_upload_refspecs::is_colon_byte;

@@ -38,11 +38,16 @@ use super::sweep_configuration::{
 };
 use super::sweep_dataset_reader::ZfsDatasetReader;
 use super::sweep_first_attach::LiveFirstAttach;
+use super::sweep_one_clone::{
+    LiveStandingMounts,
+    SweepContext,
+};
 use super::sweep_preconditions::{
     BootFacts,
     PreparedBoot,
     complete,
     prepare,
+    probe_record_path,
 };
 use super::sweep_run::{
     SweepRun,
@@ -50,9 +55,6 @@ use super::sweep_run::{
 };
 use crate::foundation::diagnostic_log::debug;
 use crate::worktree_clone_mount::SLOT_IDENTITY_STORE_PATH;
-use crate::worktree_clone_mount_handler::sweep_probe_record::probe_record_path;
-use crate::worktree_clone_mount_handler::sweep_standing_mounts::LiveStandingMounts;
-use crate::worktree_clone_mount_handler::sweep_turn_context_and_outcome::SweepContext;
 use crate::worktree_clone_mount_protocol::ReceiptsFolder;
 use crate::zfs_mounted_dataset::mounted_dataset_instance::LiveMountedDatasets;
 use std::path::PathBuf;
@@ -185,8 +187,8 @@ fn run_at_with_the_step(
     // copy of the kernel's table answers both the answer before the walk and the answer at it.
     let attach: super::sweep_attach_step::RealAttachStep<
         '_,
-        crate::worktree_clone_mount_handler::sweep_attach_step_calls::RealRollbackCalls,
-        crate::worktree_clone_mount_handler::sweep_attach_step_calls::RealCloneMountCall,
+        super::sweep_attach_step::RealRollbackCalls,
+        super::sweep_attach_step::RealCloneMountCall,
     > = super::sweep_attach_step::RealAttachStep::release(&standing);
     let first_attach: LiveFirstAttach = LiveFirstAttach::live();
     let context: SweepContext<'_> = SweepContext {

@@ -31,7 +31,7 @@ use crate::worktree_clone_record_settling::settling_refusal::{
     TheAbsenceBesideThePlan,
     ThePlanNobodyCouldRead,
 };
-use crate::worktree_clone_removal_proof_and_plan::the_clones_absence::{
+use crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::{
     CloneAbsence,
     the_clone_absence,
 };

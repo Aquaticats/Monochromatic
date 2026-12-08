@@ -48,7 +48,7 @@ use super::worktree_snapshot::{
     tracked_above_the_mean_edge,
     tracked_content,
 };
-use git_policy_cli::worktree::worktree_clone_conversion_decline::{
+use git_policy_cli::worktree::worktree_clone_conversion_fence::{
     DECLINE_PATHS_FLOOR,
     DECLINE_SHARE_DIVISOR,
 };

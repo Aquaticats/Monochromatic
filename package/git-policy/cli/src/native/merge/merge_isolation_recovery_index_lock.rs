@@ -22,18 +22,18 @@ use crate::landing::service_index_unheld_removal::{
     Unheld,
     remove_if_the_owner_is_gone,
 };
-use crate::lock::index_holder_wait::wait_for_index_release_while_finishing_a_merge;
+use crate::lock::index_holder_wait::{
+    CLEARS_A_DEAD_OWNERS_LOCK,
+    IndexLook,
+    IndexWait,
+    look_at_the_index_lock_once,
+    wait_for_index_release_while_finishing_a_merge,
+};
 use crate::lock::index_lock_evidence_words::{
     THE_ENDING_SAYS_IT,
     dead_owner_diagnostic,
 };
 use crate::lock::index_lock_holders::scan_platform_holders_bounded;
-use crate::lock::index_lock_looks::{
-    CLEARS_A_DEAD_OWNERS_LOCK,
-    IndexLook,
-    look_at_the_index_lock_once,
-};
-use crate::lock::index_wait_outcome::IndexWait;
 use std::io::Write;
 use std::path::Path;
 
@@ -147,7 +147,7 @@ fn the_lock_of_a_merge_that_installed_nothing_stands_in_the_way<W: Write + ?Size
             // This path clears the lock next, so its ending states that and the line does not first say the merge waits.
             let _noted = out.write_all(
                 dead_owner_diagnostic(
-                    crate::landing::the_names_of_the_index_lock::lock_path_of(index).as_path(),
+                    crate::landing::service_index_lock::lock_path_of(index).as_path(),
                     pid,
                     THE_ENDING_SAYS_IT,
                     CLEARS_A_DEAD_OWNERS_LOCK,

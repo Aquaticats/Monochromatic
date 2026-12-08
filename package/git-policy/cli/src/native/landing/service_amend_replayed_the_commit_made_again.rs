@@ -27,10 +27,10 @@ use crate::commit::commit_transaction::{
 use crate::foundation::diagnostic_log::warn;
 use crate::foundation::private_storage::write_private_file;
 use crate::landing::service_amend::split_author;
-use crate::transaction::transaction_git::run_git_checked;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
+    run_git_checked,
 };
 use std::ffi::OsString;
 use std::path::Path;

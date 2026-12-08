@@ -15,7 +15,7 @@
 //! const words = await branchIsGoneWords(git, item);
 //! ```
 
-use crate::landing::work_item_record::WorkItem;
+use crate::landing::work_item::WorkItem;
 use crate::push::auto_push_single_flight::PushGit;
 
 /// What:
@@ -68,9 +68,7 @@ async fn refs_holding_awaiting(
             crate::service_warn!(
                 "the refs that hold {} {} could not be read ({error}), so the notice does not say where the commit lives",
                 item.oid,
-                crate::service::service_timing_life_lines::in_the_repository_at(
-                    item.repository.as_path()
-                )
+                crate::service::service_timing::in_the_repository_at(item.repository.as_path())
             );
             return None;
         }
@@ -91,16 +89,14 @@ async fn refs_holding_awaiting(
 /// answer.code === 0 ? answer.stdout.split('\n').filter(Boolean) : warn(...) ?? undefined
 /// ```
 fn refs_of(
-    answer: crate::push::bounded_query_run_of_one_command::QueryOutput,
+    answer: crate::push::bounded_query::QueryOutput,
     item: &WorkItem,
 ) -> Option<Vec<String>> {
     if answer.code != Some(0) {
         crate::service_warn!(
             "the refs that hold {} {} could not be read (git for-each-ref exited {}), so the notice does not say where the commit lives",
             item.oid,
-            crate::service::service_timing_life_lines::in_the_repository_at(
-                item.repository.as_path()
-            ),
+            crate::service::service_timing::in_the_repository_at(item.repository.as_path()),
             match answer.code {
                 Some(code) => code.to_string(),
                 None => String::from("on a signal"),

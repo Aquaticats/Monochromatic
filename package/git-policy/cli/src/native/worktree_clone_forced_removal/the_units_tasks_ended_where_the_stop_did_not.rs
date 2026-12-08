@@ -48,10 +48,10 @@
 
 use crate::foundation::plain_file::read_plain_text_at;
 use crate::process::a_service_unit_stopped_through_the_accounts_manager::{
+    TheUnitsStateAfterTheLastSignal,
     TheUnitsStop,
     UnitNotStopped,
 };
-use crate::process::the_units_state_after_the_last_signal::TheUnitsStateAfterTheLastSignal;
 use crate::worktree_clone_forced_removal::blocker_end::{
     Blocker,
     MOST_BLOCKERS_ONE_ACT_HOLDS,

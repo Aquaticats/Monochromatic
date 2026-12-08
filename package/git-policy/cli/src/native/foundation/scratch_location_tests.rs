@@ -5,7 +5,7 @@ use super::*;
 /// The mode a private directory ends with,
 /// and the call that sets a looser one,
 /// which the controls below use to make a folder they loosen.
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::{
+use crate::foundation::private_storage::{
     PRIVATE_DIRECTORY_MODE,
     protect_path,
 };
@@ -1216,7 +1216,7 @@ fn a_scratch_tree_of_a_killed_command_is_swept() {
 fn renewing_a_scratch_entry_that_is_a_named_pipe_answers_at_once() {
     let root: PathBuf = fixture("scratch-renew-named-pipe");
     let entry: PathBuf = root.join("a-waiter");
-    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(entry.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs::make_fifo(entry.as_path(), 0o600)
         .expect("a named pipe where a scratch entry goes");
     let waitee: PathBuf = entry.clone();
     let asked = crate::testing::test_support::finished_within(move || {

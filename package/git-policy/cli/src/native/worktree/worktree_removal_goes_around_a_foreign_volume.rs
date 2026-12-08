@@ -42,13 +42,15 @@
 //! const report = aroundIncompleteReport({ target, admin, commonDir, left, reason });
 //! ```
 
-use crate::subvolume::fs_beneath_open::open_root;
-use crate::subvolume::subvolume_remove_around_look::{
+use crate::subvolume::fs_beneath::open_root;
+use crate::subvolume::subvolume_remove_around::{
     BoundaryLook,
     look_for_boundaries,
 };
-use crate::subvolume::subvolume_remove_walk::find_boundary_below_except;
-use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::Boundary;
+use crate::subvolume::subvolume_remove_walk::{
+    Boundary,
+    find_boundary_below_except,
+};
 use crate::worktree::worktree_removal_clears_the_ahead_pool::data_folders;
 use crate::worktree::worktree_removal_goes_around_a_foreign_volume_reports::{
     PREFIX,
@@ -64,6 +66,26 @@ use crate::worktree::worktree_remove_reports::{
 use std::path::{
     Path,
     PathBuf,
+};
+
+/// The record a removal leaves for a later command,
+/// and the words that command shows for it.
+pub use crate::worktree::worktree_removal_goes_around_a_foreign_volume_records::{
+    LEFT_IN_PLACE_NOTICE_DIRECTORY,
+    left_in_place_directory,
+    left_in_place_notices,
+    record_left_in_place,
+};
+/// The words a removal that went around a volume prints,
+/// and the line a later add adds to Git's own refusal.
+pub use crate::worktree::worktree_removal_goes_around_a_foreign_volume_reports::{
+    BesideAVolume,
+    add_beside_a_volume_line,
+    around_removal_report,
+    emptied_around_report,
+    landed_around_line,
+    refused_beside_a_volume_report,
+    stopped_around_report,
 };
 
 /// What:

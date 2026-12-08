@@ -57,9 +57,9 @@ use crate::service::service_address_of_a_worktree::{
 };
 use crate::service::service_client_connect_within_a_bound::connect_within_for;
 use crate::service::service_instance::instance_of;
-use crate::service::service_protocol_encode_client_messages::encode_client;
+use crate::service::service_protocol_encode_messages_to_lines::encode_client;
 use crate::service::service_protocol_messages_and_name_checks::ClientMessage;
-use crate::service::service_server_socket_binding::Bind;
+use crate::service::service_server::Bind;
 use crate::service::wait_ceilings::{
     WARM_REQUEST_CONNECT_CEILING,
     WARM_SCAN_CEILING,

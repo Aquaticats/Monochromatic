@@ -20,7 +20,7 @@ use crate::worktree_copying::worktree_copy_manifest::{
     WorktreeCopyEntry,
     retained_mode,
 };
-use crate::worktree_copying::worktree_copy_stage_entry_copying::{
+use crate::worktree_copying::worktree_copy_stage_leaf_copying::{
     CopiedLeaf,
     copy_one_leaf,
 };

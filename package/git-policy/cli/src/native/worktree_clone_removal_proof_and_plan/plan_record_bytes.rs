@@ -20,7 +20,6 @@ use crate::worktree_clone_binding_record::binding_encoding::{
     bytes_as_hexadecimal,
     path_as_hexadecimal,
 };
-use crate::worktree_clone_binding_record::plan_folder_read::PLAN_HEADER;
 use crate::worktree_clone_removal_proof_and_plan::canonical_decimal::decimal_digits;
 use crate::worktree_clone_removal_proof_and_plan::plan_bounds::{
     ATTEMPT_COUNT_MAXIMUM_DIGITS,
@@ -42,6 +41,7 @@ use crate::worktree_clone_removal_proof_and_plan::plan_words::{
     ATTEMPT_NAME_KEY,
     NO_ERRNO,
     NO_MOUNT_ID,
+    PLAN_HEADER,
     PLAN_KEYS_IN_ORDER,
     SNAPSHOT_KIND,
     SnapshotOutcome,

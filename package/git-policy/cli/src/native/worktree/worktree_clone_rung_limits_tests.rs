@@ -15,14 +15,16 @@ use crate::testing::test_support::{
     git_context,
     repository,
 };
-use crate::worktree::worktree_clone_conversion_fence_attributes::AttributeFence;
+use crate::worktree::worktree_clone_conversion_fence::AttributeFence;
 use crate::worktree::worktree_ladder_test_support::{
     commit_all,
     main_identity,
     tracked,
 };
-use crate::worktree::worktree_slow_route::explain_decline;
-use crate::worktree::worktree_slow_route_words::DECLINED_LEAD;
+use crate::worktree::worktree_slow_route::{
+    DECLINED_LEAD,
+    explain_decline,
+};
 use crate::worktree::worktree_snapshot_source::{
     SnapshotSource,
     source_or_dirty,
@@ -188,7 +190,7 @@ fn entries_of(source: &SnapshotSource) -> Vec<StatEntry> {
 /// ```
 fn carried_of(source: &SnapshotSource) -> u64 {
     let read: AttributeFence =
-        crate::worktree::worktree_clone_conversion_fence_attributes::fence_the_attributes(
+        crate::worktree::worktree_clone_conversion_fence::fence_the_attributes(
             source,
             &git_context(),
         )
@@ -745,7 +747,7 @@ fn a_dirty_source_below_the_pin_is_cloned_where_the_filesystem_has_no_whole_tree
     let root: PathBuf = fixture("limit-dirty-below-the-pin");
     let repo: PathBuf =
         std::fs::canonicalize(repository(root.as_path(), "repo")).expect("canonical");
-    for index in 0..crate::worktree::worktree_clone_conversion_decline::DECLINE_SHARE_DIVISOR {
+    for index in 0..crate::worktree::worktree_clone_conversion_fence::DECLINE_SHARE_DIVISOR {
         tracked(
             repo.as_path(),
             format!("plain-{index}.txt").as_str(),
@@ -1099,7 +1101,7 @@ fn a_path_a_filter_hands_to_git_is_not_in_the_whole_tree_sum() {
     tracked(repo.as_path(), "changed.txt", b"the commit's bytes\n");
     // Enough tracked paths that the changed-file cut does not take this one change, so the sum is the rule in question
     // on a filesystem that has it.
-    for index in 0..crate::worktree::worktree_clone_conversion_decline::DECLINE_SHARE_DIVISOR {
+    for index in 0..crate::worktree::worktree_clone_conversion_fence::DECLINE_SHARE_DIVISOR {
         tracked(
             repo.as_path(),
             format!("plain-{index}.txt").as_str(),

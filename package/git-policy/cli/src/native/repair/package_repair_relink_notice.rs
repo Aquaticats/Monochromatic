@@ -21,17 +21,17 @@
 //! await recordGivenUp(gitDir, worktree, tools); for (const line of takeNotices(gitDir)) stderr.write(line + '\n');
 //! ```
 
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::foundation::plain_file::read_plain_file;
+use crate::foundation::private_storage::create_private_directory_all;
 use crate::foundation::private_storage_replacing_a_record::replace_private_file_unsynced;
 use crate::repair::package_repair_pnpm::manual_command;
-use crate::repair::package_repair_relink_record::{
+use crate::repair::package_repair_relink::{
     RelinkEntry,
     RelinkTool,
     decode,
 };
 use crate::repair::the_commands_a_repair_prints::MANUAL_COMMAND;
-use crate::worktree::worktree_convert_candidate::GIT_FILE_LIMIT;
+use crate::worktree::worktree_convert_inspection::GIT_FILE_LIMIT;
 use std::path::{
     Path,
     PathBuf,
@@ -341,10 +341,10 @@ pub fn take_notices(git_dir: &Path) -> Vec<String> {
 /// const noticeFor = (item) => item.kind === 'relink' && decode(item.parent) ? wordsFor(item.repository, decode(item.parent), MAX_TRIES, recall(item.gitDir, item.id)) : undefined;
 /// ```
 pub fn notice_for_given_up(
-    item: &crate::landing::work_item_record::WorkItem,
+    item: &crate::landing::work_item::WorkItem,
     tries_the_record_allows: u32,
 ) -> Option<String> {
-    if item.kind != crate::landing::work_item_kinds_and_their_names::WorkKind::Relink {
+    if item.kind != crate::landing::work_item::WorkKind::Relink {
         return None;
     }
     let entry: RelinkEntry = match decode(item.parent.as_str()) {

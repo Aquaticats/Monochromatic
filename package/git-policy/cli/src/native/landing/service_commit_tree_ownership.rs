@@ -15,9 +15,9 @@
 //! ```
 
 /// Why a submission failed.
-use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
+use crate::landing::service_messages::ClientFailure;
 /// What a submission came to.
-use crate::service::service_client_what_a_request_came_to::Submitted;
+use crate::service::service_client::Submitted;
 
 /// What:
 ///  Whether a submission result is a definite answer that the service never took the request,

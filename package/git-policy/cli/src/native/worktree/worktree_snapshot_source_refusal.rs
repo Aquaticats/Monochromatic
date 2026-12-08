@@ -11,7 +11,7 @@
 //! type Refusal = { reason: string; kind: 'unclean' | 'unsupported' | 'status-failed' };
 //! ```
 
-use crate::worktree::worktree_clean_stat_verdicts::{
+use crate::worktree::worktree_clean::{
     CleanRefusal,
     CleanRefusalKind,
 };

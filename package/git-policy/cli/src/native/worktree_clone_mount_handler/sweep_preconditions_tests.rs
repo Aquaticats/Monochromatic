@@ -19,12 +19,18 @@
 
 use super::{
     BootFacts,
+    ProbeRefusal,
+    ProbeStanding,
+    boot_identifier,
     checkout_state,
     complete,
     complete_with_entry,
     pool_name_of,
     pool_state,
     prepare,
+    probe_fingerprint_standing,
+    probe_standing,
+    read_probe_standing,
 };
 use crate::checkout_underlay_entry::underlay_entry_read::{
     CoveredEntryFacts,
@@ -53,14 +59,6 @@ use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
     ListedChild,
     ReadFailure,
 };
-use crate::worktree_clone_mount_handler::sweep_probe_record::{
-    ProbeStanding,
-    boot_identifier,
-    probe_fingerprint_standing,
-    probe_standing,
-    read_probe_standing,
-};
-use crate::worktree_clone_mount_handler::sweep_probe_refusals::ProbeRefusal;
 use crate::worktree_clone_mount_protocol::ReadyState;
 use monochromatic_zfs_request_to_openzfs_kernel_device::DatasetIdentity;
 use std::path::{

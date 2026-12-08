@@ -23,12 +23,12 @@ use crate::merge::merge_isolation_run_types::{
 };
 /// Names and sets of unsaved work.
 use crate::push::auto_push_dirty_paths::status_paths;
-use crate::transaction::transaction_git::run_git;
 /// Real Git.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
+    run_git,
 };
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::Path;

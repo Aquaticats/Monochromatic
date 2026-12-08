@@ -27,7 +27,10 @@ use crate::foundation::blocking_jobs_within_the_budget::{
     places_a_round_may_take,
     run_a_slow_job_within_the_budget,
 };
-use crate::foundation::lazy_runtime::run_on_runtime;
+use crate::foundation::lazy_runtime::{
+    RuntimeError,
+    run_on_runtime,
+};
 use crate::foundation::parallel_budget::{
     BudgetRequest,
     HostResources,
@@ -43,7 +46,6 @@ use crate::foundation::parallel_runner_on_the_runtime_awaiting::{
     OrderedRunOfAwaitingOwned,
     run_ordered_awaiting_on_the_runtime,
 };
-use crate::foundation::what_a_built_runtime_is::RuntimeError;
 use crate::worktree::worktree_trash_manifest::{
     TrashManifest,
     entry_name,
@@ -92,7 +94,7 @@ pub type RemoveOne = dyn Fn(
         &Path,
         &File,
         &OsStr,
-        Option<crate::subvolume::fs_beneath_identity::ObjectId>,
+        Option<crate::subvolume::fs_beneath::ObjectId>,
     ) -> Result<crate::worktree::worktree_trash_remove::Removal, String>
     + Send
     + Sync;

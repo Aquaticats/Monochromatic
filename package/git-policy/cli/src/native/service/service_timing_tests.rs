@@ -15,30 +15,24 @@
 //! // expect(fields(answeredLine(record)).queued_ms).toBe(String(queued));
 //! ```
 
-use crate::landing::service_index_found::WaitNotes;
-use crate::service::service_timing_answered_line::answered_line;
-use crate::service::service_timing_life_lines::{
-    ExitReason,
-    exit_line,
-    in_the_repository_at,
-    retire_line,
-    started_line,
-};
-use crate::service::service_timing_line_text::{
-    LOG_PREFIX,
-    stamped_line,
-};
 /// The lines and the phase arithmetic.
-use crate::service::service_timing_records::{
+use super::{
     Answered,
     Arrival,
+    ExitReason,
+    LOG_PREFIX,
     LandTiming,
-};
-use crate::service::service_timing_wait_line::{
     SLOW_LOCK_STEP,
+    answered_line,
+    exit_line,
+    in_the_repository_at,
     index_update_ms_of,
+    retire_line,
+    stamped_line,
+    started_line,
     wait_line,
 };
+use crate::landing::service_index_found::WaitNotes;
 use std::collections::HashMap;
 use std::path::{
     Path,
@@ -137,7 +131,7 @@ fn landing() -> LandTiming {
         index_update: Duration::from_millis(INDEX_UPDATE_MS),
         hold: Duration::from_millis(HOLD_MS),
         attempts: 2,
-        reads_split: crate::service::service_timing_records::ReadSplit::default(),
+        reads_split: super::ReadSplit::default(),
         syncs: Vec::new(),
         lock_notes: WaitNotes {
             holder: Some(String::from("Process 4242 (git)")),
@@ -292,7 +286,7 @@ const READS_FOLLOW_MS: u64 = 23;
 /// A landing whose residual reads are named one by one.
 fn landing_with_named_reads() -> LandTiming {
     let mut split: LandTiming = landing();
-    split.reads_split = crate::service::service_timing_records::ReadSplit {
+    split.reads_split = super::ReadSplit {
         config: Duration::from_millis(READS_CONFIG_MS),
         branch: Duration::from_millis(READS_BRANCH_MS),
         parents: Duration::from_millis(READS_PARENTS_MS),
@@ -668,12 +662,12 @@ fn a_log_line_states_its_own_time_at_its_end() {
 /// and the other words are as they were.
 #[test]
 fn the_userinfo_of_a_url_never_reaches_an_entry() {
-    use crate::service::service_timing_log_entry::capture::capture::entries_of;
+    use crate::service::service_timing::capture::entries_of;
     let secret_url: &str = "https://robot:hunter2@example.invalid/r.git";
     let entries = entries_of(|| {
         crate::service_warn!("the review of abc failed: could not reach {secret_url} (status 401)");
-        let _delivery = crate::service::service_timing_log_entry::log_entry(
-            crate::service::journald_native_the_words_of_one_entry::Priority::Info,
+        let _delivery = super::log_entry(
+            crate::service::journald_native::Priority::Info,
             "x",
             &[("CLI_GIT_URL", secret_url.to_string())],
         );
@@ -703,8 +697,8 @@ fn the_userinfo_of_a_url_never_reaches_an_entry() {
 /// and the plain one at `info`.
 #[test]
 fn the_macros_write_at_the_priority_their_name_says() {
-    use crate::service::journald_native_the_words_of_one_entry::Priority;
-    let entries = crate::service::service_timing_log_entry::capture::capture::entries_of(|| {
+    use crate::service::journald_native::Priority;
+    let entries = crate::service::service_timing::capture::entries_of(|| {
         crate::service_log!("a");
         crate::service_warn!("b");
         crate::service_error!("c");
@@ -728,7 +722,7 @@ fn the_macros_write_at_the_priority_their_name_says() {
 /// so it cannot start a second line there.
 #[test]
 fn a_message_with_a_newline_is_one_entry_and_one_line_on_standard_error() {
-    let entries = crate::service::service_timing_log_entry::capture::capture::entries_of(|| {
+    let entries = crate::service::service_timing::capture::entries_of(|| {
         crate::service_log!("first\nsecond");
     });
     assert!(
@@ -736,10 +730,10 @@ fn a_message_with_a_newline_is_one_entry_and_one_line_on_standard_error() {
         "{}",
         entries[0].message
     );
-    let line: String = crate::service::service_timing_line_text::stamped_line(
-        crate::service::journald_native_the_words_of_one_entry::one_line(
+    let line: String = crate::service::service_timing::stamped_line(
+        crate::service::journald_native::one_line(
             "first\nsecond",
-            crate::service::journald_native_the_bounds_of_one_entry::MESSAGE_LIMIT,
+            crate::service::journald_native::MESSAGE_LIMIT,
         )
         .as_str(),
         7,
@@ -748,7 +742,7 @@ fn a_message_with_a_newline_is_one_entry_and_one_line_on_standard_error() {
         line,
         format!(
             "{}first second at_ms=7\n",
-            crate::service::service_timing_line_text::LOG_PREFIX
+            crate::service::service_timing::LOG_PREFIX
         )
     );
 }
@@ -758,10 +752,10 @@ fn a_message_with_a_newline_is_one_entry_and_one_line_on_standard_error() {
 /// then cut.
 #[test]
 fn a_cut_just_before_the_at_sign_leaves_no_password() {
-    use crate::service::journald_native_the_bounds_of_one_entry::MESSAGE_LIMIT;
+    use crate::service::journald_native::MESSAGE_LIMIT;
     let url_start: &str = "https://u:TOPSECRET";
     let padding: String = "p".repeat(MESSAGE_LIMIT - url_start.len());
-    let entries = crate::service::service_timing_log_entry::capture::capture::entries_of(|| {
+    let entries = crate::service::service_timing::capture::entries_of(|| {
         crate::service_log!("{padding}{url_start}@host/ tail");
     });
     assert!(

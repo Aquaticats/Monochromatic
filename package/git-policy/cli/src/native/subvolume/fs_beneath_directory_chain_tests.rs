@@ -8,11 +8,11 @@ use super::{
     DirectoryChain,
     MOST_DIRECTORIES_HELD,
 };
-use crate::subvolume::fs_beneath_identity::{
+use crate::subvolume::fs_beneath::{
     device_of,
     identity_of,
+    open_root,
 };
-use crate::subvolume::fs_beneath_open::open_root;
 use crate::subvolume::fs_beneath_walk_chain::open_directory_beneath;
 use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;

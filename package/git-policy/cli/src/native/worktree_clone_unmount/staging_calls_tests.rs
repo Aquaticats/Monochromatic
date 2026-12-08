@@ -16,8 +16,8 @@
 use super::{
     LiveStagingCalls,
     MOUNT_NAMESPACE_PATH,
+    StagingCalls,
 };
-use crate::worktree_clone_unmount::staging_calls_contract::StagingCalls;
 use std::os::unix::fs::MetadataExt;
 
 /// The boot identifier is the kernel's own and is not empty.

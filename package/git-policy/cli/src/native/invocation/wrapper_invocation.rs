@@ -41,13 +41,13 @@ use crate::command::command_branch_create::{
 use crate::command::command_clean::parse_clean_region;
 use crate::command::command_commit::parse_commit_region;
 use crate::command::command_config::parse_config_region;
+use crate::command::command_options::{
+    OptionError,
+    WrapperOccurrence,
+};
 use crate::command::command_options_query::{
     WrapperFlags,
     without_tokens,
-};
-use crate::command::command_options_types::{
-    OptionError,
-    WrapperOccurrence,
 };
 use crate::command::command_push::parse_push_region;
 use crate::command::command_reset::parse_reset_region;

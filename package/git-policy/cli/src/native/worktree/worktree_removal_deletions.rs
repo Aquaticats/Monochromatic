@@ -44,11 +44,11 @@ use crate::foundation::iso_time::now_iso;
 use crate::foundation::json_record::quote;
 use crate::foundation::log_generations_kept_to_a_bound::UNPINNED_LOG;
 use crate::foundation::log_lines_appended_without_a_lock::append_line;
-use crate::transaction::transaction_git::run_git;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
+    run_git,
 };
 use std::ffi::OsString;
 use std::path::{

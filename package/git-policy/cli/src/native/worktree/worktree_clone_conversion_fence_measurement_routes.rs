@@ -22,10 +22,14 @@
 //! const fence = fenceOfTheMeasurementRoute(source); // C, D, or undefined
 //! ```
 
-use crate::worktree::worktree_clean_stat_verdicts::StatEntry;
-use crate::worktree::worktree_clean_state::stored_stats;
-use crate::worktree::worktree_clone_conversion_fence::Fence;
-use crate::worktree::worktree_clone_conversion_fence_attributes::refuse_untracked_attributes;
+use crate::worktree::worktree_clean::{
+    StatEntry,
+    stored_stats,
+};
+use crate::worktree::worktree_clone_conversion_fence::{
+    Fence,
+    refuse_untracked_attributes,
+};
 use crate::worktree::worktree_clone_conversion_rules::{
     ConversionRules,
     conversion_rules_from_config,

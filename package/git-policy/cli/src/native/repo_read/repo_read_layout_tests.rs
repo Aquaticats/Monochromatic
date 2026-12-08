@@ -4,8 +4,8 @@
 //!  and every layout it must not guess is declined.
 
 use super::*;
+use crate::repo_read::repo_read_layout::ObjectFormat;
 use crate::repo_read::repo_read_layout_environment_rules::ENV_CONFIG_ENTRY_LIMIT;
-use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::repo_read::repo_read_odb::ObjectDatabase;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::test_support::{

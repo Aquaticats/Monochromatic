@@ -28,12 +28,12 @@ use crate::landing::service_work_storage_awaited::{
     record_push_skip_awaiting,
     settle_all_awaiting,
 };
-use crate::landing::work_item_record::Claimed;
-use crate::landing::work_item_state_directories_and_claim_names::{
+use crate::landing::work_item::{
+    Claimed,
     DONE,
     FAILED,
 };
-use crate::push::push_failure_notice_words::PushOutcome;
+use crate::push::push_failure_notice::PushOutcome;
 use std::path::Path;
 
 /// What:

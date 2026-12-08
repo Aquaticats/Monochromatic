@@ -18,7 +18,7 @@
 //! ```
 
 use crate::foundation::diagnostic_log::warn;
-use crate::worktree::add_timing_steps::{
+use crate::worktree::add_timing::{
     begin_step,
     end_step,
 };
@@ -29,7 +29,7 @@ use crate::worktree::worktree_add_binding::{
 use crate::worktree::worktree_command_facts::AddPlan;
 use crate::worktree::worktree_snapshot_source::SnapshotSource;
 use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
+use crate::worktree_copying::worktree_copy_stage_claim::StageClaim;
 
 /// The tag every line about the ladder's work is tagged with.
 /// Why:

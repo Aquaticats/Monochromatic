@@ -18,7 +18,7 @@
 
 use super::*;
 use crate::subvolume::subvolume_anchor::Anchor;
-use crate::subvolume::subvolume_sync_attrs_fifo::make_fifo;
+use crate::subvolume::subvolume_sync_attrs::make_fifo;
 use crate::subvolume::subvolume_test_support::{
     Hooked,
     PlainPlatform,

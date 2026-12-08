@@ -257,7 +257,7 @@ fn answered_lines(log: &Path) -> Vec<String> {
     let text: String = std::fs::read_to_string(log).unwrap_or_default();
     let prefix: String = format!(
         "{}answered ",
-        git_policy_cli::service::service_timing_line_text::LOG_PREFIX
+        git_policy_cli::service::service_timing::LOG_PREFIX
     );
     return text
         .lines()
@@ -511,7 +511,7 @@ fn program_start_ms(
     let stamps = |word: &str| -> Vec<u128> {
         let prefix: String = format!(
             "{}{word}",
-            git_policy_cli::service::service_timing_line_text::LOG_PREFIX
+            git_policy_cli::service::service_timing::LOG_PREFIX
         );
         return text
             .lines()

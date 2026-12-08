@@ -346,7 +346,7 @@ fn a_step_left_running_on_the_runtime_is_collected_where_the_build_of_the_runtim
             assert!(
                 matches!(
                     crate::foundation::lazy_runtime::built_flavor(),
-                    Some(crate::foundation::what_a_built_runtime_is::BuiltFlavor::CurrentThreadAfterDeadline)
+                    Some(crate::foundation::lazy_runtime::BuiltFlavor::CurrentThreadAfterDeadline)
                 ),
                 "the control stands in for a build that missed its deadline"
             );

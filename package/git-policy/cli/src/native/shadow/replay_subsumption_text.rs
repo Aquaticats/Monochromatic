@@ -28,7 +28,7 @@ use crate::shadow::replay_shared_paths::{
     SharedPath,
     TreeEntry,
 };
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
 };

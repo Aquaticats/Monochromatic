@@ -79,7 +79,7 @@
 //! clearThePoolsAheadOfAWorktree(admin); // throws the reason nothing was removed
 //! ```
 
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::remove_tree;
+use crate::foundation::private_storage::remove_tree;
 use crate::foundation::wrapper_names_old_and_new::DATA_FOLDER;
 use crate::subvolume::fs_kind::is_subvolume_root;
 use crate::worktree::worktree_removal_clears_the_pool::{

@@ -28,7 +28,7 @@
 //! ```
 
 use crate::service::client_journal::record_entry;
-use crate::service::journald_native_the_words_of_one_entry::Priority;
+use crate::service::journald_native::Priority;
 
 /// What:
 ///  Send one printed line as one journal entry of the wrapper's own identifier,

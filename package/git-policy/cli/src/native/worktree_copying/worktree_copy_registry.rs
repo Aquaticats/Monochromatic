@@ -24,18 +24,16 @@
 
 use crate::foundation::json_record::quote;
 use crate::repo_read::git_metadata::path_from_git_bytes;
-use crate::transaction::transaction_git::run_git;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
+    run_git,
 };
 use crate::worktree::worktree_add_binding::{
+    Binding,
     Bound,
-    bind_registration,
-};
-use crate::worktree::worktree_add_binding_record::Binding;
-use crate::worktree::worktree_add_binding_registration_owner::{
     RegistrationOwner,
+    bind_registration,
     claim_registration,
 };
 use crate::worktree::worktree_identity::WorktreeIdentity;
@@ -45,7 +43,7 @@ use crate::worktree_copying::worktree_copy_error::{
     raw_failure_of,
 };
 use crate::worktree_copying::worktree_copy_selection::CopySelection;
-use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
+use crate::worktree_copying::worktree_copy_stage_claim::StageClaim;
 use std::path::{
     Path,
     PathBuf,
@@ -358,7 +356,7 @@ pub fn find_created_worktree(
     destination: &Path,
     registered_before: bool,
     mine: &str,
-    expected: Option<crate::subvolume::fs_beneath_identity::ObjectId>,
+    expected: Option<crate::subvolume::fs_beneath::ObjectId>,
 ) -> Result<CreatedWorktrees, WorktreeCopyError> {
     if registered_before {
         return Ok(nothing_created(None));
@@ -436,11 +434,9 @@ pub fn registered_by_another(
     let Ok(bound) = bind_registration(common_dir, destination) else {
         return Ok(false);
     };
-    let Ok(mut proof) = crate::subvolume::fs_beneath_open::open_file_at(
+    let Ok(mut proof) = crate::subvolume::fs_beneath::open_file_at(
         &bound.admin,
-        std::ffi::OsStr::new(
-            crate::worktree::worktree_add_binding_registration_owner::REGISTRATION_OWNER_NAME,
-        ),
+        std::ffi::OsStr::new(crate::worktree::worktree_add_binding::REGISTRATION_OWNER_NAME),
     ) else {
         return Ok(false);
     };

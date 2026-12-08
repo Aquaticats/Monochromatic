@@ -32,6 +32,24 @@ use std::path::{
     PathBuf,
 };
 
+/// The journal's own name,
+/// its shape and its text,
+/// and the clock reading it records.
+pub use crate::worktree::worktree_convert_journal_text::{
+    JOURNAL_NAME,
+    Journal,
+    Phase,
+    is_recorded_object,
+    now_milliseconds,
+};
+/// The writing and the reading of the journal file,
+/// and the sweep of a temporary file a killed write left.
+pub use crate::worktree::worktree_convert_journal_writes::{
+    TEMPORARY_PREFIX,
+    io_step,
+    sweep_temporary_files,
+};
+
 /// The name of the kernel lock file that releases up to 0.5.20 left in the administrative directory;
 /// this release only probes for
 ///  it and removes it when nothing holds it.

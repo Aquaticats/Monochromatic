@@ -274,7 +274,7 @@ where
         .spawn(move || {
             // A refused thread panics inside tokio's build; the panic is caught here and reported as a replaced runtime.
             let outcome: std::thread::Result<std::io::Result<Runtime>> =
-                crate::foundation::call_catching_panics::while_panics_are_expected(
+                crate::invocation::panic_notice::while_panics_are_expected(
                     (multi_thread_builder, workers, blocking_threads),
                     run_multi_thread_builder::<B>,
                 );

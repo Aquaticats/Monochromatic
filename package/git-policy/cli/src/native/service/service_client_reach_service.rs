@@ -78,17 +78,19 @@
 //! ```
 
 use super::service_client_reach_service_the_waits_own_steps::reach;
-use crate::commit::commit_reach_trace::ReachTrace;
-use crate::landing::service_messages_of_a_wait_for_the_service::UPDATING_NOTICE;
-use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
+use crate::commit::commit_timing::ReachTrace;
+use crate::landing::service_messages::{
+    ClientFailure,
+    UPDATING_NOTICE,
+};
 use crate::service::service_client_settings_and_watches::{
     CONNECT_PAUSE,
     ClientConfig,
 };
-use crate::service::service_protocol_encode_client_messages::encode_retire;
-use crate::service::service_protocol_messages_and_name_checks::{
+use crate::service::service_protocol::{
     PROTOCOL_VERSION,
     RELEASE,
+    encode_retire,
 };
 use std::io::{
     BufReader,

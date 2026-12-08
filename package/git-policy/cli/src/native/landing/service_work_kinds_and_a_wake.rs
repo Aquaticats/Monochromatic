@@ -22,7 +22,7 @@
 //! type Wake = [repository: string, reviewKey: ReviewKey | null];
 //! ```
 
-use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item::WorkKind;
 use crate::service::service_review_key::ReviewKey;
 use std::path::PathBuf;
 

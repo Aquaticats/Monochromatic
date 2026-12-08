@@ -31,6 +31,17 @@
 //! const outcome = clearStaleRefLocks(rootsOfCommand(command), Judge.here());
 //! if (outcome.clearedAny()) await runAgain(command); else process.stderr.write(outcome.notice());
 //! ```
+
+/// The shapes of a finding and of the outcome of one clearing.
+pub use crate::lock::stale_ref_lock_found::{
+    Found,
+    Outcome,
+    PidFile,
+    Proof,
+    Verdict,
+};
+/// How a candidate is judged.
+pub use crate::lock::stale_ref_lock_judge::Judge;
 /// Judging and removing one candidate.
 use crate::lock::stale_ref_lock_retire::judge_and_clear;
 /// Candidates are found here.

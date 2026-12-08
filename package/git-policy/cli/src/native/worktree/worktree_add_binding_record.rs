@@ -16,7 +16,7 @@
 //! const recorded = decodeRecord(text); // { phase, destination } | undefined
 //! ```
 
-use crate::subvolume::fs_beneath_identity::ObjectId;
+use crate::subvolume::fs_beneath::ObjectId;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{
     Path,

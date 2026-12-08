@@ -39,26 +39,30 @@
 
 use crate::foundation::diagnostic_log::debug;
 use crate::service::wait_ceilings::waiting_notice_after;
-use crate::subvolume::fs_beneath_entries::rename_at;
-use crate::subvolume::fs_beneath_identity::ObjectId;
-use crate::subvolume::fs_beneath_open::open_root;
-use crate::worktree::add_timing_steps::{
+use crate::subvolume::fs_beneath::{
+    ObjectId,
+    open_root,
+    rename_at,
+};
+use crate::worktree::add_timing::{
     begin_step,
     end_step,
     note as note_timing,
 };
-use crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment;
+use crate::worktree::worktree_clean_content::ConversionEnvironment;
 use crate::worktree::worktree_command_facts::AddPlan;
 use crate::worktree::worktree_snapshot_ahead::{
+    AHEAD_KEPT,
     AheadLook,
+    AheadService,
     POLL,
     ahead_key,
     candidates,
+    kept_in,
     made_at,
     over_kept,
     pool_folder,
 };
-use crate::worktree::worktree_snapshot_ahead_asks::AheadService;
 /// Import the identity of a claimed name,
 /// and hand it on under this module's name,
 /// which is the name the controls of the snapshot rung already write.
@@ -69,10 +73,6 @@ use crate::worktree::worktree_snapshot_ahead_claim_facts::{
     given_up,
     in_words,
     is_a_directory,
-};
-use crate::worktree::worktree_snapshot_ahead_names::{
-    AHEAD_KEPT,
-    kept_in,
 };
 use crate::worktree::worktree_snapshot_index_step::{
     Proof,

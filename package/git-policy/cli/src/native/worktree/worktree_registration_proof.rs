@@ -27,7 +27,7 @@
 //! const admin = registrationOf(commonDir, worktree); // throws: not this repository, or undecided for now
 //! ```
 
-use crate::foundation::a_record_read_with_the_reason_it_was_refused::{
+use crate::foundation::private_storage::{
     ReadRefusal,
     read_regular_file,
 };

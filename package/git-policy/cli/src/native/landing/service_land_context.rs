@@ -13,7 +13,7 @@
 //! type LandContext = { git: GitContext; journal: string; onObjectsWritten?: () => void; lockCeiling: number };
 //! ```
 
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::path::{
     Path,
     PathBuf,

@@ -40,8 +40,10 @@
 //! this file serves both.
 
 use crate::landing::claim_time::ClaimTime;
-use crate::landing::service_work_handlers_replanning_and_acceptance::SkipNotice;
-use crate::landing::service_work_kinds_and_a_wake::MAX_TRIES;
+use crate::landing::service_work_handlers_replanning_and_acceptance::{
+    MAX_TRIES,
+    SkipNotice,
+};
 use crate::landing::service_work_storage_step_awaited::{
     a_storage_step_awaited_no_longer_than,
     refused,
@@ -53,13 +55,13 @@ use crate::landing::work_item_recovery::{
     requeue_expired_reporting_telling,
 };
 use crate::push::push_failure_notice::{
+    PushOutcome,
+    clear_push_failures_before,
     record_no_remote_at_the_address,
     record_push_failure,
+    record_push_report,
     record_push_skip,
 };
-use crate::push::push_failure_notice_cleared_after_a_push::clear_push_failures_before;
-use crate::push::push_failure_notice_reports::record_push_report;
-use crate::push::push_failure_notice_words::PushOutcome;
 use crate::service::wait_ceilings::AFTER_COMMIT_STATE_CEILING;
 use std::path::{
     Path,
@@ -146,7 +148,7 @@ pub(crate) async fn record_push_failure_awaiting(
     let branch: String = String::from(branch_ref);
     let oid: String = String::from(commit);
     let words: String = String::from(said);
-    let for_the_journal: String = crate::push::push_failure_notice_record_text::clean_words(said);
+    let for_the_journal: String = crate::push::push_failure_notice::clean_words(said);
     let refusal: Result<(), String> = match a_storage_step_awaited_no_longer_than(
         AFTER_COMMIT_STATE_CEILING,
         "the record of a push that did not land",
@@ -204,7 +206,7 @@ pub(crate) async fn record_no_remote_at_the_address_awaiting(
     let oid: String = String::from(commit);
     let destination: String = String::from(address);
     let words: String = String::from(said);
-    let for_the_journal: String = crate::push::push_failure_notice_record_text::clean_words(said);
+    let for_the_journal: String = crate::push::push_failure_notice::clean_words(said);
     let refusal: Result<(), String> = match a_storage_step_awaited_no_longer_than(
         AFTER_COMMIT_STATE_CEILING,
         "the record of a push whose address holds no repository",
@@ -261,7 +263,7 @@ pub(crate) async fn record_push_report_awaiting(
     let words: String = String::from(said);
     // What the refusal says, for a person who can read the journal: the words are the only copy of what a server said about a push
     //  the remote accepted, and a notice this storage refused is the one place they would have been kept.
-    let for_the_journal: String = crate::push::push_failure_notice_record_text::clean_words(said);
+    let for_the_journal: String = crate::push::push_failure_notice::clean_words(said);
     let refusal: Result<(), String> = match a_storage_step_awaited_no_longer_than(
         AFTER_COMMIT_STATE_CEILING,
         "the record of what a push that landed said",
@@ -311,7 +313,7 @@ pub(crate) async fn record_push_skip_awaiting(
     let branch: String = String::from(branch_ref);
     let oid: String = String::from(commit);
     let words: String = String::from(said);
-    let for_the_journal: String = crate::push::push_failure_notice_record_text::clean_words(said);
+    let for_the_journal: String = crate::push::push_failure_notice::clean_words(said);
     let refusal: Result<(), String> = match a_storage_step_awaited_no_longer_than(
         AFTER_COMMIT_STATE_CEILING,
         "the record of a push that was skipped",

@@ -86,7 +86,7 @@ pub(crate) fn readiness(
     if matches!(clearing, Clearing::Proved) {
         let waiting = crate::landing::service_land_reference_lock::wait_out_the_reference_locks_of(
             candidates.as_slice(),
-            &crate::lock::stale_ref_lock_judge::Judge::here(),
+            &crate::lock::stale_ref_locks::Judge::here(),
             Instant::now(),
         );
         if matches!(

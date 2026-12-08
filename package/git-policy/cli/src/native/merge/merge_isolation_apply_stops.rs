@@ -38,16 +38,18 @@ use crate::merge::merge_isolation_apply_save::{
     WhatHeldTheCheckout,
     save_for_a_later_finish,
 };
-use crate::merge::merge_isolation_carry_write_failures::CarryFailure;
+use crate::merge::merge_isolation_carry_apply::CarryFailure;
 use crate::merge::merge_isolation_git_reads::Session;
 use crate::merge::merge_isolation_journal::MergeIntent;
 /// The reading of that merge,
 /// which says which of the two holds the checkout.
 use crate::merge::merge_isolation_open_merge::an_open_merge;
-use crate::merge::merge_isolation_recovery::settle_failed_merge;
-use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
+use crate::merge::merge_isolation_recovery::{
+    MergeRecoveryAction,
+    RecoveryPlace,
+    settle_failed_merge,
+};
 use crate::merge::merge_isolation_recovery_record::IndexHeldAt;
-use crate::merge::merge_isolation_recovery_record::MergeRecoveryAction;
 use crate::merge::merge_isolation_report::not_applied_finding;
 use crate::merge::merge_isolation_run_types::{
     BRANCH_MOVED_EXIT_CODE,

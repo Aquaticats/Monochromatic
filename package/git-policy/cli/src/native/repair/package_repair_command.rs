@@ -64,6 +64,19 @@ use crate::process::quiet_ledger;
 use crate::push::push_progress::Clock;
 /// Import the patience of a run that ends on a stall.
 use crate::push::push_progress::Patience;
+/// Import the command one run is asked for,
+/// the two bounds it runs under,
+/// how it ended,
+/// and what it left.
+pub use crate::repair::package_repair_command_answers::{
+    ToolCommand,
+    ToolEnd,
+    ToolLimits,
+    ToolRun,
+};
+/// Import the lookup of the program a repair starts,
+/// which every repair names here.
+pub use crate::repair::package_repair_command_finding_the_program::find_program;
 /// Import the wait that reads whether a child came within the poll interval,
 /// and the reaping of a stopped leader within the push stop grace.
 use crate::repair::package_repair_command_the_childs_end::{
@@ -174,7 +187,7 @@ pub fn run_tool(
 pub fn run_refused(
     program: &Path,
     started: Instant,
-    refusal: &crate::foundation::what_a_built_runtime_is::RuntimeError,
+    refusal: &crate::foundation::lazy_runtime::RuntimeError,
 ) -> ToolRun {
     return ToolRun {
         end: ToolEnd::Failed(format!("{} could not be run: {refusal}", program.display())),

@@ -42,7 +42,7 @@ use crate::health::doctor_zfs_route::route_test_facts::{
     THE_RECORDED_GUID,
 };
 /// The record's own format version.
-use crate::worktree_clone_mount_handler::record_checkout_mode_record::RECORD_VERSION;
+use crate::worktree_clone_mount_handler::record_checkout_mode::RECORD_VERSION;
 /// A borrowed path.
 use std::path::Path;
 

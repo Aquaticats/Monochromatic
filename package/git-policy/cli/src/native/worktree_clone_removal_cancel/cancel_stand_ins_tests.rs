@@ -150,7 +150,7 @@ pub fn a_plan_that_stands(
     plan: &DestructionPlan,
 ) -> PathBuf {
     let folder: PathBuf = plans_folder(common);
-    crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(folder.as_path())
+    crate::foundation::private_storage::create_private_directory_all(folder.as_path())
         .expect("the plan folder");
     let path: PathBuf = folder.join(plan.facts.clone_guid.file_name());
     std::fs::write(path.as_path(), plan.encode().expect("the plan encodes"))

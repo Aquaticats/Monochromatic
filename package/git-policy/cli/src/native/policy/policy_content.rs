@@ -60,14 +60,14 @@ use crate::candidate::scanner_run::{
 };
 /// Import the change a converged fix installs,
 ///  which also records a corrected file.
-use crate::policy::direct_fix_install_records::InstallChange;
+use crate::policy::direct_fix_install::InstallChange;
 /// Import the event form of a pathname,
 ///  which a skipped check names.
 use crate::policy::event_path::EventPath;
 /// Import the outcome a check returns.
 use crate::policy::policy_engine::PolicyOutcome;
 /// Import the facts interface that prepares candidates.
-use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+use crate::repo_read::repository_facts::RepositoryFacts;
 /// The scanner library's per-candidate result.
 use forbidden_strings::CandidateScan;
 /// What:

@@ -19,29 +19,29 @@
 //! expect(paths.paths).toEqual(['a.txt']);
 //! ```
 
-use super::recorded_commit;
-use crate::command::rule_abort_operation::OPERATION_STATE_NAMES;
-use crate::command::rule_abort_operation::{
-    RESTORED_REVISION_NAMES,
-    SEQUENCER_DIRECTORY,
-};
-use crate::command::the_guarded_commands::GuardedCommand;
-use crate::repo_read::repository_facts_abort_discard_query_arguments_and_readings::{
+use super::{
+    AbortDiscard,
     StateAnswer,
     both_listings,
     merge_result_queries,
+    recorded_commit,
     state_answer,
     state_from_presence,
     state_query_arguments,
     uncommitted_queries,
     unresolved_query,
 };
+use crate::command::rule_abort_operation::OPERATION_STATE_NAMES;
+use crate::command::rule_abort_operation::{
+    RESTORED_REVISION_NAMES,
+    SEQUENCER_DIRECTORY,
+};
+use crate::command::rule_linked_worktree::GuardedCommand;
 use crate::repo_read::repository_facts_abort_discard_record::{
     RECORD_BYTES_READ,
     read_the_record,
 };
 use crate::repo_read::repository_facts_abort_discard_worktree_entries::holds_an_entry;
-use crate::repo_read::the_facts_a_repository_reads::AbortDiscard;
 use crate::testing::test_support::{
     fixture,
     remove,
@@ -369,7 +369,7 @@ fn a_record_that_is_no_regular_file_is_refused_without_waiting() {
 /// A form that aborts no operation asks nothing.
 #[test]
 fn a_form_that_aborts_no_operation_asks_nothing() {
-    let mut facts = crate::repo_read::repository_facts_git_provider::git_facts(
+    let mut facts = crate::repo_read::repository_facts::git_facts(
         Path::new(crate::testing::test_support::REAL_GIT),
         &[],
         &[],

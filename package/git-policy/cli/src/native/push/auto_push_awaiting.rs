@@ -21,7 +21,7 @@
 //! ```
 
 use crate::foundation::diagnostic_log::debug;
-use crate::landing::work_item_holding_the_verdicts_and_the_promotion::BlockedVerdict;
+use crate::landing::work_item_holding::BlockedVerdict;
 use crate::lfs::lfs_bounded_push::run_push_awaiting;
 use crate::push::auto_push::{
     AutoPushOutcome,
@@ -43,10 +43,10 @@ use crate::push::auto_push::{
     source_of,
 };
 use crate::push::auto_push_destination::{
+    NamedPush,
     named_by_settings_awaiting,
     no_remote_note,
 };
-use crate::push::auto_push_destination_settings::NamedPush;
 use crate::push::auto_push_destination_settings::{
     names_a_remote,
     read_push_settings_awaiting,
@@ -54,17 +54,15 @@ use crate::push::auto_push_destination_settings::{
 };
 use crate::push::auto_push_reconcile_awaiting::reconcile_divergent_push_awaiting;
 use crate::push::auto_push_single_flight::{
+    PushAttempt,
     PushGit,
+    SingleFlightError,
     run_query_awaiting,
 };
 /// Whether a push Git reported as failed published the recorded branch all the same.
 use crate::push::matching_push_delivered_the_recorded_branch::{
     MatchingPush,
     delivered_although_git_failed_awaiting,
-};
-use crate::push::one_push_attempt_and_its_failure::{
-    PushAttempt,
-    SingleFlightError,
 };
 use crate::push::push_held_back_by_a_blocked_commit::WhereThePushStops;
 /// Where the push of one branch stops when its questions go to a Git awaited on the runtime,

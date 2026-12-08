@@ -18,9 +18,9 @@
 //! await writeFileAtomically({ path, bytes, subject });
 //! ```
 
-use crate::foundation::a_record_made_durable_with_a_sync::sync_directory;
 use crate::foundation::json_record::quote;
 use crate::foundation::private_storage::{
+    sync_directory,
     write_exclusive_scratch,
     write_exclusive_synced,
 };
@@ -29,7 +29,7 @@ use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,
 };
-use crate::worktree_copying::worktree_copy_journal_names_and_shapes::TEMPORARY_SUFFIX;
+use crate::worktree_copying::worktree_copy_journal_encoding_and_validation::TEMPORARY_SUFFIX;
 use crate::worktree_copying::worktree_copy_owner::{
     CopyOwner,
     current_copy_owner,

@@ -71,7 +71,7 @@ pub fn claim_registration(
 ) -> std::io::Result<RegistrationOwner> {
     let name: &OsStr = OsStr::new(REGISTRATION_OWNER_NAME);
     // `match` on the exclusive create: the one command that made the file is the registration's owner.
-    match crate::subvolume::fs_beneath_entries::create_file_at(admin, name, 0o600) {
+    match crate::subvolume::fs_beneath::create_file_at(admin, name, 0o600) {
         Ok(mut written) => {
             std::io::Write::write_all(&mut written, token.as_bytes())?;
             return Ok(RegistrationOwner::Mine);
@@ -79,7 +79,7 @@ pub fn claim_registration(
         Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
         Err(error) => return Err(error),
     }
-    let mut read: File = crate::subvolume::fs_beneath_open::open_file_at(admin, name)?;
+    let mut read: File = crate::subvolume::fs_beneath::open_file_at(admin, name)?;
     let mut recorded: Vec<u8> = Vec::new();
     std::io::Read::read_to_end(&mut read, &mut recorded)?;
     let owner: String = String::from_utf8_lossy(recorded.as_slice())

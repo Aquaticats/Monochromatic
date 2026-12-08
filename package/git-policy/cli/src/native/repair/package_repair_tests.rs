@@ -7,7 +7,7 @@
 
 use super::*;
 use crate::landing::service_work::work_directory;
-use crate::landing::work_item_state_directories_and_claim_names::{
+use crate::landing::work_item::{
     PENDING,
     state_directory,
 };
@@ -227,7 +227,7 @@ fn fake_pnpm(
 /// const ask = () => commonDirectoryAwaiting(git, destination);
 /// ```
 fn the_common_directory_ask(
-    context: &crate::transaction::transaction_git_request_and_reply_types::GitContext,
+    context: &crate::transaction::transaction_git::GitContext,
     worktree: &std::path::Path,
 ) -> Box<
     dyn Fn() -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<PathBuf, String>> + Send>>
@@ -657,7 +657,7 @@ fn the_add_s_record_carries_every_step_the_repair_measured() {
             // The repository's common Git directory, which is the place an add writes its record to.
             let common: PathBuf = scene.destination.join(".git");
             // Quiet, so no notice of the wait is printed into the sink below.
-            crate::worktree::add_timing_steps::begin(common.clone(), true);
+            crate::worktree::add_timing::begin(common.clone(), true);
             let mut sink: SharedSink = SharedSink::default();
             let did: WhatTheRepairDid = the_repair_of(&scene, RepairSwitch::default(), &mut sink);
             // What: the names the repair measured, copied out before the value travels to the program's loop.

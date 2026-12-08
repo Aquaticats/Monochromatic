@@ -4,9 +4,11 @@
 //! and the words it uses.
 
 use super::*;
-use crate::landing::work_item_kinds_and_their_names::WorkKind;
-use crate::landing::work_item_record::WorkItem;
-use crate::push::push_failure_notice_worktrees::CommitNamer;
+use crate::landing::work_item::{
+    WorkItem,
+    WorkKind,
+};
+use crate::push::push_failure_notice::CommitNamer;
 /// The fixtures,
 /// the real Git the fixtures run,
 /// and the overlay that isolates its configuration.
@@ -74,13 +76,12 @@ fn a_held_push_is_said_with_no_notice_directory() {
         !notice_directory(git_dir.as_path()).is_dir(),
         "no notice directory exists before the push is held"
     );
-    crate::landing::work_item_holding::hold(work_dir.as_path(), &item, "")
-        .expect("the push is held");
+    crate::landing::work_item::hold(work_dir.as_path(), &item, "").expect("the push is held");
     assert!(
         !notice_directory(git_dir.as_path()).is_dir(),
         "the hold wrote no second file: the record is the state"
     );
-    let said: Vec<String> = crate::landing::service_handoff_push_notices::held_push_notices(
+    let said: Vec<String> = crate::landing::service_handoff::held_push_notices(
         git_dir.as_path(),
         &nothing_asked(),
         &nothing_woken(),
@@ -106,16 +107,16 @@ fn a_held_push_is_said_with_no_notice_directory() {
         said[0]
     );
     // The state stands while the record stands, so the line stands with it and cannot disagree with it.
-    let again: Vec<String> = crate::landing::service_handoff_push_notices::held_push_notices(
+    let again: Vec<String> = crate::landing::service_handoff::held_push_notices(
         git_dir.as_path(),
         &nothing_asked(),
         &nothing_woken(),
     );
     assert_eq!(again, said, "the line is the record's: {again:?}");
     assert!(
-        crate::landing::work_item_state_directories_and_claim_names::state_directory(
+        crate::landing::work_item::state_directory(
             work_dir.as_path(),
-            crate::landing::work_item_state_directories_and_claim_names::HELD
+            crate::landing::work_item::HELD
         )
         .join(item.id())
         .exists(),
@@ -131,7 +132,7 @@ fn a_worktree_with_nothing_held_says_nothing() {
     let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
     let git_dir: PathBuf = repo.join(".git");
     assert!(
-        crate::landing::service_handoff_push_notices::held_push_notices(
+        crate::landing::service_handoff::held_push_notices(
             git_dir.as_path(),
             &nothing_asked(),
             &nothing_woken()
@@ -171,10 +172,9 @@ fn a_released_push_is_not_said() {
         tries: 0,
         transport: false,
     };
-    crate::landing::work_item_holding::hold(work_dir.as_path(), &item, "")
-        .expect("the push is held");
+    crate::landing::work_item::hold(work_dir.as_path(), &item, "").expect("the push is held");
     assert_eq!(
-        crate::landing::service_handoff_push_notices::held_push_notices(
+        crate::landing::service_handoff::held_push_notices(
             git_dir.as_path(),
             &nothing_asked(),
             &nothing_woken()
@@ -183,14 +183,11 @@ fn a_released_push_is_not_said() {
         1
     );
     assert!(
-        crate::landing::work_item_holding_the_verdicts_and_the_promotion::promote(
-            work_dir.as_path(),
-            item.id().as_str()
-        ),
+        crate::landing::work_item::promote(work_dir.as_path(), item.id().as_str()),
         "the producer released it"
     );
     assert_eq!(
-        crate::landing::service_handoff_push_notices::held_push_notices(
+        crate::landing::service_handoff::held_push_notices(
             git_dir.as_path(),
             &nothing_asked(),
             &nothing_woken()
@@ -221,10 +218,9 @@ fn a_blocked_push_is_not_said() {
         tries: 0,
         transport: false,
     };
-    crate::landing::work_item_holding::hold(work_dir.as_path(), &item, "")
-        .expect("the push is held");
+    crate::landing::work_item::hold(work_dir.as_path(), &item, "").expect("the push is held");
     assert_eq!(
-        crate::landing::service_handoff_push_notices::held_push_notices(
+        crate::landing::service_handoff::held_push_notices(
             git_dir.as_path(),
             &nothing_asked(),
             &nothing_woken()
@@ -232,13 +228,13 @@ fn a_blocked_push_is_not_said() {
         .len(),
         1
     );
-    crate::landing::work_item_holding::block(
+    crate::landing::work_item::block(
         work_dir.as_path(),
         &item,
         "final-newline: the file does not end with a newline",
     );
     assert_eq!(
-        crate::landing::service_handoff_push_notices::held_push_notices(
+        crate::landing::service_handoff::held_push_notices(
             git_dir.as_path(),
             &nothing_asked(),
             &nothing_woken()

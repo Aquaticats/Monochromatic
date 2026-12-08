@@ -27,19 +27,19 @@ use crate::landing::landing_state_carried_by_its_task::{
     LandingState,
     on_the_landing_state,
 };
-use crate::push::child_watch_step_bounds_and_errors::{
+use crate::push::child_watch::{
     is_ceiling,
     is_ended_by_stop,
     is_not_known,
 };
-use crate::service::service_protocol_messages_and_name_checks::FailureCode;
-use crate::transaction::transaction_git::run_git;
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::service::service_protocol::FailureCode;
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
+    run_git,
 };
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 
 /// Keeps the sentence of a step that was ended at its ceiling,
 /// for the landing that answers it.

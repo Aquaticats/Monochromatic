@@ -41,7 +41,7 @@ use crate::commit::prepare_work_spans::{
     note_span,
 };
 /// The one read of a private file.
-use crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file;
+use crate::foundation::private_storage::read_regular_file;
 /// The whole file of an index,
 /// read into entries and written back:
 /// every entry with its stat data,
@@ -72,11 +72,11 @@ use crate::index::index_stat::StatData;
 /// a sparse index,
 /// and an extension this crate does not read are each a file Git alone may rewrite.
 use crate::repo_read::repo_read_index::parse_index;
-/// The object-name length the file's trailer takes.
-use crate::repo_read::repo_read_object::name_length;
 /// The repository's object format,
 /// which decides that length.
-use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::repo_read::repo_read_layout::ObjectFormat;
+/// The object-name length the file's trailer takes.
+use crate::repo_read::repo_read_object::name_length;
 /// The order two paths are compared in.
 use std::cmp::Ordering;
 /// `Path` is a borrowed filesystem path.

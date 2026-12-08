@@ -44,6 +44,12 @@ pub(crate) use crate::shadow::shadow_create_init::{
 };
 /// The private parent of a shadow.
 use crate::shadow::shadow_create_private_storage::create_parent;
+/// The private directory a shadow is made in,
+/// re-exported under the path it had in this file.
+pub use crate::shadow::shadow_create_private_storage::ensure_private_directory;
+/// The facts a shadow is made from,
+/// re-exported under the path it had in this file.
+pub use crate::shadow::shadow_create_template::ShadowTemplate;
 /// The creation of everything but the commit's own parts,
 /// and the failure text of one step of it.
 use crate::shadow::shadow_create_the_commit_free_parts::{
@@ -56,7 +62,7 @@ use crate::shadow::shadow_git::shadow_repository_path;
 /// which is the question a claim and a hand-out both ask.
 use crate::shadow::shadow_pool_member::refusal;
 /// Process context and the failure of a step.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
 };

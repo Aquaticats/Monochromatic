@@ -16,15 +16,13 @@
 //! ```
 
 use crate::repair::package_repair_command::{
-    run_refused,
-    run_tool_awaiting,
-};
-use crate::repair::package_repair_command_answers::{
     ToolCommand,
     ToolLimits,
     ToolRun,
+    find_program,
+    run_refused,
+    run_tool_awaiting,
 };
-use crate::repair::package_repair_command_finding_the_program::find_program;
 use crate::repair::package_repair_report::{
     Finding,
     Tool,

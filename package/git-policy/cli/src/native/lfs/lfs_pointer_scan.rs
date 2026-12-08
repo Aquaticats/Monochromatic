@@ -40,10 +40,10 @@ use crate::lfs::lfs_pointer::{
     decode_pointer,
 };
 use crate::lfs::lfs_pointer_scan_object_reads::Scan;
+use crate::repo_read::repo_read_layout::ObjectFormat;
 use crate::repo_read::repo_read_object::ObjectKind;
-use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::repo_read::repo_read_odb::ObjectDatabase;
-use crate::repo_read::the_fields_and_subject_of_a_commit::CommitFields;
+use crate::repo_read::repo_read_tree::CommitFields;
 use std::collections::{
     BTreeSet,
     HashMap,

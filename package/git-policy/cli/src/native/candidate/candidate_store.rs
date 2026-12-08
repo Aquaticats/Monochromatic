@@ -50,12 +50,12 @@ use crate::candidate::candidate_version::{
     CandidateVersion,
     build_version,
 };
+/// The captured-query runner and the two helpers of its output.
 use crate::repo_read::git_metadata::{
+    MetadataOutput,
     read_stopped_text,
     run_metadata_git_without,
 };
-/// The captured-query runner and the two helpers of its output.
-use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
 /// `OsString` is owned operating-system text of raw OS bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths of raw OS bytes.

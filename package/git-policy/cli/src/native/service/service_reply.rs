@@ -23,8 +23,10 @@
 //! const [reply, messages] = makeReply(); queue.push({ request, reply }); await writeUntilAnswered(socket, messages, HEARTBEAT_EVERY);
 //! ```
 
-use crate::service::service_protocol_encode_service_messages::encode_service;
-use crate::service::service_protocol_messages_and_name_checks::ServiceMessage;
+use crate::service::service_protocol::{
+    ServiceMessage,
+    encode_service,
+};
 use std::sync::atomic::{
     AtomicUsize,
     Ordering,

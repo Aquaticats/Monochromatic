@@ -33,16 +33,18 @@ use crate::landing::service_route::{
     route_from_environment,
 };
 use crate::landing::service_work::work_directory;
-use crate::landing::work_item_enqueue::enqueue;
-use crate::landing::work_item_kinds_and_their_names::WorkKind;
-use crate::landing::work_item_record::WorkItem;
-use crate::service::service_client_listen_and_ask_to_retire::START_WAIT;
-use crate::service::service_client_settings_and_watches::{
+use crate::landing::work_item::{
+    WorkItem,
+    WorkKind,
+    enqueue,
+};
+use crate::service::service_client::{
     Activation,
     ClientConfig,
+    START_WAIT,
+    wake,
 };
-use crate::service::service_client_wake::wake;
-use crate::service::service_protocol_messages_and_name_checks::HEARTBEAT_SILENCE;
+use crate::service::service_protocol::HEARTBEAT_SILENCE;
 /// The one step that starts this worktree's service and reports a start that sent no greeting.
 use crate::service::service_server_start_by_the_wrapper::start_the_server_of;
 use crate::service::wait_ceilings::{
@@ -53,7 +55,7 @@ use crate::service::wait_ceilings::{
     waiting_notice_after,
 };
 use crate::subvolume::subvolume_sha::sha256;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::ffi::OsString;
 use std::path::Path;
 use std::time::Duration;

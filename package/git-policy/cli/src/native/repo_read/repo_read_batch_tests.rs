@@ -7,7 +7,7 @@
 
 /// Where the landing a run serves writes the step it is inside.
 use crate::foundation::current_step_record::CurrentStepRecord;
-use crate::repo_read::the_switch_that_turns_the_answers_off::switch_off;
+use crate::repo_read::repo_read_hook::switch_off;
 use crate::testing::test_support::{
     REAL_GIT,
     executable,
@@ -16,10 +16,10 @@ use crate::testing::test_support::{
     git_output,
     remove,
 };
-use crate::transaction::transaction_git::run_git;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
+    run_git,
 };
 use std::ffi::OsString;
 use std::io::Write;

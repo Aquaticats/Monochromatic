@@ -34,17 +34,13 @@ use super::{
 };
 use crate::landing::held_push_holder_and_verdict::proven_gone;
 use crate::landing::work_item::{
+    Claimed,
     ClaimsOfALook,
+    PENDING,
+    WorkItem,
+    WorkKind,
     claim_all_of,
     enqueue_waiting_for_its_programs,
-};
-use crate::landing::work_item_kinds_and_their_names::WorkKind;
-use crate::landing::work_item_record::{
-    Claimed,
-    WorkItem,
-};
-use crate::landing::work_item_state_directories_and_claim_names::{
-    PENDING,
     state_directory,
 };
 use crate::service::service_push_programs_held_in_memory::{
@@ -177,7 +173,7 @@ fn the_look_leaves_a_record_that_waits_and_takes_it_once_the_programs_arrive() {
     let id: String = item.id();
     assert_eq!(
         enqueue_waiting_for_its_programs(work.as_path(), &item, this_process().as_str()),
-        Ok(crate::landing::work_item_enqueue::Enqueued::Added)
+        Ok(crate::landing::work_item::Enqueued::Added)
     );
     // Before the values: the record is left where it is, and the look says which command owes them.
     let before: ClaimsOfALook =
@@ -250,7 +246,7 @@ fn a_record_whose_command_ended_is_claimed() {
     );
     assert_eq!(
         enqueue_waiting_for_its_programs(work.as_path(), &item, gone.as_str()),
-        Ok(crate::landing::work_item_enqueue::Enqueued::Added)
+        Ok(crate::landing::work_item::Enqueued::Added)
     );
     let look: ClaimsOfALook =
         claim_all_of(work.as_path(), &[WorkKind::Push]).expect("the look lists the queue");
@@ -286,7 +282,7 @@ fn a_record_that_names_no_command_is_claimed() {
         git_dir.as_path(),
         "00112233445566778899aabbccddeeff00112233",
     );
-    crate::landing::work_item_enqueue::enqueue(work.as_path(), &item)
+    crate::landing::work_item::enqueue(work.as_path(), &item)
         .expect("the record is written as an earlier release wrote it");
     assert_eq!(
         waiting_records(work.as_path()),
@@ -443,7 +439,7 @@ fn a_command_reads_a_record_as_the_command_that_owes_it_and_never_as_the_service
     let id: String = item.id();
     assert_eq!(
         enqueue_waiting_for_its_programs(work.as_path(), &item, this_process().as_str()),
-        Ok(crate::landing::work_item_enqueue::Enqueued::Added)
+        Ok(crate::landing::work_item::Enqueued::Added)
     );
     // This process stands in for the service: the values are in the memory a service's look reads.
     remember(
@@ -504,7 +500,7 @@ fn the_line_a_command_says_claims_nothing_about_what_the_service_holds() {
     );
     assert_eq!(
         enqueue_waiting_for_its_programs(work.as_path(), &item, this_process().as_str()),
-        Ok(crate::landing::work_item_enqueue::Enqueued::Added)
+        Ok(crate::landing::work_item::Enqueued::Added)
     );
     // The values are in the memory this process stands in for the service with, which no line of a command may speak about.
     remember(

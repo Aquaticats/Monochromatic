@@ -47,6 +47,31 @@ use std::time::{
 };
 
 /// What:
+///  The four answers a read of a unit can give after the act's last signal,
+///  and the three functions that make one of them,
+///  republished from the sibling file that holds them now.
+/// Why:
+///  Other files of the crate name these at this path,
+///  so the move keeps the path they wrote and only the definition moves,
+///  which is the one thing a split must not change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export {
+///   TheUnitsStateAfterTheLastSignal,
+///   theStateAReadAnswered,
+///   theStateAFailedReadAnswered,
+///   theUnitsStateAfterTheLastSignal,
+/// } from './theUnitsStateAfterTheLastSignal.js';
+/// ```
+pub use crate::process::the_units_state_after_the_last_signal::{
+    TheUnitsStateAfterTheLastSignal,
+    the_state_a_failed_read_answered,
+    the_state_a_read_answered,
+    the_units_state_after_the_last_signal,
+};
+
+/// What:
 ///  The word a report and a receipt's failed step carry for a stop that did not
 ///  end its holder.
 /// Why:
@@ -672,7 +697,7 @@ pub(crate) fn the_accounts_own_session_bus() -> Option<std::path::PathBuf> {
     // ```ts
     // return sessionBusPath(address, runtime);
     // ```
-    return crate::service::systemd_dbus_session_address::session_bus_path(
+    return crate::service::systemd_dbus::session_bus_path(
         address.as_deref(),
         Some(runtime.as_path()),
     );

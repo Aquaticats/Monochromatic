@@ -13,7 +13,7 @@
 //! ```
 
 use super::*;
-use crate::lfs::lfs_output_mask_url_parts::CREDENTIALS_MASK;
+use crate::lfs::lfs_output_mask::CREDENTIALS_MASK;
 
 /// A URL's userinfo is masked,
 /// and text that has nothing to hide is returned as it was,

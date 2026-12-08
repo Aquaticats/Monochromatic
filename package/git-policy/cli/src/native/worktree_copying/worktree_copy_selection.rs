@@ -20,10 +20,10 @@ use crate::policy::path_bytes::{
     os_from_path_bytes,
     path_bytes_of,
 };
-use crate::transaction::transaction_git::run_git;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
+    run_git,
 };
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
@@ -51,6 +51,30 @@ use std::path::{
 /// const DIRECTORY_SUFFIX = '/';
 /// ```
 const DIRECTORY_SUFFIX: u8 = b'/';
+
+/// The private stage prefix the copy reserves;
+/// no selected path may contain a component that starts with it.
+pub use crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX;
+
+/// What:
+/// The bytes of one repository path,
+/// their join,
+/// split and order,
+/// and the validation every one passes.
+pub use crate::worktree_copying::worktree_copy_repository_path::{
+    assert_safe_repository_path,
+    by_js_order,
+    by_repository_path_order,
+    filesystem_path,
+    is_separator_byte,
+    join_repository_path,
+    js_order,
+    parent_of_repository_path,
+    repository_path_order,
+    repository_path_within,
+    shown_repository_path,
+    within_any_root,
+};
 
 /// What:
 ///  Keeps the outermost of several ignored roots,

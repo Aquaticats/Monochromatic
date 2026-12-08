@@ -25,9 +25,11 @@ use crate::foundation::path_bytes_in_records::{
     path_of_hex,
 };
 use crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT;
-use crate::landing::service_claim_watch::WATCH_DIRECTORY;
-use crate::landing::service_claim_watch_watched_repositories::named_repositories;
-use crate::service::service_files_of_a_stopped_instance_note_beside_socket::note_path;
+use crate::landing::service_claim_watch::{
+    WATCH_DIRECTORY,
+    named_repositories,
+};
+use crate::service::service_files_of_a_stopped_instance::note_path;
 use crate::service::service_instance::instance_of;
 use crate::service::service_journal_folder_of_an_instance::journal_of;
 use std::path::{

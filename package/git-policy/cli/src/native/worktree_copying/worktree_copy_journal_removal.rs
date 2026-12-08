@@ -23,7 +23,7 @@ use crate::worktree_copying::worktree_copy_error::{
     raw_failure_of,
 };
 use crate::worktree_copying::worktree_copy_journal::write_journal;
-use crate::worktree_copying::worktree_copy_journal_names_and_shapes::{
+use crate::worktree_copying::worktree_copy_journal_encoding_and_validation::{
     Journal,
     PendingJournal,
     Phase,

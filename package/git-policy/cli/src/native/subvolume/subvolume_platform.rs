@@ -40,7 +40,7 @@ use crate::subvolume::fs_kind::{
 };
 use crate::subvolume::fs_mount_options::read_mount_facts;
 use crate::subvolume::fs_primitive_error::PrimitiveError;
-use crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment;
+use crate::worktree::worktree_clean_content::ConversionEnvironment;
 use std::ffi::OsString;
 use std::fs::File;
 use std::path::Path;

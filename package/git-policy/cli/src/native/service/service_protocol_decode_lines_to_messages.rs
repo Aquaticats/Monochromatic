@@ -25,6 +25,13 @@
 //! const request = decodeClient(await readLine(socket)); // throws on anything that is not a well-formed message
 //! ```
 
+/// The line a service sends,
+/// read as one message:
+/// its greeting,
+/// its beats,
+/// its place and its answer.
+pub use crate::service::service_protocol_decode_service_answers::decode_service;
+
 use crate::foundation::path_bytes_in_records as path_bytes;
 use crate::service::service_protocol_decode_the_words_of_a_refused_line::error_text;
 use crate::service::service_protocol_messages_and_name_checks::{

@@ -10,7 +10,7 @@
 use super::*;
 use crate::repo_read::repo_read_config_scan::ScopeEnvironment;
 use crate::repo_read::repo_read_index::parse_index;
-use crate::subvolume::fs_beneath_open::open_root;
+use crate::subvolume::fs_beneath::open_root;
 use crate::subvolume::subvolume_test_support::{
     backdate,
     checkout_with_worktree,
@@ -24,9 +24,9 @@ use crate::testing::test_support::{
 use crate::worktree::worktree_clean::{
     check_clean_tracked,
     check_clean_tracked_by_content,
+    stored_stats,
 };
-use crate::worktree::worktree_clean_state::stored_stats;
-use crate::worktree::worktree_convert_candidate::inspect;
+use crate::worktree::worktree_convert::inspect;
 use std::os::unix::ffi::OsStrExt;
 
 /// How long a step that must not block may take in a control.
@@ -303,7 +303,7 @@ struct Subject {
     /// The held worktree root.
     root: std::fs::File,
     /// The stat entry.
-    entry: crate::worktree::worktree_clean_stat_verdicts::StatEntry,
+    entry: crate::worktree::worktree_clean::StatEntry,
     /// The blob name the index holds.
     id: Vec<u8>,
     /// The whole seconds of the index file.

@@ -21,27 +21,25 @@
 /// the check and the builders under test.
 use super::{
     ANCESTORS_ASKED_FOR_THE_CHAIN,
+    FIELD_SEPARATOR,
+    MOST_STARTS_IN_ONE_CHAIN,
     ProcessFacts,
+    STARTED_AS_GIT_VARIABLE,
+    StartMarker,
+    StartMode,
     ancestor_environments,
     chain_marker_among,
     chain_marker_and_where,
     environment_of,
     mark_real_git_start,
+    marker_of,
+    marker_value,
     parent_of,
+    parse_marker,
     refusal_text,
     refusal_when_started_as_git,
     refusal_when_started_as_git_among,
     started_as_git,
-};
-use crate::invocation::start_marker::{
-    FIELD_SEPARATOR,
-    MOST_STARTS_IN_ONE_CHAIN,
-    STARTED_AS_GIT_VARIABLE,
-    StartMarker,
-    StartMode,
-    marker_of,
-    marker_value,
-    parse_marker,
 };
 use std::ffi::OsString;
 use std::path::Path;

@@ -34,14 +34,14 @@
 //! forgetAroundBegun(commonDir, id);
 //! ```
 
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::foundation::path_bytes_in_records::{
     hex_of_path,
     path_of_hex,
 };
 use crate::foundation::plain_file::read_plain_file;
+use crate::foundation::private_storage::create_private_directory_all;
 use crate::process::process_identity::current_birth_identity;
-use crate::subvolume::fs_beneath_identity::ObjectId;
+use crate::subvolume::fs_beneath::ObjectId;
 use std::ffi::OsStr;
 use std::path::{
     Path,

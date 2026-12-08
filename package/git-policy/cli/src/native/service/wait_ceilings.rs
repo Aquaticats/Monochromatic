@@ -239,7 +239,7 @@ pub const LANDING_LOCK_CEILING: Duration = whole_minutes_at_least(Duration::from
 ///  which took 17 to 28 seconds and said nothing true
 ///  (2026-11-09,
 ///  a killed `git update-ref --stdin` holding `refs/heads/main.lock`).
-pub const REFERENCE_LOCK_WAIT: Duration = crate::lock::stale_ref_lock_judge_limits::MARGIN;
+pub const REFERENCE_LOCK_WAIT: Duration = crate::lock::stale_ref_lock_judge::MARGIN;
 
 /// The slowest `git commit` step of the scratch repository that ended by itself,
 /// in this repository's commit timing log and every generation the rotation kept.
@@ -592,8 +592,7 @@ pub const CONNECT_CEILING: Duration = Duration::from_secs(5);
 /// so a write that puts no byte anywhere for this
 ///  long is a service that stopped reading,
 /// and it is five beats of a service that is working.
-pub const REQUEST_WRITE_SILENCE: Duration =
-    crate::service::service_protocol_messages_and_name_checks::HEARTBEAT_SILENCE;
+pub const REQUEST_WRITE_SILENCE: Duration = crate::service::service_protocol::HEARTBEAT_SILENCE;
 
 /// The longest the whole request of a commit is written into its connection.
 ///  Measured on this host,

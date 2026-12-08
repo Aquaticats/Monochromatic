@@ -77,10 +77,67 @@ use std::path::PathBuf;
 
 //region The pieces the survey and the sweep read from their own modules
 
+/// What:
+///  `pub use` names each piece of this module under the one path its callers already write,
+///  `crate::service::service_units_of_removed_worktrees::name`.
+/// Why:
+///   The module was split into sibling files so each one stays a size a reader can hold,
+/// and the re-export keeps every caller and the sidecar's `use super::*` unchanged.
+/// Gotcha:
+///   A private helper of a sibling stays there;
+///  only the names written outside that sibling are listed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { UnitFolders, UnitWorktree, worktreeOf, worktreeIsGone } from './service_unit_folders_and_the_worktree_of_an_instance';
+/// export { Survey, survey, hasUnits } from './service_instances_with_units_and_their_survey';
+/// ```
+pub use super::service_instances_with_units_and_their_survey::{
+    Survey,
+    has_units,
+    instances_with_units,
+    instances_with_units_or_journals,
+    survey,
+};
+pub use super::service_unit_folders_and_the_worktree_of_an_instance::{
+    UnitFolders,
+    UnitWorktree,
+    worktree_is_gone,
+    worktree_of,
+};
+
 //endregion
 
 /// Tag used for diagnostics from this module.
 const TAG: &str = "serviceUnitsOfRemovedWorktrees";
+
+/// The journal folder of an instance and the state folder that holds it,
+/// which the service's `--journal` names.
+pub use crate::service::service_journal_folder_of_an_instance::{
+    JOURNAL_FOLDER,
+    journal_of,
+    state_dir_of_journal,
+};
+
+/// What an instance keeps beside its socket and in its journal,
+/// read and written by the code here and by the command that starts a service
+/// (`service_files_of_a_stopped_instance.rs`).
+pub use crate::service::service_files_of_a_stopped_instance::{
+    JournalAfterStop,
+    KeptJournal,
+    NOTE_ENDING,
+    NOTES_FOLDER,
+    journal_of_the_instance,
+    note_path,
+    note_worktree,
+    record_worktree,
+    remove_journal_of_a_stopped_instance,
+    work_a_person_may_want,
+};
+
+/// The removal of the files a gone instance's service left,
+/// which the sweep runs once that service is gone.
+pub use crate::service::service_files_a_gone_instance_left::forget_stopped_instance;
 
 /// The record of the unit texts the manager was told about for one instance,
 /// which goes with the instance once its service is ended

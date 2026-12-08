@@ -15,7 +15,7 @@
 //! ```
 
 use crate::landing::work_item_record::WORK_DIRECTORY;
-use crate::service::service_journal_intent_text_and_parse::Intent;
+use crate::service::service_journal::Intent;
 use serde_json::{
     Map,
     Value,

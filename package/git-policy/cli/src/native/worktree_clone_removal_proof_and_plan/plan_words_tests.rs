@@ -15,10 +15,10 @@
 
 use super::{
     HeadWord,
+    PLAN_HEADER,
     PLAN_KEYS_IN_ORDER,
     SnapshotOutcome,
 };
-use crate::worktree_clone_binding_record::plan_folder_read::PLAN_HEADER;
 use crate::worktree_clone_binding_record::plan_folder_read::PLAN_HEADER as THE_ADD_READERS_HEADER;
 
 #[test]

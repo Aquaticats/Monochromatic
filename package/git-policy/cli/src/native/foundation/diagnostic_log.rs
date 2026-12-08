@@ -35,6 +35,15 @@ use crate::foundation::iso_time::now_iso;
 ///  which a control reads through this file's name and no release path asks for.
 #[cfg(test)]
 pub(crate) use crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written;
+/// The words one diagnostic line is made of,
+///  which this file publishes under its own name:
+///  a reader of the release reaches a line's shape and its two switches here,
+///  as it did before the words moved below the queue.
+pub use crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::{
+    diagnostic_line,
+    verbose_enabled,
+    warnings_suppressed,
+};
 
 /// What:
 ///  Print a debug diagnostic when verbose diagnostics are on.

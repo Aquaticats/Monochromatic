@@ -4,7 +4,7 @@
 //! and the line the person reads names both worktrees and the commands that copy later.
 
 use super::*;
-use crate::subvolume::fs_beneath_identity::ObjectId;
+use crate::subvolume::fs_beneath::ObjectId;
 use crate::testing::test_support::{
     dead_copy_owner,
     fixture,
@@ -13,27 +13,29 @@ use crate::testing::test_support::{
     remove,
     repository,
 };
-use crate::worktree::worktree_add_binding_record::Binding;
+use crate::worktree::worktree_add_binding::Binding;
 use crate::worktree_copying::worktree_copy_journal::{
     create_journal_for,
     ensure_journal_root,
 };
-use crate::worktree_copying::worktree_copy_journal_names_and_shapes::PendingJournal;
+use crate::worktree_copying::worktree_copy_journal_encoding_and_validation::PendingJournal;
 use crate::worktree_copying::worktree_copy_owner::{
     CopyOwner,
     current_copy_owner,
 };
-use crate::worktree_copying::worktree_copy_selection::CopySelection;
+use crate::worktree_copying::worktree_copy_selection::{
+    CopySelection,
+    STAGE_PREFIX,
+};
 use crate::worktree_copying::worktree_copy_stage::{
     new_stage_container,
     stage_ignored_snapshot,
 };
 use crate::worktree_copying::worktree_copy_stage_claim::{
+    StageClaim,
     claim_stage,
     claim_stage_for_add_as,
 };
-use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
-use crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX;
 use crate::worktree_copying::worktree_copy_unfilled_record::remember_unfilled;
 
 /// A repository with an ignored `cache` directory and one linked worktree `source`,
@@ -369,7 +371,7 @@ fn ended_record_of(
 ///  Two records of one worktree must name the same object,
 ///  or a reader treats them as two worktrees.
 fn identity_of(worktree: &Path) -> ObjectId {
-    return crate::worktree::worktree_add_binding_registration_path::path_identity(worktree)
+    return crate::worktree::worktree_add_binding::path_identity(worktree)
         .expect("the worktree's identity");
 }
 
@@ -386,9 +388,8 @@ fn a_source_a_copy_ended_unfilled_is_not_staged_from() {
     let journal: PathBuf = ensure_journal_root(common.as_path())
         .expect("journal root")
         .join("0123456789abcdef.json");
-    let identity: ObjectId =
-        crate::worktree::worktree_add_binding_registration_path::path_identity(source.as_path())
-            .expect("the source's identity");
+    let identity: ObjectId = crate::worktree::worktree_add_binding::path_identity(source.as_path())
+        .expect("the source's identity");
     let owner: String = dead_copy_owner().token();
     remember_unfilled(
         journal.as_path(),
@@ -418,9 +419,8 @@ fn a_moved_source_a_copy_ended_in_is_not_staged_from() {
     let journal: PathBuf = ensure_journal_root(common.as_path())
         .expect("journal root")
         .join("0123456789abcdef.json");
-    let identity: ObjectId =
-        crate::worktree::worktree_add_binding_registration_path::path_identity(source.as_path())
-            .expect("the source's identity");
+    let identity: ObjectId = crate::worktree::worktree_add_binding::path_identity(source.as_path())
+        .expect("the source's identity");
     let owner: String = dead_copy_owner().token();
     remember_unfilled(
         journal.as_path(),

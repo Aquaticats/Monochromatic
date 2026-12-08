@@ -81,6 +81,21 @@ use super::clone_state_checks::{
 };
 use super::delegation_checks::check_delegation;
 use super::delegation_reply::DelegationFacts;
+use super::handler_checks::{
+    FolderFacts,
+    HandlerConfigurationFacts,
+    HandlerInstallationFacts,
+    HandlerWiringFacts,
+    ReadinessFacts,
+    RequestFacts,
+    check_handler_configuration,
+    check_handler_folders,
+    check_handler_installation,
+    check_readiness,
+    check_root_modes,
+    check_unresolved_requests,
+    check_zed_wiring,
+};
 use super::holder_checks::{
     HolderFacts,
     check_holders,
@@ -127,46 +142,17 @@ use super::store_listing::{
     check_store_entries,
     check_unknown_dot_entries,
 };
-use crate::health::doctor_zfs_route::handler_checks_configuration::{
-    HandlerConfigurationFacts,
-    check_handler_configuration,
-};
-use crate::health::doctor_zfs_route::handler_checks_folder_modes::{
-    FolderFacts,
-    check_handler_folders,
-};
-use crate::health::doctor_zfs_route::handler_checks_installation::{
-    HandlerInstallationFacts,
-    check_handler_installation,
-    check_root_modes,
-};
-use crate::health::doctor_zfs_route::handler_checks_readiness::{
-    ReadinessFacts,
-    check_readiness,
-};
-use crate::health::doctor_zfs_route::handler_checks_unresolved_requests::{
-    RequestFacts,
-    check_unresolved_requests,
-};
-use crate::health::doctor_zfs_route::handler_checks_zed_wiring::{
-    HandlerWiringFacts,
-    check_zed_wiring,
-};
-use crate::health::doctor_zfs_route::zfs_checks_dataset_properties::check_dataset;
-use crate::health::doctor_zfs_route::zfs_checks_dataset_roles::{
+use super::zfs_checks::{
+    AbiFacts,
     DatasetFacts,
     DatasetRole,
-};
-use crate::health::doctor_zfs_route::zfs_checks_key_and_clones::{
-    check_clone_properties,
-    check_key,
-};
-use crate::health::doctor_zfs_route::zfs_checks_machine_prerequisites::{
-    AbiFacts,
     DeviceFacts,
     PoolFacts,
     check_abi,
+    check_clone_properties,
+    check_dataset,
     check_device,
+    check_key,
     check_pool,
 };
 

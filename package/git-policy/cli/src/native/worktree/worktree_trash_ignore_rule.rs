@@ -16,12 +16,12 @@
 //! const ignored = await trashLocationIsIgnoredAwaiting(context, root);
 //! ```
 
-use crate::transaction::transaction_git::run_git;
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
+    run_git,
 };
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
 use std::path::Path;
 

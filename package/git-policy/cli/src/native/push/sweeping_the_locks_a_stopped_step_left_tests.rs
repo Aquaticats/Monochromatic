@@ -3,9 +3,11 @@
 //! and a watch handed nothing runs nothing.
 
 use super::*;
-use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
+use crate::push::child_watch::{
+    StepBound,
+    WatchTerms,
+};
 use crate::push::child_watch_one_shot_run::output_watched_within_for_a_stop;
-use crate::push::child_watch_step_bounds_and_errors::StepBound;
 use crate::testing::test_support::{
     fixture,
     remove,

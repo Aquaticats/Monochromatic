@@ -401,7 +401,7 @@ fn a_stop_of_the_service_ends_the_step_before_its_ceiling() {
             .expect("the runtime");
             let error: std::io::Error = result.0.expect_err("a stopped step has no outcome");
             assert!(
-                crate::push::child_watch_step_bounds_and_errors::is_ended_by_stop(&error),
+                crate::push::child_watch::is_ended_by_stop(&error),
                 "{error}"
             );
             assert_eq!(result.1, Settled::Completely);

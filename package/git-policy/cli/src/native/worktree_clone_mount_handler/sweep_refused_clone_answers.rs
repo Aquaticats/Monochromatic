@@ -21,7 +21,10 @@
 //! const outcome = refusedByTheChecks(context, 'zpcachyos/…/clones/one', facts, refusal);
 //! ```
 
-use super::sweep_clone_check::slot_of;
+use super::sweep_clone_check::{
+    CloneRefusal,
+    slot_of,
+};
 use super::sweep_dataset_facts::CloneObjectFacts;
 use super::sweep_turn_context_and_outcome::{
     CloneOutcome,
@@ -30,7 +33,6 @@ use super::sweep_turn_context_and_outcome::{
 };
 use crate::foundation::diagnostic_log::warn;
 use crate::worktree_clone_mount::LookAgainAtSlotRequest;
-use crate::worktree_clone_mount_handler::sweep_clone_refusals::CloneRefusal;
 use crate::worktree_clone_mount_protocol::{
     CloneMountReceipt,
     IntentReading,

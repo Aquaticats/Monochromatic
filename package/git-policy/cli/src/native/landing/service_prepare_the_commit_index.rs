@@ -26,10 +26,12 @@ use super::service_prepare_selection_refusals::{
     pathspec_matching_nothing_ending,
 };
 use super::service_prepare_what_it_reads::Preparation;
-use crate::commit::commit_index::initialize_commit_index;
-use crate::commit::commit_index_retry::initialize_retry_index;
-use crate::commit::commit_index_selection::IndexSelection;
-use crate::commit::commit_selection_staging_failure::SelectionStagingFailure;
+use crate::commit::commit_index::{
+    IndexSelection,
+    initialize_commit_index,
+    initialize_retry_index,
+};
+use crate::commit::commit_selection_staging::SelectionStagingFailure;
 use crate::commit::commit_transaction::{
     CommitInvocation,
     TransactionStop,
@@ -40,20 +42,18 @@ use crate::landing::service_prepare_ready_shapes::{
     Prepared,
     ReplayConflict,
 };
-use crate::landing::service_replay_conclusion::the_same_conclusion;
-use crate::landing::service_replay_the_captured_change::{
+use crate::landing::service_replay::{
     MergeSite,
     Merged,
     Retry,
-};
-use crate::landing::service_replay_the_merge_onto_the_branch::{
     first_landed,
     merge_captured,
+    word_merge_notice,
 };
-use crate::landing::service_replay_the_word_pass::word_merge_notice;
-use crate::merge::merge_second_pass_verdicts::Merged as MergedFile;
-use crate::policy::policy_events_kinds::PolicyEvent;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::landing::service_replay_conclusion::the_same_conclusion;
+use crate::merge::merge_second_pass::Merged as MergedFile;
+use crate::policy::policy_events::PolicyEvent;
+use crate::transaction::transaction_git::GitContext;
 use std::path::Path;
 
 /// What:
@@ -241,7 +241,7 @@ pub(crate) fn the_commit_index(
     }
     if first
         && let Some(notice) =
-            crate::landing::owed_index_repair::excluded_notice(excluded.as_slice())
+            crate::landing::owed_index_update::excluded_notice(excluded.as_slice())
     {
         let _delivered = deliver_notice(notice);
     }

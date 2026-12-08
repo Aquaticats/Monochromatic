@@ -14,8 +14,10 @@
 //! if (namesPrivateStage(repositoryPath) || liesWithinAny(path, exclusions)) skip(path);
 //! ```
 
-use crate::worktree_copying::worktree_copy_repository_path::is_separator_byte;
-use crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX;
+use crate::worktree_copying::worktree_copy_selection::{
+    STAGE_PREFIX,
+    is_separator_byte,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -83,7 +85,7 @@ pub(super) fn nested_under(
 pub(super) fn starts_private_stage(component: &[u8]) -> bool {
     return component.starts_with(STAGE_PREFIX.as_bytes())
         || component
-            .starts_with(crate::worktree::worktree_snapshot_ahead_names::AHEAD_PREFIX.as_bytes());
+            .starts_with(crate::worktree::worktree_snapshot_ahead::AHEAD_PREFIX.as_bytes());
 }
 
 /// What:

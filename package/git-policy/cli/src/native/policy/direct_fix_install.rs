@@ -77,6 +77,16 @@ use std::path::{
     PathBuf,
 };
 
+/// The correction an install is given,
+///  the site it prepared,
+///  and what it leaves for the person,
+///  which the sibling file defines and every caller of this one names.
+pub use crate::policy::direct_fix_install_records::{
+    InstallChange,
+    InstallOutcome,
+    Prepared,
+};
+
 // What: A control's step between one site's swap and the next, so a control can act as another writer at
 //       exactly the moment the review's sequences name.
 // Why:  A write that arrives between two file-system calls cannot be provoked without a step there, and a control

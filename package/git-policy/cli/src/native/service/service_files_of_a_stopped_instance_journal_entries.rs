@@ -18,14 +18,14 @@
 //! ```
 
 use crate::landing::claim_time::ClaimTime;
-use crate::landing::service_claim_watch::WATCH_DIRECTORY;
-use crate::landing::service_claim_watch_watched_repositories::{
+use crate::landing::service_claim_watch::{
+    WATCH_DIRECTORY,
     WatchedRepositories,
     watched_repositories,
 };
 use crate::landing::service_rules_precompile::is_the_remembered_repository;
-use crate::push::push_retry_pauses::PLAN_DIRECTORY;
-use crate::service::service_journal_file_names::{
+use crate::push::push_retry::PLAN_DIRECTORY;
+use crate::service::service_journal::{
     CLAIM_EXTENSION,
     CONCLUSION_COPY_EXTENSION,
     DONE_EXTENSION,

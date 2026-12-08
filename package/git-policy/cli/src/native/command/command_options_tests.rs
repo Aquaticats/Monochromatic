@@ -15,15 +15,9 @@
 //! // expect(parseArgv({ args, spec })).toEqual(...)
 //! ```
 
-use super::parse_options;
-use crate::command::command_options_query::{
-    positional_tokens,
-    value_bytes,
-    without_tokens,
-};
 /// The tokenizer under test,
 ///  its queries and the shared argument builders.
-use crate::command::command_options_types::{
+use super::{
     Arity,
     Boundary,
     DEFAULT_MODE,
@@ -35,7 +29,13 @@ use crate::command::command_options_types::{
     ParseMode,
     ParsedOptions,
     WrapperOccurrence,
+    parse_options,
     row,
+};
+use crate::command::command_options_query::{
+    positional_tokens,
+    value_bytes,
+    without_tokens,
 };
 use crate::command::command_test_support::{
     ALL,

@@ -27,7 +27,7 @@
 //! ```
 
 /// Private directory creation and tree removal.
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::{
+use crate::foundation::private_storage::{
     create_private_directory_all,
     remove_tree,
 };
@@ -71,7 +71,7 @@ use crate::shadow::shadow_pool::{
 /// which is the question a claim asks and a draw asks the same way.
 use crate::shadow::shadow_pool_member::refusal;
 /// One Git start.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
 };

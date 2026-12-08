@@ -34,7 +34,7 @@ use crate::testing::the_destruction_plan_a_control_plants::{
     APlanAControlPlants,
     plant,
 };
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use crate::worktree::worktree_command_facts::{
     AddPlan,
     CopyFacts,
@@ -51,7 +51,7 @@ use crate::worktree_clone_add_route::add_route_decline::{
     Decline,
 };
 use crate::worktree_clone_add_route::add_route_gate::RouteFacts;
-use crate::worktree_clone_add_route::add_route_steps_facts_and_refusal::StepRefusal;
+use crate::worktree_clone_add_route::add_route_steps::StepRefusal;
 use crate::worktree_clone_add_route::add_zfs::OpenedDevice;
 use crate::worktree_clone_binding_record::binding_record::BindingRecord;
 use crate::worktree_clone_binding_record::binding_words::Phase;

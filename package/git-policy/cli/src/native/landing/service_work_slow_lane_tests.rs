@@ -28,29 +28,31 @@ use crate::landing::service_round::{
     drain_directories,
 };
 use crate::landing::service_work::{
+    GitHandlers,
     Verdict,
     work_directory,
 };
-use crate::landing::service_work_git_handlers::GitHandlers;
-use crate::landing::service_work_handlers_and_verdicts::WorkHandlers;
-use crate::landing::service_work_kinds_and_a_wake::{
+use crate::landing::service_work_handlers_replanning_and_acceptance::{
     PUSH_KINDS,
     SERVICE_KINDS,
+    WorkHandlers,
 };
-use crate::landing::work_item_claim_taking::claim_next_of;
-use crate::landing::work_item_enqueue::enqueue;
-use crate::landing::work_item_kinds_and_their_names::WorkKind;
-use crate::landing::work_item_record::WorkItem;
-use crate::landing::work_item_state_directories_and_claim_names::{
+use crate::landing::work_item::{
     CLAIMED,
     DONE,
     FAILED,
     PENDING,
+    WorkItem,
+    WorkKind,
+    claim_next_of,
+    enqueue,
     state_directory,
 };
-use crate::push::push_retry::PushRetries;
-use crate::push::push_retry_pauses::PLAN_DIRECTORY;
-use crate::push::push_retry_waiting_branches::Retrying;
+use crate::push::push_retry::{
+    PLAN_DIRECTORY,
+    PushRetries,
+    Retrying,
+};
 use crate::service::service_server_work_loop_awaiting::work_loop_awaiting;
 use crate::testing::test_support::{
     fixture,
@@ -831,12 +833,11 @@ fn world_with_a_removal(
     std::fs::create_dir(common.as_path()).expect("the Git directory");
     std::fs::create_dir(parent.as_path()).expect("the directory the removal renamed out of");
     let work: PathBuf = work_directory(common.as_path());
-    let item: WorkItem =
-        crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::removal_item(
-            common.as_path(),
-            parent.as_path(),
-            id,
-        );
+    let item: WorkItem = crate::worktree::worktree_remove_hand_over::removal_item(
+        common.as_path(),
+        parent.as_path(),
+        id,
+    );
     enqueue(work.as_path(), &item).expect("the record is written");
     return (
         World {

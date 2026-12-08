@@ -70,7 +70,7 @@ const NAME_MASK: usize = 0x0fff;
 /// const checksumOf = (format: ObjectFormat) => (data: Uint8Array) => nameLength(format) === 20 ? sha1Bytes(data) : sha256Bytes(data);
 /// ```
 pub fn checksum_of(
-    format: crate::repo_read::repo_read_object_format::ObjectFormat
+    format: crate::repo_read::repo_read_layout::ObjectFormat
 ) -> fn(&[u8]) -> Vec<u8> {
     if crate::repo_read::repo_read_object::name_length(format) == 20 {
         return sha1_bytes;

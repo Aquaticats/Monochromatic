@@ -30,7 +30,7 @@ use crate::merge::merge_isolation_run_types::Bail;
 /// Names and sets of unsaved work.
 use crate::push::auto_push_dirty_paths::status_paths;
 /// What a Git start wrote.
-use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
+use crate::transaction::transaction_git::GitOutput;
 /// Owned operating-system text (sibling `&OsStr` borrows it),
 /// which a Git start's arguments are.
 use std::ffi::OsString;

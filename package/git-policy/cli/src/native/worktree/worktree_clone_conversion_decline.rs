@@ -12,7 +12,7 @@
 //! const converting = entries.filter((entry) => !isLink(entry) && checkoutConverts(attributes.get(entry.path), rules)).length;
 //! ```
 
-use crate::worktree::worktree_clean_stat_verdicts::StatEntry;
+use crate::worktree::worktree_clean::StatEntry;
 use crate::worktree::worktree_clone_conversion_rules::{
     ConversionRules,
     PathAttributes,

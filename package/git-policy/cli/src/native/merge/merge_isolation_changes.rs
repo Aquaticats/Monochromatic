@@ -32,14 +32,14 @@ use crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_
 /// The process's one runtime,
 /// entered once by each synchronous face.
 use crate::foundation::lazy_runtime::run_on_runtime;
-use crate::transaction::transaction_git_awaiting::run_git_checked_awaiting;
 /// Running real Git for a blob hash,
 /// on either face.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
 };
+use crate::transaction::transaction_git_awaiting::run_git_checked_awaiting;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::{
     Path,

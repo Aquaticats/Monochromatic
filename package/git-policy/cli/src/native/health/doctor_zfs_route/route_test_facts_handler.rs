@@ -18,6 +18,18 @@
 //! const handler = { installation: healthyInstallation(), configuration: healthyConfiguration(), folders: healthyFolders(), wiring: healthyWiring() };
 //! ```
 
+use super::handler_checks::{
+    FolderFacts,
+    HandlerConfigurationFacts,
+    HandlerInstallationFacts,
+    HandlerWiringFacts,
+    PathState,
+    READINESS_DIRECTORY_MODE,
+    RESULTS_DIRECTORY_MODE,
+    ROOT_OWNER,
+    ReadinessFacts,
+    RequestFacts,
+};
 use super::route_test_facts_names::{
     CLONE_DATASET,
     LIVE_BOOT,
@@ -27,25 +39,13 @@ use super::route_test_facts_paths::{
     root_directory,
     root_file,
 };
-use crate::health::doctor_zfs_route::handler_checks_configuration::HandlerConfigurationFacts;
-use crate::health::doctor_zfs_route::handler_checks_folder_modes::FolderFacts;
-use crate::health::doctor_zfs_route::handler_checks_installation::HandlerInstallationFacts;
-use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::{
-    PathState,
-    READINESS_DIRECTORY_MODE,
-    RESULTS_DIRECTORY_MODE,
-    ROOT_OWNER,
-};
-use crate::health::doctor_zfs_route::handler_checks_readiness::ReadinessFacts;
-use crate::health::doctor_zfs_route::handler_checks_unresolved_requests::RequestFacts;
-use crate::health::doctor_zfs_route::handler_checks_zed_wiring::HandlerWiringFacts;
 use crate::worktree_clone_mount_protocol::ReadyState;
 
 /// The handler's two installed halves at the build's own paths.
 pub(crate) fn healthy_installation() -> HandlerInstallationFacts {
     return HandlerInstallationFacts {
-        executable: root_file(crate::health::doctor_zfs_route::handler_checks_paths_and_modes::ROOT_MODE_EXECUTABLE_PATH),
-        zedlet: root_file(crate::health::doctor_zfs_route::handler_checks_paths_and_modes::ZEDLET_EVENT_PATH),
+        executable: root_file(super::handler_checks::ROOT_MODE_EXECUTABLE_PATH),
+        zedlet: root_file(super::handler_checks::ZEDLET_EVENT_PATH),
     };
 }
 

@@ -34,16 +34,16 @@ use crate::foundation::earlier_name_moved_to_current_in_place::{
     existing_kept_name,
     kept_name_for_use,
 };
-use crate::foundation::earlier_names_folded_into_current::fold_kept_names_and_tell;
-/// The rename that never replaces.
-use crate::foundation::private_storage::rename_noreplace;
 /// The fold of a name that exists under both spellings,
 /// and the surroundings its look reads.
-use crate::foundation::what_a_fold_is_given_and_what_it_answers::{
+use crate::foundation::earlier_names_folded_into_current::{
     FoldSurroundings,
     KeptKind,
     KeptName,
+    fold_kept_names_and_tell,
 };
+/// The rename that never replaces.
+use crate::foundation::private_storage::rename_noreplace;
 /// The pairs of names.
 use crate::foundation::wrapper_names_old_and_new::{
     COMMIT_TIMING_LOG,

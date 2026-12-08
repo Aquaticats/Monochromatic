@@ -17,17 +17,17 @@
 //! ```
 
 use crate::landing::service_head::still_checked_out;
-use crate::landing::service_index_lock_without_a_wait::try_acquire;
+use crate::landing::service_index_lock::try_acquire;
 use crate::landing::service_land_finish_after_the_move::follow_up;
 use crate::landing::service_land_start::witness_of;
-use crate::service::service_journal_intent_text_and_parse::Intent;
-use crate::service::service_journal_records_read_from_the_journal::{
+use crate::service::service_journal::{
     Indexed,
+    Intent,
     Started,
     indexed_state,
     read_start,
 };
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::path::Path;
 
 /// What:
@@ -143,7 +143,7 @@ pub(crate) fn settle(
                 crate::service_error!(
                     "batch {} {} stays open: the head of the worktree cannot be read ({code:?}), so the index is left as it is",
                     intent.seq,
-                    crate::service::service_timing_life_lines::in_the_repository_at(repository)
+                    crate::service::service_timing::in_the_repository_at(repository)
                 );
                 return Settled::Open;
             }
@@ -164,7 +164,7 @@ pub(crate) fn settle(
             crate::service_error!(
                 "batch {} {} stays open: its completion record cannot be read, so the index is left as it is",
                 intent.seq,
-                crate::service::service_timing_life_lines::in_the_repository_at(repository)
+                crate::service::service_timing::in_the_repository_at(repository)
             );
             return Settled::Open;
         }
@@ -196,7 +196,7 @@ pub(crate) fn settle(
                 crate::service_error!(
                     "batch {} {} stays open: the head of the worktree cannot be read under the lock ({code:?}), so the index is left as it is",
                     intent.seq,
-                    crate::service::service_timing_life_lines::in_the_repository_at(repository)
+                    crate::service::service_timing::in_the_repository_at(repository)
                 );
                 return Settled::Open;
             }
@@ -209,7 +209,7 @@ pub(crate) fn settle(
             crate::service_error!(
                 "batch {} {} stays open: the record of the index file its landing saw cannot be read now",
                 intent.seq,
-                crate::service::service_timing_life_lines::in_the_repository_at(repository)
+                crate::service::service_timing::in_the_repository_at(repository)
             );
             Settled::Open
         }
@@ -220,12 +220,9 @@ pub(crate) fn settle(
 it owes is kept at {}, and the next commit in the worktree sets those entries to the commit before it makes anything of this index, \
 so `git status` shows the commit's paths against the index until then",
                 intent.seq,
-                crate::service::service_timing_life_lines::in_the_repository_at(repository),
-                crate::landing::the_record_of_an_owed_index_update::path_of(
-                    intent.git_dir.as_path(),
-                    intent.seq
-                )
-                .display()
+                crate::service::service_timing::in_the_repository_at(repository),
+                crate::landing::owed_index_update::path_of(intent.git_dir.as_path(), intent.seq)
+                    .display()
             );
             settled_of(crate::landing::service_land_follow::cleanup_done(
                 git, repository, intent, journal,

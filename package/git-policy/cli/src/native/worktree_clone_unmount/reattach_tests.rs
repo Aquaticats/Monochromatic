@@ -18,11 +18,11 @@ use crate::worktree_clone_unmount::reattach::{
 };
 use crate::worktree_clone_unmount::slot_walk_calls::SlotWalk;
 use crate::worktree_clone_unmount::staged_folder_identity::StagedFolderIdentity;
-use crate::worktree_clone_unmount::staging_call_words::{
+use crate::worktree_clone_unmount::staging_calls::{
     StagingCall,
     StagingCallRefusal,
+    StagingCalls,
 };
-use crate::worktree_clone_unmount::staging_calls_contract::StagingCalls;
 use crate::worktree_clone_unmount::staging_calls_control::RecordingCalls;
 use std::path::{
     Path,
@@ -333,8 +333,8 @@ fn a_busy_unmount_whose_slot_is_covered_refuses_the_reattach() {
     {
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
-    let busy = crate::worktree_clone_unmount::staged_unmount_held::unmount_the_staged_mount(
-        &crate::worktree_clone_unmount::staged_unmount_held::HeldUnmount {
+    let busy = crate::worktree_clone_unmount::staged_unmount::unmount_the_staged_mount(
+        &crate::worktree_clone_unmount::staged_unmount::HeldUnmount {
             cache: &cache,
             folder: &folder,
             name: name.as_str(),
@@ -345,7 +345,7 @@ fn a_busy_unmount_whose_slot_is_covered_refuses_the_reattach() {
     assert!(
         matches!(
             busy,
-            crate::worktree_clone_unmount::staged_unmount_held::HeldOutcome::Retained {
+            crate::worktree_clone_unmount::staged_unmount::HeldOutcome::Retained {
                 errno: libc::EBUSY,
                 ..
             }

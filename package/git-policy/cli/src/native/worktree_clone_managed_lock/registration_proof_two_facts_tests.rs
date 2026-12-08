@@ -21,9 +21,11 @@
 //! expect(proveTheRegistration(facts, repository, registration)).toBeUndefined();
 //! ```
 
-use super::prove_the_registration;
+use super::{
+    TwoFactRefusal,
+    prove_the_registration,
+};
 use crate::worktree_clone_managed_lock::read_the_recorded_facts;
-use crate::worktree_clone_managed_lock::registration_proof_two_facts_refusals::TwoFactRefusal;
 use crate::worktree_clone_managed_lock::test_fixtures::{
     Fixture,
     RecordSpec,

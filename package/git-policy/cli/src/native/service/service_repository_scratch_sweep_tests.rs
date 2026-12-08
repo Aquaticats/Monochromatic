@@ -25,12 +25,14 @@ use crate::command::command_test_support::{
     fixture,
     remove,
 };
-use crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER;
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::{
+use crate::foundation::private_storage::{
     PRIVATE_DIRECTORY_MODE,
     protect_path,
 };
-use crate::foundation::scratch_location::REPOSITORY_SCRATCH_NAME;
+use crate::foundation::scratch_location::{
+    REPOSITORY_SCRATCH_NAME,
+    SCRATCH_STALE_AFTER,
+};
 use crate::service::service_fault::hooks::{
     HoldOnAnyThread,
     hold_on_any_thread,

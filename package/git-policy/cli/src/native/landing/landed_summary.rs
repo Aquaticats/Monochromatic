@@ -44,16 +44,16 @@ use crate::repo_read::object_abbreviation::{
     abbreviate,
     setting_of,
 };
-use crate::service::service_protocol_messages_and_name_checks::is_zero_object;
+use crate::service::service_protocol::is_zero_object;
 use crate::service::wait_ceilings::LANDING_STATE_CEILING;
-use crate::transaction::transaction_git::run_git_checked;
-use crate::transaction::transaction_git_awaiting::run_git_checked_awaiting;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
     GitOutput,
     GitRequest,
+    run_git_checked,
 };
+use crate::transaction::transaction_git_awaiting::run_git_checked_awaiting;
 use std::path::{
     Path,
     PathBuf,

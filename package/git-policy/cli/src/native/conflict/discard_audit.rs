@@ -32,9 +32,21 @@
 //! await appendFile(join(commonDir, 'monochromatic-git-policy-cli-audit.jsonl'), JSON.stringify(entry) + '\n');
 //! ```
 
-use crate::command::the_guarded_commands::GuardedCommand;
+use crate::command::rule_linked_worktree::GuardedCommand;
 use crate::conflict::discard_audit_facts::AuditFact;
 use crate::conflict::discard_audit_pins::names_a_copy_on_disk;
+/// What:
+///  The outcome word one record carries,
+///  re-exported so a caller keeps naming it from the module that writes the record.
+/// Why:
+///   Every caller outside this folder spells `crate::conflict::discard_audit::AuditOutcome`,
+///  and the word moved into `discard_audit_record.rs` so that file could stop using this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export type { AuditOutcome } from './discard_audit_record.ts';
+/// ```
+pub use crate::conflict::discard_audit_record::AuditOutcome;
 use crate::conflict::discard_audit_record::{
     AuditRecord,
     DecidedForm,

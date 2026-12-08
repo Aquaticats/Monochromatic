@@ -30,7 +30,7 @@ use super::service_work_planned_retry::{
     planned_retry,
 };
 use crate::landing::unreachable_git_dir_proven_gone::Gone;
-use crate::push::push_retry_waiting_branches::Retrying;
+use crate::push::push_retry::Retrying;
 use crate::service::service_instance::GitDirUnreachable;
 use std::path::Path;
 

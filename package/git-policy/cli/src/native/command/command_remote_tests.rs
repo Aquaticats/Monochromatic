@@ -19,8 +19,8 @@ use super::{
     RemoteRegion,
     parse_remote_region,
 };
-use crate::command::command_options_types::OptionError;
-use crate::command::command_options_types::OptionErrorKind::{
+use crate::command::command_options::OptionError;
+use crate::command::command_options::OptionErrorKind::{
     UnexpectedValue,
     UnknownOption,
 };

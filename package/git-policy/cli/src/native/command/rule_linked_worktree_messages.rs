@@ -26,7 +26,7 @@ use crate::command::rule_worktree_dirty::SHARED_PATHS_NAMED;
 use crate::command::the_guarded_commands::GuardedCommand;
 /// The operation that is waiting for its conflicts,
 /// whose own state `git status` reports.
-use crate::conflict::conflict_side_state::Operation;
+use crate::conflict::conflict_sides::Operation;
 use std::ffi::OsStr;
 use std::path::Path;
 

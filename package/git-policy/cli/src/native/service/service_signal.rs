@@ -32,12 +32,16 @@
 //! process.on('SIGTERM', () => { console.error(`cli-git-service: exiting reason=signal-15 uptime_ms=${uptime()}`); process.exit(143); });
 //! ```
 
-use crate::service::journald_native_the_fields_of_one_entry::IDENTIFIER;
-use crate::service::journald_native_the_stream_writer::send_without_waiting;
-use crate::service::journald_native_the_words_of_one_entry::Priority;
-use crate::service::journald_native_where_an_entry_goes::raw_address;
-use crate::service::service_timing_line_text::LOG_PREFIX;
-use crate::service::service_timing_log_entry::sink;
+use crate::service::journald_native::{
+    IDENTIFIER,
+    Priority,
+    raw_address,
+    send_without_waiting,
+};
+use crate::service::service_timing::{
+    LOG_PREFIX,
+    sink,
+};
 use std::sync::OnceLock;
 use std::sync::atomic::{
     AtomicBool,

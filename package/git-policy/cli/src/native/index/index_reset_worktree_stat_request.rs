@@ -21,7 +21,7 @@
 /// The date of the index file this entry is written into.
 use crate::index::index_stat::IndexStamp;
 /// The object hash the entry's name is compared in.
-use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::repo_read::repo_read_layout::ObjectFormat;
 /// The bytes one landing has read so far,
 /// which bound what one landing reads.
 use std::cell::Cell;

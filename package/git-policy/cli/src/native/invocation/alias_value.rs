@@ -22,12 +22,12 @@
 
 /// Debug diagnostics for a read that answered nothing.
 use crate::foundation::diagnostic_log::debug;
-use crate::transaction::transaction_git::run_git;
 /// Running real Git,
 ///  for the one read of the value Git keeps.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
+    run_git,
 };
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;

@@ -45,21 +45,23 @@ use git_policy_cli::landing::service_work::{
     CLAIM_LEASE,
     work_directory,
 };
-use git_policy_cli::landing::work_item_enqueue::enqueue;
-use git_policy_cli::landing::work_item_kinds_and_their_names::WorkKind;
-use git_policy_cli::landing::work_item_record::WorkItem;
-use git_policy_cli::landing::work_item_state_directories_and_claim_names::claim_file_name;
-use git_policy_cli::push::push_failure_notice_record_text::{
+use git_policy_cli::landing::work_item::{
+    WorkItem,
+    WorkKind,
+    claim_file_name,
+    enqueue,
+};
+use git_policy_cli::push::push_failure_notice::{
     ORPHAN_NOTICE_DIRECTORY,
     notice_directory,
 };
-use git_policy_cli::service::service_client_settings_and_watches::{
+use git_policy_cli::service::service_client::{
     Activation,
     ClientConfig,
+    wake,
 };
-use git_policy_cli::service::service_client_wake::wake;
 use git_policy_cli::service::service_instance::socket_for;
-use git_policy_cli::service::service_server_socket_binding::Bind;
+use git_policy_cli::service::service_server::Bind;
 use git_policy_cli::worktree::worktree_removal_rescue::SNAPSHOT_DIRECTORY;
 use std::ffi::OsStr;
 use std::os::unix::fs::PermissionsExt;
@@ -850,7 +852,7 @@ fn a_deadline_notice_names_a_remedy_that_reaches_the_service() {
         "no service manager command reaches a person: {text}"
     );
     assert!(
-        text.contains(git_policy_cli::landing::service_messages_what_a_failure_gives_a_person::STOP_THE_SERVICE_COMMAND),
+        text.contains(git_policy_cli::landing::service_messages::STOP_THE_SERVICE_COMMAND),
         "{text}"
     );
     assert!(

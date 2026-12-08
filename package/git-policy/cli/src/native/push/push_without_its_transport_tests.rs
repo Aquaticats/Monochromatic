@@ -73,7 +73,7 @@ fn push_git(world: &World) -> PushGit {
 /// The push record an earlier `git push` of this branch would have written.
 fn push_item(world: &World) -> WorkItem {
     return WorkItem {
-        kind: crate::landing::work_item_kinds_and_their_names::WorkKind::Push,
+        kind: crate::landing::work_item::WorkKind::Push,
         repository: world.repo.clone(),
         git_dir: world.repo.join(".git"),
         branch_ref: String::from("refs/heads/main"),

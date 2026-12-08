@@ -95,7 +95,7 @@ pub fn settled_words(
     settled: &Settled,
 ) -> String {
     let repository: String =
-        crate::service::service_timing_life_lines::in_the_repository_at(held.repository.as_path());
+        crate::service::service_timing::in_the_repository_at(held.repository.as_path());
     let branch: String = held.reference.spoken();
     return match settled {
         Settled::WaitsForLocks(locks) => format!(

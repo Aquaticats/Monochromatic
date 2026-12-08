@@ -38,8 +38,10 @@ use crate::worktree_clone_mount_protocol::clone_mount_readiness::{
     READINESS_NAME,
     ReadinessRecord,
 };
-use crate::worktree_clone_mount_protocol::clone_mount_readiness_file::ReadinessFile;
-use crate::worktree_clone_mount_protocol::clone_mount_readiness_file::clone_mount_readiness_file_refusals::ReadinessFileRefusal;
+use crate::worktree_clone_mount_protocol::clone_mount_readiness_file::{
+    ReadinessFile,
+    ReadinessFileRefusal,
+};
 use crate::worktree_clone_mount_protocol::clone_mount_receipts_folder_calls::{
     sync_directory,
     unlink_at,

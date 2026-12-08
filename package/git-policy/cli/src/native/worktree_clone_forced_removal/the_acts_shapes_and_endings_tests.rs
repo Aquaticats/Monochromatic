@@ -48,9 +48,11 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     WhereTheActWasMade,
 };
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
-use crate::service::journald_native::CLIENT_IDENTIFIER;
-use crate::service::journald_native_the_sink::TEST_SOCKET_VARIABLE;
-use crate::service::journald_native_the_words_of_one_entry::Priority;
+use crate::service::journald_native::{
+    CLIENT_IDENTIFIER,
+    Priority,
+    TEST_SOCKET_VARIABLE,
+};
 use crate::testing::a_journal_socket_of_a_control::{
     THE_PROTOCOLS_OWN_FIELDS,
     a_socket_name,

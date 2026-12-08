@@ -116,9 +116,9 @@ fn terms(
 /// const THE_WAIT_FOR_A_HELD_STREAM_OWES = BUILD_DEADLINE + OUTPUT_DRAIN_AFTER_EXIT + PROCESS_SCAN_CEILING; // 4 s
 /// const A_CONTROLS_WINDOW = THE_WAIT_FOR_A_HELD_STREAM_OWES * 2; // 8 s
 /// ```
-const THE_WAIT_FOR_A_HELD_STREAM_OWES: Duration = crate::foundation::the_build_of_the_process_runtime::BUILD_DEADLINE
-    .saturating_add(crate::process::step_output_held_open_by_a_program_the_step_started::OUTPUT_DRAIN_AFTER_EXIT)
-    .saturating_add(crate::process::process_use_targets_and_answers::PROCESS_SCAN_CEILING);
+const THE_WAIT_FOR_A_HELD_STREAM_OWES: Duration = crate::foundation::lazy_runtime::BUILD_DEADLINE
+    .saturating_add(crate::process::step_output_read_whole_through_pipes::OUTPUT_DRAIN_AFTER_EXIT)
+    .saturating_add(crate::process::process_use::PROCESS_SCAN_CEILING);
 
 /// The window a control that times the wait for a step whose output is held open gives it:
 /// twice what the code owes,
@@ -133,7 +133,7 @@ const A_CONTROLS_WINDOW: Duration =
 /// so nothing here is signalled.
 const THE_HOLDERS_LIFE: Duration = Duration::from_secs(
     A_CONTROLS_WINDOW.as_secs()
-        + 2 * crate::process::step_output_held_open_by_a_program_the_step_started::OUTPUT_DRAIN_AFTER_EXIT
+        + 2 * crate::process::step_output_read_whole_through_pipes::OUTPUT_DRAIN_AFTER_EXIT
             .as_secs(),
 );
 
@@ -829,9 +829,7 @@ fn a_pipe_a_program_the_step_started_holds_ends_the_wait_and_is_named() {
         unsafe { libc::kill(holder, libc::SIGKILL) };
     }
     assert!(
-        crate::process::step_output_held_open_by_a_program_the_step_started::is_output_held_open(
-            &failure
-        ),
+        crate::process::step_output_read_whole_through_pipes::is_output_held_open(&failure),
         "the wait names the program that held the output open: {failure}"
     );
     assert!(
@@ -851,9 +849,9 @@ fn a_pipe_a_program_the_step_started_holds_ends_the_wait_and_is_named() {
         "the wait for a step whose output a program it started held open did not answer inside the window this control \
          gives it, {A_CONTROLS_WINDOW:?}, made of twice the build of the runtime's {:?}, the drain after the step ended of \
          {:?} and the scan of the process table that names the holder of {:?}: it took {waited:?}",
-        crate::foundation::the_build_of_the_process_runtime::BUILD_DEADLINE,
-        crate::process::step_output_held_open_by_a_program_the_step_started::OUTPUT_DRAIN_AFTER_EXIT,
-        crate::process::process_use_targets_and_answers::PROCESS_SCAN_CEILING
+        crate::foundation::lazy_runtime::BUILD_DEADLINE,
+        crate::process::step_output_read_whole_through_pipes::OUTPUT_DRAIN_AFTER_EXIT,
+        crate::process::process_use::PROCESS_SCAN_CEILING
     );
     crate::testing::test_support::remove(root.as_path());
 }
@@ -915,9 +913,9 @@ fn a_step_whose_standard_error_is_held_open_returns_its_answer() {
         "the wait for a step whose output a program it started held open did not answer inside the window this control \
          gives it, {A_CONTROLS_WINDOW:?}, made of twice the build of the runtime's {:?}, the drain after the step ended of \
          {:?} and the scan of the process table that names the holder of {:?}: it took {waited:?}",
-        crate::foundation::the_build_of_the_process_runtime::BUILD_DEADLINE,
-        crate::process::step_output_held_open_by_a_program_the_step_started::OUTPUT_DRAIN_AFTER_EXIT,
-        crate::process::process_use_targets_and_answers::PROCESS_SCAN_CEILING
+        crate::foundation::lazy_runtime::BUILD_DEADLINE,
+        crate::process::step_output_read_whole_through_pipes::OUTPUT_DRAIN_AFTER_EXIT,
+        crate::process::process_use::PROCESS_SCAN_CEILING
     );
 }
 
@@ -1823,7 +1821,7 @@ fn the_wait_after_the_kill_is_bounded() {
     );
     let past_the_grace: bool =
         crate::push::child_watch_clock_marks_and_stopping::the_wait_after_the_kill(
-            crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE + Duration::from_secs(1),
+            crate::push::bounded_push::STOP_GRACE + Duration::from_secs(1),
             tree.as_slice(),
         );
     let past_the_ceiling: bool =
@@ -1949,7 +1947,7 @@ fn a_member_in_uninterruptible_io_cannot_hold_the_stop_past_its_ceiling() {
         };
     let tree: [crate::process::process_tree::TreeMember; 1] = [member];
     // The stop's ceiling is a multiple of the longest delay measured, so it sits above the grace; a control keeps that order.
-    let ceiling: Duration = crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE * 2;
+    let ceiling: Duration = crate::push::bounded_push::STOP_GRACE * 2;
     let inside_grace: bool;
     let after_the_grace: bool;
     let past_the_ceiling: bool;
@@ -1969,7 +1967,7 @@ fn a_member_in_uninterruptible_io_cannot_hold_the_stop_past_its_ceiling() {
         );
         after_the_grace =
             crate::push::child_watch_clock_marks_and_stopping::the_wait_after_the_kill(
-                crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE,
+                crate::push::bounded_push::STOP_GRACE,
                 tree.as_slice(),
             );
         past_the_ceiling =
@@ -2066,9 +2064,9 @@ fn a_step_that_finishes_inside_its_ceiling_is_answered() {
                  control gives it, {A_CONTROLS_WINDOW:?}: twice the build of the runtime's {:?}, the drain after the step \
                  ended of {:?} and the scan of the process table that names the holder of {:?}. It took {waited:?}, and no \
                  watch ran for it, because this control refused every task as a system that refuses a thread does",
-                crate::foundation::the_build_of_the_process_runtime::BUILD_DEADLINE,
-                crate::process::step_output_held_open_by_a_program_the_step_started::OUTPUT_DRAIN_AFTER_EXIT,
-                crate::process::process_use_targets_and_answers::PROCESS_SCAN_CEILING
+                crate::foundation::lazy_runtime::BUILD_DEADLINE,
+                crate::process::step_output_read_whole_through_pipes::OUTPUT_DRAIN_AFTER_EXIT,
+                crate::process::process_use::PROCESS_SCAN_CEILING
             );
         },
     );
@@ -2125,9 +2123,9 @@ fn a_watched_step_that_finished_inside_its_ceiling_is_answered() {
         "the wait for a watched step whose output a program it started held open did not answer inside the window this \
          control gives it, {A_CONTROLS_WINDOW:?}, made of twice the build of the runtime's {:?}, the drain after the step \
          ended of {:?} and the scan of the process table that names the holder of {:?}: it took {waited:?}",
-        crate::foundation::the_build_of_the_process_runtime::BUILD_DEADLINE,
-        crate::process::step_output_held_open_by_a_program_the_step_started::OUTPUT_DRAIN_AFTER_EXIT,
-        crate::process::process_use_targets_and_answers::PROCESS_SCAN_CEILING
+        crate::foundation::lazy_runtime::BUILD_DEADLINE,
+        crate::process::step_output_read_whole_through_pipes::OUTPUT_DRAIN_AFTER_EXIT,
+        crate::process::process_use::PROCESS_SCAN_CEILING
     );
 }
 
@@ -2178,7 +2176,7 @@ fn each_stream_is_found_by_its_own_pipe() {
         crate::process::step_output_read_whole_through_pipes::pipe_identity(error_read.as_fd());
     let named: Vec<i64> = match identity {
         Some((mount, inode)) => crate::process::process_use::processes_using(
-            &crate::process::process_use_targets_and_answers::UseTarget::Mounted {
+            &crate::process::process_use::UseTarget::Mounted {
                 mount,
                 inode,
             },

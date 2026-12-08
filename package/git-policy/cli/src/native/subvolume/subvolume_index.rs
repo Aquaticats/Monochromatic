@@ -62,6 +62,16 @@ pub(crate) use crate::subvolume::subvolume_index_bytes::{
     walk_entries,
 };
 
+pub use crate::subvolume::subvolume_index_rewrite_contract::{
+    AcceptEveryStat,
+    IndexOutcome,
+    RewriteContext,
+    StatFields,
+    StatLookup,
+    StatTrust,
+    StoredStat,
+};
+
 /// What:
 ///  Rewrite the stat fields of an index file;
 /// see the module description for the rules.

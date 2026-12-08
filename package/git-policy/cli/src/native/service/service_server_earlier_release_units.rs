@@ -139,7 +139,7 @@ use crate::service::service_instance::{
 /// ```ts
 /// import { RELEASE, ServiceMessage } from './service_protocol.js';
 /// ```
-use crate::service::service_protocol_messages_and_name_checks::{
+use crate::service::service_protocol::{
     RELEASE,
     ServiceMessage,
 };
@@ -168,7 +168,7 @@ use crate::service::service_release_order::compare;
 /// ```ts
 /// import type { Bind } from './service_server.js';
 /// ```
-use crate::service::service_server_socket_binding::Bind;
+use crate::service::service_server::Bind;
 /// What:
 /// What:
 ///  How long one greeting is read before the service at the address is a service this command cannot read.

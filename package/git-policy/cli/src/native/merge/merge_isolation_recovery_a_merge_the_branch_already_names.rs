@@ -32,6 +32,8 @@ use crate::merge::merge_isolation_recovery_carry::{
 };
 /// Which of a record's refs go when it is dropped.
 use crate::merge::merge_isolation_recovery_cleanup::SideRef;
+/// A landed merge found in another branch's worktree.
+use crate::merge::merge_isolation_recovery_cleanup::a_landed_merge_in_another_branchs_worktree;
 /// Where recovery runs Git.
 use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
 /// Whether a ref is checked out here.
@@ -44,12 +46,12 @@ use crate::merge::merge_isolation_recovery_record::{
     MergeRefusal,
     partly_installed,
 };
-/// A landed merge found in another branch's worktree.
-use crate::merge::merge_isolation_recovery_refusals::a_landed_merge_in_another_branchs_worktree;
 /// The paths a merge changes,
 /// and the putting back of what a killed take left beside them.
-use crate::merge::merge_isolation_recovery_steps::merge_changes_awaiting;
-use crate::merge::merge_isolation_take_asides::put_back_stranded_takes_awaiting;
+use crate::merge::merge_isolation_recovery_steps::{
+    merge_changes_awaiting,
+    put_back_stranded_takes_awaiting,
+};
 /// Writing the notices of what recovery did.
 use std::io::Write;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.

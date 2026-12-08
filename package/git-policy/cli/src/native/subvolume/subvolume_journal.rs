@@ -334,7 +334,7 @@ impl Journal {
     ///  creates the stage.
     pub fn record_stage_identity(
         &mut self,
-        identity: crate::subvolume::fs_beneath_identity::ObjectId,
+        identity: crate::subvolume::fs_beneath::ObjectId,
     ) {
         self.set_value(STAGE_ROOT, identity.encode().as_str());
     }
@@ -344,10 +344,10 @@ impl Journal {
     /// nothing when the journal records none or holds a value that is not an identity,
     /// which the
     ///  callers treat the same way and refuse to destroy what they cannot name.
-    pub fn stage_identity(&self) -> Option<crate::subvolume::fs_beneath_identity::ObjectId> {
+    pub fn stage_identity(&self) -> Option<crate::subvolume::fs_beneath::ObjectId> {
         return self
             .value(STAGE_ROOT)
-            .and_then(crate::subvolume::fs_beneath_identity::ObjectId::decode);
+            .and_then(crate::subvolume::fs_beneath::ObjectId::decode);
     }
 
     /// Write the journal as it stands,

@@ -15,8 +15,10 @@ use crate::subvolume::subvolume_arguments::{
 };
 use crate::subvolume::subvolume_error::Interrupt;
 use crate::subvolume::subvolume_platform::Platform;
-use crate::subvolume::subvolume_preflight_paths::layout_of;
-use crate::subvolume::subvolume_preflight_refusal::Refusal;
+use crate::subvolume::subvolume_preflight::{
+    Refusal,
+    layout_of,
+};
 use crate::subvolume::subvolume_rollback_subvolume_removal::remove_subvolume_tree;
 use crate::subvolume::subvolume_test_support::{
     PlainPlatform,

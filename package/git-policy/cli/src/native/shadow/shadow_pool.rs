@@ -46,7 +46,7 @@ use crate::commit::commit_build_part_durations::{
 };
 /// Private directory creation,
 /// and the removal of a tree the wrapper made.
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::{
+use crate::foundation::private_storage::{
     create_private_directory_all,
     remove_tree,
 };
@@ -67,6 +67,13 @@ use crate::shadow::shadow_pool_sweeps::{
     FILLING_PREFIX,
     sweep_abandoned,
 };
+/// The age at which a half-made member is swept,
+/// and the sweep of a worktree's pool that Git no longer lists,
+/// re-exported under the paths they had in this file.
+pub use crate::shadow::shadow_pool_sweeps::{
+    FILLING_STALE_AFTER,
+    sweep_gone_worktrees,
+};
 /// Where a worktree's pool folder is named from,
 /// and what proves a name on its path is this wrapper's own,
 /// re-exported under the paths they had in this file.
@@ -75,7 +82,7 @@ pub(crate) use crate::shadow::shadow_pool_sweeps::{
     the_pool_path_is_the_wrappers_own,
 };
 /// One Git start.
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
 };

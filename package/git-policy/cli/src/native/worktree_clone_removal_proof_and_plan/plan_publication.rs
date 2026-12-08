@@ -26,7 +26,7 @@
 //! const path = folder.publish(plan);
 //! ```
 
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use crate::foundation::private_storage::create_private_directory_all;
 use crate::foundation::private_storage_replacing_a_record::replace_private_file_unsynced;
 use crate::worktree_clone_binding_record::plan_folder_read::is_canonical_guid_name;
 use crate::worktree_clone_binding_record::registration_home::plans_folder;

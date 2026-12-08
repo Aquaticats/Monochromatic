@@ -30,19 +30,26 @@ use crate::worktree_copying::worktree_copy_error::{
     raw_failure_of,
 };
 use crate::worktree_copying::worktree_copy_journal::{
+    Role,
     adopt_journal,
+    assert_private_path,
     journal_owner_is_dead,
     read_pending_journals,
 };
-use crate::worktree_copying::worktree_copy_journal_names_and_shapes::{
+use crate::worktree_copying::worktree_copy_journal_encoding_and_validation::{
     PendingJournal,
     Phase,
 };
 use crate::worktree_copying::worktree_copy_journal_removal::remove_pending_journal;
 use crate::worktree_copying::worktree_copy_owner::current_copy_owner;
-use crate::worktree_copying::worktree_copy_private_path::{
-    Role,
-    assert_private_path,
+/// Which destinations one pass may finish a copy into,
+/// and what a destination's own registration says:
+/// re-exported so a caller that recovers a copy keeps this module's path.
+pub use crate::worktree_copying::worktree_copy_recovery_destinations::{
+    RecoveryDestinations,
+    Registration,
+    destination_registration,
+    finishes_destination,
 };
 use crate::worktree_copying::worktree_copy_stage_binding::{
     stage_binding,
@@ -364,7 +371,7 @@ fn recover_judged_transactions(
                 != Registration::Unregistered
         {
             notices.push(
-                crate::worktree_copying::worktree_copy_owed_copy_notices::owed_in_another_worktree_notice(
+                crate::worktree_copying::worktree_copy_owed_copy::owed_in_another_worktree_notice(
                     journal.journal.destination_root.as_path(),
                 ),
             );
@@ -444,7 +451,7 @@ pub fn report_recovered(
 pub fn recover_pending_worktree_copies(
     common_dir: &Path,
     destinations: RecoveryDestinations<'_>,
-    context: &crate::transaction::transaction_git_request_and_reply_types::GitContext,
+    context: &crate::transaction::transaction_git::GitContext,
     stderr: &mut dyn Write,
 ) -> Result<(), WorktreeCopyError> {
     // Any item at all is work: a journal to resume, a claim or a record to settle, a stage to reap, or a temporary a

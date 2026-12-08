@@ -128,11 +128,10 @@ fn a_lock_a_live_process_has_open_is_named_and_left() {
         );
         std::thread::sleep(Duration::from_millis(20));
     }
-    let seeing: crate::lock::stale_ref_lock_judge::Judge =
-        crate::lock::stale_ref_lock_judge::Judge {
-            scan_scope: Some(vec![holder_pid]),
-            ..judge()
-        };
+    let seeing: crate::lock::stale_ref_locks::Judge = crate::lock::stale_ref_locks::Judge {
+        scan_scope: Some(vec![holder_pid]),
+        ..judge()
+    };
     let words: String = blocked(wait_out_the_reference_locks(
         std::slice::from_ref(&git_dir),
         &seeing,
@@ -213,7 +212,7 @@ fn a_young_lock_is_looked_at_again_until_the_deadline_and_then_named() {
     let began: Instant = Instant::now();
     let outcome: Waiting = wait_out_the_reference_locks(
         std::slice::from_ref(&git_dir),
-        &crate::lock::stale_ref_lock_judge::Judge::here(),
+        &crate::lock::stale_ref_locks::Judge::here(),
         began + Duration::from_millis(60),
     );
     assert!(

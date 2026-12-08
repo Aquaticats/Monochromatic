@@ -16,10 +16,10 @@
 //! const changed = await changedPaths(context, root); // throws the reason Git could not say
 //! ```
 
-use crate::transaction::transaction_git::run_git;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
+    run_git,
 };
 use std::ffi::OsString;
 use std::path::Path;

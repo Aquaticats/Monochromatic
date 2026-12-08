@@ -79,12 +79,12 @@ use super::clone_retention_checks::{
     USED_PROPERTY,
     WRITTEN_PROPERTY,
 };
+/// What stands at one path.
+use super::handler_checks::PathState;
 /// What stands at the destruction plan's own file name.
 use super::removal_plan_checks::PlanFileReading;
-/// What stands at one path.
-use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::PathState;
 /// What a read of one object answered.
-use crate::health::doctor_zfs_route::zfs_checks_reading::{
+use super::zfs_checks::{
     Reading,
     reading_of,
 };

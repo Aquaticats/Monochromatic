@@ -32,7 +32,7 @@ use crate::command::rule_abort_operation::{
     OperationEnd,
 };
 use crate::command::rule_worktree_dirty::SHARED_PATHS_NAMED;
-use crate::repo_read::the_facts_a_repository_reads::DiscardBaseline;
+use crate::repo_read::repository_facts_abort_discard::DiscardBaseline;
 
 /// Every operation names its command in the spelling a person typed,
 ///  and a skip names its own command.

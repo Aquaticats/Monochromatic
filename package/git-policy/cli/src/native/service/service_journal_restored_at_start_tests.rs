@@ -109,24 +109,23 @@ fn a_read_that_gives_no_answer_within_its_ceiling_leaves_both_directories_and_re
     std::fs::create_dir_all(plan.as_path()).expect("the plan's directory");
     std::fs::create_dir_all(watch.as_path()).expect("the watch's directory");
     let here: std::path::PathBuf = root.join("repo/.git");
-    let item: crate::landing::work_item_record::WorkItem =
-        crate::landing::work_item_record::WorkItem {
-            kind: crate::landing::work_item_kinds_and_their_names::WorkKind::Push,
-            repository: root.join("repo"),
-            git_dir: here.clone(),
-            branch_ref: String::from("refs/heads/main"),
-            oid: String::from("0123456789abcdef0123456789abcdef01234567"),
-            parent: String::new(),
-            created: String::from("2026-11-03T05:40:00.000Z"),
-            tries: 0,
-            transport: false,
-        };
+    let item: crate::landing::work_item::WorkItem = crate::landing::work_item::WorkItem {
+        kind: crate::landing::work_item::WorkKind::Push,
+        repository: root.join("repo"),
+        git_dir: here.clone(),
+        branch_ref: String::from("refs/heads/main"),
+        oid: String::from("0123456789abcdef0123456789abcdef01234567"),
+        parent: String::new(),
+        created: String::from("2026-11-03T05:40:00.000Z"),
+        tries: 0,
+        transport: false,
+    };
     // A service that stopped left the plan of a push it was still trying.
     let mut previous: PushRetries = PushRetries::restored(Duration::from_secs(1), plan.as_path());
     let _pause: Duration = previous.schedule(here.as_path(), &item, 1, Instant::now());
     crate::push::push_retry_store::save(
         plan.as_path(),
-        &crate::push::push_retry_store_plan_record::StoredPlan {
+        &crate::push::push_retry_store::StoredPlan {
             git_dir: here.clone(),
             item: item.clone(),
             attempt: 1,
@@ -135,7 +134,7 @@ fn a_read_that_gives_no_answer_within_its_ceiling_leaves_both_directories_and_re
     .expect("the earlier service's plan file");
     drop(previous);
     assert_eq!(
-        crate::push::push_retry_store_loaded::load(plan.as_path()).len(),
+        crate::push::push_retry_store::load(plan.as_path()).len(),
         1,
         "the earlier service's plan is on disk"
     );
@@ -230,24 +229,23 @@ fn a_journal_a_service_could_not_list_at_its_start_is_read_again_and_tried() {
     std::fs::create_dir_all(plan.as_path()).expect("the plan's directory");
     std::fs::create_dir_all(watch.as_path()).expect("the watch's directory");
     let here: std::path::PathBuf = root.join("repo/.git");
-    let item: crate::landing::work_item_record::WorkItem =
-        crate::landing::work_item_record::WorkItem {
-            kind: crate::landing::work_item_kinds_and_their_names::WorkKind::Push,
-            repository: root.join("repo"),
-            git_dir: here.clone(),
-            branch_ref: String::from("refs/heads/main"),
-            oid: String::from("0123456789abcdef0123456789abcdef01234567"),
-            parent: String::new(),
-            created: String::from("2026-11-03T05:40:00.000Z"),
-            tries: 0,
-            transport: false,
-        };
+    let item: crate::landing::work_item::WorkItem = crate::landing::work_item::WorkItem {
+        kind: crate::landing::work_item::WorkKind::Push,
+        repository: root.join("repo"),
+        git_dir: here.clone(),
+        branch_ref: String::from("refs/heads/main"),
+        oid: String::from("0123456789abcdef0123456789abcdef01234567"),
+        parent: String::new(),
+        created: String::from("2026-11-03T05:40:00.000Z"),
+        tries: 0,
+        transport: false,
+    };
     // A service that stopped left the plan of a push it was still trying.
     let mut previous: PushRetries = PushRetries::restored(Duration::from_secs(1), plan.as_path());
     let _pause: Duration = previous.schedule(here.as_path(), &item, 1, Instant::now());
     crate::push::push_retry_store::save(
         plan.as_path(),
-        &crate::push::push_retry_store_plan_record::StoredPlan {
+        &crate::push::push_retry_store::StoredPlan {
             git_dir: here.clone(),
             item: item.clone(),
             attempt: 1,
@@ -256,7 +254,7 @@ fn a_journal_a_service_could_not_list_at_its_start_is_read_again_and_tried() {
     .expect("the earlier service's plan file");
     drop(previous);
     assert_eq!(
-        crate::push::push_retry_store_loaded::load(plan.as_path()).len(),
+        crate::push::push_retry_store::load(plan.as_path()).len(),
         1,
         "the earlier service's plan is on disk"
     );

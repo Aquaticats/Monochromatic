@@ -50,9 +50,9 @@ use super::zfs_sweep_guest::{
     write_passing_probe_record,
     zfs,
 };
-use git_policy_cli::worktree_clone_add_route::add_exchange::exchange_the_git_entry;
-use git_policy_cli::worktree_clone_add_route::add_exchange_preparation::{
+use git_policy_cli::worktree_clone_add_route::add_exchange::{
     PreparedExchange,
+    exchange_the_git_entry,
     prepare_the_exchange,
 };
 use git_policy_cli::worktree_clone_binding_record::binding_encoding::FolderIdentity;

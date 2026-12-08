@@ -17,13 +17,13 @@
 //! // signal-relay-relayed-child.ts: RelayedChild, startRelayed, takeChild, Symbol.dispose
 //! ```
 
+/// The guard whose handlers the child is published to,
+/// and the two doors onto the relay's descriptor.
 use crate::process::signal_relay::{
+    SignalGuard,
     publish_child,
     retire_child,
 };
-/// The guard whose handlers the child is published to,
-/// and the two doors onto the relay's descriptor.
-use crate::process::signal_relay_without_relay::SignalGuard;
 /// Starts that ride out a short shortage of processes.
 use crate::push::start_retry::spawn_retrying_without_blocking;
 /// The I/O error a refused start answers with,

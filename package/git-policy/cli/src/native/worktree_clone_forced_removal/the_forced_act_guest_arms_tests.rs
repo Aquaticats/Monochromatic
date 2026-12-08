@@ -102,11 +102,11 @@ use crate::worktree_clone_forced_removal::the_copy_taken_out_of_a_namespace::{
     NamespaceCopy,
     Ready,
     WayOut,
+    make_the_way_ready,
+    take_the_copy_out,
+    topmost_at,
 };
-use crate::worktree_clone_forced_removal::the_mount_table_the_act_reads::topmost_at;
 use crate::worktree_clone_forced_removal::the_namespace_listing::the_mount_namespaces_on_this_machine;
-use crate::worktree_clone_forced_removal::the_structural_stage::make_the_way_ready;
-use crate::worktree_clone_forced_removal::the_unmount_stage::take_the_copy_out;
 // What: the read and the descriptor conversion this file's own holder needs.
 // Why: the holder's ready byte and its namespace descriptor are read by hand, since no library call makes a namespace
 // and hands its descriptor over.

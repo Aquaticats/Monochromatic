@@ -57,8 +57,8 @@ use crate::process::a_service_unit_stopped_through_the_accounts_manager::{
     TheUnitsStop,
     UnitNotStopped,
     stop_the_unit,
+    the_units_state_after_the_last_signal,
 };
-use crate::process::the_units_state_after_the_last_signal::the_units_state_after_the_last_signal;
 use crate::worktree_clone_forced_removal::blocker_end::{
     Blocker,
     SignalStage,

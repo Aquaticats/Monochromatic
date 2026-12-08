@@ -41,14 +41,13 @@ use crate::landing::service_work::{
     MAX_TRIES,
     work_directory,
 };
-use crate::landing::work_item_queued_ids::queued_ids;
-use crate::subvolume::fs_beneath_open::{
+use crate::landing::work_item::queued_ids;
+use crate::subvolume::fs_beneath::{
     open_directory_at,
     open_root,
 };
 use crate::subvolume::fs_btrfs_ioctl::subvolume_id;
 use crate::worktree::worktree_removal_finishes_an_interrupted_destroy::owner_may_be_running;
-use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::DELETE_REFERENCE;
 use crate::worktree::worktree_removal_leaving_that_outlives_its_record::{
     Leaving,
     RECORD_LIMIT,
@@ -58,7 +57,10 @@ use crate::worktree::worktree_removal_leaving_that_outlives_its_record::{
     read_the_leaving,
 };
 use crate::worktree::worktree_removal_takes_its_pending_deletions::is_a_leaving_name;
-use crate::worktree::worktree_remove_hand_over::recorded_subvolume;
+use crate::worktree::worktree_remove_hand_over::{
+    DELETE_REFERENCE,
+    recorded_subvolume,
+};
 use std::collections::HashSet;
 use std::fs::File;
 use std::path::{

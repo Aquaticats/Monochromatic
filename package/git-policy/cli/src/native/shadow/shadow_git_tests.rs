@@ -8,8 +8,10 @@ use crate::testing::test_support::{
     remove,
     repository,
 };
-use crate::transaction::transaction_git::run_git_checked;
-use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
+use crate::transaction::transaction_git::{
+    GitOutput,
+    run_git_checked,
+};
 
 /// The shadow path derives from the common directory and the transaction ID.
 #[test]
@@ -87,8 +89,7 @@ fn shadow_commands_ignore_redirects() {
         ],
     );
     let shadow: PathBuf = shadow_parent.join(".git");
-    let mut context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
-        git_context();
+    let mut context: crate::transaction::transaction_git::GitContext = git_context();
     context.overlay.push((
         OsString::from("GIT_DIR"),
         real.join(".git").into_os_string(),

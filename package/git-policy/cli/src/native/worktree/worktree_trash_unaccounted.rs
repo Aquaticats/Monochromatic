@@ -22,13 +22,13 @@
 use crate::foundation::plain_file::read_plain_file;
 use crate::landing::held_push_release_wakes_the_service::WakeTheService;
 use crate::landing::service_work::work_directory;
-use crate::landing::work_item_kinds_and_their_names::WorkKind;
-use crate::landing::work_item_record::WorkItem;
-use crate::landing::work_item_state_directories_and_claim_names::{
+use crate::landing::work_item::{
     CLAIMED,
     FAILED,
     PENDING,
     RECOVERING,
+    WorkItem,
+    WorkKind,
     state_directory,
 };
 use crate::worktree::the_names_and_the_manifest_of_the_trash::{

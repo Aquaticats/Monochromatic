@@ -29,11 +29,11 @@ use super::route_test_facts_names::{
     CLONE_DATASET,
     CONTAINER_DATASET,
 };
-use crate::health::doctor_zfs_route::zfs_checks_dataset_roles::{
+use super::zfs_checks::{
     DatasetFacts,
     DatasetRole,
+    Reading,
 };
-use crate::health::doctor_zfs_route::zfs_checks_reading::Reading;
 use crate::worktree_clone_mount_handler::sweep_dataset_facts::{
     CloneObjectFacts,
     PropertyValue,
@@ -89,7 +89,7 @@ impl DatasetBuilder {
             snapdir: Some(
                 crate::health::doctor_zfs_route::snapshot_directory_checks::SNAPDIR_DISABLED,
             ),
-            object_type: crate::health::doctor_zfs_route::zfs_checks_limits::FILESYSTEM_OBJECT_SET,
+            object_type: super::zfs_checks::FILESYSTEM_OBJECT_SET,
             is_snapshot: false,
         };
     }
@@ -97,7 +97,7 @@ impl DatasetBuilder {
     /// A container at the design's shape.
     pub(crate) fn container() -> Self {
         let mut builder: DatasetBuilder = DatasetBuilder::healthy(CONTAINER_DATASET, "legacy");
-        builder.canmount = Some(crate::health::doctor_zfs_route::zfs_checks_limits::CANMOUNT_OFF);
+        builder.canmount = Some(super::zfs_checks::CANMOUNT_OFF);
         return builder;
     }
 

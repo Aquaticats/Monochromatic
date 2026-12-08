@@ -13,12 +13,14 @@
 //! renderPolicyEvents(1, [{ kind: 'core-finding', coreId: 'merge-isolation', code: 'staged-overlap', message }]);
 //! ```
 
-use crate::policy::policy_events::render_policy_events;
 /// The path list of an overlap report:
 /// a few names,
 /// then a count.
 /// The finding event and its rendering.
-use crate::policy::policy_events_kinds::PolicyEvent;
+use crate::policy::policy_events::{
+    PolicyEvent,
+    render_policy_events,
+};
 
 /// The finding family of every refusal here.
 pub const CORE_ID: &str = "merge-isolation";

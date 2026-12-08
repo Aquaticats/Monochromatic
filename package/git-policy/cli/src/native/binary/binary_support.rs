@@ -71,7 +71,7 @@ pub fn hermetic(
         // No run reaches the host's journal: the entries the wrapper sends go to an abstract name nobody listens at, unless a
         //  control binds the name it passes itself.
         .env(
-            git_policy_cli::service::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+            git_policy_cli::service::journald_native::TEST_SOCKET_VARIABLE,
             "@cli-git-test-journal-nobody-hermetic",
         )
         .current_dir(&fixture.root);

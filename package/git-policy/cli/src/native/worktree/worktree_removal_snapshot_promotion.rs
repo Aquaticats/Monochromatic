@@ -22,14 +22,16 @@
 //! promoteSnapshot(commonDir, snapshot, problems);
 //! ```
 
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::foundation::diagnostic_log::{
     debug,
     warn,
 };
-use crate::landing::work_item_record::WorkItem;
-use crate::push::push_failure_notice::record_lost_push;
-use crate::push::push_failure_notice_record_text::ORPHAN_NOTICE_DIRECTORY;
+use crate::foundation::private_storage::create_private_directory_all;
+use crate::landing::work_item::WorkItem;
+use crate::push::push_failure_notice::{
+    ORPHAN_NOTICE_DIRECTORY,
+    record_lost_push,
+};
 use std::path::{
     Path,
     PathBuf,

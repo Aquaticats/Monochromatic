@@ -20,9 +20,11 @@ use super::support::{
     stat_of_file,
 };
 use super::*;
-use crate::commit::commit_index_stat_staleness::stale_stat_data;
-use crate::commit::commit_index_stat_staleness_staging::WorktreeStaging;
-use crate::commit::commit_index_stat_staleness_walk::StaleStatData;
+use crate::commit::commit_index_stat_staleness::{
+    StaleStatData,
+    WorktreeStaging,
+    stale_stat_data,
+};
 use crate::index::index_stat::StatData;
 use crate::testing::test_support::{
     age,

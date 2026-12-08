@@ -77,8 +77,10 @@ use crate::subvolume::fs_kind::{
     FilesystemKind,
     filesystem_kind,
 };
-use crate::worktree::worktree_clean_stat_verdicts::StatEntry;
-use crate::worktree::worktree_clean_state::stored_stats;
+use crate::worktree::worktree_clean::{
+    StatEntry,
+    stored_stats,
+};
 use crate::worktree::worktree_snapshot_source::SnapshotSource;
 use std::path::Path;
 
@@ -812,9 +814,7 @@ pub fn changed_tracked_files(source: &SnapshotSource) -> usize {
 /// text.replace(/\p{Cc}/gu, '?')
 /// ```
 fn shown(path: &Path) -> String {
-    return crate::worktree::worktree_snapshot_source_changed_paths::plain(
-        path.display().to_string().as_str(),
-    );
+    return crate::worktree::worktree_snapshot_source::plain(path.display().to_string().as_str());
 }
 
 /// Controls for the two limits stay out of the release executable.

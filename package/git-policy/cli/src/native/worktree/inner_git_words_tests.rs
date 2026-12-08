@@ -13,7 +13,7 @@
 //! ```
 
 use super::*;
-use crate::service::service_timing_log_entry::capture::capture::entries_of;
+use crate::service::service_timing::capture::entries_of;
 
 /// Standard output comes first,
 /// standard error second,

@@ -70,10 +70,10 @@ use crate::policy::policy_forbidden_strings_scan_outcomes::{
     log_known_content,
     match_finding,
 };
+/// Import the facts interface for the repository's top level.
+use crate::repo_read::repository_facts::RepositoryFacts;
 /// Import the repository location answer.
 use crate::repo_read::repository_location::RepositoryLocation;
-/// Import the facts interface for the repository's top level.
-use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// Import the worktree's top level from Git's answer.
 use crate::worktree::worktree_identity::{
     git_directory,
@@ -95,6 +95,24 @@ use std::path::{
 /// `Rc<T>` is a shared,
 ///  read-only handle.
 use std::rc::Rc;
+
+/// The codes and messages of a match and of an incomplete scan,
+///  which the sibling file defines and every reader of this policy names.
+pub use crate::policy::policy_forbidden_strings_scan_outcomes::{
+    ENGINE_ERROR_MESSAGE,
+    FORBIDDEN_STRING_CODE,
+    LINE_BREAK_MESSAGE,
+};
+/// The scanner's settings and state,
+///  which the sibling file defines and the check hands on.
+pub use crate::policy::policy_forbidden_strings_scanner::{
+    CachePublisher,
+    ScannerSettings,
+    ScannerState,
+    cache_access,
+    default_scanner_settings,
+    unloaded_scanner,
+};
 
 /// What:
 ///  The repository's top level,

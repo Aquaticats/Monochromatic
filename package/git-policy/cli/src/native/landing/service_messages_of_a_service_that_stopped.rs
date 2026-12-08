@@ -29,7 +29,7 @@ use crate::landing::service_messages_what_a_failure_gives_a_person::{
     STATUS_COMMAND,
     STOP_THE_SERVICE_COMMAND,
 };
-use crate::service::service_protocol_messages_and_name_checks::HEARTBEAT_SILENCE;
+use crate::service::service_protocol::HEARTBEAT_SILENCE;
 use crate::service::wait_ceilings::{
     REQUEST_WRITE_CEILING,
     REQUEST_WRITE_SILENCE,

@@ -58,7 +58,7 @@ use crate::merge::merge_isolation_take_aside_names::{
     stale_carry_names_of,
 };
 /// Real Git.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// Whether the process that owns a merge still runs.
 use crate::transaction::transaction_owner::OwnerLiveness;
 /// Writing the lines a person reads.

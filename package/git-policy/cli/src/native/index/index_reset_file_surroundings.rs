@@ -27,6 +27,8 @@ use crate::index::index_settings::{
 };
 use crate::repo_read::repo_read_config_list::list_config;
 use crate::repo_read::repo_read_config_scan::ScopeEnvironment;
+/// The hook the update declines on.
+use crate::repo_read::repo_read_hook::enabled;
 /// The layout,
 /// the configuration listing and the settings made from it.
 use crate::repo_read::repo_read_layout::{
@@ -35,11 +37,9 @@ use crate::repo_read::repo_read_layout::{
 };
 /// The objects the reset's entries are read from.
 use crate::repo_read::repo_read_odb::ObjectDatabase;
-/// The hook the update declines on.
-use crate::repo_read::the_switch_that_turns_the_answers_off::enabled;
 /// The environment Git would be started with,
 /// which the update reads instead of starting it.
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 /// The variables a run adds to this process's own,
 /// and the paths it works on.
 use std::ffi::OsString;

@@ -23,9 +23,9 @@
 //! await hold(workDir, item); promote(workDir, id); forgetHeld(workDir, id);
 //! ```
 
-use crate::foundation::a_record_made_durable_with_a_sync::sync_directory;
-use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::foundation::private_storage::{
+    create_private_directory_all,
+    sync_directory,
     write_private_file,
     write_private_file_unsynced,
 };
@@ -47,6 +47,22 @@ use crate::landing::work_item_state_directories_and_claim_names::{
 use std::path::{
     Path,
     PathBuf,
+};
+
+/// What is written into a held record and what moves it on,
+/// and the state directory a refused commit is kept in,
+/// are declared beside this file
+/// (`work_item_holding_the_verdicts_and_the_promotion.rs`),
+/// because the holds and their read-back verdicts are at their line bound.
+pub use crate::landing::work_item_holding_the_verdicts_and_the_promotion::{
+    BLOCKED,
+    BlockedVerdict,
+    forget_held,
+    promote,
+    record_pass,
+    record_refusal,
+    record_verdict,
+    requeue_after_giving_up,
 };
 
 /// What:
@@ -216,9 +232,7 @@ pub fn block(
     if let Err(error) = create_private_directory_all(blocked.as_path()) {
         crate::service_error!(
             "the blocked verdict of the push record {id} {} cannot be kept, because its directory cannot be made ({error}); the held record stays, so nothing here publishes that commit",
-            crate::service::service_timing_life_lines::in_the_repository_at(
-                item.repository.as_path()
-            )
+            crate::service::service_timing::in_the_repository_at(item.repository.as_path())
         );
         return false;
     }
@@ -232,9 +246,7 @@ pub fn block(
             crate::service_error!(
                 "the blocked verdict of the push record {id} {} could not be written ({error}); the held record stays, so nothing here publishes \
                  that commit",
-                crate::service::service_timing_life_lines::in_the_repository_at(
-                    item.repository.as_path()
-                )
+                crate::service::service_timing::in_the_repository_at(item.repository.as_path())
             );
             return false;
         }
@@ -243,9 +255,7 @@ pub fn block(
     if let Err(error) = sync_directory(blocked.as_path()) {
         crate::service_error!(
             "the blocked verdict of the push record {id} {} cannot be flushed: {error}",
-            crate::service::service_timing_life_lines::in_the_repository_at(
-                item.repository.as_path()
-            )
+            crate::service::service_timing::in_the_repository_at(item.repository.as_path())
         );
         return false;
     }

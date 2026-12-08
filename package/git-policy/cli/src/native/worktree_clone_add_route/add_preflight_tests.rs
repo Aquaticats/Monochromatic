@@ -88,7 +88,7 @@ use crate::worktree_clone_add_route::add_route_decline::{
     Decline,
 };
 use crate::worktree_clone_add_route::add_route_gate::RouteFacts;
-use crate::worktree_clone_add_route::add_route_steps_facts_and_refusal::StepRefusal;
+use crate::worktree_clone_add_route::add_route_steps::StepRefusal;
 use crate::worktree_clone_binding_record::registration_home::home_folder;
 use std::ffi::OsString;
 use std::path::PathBuf;
@@ -999,12 +999,11 @@ fn a_container_that_inherits_legacy_is_refused_before_any_write() {
         DatasetBuilder::clone()
             .inherits_mountpoint_from(THE_ANCESTOR_DATASET)
             .build();
-    let after: String =
-        crate::worktree_clone_add_route::add_zfs_pool_answers::the_clones_mountpoint_failure(
-            &clone,
-            CONTAINER_DATASET,
-        )
-        .expect("the read after the clone request refuses the clone this container gives");
+    let after: String = crate::worktree_clone_add_route::add_zfs::the_clones_mountpoint_failure(
+        &clone,
+        CONTAINER_DATASET,
+    )
+    .expect("the read after the clone request refuses the clone this container gives");
     assert!(
         after.contains(THE_ANCESTOR_DATASET),
         "the post-clone read names the same ancestor: {after}"
@@ -1139,7 +1138,7 @@ fn a_container_whose_reply_leaves_a_flag_out_is_refused() {
         dds_num_clones: 0,
         dds_creation_txg: 42,
         dds_guid: 9_000_000_000_000_000_002,
-        dds_type: crate::health::doctor_zfs_route::zfs_checks_limits::FILESYSTEM_OBJECT_SET,
+        dds_type: crate::health::doctor_zfs_route::zfs_checks::FILESYSTEM_OBJECT_SET,
         dds_is_snapshot: 0,
         dds_inconsistent: 0,
         dds_redacted: 0,

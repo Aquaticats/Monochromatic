@@ -37,8 +37,10 @@ use super::support::{
     observe,
     start_fixture_service,
 };
-use git_policy_cli::landing::service_messages::render;
-use git_policy_cli::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
+use git_policy_cli::landing::service_messages::{
+    ClientFailure,
+    render,
+};
 use git_policy_cli::transaction::transaction_phase::PHASE_SIGNAL_VARIABLE;
 use std::path::{
     Path,

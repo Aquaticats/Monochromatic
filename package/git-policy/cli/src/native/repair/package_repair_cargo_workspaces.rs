@@ -19,14 +19,14 @@
 /// Entering the runtime,
 /// for the synchronous face beside each awaited one.
 use crate::foundation::lazy_runtime::run_on_runtime;
-use crate::repair::package_repair_command::run_tool_awaiting;
 /// The tool runner and its result words,
 /// for the face that awaits and the one that enters the runtime.
-use crate::repair::package_repair_command_answers::{
+use crate::repair::package_repair_command::{
     ToolCommand,
     ToolEnd,
     ToolLimits,
     ToolRun,
+    run_tool_awaiting,
 };
 /// `OsString` is owned operating-system text.
 use std::ffi::OsString;

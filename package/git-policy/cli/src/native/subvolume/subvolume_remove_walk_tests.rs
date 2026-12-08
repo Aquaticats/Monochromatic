@@ -8,7 +8,7 @@
 //! a nested subvolume that stops the walk before anything is deleted.
 
 use super::*;
-use crate::subvolume::fs_beneath_open::open_root;
+use crate::subvolume::fs_beneath::open_root;
 use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use crate::testing::test_support::{

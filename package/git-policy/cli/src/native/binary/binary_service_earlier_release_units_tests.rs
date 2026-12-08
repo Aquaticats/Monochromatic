@@ -131,7 +131,7 @@ fn the_earlier_releases_running_service(
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
             .env(
-                git_policy_cli::service::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+                git_policy_cli::service::journald_native::TEST_SOCKET_VARIABLE,
                 super::support::journal_nobody_listens_at(),
             )
             .stdin(Stdio::null())
@@ -230,8 +230,7 @@ fn batches_this_release_landed(
             .flatten()
             .filter(|entry| {
                 return entry.path().extension().is_some_and(|extension| {
-                    return extension
-                        == git_policy_cli::service::service_journal_file_names::DONE_EXTENSION;
+                    return extension == git_policy_cli::service::service_journal::DONE_EXTENSION;
                 });
             })
             .count();

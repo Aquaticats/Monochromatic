@@ -1374,8 +1374,7 @@ fn the_journal_and_its_removal_flush_nothing() {
     let control: PathBuf = root.join("durable-control");
     crate::foundation::private_storage::write_private_file(control.as_path(), b"control")
         .expect("control");
-    crate::foundation::a_record_made_durable_with_a_sync::sync_directory(root.as_path())
-        .expect("control directory");
+    crate::foundation::private_storage::sync_directory(root.as_path()).expect("control directory");
     assert!(
         !take_file_syncs().is_empty() && !take_directory_syncs().is_empty(),
         "the recorders see a durable write"

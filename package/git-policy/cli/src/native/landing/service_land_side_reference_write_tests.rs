@@ -33,6 +33,10 @@ use super::tests::{
     world,
 };
 use super::*;
+use crate::landing::service_index_lock::{
+    Announce,
+    Announcer,
+};
 use crate::landing::service_land_side_reference_write::{
     AKeptCommit,
     ASideRefWrite,
@@ -47,10 +51,6 @@ use crate::landing::service_scratch_ref_of_a_dropped_batch::{
     clear_after_dropped_batch,
     kept_ref,
     scratch_ref,
-};
-use crate::landing::the_names_of_the_index_lock::{
-    Announce,
-    Announcer,
 };
 use crate::testing::test_support::{
     fixture,
@@ -285,7 +285,7 @@ fn a_held_commit_git_built_is_kept_when_its_side_ref_write_outlasts_the_wait_for
         "the held commit survives a maintenance that drops what no reference names"
     );
     std::fs::remove_file(lock.as_path()).expect("the holder lets go");
-    crate::landing::service_durable_the_background_sync_thread::drain();
+    crate::landing::service_durable::drain();
     remove(world.root.as_path());
 }
 

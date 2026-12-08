@@ -45,7 +45,7 @@ use crate::lfs::lfs_pre_push::{
 /// The cap on the bytes of a child's standard error that are relayed.
 use crate::lfs::lfs_upload_explanations::MAX_RELAYED_BYTES;
 /// What to upload.
-use crate::lfs::lfs_upload_plan_itself::UploadPlan;
+use crate::lfs::lfs_upload_plan::UploadPlan;
 /// The locks a stopped child leaves,
 /// none of which the upload claims.
 use crate::lock::stopped_git_locks::LockLedger;
@@ -55,24 +55,26 @@ use crate::process::child_awaited_through_a_pidfd::{
     OwnedChild,
     adopt,
 };
-use crate::process::signal_relay_relayed_child::RelayedChild;
 /// Relays signals to the child,
 /// which starts it and hands it over still published.
-use crate::process::signal_relay_without_relay::SignalGuard;
+use crate::process::signal_relay::SignalGuard;
+use crate::process::signal_relay_relayed_child::RelayedChild;
 /// The coordinator's Git the commands are made for.
 use crate::push::auto_push_single_flight::PushGit;
-use crate::push::bounded_push::command_label;
 /// The grace a stopped child gets,
 /// what ended it,
 /// the wait a stalled child is ended by,
 /// the least traffic the upload's connection must carry,
 /// and the line that says how a longer one is allowed.
-use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
-use crate::push::push_deadline_and_patience_settings::connected_window;
-use crate::push::push_minimum_rate::push_minimum_rate_bytes;
-use crate::push::push_progress::push_patience;
-use crate::push::push_wait_until_done::wait_until_done_noting;
-use crate::push::stop_cause_and_words::StopCause;
+use crate::push::bounded_push::{
+    STOP_GRACE,
+    StopCause,
+    command_label,
+    connected_window,
+    push_minimum_rate_bytes,
+    push_patience,
+    wait_until_done_noting,
+};
 /// The end of a stopped child.
 use crate::push::stop_of_a_push_and_sweep_of_its_locks::stop_push;
 /// Owned OS text for arguments.
@@ -362,7 +364,7 @@ async fn await_upload(
         .expect("the child was handed over once");
     let mut child: OwnedChild = adopt(started);
     let label: String = command_label(command);
-    let mut waits: Vec<crate::push::push_progress_meter::WaitReport> = Vec::new();
+    let mut waits: Vec<crate::push::push_progress::WaitReport> = Vec::new();
     // The upload leaves no reference lock, so the ledger the stop sweeps is empty.
     let locks: LockLedger = LockLedger::none();
     let patience = push_patience(environment);

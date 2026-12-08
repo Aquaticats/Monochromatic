@@ -556,7 +556,7 @@ fn a_commit_moved_by_a_relative_directory_change_lands() {
         ],
     )
     .env(
-        git_policy_cli::repo_read::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE,
+        git_policy_cli::repo_read::repo_read_hook::SWITCH_VARIABLE,
         "off",
     )
     .output()

@@ -366,9 +366,7 @@ pub(crate) fn refused(said: &str) -> Answer {
 
 /// What a verdict refused with,
 /// for a control to compare against.
-pub(crate) fn refusal(
-    verdict: Verdict
-) -> crate::worktree_removal_deferred_origin_check::planned_origin::OriginRefusal {
+pub(crate) fn refusal(verdict: Verdict) -> super::origin_refusal::OriginRefusal {
     return match verdict {
         Verdict::Proceed => panic!("the check proceeded over the state this control planted"),
         Verdict::Refused(cause) => cause,
@@ -406,17 +404,14 @@ pub(crate) fn fields() -> super::planned_origin::PlannedOriginFields {
 /// ```ts
 /// for (const [label, cause] of everyCause()) expect(cause.message(history()).length).toBeGreaterThan(0);
 /// ```
-pub(crate) fn every_cause() -> Vec<(
-    &'static str,
-    crate::worktree_removal_deferred_origin_check::planned_origin::OriginRefusal,
-)> {
+pub(crate) fn every_cause() -> Vec<(&'static str, super::origin_refusal::OriginRefusal)> {
     use super::origin_mark::UserHolds;
+    use super::origin_refusal::OriginRefusal;
     use super::origin_refusals::{
         JudgedObject,
         PlanField,
         RefusalPoint,
     };
-    use crate::worktree_removal_deferred_origin_check::planned_origin::OriginRefusal;
     let recorded: PlannedOrigin = planned();
     let marked: UserHolds = UserHolds::Counted(0);
     return vec![

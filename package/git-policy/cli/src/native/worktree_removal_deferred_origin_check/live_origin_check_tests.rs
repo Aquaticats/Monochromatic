@@ -31,6 +31,7 @@ use super::super::origin_mark::{
     OriginMark,
     origin_mark,
 };
+use super::super::origin_refusal::OriginRefusal;
 use super::super::planned_origin::PlannedOrigin;
 use super::{
     Verdict,
@@ -40,7 +41,6 @@ use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
     DatasetReader,
     ZfsDatasetReader,
 };
-use crate::worktree_removal_deferred_origin_check::planned_origin::OriginRefusal;
 use monochromatic_zfs_request_to_openzfs_kernel_device::DatasetIdentity;
 use std::path::{
     Path,

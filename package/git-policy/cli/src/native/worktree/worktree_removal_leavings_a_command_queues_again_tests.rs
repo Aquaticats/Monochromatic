@@ -7,18 +7,16 @@
 use super::*;
 use crate::landing::claim_time::ClaimTime;
 use crate::landing::service_work::Verdict;
-use crate::landing::work_item_claim_taking::claim_next_of;
-use crate::landing::work_item_enqueue::enqueue;
-use crate::landing::work_item_kinds_and_their_names::WorkKind;
-use crate::landing::work_item_record::{
+use crate::landing::work_item::{
     Claimed,
-    WorkItem,
-};
-use crate::landing::work_item_settling::settle;
-use crate::landing::work_item_state_directories_and_claim_names::{
     DONE,
     FAILED,
     PENDING,
+    WorkItem,
+    WorkKind,
+    claim_next_of,
+    enqueue,
+    settle,
     state_directory,
 };
 use crate::subvolume::fs_btrfs_ioctl::{
@@ -28,14 +26,16 @@ use crate::subvolume::fs_btrfs_ioctl::{
 };
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use crate::testing::test_support::remove;
-use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::removal_item;
 use crate::worktree::worktree_removal_leaving_that_outlives_its_record::{
     LEAVINGS_FOLDER,
     leaving_records,
     record_a_leaving,
     record_a_leaving_with_owner,
 };
-use crate::worktree::worktree_remove_hand_over::delete_subvolume_of;
+use crate::worktree::worktree_remove_hand_over::{
+    delete_subvolume_of,
+    removal_item,
+};
 
 /// What:
 ///  A subvolume a removal renamed aside,

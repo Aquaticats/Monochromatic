@@ -67,9 +67,11 @@ use crate::policy::policy_engine::{
     StageRequest,
     pass_exit_code,
 };
-use crate::policy::policy_events::render_policy_events;
 /// The events of a direct command and their rendering.
-use crate::policy::policy_events_kinds::PolicyEvent;
+use crate::policy::policy_events::{
+    PolicyEvent,
+    render_policy_events,
+};
 use crate::policy::policy_pass::{
     PassResult,
     run_policy_pass,
@@ -80,12 +82,12 @@ use crate::policy::unported::{
     unported_from_unavailable,
     unported_notice,
 };
-use crate::repo_read::repository_facts_git_provider::{
+use crate::repo_read::repository_facts::{
     GitFacts,
+    RepositoryFacts,
     git_facts,
 };
 use crate::repo_read::repository_location::RepositoryLocation;
-use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 use crate::repository_link_check::repository_link_answer::EXIT_GIT_FATAL;
 /// The worktree's top level,
 ///  where a fix installs corrected files.
@@ -248,7 +250,7 @@ fn run_direct_command(
                 first_sequence,
                 &[PolicyEvent::EngineFailure {
                     code: EngineFailureCode::TransactionFailed,
-                    hint: crate::policy::policy_events_kinds::EngineFailureHint::OfCode,
+                    hint: crate::policy::policy_events::EngineFailureHint::OfCode,
                     message: error.message,
                     // `Some(x)` is the "present" case of `Option`.
                     trigger: Some(trigger),

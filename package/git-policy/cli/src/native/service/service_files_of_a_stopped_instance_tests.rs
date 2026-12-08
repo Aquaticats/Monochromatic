@@ -17,7 +17,7 @@ use crate::landing::service_commit_looking_for_what_landed::{
     LookForWhatLanded,
     looking_for_what_landed,
 };
-use crate::push::push_retry_pauses::PLAN_DIRECTORY;
+use crate::push::push_retry::PLAN_DIRECTORY;
 use crate::service::service_files_of_a_stopped_instance_journal_entries::{
     A_LOST_ANSWER_MAY_READ_IT,
     LANDING_RECORD_DIRECTORY,
@@ -33,20 +33,18 @@ use crate::service::service_instance_fixture_test_support::{
     machine,
     write_a_claim_watch_note,
 };
-use crate::service::service_journal_file_names::{
+use crate::service::service_journal::{
     CLAIM_EXTENSION,
     CONCLUSION_COPY_EXTENSION,
     DONE_EXTENSION,
+    Intent,
     OPEN_EXTENSION,
     SCRATCH_EXTENSION,
     START_EXTENSION,
     TEMPORARY_EXTENSION,
-};
-use crate::service::service_journal_folder_of_an_instance::journal_of;
-use crate::service::service_journal_intent_text_and_parse::{
-    Intent,
     intent_text,
 };
+use crate::service::service_journal_folder_of_an_instance::journal_of;
 use crate::service::service_own_worktree_gone_and_the_stop_of_its_socket::stop_own_socket_of_a_gone_worktree;
 use crate::service::service_unit_manager_recorder_test_support::Recorder;
 use crate::service::service_units_of_removed_worktrees::stop_units_of_gone_worktrees;
@@ -55,7 +53,7 @@ use crate::testing::test_support::{
     git_context,
     remove,
 };
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::GitContext;
 use std::time::Duration;
 use std::time::SystemTime;
 
@@ -1090,7 +1088,7 @@ fn a_note_that_is_a_named_pipe_is_written_over_at_once() {
     let instance: &str = "0123456789abcdef";
     let note: PathBuf = note_path(runtime.as_path(), instance);
     std::fs::create_dir_all(note.parent().expect("the note's folder")).expect("the notes folder");
-    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(note.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs::make_fifo(note.as_path(), 0o600)
         .expect("a named pipe where the note goes");
     let git_dir: PathBuf = root.join("worktree/.git");
     let over_runtime: PathBuf = runtime.clone();

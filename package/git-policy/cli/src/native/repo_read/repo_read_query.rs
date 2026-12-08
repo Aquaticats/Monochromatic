@@ -32,9 +32,9 @@
 use crate::repo_read::repo_read_config_scan::ScopeEnvironment;
 use crate::repo_read::repo_read_layout::{
     RepoLayout,
+    env_config_avoids,
     read_layout_with,
 };
-use crate::repo_read::repo_read_layout_environment_rules::env_config_avoids;
 use crate::repo_read::repo_read_object::name_length;
 use crate::repo_read::repo_read_query_refs::{
     config_list,
@@ -42,6 +42,10 @@ use crate::repo_read::repo_read_query_refs::{
     remote_url,
     rev_parse,
     symbolic_ref,
+};
+pub use crate::repo_read::repo_read_query_request_answer_and_context::{
+    Answer,
+    Query,
 };
 use crate::repo_read::repo_read_query_request_answer_and_context::{
     Context,

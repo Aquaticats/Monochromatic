@@ -61,6 +61,7 @@ use super::clone_state_checks::{
     CloneStateFacts,
     check_clone_state,
 };
+use super::handler_checks::PathState;
 use super::holder_checks::{
     HolderFacts,
     NamespaceHold,
@@ -84,8 +85,7 @@ use super::staging_folder_checks::{
     StagingBind,
     staging_binds,
 };
-use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::PathState;
-use crate::health::doctor_zfs_route::zfs_checks_reading::{
+use super::zfs_checks::{
     Reading,
     reading_of,
 };
@@ -988,7 +988,7 @@ fn publishes_a_plan(
         registration_id: Vec::from(SLOT.as_bytes()),
         // The fixture records a placeholder registration identity, so the plan's admin is the live object's own identity:
         // the plan names the directory's device, inode and birth time, and proves nothing about the record from it.
-        admin: crate::subvolume::fs_beneath_identity::identity_of(
+        admin: crate::subvolume::fs_beneath::identity_of(
             &std::fs::File::open(built.registration()).expect("the registration opens"),
         )
         .expect("the registration's identity")

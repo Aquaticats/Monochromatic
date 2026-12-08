@@ -24,7 +24,7 @@ use crate::foundation::plain_file::{
     SMALL_FILE_LIMIT,
     read_plain_file,
 };
-use crate::subvolume::fs_beneath_identity::ObjectId;
+use crate::subvolume::fs_beneath::ObjectId;
 use crate::worktree::worktree_add_binding::resolve_lexically;
 use std::path::{
     Path,
@@ -201,9 +201,8 @@ pub(crate) fn registered_object(
         };
         match registration_root(admin.as_path()) {
             Registered::Root(root)
-                if crate::worktree::worktree_add_binding_registration_path::path_identity(
-                    root.as_path(),
-                ) == Some(identity) =>
+                if crate::worktree::worktree_add_binding::path_identity(root.as_path())
+                    == Some(identity) =>
             {
                 return RegisteredObject::Root(root);
             }

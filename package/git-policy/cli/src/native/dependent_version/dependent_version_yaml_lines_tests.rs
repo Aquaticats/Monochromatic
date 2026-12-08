@@ -21,9 +21,9 @@ use super::{
     is_item,
     item_content,
     read_lines,
+    read_scalar,
     split_key,
 };
-use crate::dependent_version::dependent_version_yaml_lines_scalar::read_scalar;
 
 /// The lines of a text that carries content.
 fn lines(text: &str) -> Vec<YamlLine<'_>> {

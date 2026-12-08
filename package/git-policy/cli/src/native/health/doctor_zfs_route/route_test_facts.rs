@@ -27,6 +27,7 @@
 //! const report = route_checks(facts).find((entry) => entry.check === 'container-dataset');
 //! ```
 
+use super::handler_checks::PathState;
 use super::mount_checks::MountCheckFacts;
 use super::route_checks::RouteFacts;
 /// The covered entry,
@@ -112,14 +113,13 @@ use super::staging_folder_checks::{
     StagingFolderFacts,
     staging_binds,
 };
-use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::PathState;
-use crate::health::doctor_zfs_route::zfs_checks_machine_prerequisites::{
+use super::zfs_checks::{
     AbiFacts,
     DeviceFacts,
     DeviceState,
     PoolFacts,
+    Reading,
 };
-use crate::health::doctor_zfs_route::zfs_checks_reading::Reading;
 use std::path::PathBuf;
 
 /// The healthy route's whole fact set,

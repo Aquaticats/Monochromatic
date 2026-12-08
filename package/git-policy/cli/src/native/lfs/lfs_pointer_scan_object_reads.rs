@@ -15,26 +15,24 @@
 //! const scan = Scan.of(database, format, budget); const commit = scan.commit(name); scan.compare(tree, parents);
 //! ```
 
+/// The object format the names and the entries are read in.
+use crate::repo_read::repo_read_layout::ObjectFormat;
 /// The kind of an object,
 /// and the length of a name in this format.
 use crate::repo_read::repo_read_object::{
     ObjectKind,
     name_length,
 };
-/// The object format the names and the entries are read in.
-use crate::repo_read::repo_read_object_format::ObjectFormat;
 /// The objects themselves.
 use crate::repo_read::repo_read_odb::ObjectDatabase;
-use crate::repo_read::repo_read_tree::{
-    MODE_GITLINK,
-    is_tree_mode,
-    parse_tree,
-};
 /// The parsed commit and tree,
 /// and the modes an entry can have.
-use crate::repo_read::the_fields_and_subject_of_a_commit::{
+use crate::repo_read::repo_read_tree::{
     CommitFields,
+    MODE_GITLINK,
+    is_tree_mode,
     parse_commit,
+    parse_tree,
 };
 /// The commits by name,
 /// the committer times,

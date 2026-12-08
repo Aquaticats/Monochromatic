@@ -24,7 +24,7 @@ use crate::config::config_schema::{
     ConcurrencyConfig,
 };
 use crate::config::config_snapshot::read_config_snapshot_awaiting;
-use crate::conflict::discarded_prune_limits::Limits;
+use crate::conflict::discarded_prune::Limits;
 use crate::health::external_hooks::{
     ConfiguredHook,
     configured_hooks,
@@ -32,11 +32,11 @@ use crate::health::external_hooks::{
     explain_external_hooks,
 };
 use crate::service::wait_ceilings::LANDING_LOCK_CEILING;
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::transaction::transaction_git::{
     GitContext,
     GitRequest,
 };
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 use std::path::{
     Path,
     PathBuf,

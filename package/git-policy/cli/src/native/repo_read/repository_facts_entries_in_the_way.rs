@@ -29,6 +29,8 @@ use crate::command::command_discard::{
 };
 /// The top level's own bytes that an absolute path word is compared with.
 use crate::command::command_discard_written_paths_from_the_top::worktree_top_bytes;
+/// The guarded form being judged.
+use crate::command::rule_linked_worktree::GuardedCommand;
 /// The two queries over a list of paths and the reading of one answer.
 use crate::command::rule_worktree_dirty::{
     ignored_paths_queries,
@@ -37,8 +39,8 @@ use crate::command::rule_worktree_dirty::{
     untracked_paths_queries,
     with_ancestors,
 };
-/// The guarded form being judged.
-use crate::command::the_guarded_commands::GuardedCommand;
+/// The captured-query runner's output type.
+use crate::repo_read::git_metadata::MetadataOutput;
 /// The provider whose Git,
 ///  global options and environment answer the queries.
 use crate::repo_read::repository_facts_git_provider::GitFacts;
@@ -50,8 +52,6 @@ use crate::repo_read::repository_location::RepositoryLocation;
 /// The facts interface,
 ///  whose location answer names the directory the command runs in and the worktree's top.
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
-/// The captured-query runner's output type.
-use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
 /// The worktree top level an identity holds,
 /// which an absolute word is judged against.
 use crate::worktree::worktree_identity::worktree_root;

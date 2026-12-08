@@ -9,30 +9,30 @@ use crate::landing::service_work::{
     SERVICE_KINDS,
     Verdict,
 };
-use crate::landing::service_work_acceptable_records_and_claims::work_directory;
 use crate::landing::service_work_drain_pending_claims::drain_pending_awaiting;
-use crate::landing::service_work_handlers_and_verdicts::WorkHandlers;
 use crate::landing::service_work_handlers_replanning_and_acceptance::{
+    MAX_TRIES,
     Replanning,
+    WorkHandlers,
     tell_about_given_up,
+    work_directory,
 };
-use crate::landing::service_work_kinds_and_a_wake::MAX_TRIES;
-use crate::landing::work_item_enqueue::enqueue;
-use crate::landing::work_item_record::WorkItem;
-use crate::landing::work_item_recovery::requeue_expired;
-use crate::landing::work_item_state_directories_and_claim_names::{
+use crate::landing::work_item::{
     CLAIMED,
     DONE,
     FAILED,
     PENDING,
+    WorkItem,
+    enqueue,
     id_of_entry,
     state_directory,
 };
+use crate::landing::work_item_recovery::requeue_expired;
 use crate::testing::test_support::{
     fixture,
     remove,
 };
-use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::removal_item;
+use crate::worktree::worktree_remove_hand_over::removal_item;
 use std::path::{
     Path,
     PathBuf,
@@ -345,13 +345,13 @@ fn a_given_up_relink_leaves_a_notice_naming_the_command() {
     let git_dir: PathBuf = root.join(".git");
     std::fs::create_dir_all(git_dir.as_path()).expect("git directory");
     let worktree: PathBuf = root.join("the worktree");
-    let entry: crate::repair::package_repair_relink_record::RelinkEntry =
-        crate::repair::package_repair_relink_record::RelinkEntry {
+    let entry: crate::repair::package_repair_relink::RelinkEntry =
+        crate::repair::package_repair_relink::RelinkEntry {
             root: worktree.clone(),
-            search_path: crate::repair::package_repair_relink_record::SearchPathOfTheAdd::Unset,
-            tools: vec![crate::repair::package_repair_relink_record::RelinkTool::Pnpm],
+            search_path: crate::repair::package_repair_relink::SearchPathOfTheAdd::Unset,
+            tools: vec![crate::repair::package_repair_relink::RelinkTool::Pnpm],
         };
-    let item: WorkItem = crate::repair::package_repair_relink_work_item::item_of(
+    let item: WorkItem = crate::repair::package_repair_relink::item_of(
         git_dir.as_path(),
         worktree.as_path(),
         &entry,
@@ -475,13 +475,13 @@ fn a_given_up_relink_quotes_the_reason_the_last_try_gave_and_lands_in_its_own_wo
     )
     .expect("the back-link");
     std::fs::write(admin.join("commondir"), "../..\n").expect("the common directory");
-    let entry: crate::repair::package_repair_relink_record::RelinkEntry =
-        crate::repair::package_repair_relink_record::RelinkEntry {
+    let entry: crate::repair::package_repair_relink::RelinkEntry =
+        crate::repair::package_repair_relink::RelinkEntry {
             root: worktree.clone(),
-            search_path: crate::repair::package_repair_relink_record::SearchPathOfTheAdd::Unset,
-            tools: vec![crate::repair::package_repair_relink_record::RelinkTool::Pnpm],
+            search_path: crate::repair::package_repair_relink::SearchPathOfTheAdd::Unset,
+            tools: vec![crate::repair::package_repair_relink::RelinkTool::Pnpm],
         };
-    let item: WorkItem = crate::repair::package_repair_relink_work_item::item_of(
+    let item: WorkItem = crate::repair::package_repair_relink::item_of(
         common.as_path(),
         worktree.as_path(),
         &entry,
@@ -569,7 +569,7 @@ fn a_push_the_recovery_gives_up_on_gives_up_the_programs_it_held() {
     std::fs::create_dir_all(root.join("worktree").as_path()).expect("worktree");
     let work: PathBuf = work_directory(common.as_path());
     let last_try: WorkItem = WorkItem {
-        kind: crate::landing::work_item_kinds_and_their_names::WorkKind::Push,
+        kind: crate::landing::work_item::WorkKind::Push,
         repository: root.join("worktree"),
         git_dir: common.clone(),
         branch_ref: String::from("refs/heads/main"),
@@ -580,10 +580,9 @@ fn a_push_the_recovery_gives_up_on_gives_up_the_programs_it_held() {
         transport: true,
     };
     enqueue(work.as_path(), &last_try).expect("the record is queued");
-    let _claimed =
-        crate::landing::work_item_claim_taking::claim_next(work.as_path(), &ClaimTime::read())
-            .expect("a claim")
-            .expect("the record");
+    let _claimed = crate::landing::work_item::claim_next(work.as_path(), &ClaimTime::read())
+        .expect("a claim")
+        .expect("the record");
     crate::service::service_push_programs_held_in_memory::remember(
         last_try.git_dir.as_path(),
         last_try.id().as_str(),
@@ -699,13 +698,13 @@ fn given_up_relink_scene(name: &str) -> RelinkScene {
     )
     .expect("the back-link");
     std::fs::write(admin.join("commondir"), "../..\n").expect("the common directory");
-    let entry: crate::repair::package_repair_relink_record::RelinkEntry =
-        crate::repair::package_repair_relink_record::RelinkEntry {
+    let entry: crate::repair::package_repair_relink::RelinkEntry =
+        crate::repair::package_repair_relink::RelinkEntry {
             root: worktree.clone(),
-            search_path: crate::repair::package_repair_relink_record::SearchPathOfTheAdd::Unset,
-            tools: vec![crate::repair::package_repair_relink_record::RelinkTool::Pnpm],
+            search_path: crate::repair::package_repair_relink::SearchPathOfTheAdd::Unset,
+            tools: vec![crate::repair::package_repair_relink::RelinkTool::Pnpm],
         };
-    let item: WorkItem = crate::repair::package_repair_relink_work_item::item_of(
+    let item: WorkItem = crate::repair::package_repair_relink::item_of(
         common.as_path(),
         worktree.as_path(),
         &entry,

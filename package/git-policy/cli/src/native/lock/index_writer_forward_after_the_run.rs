@@ -22,12 +22,12 @@ use crate::invocation::entry_rules_text_change_warm::RulesTextMark;
 use crate::invocation::forwarded_command::ResolvedCommand;
 /// Ending this process the way Git ended.
 use crate::invocation::forwarding::end_as_git_ended;
-use crate::push::auto_push_trigger::hand_over_if_ahead;
 /// The watch of a branch a command that adds commits may have moved,
 /// and the hand-over it makes.
 #[cfg(unix)]
-use crate::push::auto_push_trigger_watched_branch::{
+use crate::push::auto_push_trigger::{
     TipWatch,
+    hand_over_if_ahead,
     try_watch_tip,
 };
 

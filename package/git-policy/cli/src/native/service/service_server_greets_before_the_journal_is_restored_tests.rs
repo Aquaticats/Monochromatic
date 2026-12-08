@@ -11,17 +11,17 @@
 //! ```
 
 use super::*;
-use crate::landing::service_land_context::LandContext;
+use crate::landing::service_land::LandContext;
 use crate::service::service_client_listen_and_ask_to_retire::read_message;
 use crate::service::service_journal_restored_at_start::read_at_a_start_point;
-use crate::service::service_protocol_encode_client_messages::encode_client;
-use crate::service::service_protocol_messages_and_name_checks::{
+use crate::service::service_protocol::{
     ALLOWED_MODES,
     Change,
     ClientMessage,
     CommitRequest,
     HEARTBEAT_EVERY,
     ServiceMessage,
+    encode_client,
 };
 use crate::testing::test_support::{
     git_text,
@@ -192,9 +192,7 @@ fn a_client_is_greeted_beaten_and_landed_while_the_journals_plan_gives_no_answer
     let world: World = world("restore-stalled");
     // What: the plan whose read this control holds, which the service reads from its own journal.
     // Why:  the hold names the read of that plan, so it is this control's hold and no other control's (issue 6497).
-    let plans: std::path::PathBuf = world
-        .journal
-        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+    let plans: std::path::PathBuf = world.journal.join(crate::push::push_retry::PLAN_DIRECTORY);
     // The journal's read answers only when this control lets it go.
     let (reached, let_go) = crate::service::service_fault::hooks::hold_the_point(
         read_at_a_start_point(plans.as_path()).as_str(),

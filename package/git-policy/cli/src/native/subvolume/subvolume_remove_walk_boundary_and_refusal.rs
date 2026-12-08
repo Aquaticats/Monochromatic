@@ -17,7 +17,7 @@
 //! throw boundaryError(top, found); // names the entry, what it is and every way forward
 //! ```
 
-use crate::subvolume::fs_beneath_names::handle_path;
+use crate::subvolume::fs_beneath::handle_path;
 use std::fs::File;
 use std::path::{
     Path,

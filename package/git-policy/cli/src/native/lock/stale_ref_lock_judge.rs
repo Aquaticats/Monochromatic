@@ -38,6 +38,16 @@ use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
 };
 use crate::lock::git_command_name::names_git_command;
 use crate::lock::stale_ref_lock_found::PidFile;
+/// What a judgement concluded and why a lock may be removed,
+/// re-exported so a caller of this module names them here.
+pub use crate::lock::stale_ref_lock_found::{
+    Proof,
+    Verdict,
+};
+pub use crate::lock::stale_ref_lock_identity::{
+    Identity,
+    identity_of,
+};
 use crate::lock::stale_ref_lock_judge_environment::{
     PROC_MOUNT_POINT,
     boot_time,
@@ -51,11 +61,11 @@ use crate::lock::stale_ref_lock_names::{
     pid_file_beside,
     pid_named_by,
 };
-use crate::process::process_use::processes_using_through;
-use crate::process::process_use_targets_and_answers::{
+use crate::process::process_use::{
     ProcessUser,
     UseScan,
     UseTarget,
+    processes_using_through,
 };
 use crate::subvolume::fs_mount_options::read_mount_facts;
 use std::path::{
@@ -70,6 +80,13 @@ use std::time::{
 /// The file system types a lock may sit on,
 /// which the abandoned-lock proof reads as well.
 pub(crate) use crate::lock::stale_ref_lock_judge_limits::LOCAL_FILE_SYSTEMS;
+/// The shipped limits a judgement rests on,
+/// re-exported so a caller of this module names them here.
+pub use crate::lock::stale_ref_lock_judge_limits::{
+    LONGEST_LIVE_REF_STEP,
+    MARGIN,
+    MARGIN_MULTIPLE,
+};
 
 /// The evidence a judgement may use,
 /// and the limits of what it can see.

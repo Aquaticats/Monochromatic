@@ -19,13 +19,13 @@
 //! ```
 
 use crate::service::service_client_connect_within_a_bound::connect_within;
-use crate::service::service_protocol_decode_service_answers::decode_service;
-use crate::service::service_protocol_encode_client_messages::encode_retire;
-use crate::service::service_protocol_messages_and_name_checks::{
+use crate::service::service_protocol::{
     MAX_LINE_BYTES,
     ServiceMessage,
+    decode_service,
+    encode_retire,
 };
-use crate::service::service_server_socket_binding::Bind;
+use crate::service::service_server::Bind;
 use std::io::{
     BufRead,
     BufReader,

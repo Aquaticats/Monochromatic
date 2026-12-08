@@ -28,7 +28,7 @@ use super::{
     parse_clean_region,
     paths_only_the_exclusions_add,
 };
-use crate::command::command_options_types::OptionErrorKind;
+use crate::command::command_options::OptionErrorKind;
 use crate::command::command_test_completion::{
     git_completion,
     render_completion,
@@ -43,7 +43,7 @@ use crate::command::command_test_support::{
     repository_with_tracked_file,
 };
 use crate::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
-use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
+use crate::repo_read::git_metadata::MetadataOutput;
 use std::path::PathBuf;
 use std::process::Output;
 
