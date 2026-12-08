@@ -32,11 +32,11 @@ and every use names the module that defines the name.
   and `9741d0e94d` as `af433b891b`.
   `af433b891b` is the tree the six readings below ran on,
   and the commits after it write documents only.
-- One rented machine,
-  `im-r2`,
-  under the round's `im-` prefix.
-  It is destroyed before the run ends,
-  `keep/rented-destroy-final.log`,
+- Two rented machines under the round's `im-` prefix,
+  one at a time:
+  `im-r2` for every reading and `im-r3` for the plant run at the tip.
+  Both are destroyed before the run ends,
+  `keep/rented-destroy-final.log` and `keep/rented-destroy-after-the-plant.log`,
   and the listing the `im-` prefix returns reads `no VM begins this round's prefix`.
 - Nothing of `doc/handover/`,
   `doc/decision/` or `bin/the-crate-split-rounds-left-*` was touched.
