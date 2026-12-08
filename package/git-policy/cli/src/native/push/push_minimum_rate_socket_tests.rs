@@ -224,7 +224,8 @@ fn slice_of_a_window() -> Duration {
 struct Held(Option<Child>);
 
 impl Held {
-    /// The holder's process number, which the clock watches.
+    /// The holder's process number,
+    /// which the clock watches.
     fn id(&self) -> u32 {
         // What: `as_ref` borrows the child out of the `Option` without taking it.
         // Why: the number is read while the holder runs, and the bounded wait in `drop` is what owns the handle.
