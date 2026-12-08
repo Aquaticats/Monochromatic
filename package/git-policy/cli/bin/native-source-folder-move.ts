@@ -4845,6 +4845,71 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
       added: [],
     };
   }
+  if ((words[0] === 'uses' || words[0] === 'missing-link') && words[2] === '->' && words.length === 4) {
+    /**
+     Each end of the line, as the line writes it: a word spelling the moved folder or a folder inside it is the end this
+     move carries.
+     */
+    const left: string = words[1] ?? '';
+    const right: string = words[3] ?? '';
+    const leftIsInside: boolean = left.startsWith(`${oldPath}/`,);
+    const rightIsInside: boolean = right.startsWith(`${oldPath}/`,);
+    if (leftIsInside !== rightIsInside) {
+      /**
+       The folder inside the moved one that the line names, which this move carries with the folder that holds it.
+       */
+      const nested: string = (leftIsInside ? left : right).slice(oldPath.length + 1,);
+      /**
+       The files of that nested folder this move places, whose target folders the line becomes one of.
+       */
+      const nestedPlacements: readonly FilePlacement[] = placements.filter(function isInTheNestedFolder(placement): boolean {
+        return placement.source.startsWith(`${sourceFolder}/${nested}/`,);
+      },);
+      if (nestedPlacements.length > 0) {
+        /**
+         Which end the move carries, and the folder at the line's other end, which the proof reads.
+         */
+        const movedEnd: 'left' | 'right' = leftIsInside ? 'left' : 'right';
+        const other: string = leftIsInside ? right : left;
+        const folder: string = other.replace(/^src\//u, '',);
+        const written: string[] = [];
+        const added: AddedAllowLine[] = [];
+        for (const target of targetsOf({ placements: nestedPlacements, },)) {
+          const named: string = `src/${folderPaths.get(target,) ?? target}`;
+          const proof: { readonly usedBy: readonly string[]; readonly stoodBefore: readonly string[]; } = useProof({
+            placements: nestedPlacements,
+            oldSourceText,
+            folder,
+            target,
+            movedEnd,
+            sourceFolder,
+            crateRoot,
+            splitIndexes,
+            sourceRoot,
+          },);
+          if (proof.usedBy.length === 0) continue;
+          const next: string = movedEnd === 'right'
+            ? `${words[0]} ${other} -> ${named}`
+            : `${words[0]} ${named} -> ${other}`;
+          if (written.length === 0) {
+            written.push(next,);
+            continue;
+          }
+          written.push(next,);
+          added.push({
+            line: next,
+            usedBy: proof.usedBy,
+            stoodBefore: proof.stoodBefore,
+          },);
+        }
+        if (written.length === 0) return { lines: [], added: [], };
+        return {
+          lines: written,
+          added,
+        };
+      }
+    }
+  }
   throw new SourceFolderMoveRefusal(
     `'layout-allow-list/folder-rule.txt' holds the line '${line}', which names '${oldPath}' in a shape this tool does not rewrite`,
   );
