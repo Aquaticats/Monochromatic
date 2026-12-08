@@ -1,0 +1,537 @@
+# The ZFS add, sweep and holder-scan guest arms' waits carry a bound, and their 74 lines leave the ledger
+
+Status:
+unapproved and non-final.
+Only the owner declares completion.
+This page is one Pi run's report of 2026-12-08,
+in the worktree
+`/home/user/Monochromatic/.claude/worktrees/pi-git-policy-cli-no-wait-in-the-binary-zfs-add-sweep-and-holder-scan-arms-is-given-no-bound`,
+on the branch `test/git-policy-cli-no-wait-in-the-binary-zfs-add-sweep-and-holder-scan-arms-is-given-no-bound`,
+made from `main`.
+The round is round 12 of the crate split,
+paying debt ledger item 7 for the six ZFS guest files it names,
+and every path below is relative to that worktree.
+
+## The state at the base, and where it differs from the brief
+
+The base is `main` at `92e94dcd93`,
+the merge of the round that gave three files one row each,
+committed `2026-12-08T05:36:18-05:00`.
+That is `origin/main` at the round's start and the first merge this round made.
+
+The guard reads the ledger as one file:
+`include_str!("test_waits_not_yet_bounded.txt")` stands at
+`package/git-policy/cli/src/native/source_guard/every_test_wait_is_bounded_tests.rs:104`,
+and its `LEDGER` constant at `package/git-policy/cli/src/native/source_guard/test_waits_not_yet_bounded.txt:100`.
+The ledger is not cut into one file for each source folder at this base:
+the round that cuts it has not merged,
+so this round edits the one file,
+as the coordinating session's note of 2026-12-08 directs.
+
+`grep -c -v -E '^(#|$)' package/git-policy/cli/src/native/source_guard/test_waits_not_yet_bounded.txt` answers `771`,
+which is the brief's count,
+over `784` lines of file.
+
+Of those entries,
+the 74 this round pays are counted by
+`grep -c -F '<file> |' package/git-policy/cli/src/native/source_guard/test_waits_not_yet_bounded.txt`:
+
+- `binary/binary_zfs_add_guest_tests.rs`:
+  22
+- `binary/binary_zfs_step_22_measurement_guest_tests.rs`:
+  15
+- `binary/binary_zfs_add_grants_guest_tests.rs`:
+  10
+- `binary/binary_zfs_holder_scan_guest_tests.rs`:
+  10
+- `binary/binary_zfs_sweep_guest_tests.rs`:
+  10
+- `binary/binary_zfs_step9_m_arms_tests.rs`:
+  7
+
+The sum is 74,
+which is the brief's figure.
+
+The split command's line for round 12,
+printed by `mise run //package/git-policy/cli:split:left` in a capped scope
+(log `split-left-at-base-8bbe1cb168.log`,
+then again at `92e94dcd93`),
+reads whole:
+
+```text
+round 12 split-test-waits-<folder>: not done (read 4779 files; 771 waits are given no bound in package/git-policy/cli/src/native/source_guard/test_waits_not_yet_bounded.txt)
+```
+
+Where the base differs from the brief:
+the brief measured `4758` files and this base reads `4779`.
+The count of waits,
+`771`,
+is the brief's.
+The line also names the one ledger file rather than a per-folder one,
+which is the split not having landed.
+
+### Where the mover's own placement reader puts these six files
+
+`package/git-policy/cli/bin/native-source-folder-placement.ts` is the reader,
+asked through a probe that imports its `placeSourceFiles`,
+`readPlacementData`,
+`readDecidedRows`,
+`readSourceFiles` and `readPathDeclarations` with
+`package/git-policy/cli/bin/native-source-layout.ts`'s `readSourceLayout`,
+over the folder `native/binary`.
+Over the whole folder it placed 71 files and refused 196,
+and it refuses all six of this round's files,
+each with this sentence:
+
+```text
+'native/binary/binary_zfs_holder_scan_guest_tests.rs' has no placement: no row of the planning data, no module of its folder whose name it begins, no one target for its folder, and no row in layout-placement/decided/
+```
+
+Five of the six are refused because their subject `native/binary/binary_tests.rs` has no placement,
+and `binary_zfs_add_grants_guest_tests.rs` because its subject is `native/binary/binary_zfs_add_guest_tests.rs`,
+which is itself refused.
+The refusal is the folder's and not these files':
+no file of `native/binary` is placed,
+because round 7 of the split has not run and no row of the planning data names `binary_tests`.
+Nothing places these six in a lifted library,
+and the data does place the test target in the program:
+`doc/planning/cli-git-source-layout-groups.json`'s `target_test_only_modules.binary_tests` is `cli`.
+So the six stand in the program crate,
+they are this round's,
+and no file of this round is left for a lift.
+
+## The control: the ledger loses its 74 lines before any site is paid
+
+Commit `74f29e0b07` deletes the 74 lines and nothing else:
+one file,
+74 deletions,
+the ledger keeping its header and its other 697 entries.
+Nothing is restored from it later,
+because the sites stood unbounded under it,
+so the guard had to name each one until the last was paid.
+
+The guard's red for exactly that commit,
+with the working tree at the commit and nothing else changed
+(`git diff HEAD` empty before the run),
+is kept as `guard-red-control-nothing-else-changed-at-74f29e0b07.log`:
+
+```text
+Summary [   4.895s] 17 tests run: 16 passed, 1 failed, 12629 skipped
+FAIL [   4.895s] (17/17) monochromatic-git-policy-cli source_guard::every_test_wait_is_bounded_tests::every_test_wait_is_bounded
+```
+
+The run exits `100`.
+Its first finding,
+quoted whole:
+
+```text
+binary/binary_zfs_add_grants_guest_tests.rs:950: `.output(` in `doctor_as_the_account` is an unbounded wait the ledger does not name: the ledger names 0 of the 1 waits of that call that function holds; give the wait a bound of its own: a query of real Git goes through `real_git_within`, a command through `output_of_within_bound`, a child through `wait_within`, and a control of this test binary through `passed`; a `Duration` this line hands the wait needs nothing
+```
+
+The count of findings is 58,
+and together they name 74 sites.
+The guard prints one finding for each place it counts
+(the file,
+the function and the call),
+and a function that waits several times with the same call is one place:
+summing the `names 0 of the N waits` figures of the 58 findings gives 74,
+which is the number of deleted lines.
+By file the findings are `binary_zfs_add_grants_guest_tests.rs` 9,
+`binary_zfs_add_guest_tests.rs` 17,
+`binary_zfs_holder_scan_guest_tests.rs` 10,
+`binary_zfs_step_22_measurement_guest_tests.rs` 8,
+`binary_zfs_step9_m_arms_tests.rs` 6
+and `binary_zfs_sweep_guest_tests.rs` 8.
+
+A first attempt at this log,
+`guard-red-with-the-sweep-and-holder-scan-edits-in-the-tree-at-74f29e0b07.log`,
+was taken while three of the six files already carried this round's edits.
+It reads 53 findings naming 69 sites,
+and it is kept because a failed run keeps its whole output under a name of its own.
+It is not the control;
+the run above is.
+
+## What each site took, and where its bound comes from
+
+Every one of the six files declares the ceiling once,
+as `COMMAND_CEILING`,
+and every site in that file is given it by name,
+so no site types a number of its own:
+
+```text
+const COMMAND_CEILING: Duration = crate::supervisor_limits::SHARED.backstop;
+```
+
+The value's source is `package/git-policy/cli/src/native/binary/binary_supervisor_limits.rs:28` to `:33`,
+where `SHARED_BACKSTOP_SECONDS` is `"600"`,
+its own doc reading "ten minutes,
+which only a command that is both not idle and not burning the processor ever reaches",
+and `:66`,
+where `SHARED: Limits` carries that figure as its `backstop`.
+It is the same figure `TIME_BOUND_SECONDS` and `NATIVE_GIT_BOUND_SECONDS` carry
+(`binary_support_program_names_and_time_bound.rs:69` and `:93`),
+and the clock the supervisor's own `timeout` line gives a wrapped command.
+What the ceiling gives up is stated in each constant's comment:
+the supervisor's progress window,
+so a command that is alive and making no progress spends the whole clock before the arm fails,
+which is a failure at a named ceiling and never a hang.
+
+A child one of these arms starts itself and reads after doing other work goes to
+`wait_under_bound` (`package/git-policy/cli/src/native/binary/binary_support_observation_bound.rs:158`)
+with `LineBound { kept: COMMAND_CEILING, stated: None }` and `None` for the group.
+That is the crate's own bounded wait for a child a caller started:
+it drains both pipes on threads of its own and answers the status and both streams.
+Its answer is read with `Answer::refuse_a_second_ending`,
+so an arm that reached the ceiling,
+or one whose pipe a program outlived,
+fails by name rather than passing a short answer off as a status.
+Each file that needs it has one `output_of_the_started_child` helper doing that reading once.
+
+### `binary_zfs_add_guest_tests.rs`: 22 sites
+
+- `openzfs`,
+  `.output(`:
+  `output_of_within_bound`
+- `Fixture::git`,
+  `.output(`:
+  `output_of_within_bound`
+- `run_add`,
+  `.wait_with_output(`:
+  `output_of_the_started_child`
+- `mount_when_the_clone_appears`,
+  `.output(`:
+  `output_of_within_bound`
+- `clear_the_slot`,
+  `.status(` twice:
+  `output_of_within_bound`
+- `clear_one_slot`,
+  `.status(`:
+  `output_of_within_bound`
+- `unmount`,
+  `.output(`:
+  `output_of_within_bound`
+- `load_the_module`,
+  `.output(` twice:
+  `output_of_within_bound`
+- `make_the_checkout_private`,
+  `.output(`:
+  `output_of_within_bound`
+- `unmount_below_the_checkout`,
+  `.output(`:
+  `output_of_within_bound`
+- `the_add_makes_a_verified_clone_and_a_second_add_refuses`,
+  `.output(` four times:
+  `output_of_within_bound`
+- `a_kill_at_each_phase_leaves_that_state_and_the_next_add_resumes`,
+  `.wait_with_output(`:
+  `output_of_the_started_child`
+- `a_full_pool_at_the_snapshot_leaves_the_claim_the_slot_and_the_registration`,
+  `.output(`:
+  `output_of_within_bound`
+- `a_full_pool_at_the_snapshot_leaves_the_claim_the_slot_and_the_registration`,
+  `.wait_with_output(`:
+  `output_of_the_started_child`
+- `run_add_at`,
+  `.wait_with_output(`:
+  `output_of_the_started_child`
+- `head_commit`,
+  `.output(`:
+  `output_of_within_bound`
+- `porcelain`,
+  `.output(`:
+  `output_of_within_bound`
+
+The three `.wait_with_output(` sites keep the pipes they read,
+and the arm mounts a clone while the add runs,
+so none of them can be the command rebuilt and handed to `output_of_within_bound`:
+each takes the crate's bounded wait for an already-started child,
+and each site's own comment says so.
+`mount_when_the_clone_appears` has to look at the add on every turn,
+and `Child::try_wait` reaps it,
+so its poll reads `/proc/<pid>/stat` and treats the `Z` or `X` state as an ending,
+which keeps the child unreaped for the wait beside it,
+whose start-time read of `/proc` would otherwise have nothing left.
+
+### `binary_zfs_add_grants_guest_tests.rs`: 10 sites
+
+- `zfs_as_the_account`,
+  `.output(`:
+  `output_of_within_bound`
+- `mount_a_snapshot_as_the_account`,
+  `.output(` twice:
+  `output_of_within_bound`
+- `the_adds_writes_succeed_for_the_account_with_each_removal_permission_withheld`,
+  `.output(`:
+  `output_of_within_bound`
+- `hand_to_the_account`,
+  `.output(`:
+  `output_of_within_bound`
+- `run_add_as_the_account`,
+  `.wait_with_output(`:
+  `output_of_the_started_child`
+- `start_the_arm_from_nothing`,
+  `.output(`:
+  `output_of_within_bound`
+- `doctor_as_the_account`,
+  `.output(`:
+  `output_of_within_bound`
+- `run_add_as_the_account_without_the_companion`,
+  `.wait_with_output(`:
+  `output_of_the_started_child`
+- `hand_to_the_account_from_root`,
+  `.output(`:
+  `output_of_within_bound`
+
+Both `.wait_with_output(` sites are the whole add as the delegated account,
+mounted at its slot while it runs,
+so they take the started-child wait for the same reason as the add arms above.
+
+### `binary_zfs_sweep_guest_tests.rs`: 10 sites
+
+- `zfs`,
+  `.wait_with_output(`:
+  `output_of_the_started_child`
+- `command_ok`,
+  `.status(`:
+  `output_of_within_bound`
+- `unmount_if_it_stands`,
+  `.status(`:
+  `output_of_within_bound`
+- `unmount_at`,
+  `.status(`:
+  `output_of_within_bound`
+- `sweep`,
+  `.output(`:
+  `output_of_within_bound`
+- `start_probe`,
+  `.output(`:
+  `output_of_within_bound`
+- `the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch`,
+  `.wait(`:
+  `wait_within`
+- `the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch`,
+  `.wait_with_output(` three times:
+  `output_of_the_started_child`
+
+`zfs` here is fed a passphrase on its standard input by two arms,
+so it keeps that write and takes the started-child wait for its read,
+and its own comment says why.
+The three stale arms change the guest's mounts under a running handler,
+so each is the same started-child wait.
+`UNMOUNT_WAIT`,
+ten seconds at `binary_zfs_sweep_guest_tests.rs:321` before this round,
+stays the smaller bound of the arm's own cleanup loop,
+which the ceiling does not replace:
+the loop tries again at once while the mount is busy.
+
+### `binary_zfs_holder_scan_guest_tests.rs`: 10 sites
+
+- `zfs`,
+  `.wait_with_output(`:
+  `output_of_within_bound`
+- `command_ok`,
+  `.status(`:
+  `output_of_within_bound`
+- `unmount_at`,
+  `.status(`:
+  `output_of_within_bound`
+- `handler`,
+  `.output(`:
+  `output_of_within_bound`
+- `end`,
+  `.status(`:
+  `output_of_within_bound`
+- `end`,
+  `.wait(`:
+  `wait_within`
+- `stop`,
+  `.wait(`:
+  `wait_within`
+- `the_holder_scan_finds_each_holder_the_guest_can_make`,
+  `.status(`:
+  `output_of_within_bound`
+- `reduced_capability_scan`,
+  `.status(`:
+  `output_of_within_bound`
+- `reduced_capability_scan`,
+  `.output(`:
+  `output_of_within_bound`
+
+Its `zfs` helper loses an argument this file never used:
+every one of its five callers passed `None` for the standard input the helper could write,
+so the parameter is gone and the helper is the `output_of_within_bound` shape.
+`Task::launcher` becomes `Option<Child>`,
+so `end` can hand the child to `wait_within` by value;
+`start_task` puts it back as `Some(launcher)` and the poll reads `task.launcher.as_mut()`.
+`stop` takes its child by value for the same reason,
+and its three callers hand one over.
+
+### `binary_zfs_step9_m_arms_tests.rs`: 7 sites
+
+- `sh`,
+  `.output(`:
+  `output_of_within_bound`
+- `sh_raw`,
+  `.output(`:
+  `output_of_within_bound`
+- `zfs`,
+  `.output(`:
+  `output_of_within_bound`
+- `sweep`,
+  `.output(`:
+  `output_of_within_bound`
+- `m4_unbind_and_rmdir`,
+  `.wait(`:
+  `wait_within`
+- `m7_two_removals`,
+  `.output(` twice:
+  `output_of_within_bound`
+
+### `binary_zfs_step_22_measurement_guest_tests.rs`: 15 sites
+
+- `wrapper_add`,
+  `.output(`:
+  `output_of_within_bound`
+- `wrapper_add`,
+  `.wait_with_output(`:
+  `output_of_the_started_child`
+- `make_the_designs_layout`,
+  `.output(`:
+  `output_of_within_bound`
+- `unmount_quiet`,
+  `.output(`:
+  `output_of_within_bound`
+- `command`,
+  `.output(`:
+  `output_of_within_bound`
+- `unmount_arm`,
+  `.output(` four times:
+  `output_of_within_bound`
+- `unmount_arm`,
+  `.wait(` twice:
+  `wait_within`
+- `stop_wait_arm`,
+  `.output(` three times:
+  `output_of_within_bound`
+
+`wrapper_add` is the timed add,
+watched while it runs,
+so it takes the started-child wait and its poll reads `/proc/<pid>/stat` for the same reason as the add arms.
+`ADD_WAIT` and `STOP_WAIT_BOUND` stay:
+both are what the arm measures or watches,
+and neither is the ceiling of one command.
+
+## The `uses/` links
+
+No `uses/` link is owed.
+`package/git-policy/cli/src/native/binary/` holds no `uses/` folder at this base:
+`ls -d package/git-policy/cli/src/native/binary/uses` answers `No such file or directory`,
+where 34 of the crate's source folders hold one.
+The folder rule reads a `uses/` folder against its code only where the folder has one,
+so this round's new imports inside `binary/` add no link.
+What the round does import from elsewhere is `git_policy_cli::process::…`
+and `crate::support_observation_bound`:
+the first is a module of the program crate rather than a folder of `binary/`,
+and the second is a sibling file of the same test target.
+
+## Lines added and removed outside test files
+
+Zero and zero.
+Every file this round changes is a test source:
+the six `binary/binary_zfs_*` files and the ledger `source_guard/test_waits_not_yet_bounded.txt`,
+which is a data file the guard includes and not Rust.
+The page this section stands in is documentation and is counted as no code.
+
+## Sites this round did not pay
+
+None of the 74.
+Each of the six files now holds no `.output(`,
+`.status(`,
+`.wait(` or `.wait_with_output(` call at all,
+which this search answers with no line:
+
+```sh
+grep -n '\.output()\|\.status()\|\.wait()\|\.wait_with_output()' \
+  package/git-policy/cli/src/native/binary/binary_zfs_add_guest_tests.rs \
+  package/git-policy/cli/src/native/binary/binary_zfs_add_grants_guest_tests.rs \
+  package/git-policy/cli/src/native/binary/binary_zfs_sweep_guest_tests.rs \
+  package/git-policy/cli/src/native/binary/binary_zfs_holder_scan_guest_tests.rs \
+  package/git-policy/cli/src/native/binary/binary_zfs_step9_m_arms_tests.rs \
+  package/git-policy/cli/src/native/binary/binary_zfs_step_22_measurement_guest_tests.rs
+```
+
+No `BOUNDED_BY_THE_HARNESS` entry is added,
+and neither the guard nor its scan is edited:
+`git diff --stat origin/main...HEAD` names neither.
+
+## What this round chose that the brief did not decide
+
+The ceiling is the supervisor's backstop,
+ten minutes,
+in all six files.
+The brief allows a constant the crate on your base carries for that command.
+The way not taken is a measurement of each arm's own command on the rented machine,
+which the brief allows only where the crate carries no constant for it:
+the crate carries this one,
+its reason is written beside it,
+and a second figure would be a number a control picked.
+
+The started-child sites take `wait_under_bound` rather than a `try_wait` loop followed by `wait_with_output`.
+The brief names the loop as one of three shapes,
+and `binary_runtime_build_under_limits_tests.rs`'s own `probe_under` is still in the ledger
+because a loop alone is not a bound the guard can see:
+the wait's own argument list carries none.
+`wait_under_bound` is the crate's bounded wait for a child a caller started,
+it costs one call,
+and it hands a child the signal could not end to the crate's own reaper.
+
+Three arms read `/proc/<pid>/stat` where they used `Child::try_wait`.
+`try_wait` reaps the child,
+and `wait_under_bound` reads the child's own start time from `/proc` to count its bound from the command's start.
+The way not taken is to let the poll reap and read the output afterwards,
+which is the loop shape above and leaves that wait unbounded from the guard's reading.
+
+The holder scan's `zfs` loses its unused `stdin` parameter.
+The way not taken is to keep the parameter and take the started-child wait there as the sweep's `zfs` does,
+which would hide which shapes the file really uses.
+
+`Task::launcher` becomes an `Option<Child>` and `stop` takes its child by value.
+The way not taken is `std::mem::replace` on the field,
+which needs a second `Child` that does not exist.
+
+## What was not run, and why
+
+No guest arm ran.
+Every one of the 74 sites lives in a file that prints `SKIP` or `UNRUN` where its own guest variable
+(`CLI_GIT_ZFS_ADD_GUEST`,
+`CLI_GIT_ZFS_SWEEP_GUEST`,
+`CLI_GIT_ZFS_SCAN_GUEST`,
+`CLI_GIT_ZFS_M_GUEST`,
+`CLI_GIT_ZFS_STEP22_GUEST`) is unset,
+so the rented machine's run of these modules shows that each module compiles
+and that each arm skips as it skipped before.
+Whether the moved sites behave inside a real guest is not shown by this round:
+that needs the ZFS guest recipe,
+`package/git-policy/cli/e2e/run-fixture.ts`,
+and the arms' own driver steps are what run them.
+
+No ZFS command ran on this host,
+nothing on this host was changed,
+and no provider API was called by anything but the rented tasks.
+
+The ledger's split into one file for each source folder is the other round's.
+This round edits the one file its base holds,
+as the session's note directs,
+and the merge that brings the cut resolves by taking the cut
+and deleting the same entries from this round's own file.
+
+## The machines, the processes and the units this round left
+
+None.
+`mise exec -- mvm --backend ovh list --prefix he-` is quoted in the run's log with its count,
+and `native:rented:destroy` answered done for the one machine this round rented,
+`he-r1`,
+before the last merge.
+No process,
+unit,
+container or guest of this round's is left standing.
