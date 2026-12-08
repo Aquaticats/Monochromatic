@@ -83,7 +83,7 @@ const crateEntryNames = {
     // `source_guard/no_lifted_library_file_names_a_program_text_helper_tests.rs` read the decided rows and the lifted
     // list here at run time, for the crate the plan places a release file in, and fail in the image without them.
     'layout-placement',
-    'src/native',
+    'src',
   ],
   'jsonc-edit/core-rust': [
     'Cargo.toml',

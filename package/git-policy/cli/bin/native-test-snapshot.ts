@@ -13,8 +13,8 @@ import { imageRootDirectory, } from './native-layered-build.ts';
 /**
  The planning data the placement of every source file is read from, as one path below the repository's root.
 
- `src/native/source_guard/no_lifted_library_file_names_a_program_text_helper_tests.rs` reads it to answer which
- library a source file's folder goes to, and `src/native/source_guard/no_test_changes_the_process_directory_tests.rs`
+ `src/source_guard/no_lifted_library_file_names_a_program_text_helper_tests.rs` reads it to answer which
+ library a source file's folder goes to, and `src/source_guard/no_test_changes_the_process_directory_tests.rs`
  reads it to answer which crate a release file's code line belongs to, so the test image carries it beside the crate.
  */
 const planningDataName = 'doc/planning/cli-git-source-layout-groups.json';
@@ -50,7 +50,7 @@ export async function copySourceSnapshot({ context, }: {
           'clippy.toml',
         ),
       },
-      // The configuration control in `src/native/config/config_repository_tests.rs` reads the repository's own file.
+      // The configuration control in `src/config/config_repository_tests.rs` reads the repository's own file.
       {
         from: resolve(
           '../../../',
