@@ -1,0 +1,368 @@
+# The script behind every count of the measured page, as text: it prints each figure the page
+# states, so no number of the page stands without a line of its output.
+# It runs from the worktree root and needs Python with numpy and scipy:
+#   python3 package/git-policy/cli/doc/the-shelves-2026-12-07-the-scripts.txt
+# It is kept as text because it is evidence and not code of the package: nothing imports it and
+# no check of the package runs it.
+
+#region Every count of the measured page
+
+"""Every number the measured page states: what the four row sources name, the
+shelves the group file makes, the uses between those shelves, the shelves'
+degrees, the shelves that use each other with the folder pairs behind each
+direction, and the fewest uses that would have to go for the shelves to stand in
+one order from the bottom.
+
+Run from the worktree root, where the files it reads stand:
+
+    python3 package/git-policy/cli/doc/the-shelves-2026-12-07-the-scripts.txt
+
+The fewest uses is exact: it is the smallest number of folder uses lost by a set
+of shelf directions whose removal leaves every set of shelves that reach each
+other acyclic, solved as a linear ordering program by scipy's HiGHS through
+`scipy.optimize.milp`. Each lost direction costs 1000 for each of its folder uses
+and 1 more, so the uses are minimized first and two orders that lose the same
+uses are told apart by losing fewer directions; no shelf makes more than 1000
+uses, so 1000 is above every count it outweighs.
+"""
+
+import json
+from itertools import combinations
+
+import numpy as np
+from scipy.optimize import Bounds, LinearConstraint, milp
+
+DATA = "doc/planning/cli-git-source-layout-groups.json"
+GROUP_FILE = "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json"
+LIFTS = "package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json"
+DECIDED = "package/git-policy/cli/layout-placement/decided"
+
+data = json.load(open(DATA))
+rescan = data["after_the_reformat"]
+placements = rescan["placements"]
+folder_placement = rescan["folder_placement"]
+new_target_folders = rescan["new_target_folders"]
+uses_by_folder = rescan["target_folder_uses"]
+group_map = data["after_adopted_crates"]["program_groups"]["groups"]
+group = json.load(open(GROUP_FILE))
+lifts = json.load(open(LIFTS))
+shelves = group["shelves"]
+rows = group["target_folders"]
+folded = set(lifts["folded into the program"])
+lifted = list(lifts["lifted, in the order of the lifts"])
+
+#region The target folders, from each of the four row sources
+
+from_placements = {
+    f"{crate}/{folder}"
+    for crate, folder, _file in placements.values()
+    if crate != "" and folder != ""
+}
+from_folders = {
+    row["target"] for written in folder_placement.values() for row in written
+}
+from_new = set(new_target_folders)
+
+from_decided = set()
+for name in sorted(__import__("os").listdir(f"{DECIDED}")):
+    if not name.endswith(".json"):
+        continue
+    for value in json.load(open(f"{DECIDED}/{name}")).values():
+        if value["crate"] != "" and value["folder"] != "":
+            from_decided.add(f"{value['crate']}/{value['folder']}")
+
+targets = from_placements | from_folders | from_new | from_decided
+program_targets = {one for one in targets if one.split("/")[0] == "cli"}
+library_targets = targets - program_targets
+
+print("## what the four row sources name")
+print(f"rows under placements: {len(placements)}")
+print(f"source folders under folder_placement: {len(folder_placement)}")
+print(f"target folders from placements: {len(from_placements)}")
+print(f"target folders from folder_placement: {len(from_folders)}")
+print(f"target folders from new_target_folders: {len(from_new)}")
+print(f"target folders from the decided rows: {len(from_decided)}")
+for one in sorted(from_decided):
+    print(f"  {one}")
+named_by_uses = {
+    one for one in targets
+    if one in uses_by_folder or any(one in tos for tos in uses_by_folder.values())
+}
+print(f"target folders target_folder_uses names, as a key or a value: {len(named_by_uses)}")
+print("target folders it never names:")
+for one in sorted(targets - named_by_uses):
+    print(f"  {one}")
+print(f"target folders from every source together: {len(targets)}")
+print(f"  of them program folders: {len(program_targets)}")
+print(f"  of them library folders: {len(library_targets)}")
+print(f"program folders after the move, the folded crates' own included: "
+      f"{len(program_targets) + len([one for one in library_targets if one.split('/')[0] in folded])}")
+print(f"placement rows that name a crate's root and so no target folder: "
+      f"{len([1 for crate, folder, _ in placements.values() if folder == ''])}")
+
+#endregion
+
+#region The record against those sources
+
+print("\n## the record against those sources")
+print(f"rows in the record: {len(rows)}")
+print(f"target folders with no row: {len(targets - set(rows))}")
+print(f"rows naming a target folder no source holds: {len(set(rows) - targets)}")
+named_in_a_shelf = {child for shelf in shelves.values() for child in shelf["children"]}
+lifted_folders = {one.split("/")[1] for one in library_targets if one.split("/")[0] in lifted}
+print(f"folders in no shelf of the record: "
+      f"{len([1 for key in rows if rows[key]['folder'] not in named_in_a_shelf])}")
+print(f"  of those, a lifted library's own, which stand under the folder named for the library: "
+      f"{len([1 for key in rows if rows[key]['folder'] not in named_in_a_shelf and rows[key]['folder'] in lifted_folders])}")
+print(f"  of those, any other folder: "
+      f"{len([1 for key in rows if rows[key]['folder'] not in named_in_a_shelf and rows[key]['folder'] not in lifted_folders])}")
+print(f"shelves: {len(shelves)} "
+      f"(groups {sum(1 for one in shelves.values() if one['kind'] == 'group')}, "
+      f"entries {sum(1 for one in shelves.values() if one['kind'] == 'entry')})")
+print(f"library crates the record writes: {len(group['libraries'])}")
+print(f"  lifted later: {', '.join(lifted)}")
+print(f"  folded into the program: {', '.join(sorted(folded))}")
+
+#endregion
+
+#region The map of 2026-11-07 against today's folders
+
+mapped = {child for children in group_map.values() for child in children}
+map_entries = {name: children for name, children in group_map.items() if len(children) == 1}
+map_groups = {name: children for name, children in group_map.items() if len(children) > 1}
+map_program = {one.split("/")[1] for one in program_targets}
+print("\n## the map of 2026-11-07 against today's folders")
+print(f"folders the map names: {len(mapped)}")
+print(f"  in groups of two or more: {len(map_groups)}")
+print(f"  in entries of one folder: {len(map_entries)}")
+print(f"  of those entries, named for their one folder: "
+      f"{len([1 for name, children in map_entries.items() if children[0] == name])}")
+print(f"folders the map names that the data does not hold: {len(mapped - map_program)}")
+print(f"program folders the map names: {len(map_program & mapped)}")
+print(f"program folders the map does not name: {len(map_program - mapped)}")
+holders = {}
+for name, shelf in shelves.items():
+    fresh = [one for one in shelf["children"] if one not in mapped]
+    if fresh:
+        holders[name] = fresh
+print(f"shelves holding at least one folder the map does not name: {len(holders)}")
+for name, fresh in sorted(holders.items()):
+    print(f"  {name}: {len(fresh)} of {len(shelves[name]['children'])}")
+
+#endregion
+
+#region The uses between the shelves
+
+shelf_of_folder = {}
+for name, shelf in shelves.items():
+    for child in shelf["children"]:
+        shelf_of_folder[child] = name
+
+
+def shelf_of(key):
+    crate, folder = key.split("/")[0], key.split("/")[1]
+    if crate == "cli" or crate in folded:
+        return shelf_of_folder.get(folder)
+    return None
+
+
+inside = 0
+outside = 0
+between = {}
+for source, targets_of_it in uses_by_folder.items():
+    from_shelf = shelf_of(source)
+    if from_shelf is None:
+        continue
+    for target in targets_of_it:
+        to_shelf = shelf_of(target)
+        if to_shelf is None:
+            outside += 1
+            continue
+        if from_shelf == to_shelf:
+            inside += 1
+            continue
+        between[(from_shelf, to_shelf)] = between.get((from_shelf, to_shelf), 0) + 1
+
+pairs_behind = {}
+for source, targets_of_it in uses_by_folder.items():
+    from_shelf = shelf_of(source)
+    if from_shelf is None:
+        continue
+    for target in targets_of_it:
+        to_shelf = shelf_of(target)
+        if to_shelf is None or to_shelf == from_shelf:
+            continue
+        pairs_behind.setdefault((from_shelf, to_shelf), set()).add(
+            f"{source.split('/')[1]} uses {'/'.join(target.split('/')[1:])}"
+        )
+
+print("\n## the uses between the shelves")
+print(f"uses between two folders of two different shelves: {sum(between.values())}")
+print(f"uses inside one shelf: {inside}")
+print(f"uses that leave the program for a lifted library: {outside}")
+print(f"directions between shelves with a use behind them: {len(between)}")
+print(f"folder pairs behind those directions: {sum(len(one) for one in pairs_behind.values())}")
+
+#endregion
+
+#region Each shelf's own degrees
+
+print("\n## what each shelf uses, and what uses it")
+print("shelf\tuses_shelves\tuses_folder_uses\tused_by_shelves\tused_by_folder_uses")
+for name in sorted(shelves):
+    out = {right: count for (left, right), count in between.items() if left == name}
+    into = {left: count for (left, right), count in between.items() if right == name}
+    print(f"{name}\t{len(out)}\t{sum(out.values())}\t{len(into)}\t{sum(into.values())}")
+
+#endregion
+
+#region The shelves that use each other
+
+mutual = [(left, right) for (left, right) in sorted(between) if (right, left) in between and left < right]
+print(f"\n## the shelves that use each other ({len(mutual)} pairs)")
+for left, right in mutual:
+    print(f"\n{left} <-> {right}")
+    for pair in sorted(pairs_behind[(left, right)]):
+        print(f"  {left} -> {right}: {pair}")
+    for pair in sorted(pairs_behind[(right, left)]):
+        print(f"  {right} -> {left}: {pair}")
+
+#endregion
+
+#region The fewest uses that would have to go
+
+names = sorted({one for pair in between for one in pair})
+reaches = {name: set() for name in names}
+for left, right in between:
+    reaches[left].add(right)
+
+
+def strongly_connected():
+    """The sets of two or more shelves that reach each other, by Tarjan's walk."""
+    index = {}
+    low = {}
+    on_stack = set()
+    stack = []
+    sets = []
+    counter = [0]
+
+    def visit(v):
+        index[v] = counter[0]
+        low[v] = counter[0]
+        counter[0] += 1
+        stack.append(v)
+        on_stack.add(v)
+        for w in sorted(reaches[v]):
+            if w not in index:
+                visit(w)
+                low[v] = min(low[v], low[w])
+            elif w in on_stack:
+                low[v] = min(low[v], low[w])
+        if low[v] != index[v]:
+            return
+        found = []
+        while True:
+            w = stack.pop()
+            on_stack.discard(w)
+            found.append(w)
+            if w == v:
+                break
+        sets.append(sorted(found))
+
+    for v in names:
+        if v not in index:
+            visit(v)
+    return sorted([one for one in sets if len(one) > 1], key=len, reverse=True)
+
+
+def fewest_uses_to_go(one_set):
+    """The exact fewest uses whose loss leaves this set of shelves acyclic."""
+    size = len(one_set)
+    local = {name: i for i, name in enumerate(one_set)}
+    inside_set = [pair for pair in between if pair[0] in local and pair[1] in local]
+    slots = {}
+    count = 0
+    for i, j in combinations(range(size), 2):
+        slots[(i, j)] = count
+        slots[(j, i)] = count + 1
+        count += 2
+    variables = count
+
+    objective = np.zeros(variables)
+    for left, right in inside_set:
+        i, j = local[left], local[right]
+        # The use left -> right is lost when right stands before left.
+        objective[slots[(j, i)]] += 1000 * between[(left, right)] + 1
+
+    constraints = []
+    lower = []
+    upper = []
+    for i, j in combinations(range(size), 2):
+        entry = np.zeros(variables)
+        entry[slots[(i, j)]] = 1
+        entry[slots[(j, i)]] = 1
+        constraints.append(entry)
+        lower.append(1)
+        upper.append(1)
+    for i, j, k in combinations(range(size), 3):
+        for a, b, c in ((i, j, k), (i, k, j), (j, i, k), (j, k, i), (k, i, j), (k, j, i)):
+            entry = np.zeros(variables)
+            entry[slots[(a, b)]] = 1
+            entry[slots[(b, c)]] = 1
+            entry[slots[(a, c)]] = -1
+            constraints.append(entry)
+            lower.append(-np.inf)
+            upper.append(1)
+
+    answer = milp(
+        c=objective,
+        constraints=[LinearConstraint(np.array(constraints), lower, upper)],
+        integrality=np.ones(variables),
+        bounds=Bounds(0, 1),
+        options={"time_limit": 600.0, "mip_rel_gap": 0.0},
+    )
+    if not answer.success:
+        raise SystemExit(f"the order program did not solve: {answer.message}")
+    pick = answer.x
+    before_count = {}
+    for left in one_set:
+        before_count[left] = sum(
+            1 for right in one_set
+            if left != right and pick[slots[(local[right], local[left])]] > 0.5
+        )
+    order = sorted(one_set, key=lambda name: before_count[name])
+    position = {name: i for i, name in enumerate(order)}
+    removed = [pair for pair in inside_set if position[pair[0]] > position[pair[1]]]
+    return order, removed, sum(between[pair] for pair in removed)
+
+
+sets = strongly_connected()
+print("\n## the fewest uses that would have to go for the shelves to stand in one order")
+print(f"shelves on the graph: {len(names)}")
+idle = sorted(set(shelves) - set(names))
+print(f"shelves that send or receive no use to another shelf: {len(idle)}")
+for name in idle:
+    print(f"  {name}")
+print(f"sets of two or more shelves that reach each other: {len(sets)}")
+for one_set in sets:
+    print(f"  a set of {len(one_set)} shelves: {', '.join(one_set)}")
+total = 0
+pairs_lost = 0
+for one_set in sets:
+    order, removed, lost = fewest_uses_to_go(one_set)
+    total += lost
+    pairs_lost += sum(len(pairs_behind[pair]) for pair in removed)
+    print(f"\nset of {len(one_set)} shelves")
+    print(f"fewest uses to go inside it: {lost}")
+    print(f"order from the bottom, which is a measurement and not a decided order: {' -> '.join(order)}")
+    for left, right in sorted(removed):
+        print(f"  remove {left} -> {right} ({between[(left, right)]} uses):")
+        for pair in sorted(pairs_behind[(left, right)]):
+            print(f"    {pair}")
+print(f"\nfewest uses to go over the whole graph: {total}")
+print(f"directions whose uses would go: {sum(1 for one_set in sets for pair in fewest_uses_to_go(one_set)[1])}")
+print(f"folder pairs behind those directions: {pairs_lost}")
+
+#endregion
+
+#endregion Every count of the measured page

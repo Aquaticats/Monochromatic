@@ -70,6 +70,7 @@ use git_policy_cli::start_probe::probe_record::{
     RECORD_VERSION,
 };
 use git_policy_cli::subvolume::fs_beneath_mount_facts::mount_id_of;
+use git_policy_cli::the_zfs_kernel_gate::LiveGate;
 use git_policy_cli::worktree_clone_mount::{
     CloneFolderIdentity,
     HoldCloneSlotRequest,
@@ -109,7 +110,6 @@ use git_policy_cli::worktree_clone_removal_cancel::the_reversing_request::{
     verify_the_mount_answer,
 };
 use git_policy_cli::worktree_clone_unmount::staging_calls::BOOT_ID_PATH;
-use git_policy_cli::zfs_compatibility_gate::LiveGate;
 use monochromatic_zfs_request_to_openzfs_kernel_device::ZfsDevice;
 use std::io::Write as _;
 use std::os::unix::fs::PermissionsExt;

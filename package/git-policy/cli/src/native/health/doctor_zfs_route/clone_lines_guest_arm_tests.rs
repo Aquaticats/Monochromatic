@@ -89,6 +89,7 @@ use super::zfs_checks::{
     Reading,
     reading_of,
 };
+use crate::the_zfs_kernel_gate::LiveGate;
 use crate::worktree_clone_binding_record::lock_words::LOCK_WORDS_MAXIMUM_BYTES;
 use crate::worktree_clone_managed_lock::{
     Classification,
@@ -137,7 +138,6 @@ use crate::worktree_removal_deferred_origin_check::origin_mark::{
     OriginMark,
     origin_mark,
 };
-use crate::zfs_compatibility_gate::LiveGate;
 use crate::zfs_mounted_dataset::mounted_dataset_instance::LiveMountedDatasets;
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
     DatasetIdentity,
