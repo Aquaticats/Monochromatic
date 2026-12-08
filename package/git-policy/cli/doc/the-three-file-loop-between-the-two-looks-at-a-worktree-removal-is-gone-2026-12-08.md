@@ -59,8 +59,11 @@ that one state has one answer in one file:
 
 The commits are `67b7575bea`,
 which moves them,
-and `bb7fab7e0d`,
-which takes out the import the rented machine's check found unused.
+`bb7fab7e0d`,
+which takes out the import the rented machine's check found unused,
+and `709a264309` with `52a91f7815`,
+which write this page,
+beside the merges of `main`.
 
 The loop's other two edges are untouched:
 `worktree_removal_second_look.rs` keeps its write of `worktree_removal_git_work_it_would_destroy.rs`,
@@ -76,11 +79,17 @@ so no placement row is added.
 
 ## What the command printed after the change
 
-The same command on the merged tip prints eleven loops between files instead of twelve,
+The same command on the merged tip `79e4aa56e4` prints eleven loops between files instead of twelve,
 holding 100 release files instead of 103,
 and the loop it no longer prints is the three-file one above.
 Every other loop is the one it printed before,
 and no loop it printed before holds any of these three files.
+The rest of its reading is `main`'s own:
+4,572 source files,
+2,574 the build compiles,
+24,724 uses followed,
+121 pairs of target folders that use each other,
+one folder loop and one group loop.
 The command still exits 1,
 because the other eleven loops between files and the folder loop and the group loop stand,
 and none of those is this round's to end.
@@ -93,13 +102,14 @@ so `source_guard/items_nameable_from_outside_release.txt` holds the bytes it hel
 and there is no line that moves.
 `source_guard::nothing_becomes_nameable_from_outside_tests` ran green in the whole `source_guard` module on the
 merged tip,
-287 of 287 tests passing.
+290 of 290 tests passing.
 
 ## What was run, and what each run answered
 
 Every build,
 clippy run and test ran on a rented machine,
-never on the workstation.
+never on the workstation,
+and each ran in its own `systemd-run --user --scope --slice=agent-work.slice` scope here.
 
 - `native:rented:check`:
   exit 0
@@ -108,29 +118,52 @@ never on the workstation.
 - the whole library target,
   `native:rented:test` with no filter:
   exit 0,
-  `12578 tests run: 12578 passed (1 slow), 61 skipped`
+  `12578 tests run: 12578 passed (1 slow), 61 skipped` before the last merge of `main`,
+  and `12585 tests run: 12585 passed (1 slow), 61 skipped` after it
 - the whole executable target,
-  `native:rented:test:binary` with no filter:
-  exit 100,
-  `1557 tests run: 1551 passed (4 slow), 6 failed, 4 skipped`,
-  and the six are the fault-tracing and pruned-content controls whose states this change cannot reach
+  `native:rented:test:binary` with no filter,
+  twice:
+  exit 100 both times,
+  `1557 tests run: 1551 passed (4 slow), 6 failed, 4 skipped` and then
+  `1557 tests run: 1553 passed (5 slow), 4 failed, 4 skipped`,
+  and the reds are the fault-tracing and the pruned-content controls,
+  a family that loses a different member in each run of the same code
 - `worktree::worktree_removal_a_worktree_inside_keeps_the_outer_one::`:
   4 tests,
   all passing
 - the modules `worktree::worktree_removal_second_look::`,
   `worktree::worktree_kept_notices::`
   and `worktree::worktree_remove_hand_over::`:
-  `73 tests run: 73 passed, 12566 skipped`
+  `73 tests run: 73 passed, 12573 skipped`
 - `worktree_removal_git_work::` in the executable's target:
   `7 tests run: 7 passed, 1554 skipped`
 - `source_guard::`:
-  `287 tests run: 287 passed, 12352 skipped`
+  `290 tests run: 290 passed, 12356 skipped`
 - `format:rust -- --check`:
-  exit 0
+  exit 0,
+  printing nothing
 
-A whole run of the same executable's target on `main`'s own tip failed five controls of the same families,
-and a different one of the fault-tracing family among them,
+The five reds of the executable's target that the brief names are where the brief puts them:
+`fault_trace::a_service_killed_at_each_pwrite64_leaves_a_recoverable_repository`,
+`fault_trace::a_service_killed_at_each_rename_leaves_a_recoverable_repository`,
+and the three `service_pruned::content_removed_*` controls.
+A whole run of the same target on `main`'s own tip failed five controls of the same families,
+and a member of the fault-tracing family that neither of this branch's runs failed,
 which is what says that family varies between runs of the same code.
+
+## The machine, and what this round left behind
+
+The rented machine was destroyed,
+and the listing of the round's own prefix answered `no VM begins this round's prefix` after it.
+The branch scan over `main` found 286 added lines,
+one new file name,
+53 commit message lines,
+0 machines alive in the listing it read,
+and nothing of a refusing class.
+No process,
+unit,
+scope or container of the round is left,
+and the extra worktree this round made to read `main`'s tip has been removed.
 
 ## What this page does not prove
 
