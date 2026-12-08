@@ -146,6 +146,13 @@ mod real_git_lfs_the_run_requires;
 #[path = "binary_support_native_git_command.rs"]
 mod support_native_git_command;
 
+/// What the answer of a wait that did not hand back a status promises the control that reads it:
+/// the words the answer carries itself,
+/// the words this harness writes for a command it ended,
+/// and a wait that failed.
+#[path = "binary_support_native_git_command_failure_words.rs"]
+mod support_native_git_command_failure_words;
+
 /// The names a wrapped command left behind in a repository's two scratch places,
 /// waited for within a bound.
 #[path = "binary_support_scratch_left_behind.rs"]

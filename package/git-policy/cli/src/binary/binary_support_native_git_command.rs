@@ -27,6 +27,9 @@ use crate::supervisor_registry::{
     waiting_for,
 };
 use crate::support_fixture_service::Fixture;
+/// What the answer of a wait that did not hand back a status promises this read of native Git.
+use crate::support_native_git_command_failure_words::WhatTheAnswerPromises;
+use crate::support_native_git_command_failure_words::what_the_answer_promises;
 use crate::support_observation::TIMED_OUT_SIGNAL;
 use crate::support_program_names_and_time_bound::{
     NATIVE_GIT_BOUND_SECONDS,
@@ -167,11 +170,18 @@ pub fn native_git_output(
     let grace: std::time::Duration = crate::support_observation_bound::REAPING;
     let status: ExitStatus = match wait_within(child, line_bound + grace) {
         Ok(status) => status,
-        Err(error) => panic!(
-            "native Git {line} in {} was not reaped within its {bound} s bound and {} s more: {error}",
-            directory.display(),
-            grace.as_secs()
-        ),
+        // What: the ending of a read whose own status this wait never read, said by what the answer promises.
+        // Why:  the wait answers the same `TimedOut` for a command the kernel had already ended and for one it could not
+        //       end, and the sentence a control reads must say which one it was.
+        Err(error) => match what_the_answer_promises(&error) {
+            WhatTheAnswerPromises::ItsOwnWords
+            | WhatTheAnswerPromises::OnlyTheHarnessesWords
+            | WhatTheAnswerPromises::AWaitThatFailed => panic!(
+                "native Git {line} in {} was not reaped within its {bound} s bound and {} s more: {error}",
+                directory.display(),
+                grace.as_secs()
+            ),
+        },
     };
     // The supervisor ended it: a loop or a tree that showed nothing, with the reason and the tasks of the tree.
     if let Some(message) = take_kill(id) {
