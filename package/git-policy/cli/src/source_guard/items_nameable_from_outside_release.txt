@@ -2242,7 +2242,9 @@ foundation::diagnostic_lines_off_the_calling_thread fn write
 foundation::diagnostic_lines_off_the_calling_thread fn write_bytes
 foundation::diagnostic_log fn debug
 foundation::diagnostic_log fn install_the_output_layer
+foundation::diagnostic_log fn state_the_service_log_entry
 foundation::diagnostic_log fn warn
+foundation::diagnostic_log type EntryOfTheServiceLog
 foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote fn diagnostic_line
 foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote fn verbose_enabled
 foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote fn warnings_suppressed
@@ -7321,6 +7323,7 @@ service::service_timing_log_entry fn in_service
 service::service_timing_log_entry fn log
 service::service_timing_log_entry fn log_entry
 service::service_timing_log_entry fn set_context
+service::service_timing_log_entry fn say_it_as_the_service_log_says_it
 service::service_timing_log_entry fn sink
 service::service_timing_log_entry macro_rules service_error
 service::service_timing_log_entry macro_rules service_log
