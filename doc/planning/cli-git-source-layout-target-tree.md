@@ -7753,6 +7753,40 @@ which a round now changes to the library's files having left the crate;
 and 32 written briefs waited for two round names that no written brief carried,
 so they could never have started.
 
+### The version-bump library is lifted beside the test-folders library
+
+Decided by the coordinating session at 2026-12-08T01:53:54-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+The section "The lifts do not wait for the move of every folder" has every other lift wait for the test-folders library,
+because this page says every lifted library takes it for its tests.
+Measured on `main` at `e9cce67efb`,
+through the placing of the command that says whether the split is finished:
+of the 31 files the placement gives `dependent-version-bump-check`,
+none holds the word `testing` or `test_support`,
+and their `use` lines begin only with `std`,
+`crate`,
+`super` and `monochromatic_jsonc_edit`.
+The other three libraries do name test helpers,
+in 6,
+6 and 3 of their files.
+
+So the rule is narrowed to what it protects:
+a lift waits for the test-folders library only where the library's files name a test helper.
+The version-bump library names none,
+so it is lifted now,
+beside the test-folders library and not after it.
+Its three fixture files,
+which hold its only paths that name the program,
+move to the program first,
+in a round that was written to wait for the test-folders library and no longer does.
+The two lifts change a few files in common,
+the workspace's manifests among them,
+so whichever merges second merges `main` first.
+The item of "Next" that has each library shown to stand alone before the next is lifted still holds for a library that uses another;
+this one uses none.
+
 ### A tree-wide rewrite of paths is not held for a file it pushes over the line budget
 
 Decided by the coordinating session at 2026-12-08T01:26:03-05:00,
@@ -7945,6 +7979,66 @@ Where round 9 stands is therefore:
 its briefs for the group data,
 the command and the link tool are written or queued,
 and its untangling is not sized until the command has printed the loops.
+
+### The untangling's first wave: one round on rows and twelve on loops, side by side
+
+Decided by the coordinating session at 2026-12-08T02:05:26-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+The command that prints the loops merged as `b5cac9d983`,
+and a read-only round sized the untangling from its output on `main` at `9fcaf690cb`,
+after the removal of re-exports:
+12 loops between files,
+holding 103 release files,
+the largest of 47;
+one loop of 110 of the 126 target folders;
+and 123 pairs of folders that use each other,
+of which 81 are ended by a change of code and 42 by a placement row.
+Its report and its computed tables are in `package/git-policy/cli/doc/`,
+dated 2026-12-08.
+
+- The rows.
+  All the moves the command names were applied at once in its own graph and counted again until nothing more ended:
+  110 files change their target folder,
+  33 of the 42 row pairs end,
+  two pairs open that a change of code ends,
+  and 9 row pairs stand because four files are each wanted by two or three folders.
+  One round writes those rows.
+  It moves a file only where the file belongs in the receiving folder by what it does,
+  and lists every file it declines.
+- The loops.
+  Each of the 12 loops is cut at the fewest uses whose removal leaves no loop,
+  found by an exact search:
+  one use for seven of them,
+  at most four for any.
+  The largest loop,
+  47 files and 195 uses,
+  hangs on one use and names 44 of the 81 code pairs.
+  Each loop has a round of its own.
+- The order.
+  The read-only round had nine of the loop rounds run one after another,
+  because each changes a line of the list of published names
+  (`src/native/source_guard/items_nameable_from_outside_release.txt`).
+  The session took that chain out.
+  The list holds one line for each name and each round changes only its own lines,
+  which Git merges;
+  a round that meets a conflict there when it merges `main` keeps both sides' lines.
+  A round waits for another only where the two change the same source file,
+  which two pairs do.
+  So ten loop rounds and the round on rows start at once.
+- The round on rows runs before the two written briefs that change the same planning data
+  (the five files with no row,
+  and the source guards' target folder),
+  where the read-only round had it wait for them:
+  those two wait for rounds of the tool that moves folders,
+  and the rows are needed sooner,
+  because the move of every folder reads them.
+- What stands after this wave is read from the command again:
+  the pairs that named a loop read as ended by a row once the loop is cut,
+  and get their rows in a second round;
+  the four files wanted by several folders need a change of code;
+  and a loop of three or more folders in which no two use each other breaks no rule of the package and stays.
 
 ### Where each step stands today (2026-11-26)
 
