@@ -25,7 +25,7 @@
 //! export const notHandedOver = (failure: ClientFailure): ClientFailure => ...;
 //! ```
 
-use crate::landing::service_messages::ClientFailure;
+use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 
 /// What:
 ///  The failure for work that could not be handed to the commit service after the commit landed.

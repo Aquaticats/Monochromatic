@@ -32,9 +32,7 @@ use crate::merge::merge_isolation_carry_reads::run_bytes_awaiting;
 /// Which step of a carry these writes are,
 /// named here so a caller of the write keeps one path.
 pub(crate) use crate::merge::merge_isolation_carry_write_batches::Batch;
-/// Why a carry or a clear stopped,
-/// named here so a caller of the write keeps one path.
-pub use crate::merge::merge_isolation_carry_write_failures::CarryFailure;
+use crate::merge::merge_isolation_carry_write_failures::CarryFailure;
 /// The words a write that stopped leaves about the copy it kept.
 use crate::merge::merge_isolation_carry_write_failures::{
     commands_that_end_the_copy,
@@ -46,7 +44,7 @@ use crate::merge::merge_isolation_carry_write_forms::{
 };
 use crate::merge::merge_isolation_changes::worktree_path;
 use crate::merge::merge_isolation_kept_copies::keep_the_copy;
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
 };
@@ -222,7 +220,7 @@ pub(crate) async fn write_steps_awaiting<W: std::io::Write + ?Sized>(
         // The merge's own apply never waits for another program's command: one look names the dead owner whose lock it clears,
         //  and a live one ends the step so the merge is saved for a later finish instead (a cross-vendor audit of alpha.12).
         LockWait::BeforeTheApply => {
-            crate::lock::index_holder_wait::look_at_the_index_before_a_merge(
+            crate::lock::index_lock_looks::look_at_the_index_before_a_merge(
                 git_dir.join("index").as_path(),
                 out,
             )

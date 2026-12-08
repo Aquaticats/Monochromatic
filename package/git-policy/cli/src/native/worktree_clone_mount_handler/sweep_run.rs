@@ -23,10 +23,10 @@ use super::sweep_dataset_reader::{
     Listing,
     each_child,
 };
-use super::sweep_one_clone::{
+use super::sweep_one_clone::sweep_one_clone;
+use crate::worktree_clone_mount_handler::sweep_turn_context_and_outcome::{
     CloneOutcome,
     SweepContext,
-    sweep_one_clone,
 };
 
 /// What:

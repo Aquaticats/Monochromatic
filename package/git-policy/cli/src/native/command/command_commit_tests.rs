@@ -27,13 +27,13 @@ use super::{
     FixupKind,
     parse_commit_region,
 };
-use crate::command::command_options::{
+use crate::command::command_options_query::value_bytes;
+use crate::command::command_options_types::{
     OptionError,
     OptionErrorKind,
     OptionValue,
     WrapperOccurrence,
 };
-use crate::command::command_options_query::value_bytes;
 use crate::command::command_test_support::os_arguments;
 use std::ffi::OsString;
 

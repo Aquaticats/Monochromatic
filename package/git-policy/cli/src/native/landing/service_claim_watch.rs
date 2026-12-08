@@ -96,16 +96,7 @@
 //! ```ts
 //! const watch = restored(journalDir, instance); watch.remember(gitDir); for (const dir of watch.directories()) await drain(dir);
 //! ```
-
-// The public names of the files this store was split into stay reachable here,
-// so a caller and a control still name `service_claim_watch` alone.
-pub use super::service_claim_watch_note_format::ReadFile;
-pub use super::service_claim_watch_watched_repositories::{
-    WatchedRepositories,
-    named_repositories,
-    watched_repositories,
-};
-pub use super::service_claim_watch_writing_a_note::note_for_the_next_service;
+use crate::landing::service_claim_watch_note_format::ReadFile;
 
 // The names a control of this store writes and names notes by, and the note's own format.
 #[cfg(test)]
@@ -124,8 +115,8 @@ pub(crate) use super::service_claim_watch_writing_a_note::write_down;
 
 use super::service_claim_watch_reading_the_store::scan_the_store;
 use crate::landing::service_claim_watch_whose_repository_it_is::refused_for_another_instance;
-use crate::landing::service_work::work_directory;
-use crate::landing::work_item::{
+use crate::landing::service_work_acceptable_records_and_claims::work_directory;
+use crate::landing::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,
 };
@@ -142,9 +133,11 @@ use std::os::unix::ffi::OsStringExt;
 // A control of this store names the work directory of a Git directory and reads a note's refusals,
 // which the reading of the store hands it through this module's glob import.
 #[cfg(test)]
-use crate::foundation::private_storage::ReadRefusal;
 #[cfg(test)]
-use crate::landing::work_item::WORK_DIRECTORY;
+use crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal;
+#[cfg(test)]
+#[cfg(test)]
+use crate::landing::work_item_record::WORK_DIRECTORY;
 
 /// Directory,
 /// under the service instance's journal,
@@ -342,7 +335,7 @@ impl ClaimWatch {
         &self,
         first: Duration,
     ) -> Duration {
-        return crate::push::push_retry::pause_before(self.failures.max(1), first);
+        return crate::push::push_retry_pauses::pause_before(self.failures.max(1), first);
     }
 
     /// Writes `git_dir` down unless this process has done so.

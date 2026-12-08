@@ -32,14 +32,14 @@ use super::support::{
     run_wrapped,
     start_fixture_service,
 };
-use git_policy_cli::landing::service_work::work_directory;
-use git_policy_cli::landing::work_item::{
+use git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory;
+use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
     CLAIMED,
     DONE,
     FAILED,
     RECOVERING,
 };
-use git_policy_cli::push::push_failure_notice::notice_directory;
+use git_policy_cli::push::push_failure_notice_record_text::notice_directory;
 use std::ffi::OsStr;
 use std::path::{
     Path,
@@ -195,7 +195,10 @@ fn push_still_running(setup: &Setup) -> bool {
     let work: PathBuf = work_directory(git_dir(setup).as_path());
     return [CLAIMED, RECOVERING].iter().any(|state| {
         let pending: PathBuf =
-            git_policy_cli::landing::work_item::state_directory(work.as_path(), state);
+            git_policy_cli::landing::work_item_state_directories_and_claim_names::state_directory(
+                work.as_path(),
+                state,
+            );
         return std::fs::read_dir(pending).is_ok_and(|listing| {
             return listing.flatten().any(|entry| {
                 return entry.file_name().to_string_lossy().starts_with("push-");
@@ -209,9 +212,15 @@ fn wait_until_settled(setup: &Setup) {
     wait_until("the service settled the push", &|| {
         let work: PathBuf = work_directory(git_dir(setup).as_path());
         let done: PathBuf =
-            git_policy_cli::landing::work_item::state_directory(work.as_path(), DONE);
+            git_policy_cli::landing::work_item_state_directories_and_claim_names::state_directory(
+                work.as_path(),
+                DONE,
+            );
         let failed: PathBuf =
-            git_policy_cli::landing::work_item::state_directory(work.as_path(), FAILED);
+            git_policy_cli::landing::work_item_state_directories_and_claim_names::state_directory(
+                work.as_path(),
+                FAILED,
+            );
         let settled = |directory: &Path| {
             return std::fs::read_dir(directory).is_ok_and(|listing| {
                 return listing.flatten().any(|entry| {

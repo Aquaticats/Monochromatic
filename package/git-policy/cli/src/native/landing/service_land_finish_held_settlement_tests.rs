@@ -29,10 +29,8 @@ use crate::landing::held_commit_record::{
     hold,
 };
 use crate::landing::owed_index_update;
-use crate::landing::service_land::{
-    LandContext,
-    recover,
-};
+use crate::landing::service_land_context::LandContext;
+use crate::landing::service_land_finish::recover;
 use crate::landing::service_land_finish::{
     Handled,
     RecoveryReport,
@@ -40,13 +38,17 @@ use crate::landing::service_land_finish::{
 use crate::landing::service_land_start::witness_of;
 use crate::service::service_fault::hooks;
 use crate::service::service_journal::{
-    Intent,
-    OPEN_EXTENSION,
     Recovery,
-    batch_path,
-    parse_intent,
     write_intent,
     write_start,
+};
+use crate::service::service_journal_file_names::{
+    OPEN_EXTENSION,
+    batch_path,
+};
+use crate::service::service_journal_intent_text_and_parse::{
+    Intent,
+    parse_intent,
 };
 use crate::testing::test_support::{
     fixture,
@@ -55,7 +57,7 @@ use crate::testing::test_support::{
     remove,
     repository,
 };
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::path::{
     Path,
     PathBuf,
@@ -204,7 +206,9 @@ fn held_batch(world: &World) -> Held {
     .expect("the witness");
     // The landing writes the record of the index update it will owe before it moves the branch, so it is here whether or not the
     //  branch write was refused.
-    owed_index_update::write(&owed_index_update::of_intent(&intent));
+    owed_index_update::write(
+        &crate::landing::the_record_of_an_owed_index_update::of_intent(&intent),
+    );
     let holding: Holding<'_> = Holding {
         journal: world.context.journal.as_path(),
         repository: repo.as_path(),
@@ -277,7 +281,10 @@ fn a_restart_that_replayed_a_held_commit_keeps_the_index_update_it_owes() {
     hooks::fail_at("build-index");
     let reports: Vec<RecoveryReport> = recover(&world.context);
     hooks::clear_failures();
-    let owed: PathBuf = owed_index_update::path_of(world.repo.join(".git").as_path(), SEQ);
+    let owed: PathBuf = crate::landing::the_record_of_an_owed_index_update::path_of(
+        world.repo.join(".git").as_path(),
+        SEQ,
+    );
     let fresh: Option<Intent> = open_intent(&world);
     let said: String = format!("{reports:?}");
     assert!(

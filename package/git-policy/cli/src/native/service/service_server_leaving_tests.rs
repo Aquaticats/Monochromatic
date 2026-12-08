@@ -25,12 +25,14 @@ use crate::landing::service_durable::{
 };
 use crate::landing::service_durable_the_background_sync_thread::BEFORE_A_BATCHES_SYNCS;
 use crate::service::service_client_listen_and_ask_to_retire::read_message;
-use crate::service::service_protocol::{
+use crate::service::service_protocol_encode_client_messages::encode_client;
+use crate::service::service_protocol_messages_and_name_checks::{
     ClientMessage,
     HEARTBEAT_EVERY,
     ServiceMessage,
-    encode_client,
 };
+use crate::service::service_server_batch_and_idle_limits::IDLE_EXIT;
+use crate::service::service_server_serve_settings::ServeSettings;
 use crate::testing::runtime_directory_folders::runtime_directory_parent;
 use crate::testing::test_support::{
     fixture,

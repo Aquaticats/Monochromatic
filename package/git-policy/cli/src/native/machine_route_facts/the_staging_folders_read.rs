@@ -35,7 +35,7 @@ use super::one_look_at_a_path::{
 /// The places the account's cache is named by.
 use super::the_route_places::TheRoutePlaces;
 /// One path and what the look at it answered.
-use crate::health::doctor_zfs_route::handler_checks::{
+use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::{
     PathFacts,
     PathState,
 };

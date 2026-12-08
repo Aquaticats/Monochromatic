@@ -22,10 +22,8 @@ use crate::push::child_watch_clock_marks_and_stopping::{
     WatchTerms,
     stop_process,
 };
-use crate::push::push_progress::{
-    Clock,
-    SAMPLE_INTERVAL,
-};
+use crate::push::push_progress::Clock;
+use crate::push::push_progress_meter::SAMPLE_INTERVAL;
 use crate::push::stop_cause_and_words::StopCause;
 use crate::push::wait_progress::{
     ChildWaitFacts,

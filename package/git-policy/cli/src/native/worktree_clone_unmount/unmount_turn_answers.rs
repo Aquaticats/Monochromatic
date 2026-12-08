@@ -19,8 +19,8 @@
 //! const refused = (step: string, said: string): UnmountOutcome => ...;
 //! ```
 
-use super::staging_calls::StagingCallRefusal;
 use crate::subvolume::fs_mount_options::MountFacts;
+use crate::worktree_clone_unmount::staging_call_words::StagingCallRefusal;
 use std::path::PathBuf;
 
 /// What:

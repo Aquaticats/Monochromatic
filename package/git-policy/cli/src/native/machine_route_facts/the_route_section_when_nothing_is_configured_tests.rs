@@ -59,7 +59,7 @@ use crate::checkout_boot_units::boot_unit_names::mount_unit_name;
 use crate::health::doctor_zfs_route::route_test_facts::CLONE_DATASET;
 /// The device's state and the layout gate's answer,
 /// which this file states for a machine nothing configured.
-use crate::health::doctor_zfs_route::zfs_checks::{
+use crate::health::doctor_zfs_route::zfs_checks_machine_prerequisites::{
     AbiFacts,
     DeviceState,
 };

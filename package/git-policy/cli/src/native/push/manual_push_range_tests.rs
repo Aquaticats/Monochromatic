@@ -13,8 +13,8 @@ use crate::candidate::candidate_prediction::{
     prepare_candidates,
 };
 use crate::push::auto_push_single_flight::PushGit;
-use crate::push::manual_push_probe::PushUpdate;
 use crate::push::manual_push_range_published_tips::*;
+use crate::push::manual_push_update_and_query_limits::PushUpdate;
 use crate::push::manual_push_update_and_query_limits::{
     ManualPushRangeError,
     run_git_bytes,

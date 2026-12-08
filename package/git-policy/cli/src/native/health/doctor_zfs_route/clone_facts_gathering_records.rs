@@ -29,12 +29,12 @@ use super::clone_origin_checks::{
     CloneOriginFacts,
     RecordedOrigin,
 };
-/// What stands at one path,
-/// and what a read of one object answered.
-use super::handler_checks::PathState;
 /// The Git registration one slot's record names.
 use super::registration_checks::RegistrationFacts;
-use super::zfs_checks::Reading;
+/// What stands at one path,
+/// and what a read of one object answered.
+use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::PathState;
+use crate::health::doctor_zfs_route::zfs_checks_reading::Reading;
 /// The record one add wrote.
 use crate::worktree_clone_binding_record::binding_record::BindingRecord;
 use std::path::PathBuf;

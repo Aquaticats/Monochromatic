@@ -40,15 +40,15 @@
 //! await removeTreeBeneath({ label, parent, name, expected }); // throws a reason; the entry is left as it is when it is not the expected object
 //! ```
 
-use crate::subvolume::fs_beneath::{
+use crate::subvolume::fs_beneath_entries::remove_at;
+use crate::subvolume::fs_beneath_identity::{
     ObjectId,
     device_of,
-    handle_path,
     identity_at,
     identity_of,
-    open_directory_at,
-    remove_at,
 };
+use crate::subvolume::fs_beneath_names::handle_path;
+use crate::subvolume::fs_beneath_open::open_directory_at;
 use crate::subvolume::subvolume_remove_walk::{
     refused_as_not_empty,
     refused_because_not_empty,

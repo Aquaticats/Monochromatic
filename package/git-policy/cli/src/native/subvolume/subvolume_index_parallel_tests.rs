@@ -13,6 +13,10 @@ use crate::foundation::parallel_budget::{
     worker_budget,
 };
 use crate::subvolume::subvolume_error::MigrateError;
+use crate::subvolume::subvolume_index_file_options::IndexLock;
+use crate::subvolume::subvolume_index_file_options::RefreshOptions;
+use crate::subvolume::subvolume_index_file_options::RefreshReport;
+use crate::subvolume::subvolume_index_file_options::RefreshStatus;
 use crate::subvolume::subvolume_index_refresh_of_every_worktree::{
     AllIndexes,
     RewriteOne,
@@ -620,7 +624,7 @@ fn a_report_that_says_an_index_could_not_be_started_leaves_no_job_that_can_rewri
                 .expect("the process limit rises again");
             let after_the_queue: Result<
                 Result<(), crate::foundation::blocking_job::BlockingJobError>,
-                crate::foundation::lazy_runtime::RuntimeError,
+                crate::foundation::what_a_built_runtime_is::RuntimeError,
             > = crate::foundation::lazy_runtime::run_on_runtime(async {
                 return crate::foundation::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget(
                     || (),

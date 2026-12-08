@@ -28,11 +28,7 @@ use super::boot_reconcile_mode::{
     ReconcilePlaces,
 };
 use super::handler_install_paths::CONFIGURATION_PATH;
-use super::handler_mode_arguments::{
-    self,
-    HandlerMode,
-    MODE_WORDS,
-};
+use super::handler_mode_arguments;
 use super::holder_scan_mode;
 use super::mount_path_descendant_mode;
 use super::record_checkout_mode;
@@ -53,6 +49,8 @@ use crate::the_zfs_kernel_gate::{
     LiveGate,
     verdict_line,
 };
+use crate::worktree_clone_mount_handler::handler_mode_arguments_requests::HandlerMode;
+use crate::worktree_clone_mount_handler::handler_mode_words::MODE_WORDS;
 use crate::worktree_clone_mount_protocol::ReadinessFile;
 use crate::worktree_clone_shutdown_unmount_pass::ShutdownUnmountPlaces;
 use rustix::process::geteuid;
@@ -371,7 +369,7 @@ pub fn refuse_root_mode_misuse(misuse: RootModeMisuse<'_>) -> i32 {
         ),
     };
     say(sentence.as_str());
-    say(handler_mode_arguments::usage().as_str());
+    say(crate::worktree_clone_mount_handler::handler_mode_words::usage().as_str());
     return EXIT_REFUSED;
 }
 
@@ -434,13 +432,13 @@ pub fn run_behind_at(
         Ok(mode) => mode,
         Err(refusal) => {
             say(refusal.message().as_str());
-            say(handler_mode_arguments::usage().as_str());
+            say(crate::worktree_clone_mount_handler::handler_mode_words::usage().as_str());
             return EXIT_REFUSED;
         }
     };
     return match mode {
         HandlerMode::Help => {
-            report_line(handler_mode_arguments::usage().as_str());
+            report_line(crate::worktree_clone_mount_handler::handler_mode_words::usage().as_str());
             EXIT_DONE
         }
         HandlerMode::Version => {

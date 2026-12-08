@@ -313,10 +313,8 @@ pub use clone_mount_readiness_admission::{
     admit_attach,
 };
 /// The root-owned readiness directory and its file.
-pub use clone_mount_readiness_file::{
-    ReadinessFile,
-    ReadinessFileRefusal,
-};
+pub use clone_mount_readiness_file::ReadinessFile;
+pub use crate::worktree_clone_mount_protocol::clone_mount_readiness_file::clone_mount_readiness_file_refusals::ReadinessFileRefusal;
 /// The readiness record's parse and its refusal.
 pub use clone_mount_readiness_parse::{
     ReadinessParseRefusal,

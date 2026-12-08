@@ -57,7 +57,7 @@ use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wra
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
 /// The facts provider of a real invocation,
 ///  which is what `forward_action` is written against.
-use crate::repo_read::repository_facts::git_facts;
+use crate::repo_read::repository_facts_git_provider::git_facts;
 use crate::repo_read::the_switch_that_turns_the_answers_off::switch_off;
 /// The fixture helpers every control of this crate shares.
 use crate::testing::test_support::{

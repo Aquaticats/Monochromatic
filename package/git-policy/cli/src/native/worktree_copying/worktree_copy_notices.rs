@@ -29,7 +29,7 @@
 use crate::foundation::json_record::quote;
 use crate::worktree::worktree_subvolume::Reservation;
 use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
-use crate::worktree_copying::worktree_copy_selection::shown_repository_path;
+use crate::worktree_copying::worktree_copy_repository_path::shown_repository_path;
 use crate::worktree_copying::worktree_copy_stage_left_out::StagedLeftOut;
 use std::path::Path;
 
@@ -90,8 +90,9 @@ pub(crate) fn ownership_of(
         // establishes.
         Reservation::Mine(made) => match made.identity {
             Some(identity)
-                if crate::worktree::worktree_add_binding::path_identity(made.path.as_path())
-                    == Some(identity) =>
+                if crate::worktree::worktree_add_binding_registration_path::path_identity(
+                    made.path.as_path(),
+                ) == Some(identity) =>
             {
                 DestinationOwnership::Mine
             }
@@ -102,8 +103,9 @@ pub(crate) fn ownership_of(
         // A different object is another command's replacement, which this command's ignored state is not written into.
         Reservation::Anothers(identity) => match identity {
             Some(seen)
-                if crate::worktree::worktree_add_binding::path_identity(destination)
-                    != Some(*seen) =>
+                if crate::worktree::worktree_add_binding_registration_path::path_identity(
+                    destination,
+                ) != Some(*seen) =>
             {
                 DestinationOwnership::MadeAgain
             }

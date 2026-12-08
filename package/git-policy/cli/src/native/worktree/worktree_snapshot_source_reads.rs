@@ -21,16 +21,14 @@ use crate::config::config_snapshot::{
     read_config_snapshot,
     read_config_snapshot_awaiting,
 };
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::add_timing::{
     begin_work,
     end_work,
 };
-use crate::worktree::worktree_clean::{
-    CleanRefusal,
-    CleanSource,
-    check_clean,
-};
+use crate::worktree::worktree_clean::check_clean;
+use crate::worktree::worktree_clean_stat_verdicts::CleanRefusal;
+use crate::worktree::worktree_clean_state::CleanSource;
 use std::path::Path;
 
 /// The configuration key that turns a sparse checkout on;

@@ -31,21 +31,21 @@ use super::support::{
     fixture,
     run_before_each_state_read,
 };
+use git_policy_cli::landing::work_item_enqueue::enqueue;
+use git_policy_cli::landing::work_item_kinds_and_their_names::WorkKind;
+use git_policy_cli::landing::work_item_record::WorkItem;
 /// What:
 ///  The state names the controls plant a record in and move it through.
 /// Why:
 ///  A control states the state it starts from and the one each move lands in,
 ///  and the reader answers with the same names.
-use git_policy_cli::landing::work_item::{
+use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
     CLAIMED,
     DONE,
     FAILED,
     HELD,
     PENDING,
     RECOVERING,
-    WorkItem,
-    WorkKind,
-    enqueue,
     state_directory,
 };
 /// What:
@@ -300,7 +300,10 @@ fn a_queue_holding_a_filling(
         tries: 0,
         transport: false,
     };
-    let work: PathBuf = git_policy_cli::landing::service_work::work_directory(git_dir.as_path());
+    let work: PathBuf =
+        git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory(
+            git_dir.as_path(),
+        );
     enqueue(work.as_path(), &item).expect("the record is queued");
     let id: String = item.id();
     if state != PENDING {

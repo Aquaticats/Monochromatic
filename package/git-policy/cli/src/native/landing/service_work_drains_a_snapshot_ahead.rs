@@ -24,13 +24,11 @@
 //! ```
 
 use crate::landing::service_claim_renewal::HeldClaims;
-use crate::landing::service_work_handlers_replanning_and_acceptance::{
-    WorkHandlers,
-    is_acceptable,
-};
+use crate::landing::service_work_acceptable_records_and_claims::is_acceptable;
+use crate::landing::service_work_handlers_and_verdicts::WorkHandlers;
 use crate::landing::service_work_storage_awaited::still_held_awaiting;
-use crate::landing::work_item::{
-    Claimed,
+use crate::landing::work_item_record::Claimed;
+use crate::landing::work_item_state_directories_and_claim_names::{
     DONE,
     FAILED,
 };

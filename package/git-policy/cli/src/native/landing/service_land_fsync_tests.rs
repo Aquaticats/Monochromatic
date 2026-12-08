@@ -12,6 +12,7 @@ use super::tests::{
     world,
 };
 use super::*;
+use crate::landing::service_land_outcomes::Outcome;
 use crate::testing::test_support::{
     git,
     git_text,
@@ -53,7 +54,7 @@ fn landing_flushes(
         matches!(outcome.as_slice(), [Outcome::Landed { .. }]),
         "{outcome:?}"
     );
-    crate::landing::service_durable::drain();
+    crate::landing::service_durable_the_background_sync_thread::drain();
     let events: String = std::fs::read_to_string(&trace).unwrap_or_default();
     let flushes: u64 = events
         .lines()

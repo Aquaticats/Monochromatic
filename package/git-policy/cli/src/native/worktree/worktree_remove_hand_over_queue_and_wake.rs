@@ -34,21 +34,21 @@ use crate::landing::service_route::{
     Route,
     route_from_environment,
 };
-use crate::landing::service_work::work_directory;
-use crate::landing::work_item::{
+use crate::landing::service_work_acceptable_records_and_claims::work_directory;
+use crate::landing::work_item_enqueue::enqueue;
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_record::WorkItem;
+use crate::landing::work_item_state_directories_and_claim_names::{
     FAILED,
     PENDING,
-    WorkItem,
-    WorkKind,
-    enqueue,
     state_directory,
 };
-use crate::service::service_client::{
+use crate::service::service_client_settings_and_watches::{
     Activation,
     ClientConfig,
-    wake,
 };
-use crate::service::service_protocol::HEARTBEAT_SILENCE;
+use crate::service::service_client_wake::wake;
+use crate::service::service_protocol_messages_and_name_checks::HEARTBEAT_SILENCE;
 /// The one step that starts this worktree's service and reports a start that sent no greeting.
 use crate::service::service_server_start_by_the_wrapper::start_the_server_of;
 use crate::service::wait_ceilings::{
@@ -58,7 +58,7 @@ use crate::service::wait_ceilings::{
     WITHDRAW_CEILING,
     waiting_notice_after,
 };
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::{
     deleting_name,
     removal_item,
@@ -507,7 +507,7 @@ pub fn requeue_removals_an_earlier_release_refused(common_dir: &Path) -> Vec<Str
             ..item.clone()
         };
         let pending: PathBuf = state_directory(work.as_path(), PENDING);
-        if crate::foundation::private_storage::create_private_directory_all(pending.as_path())
+        if crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(pending.as_path())
             .is_err()
         {
             continue;

@@ -12,7 +12,7 @@
 //! journal.info(note, { CLI_GIT_WORKTREE: destination, CLI_GIT_DIRTY_PATHS: count });
 //! ```
 
-use crate::worktree::worktree_snapshot_source::ChangedPaths;
+use crate::worktree::worktree_snapshot_source_changed_paths::ChangedPaths;
 use std::path::Path;
 
 pub fn left_out_note(changed: &ChangedPaths) -> String {
@@ -54,7 +54,7 @@ pub fn record_left_out(
         ),
     ];
     crate::service::client_journal::record_entry(
-        crate::service::journald_native::Priority::Info,
+        crate::service::journald_native_the_words_of_one_entry::Priority::Info,
         note.trim_end(),
         &fields,
     );

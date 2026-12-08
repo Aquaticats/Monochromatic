@@ -140,25 +140,11 @@
 //! const working = processWorkingInside(worktree, '/proc'); // undefined: nothing works there
 //! ```
 
+use crate::worktree::worktree_process_inside_answers::WorkingFolder;
+use crate::worktree::worktree_process_inside_answers::WorkingProcess;
 use crate::worktree::worktree_process_mount_namespace::stands_in_its_own_mount_namespace;
 use std::path::Path;
 use std::time::Duration;
-
-/// What:
-///  The answers one read of a process gives,
-///  and the words a person reads about the process that gave them.
-/// Why:
-///  A caller names these types through this file,
-///  and their own doc says why they live apart from the walk.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export type { WorkingFolder, WorkingProcess } from './worktree_process_inside_answers';
-/// ```
-pub use crate::worktree::worktree_process_inside_answers::{
-    WorkingFolder,
-    WorkingProcess,
-};
 
 /// What:
 ///  The first process id whose working folder is `root` or below it,

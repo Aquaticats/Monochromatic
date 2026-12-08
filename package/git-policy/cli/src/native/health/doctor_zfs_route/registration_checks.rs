@@ -34,7 +34,7 @@ use super::check_outcome::{
     pass,
     unknown,
 };
-use super::handler_checks::PathState;
+use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::PathState;
 use std::path::{
     Path,
     PathBuf,

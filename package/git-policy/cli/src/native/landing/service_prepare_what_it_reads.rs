@@ -28,7 +28,7 @@ use crate::commit::capture_invocation::{
     capture_invocation_base,
     capture_invocation_layout,
 };
-use crate::commit::commit_index::list_unmerged_index_paths;
+use crate::commit::commit_index_listings::list_unmerged_index_paths;
 use crate::commit::commit_prepare_part_durations::PreparePartClock;
 use crate::commit::commit_transaction::{
     CommitInvocation,
@@ -48,7 +48,7 @@ use crate::landing::service_prepare_changes_config_and_pathspec_steps::{
     zero_object,
 };
 use crate::landing::service_prepare_ready_shapes::Scratch;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::transaction::transaction_journal::{
     Base,
     Conclusion,

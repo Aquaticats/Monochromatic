@@ -63,7 +63,7 @@ pub(crate) use crate::service::service_server_connection_handling_what_every_con
 #[cfg(test)]
 pub(crate) use crate::service::service_server_connection_handling_whose_message_it_is::instance_read_point;
 
-use crate::service::service_protocol::{
+use crate::service::service_protocol_messages_and_name_checks::{
     MAX_LINE_BYTES,
     PROTOCOL_VERSION,
     ServiceMessage,

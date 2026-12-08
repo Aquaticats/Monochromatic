@@ -68,12 +68,8 @@ use crate::subvolume::subvolume_error::{
     MigrateError,
 };
 use crate::subvolume::subvolume_platform::Platform;
-use crate::subvolume::subvolume_sync_attrs::preserve_on_descriptor;
+use crate::subvolume::subvolume_sync_attrs_owner_and_times::preserve_on_descriptor;
 use crate::subvolume::subvolume_sync_pass_state_and_checks::*;
-pub use crate::subvolume::subvolume_sync_pass_state_and_checks::{
-    SyncOptions,
-    SyncStats,
-};
 use std::collections::{
     HashMap,
     HashSet,

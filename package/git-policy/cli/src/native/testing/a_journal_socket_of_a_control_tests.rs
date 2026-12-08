@@ -25,11 +25,9 @@ use super::{
     the_one_entry,
     the_socket_of_the_entry,
 };
-use crate::service::journald_native::{
-    CLIENT_IDENTIFIER,
-    Priority,
-    TEST_SOCKET_VARIABLE,
-};
+use crate::service::journald_native::CLIENT_IDENTIFIER;
+use crate::service::journald_native_the_sink::TEST_SOCKET_VARIABLE;
+use crate::service::journald_native_the_words_of_one_entry::Priority;
 use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 use std::collections::BTreeMap;
 use std::ffi::OsStr;

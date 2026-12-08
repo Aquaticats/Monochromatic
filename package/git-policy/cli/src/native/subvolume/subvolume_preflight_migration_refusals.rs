@@ -217,11 +217,13 @@ fn stage_identity_refusal(
     journal: &Journal,
 ) -> Option<Refusal> {
     let new_path: &Path = layout.new_path.as_path();
-    let found: Option<crate::subvolume::fs_beneath::ObjectId> =
-        crate::worktree::worktree_convert_phases::identity_of_path(new_path);
+    let found: Option<crate::subvolume::fs_beneath_identity::ObjectId> =
+        crate::worktree::worktree_convert_stage_identity::identity_of_path(new_path);
     return match (journal.stage_identity(), found) {
         (Some(recorded), Some(named))
-            if crate::worktree::worktree_convert_journal::is_recorded_object(&recorded, &named) =>
+            if crate::worktree::worktree_convert_journal_text::is_recorded_object(
+                &recorded, &named,
+            ) =>
         {
             None
         }

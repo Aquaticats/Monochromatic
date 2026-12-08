@@ -294,7 +294,7 @@ fn moved_body(mode: &str) -> Option<Vec<String>> {
             });
             match joined {
                 Ok((Err(error), Settled::Completely)) => {
-                    if !crate::push::child_watch::is_ended_by_stop(&error) {
+                    if !crate::push::child_watch_step_bounds_and_errors::is_ended_by_stop(&error) {
                         failures.push(format!("a stopped step has no outcome: {error}"));
                     }
                 }

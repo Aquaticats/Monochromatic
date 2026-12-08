@@ -94,11 +94,14 @@ use crate::landing::earlier_service_command_line_read::{
 /// which a scan that cannot read one stops at.
 #[cfg(unix)]
 use crate::landing::earlier_service_look_paths::journal_identities;
+use crate::landing::earlier_service_process_look_answers::Hold;
+use crate::landing::earlier_service_process_look_answers::Holding;
 /// What one process of a command line could not be proved to be,
 /// how the scan splits that line into words,
 /// and what that line says about its process.
 #[cfg(unix)]
 use crate::landing::earlier_service_process_look_answers::ServiceFound;
+use crate::landing::earlier_service_process_look_answers::ServiceLook;
 #[cfg(unix)]
 use crate::landing::earlier_service_process_start_arguments::{
     JournalNames,
@@ -123,16 +126,6 @@ use std::path::{
     PathBuf,
 };
 use std::time::Duration;
-
-/// What:
-///  The answers of the look,
-/// declared beside this file and served by it,
-/// so the paths its callers name stay the ones they named.
-pub use crate::landing::earlier_service_process_look_answers::{
-    Hold,
-    Holding,
-    ServiceLook,
-};
 
 /// The folder below the user's runtime directory that holds the sockets of the earlier units:
 /// the earlier data folder's name

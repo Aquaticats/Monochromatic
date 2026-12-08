@@ -2,6 +2,9 @@
 //! each must clear the measurement it was set from.
 
 use super::*;
+use crate::lock::stale_ref_lock_judge_limits::LONGEST_LIVE_REF_STEP;
+use crate::lock::stale_ref_lock_judge_limits::MARGIN;
+use crate::lock::stale_ref_lock_judge_limits::MARGIN_MULTIPLE;
 
 /// A lock younger than the longest live hold measured may still be live,
 /// so the margin must exceed that hold.

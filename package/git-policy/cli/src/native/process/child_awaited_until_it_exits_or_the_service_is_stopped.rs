@@ -43,8 +43,8 @@ pub async fn wait_until_exit_or_stop(
     return tokio::select! {
         biased;
         () = arm.stop_told() => {
-            crate::push::bounded_push::stop_push(owned, crate::push::bounded_push::STOP_GRACE, crate::lock::stopped_git_locks::LockLedger::none()).await;
-            Err(crate::push::child_watch::ended_by_the_stop(what))
+            crate::push::stop_of_a_push_and_sweep_of_its_locks::stop_push(owned, crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE, crate::lock::stopped_git_locks::LockLedger::none()).await;
+            Err(crate::push::child_watch_step_bounds_and_errors::ended_by_the_stop(what))
         }
         finished = owned.wait() => finished,
     };
@@ -69,6 +69,8 @@ pub fn begin_an_awaited_child(what: &str) -> std::io::Result<(Unfinished, Option
             let arm: Option<StopArm> = counted.take_arm();
             Ok((counted, arm))
         }
-        Err(refusal) => Err(crate::push::child_watch::refused_while_stopping(&refusal)),
+        Err(refusal) => {
+            Err(crate::push::child_watch_step_bounds_and_errors::refused_while_stopping(&refusal))
+        }
     };
 }

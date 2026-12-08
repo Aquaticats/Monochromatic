@@ -16,26 +16,36 @@
 //! expect(parseDatagram(datagram('info', 'a\nPRIORITY=0', []))).toEqual({ PRIORITY: '6', MESSAGE: 'a PRIORITY=0' });
 //! ```
 
-use super::{
-    CUT_MARK,
-    Delivery,
+use super::CUT_MARK;
+use crate::service::journald_native_socket_target::Target;
+use crate::service::journald_native_the_bounds_of_one_entry::{
     FIELD_LIMIT,
     FIELD_NAME_LIMIT,
-    IDENTIFIER,
-    LOST_FIELD,
     MESSAGE_LIMIT,
-    PIPE_CHUNK,
-    Priority,
-    Sink,
-    StreamWriter,
-    Target,
-    cut,
+};
+use crate::service::journald_native_the_fields_of_one_entry::{
+    IDENTIFIER,
     datagram,
-    one_line,
-    raw_address,
-    send_without_waiting,
-    stream_matches,
     valid_field_name,
+};
+use crate::service::journald_native_the_sink::{
+    Delivery,
+    LOST_FIELD,
+    Sink,
+};
+use crate::service::journald_native_the_stream_writer::{
+    PIPE_CHUNK,
+    StreamWriter,
+    send_without_waiting,
+};
+use crate::service::journald_native_the_words_of_one_entry::{
+    Priority,
+    cut,
+    one_line,
+};
+use crate::service::journald_native_where_an_entry_goes::{
+    raw_address,
+    stream_matches,
 };
 use std::collections::BTreeMap;
 use std::os::linux::net::SocketAddrExt;

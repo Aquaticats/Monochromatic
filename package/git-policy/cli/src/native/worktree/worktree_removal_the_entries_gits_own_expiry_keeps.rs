@@ -26,11 +26,11 @@
 // ```ts
 // import { runGit, type GitContext, type GitOutput, type GitRequest } from '../transaction/transaction_git';
 // ```
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
-    run_git,
 };
 // What:     `use std::ffi::OsString;` imports owned operating-system text.
 // Why:      A Git argument is an `OsString`, because a path may hold bytes no `String` can.

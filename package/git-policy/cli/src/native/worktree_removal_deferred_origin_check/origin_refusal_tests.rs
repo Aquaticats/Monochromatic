@@ -25,7 +25,7 @@ use super::super::origin_refusals::{
     RefusalForm,
     WhatARefusalLeaves,
 };
-use super::OriginRefusal;
+use crate::worktree_removal_deferred_origin_check::planned_origin::OriginRefusal;
 
 /// The step and the form one cause answers,
 /// for the controls to compare.

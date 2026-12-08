@@ -5,7 +5,6 @@
 # How: a line is `uses <folder> -> <folder>`, paths relative to package/git-policy/cli.
 #      A line matches only while the use is still made and its two folders are still in one loop.
 #      A line that matches nothing is a finding, so a round that untangles a use deletes its line.
-glob src/native/landing/service_work.rs crate::landing::service_work_handlers_replanning_and_acceptance
 glob src/native/service/service_server_land_group.rs crate::service::service_server_land_group_owed_pushes
 glob src/native/worktree_copying/worktree_copy_stage_claim_reaping.rs crate::worktree_copying::worktree_copy_interrupted_add_settlement
 group-file src/native/health checkout_layout.rs
@@ -413,7 +412,6 @@ names-group src/native/lock src/native/invocation
 names-group src/native/merge src/native/invocation
 names-group src/native/process src/native/invocation
 names-group src/native/push src/native/invocation
-names-group src/native/repair src/native/invocation
 names-group src/native/repo_read src/native/health
 names-group src/native/repo_read src/native/invocation
 names-group src/native/repository_link_check src/native/invocation
@@ -699,7 +697,6 @@ uses src/native/reading_what_a_commit_would_save/putting_corrected_files_into_th
 uses src/native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index -> src/native/running_every_check_in_order/the_built_in_policies
 uses src/native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index -> src/native/worktree_copying
 uses src/native/repair -> src/native/foundation
-uses src/native/repair -> src/native/invocation
 uses src/native/repair -> src/native/landing
 uses src/native/repair -> src/native/process
 uses src/native/repair -> src/native/push

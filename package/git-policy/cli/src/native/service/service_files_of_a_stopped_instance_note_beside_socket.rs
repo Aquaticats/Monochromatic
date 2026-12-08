@@ -21,10 +21,10 @@
 //! await noteWorktree(runtimeDir, instance, gitDir); // writes <runtime>/<socket folder>/<instance>.git-dir
 //! ```
 
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::foundation::diagnostic_log::warn;
 use crate::foundation::path_bytes_in_records as path_bytes;
 use crate::foundation::path_bytes_in_records::GITDIR_HEX_PREFIX;
-use crate::foundation::private_storage::create_private_directory_all;
 use crate::service::service_instance::SOCKET_DIRECTORY;
 use std::path::{
     Path,

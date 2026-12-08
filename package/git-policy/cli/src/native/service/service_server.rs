@@ -29,20 +29,16 @@ use crate::landing::service_claim_watch::{
     ClaimWatch,
     WATCH_DIRECTORY,
 };
-use crate::landing::service_index_lock::unsettled_locks;
+use crate::landing::service_index_ownership::unsettled_locks;
 use crate::landing::service_index_prestage::PrestageGuard;
-use crate::landing::service_land::LandContext;
-use crate::landing::service_work::{
-    GitHandlers,
-    Wake,
-};
+use crate::landing::service_land_context::LandContext;
+use crate::landing::service_work_git_handlers::GitHandlers;
+use crate::landing::service_work_kinds_and_a_wake::Wake;
 use crate::process::stop_of_the_service_noticed_by_its_children::is_stopping;
-use crate::push::push_retry::{
-    PLAN_DIRECTORY,
-    PushRetries,
-};
+use crate::push::push_retry::PushRetries;
+use crate::push::push_retry_pauses::PLAN_DIRECTORY;
 use crate::service::service_busy::LandingBoard;
-use crate::service::service_journal::{
+use crate::service::service_journal_records_read_from_the_journal::{
     DONE_RETAINED,
     landed_commits,
     prune_done,
@@ -53,6 +49,7 @@ use crate::service::service_queue_received_on_the_runtime::{
 };
 use crate::service::service_server_accept_connections_as_tasks::start_acceptor_or_exit;
 use crate::service::service_server_after_commit_work_start::start_the_after_commit_work_or_exit;
+use crate::service::service_server_batch_and_idle_limits::MAX_BATCH;
 use crate::service::service_server_batch_read::{
     ReadBatch,
     answer_the_withdrawals,
@@ -66,15 +63,18 @@ use crate::service::service_server_landing_one_group::{
 };
 use crate::service::service_server_own_worktree_question::own_worktree_gone_now;
 use crate::service::service_server_queue_types_and_send::Job;
-use crate::service::service_timing::{
+use crate::service::service_server_serve_settings::ServeSettings;
+#[cfg(test)]
+use crate::service::service_server_socket_binding::ensure_socket_passed_in;
+use crate::service::service_timing_life_lines::{
     ExitReason,
     exit_line,
-    log,
 };
+use crate::service::service_timing_log_entry::log;
 /// How a Git step is run:
 /// the real Git,
 /// its environment and the record of a landing's step.
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::collections::HashMap;
 use std::os::unix::net::UnixListener;
 use std::path::PathBuf;
@@ -92,31 +92,6 @@ use tokio::sync::mpsc::{
     UnboundedSender,
     unbounded_channel,
 };
-
-/// What one service run is held to:
-/// the batch cap,
-/// the batch whose cost still grows as its size does,
-/// the idle exit,
-/// and how often the worktree it serves is asked about.
-pub use crate::service::service_server_batch_and_idle_limits::{
-    BATCH_COST_KNEE,
-    IDLE_EXIT,
-    MAX_BATCH,
-    OWN_WORKTREE_CHECK,
-};
-/// What one service run is configured with.
-pub use crate::service::service_server_serve_settings::ServeSettings;
-#[cfg(test)]
-use crate::service::service_server_socket_binding::ensure_socket_passed_in;
-pub use crate::service::service_server_socket_binding::{
-    Bind,
-    INHERITED_DESCRIPTOR,
-    address_text,
-    bind,
-    socket_passed_in,
-};
-pub use crate::service::service_server_work_loop::work_loop;
-pub use crate::service::service_server_work_loop_awaiting::work_loop_awaiting;
 
 /// What:
 ///  Runs the service until it is told to retire.

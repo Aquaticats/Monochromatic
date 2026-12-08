@@ -42,9 +42,6 @@ use crate::worktree_copying::worktree_copy_publish_file_making_the_file::{
     open_directory,
     open_unnamed,
 };
-/// The stable name a fallback's temporary is filled under,
-/// re-exported so the one caller that names it keeps this module's path.
-pub use crate::worktree_copying::worktree_copy_publish_file_temporary_name::temporary_name_of;
 use std::ffi::{
     OsStr,
     OsString,

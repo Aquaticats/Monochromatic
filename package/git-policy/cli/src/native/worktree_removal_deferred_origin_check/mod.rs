@@ -106,6 +106,10 @@ pub mod origin_refusal_words;
 /// the look and the three reads.
 pub mod origin_verdict;
 
+/// One cause,
+/// with the word,
+/// the form and the record rule it answers.
+pub use crate::worktree_removal_deferred_origin_check::planned_origin::OriginRefusal;
 /// The mark as a reply carries it,
 /// and the one read a caller outside this folder makes.
 pub use origin_mark::{
@@ -118,10 +122,6 @@ pub use origin_mark::{
     mark_of_reply,
     origin_mark,
 };
-/// One cause,
-/// with the word,
-/// the form and the record rule it answers.
-pub use origin_refusal::OriginRefusal;
 /// The fields,
 /// objects,
 /// forms and record rule a refusal's message rests on.

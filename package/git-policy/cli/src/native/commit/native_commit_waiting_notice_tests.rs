@@ -7,6 +7,7 @@
 //! prints nothing.
 
 use super::*;
+use crate::commit::native_commit_waiting_notice_signing::signs_commit;
 use crate::commit::native_commit_waiting_notice_watch::LOOK_INTERVAL;
 use crate::commit::scratch_step_ceiling_stop::{
     CeilingCame,

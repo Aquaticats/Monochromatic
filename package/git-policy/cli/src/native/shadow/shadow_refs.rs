@@ -44,14 +44,14 @@ use crate::repo_read::repo_read_refs::{
     RefValue,
     Refs,
 };
+use crate::transaction::transaction_git::run_git_checked;
 /// One real Git start,
 /// and its failure text.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
     GitOutput,
     GitRequest,
-    run_git_checked,
 };
 /// The ref backend,
 /// which decides whether files or tables hold the refs.

@@ -42,10 +42,10 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     TheRestOfTheRemoval,
     WhereTheActWasMade,
 };
-use crate::lock::single_owner_claim::{
+use crate::lock::single_owner_claim::plant_claim_for_tests;
+use crate::lock::single_owner_claim_record::{
     ClaimRecord,
     decode,
-    plant_claim_for_tests,
 };
 use crate::testing::test_support::{
     fixture,

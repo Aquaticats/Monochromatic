@@ -43,31 +43,31 @@
 
 use crate::foundation::diagnostic_log::debug;
 use crate::foundation::iso_time::now_iso;
-use crate::landing::service_messages::{
-    ClientFailure,
-    render,
-};
+use crate::landing::service_messages::render;
+use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::landing::service_route::{
     Route,
     route_from_environment,
 };
-use crate::landing::service_work::work_directory;
-use crate::landing::work_item::{
+use crate::landing::service_work_acceptable_records_and_claims::work_directory;
+use crate::landing::work_item_enqueue::{
     Enqueued,
+    enqueue,
+};
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_record::WorkItem;
+use crate::landing::work_item_state_directories_and_claim_names::{
     FAILED,
     PENDING,
-    WorkItem,
-    WorkKind,
-    enqueue,
     state_directory,
 };
-use crate::service::service_client::{
+use crate::service::service_client_settings_and_watches::{
     Activation,
     ClientConfig,
-    wake,
 };
+use crate::service::service_client_wake::wake;
 use crate::service::service_host_of_a_worktree::ServiceHost;
-use crate::service::service_protocol::HEARTBEAT_SILENCE;
+use crate::service::service_protocol_messages_and_name_checks::HEARTBEAT_SILENCE;
 use crate::service::wait_ceilings::{
     ANSWER_CEILING,
     HAND_OVER_GREETING_WAIT,
@@ -75,7 +75,7 @@ use crate::service::wait_ceilings::{
     WITHDRAW_CEILING,
     waiting_notice_after,
 };
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::the_names_and_the_manifest_of_the_trash::{
     PendingTrash,
     TRASH_PARENT,

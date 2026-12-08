@@ -17,7 +17,8 @@ use crate::testing::test_support::{
     remove,
     repository,
 };
-use crate::worktree::worktree_clean::StatEntry;
+use crate::worktree::worktree_clean_stat_verdicts::StatEntry;
+use crate::worktree::worktree_dirty_restore_left_out::left_out_note;
 use crate::worktree::worktree_ladder_test_support::{
     as_a_git_without_nanoseconds_wrote_it,
     hide_an_edit,
@@ -319,7 +320,7 @@ fn the_restore_runs_read_tree_through_the_runner_and_a_clean_without_quiet_in_th
         root: other_root.clone(),
         git_dir: elsewhere_git.clone(),
         common_dir: elsewhere_git.clone(),
-        clean: crate::worktree::worktree_clean::CleanSource {
+        clean: crate::worktree::worktree_clean_state::CleanSource {
             head_commit: target.commit.clone(),
             head_tree: Vec::new(),
             tracked: 0,
@@ -407,7 +408,7 @@ fn a_restore_never_runs_in_the_source() {
             root: source_root,
             git_dir: git_dir.clone(),
             common_dir: git_dir,
-            clean: crate::worktree::worktree_clean::CleanSource {
+            clean: crate::worktree::worktree_clean_state::CleanSource {
                 head_commit: target.commit.clone(),
                 head_tree: Vec::new(),
                 tracked: 0,
@@ -469,7 +470,7 @@ fn a_failed_step_or_a_failed_proof_is_an_error() {
         root: other_root.clone(),
         git_dir: elsewhere_git.clone(),
         common_dir: elsewhere_git.clone(),
-        clean: crate::worktree::worktree_clean::CleanSource {
+        clean: crate::worktree::worktree_clean_state::CleanSource {
             head_commit: target.commit.clone(),
             head_tree: Vec::new(),
             tracked: 0,
@@ -601,7 +602,7 @@ fn a_restore_keeps_the_ignored_files_the_new_commit_does_not_ignore() {
         root: repo.clone(),
         git_dir: repo.join(".git"),
         common_dir: repo.join(".git"),
-        clean: crate::worktree::worktree_clean::CleanSource {
+        clean: crate::worktree::worktree_clean_state::CleanSource {
             head_commit: first,
             head_tree: Vec::new(),
             tracked: 0,
@@ -711,7 +712,7 @@ fn the_restore_reads_the_private_index_and_never_the_real_name() {
         root: repo.clone(),
         git_dir: repo.join(".git"),
         common_dir: repo.join(".git"),
-        clean: crate::worktree::worktree_clean::CleanSource {
+        clean: crate::worktree::worktree_clean_state::CleanSource {
             head_commit: commit.clone(),
             head_tree: Vec::new(),
             tracked: 1,
@@ -952,7 +953,7 @@ fn hidden_edit_fixture(root: &Path) -> (PathBuf, PathBuf, Vec<u8>, SnapshotSourc
         root: elsewhere.clone(),
         git_dir: elsewhere_git.clone(),
         common_dir: elsewhere_git,
-        clean: crate::worktree::worktree_clean::CleanSource {
+        clean: crate::worktree::worktree_clean_state::CleanSource {
             head_commit: head.clone(),
             head_tree: Vec::new(),
             tracked: 1,
@@ -1188,7 +1189,7 @@ fn the_source_and_target_of(
         root: elsewhere,
         git_dir: elsewhere_git.clone(),
         common_dir: elsewhere_git,
-        clean: crate::worktree::worktree_clean::CleanSource {
+        clean: crate::worktree::worktree_clean_state::CleanSource {
             head_commit: commit.clone(),
             head_tree: Vec::new(),
             tracked: 1,

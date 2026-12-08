@@ -23,6 +23,9 @@ use super::fixtures::{
     world,
 };
 use crate::merge::merge_isolation_journal::parse_merge_intent;
+use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
+use crate::merge::merge_isolation_recovery_record::MergeRecoveryAction;
+use crate::merge::merge_isolation_recovery_record::MergeRefusal;
 use crate::testing::test_support::{
     git,
     git_context,
@@ -180,7 +183,8 @@ fn place_with_git(
     world: &World,
     shim: PathBuf,
 ) -> RecoveryPlace {
-    let mut context: crate::transaction::transaction_git::GitContext = git_context();
+    let mut context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+        git_context();
     context.real_git = shim;
     return RecoveryPlace {
         git: context,

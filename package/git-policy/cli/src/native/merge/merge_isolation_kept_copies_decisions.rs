@@ -91,7 +91,7 @@ use crate::merge::merge_isolation_take_asides_proof::{
     may_remove_the_copy_awaiting,
 };
 /// Real Git.
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// Writing the lines a person reads.
 use std::io::Write;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
@@ -126,7 +126,7 @@ enum Fate {
     /// The bytes at the path are the copy's own,
     /// and programs a scan this command made can read hold the copy open,
     /// so the copy stays and is named with each of them.
-    HeldOpen(Vec<crate::lock::index_lock_holders::Holder>),
+    HeldOpen(Vec<crate::lock::holder_scan_evidence::Holder>),
 }
 
 /// What:

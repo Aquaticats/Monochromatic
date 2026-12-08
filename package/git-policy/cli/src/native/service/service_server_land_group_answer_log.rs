@@ -15,18 +15,18 @@
 //! logAnswer(times, request, arrival, position, outcome);
 //! ```
 
-use crate::service::journald_native::Priority;
-use crate::service::service_protocol::{
+use crate::service::journald_native_the_words_of_one_entry::Priority;
+use crate::service::service_protocol_messages_and_name_checks::{
     CommitRequest,
     LandingFigures,
     LandingSync,
 };
-use crate::service::service_timing::{
+use crate::service::service_timing_answered_line::answered_line;
+use crate::service::service_timing_log_entry::log_entry;
+use crate::service::service_timing_records::{
     Answered,
     Arrival,
     LandTiming,
-    answered_line,
-    log_entry,
 };
 use std::time::{
     Duration,
@@ -90,7 +90,7 @@ impl BatchTimes {
 /// const figuresOf = (times) => ({ lockHoldMs: ms(times.landing.hold), queuedBehind: times.queuedBehind, readsMs: ms(times.landing.reads(times.landTotal)), reads: {...}, syncs: [...] });
 /// ```
 pub(crate) fn landing_figures_of(times: &BatchTimes) -> LandingFigures {
-    let split: crate::service::service_timing::ReadSplit = times.landing.reads_split;
+    let split: crate::service::service_timing_records::ReadSplit = times.landing.reads_split;
     let named: [(&'static str, Duration); 9] = [
         ("config", split.config),
         ("branch", split.branch),
@@ -134,7 +134,9 @@ pub(crate) fn landing_figures_of(times: &BatchTimes) -> LandingFigures {
 /// so a name that is not text is warmed under its readable spelling,
 /// which only decides whether a rule is looked at early;
 /// the entry that is written keeps the name's bytes.
-pub(crate) fn path_of_change(change: &crate::service::service_protocol::Change) -> String {
+pub(crate) fn path_of_change(
+    change: &crate::service::service_protocol_messages_and_name_checks::Change
+) -> String {
     return crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_message_text(crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of(
         change.path.as_path(),
     ));

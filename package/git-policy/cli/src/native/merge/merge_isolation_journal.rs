@@ -21,6 +21,11 @@
 //! await writeFile(join(gitDir, 'monochromatic-git-policy-cli-merges', `${id}.json`), encodeMergeIntent(intent), { flag: 'wx' });
 //! ```
 
+use crate::foundation::a_record_made_durable_with_a_sync::sync_directory;
+/// Exclusive,
+/// synced,
+/// private files and directories.
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
 use crate::foundation::json_record::{
     ObjectWriter,
     decode_fatal,
@@ -31,12 +36,7 @@ use crate::foundation::json_record::{
 };
 /// The owner of a record.
 use crate::foundation::path_bytes_in_records as path_bytes;
-/// Exclusive,
-/// synced,
-/// private files and directories.
 use crate::foundation::private_storage::{
-    create_private_directory,
-    sync_directory,
     write_exclusive_synced,
     write_private_file_unsynced,
 };

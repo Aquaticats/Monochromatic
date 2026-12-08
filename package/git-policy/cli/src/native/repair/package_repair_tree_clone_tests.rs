@@ -7,6 +7,7 @@
 //! parallel and serial agree.
 
 use super::*;
+use crate::repair::package_repair_tree_clone_entries_and_places::Cloned;
 use crate::testing::test_support::{
     fixture,
     remove,

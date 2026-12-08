@@ -54,10 +54,8 @@ use super::support::{
     repository,
     spawn_owned,
 };
-use git_policy_cli::push::bounded_push::{
-    PUSH_DEADLINE_VARIABLE,
-    PUSH_MINIMUM_RATE_VARIABLE,
-};
+use git_policy_cli::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE;
+use git_policy_cli::push::push_minimum_rate::PUSH_MINIMUM_RATE_VARIABLE;
 use std::collections::HashMap;
 use std::ffi::OsStr;
 use std::io::{
@@ -797,9 +795,9 @@ fn push_record_id(
     branch: &str,
     commit: &str,
 ) -> String {
-    let item: git_policy_cli::landing::work_item::WorkItem =
-        git_policy_cli::landing::work_item::WorkItem {
-            kind: git_policy_cli::landing::work_item::WorkKind::Push,
+    let item: git_policy_cli::landing::work_item_record::WorkItem =
+        git_policy_cli::landing::work_item_record::WorkItem {
+            kind: git_policy_cli::landing::work_item_kinds_and_their_names::WorkKind::Push,
             repository: PathBuf::new(),
             git_dir: PathBuf::new(),
             branch_ref: String::from(branch),

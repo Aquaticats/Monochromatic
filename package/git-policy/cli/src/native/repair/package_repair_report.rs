@@ -21,7 +21,7 @@
 //! process.stderr.write(render(destination, findings, quiet));
 //! ```
 
-use crate::repair::package_repair_command::{
+use crate::repair::package_repair_command_answers::{
     ToolEnd,
     ToolRun,
 };

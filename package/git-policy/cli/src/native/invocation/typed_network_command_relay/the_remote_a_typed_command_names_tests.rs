@@ -6,7 +6,6 @@
 
 use super::{
     RemoteRead,
-    TypedNetworkCommand,
     remote_read_for,
     ssh_carries,
     typed_command,
@@ -15,6 +14,7 @@ use crate::invocation::typed_network_command_relay::a_target_the_sentence_may_na
     Target,
     target_of,
 };
+use crate::invocation::typed_network_command_relay::the_options_before_the_remote::TypedNetworkCommand;
 use crate::invocation::typed_network_command_relay::the_options_before_the_remote::remote_operand;
 
 /// What:

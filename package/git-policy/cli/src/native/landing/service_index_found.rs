@@ -30,7 +30,7 @@ use crate::landing::service_index_identity::{
     holder_state,
     marker_of,
 };
-use crate::lock::index_lock_holders::{
+use crate::lock::holder_scan_evidence::{
     Holder,
     HolderEvidence,
 };

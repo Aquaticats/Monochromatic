@@ -8,7 +8,7 @@
 //!  synchronous faces cannot start Git at all.
 
 use super::*;
-use crate::service::service_protocol::CommitRequest;
+use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
 use crate::testing::test_support::{
     fixture,
     git,
@@ -46,11 +46,13 @@ fn a_request(
         git_dir: common.clone(),
         reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
         base: base.to_string(),
-        changes: vec![crate::service::service_protocol::Change {
-            path: PathBuf::from(path),
-            blob: None,
-            mode: 0o100644,
-        }],
+        changes: vec![
+            crate::service::service_protocol_messages_and_name_checks::Change {
+                path: PathBuf::from(path),
+                blob: None,
+                mode: 0o100644,
+            },
+        ],
         message: String::from("a control\n"),
         author: None,
         committer: String::from("A Control <control@example.invalid> 1793535889 +0000"),

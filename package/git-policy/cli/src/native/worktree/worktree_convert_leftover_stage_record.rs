@@ -34,11 +34,11 @@
 
 use crate::foundation::diagnostic_log::warn;
 use crate::foundation::plain_file::read_plain_file;
-use crate::subvolume::fs_beneath::{
+use crate::subvolume::fs_beneath_identity::{
     ObjectId,
     identity_at,
-    open_root,
 };
+use crate::subvolume::fs_beneath_open::open_root;
 use crate::subvolume::subvolume_file_write_steps::write_beside_then_rename;
 use crate::worktree::worktree_convert_inspection::converting_path;
 use std::path::{

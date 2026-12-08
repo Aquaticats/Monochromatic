@@ -34,9 +34,9 @@ use crate::landing::service_amend::{
 use crate::landing::service_commit_args::ServiceCommitArgs;
 /// Import the stop a commit gives when its worktree has no route to the service.
 use crate::landing::service_commit_stop_without_a_route::refusal_without_route;
-use crate::landing::service_message::{
+use crate::landing::service_message::build_message;
+use crate::landing::service_message_the_identity::{
     author_overrides,
-    build_message,
     identity,
 };
 use crate::landing::service_route::{
@@ -47,19 +47,17 @@ use crate::landing::service_route::{
     remembered_own_executable,
     worktree_git_dir,
 };
-use crate::service::service_client::{
+use crate::service::service_client_listen_and_ask_to_retire::START_WAIT;
+use crate::service::service_client_settings_and_watches::{
     Activation,
     ClientConfig,
-    START_WAIT,
 };
 use crate::service::service_host_of_a_worktree::ServiceHost;
-use crate::service::service_protocol::HEARTBEAT_SILENCE;
-use crate::service::service_server::Bind;
+use crate::service::service_protocol_messages_and_name_checks::HEARTBEAT_SILENCE;
+use crate::service::service_server_socket_binding::Bind;
 use crate::service::service_server_start_what_a_start_needs::ServerToStart;
-use crate::transaction::transaction_git::{
-    GitRequest,
-    run_git,
-};
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
 use std::ffi::OsString;
 use std::io::{
     Read,

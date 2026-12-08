@@ -14,30 +14,31 @@
 //! const reports = instance ? recoverInstance(context, instance) : recover(context);
 //! ```
 
-use crate::landing::service_land::{
-    LandContext,
+use crate::landing::service_land_context::LandContext;
+use crate::landing::service_land_finish::{
     recover,
     recover_instance,
 };
-use crate::service::journald_native::Priority;
+use crate::service::journald_native_the_words_of_one_entry::Priority;
 use crate::service::service_journal::Recovery;
-use crate::service::service_timing::log_entry;
+use crate::service::service_timing_log_entry::log_entry;
 /// Finishes the open batches this instance owns:
 /// those of its worktree when it serves one,
 /// all of them in a development run.
 pub(crate) fn settle_open_batches(
     context: &LandContext,
     instance: Option<&str>,
-) -> Vec<crate::landing::service_land::RecoveryReport> {
-    let reports: Vec<crate::landing::service_land::RecoveryReport> = match instance {
+) -> Vec<crate::landing::service_land_finish::RecoveryReport> {
+    let reports: Vec<crate::landing::service_land_finish::RecoveryReport> = match instance {
         Some(mine) => recover_instance(context, mine),
         None => recover(context),
     };
     // An open batch means an earlier service stopped between its intent and its end; each one settled is said, with the
     //  repository whose batch it is, because one journal can be read across a whole machine.
     for report in &reports {
-        let repository: String =
-            crate::service::service_timing::in_the_repository_at(report.repository.as_path());
+        let repository: String = crate::service::service_timing_life_lines::in_the_repository_at(
+            report.repository.as_path(),
+        );
         log_entry(
             Priority::Warning,
             format!(

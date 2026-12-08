@@ -103,10 +103,11 @@ fn owed_copy_setup(fixture: &Fixture) -> PathBuf {
     let destination: PathBuf =
         std::fs::canonicalize(fixture.root.join("one")).expect("canonical worktree");
     let source: PathBuf = std::fs::canonicalize(repo.as_path()).expect("canonical source");
-    let owed: git_policy_cli::worktree::worktree_add_binding::OwedCopy =
-        git_policy_cli::worktree::worktree_add_binding::OwedCopy {
+    let owed: git_policy_cli::worktree::worktree_add_binding_record::OwedCopy =
+        git_policy_cli::worktree::worktree_add_binding_record::OwedCopy {
             source,
-            selection: git_policy_cli::worktree::worktree_add_binding::OwedSelection::MainCheckout,
+            selection:
+                git_policy_cli::worktree::worktree_add_binding_record::OwedSelection::MainCheckout,
         };
     let claim =
         git_policy_cli::worktree_copying::worktree_copy_stage_claim::claim_stage_for_add_as_owing(

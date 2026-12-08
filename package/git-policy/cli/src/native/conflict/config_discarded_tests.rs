@@ -15,7 +15,7 @@
 //! ```
 
 use crate::config::config_parse::parse_config;
-use crate::conflict::discarded_prune::{
+use crate::conflict::discarded_prune_limits::{
     DEFAULT_MAX_AGE_DAYS,
     DEFAULT_MAX_BYTES,
     Limits,

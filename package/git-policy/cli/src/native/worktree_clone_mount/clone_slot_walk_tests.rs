@@ -5,12 +5,28 @@
 //! and the second walk reads what the canonical slot holds now.
 
 use super::*;
+#[cfg(test)]
+use crate::subvolume::fs_beneath_identity::identity_of;
 use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use crate::testing::test_support::{
     fixture,
     remove,
 };
+#[cfg(test)]
+use crate::worktree_clone_mount::clone_slot_walk_after_the_attach::look_again_at_the_slot;
+#[cfg(test)]
+use crate::worktree_clone_mount::clone_slot_walk_refusals::CloneSlotRefusal;
+#[cfg(test)]
+use crate::worktree_clone_mount::clone_slot_walk_refusals::WalkRefusal;
+#[cfg(test)]
+use crate::worktree_clone_mount::clone_slot_walk_refusals::WalkRefusalReason;
+#[cfg(test)]
+use crate::worktree_clone_mount::clone_slot_walk_to_the_slot::hold_clone_slot;
+#[cfg(test)]
+use crate::worktree_clone_mount::clone_slot_walk_to_the_slot::hold_clone_slot_under_root_control;
+#[cfg(test)]
+use crate::worktree_clone_mount::clone_slot_walk_to_the_slot::observe_the_clone_slot;
 use crate::worktree_clone_mount::{
     PARENT_RECORD_NAME,
     STORE_HEADER,
@@ -154,7 +170,8 @@ fn the_walk_holds_each_folder_and_compares_both_records() {
     let checkout: std::fs::Metadata = held.checkout.metadata().expect("checkout");
     let named: std::fs::Metadata = std::fs::metadata(&built.checkout).expect("named");
     assert_eq!((checkout.dev(), checkout.ino()), (named.dev(), named.ino()));
-    let target: crate::subvolume::fs_beneath::ObjectId = identity_of(&held.target).expect("target");
+    let target: crate::subvolume::fs_beneath_identity::ObjectId =
+        identity_of(&held.target).expect("target");
     assert_eq!(
         target,
         identity_of(&held.slot).expect("slot"),

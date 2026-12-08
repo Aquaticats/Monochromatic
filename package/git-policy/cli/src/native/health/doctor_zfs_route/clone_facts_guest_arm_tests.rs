@@ -545,7 +545,7 @@ fn stop_the_removal(
         origin_snapshot_guid: recorded.origin_snapshot_guid,
         origin_snapshot_createtxg: recorded.origin_snapshot_createtxg,
         registration_id: Vec::from(slot.as_bytes()),
-        admin: crate::subvolume::fs_beneath::identity_of(
+        admin: crate::subvolume::fs_beneath_identity::identity_of(
             &std::fs::File::open(registration(fixture, slot)).expect("the registration opens"),
         )
         .expect("the registration's identity")

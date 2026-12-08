@@ -298,8 +298,8 @@ fn the_debug_output_of_a_list_names_the_variables_and_never_a_value() {
         !shown.contains("A-VALUE-NOBODY-MAY-PRINT"),
         "no value reaches debug output: {shown}"
     );
-    let message: crate::service::service_protocol::ClientMessage =
-        crate::service::service_protocol::ClientMessage::Work {
+    let message: crate::service::service_protocol_messages_and_name_checks::ClientMessage =
+        crate::service::service_protocol_messages_and_name_checks::ClientMessage::Work {
             git_dir: PathBuf::from("/srv/repo/.git"),
             review_key: None,
             push_programs: vec![(
@@ -316,8 +316,8 @@ fn the_debug_output_of_a_list_names_the_variables_and_never_a_value() {
         !shown_message.contains("A-VALUE-NOBODY-MAY-PRINT"),
         "no value reaches the message's debug output: {shown_message}"
     );
-    let request: crate::service::service_protocol::CommitRequest =
-        crate::service::service_protocol::CommitRequest {
+    let request: crate::service::service_protocol_messages_and_name_checks::CommitRequest =
+        crate::service::service_protocol_messages_and_name_checks::CommitRequest {
             id: String::from("0a1b2c3d-4e5f"),
             repository: PathBuf::from("/work/repo"),
             common_dir: PathBuf::from("/work/repo/.git"),
