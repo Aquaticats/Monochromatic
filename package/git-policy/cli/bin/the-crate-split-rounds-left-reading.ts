@@ -111,6 +111,15 @@ export const CORE_RUST_FOLDER: string = 'core-rust';
 export const PACKAGE_NAME_PREFIX: string = 'monochromatic-';
 
 /**
+ The program crate's own package name, which the plan's data calls `cli` and which every file that names the program
+ crate writes.
+
+ A library is published as `monochromatic-<its job name>`; the program's package is not named for its crate name in the
+ data, so it stands here beside `PROGRAM_CRATE` and `PROGRAM_MANIFEST`.
+ */
+export const PROGRAM_PACKAGE: string = 'monochromatic-git-policy-cli';
+
+/**
  The package folder whose sources, manifest and allow lists the predicates read.
  */
 export const PACKAGE_FOLDER: string = 'package/git-policy/cli';
