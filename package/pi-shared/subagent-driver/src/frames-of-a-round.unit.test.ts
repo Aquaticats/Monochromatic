@@ -39,6 +39,23 @@ import {
 } from '../dist/final/node/index.mjs';
 
 /**
+ The first words of the paragraph every frame carries about the cgroup one build, lint, test or container gets.
+ */
+const SCOPED_COMMAND_PARAGRAPH_START = 'Run each build, lint, test and container';
+
+/**
+ The paragraph every frame carries about that cgroup, word for word: the one sentence of a brief that bounds a command the
+ round's own agent starts.
+
+ A scope is a control group beside the run's unit, so the unit's own swap cap does not reach it and a script that ran away inside
+ one would page this machine out with nothing bounding it. This paragraph is what caps that swap, which is why the test below
+ holds every frame to it word for word rather than to any part of it.
+ */
+const SCOPED_COMMAND_PARAGRAPH = 'Run each build, lint, test and container in its own `systemd-run --user --scope '
+  + '--slice=agent-work.slice` with `MemoryMax`, `MemorySwapMax` set to the same value as `MemoryMax`, `CPUQuota`, `TasksMax`, '
+  + '`IOWeight=1` and `RuntimeMaxSec`.';
+
+/**
  Specialized promisified `execFile`, typed through Node's own adapter contract.
  */
 const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
@@ -208,6 +225,29 @@ await describe({
             expect(() => frameTextOf({ frame: 'a-round-of-some-other-kind', },),).toThrow(RoundFrameError,);
             expect(() => frameTextOf({ frame: 'a-round-of-some-other-kind', },),).toThrow(ROUND_FRAME_NAMES.join(', ',),);
           },
+        },),
+      ],
+    },),
+    describe({
+      name: 'the paragraph every frame carries about a command\'s own cgroup',
+      children: [
+        ...ROUND_FRAME_NAMES.map(function namesItIn(frame,) {
+          return it({
+            name: `names MemorySwapMax at the MemoryMax value, from ${frame}`,
+            fn: async () => {
+              /**
+               Every line of the frame that opens the paragraph.
+               */
+              const opening = frameTextOf({ frame, },)
+                .split('\n',)
+                .filter(function isTheParagraph(line,) {
+                  return line.startsWith(SCOPED_COMMAND_PARAGRAPH_START,);
+                },);
+              // One line, so a frame cannot carry a second paragraph a round would have to tell from this one.
+              expect(opening,).toHaveLength(1,);
+              expect(opening[0],).toBe(SCOPED_COMMAND_PARAGRAPH,);
+            },
+          },);
         },),
       ],
     },),
