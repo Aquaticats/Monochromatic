@@ -112,12 +112,15 @@ use crate::real_binary::{
 };
 /// What:
 /// `use crate::refused_start::{refused_by_the_check, refused_by_the_system};` imports the one print a refused start gives:
-/// its cause and what the exit status means,
+/// its cause,
+/// what to do about it,
+/// and what the exit status means,
 /// and the status itself.
 /// Why:
 /// Four places of this file report a start that did not happen,
 /// and all four end with the same status,
-/// so no one of them may print a different text.
+/// so no one of them may print a different text,
+/// and the repair a person acts on is chosen by the state the print was built from.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -205,7 +208,16 @@ pub fn exit_code_of(status: ExitStatus) -> i32 {
 /// `pub fn run_program(program: &Path, arguments: &[OsString]) -> std::io::Result<i32>` returns `Ok(code)` when the
 /// program ran to the end and `Err(error)` when it could not be started.
 /// Why:
-/// The caller reports a start failure with the right exit code.
+/// The caller reports a start failure with the right exit code,
+/// and the two shapes a start fails in have to survive that answer:
+/// a check's refusal rides inside the `std::io::Error` as its own type
+/// (`crate::real_binary::CheckRefusal`),
+/// so the caller prints the check's words and its repair for that state,
+/// while the kernel's own answer keeps its family for the sentence chosen by it.
+/// A sentence turned into an `std::io::Error` as text was printed as the kernel's refusal,
+/// and named the program twice
+/// (`package/cargo-shadow/cli/doc/second-pass-read-of-0.1.5-alpha.37-and-alpha.38-of-2026-12-07.md`,
+/// L-1).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -216,9 +228,17 @@ pub fn run_program(
     arguments: &[OsString],
     guard_value: Option<&str>,
 ) -> std::io::Result<i32> {
-    // `Command::new(program).args(arguments)` builds the command; the guard, when there is one, is added to its environment
-    // only (this process's own environment is untouched). `.status()` starts it with the standard streams inherited from
-    // this process and waits for it; `?` leaves the function with the `Err` when the start failed.
+    // What: `Command::new(program).args(arguments)` builds the command; the guard, when there is one, is added to its
+    //       environment only (this process's own environment is untouched). `.status()` starts it with the standard
+    //       streams inherited from this process and waits for it; `?` leaves the function with the `Err` when the start
+    //       failed.
+    // Why: The check's refusal is wrapped with `Error::other`, which keeps the value itself inside the error, so the
+    //      caller can ask the error what it carries rather than read its text back.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const vetted = vet(program, SHADOWED_NAME);  // throws CheckRefusal
+    // ```
     let vetted = crate::real_binary::vet(program, std::ffi::OsStr::new(SHADOWED_NAME))
         .map_err(std::io::Error::other)?;
     let mut command: Command = vetted.command().map_err(std::io::Error::other)?;
@@ -433,11 +453,18 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
         let vetted: crate::real_binary::Vetted =
             match crate::real_binary::vet(&program, std::ffi::OsStr::new(SHADOWED_NAME)) {
                 Ok(vetted) => vetted,
-                Err(reason) => return refused_by_the_check(&reason),
+                Err(refusal) => return refused_by_the_check(&refusal),
             };
         let mut command: Command = match vetted.command() {
             Ok(started) => started,
-            Err(reason) => return refused_by_the_check(&reason),
+            // What:     The check refused the program when the command was built, which is a state of its own.
+            // Why:      The value says which state it found, so the sentence about what to do is the one for that state.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // catch (refusal) { return refusedByTheCheck(refusal); }
+            // ```
+            Err(refusal) => return refused_by_the_check(&refusal),
         };
         command.args(&arguments).env(GUARD_VARIABLE, &guard_value);
         // Mechanism A: the build folder of this toolchain and workspace, for the child cargo only (`lean_keyed_folder.rs`).

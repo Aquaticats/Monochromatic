@@ -22,9 +22,8 @@ run = ["mise run lint:types", "mise run lint:oxlint"]
 
 [tasks."lint:types"]
 extends = "lint:types"
-# The unit tests import the built entry, so the type check answers for what was last built unless it builds first; the
-# sibling `package/pi-shared/model-review` and `package/pi-shared/subagent-driver` give their type checks the same build.
-depends = ["build:js:node"]
+# The unit tests import the built entry, so this check answers for what was last built rather than for the sources it is asked
+# about; a caller that needs it fresh runs `buildAndLint:types`, whose `build` reaches `build:js:node` through `build:js`.
 
 [tasks."buildAndLint:types"]
 extends = "buildAndLint:types"
