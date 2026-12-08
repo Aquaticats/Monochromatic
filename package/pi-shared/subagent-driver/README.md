@@ -4733,7 +4733,8 @@ a level is judged on both,
 and a reader who wants the two reads both commands with the same `--since`.
 A name in the runs folder that is a batch list or a unit's output file is not a run,
 and neither is a run folder whose feed is not written yet:
-the line after the runs says how many of them the read left out, one count per reason it was left out for,
+the line after the runs says how many of them the read left out,
+one count per reason it was left out for,
 and `--print-every-left-out-name` prints every one of those names instead,
 one to a line with the reason beside it.
 Neither is a failure of the read.
