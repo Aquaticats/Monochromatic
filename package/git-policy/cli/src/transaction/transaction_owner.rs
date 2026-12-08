@@ -25,6 +25,9 @@ use crate::foundation::json_record::{
     safe_integer_field,
     string_field,
 };
+/// The boot a holder text names,
+/// which tells a live command from one of an earlier boot.
+use crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id;
 /// The namespace an owner record names and the rule for an owner of another one.
 use crate::process::pid_namespace::{
     ForeignStanding,
@@ -36,6 +39,11 @@ use crate::process::process_identity::{
     ProcessIdentityError,
     current_birth_identity,
     process_birth_identity,
+};
+/// The fields of one record, as the holding is read from its bytes.
+use serde_json::{
+    Map,
+    Value,
 };
 
 /// Owner record schema;
@@ -292,7 +300,252 @@ pub fn classify_transaction_owner_record(
     return classify_transaction_owner(owner.owner_pid, owner.owner_identity.as_str());
 }
 
+/// The record field naming the command that will decide the commit's checks.
+pub const HOLDER_FIELD: &str = "holder";
+
+/// The record field naming what that command decided.
+pub const VERDICT_FIELD: &str = "verdict";
+
+/// The record field holding the gate's own words when it refused the commit.
+pub const REASON_FIELD: &str = "reason";
+
+/// What a command decided about the landed commit's post-commit checks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Verdict = 'undecided' | 'passed' | 'blocked';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Verdict {
+    /// No command has decided yet,
+    /// or the record is one an earlier release wrote.
+    Undecided,
+    /// The post-commit gate approved the backup,
+    /// so the push may run.
+    Passed,
+    /// The post-commit gate refused the backup,
+    /// so the commit stays local.
+    Blocked,
+}
+
+impl Verdict {
+    /// The word the record holds.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// verdictName(verdict) // 'undecided' | 'passed' | 'blocked'
+    /// ```
+    pub fn name(self) -> &'static str {
+        return match self {
+            Verdict::Undecided => "undecided",
+            Verdict::Passed => "passed",
+            Verdict::Blocked => "blocked",
+        };
+    }
+
+    /// The verdict a record's word names;
+    /// a word this release does not know is no verdict,
+    /// which keeps the record held and named.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// verdictOf('passed') // Verdict.Passed
+    /// ```
+    pub fn of(word: &str) -> Verdict {
+        return match word {
+            "passed" => Verdict::Passed,
+            "blocked" => Verdict::Blocked,
+            _ => Verdict::Undecided,
+        };
+    }
+}
+
+/// What:
+///  The holding one held record states:
+/// who will decide,
+/// what was decided,
+/// and the gate's words when it refused.
+/// Why:
+///   A record an earlier release wrote states none of this,
+/// and reads as undecided with no holder,
+/// which is exactly
+///  what its silence means.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Holding = { holder: string; verdict: Verdict; reason: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Holding {
+    /// The command that will decide the commit's checks,
+    /// or empty when no record names one.
+    pub holder: String,
+    /// What that command decided.
+    pub verdict: Verdict,
+    /// The gate's own words when it refused the commit.
+    pub reason: String,
+}
+
+impl Holding {
+    /// A record that says nothing about its command or its verdict.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const undecided = { holder: '', verdict: 'undecided', reason: '' };
+    /// ```
+    pub fn undecided() -> Holding {
+        return Holding {
+            holder: String::new(),
+            verdict: Verdict::Undecided,
+            reason: String::new(),
+        };
+    }
+}
+
+/// What:
+///  This command's own holder text,
+/// the one a record it writes names.
+/// Why:
+///   The hold is written before the answer reaches the command,
+/// so only the command itself can say who will decide the checks;
+/// a
+///  reading that fails leaves the field empty,
+/// which never releases a record and never hides it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const holder = `${bootId()}/${process.pid}/${birthIdentity()}`;
+/// ```
+pub fn this_command() -> String {
+    let Ok(birth) = current_birth_identity() else {
+        return String::new();
+    };
+    return format!("{}/{}/{}", current_boot_id(), std::process::id(), birth);
+}
+
+/// What:
+///  The holding a record's text states,
+/// with every field it does not state left as [`Holding::undecided`] leaves it.
+/// Why:
+///   The record is one JSON object per held push,
+/// so the item and the holding are read from the same bytes and cannot disagree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const holding = holdingIn(text); // { holder: '', verdict: 'undecided', reason: '' } when absent
+/// ```
+/// The text one field of a record holds,
+/// or empty when it holds none.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const fieldText = (fields, name) => fields[name] ?? '';
+/// ```
+fn field_text(
+    fields: &Map<String, Value>,
+    name: &str,
+) -> String {
+    return fields
+        .get(name)
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned();
+}
+
+pub fn holding_in(text: &str) -> Holding {
+    let Ok(value) = serde_json::from_str::<Value>(text) else {
+        return Holding::undecided();
+    };
+    let Some(fields) = value.as_object() else {
+        return Holding::undecided();
+    };
+    let verdict: String = field_text(fields, VERDICT_FIELD);
+    return Holding {
+        holder: field_text(fields, HOLDER_FIELD),
+        verdict: Verdict::of(verdict.as_str()),
+        reason: field_text(fields, REASON_FIELD),
+    };
+}
+
+/// What:
+///  The process number a holder text names,
+/// for words that ask the person to look at that command.
+/// Why:
+///   The number is part of the text,
+/// and a text this release cannot read names no command,
+/// which the words say instead of
+///  inventing one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pid = pidOf(holder); // undefined for an unreadable text
+/// ```
+pub fn pid_of(holder: &str) -> Option<i64> {
+    let mut parts = holder.split('/');
+    let _boot: &str = parts.next()?;
+    let pid: &str = parts.next()?;
+    let Ok(number) = pid.parse::<i64>() else {
+        return None;
+    };
+    // Zero names no process, so a text that holds it names no command.
+    return (number > 0).then_some(number);
+}
+
+/// What:
+///  Whether the command a holder text names is provably gone,
+/// so nothing it would have decided can be expected.
+/// Why:
+///   Only a proof settles a record:
+/// a text this release cannot read,
+/// a `/proc` that refuses an answer,
+/// and a process of another boot
+///  number all keep the record as it is.
+/// A process of an earlier boot cannot be running now;
+/// a PID that names a process
+///  with another birth identity was reused;
+/// and a PID that names no process is the command's own end,
+/// whether
+///  it finished,
+/// crashed or was killed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const gone = holder.slice(0, holder.indexOf('/')) !== bootId() || birthIdentityOf(pid) !== birth;
+/// ```
+pub fn proven_gone(holder: &str) -> bool {
+    if holder.is_empty() {
+        return false;
+    }
+    let mut parts = holder.split('/');
+    let (Some(boot), Some(pid), Some(birth)) = (parts.next(), parts.next(), parts.next()) else {
+        return false;
+    };
+    if boot != current_boot_id() {
+        return true;
+    }
+    let Ok(number) = pid.parse::<i64>() else {
+        return false;
+    };
+    // Zero names no process, so a text that holds it names no command and proves nothing.
+    if number <= 0 {
+        return false;
+    }
+    return match process_birth_identity(number) {
+        // No process has this number now.
+        Ok(None) => true,
+        // The number names a process born at another instant: this one reused it.
+        Ok(Some(now)) => now != birth,
+        // The process table could not be read, so nothing is proven.
+        Err(_unreadable) => false,
+    };
+}
+
 /// Owner record and liveness controls stay out of the release executable.
 #[cfg(test)]
 #[path = "transaction_owner_tests.rs"]
 mod tests;
+
+/// The held record's controls, which moved beside the record they read.
+#[cfg(test)]
+#[path = "../landing/held_push_holder_and_verdict_tests.rs"]
+mod held_record_tests;

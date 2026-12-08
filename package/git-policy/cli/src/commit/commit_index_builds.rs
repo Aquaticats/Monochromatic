@@ -29,8 +29,6 @@
 //! export const drainIndexBuilds = () => builds.splice(0);
 //! ```
 
-/// Escaping of a word inside a JSON string.
-use crate::foundation::json_record::quote;
 /// A lock around the shared list.
 use std::sync::Mutex;
 
@@ -120,40 +118,6 @@ pub fn drain_index_builds() -> Vec<IndexBuild> {
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     return std::mem::take(&mut *builds);
-}
-
-/// What:
-///  One build as a JSON object:
-/// `{"kind":"first","statDataKept":true}`.
-/// Why:
-///   `index_builds_json` joins them into the record's list.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.stringify({ kind, statDataKept })
-/// ```
-fn build_json(build: &IndexBuild) -> String {
-    return format!(
-        "{{\"kind\":{},\"statDataKept\":{}}}",
-        quote(build.kind.word()),
-        build.stat_data_kept
-    );
-}
-
-/// What:
-///  The builds as a JSON array,
-/// in the order given.
-/// Why:
-///   The client's timing record carries it under `indexBuilds`,
-/// which is empty for a commit that never built an index.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.stringify(builds)
-/// ```
-pub fn index_builds_json(builds: &[IndexBuild]) -> String {
-    let members: Vec<String> = builds.iter().map(build_json).collect();
-    return format!("[{}]", members.join(","));
 }
 
 /// The ledger,

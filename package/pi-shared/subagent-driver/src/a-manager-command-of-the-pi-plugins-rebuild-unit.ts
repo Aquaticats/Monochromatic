@@ -121,6 +121,33 @@ export async function runOrExplain({
 }
 
 /**
+ What a person reads when an install stopped the watch and the manager kept the copies it had read, which no step of that install can make
+ it replace without a reload.
+
+ The watch is started again before this is printed, with the words the manager holds, so the sentence says that the machine is no worse
+ than it was found, which words a move of main runs, and when the file the install wrote is read: at the manager's next read of its unit
+ files, which is a login or a boot, or after a reload the person runs. It is one sentence, because it is the answer to one question: what
+ stands now, and when does the file count.
+
+ @param heldLines - the manager's own lines for the units it kept
+
+ @returns the sentence, for one report line
+
+ @example
+ ```ts
+ report(theWatchRunsWithTheOlderWords({ heldLines: stillHeld.lines, },),);
+ ```
+ */
+export function theWatchRunsWithTheOlderWords({ heldLines, }: {
+  readonly heldLines: readonly string[];
+},): string {
+  return 'the watch runs again, with the OLDER words the manager holds as it read them'
+    + ` (${heldLines.join(' | ',)}), so a move of main still starts a rebuild and the file this install wrote is read when the`
+    + ' manager next reads its unit files (a login or a boot), or after a reload a person runs with'
+    + ` \`systemctl --user daemon-reload\` (${RELOAD_RECORD_PATH}).`;
+}
+
+/**
  Clears the state of the service's last run, which a manager keeps for a failed unit and which holds that unit loaded until it is
  cleared; `--check` reads the same state as the unit's own.
 
@@ -261,7 +288,8 @@ export async function waitForTheManagerToLetGo({
 }
 
 /**
- What a person reads when the manager still holds these units as it read them after the steps that make it let go.
+ What a person reads when the manager still holds these units as it read them after the steps that make the install's files the ones it
+ reads, which is the state the removal ends in: the files are gone and the copies it holds are what a later login reads again.
 
  It names the units as the manager itself lists them, then the two steps that reach a state in which the manager reads the files: the wait
  ending by itself (a service run that is going ends at its own bound) or the person's own reload. The reload is named as theirs and not

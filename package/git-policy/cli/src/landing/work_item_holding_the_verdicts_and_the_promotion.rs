@@ -25,12 +25,6 @@ use crate::foundation::private_storage_replacing_a_record::{
     replace_private_file,
     replace_private_file_unsynced,
 };
-use crate::landing::held_push_holder_and_verdict::{
-    Holding,
-    Verdict,
-    this_command,
-    with_holding,
-};
 use crate::landing::work_item_state_directories_and_claim_names::{
     CLAIMED,
     DONE,
@@ -40,10 +34,59 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     RECOVERING,
     state_directory,
 };
+/// The record field naming the command that will decide the commit's checks,
+/// and the two beside it.
+use crate::transaction::transaction_owner::{
+    HOLDER_FIELD,
+    Holding,
+    REASON_FIELD,
+    VERDICT_FIELD,
+    Verdict,
+    this_command,
+};
+/// The fields of one record, which the holding is written into.
+use serde_json::{
+    Map,
+    Value,
+};
 use std::path::{
     Path,
     PathBuf,
 };
+/// What:
+///  The same record with the holding written into it,
+/// or nothing when the text is not one JSON object.
+/// Why:
+///   The holding is published by replacing the record whole,
+/// so a reader sees the item it already knew and the new words together,
+/// never one
+///  without the other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// withHolding(text, 'boot/pid/linux:42', 'passed', '') // one JSON line
+/// ```
+pub fn with_holding(
+    text: &str,
+    holding: &Holding,
+) -> Option<String> {
+    let value: Value = serde_json::from_str(text).ok()?;
+    let mut fields: Map<String, Value> = value.as_object()?.clone();
+    fields.insert(
+        String::from(HOLDER_FIELD),
+        Value::from(holding.holder.as_str()),
+    );
+    fields.insert(
+        String::from(VERDICT_FIELD),
+        Value::from(holding.verdict.name()),
+    );
+    fields.insert(
+        String::from(REASON_FIELD),
+        Value::from(holding.reason.as_str()),
+    );
+    return Some(format!("{}\n", Value::Object(fields)));
+}
+
 /// The state directory of the blocked verdicts.
 pub const BLOCKED: &str = "blocked";
 
@@ -90,7 +133,7 @@ pub struct BlockedVerdict {
 /// so a later command settles it from the verdict rather than
 ///  from a guess,
 /// and a record with no verdict keeps the commit local with the words naming what holds it
-///  (`held_push_holder_and_verdict.rs`).
+///  (`transaction_owner.rs`).
 /// The holder written with the verdict is the command that decided,
 /// which is the retry's own
 ///  command when a retry is the one that finishes the commit.
@@ -108,7 +151,7 @@ pub struct BlockedVerdict {
 ///   A refusal is the one verdict a crash must not lose,
 /// because no verdict reads as a commit the branch may publish,
 /// so it goes through the flushing writer and `block` keeps the verdict it settles into durably before the record is given up
-/// (`held_push_holder_and_verdict.rs`).
+/// (`transaction_owner.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
