@@ -67,9 +67,9 @@ fn folder_names_below(folder: &Path) -> Vec<String> {
         panic!("{} has no entries to read: {error}", folder.display());
     });
     let mut names: Vec<String> = Vec::new();
-    for entry in entries {
+    for listed in entries {
         // One entry of the folder, or the error the filesystem answered for it.
-        let entry: std::fs::DirEntry = entry.unwrap_or_else(|error| {
+        let entry: std::fs::DirEntry = listed.unwrap_or_else(|error| {
             panic!(
                 "an entry of {} could not be read: {error}",
                 folder.display()
