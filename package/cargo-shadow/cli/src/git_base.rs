@@ -194,7 +194,11 @@ pub enum LockBaseRead {
     Absent,
     /// The read did not answer:
     /// a `git show` that ended any other way,
-    /// or a `git ls-tree` that ended that way or stopped at its bound.
+    /// where the `git ls-tree` behind it showed that the base holds the path,
+    /// ended any other way itself,
+    /// or stopped at its bound.
+    /// A `git show` that ended that way for a path the base does not hold is `Absent`:
+    /// the `git ls-tree` behind it succeeds and prints nothing.
     /// So whether the base holds a lockfile there is unknown,
     /// and the line beside the read says what happened to it.
     /// The versions new since the base are then not judged:
