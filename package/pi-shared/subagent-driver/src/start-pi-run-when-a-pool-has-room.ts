@@ -42,13 +42,19 @@ import {
   PoolLimitsError,
   membershipOfSelection,
 } from './pool-limits.ts';
-import { gateOutcomeOf, } from './pool-gate.ts';
+import {
+  type GateOutcome,
+  gateOutcomeOf,
+} from './pool-gate.ts';
 import { talliesOf, } from './pool-tallies.ts';
 import {
   runCommandShowingItsOutput,
   runCommandWithChildProcess,
 } from './run-command.ts';
-import { sessionFileOfRun, } from './session-file-of-a-run.ts';
+import {
+  SessionFileUnreadableError,
+  sessionFileOfRun,
+} from './session-file-of-a-run.ts';
 import { siblingCommandEntry, } from './sibling-command-entry.ts';
 import { usageWasAsked, } from './usage-of-a-command.ts';
 
@@ -195,23 +201,46 @@ const runs = await goingRunsNow({
 },);
 
 /**
+ What the gate answers, or the one sentence a run it cannot continue is answered with.
+
+ A run whose session file cannot be found is refused in one line naming the run and the paths the start looked at, and never as the
+ stack of an error thrown out of the decision: on 2026-12-08 two starts after the out-of-memory daemon killed two units printed
+ `SessionFileUnreadableError` with a trace through `sessionFileOfRun`, `gateOutcomeOf` and this command, where one sentence would
+ have said what was missing.
+
+ @returns what the gate answered
+ */
+async function outcomeOfTheGate(): Promise<GateOutcome> {
+  try {
+    return await gateOutcomeOf({
+      options,
+      runs,
+      tallies: talliesOf({
+        runs,
+        pools,
+      },),
+      freeSpace,
+      sessionFileOf: function sessionFileOf(runFolder,) {
+        return sessionFileOfRun({
+          runsFolder: options.runsFolder,
+          runFolder,
+        },);
+      },
+    },);
+  }
+  catch (error) {
+    if (!(error instanceof SessionFileUnreadableError)) {
+      throw error;
+    }
+    console.error(error.message,);
+    return process.exit(1,);
+  }
+}
+
+/**
  What the gate answers.
  */
-const outcome = await gateOutcomeOf({
-  options,
-  runs,
-  tallies: talliesOf({
-    runs,
-    pools,
-  },),
-  freeSpace,
-  sessionFileOf: function sessionFileOf(runFolder,) {
-    return sessionFileOfRun({
-      runsFolder: options.runsFolder,
-      runFolder,
-    },);
-  },
-},);
+const outcome = await outcomeOfTheGate();
 
 for (const line of outcome.lines) {
   console.log(line,);
