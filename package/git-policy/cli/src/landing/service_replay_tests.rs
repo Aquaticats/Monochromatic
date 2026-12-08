@@ -12,7 +12,7 @@ use crate::landing::service_prepare_ready_shapes::ReplayConflict;
 use crate::landing::service_replay_the_captured_change::Captured;
 use crate::landing::service_replay_the_captured_change::MergeSite;
 use crate::landing::service_replay_the_captured_change::Merged;
-use crate::landing::service_replay_the_captured_change::capture_stamp;
+use crate::transaction::transaction_journal::capture_stamp;
 use crate::landing::service_replay_the_captured_change::captured_tree;
 use crate::landing::service_replay_the_merge_onto_the_branch::first_landed;
 use crate::landing::service_replay_the_merge_onto_the_branch::merge_captured;
