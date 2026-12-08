@@ -25,14 +25,14 @@ use std::path::{
 use std::process::Child;
 
 /// What:
-///  The files this crate names by their old place under `src/native/testing`, which the crate split's
-///  round 10 lifted into the test-folders library.
+///  The one file this crate names by its old place under `src/native/testing`,
+///  which the crate split's round 10 lifted into the test-folders library.
 /// Why:
-///  This target reaches each of them as another crate does, so it holds no copy of its own.
+///  This target reaches it as another crate does, so it holds no copy of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import * as fixtureExecutable from 'monochromatic-disposable-test-folders/…/fixture_executable';
+/// import * as testAlive from 'monochromatic-disposable-test-folders/…/test_alive';
 /// ```
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_alive;
 

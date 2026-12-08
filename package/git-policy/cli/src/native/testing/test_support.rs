@@ -41,7 +41,6 @@ pub(crate) use monochromatic_disposable_test_folders::folders_child_processes_an
     QUIET_WINDOW,
     age,
     an_empty_process_table,
-    arm_watchdog,
     fixture,
     fixture_with_prefix,
     remove,
@@ -50,29 +49,11 @@ pub(crate) use monochromatic_disposable_test_folders::folders_child_processes_an
     track_for_this_thread,
 };
 
-/// What:
-///  The fixture lifecycle both this target and the binary controls run on,
-///  in one file both include by `#[path]` so a fix lands in both,
-///  which this folder's `mod.rs` declares because the Git-free half reaches it too.
-/// Why:
-///  The two targets each kept a copy of these helpers and the copies drifted apart
-/// (`doc/debt-ledger-2026-11-25.md`,
-///  item 11),
-/// so every helper of that lifecycle is written once in `fixture_support_shared_by_both_test_targets.rs`,
-///  and this name keeps the module path every caller already writes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // shared/fixture-support.ts
-/// ```
-pub(crate) use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets;
-
 /// The shared helpers,
 /// named here so every `crate::testing::test_support::name` path stays the same.
 pub(crate) use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::{
     FIXTURE_ROOT_VARIABLE,
     fixture_root,
-    forbid_core_dumps,
     restore_owner_access,
     settle_fixture,
     system_temporary_directories,
