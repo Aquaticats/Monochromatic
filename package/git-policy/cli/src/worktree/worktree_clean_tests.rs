@@ -20,10 +20,11 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     child_directory,
     started_this_test_in_a_child,
 };
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{{
     age,
-    fixture,
     remove,
+};
 };
 use crate::testing::parallel_test_support::{
     ONE_PLACE,

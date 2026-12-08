@@ -55,9 +55,10 @@ use crate::service::service_journal_intent_text_and_parse::{
 use crate::service::service_own_worktree_gone_and_the_stop_of_its_socket::stop_own_socket_of_a_gone_worktree;
 use crate::service::service_unit_manager_recorder_test_support::Recorder;
 use crate::service::service_units_of_removed_worktrees::stop_units_of_gone_worktrees;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    fixture,
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{{
     remove,
+};
 };
 use crate::testing::test_support::git_context;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;

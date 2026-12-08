@@ -25,17 +25,8 @@ pub(crate) const REAL_GIT: &str = "/usr/bin/git";
 
 /// What:
 ///  The Git-free half of the fixtures,
-///  named here so every `crate::testing::test_support::name` path stays the same.
-/// Why:
-/// What:
-///  Whether a test process still runs inside one fixture's folder,
-///  named here so every `crate::testing::test_support::name` path stays the same.
-/// Why:
-///  A fixture that a process still works in cannot be removed,
-///  and the file that answers the question is `test_alive.rs`.
 /// The folder chooser and the runtime directory built to a length inside it,
 /// named here so every `crate::testing::test_support::name` path stays the same.
-
 /// What:
 ///  Shows each notice to a buffer and answers the words it wrote,
 /// as a command's standard error would have received them
@@ -300,18 +291,41 @@ pub(crate) fn fixture_root() -> std::path::PathBuf {
 }
 
 /// What:
-///  This run's shared fixture root,
-///  the one stored copy of the built executable and every process's own folder below it.
+///  One empty fixture folder for this test,
+///  made after this run's statements are handed to the library.
 /// Why:
-///  Same reason as `fixture_root` above:
-///  the run's statements reach the library here,
-///  and a run that names a root keeps its fixtures there.
+///  Every test of this crate makes its fixtures through this file,
+///  and the library names no part of this program,
+///  so this is where the run states what it was given
+///  (`crate::testing::the_statements_of_the_run`).
+///  A control that called the library's own `fixture` first reached the library
+///  before anything was stated, and its folder went beside the build instead of the
+///  root the run names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function runFixtureRoot(): string { theRunStatesThis(); return theLibrary.runFixtureRoot(); }
+/// export function fixture(name: string): string { theRunStatesThis(); return theLibrary.fixture(name); }
 /// ```
-pub(crate) fn run_fixture_root() -> std::path::PathBuf {
+pub(crate) fn fixture(name: &str) -> std::path::PathBuf {
     crate::testing::the_statements_of_the_run::the_run_states_this();
-    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::run_fixture_root();
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(name);
+}
+
+/// What:
+///  One empty fixture folder under a prefix of the caller's,
+///  made after this run's statements are handed to the library.
+/// Why:
+///  Same reason as `fixture` above.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function fixtureWithPrefix(prefix: string, name: string): string { theRunStatesThis(); return theLibrary.fixtureWithPrefix(prefix, name); }
+/// ```
+pub(crate) fn remove(root: &std::path::Path) {
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root);
+}
+
+pub(crate) fn fixture_with_prefix(prefix: &str, name: &str) -> std::path::PathBuf {
+    crate::testing::the_statements_of_the_run::the_run_states_this();
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture_with_prefix(prefix, name);
 }

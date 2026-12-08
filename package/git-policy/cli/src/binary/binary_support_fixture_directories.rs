@@ -42,11 +42,6 @@ use std::process::Command;
 ///  Both test targets now read one copy of the helpers
 ///  (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/fixture_support_shared_by_both_test_targets.rs`),
 ///  and a caller that named one of them through this module goes on working.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * from '../shared/fixture-support.ts';
-
 /// What:
 ///  Read the fixture's wrapper once per test process,
 /// so its pages are in the page cache before any bounded command
@@ -239,7 +234,6 @@ pub fn remove(fixture: &Fixture) {
 /// The one shape a helper process is started with,
 /// named here so the writer of a fixture's executable beside it owns the `tee` it starts,
 /// as every other helper this crate starts is owned,
-
 /// What:
 ///  The two files this crate names by their old place under `src/native/testing`,
 ///  which the crate split's round 10 lifted into the test-folders library.
@@ -252,7 +246,6 @@ pub fn remove(fixture: &Fixture) {
 /// import * as fixtureExecutable from 'monochromatic-disposable-test-folders/…/fixture_executable';
 /// import * as textWithoutThePaths from 'monochromatic-disposable-test-folders/…/text_without_the_paths_a_fixture_chose';
 /// ```
-
 /// What:
 ///  The paths one fixture chose,
 ///  which a control takes out of the text it judges.

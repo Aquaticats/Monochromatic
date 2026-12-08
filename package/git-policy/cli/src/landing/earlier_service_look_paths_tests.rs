@@ -4,9 +4,10 @@
 //! each answered in disposable folders of its own.
 
 use super::*;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    fixture_with_prefix,
+use crate::testing::test_support::fixture_with_prefix;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{{
     remove,
+};
 };
 use std::path::{
     Path,

@@ -28,7 +28,7 @@ use crate::clone_holder_scan::{
     HolderScan,
     parse_holder_scan,
 };
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
+use crate::testing::test_support::fixture;
 use crate::worktree_clone_mount_handler::sweep_dataset_facts::DMU_OBJECT_SET_FILESYSTEM;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
     DatasetReader,

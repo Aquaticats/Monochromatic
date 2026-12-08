@@ -51,7 +51,9 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
     ScriptedFacts,
     scripted_facts,
 };
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{fixture, remove};
+
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{{fixture, remove};
+};
 use crate::testing::test_support::fixture_repository_makers::repository;
 use forbidden_strings::CandidateScan;
 use std::ffi::OsString;

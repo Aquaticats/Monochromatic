@@ -30,7 +30,7 @@
 
 use super::verify_the_mount;
 use crate::subvolume::fs_mount_options::MountFacts;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
+use crate::testing::test_support::fixture;
 use crate::worktree_clone_mount::FreshSlotLookup;
 use crate::worktree_clone_mount::clone_folder_identity::CloneFolderIdentity;
 use crate::worktree_clone_shutdown_unmount_pass::shutdown_unmount_pass_test_doubles::{

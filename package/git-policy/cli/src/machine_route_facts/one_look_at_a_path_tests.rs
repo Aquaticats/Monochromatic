@@ -29,7 +29,7 @@ use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::{
     PathState,
 };
 /// One fixture folder of this call's own.
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
+use crate::testing::test_support::fixture;
 /// The account this process runs as,
 /// which owns every file the control writes.
 use crate::worktree_clone_add_route::add_grants::this_account;

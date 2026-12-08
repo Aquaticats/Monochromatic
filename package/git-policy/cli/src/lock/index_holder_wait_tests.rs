@@ -26,9 +26,10 @@ use crate::lock::index_lock_holders::scan_platform_holders_bounded;
 use crate::lock::index_lock_looks::look_at_the_index_before_a_merge;
 use crate::lock::index_wait_outcome::IndexWait;
 use crate::lock::stale_ref_lock_killed_git::Helper;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    fixture,
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{{
     remove,
+};
 };
 use crate::testing::test_support::fixture_notice_sinks::SharedSink;
 use std::time::Duration;
