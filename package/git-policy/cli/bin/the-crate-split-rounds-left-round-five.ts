@@ -35,6 +35,7 @@ import {
 } from './the-crate-split-rounds-left-library-uses.ts';
 import {
   type Placements,
+  placementTreeOf,
   placementsIn,
 } from './the-crate-split-rounds-left-placements.ts';
 import {
@@ -78,12 +79,40 @@ export async function roundFive({
    The plan's placement data.
    */
   const data = await placementDataOf({ root, },);
-  if (data.liftedLibrariesProblem !== undefined)
-    throw new Error(data.liftedLibrariesProblem,);
+  if (data.liftedLibrariesProblem !== undefined) {
+    /**
+     The order the crates stand in cannot be read, so no file can be counted in a library and no use of one can be ranked:
+     the line names the list that refused, as rounds 10, 11 and 13 name it, rather than only that the predicate threw.
+     */
+    return {
+      number: 5,
+      round: 'split-libraries-stand-alone',
+      done: false,
+      read: {
+        count: 0,
+        noun: 'library files',
+      },
+      reason: `no library file can be counted, because the order the libraries stand in could not be read: ${
+        data.liftedLibrariesProblem
+      }`,
+    };
+  }
   /**
-   The placing of one file, in the order the placement README gives.
+   The folder the crate's sources sit in, which is where every path starts.
    */
-  const placements: Placements = placementsIn(data,);
+  const sourceRoot = sourceRootOf({ root, },);
+  /**
+   The placing of one file, in the order the placement README gives, told what stands in each source folder and what each
+   sidecar follows: the plan's data keys a row by a module's own name, so the folder a module stands in is the tree's fact
+   (`AGENTS.md` rule `PLK`; `layout-placement/README.md`, "Where a file's placement comes from").
+   */
+  const placements: Placements = placementsIn(
+    data,
+    placementTreeOf({
+      sources,
+      sourceRoot,
+    },),
+  );
   /**
    The order the crates stand in for a use of one by another, which the plan's own lift order fixes.
    */
@@ -91,10 +120,6 @@ export async function roundFive({
     lifted: data.lifted,
     folded: data.folded,
   },);
-  /**
-   The folder the crate's sources sit in, which is where every path starts.
-   */
-  const sourceRoot = sourceRootOf({ root, },);
   /**
    Each file of the crate, by the crate the plan places it in, and each module the plan places, by its crate.
    */
