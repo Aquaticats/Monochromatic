@@ -7787,6 +7787,56 @@ so whichever merges second merges `main` first.
 The item of "Next" that has each library shown to stand alone before the next is lifted still holds for a library that uses another;
 this one uses none.
 
+### The `native` level leaves the tree with the tool's third round, and its merge waits for the commands to read that
+
+Decided by the coordinating session at 2026-12-08T02:24:16-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+The third round of the tool that moves folders proves the tool on real folders,
+and its first real move takes the `native` level out of the crate:
+every file moves from `src/native/<folder>/` to `src/<folder>/`,
+about five thousand renames,
+with the crate's root files and the manifest's paths.
+The session's brief for that round asked for it,
+and the session had not seen that the proof is the largest move of round 7.
+It stands:
+a tool makes it,
+and it is the level the plan removes.
+
+What the session measured on that round's branch at `946762d1bc`,
+with the command that says whether the split is finished:
+with the level gone,
+round 7 reads 494 of 2698 release files as having no placement,
+where none has none on `main`,
+and round 5 reads 211 library files and 290 paths that cannot be placed,
+where `main` reads 279 and 3.
+The command names a file by the path it came from,
+`native/<folder>/<file>.rs`,
+in its decided rows,
+its folder rule and its split rule,
+and does not find the file one level up.
+It stays red,
+so nothing is released too soon;
+but every reading the split is steered by would be wrong,
+and so would the control of each round that compares the loops command before and after its change.
+
+So:
+
+- a round mends the command's placing first,
+  so that a file is placed the same with the level and without it,
+  and proves it on that branch;
+- the merge of the tool's third round waits for that round's merge.
+  This is a hold,
+  and the failure it prevents is the one measured above;
+- the placement rows are not rewritten for the level.
+  They stay the record of where a file came from,
+  as the reading of a moved file already takes them.
+
+Every round that changes the crate's Rust and is running when the level goes merges `main` afterwards;
+Git carries its changes to the renamed files,
+and a file it added under `src/native/` is moved by hand.
+
 ### A tree-wide rewrite of paths is not held for a file it pushes over the line budget
 
 Decided by the coordinating session at 2026-12-08T01:26:03-05:00,
