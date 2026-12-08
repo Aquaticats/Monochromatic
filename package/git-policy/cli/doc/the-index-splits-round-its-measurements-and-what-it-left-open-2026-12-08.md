@@ -37,7 +37,7 @@ each with `git log --format=%cI`:
   the two pages take the semantic line breaks the repository's linter reads.
 
 Every log this page names is a file of the round's kept folder,
-`/home/user/temp/agent/git-policy-cli-the-folder-mover-splits-an-index-so-a-folder-of-several-targets-moves-whole-in-one-move-scratch/keep/`,
+`~/temp/agent/git-policy-cli-the-folder-mover-splits-an-index-so-a-folder-of-several-targets-moves-whole-in-one-move-scratch/keep/`,
 under the name given beside the claim.
 
 ## 1. The state confirmed, and this brief's numbers corrected
