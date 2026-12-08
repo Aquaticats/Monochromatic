@@ -13050,6 +13050,12 @@
           "files": 10
         }
       ],
+      "native/source_guard": [
+        {
+          "target": "cli/checking_the_source_tree_against_the_rules",
+          "files": 74
+        }
+      ],
       "native/standards_review": [
         {
           "target": "cli/reviewing_landed_commits_against_standards",
