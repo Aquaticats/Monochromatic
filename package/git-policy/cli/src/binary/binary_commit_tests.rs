@@ -830,12 +830,9 @@ fn what_the_pack_read_found(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function assertNoTransactionLockShadowOrKeep(fixture, repo): string  // the pack directory
+/// function assertNoTransactionLockShadowOrKeep(repo): string  // the pack directory
 /// ```
-fn assert_no_transaction_lock_shadow_or_keep(
-    fixture: &Fixture,
-    repo: &Path,
-) -> PathBuf {
+fn assert_no_transaction_lock_shadow_or_keep(repo: &Path) -> PathBuf {
     let git_dir: PathBuf = repo.join(".git");
     let registry: Vec<String> = std::fs::read_dir(git_dir.join("cli-git-transactions"))
         .map(|entries| {
@@ -915,7 +912,7 @@ pub(super) fn assert_nothing_left(
     fixture: &Fixture,
     repo: &Path,
 ) {
-    let pack_directory: PathBuf = assert_no_transaction_lock_shadow_or_keep(fixture, repo);
+    let pack_directory: PathBuf = assert_no_transaction_lock_shadow_or_keep(repo);
     let read: PackRead = read_the_pack_directory(fixture, repo, pack_directory.as_path());
     assert!(
         read.garbage == 0,
@@ -947,7 +944,7 @@ pub(super) fn assert_nothing_left_with_the_packs_before(
     repo: &Path,
     packs_before: &[String],
 ) {
-    let pack_directory: PathBuf = assert_no_transaction_lock_shadow_or_keep(fixture, repo);
+    let pack_directory: PathBuf = assert_no_transaction_lock_shadow_or_keep(repo);
     let read: PackRead = read_the_pack_directory(fixture, repo, pack_directory.as_path());
     let leftovers: Vec<&String> = read
         .named
