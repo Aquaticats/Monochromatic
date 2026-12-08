@@ -145,10 +145,10 @@ pub(crate) fn the_release_files_the_five_libraries_hold() -> Vec<String> {
                 key = Some(name.to_owned());
                 continue;
             }
-            if let Some(rest) = trimmed.strip_prefix("\"crate\": ")
-                && let (Some(rest), Some(name)) = (rest.strip_suffix(','), key.as_ref())
+            if let Some(crate_line) = trimmed.strip_prefix("\"crate\": ")
+                && let (Some(named), Some(name)) = (crate_line.strip_suffix(','), key.as_ref())
             {
-                let crate_name: &str = rest.trim_matches('"');
+                let crate_name: &str = named.trim_matches('"');
                 if THE_FIVE_LIBRARIES.contains(&crate_name)
                     && !name.ends_with("_tests.rs")
                     && !name.ends_with("_test.rs")

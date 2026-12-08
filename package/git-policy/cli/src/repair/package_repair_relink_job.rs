@@ -76,7 +76,8 @@ async fn relink_one(
 /// What:
 ///  Relink every tool one record names,
 /// awaited by the service's round,
-/// with the bounds and the search path the program hands in.
+/// with the bounds and the search path the program hands in,
+/// and the add's own search path taken from the record.
 /// Why:
 ///   The add no longer does this work;
 /// the record says which worktree and which tools,
@@ -85,12 +86,7 @@ async fn relink_one(
 /// and the verdict names every tool that failed.
 /// The environment arrives as a value,
 /// because a library that read the process for the program's own bounds could not stand beside another program.
-
-/// What:
-///  `relink_awaiting` with what the tools read from the process injected,
-/// and the add's own search path taken from the record.
-/// Why:
-///   The tools' programs and bounds come from the process a service runs in,
+/// The tools' programs and bounds come from the process a service runs in,
 /// which a control cannot choose for the test binary;
 /// the search path is the add's when it recorded one,
 /// because that is the path the owner decided the repair resolves on,
