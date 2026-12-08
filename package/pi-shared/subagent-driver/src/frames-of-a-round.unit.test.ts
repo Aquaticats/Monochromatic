@@ -216,7 +216,7 @@ await describe({
       children: [
         ...ROUND_FRAME_NAMES.map(function writesOne(frame,) {
           return it({
-            name: `carries the ban on synthetic host load, the plain-git sentence and the scratch-folder lines, from ${frame}`,
+            name: `carries the ban on synthetic host load, the bounded-scripts sentence, the plain-git sentence and the scratch-folder lines, from ${frame}`,
             fn: async () => {
               /**
                The prompt the frame writes.
