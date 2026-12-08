@@ -9,17 +9,15 @@
 
 use super::*;
 use crate::landing::service_land_settings::Settings;
-use crate::landing::service_scratch_ref_of_a_dropped_batch::scratch_ref;
+use crate::landing::service_scratch_ref_names_and_values::scratch_ref;
 use crate::landing::side_reference_written_here::{
     LockMark,
     SideReferenceWritePlan,
 };
-use crate::testing::test_support::{
-    fixture,
-    git,
-    git_text,
-    repository,
-};
+use crate::testing::disposable_test_folders::fixture;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_text;
 use std::path::PathBuf;
 
 /// The batch every control here lands.

@@ -114,6 +114,16 @@ use crate::constants::{
     LOCKFILE_NAME,
 };
 /// What:
+/// `use crate::git_base::crate_root_spelled_for_a_person;` imports `crate_root_spelled_for_a_person` from another module of this crate so this file can name it unqualified.
+/// Why:
+/// `crate_root_spelled_for_a_person` is used by `line_for_a_crate_at_the_catalog_root`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { crate_root_spelled_for_a_person } from 'crate/git_base';
+/// ```
+use crate::git_base::crate_root_spelled_for_a_person;
+/// What:
 /// `use crate::install::{InstallError, InstallReport, InstallRequest, LockBaseFactory, VERIFY_ARGS, arguments_for, install_rust_lockfiles, verification_cached};` imports `InstallError`,
 /// `InstallReport`,
 /// `InstallRequest`,
@@ -214,12 +224,32 @@ pub enum StepOutcome {
         /// `&str`,
         /// borrowed).
         /// Why:
-        /// The shadow ignores a skip silently,
-        /// but tests and logs can say why no install check ran.
+        /// The shadow ignores this skip silently,
+        /// but tests and logs can say why no install check ran;
+        /// a skip a person must read is `SkippedWithALine`.
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts
         /// { kind: 'skipped', reason: string }
+        /// ```
+        String,
+    ),
+    /// Nothing to do here,
+    /// and a line the shim prints before the user's command runs:
+    /// this step checked no dependency of the crate the command is for.
+    /// The command itself runs as the user typed it.
+    SkippedWithALine(
+        /// What:
+        /// The line to print,
+        /// as text (`String`,
+        /// owned).
+        /// Why:
+        /// `line_for_a_crate_at_the_catalog_root` builds it,
+        /// so a control asserts the line the program prints rather than a second copy of the words.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// { kind: 'skipped-with-a-line', line: string }
         /// ```
         String,
     ),
@@ -457,6 +487,36 @@ fn write_stamp(
 }
 
 /// What:
+/// `pub(crate) fn line_for_a_crate_at_the_catalog_root() -> String` is the line the shim prints when the install step skips
+/// a crate whose folder IS the catalog root:
+/// this step checks no dependency of that crate,
+/// why,
+/// and the route that does check it.
+/// Why:
+/// The step reads a crate only when its folder stands below the catalog root,
+/// so a command that resolves dependencies in that layout would otherwise run with no policy check and no line at all
+/// (`package/cargo-shadow/cli/doc/second-pass-read-of-0.1.5-alpha.41-of-2026-12-08.md`,
+/// N-1).
+/// The crate root is named the way `crate_root_spelled_for_a_person` names it,
+/// and the route that does check this layout is `cargo update`,
+/// which asks the base revision for this crate's lockfile since `119e56a607`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lineForACrateAtTheCatalogRoot = (): string => `the install step checks no dependency ...`;
+/// ```
+pub(crate) fn line_for_a_crate_at_the_catalog_root() -> String {
+    // What: the empty crate dir names the catalog root itself, and the helper spells it the way a person opens that
+    //       folder.
+    // Why: a sentence that printed the empty text would name no folder at all (`AGENTS.md` rule `DGT`).
+    let crate_root: &str = crate_root_spelled_for_a_person("");
+    // Macro `format!`: builds a `String` from a template.
+    return format!(
+        "the install step checks no dependency of the crate whose folder is the catalog root ({crate_root}), because it reads a crate only when that crate's folder stands below the catalog root; nothing this command resolves is held to the catalog policy, and `cargo update` does check that crate"
+    );
+}
+
+/// What:
 /// `pub fn run_install_step(request: &StepRequest) -> StepOutcome` runs the step for the workspace of `request.start_dir`.
 /// Why:
 /// Outside a catalog repository,
@@ -506,6 +566,14 @@ pub fn run_install_step(request: &StepRequest) -> StepOutcome {
         // `None`: the present or the absent value of an `Option`.
         // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
         None => {
+            // A crate whose folder IS the catalog root: `find_cargo_root` answers that folder itself, and a relative path
+            // that is empty is no crate dir. The step reads a crate only when its folder stands below the root, so what
+            // it did here is check nothing, and it says so before the user's command runs rather than passing the skip
+            // off as a check.
+            if cargo_root == catalog_root {
+                return StepOutcome::SkippedWithALine(line_for_a_crate_at_the_catalog_root());
+            }
+            // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
             return StepOutcome::Skipped(
                 "the Cargo workspace is not below the catalog repository".to_string(),
             );

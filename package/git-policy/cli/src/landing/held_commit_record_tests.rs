@@ -21,7 +21,7 @@ use super::{
     write,
 };
 use crate::service::service_journal_intent_text_and_parse::Intent;
-use crate::testing::test_support::remove;
+use crate::testing::disposable_test_folders::remove;
 use std::path::{
     Path,
     PathBuf,
@@ -30,7 +30,7 @@ use std::path::{
 /// A directory of this control's own,
 /// holding a Git directory with nothing in it.
 fn fixture(name: &str) -> (PathBuf, PathBuf) {
-    let root: PathBuf = crate::testing::test_support::fixture(name);
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture(name);
     let git_dir: PathBuf = root.join("repo/.git");
     std::fs::create_dir_all(git_dir.as_path()).expect("the Git directory");
     return (root, git_dir);

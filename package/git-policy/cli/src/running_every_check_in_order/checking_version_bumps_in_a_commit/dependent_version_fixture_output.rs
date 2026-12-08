@@ -20,7 +20,7 @@ use crate::dependent_version::dependent_version_content::{
     WhatMakesAPolicyCheckIncomplete,
 };
 /// Canonical JSON writers shared with the fixture reader.
-use crate::dependent_version::dependent_version_fixture_json::{
+use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::dependent_version_fixture_json::{
     array,
     object,
     quote,

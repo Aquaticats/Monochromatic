@@ -123,7 +123,7 @@ fn time_an_add(
     // The add's own end is waited for within a bound, so an add that hangs costs one sample instead of the whole run,
     //  and the child is started through the fixtures' own start, so the test thread's fixtures end it however the test ends.
     let child: std::process::Child =
-        crate::testing::test_support::spawn_owned(&mut command).expect("the add starts");
+        crate::testing::test_process_owner::spawn_owned(&mut command).expect("the add starts");
     let started: std::io::Result<std::process::ExitStatus> =
         wait_within(child, A_SAMPLE_IS_GIVEN_UP_AT);
     let taken: Duration = began.elapsed();

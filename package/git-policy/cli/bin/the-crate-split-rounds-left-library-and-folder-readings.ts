@@ -17,9 +17,9 @@ import {
 import { nameInTree, } from './the-crate-split-rounds-left-lines.ts';
 import { liftedLibrariesReadingOf, } from './the-crate-split-rounds-left-lifted-libraries.ts';
 import {
-  everyLibrarySentenceOf,
   liftedLibraryReadingsOf,
 } from './the-crate-split-rounds-left-whether-a-library-has-left.ts';
+import { everyLibrarySentenceOf, } from './the-crate-split-rounds-left-the-sentence-a-librarys-line-prints.ts';
 
 /**
  Round 11, `refactor/git-policy-cli-split-lift-<library>`: step 10's lifts.

@@ -6,7 +6,7 @@ use super::{
     MOUNT_WAIT,
     the_mount_at,
 };
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

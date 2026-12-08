@@ -10,7 +10,7 @@
 use super::*;
 use crate::service::service_server_batch_and_idle_limits::IDLE_EXIT;
 use crate::service::service_server_serve_settings::ServeSettings;
-use crate::testing::test_support::remove;
+use crate::testing::disposable_test_folders::remove;
 use std::path::{
     Path,
     PathBuf,

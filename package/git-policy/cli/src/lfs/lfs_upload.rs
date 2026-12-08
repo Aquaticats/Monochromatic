@@ -89,8 +89,10 @@ use crate::lfs::lfs_upload_explanations::{
 };
 /// What to upload.
 use crate::lfs::lfs_upload_plan_itself::UploadPlan;
+/// The push that clears a stale reference lock before it runs,
+/// named with the server a stop of the upload must say.
+use crate::lock::push_lock_clearing::run_bounded_push_naming;
 use crate::push::auto_push_single_flight::PushGit;
-use crate::push::bounded_push::run_bounded_push_naming;
 /// The grace a stopped child gets,
 /// the push runner,
 /// and how long a push's patience lets a wait pass.

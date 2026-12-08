@@ -30,20 +30,20 @@ use crate::subvolume::subvolume_preflight_paths::{
 };
 use crate::subvolume::subvolume_run::Run;
 use crate::subvolume::subvolume_sync_attrs_fifo::make_fifo;
-use crate::subvolume::subvolume_test_support::{
-    Hooked,
-    PlainPlatform,
+use crate::subvolume::subvolume_test_support_fixtures::{
     checkout_with_worktree,
     index_inode,
     make_checkout,
     migrate_arguments,
     run_command,
 };
-use crate::testing::test_support::{
+use crate::subvolume::subvolume_test_support_hooked_platform::Hooked;
+use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
+use crate::testing::disposable_test_folders::{
     fixture,
-    git_text,
     remove,
 };
+use crate::testing::test_support::git_text;
 use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;
 
@@ -564,7 +564,7 @@ fn the_nested_worktree_switch_keeps_worktrees_ordinary() {
 #[test]
 fn a_process_inside_the_checkout_is_named_in_the_warning() {
     let (parent, root) = checkout_with_worktree("migrate-process-warning");
-    let mut child: std::process::Child = crate::testing::test_support::spawn_owned(
+    let mut child: std::process::Child = crate::testing::test_process_owner::spawn_owned(
         std::process::Command::new("sleep")
             .arg("60")
             .current_dir(root.as_path()),
@@ -899,7 +899,7 @@ fn a_named_pipe_where_the_unreadable_list_belongs_ends_the_run_at_once() {
     let root: PathBuf = make_checkout(parent.as_path(), "checkout");
     let layout: Layout = layout_of(root.as_path()).expect("layout");
     make_fifo(layout.unreadable_path.as_path(), 0o600).expect("named pipe");
-    let read = crate::testing::test_support::finished_within(move || {
+    let read = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
         let inside: Layout = layout_of(root.as_path()).expect("layout");
         let platform: PlainPlatform = PlainPlatform::new();
         let mut say = |_text: &str| {};

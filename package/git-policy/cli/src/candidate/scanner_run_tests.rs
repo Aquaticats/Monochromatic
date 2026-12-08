@@ -35,11 +35,9 @@ use crate::candidate::scanner_test_support::{
     run_isolated,
 };
 use crate::repo_read::git_metadata::strip_git_line;
-use crate::testing::test_support::{
-    REAL_GIT,
-    git,
-    repository,
-};
+use crate::testing::test_support::REAL_GIT;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use forbidden_strings::{
     CandidateScan,
     RulesEntry,

@@ -85,14 +85,6 @@ use crate::worktree::worktree_snapshot_ahead_asks::{
     TAG,
     wake_the_service,
 };
-/// The same names for the parts of this crate that read a pool's entries.
-pub(crate) use crate::worktree::worktree_snapshot_ahead_names::{
-    POLL,
-    ahead_key,
-    candidates,
-    made_at,
-    over_kept,
-};
 use crate::worktree::worktree_snapshot_index_step::Proof;
 use crate::worktree::worktree_snapshot_source::SnapshotSource;
 use std::ffi::{

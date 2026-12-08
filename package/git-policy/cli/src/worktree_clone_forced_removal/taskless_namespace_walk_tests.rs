@@ -221,7 +221,7 @@ fn every_other_refusal_is_a_blind_read() {
 fn a_process_table_holding_this_process() -> PathBuf {
     // What: one folder of this call's own, which the test thread removes however the control ends.
     // Why: a fixed path outside the fixture root would be shared with every other run.
-    let root: PathBuf = crate::testing::test_support::fixture("walked-namespaces");
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture("walked-namespaces");
     let table: PathBuf = root.join("proc");
     // What: this process's number, which is the entry's name in the shaped table.
     // Why: the walk skips any entry whose name is not a process number.
@@ -295,7 +295,8 @@ fn a_tasks_namespace_answers_its_id_or_this_kernel_has_none() {
 fn a_table_with_no_task_answers_no_id() {
     // What: one folder of this call's own, holding a process table with no entry in it.
     // Why: the empty table is the control that the set is the table's and not a constant, and it reads no namespace of any task.
-    let empty: PathBuf = crate::testing::test_support::fixture("walked-namespaces-empty");
+    let empty: PathBuf =
+        crate::testing::disposable_test_folders::fixture("walked-namespaces-empty");
     let none: PathBuf = empty.join("proc");
     std::fs::create_dir_all(none.as_path()).expect("an empty table");
     let answered: BTreeSet<u64> =
@@ -310,7 +311,7 @@ fn a_table_with_no_task_answers_no_id() {
 /// which is the rule the scan's own reads keep.
 #[test]
 fn a_task_that_ended_is_gone_and_not_a_blind_read() {
-    let empty: PathBuf = crate::testing::test_support::fixture("walked-namespaces-gone");
+    let empty: PathBuf = crate::testing::disposable_test_folders::fixture("walked-namespaces-gone");
     let table: PathBuf = empty.join("proc");
     // What: the entry of a task whose `ns/mnt` link no run made.
     // Why: the open of a link that is not there answers `ENOENT`, which is a task that is gone.

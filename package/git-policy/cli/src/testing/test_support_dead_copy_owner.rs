@@ -18,7 +18,7 @@
 
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
-use crate::testing::test_support::spawn_owned;
+use crate::testing::test_process_owner::spawn_owned;
 use std::process::Command;
 
 /// What:

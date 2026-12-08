@@ -19,12 +19,12 @@
 //! const left = leftBehind(fixture, repo); // [['head', '...'], ['stored %T', '...'], ...]
 //! ```
 
-use super::support::{
-    Fixture,
-    NATIVE_GIT_BOUND_SECONDS,
+use crate::support_fixture_service::Fixture;
+use crate::support_native_git_command::{
     native_git_bound,
     native_git_output,
 };
+use crate::support_program_names_and_time_bound::NATIVE_GIT_BOUND_SECONDS;
 use std::path::{
     Path,
     PathBuf,

@@ -692,22 +692,33 @@ while `packageId` keeps the old date,
 and `rustup toolchain install` would install the stale channel.
 
 Requests for today's downloaded tools.
-A run has checked some of them by a live `update` in a disposable home against the current lock;
-the four Linux platforms resolve to the same files
-except that a `musl` platform gets a row only where the release names a `musl` build,
-so a release naming none leaves both `musl` keys out.
-The `musl` rows today's lock still holds for an asset whose name says no `musl` were resolved before that rule,
-and they go in one of two ways:
+A live `update` has run over the whole plan since the `musl` guard shipped:
+the daily lock step of 2026-12-08T01:49:16-05:00 (`e9bd07060b`) resolved the whole plan
+(`doc/what-a-platform-with-no-artifact-row-is-told-2026-12-07.md`,
+"The keys this state has already taken out of the lock").
+The `musl` guard is the `github:` resolver's own,
+and the coordinating session chose it on 2026-12-07T11:20:03-05:00 with the owner's veto open,
+so it is not an answer of the owner.
+A `github:` request gives a `musl` platform a row only where the release names a `musl` build,
+so a release naming none leaves both `musl` keys out;
+the Zig resolver and the Android SDK and conda resolvers give a `musl` platform the glibc platform's file,
+so their `musl` rows are written by those resolvers and no `update` takes them out.
+The `musl` rows today's lock still holds for a `github:` request whose asset name says no `musl`
+were resolved before the guard,
+and the request decides what the next `update` does with them:
 an exact request the lock already holds keeps every row it holds,
 so the pinned `github:ggml-org/llama.cpp@b9829` keeps both of its `musl` keys while its request text is unchanged,
-and a floating request's keys go on the next `update` that resolves that request:
+and a floating request's keys go on the next `update` that resolves that request.
+The lock's `mpm` rows are one `py3-none-any` wheel and its `java` rows are `alpine-linux` builds,
+so neither is a glibc archive under a `musl` key,
+and neither the exception nor the floating rule is about them:
 
 - `bin`:
   `github:marcosnils/bin@0.29.4` (pinned;
   keep the `bootstrap` option).
 - `mpm`:
-  `pipx:meta-package-manager@8.2.0`
-  (pinned;
+  `pipx:meta-package-manager@latest`
+  (floating;
   keep `route: mpm-uvx` and the `bootstrap` option with `distribution: wheel`).
 - `bun`:
   `github:oven-sh/bun@bun-v1.3.14` (pinned tag;
@@ -3397,6 +3408,37 @@ A version kept for a running process is judged again by the next pass:
 nothing marks it as kept,
 so it goes once no process holds it and no other rule keeps it.
 
+**A run that could not read a process of this account says so.**
+The pass reads this account's own processes once,
+and a process whose own record this account may not read,
+or whose start record this run cannot read,
+leaves the copies it may be using unjudged.
+Until that line existed,
+such a run printed the sentence for a run that found nothing to delete and named no process:
+the four reasons that sentence lists are not this one,
+so a person was told something false about why nothing was deleted,
+which is what a real run met on 2026-12-08.
+The run now says one line on standard error,
+before the first deletion and in a dry run as well,
+naming the toolchain root,
+how many processes of this account it could not read,
+how many of those it could tell the start of and how many it could not,
+and what a person can do:
+a copy left unjudged is judged again by the next pass,
+which deletes it once no process holds it and no other rule keeps it;
+a process that hides what it runs,
+through `prctl(PR_SET_DUMPABLE, 0)`,
+holds the copies it may be using until it ends or stops hiding them;
+and a start record this run cannot read comes from how the process table is mounted,
+which this machine's owner changes.
+The count in that line is the processes and nothing else:
+a store this run cannot place,
+an account number it cannot read and a process table it cannot list keep every copy as well,
+and none of those three is a process.
+The line is said whether or not the store holds a copy this run would judge,
+because the processes are read before this run knows what it would delete,
+and a run silent about them reads like a run that could read them all.
+
 **The known locks are read again immediately before each deletion,
 and a version a lock names by then stays.**
 That is the owner's answer of 2026-11-15,
@@ -5560,3 +5602,17 @@ and naming an answer there would take away this crate's only proof
 that the walk reads `/proc/<pid>/cwd`,
 `/proc/<pid>/fd`
 and a store the account reaches through a link.
+
+The controls that run the built binary read a table of their own rather than an answer:
+the prune runs as another program,
+so `read_the_table_as` cannot reach it,
+and `tests/toolchain.rs` names a directory in its fixture through `MPM_SHADOW_TEST_PROCESS_TABLE` instead
+(`src/toolchain/the_process_table_this_run_reads.rs`).
+That variable is compiled out of a release build behind the crate's `test-seams` feature,
+which the `test` tasks build with,
+the shape `doc/decision/cli-git-test-only-switches-compiled-out-of-release.md` chose for the git wrapper's switches.
+`the_prune_names_the_tool_folders_no_known_lock_names_before_it_deletes` reads such a table for both of its runs,
+and `the_prune_keeps_every_copy_when_a_process_that_hides_what_it_runs_has_no_start_this_run_can_read` holds one
+entry of it in the state the pass keeps every copy for:
+it hides what it runs,
+and its start cannot be read.

@@ -170,7 +170,7 @@ pub fn a_filling_that_did_not_run_to_its_end(
         fixture,
         git_dir,
         worktree,
-        crate::support_observation::SERVICE_WORK_PATIENCE,
+        crate::support_observation_waiting_for_the_after_commit_work::SERVICE_WORK_PATIENCE,
     );
 }
 
@@ -237,7 +237,7 @@ pub fn a_filling_that_did_not_run_to_its_end_within(
     return Some(format!(
         "the filling of {} {ended}: its record stands in {where_it_stands}, whose queue holds {}, and {said}. The build directory the filling publishes was left as it was carried, and the next add fills it",
         worktree.display(),
-        crate::support_observation::work_listing(work.as_path()),
+        crate::support_observation_waiting_for_the_after_commit_work::work_listing(work.as_path()),
     ));
 }
 
@@ -522,5 +522,8 @@ pub fn end_the_fills_clean_within(
     );
     std::fs::remove_file(link.as_path())
         .expect("the fixture's Cargo link goes before the stand-in takes its name");
-    crate::support_fixture_directories::executable(link.as_path(), script.as_bytes());
+    crate::support_fixture_directories::fixture_executable::executable(
+        link.as_path(),
+        script.as_bytes(),
+    );
 }

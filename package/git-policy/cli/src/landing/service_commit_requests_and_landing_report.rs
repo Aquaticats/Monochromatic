@@ -39,7 +39,7 @@ use crate::landing::landed_summary::{
     summary_line,
 };
 /// The commit an amend makes when the branch moved under it.
-use crate::landing::service_amend_replayed::AmendedCommit;
+use crate::landing::service_amend_replayed_the_commit_made_again::AmendedCommit;
 use crate::landing::service_commit_input_notes_and_embedded_commit::{
     Embedded,
     print_note,
