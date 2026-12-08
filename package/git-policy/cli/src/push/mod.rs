@@ -33,9 +33,6 @@
 //!   as the cause its hint is chosen by.
 //! - `manual_push_porcelain.rs`:
 //!   authoritative manual-push updates discovered by a private dry-run push and confirmed with ls-remote.
-//! - `push_deadline_and_patience_settings.rs`:
-//!   the deadline a push may show nothing for,
-//!   its default and the patience a push runs under.
 //! - `child_class.rs`:
 //!   the classes of Git step a commit starts for itself,
 //!   with the bound and the notice grace of each.
@@ -85,9 +82,6 @@
 //! - `push_failure_notice_cleared_after_a_push.rs`:
 //!   the records a push of a branch makes no longer true,
 //!   and the step that removes them once such a push succeeded.
-//! - `push_limit_held_for_an_ordering.rs`:
-//!   where a control holds a run's limit until the ordering it needs has happened,
-//!   so a stop is never decided by elapsed time alone.
 //! - `push_minimum_rate.rs`:
 //!   the least traffic a push's connection must carry in one window and still count as progress,
 //!   the variable that sets it and its measured default.
@@ -153,6 +147,9 @@
 //! - `push_progress.rs`:
 //!   the clock that stops a push on a stall,
 //!   over what one look at its tree finds.
+//! - `push_deadline_and_patience_settings.rs`:
+//!   the deadline a push may show nothing for,
+//!   its default and the patience a push runs under.
 //! - `push_wait_until_done.rs`:
 //!   the wait of a bounded run:
 //!   it ends when the run does,
@@ -505,10 +502,6 @@ pub mod stop_cause_and_words;
 /// The stop of a running push and the sweep of the lock files it and what it started leave.
 pub mod stop_of_a_push_and_sweep_of_its_locks;
 
-/// Where a control holds a run's limit until the ordering it needs has happened,
-/// so a stop is never decided by elapsed time alone.
-pub mod push_limit_held_for_an_ordering;
-
 /// What one look at a push's tree finds:
 /// the bytes each process moved,
 /// the processor time it used,
@@ -519,6 +512,11 @@ pub mod push_progress_meter;
 /// The clock that stops a push on a stall,
 /// over what one look at its tree finds.
 pub mod push_progress;
+
+/// The deadline a push may show nothing for,
+/// its default and the patience a push runs under,
+///  which the program reads and hands to the clock above.
+pub mod push_deadline_and_patience_settings;
 
 /// The least traffic a push's connection must carry in one window and still count as progress,
 /// the variable that sets it and its measured default.
@@ -615,10 +613,6 @@ pub mod auto_push_reconcile_branch_advance;
 
 /// The reading of a configured push refspec and the judgement of what the refspecs make of one branch.
 pub mod auto_push_refspec_judging;
-
-/// The deadline a push may show nothing for,
-/// its default and the patience a push runs under.
-pub mod push_deadline_and_patience_settings;
 
 /// The public update of one pushed reference and the limits on the probe's side-by-side queries.
 pub mod manual_push_update_and_query_limits;

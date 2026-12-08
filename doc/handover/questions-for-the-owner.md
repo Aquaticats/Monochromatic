@@ -24,6 +24,59 @@ its counts and clock times are invented to show the choice,
 and none is a measurement unless the section names its source.
 
 
+## On the split's own path, not asked: whether twelve oversized files may be split before the move (recorded 2026-12-08T10:54:03-05:00)
+
+Not asked,
+because the owner's own answer covers it;
+written here because it is the one part of the split where no round runs.
+
+What was measured.
+Round 2 of the split reads 19 files over the code-line budget on `main`.
+Twelve of them stand in `invocation/` and `health/`,
+folders that hold child folders,
+where every file directly in the folder is a `group-file` finding that only a line of the allow list tolerates.
+A split into a new sibling there adds a line:
+nineteen lines for the twelve files,
+beside 62 such lines today.
+The move of every folder deletes those lines again,
+because a file that moves into a child folder stops being such a finding.
+
+What decides it today.
+The owner's answer of 2026-11-26:
+"Keep 300,
+split everything",
+with "a file whose split would add an allow-list line waits for the loop break that frees it".
+The owner's rule of 2026-11-25:
+the list "may only shrink".
+So the twelve wait for the move,
+and no round of round 2 can start before it.
+
+The options,
+as the round that read this wrote them,
+with how each works and what each costs:
+`package/git-policy/cli/doc/why-no-file-of-split-round-2-can-be-split-before-the-move-and-the-measured-seams-of-twelve-2026-12-08.md`,
+section `The question that is owed, with its options, how each works, and what each costs`.
+
+- A:
+  wait for the move (the state today).
+- B:
+  the owner grants the exception,
+  and each split adds one `group-file` line for each sibling it makes,
+  which the move deletes.
+  The twelve briefs can be written from that page at once,
+  one branch a file.
+- C:
+  split into a sibling that already stands
+  (that round's suggestion,
+  not a record of the project).
+- D:
+  split a file into a child folder of its own group folder.
+
+That round ranks B first,
+for clearing the budget soonest.
+The session keeps A,
+because it is the owner's answer.
+
 ## Waits until the wrapper's split is finished: a rule on work held for a goal (recorded 2026-12-07T19:20:04-05:00)
 
 The owner said on 2026-12-07:
@@ -959,6 +1012,65 @@ under the section named.
   The package's own test,
   clippy and format tasks run once each on this workstation,
   in a scope with a cap on memory and on processor time.
+- Recorded at 2026-12-08T10:27:49-05:00:
+  the ground of round 9's bar,
+  dated.
+  The plan's own sentence for round 9,
+  first written 2026-11-26T02:32:42-05:00,
+  has the tolerated links and entries "deleted as they go";
+  the rule that two source folders never use each other was first written 2026-11-04T18:49:47-05:00.
+  An empty allow list is the plain reading of both.
+- The moves of single items that end a pair are bundled:
+  each slice of the untangling writes at most two briefs that change Rust,
+  each move a commit of its own with its own control,
+  the six runs made once.
+  The first slice came back with eleven briefs of one item each;
+  every round of Rust costs a merge read,
+  and the merge reads are the scarce thing.
+- The rules for a pair that no clean row ends gained three things.
+  A file with no top doc is placed by what its items do,
+  and the brief that places it writes that sentence into the file.
+  Functions that do work and that several folders call move together into a folder of their own,
+  when that folder then uses neither folder of the pair.
+  Each brief names the files that other running rounds also change,
+  from a map the session keeps.
+- The round that makes the mover split an index merged with 145 findings of the package's `oxlint` on lines it added,
+  named and not held.
+  They are style findings in five files that hold 1,175 more on `main`;
+  a round that mends the tool further is built on that branch and runs,
+  so one round clears those files after the tool's last round merges.
+- The round of nine placement rows merges with one wrong sentence on its page,
+  named and not held:
+  every row and count is right,
+  and the session corrects the sentence by hand after the merge.
+- The number of uses inside a pair that a row ends is no bar for a merge.
+  One round raised such a pair from 41 uses to 45 by reading four values through their owner;
+  the pair is still ended by its row,
+  and no pair or loop is new.
+- Recorded at 2026-12-08T10:51:49-05:00,
+  on the owner's standing question whether the work runs side by side well enough:
+  32 rounds ran of a ceiling of 40 and five of ten reader seats were free,
+  so room was not the limit;
+  25 written briefs were held behind running rounds.
+  Two briefs that only write placement rows were held because other briefs write rows of the same two data files.
+  Such a wait is no wait any more:
+  rounds of rows run beside each other,
+  and a round that meets another's rows at its merge of `main` keeps both sides' rows and runs its control again.
+  The sixteen rows that end twelve pairs started on that.
+- A held brief of the mover's tool starts on the pushed branch of the tool round before it,
+  once that round has ended and stands at its merge read,
+  and is never merged before it.
+  The brief on the allow list's other kinds of line started that way.
+- A round whose tip no longer merges into `main` gets no merge read:
+  the session resumes it with the conflicted paths named.
+  One merge of 164 files put two rounds of round 12 in that state,
+  one of them only after a whole read.
+- `main`'s tip is built and tested whole a second time today,
+  because eight merges of the wrapper's Rust landed after the last commit a whole build measured,
+  and every merge read since says that nobody built the merged tree.
+- The held brief that would have made a kill test's verdict wait for Git's own upkeep never starts.
+  The round that merged as `7d359cdad2` ended the same reds another way,
+  and its whole run shows none of them.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 

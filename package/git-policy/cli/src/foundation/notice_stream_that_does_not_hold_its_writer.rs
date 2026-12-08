@@ -9,7 +9,10 @@
 //!  A reader that is not taking lines may not hold any of that,
 //! so a line is handed to the writer thread and dropped when the line before it is
 //!  still being written;
-//! the same bargain `WARNING_WRITE_CEILING` makes for one warning line (`wait_ceilings.rs`).
+//!  the same bargain a program makes for one warning line,
+//!  whose bound that program passes in:
+//!  this file names no program's ceiling and keeps none of its own,
+//!  so it can stand beside another program.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -17,7 +20,6 @@
 //! ```
 
 use crate::foundation::diagnostic_log::debug;
-use crate::service::wait_ceilings::WARNING_WRITE_CEILING;
 use std::io::Write;
 use std::sync::mpsc::{
     Receiver,
@@ -48,9 +50,9 @@ const WRITER_THREAD_NAME: &str = "notice-lines";
 ///  holds no more than one waiting notice for any commit (0 in 634 records,
 /// 1 in 6),
 /// and writing one line to a pipe whose
-///  reader drains it took 0.006 ms at the median and 3.6 ms at the slowest of 200
-/// (`wait_ceilings.rs`,
-///  `WARNING_WRITE_CEILING`,
+///  reader drains it took 0.006 ms at the median and 3.6 ms at the slowest of 200,
+///  the measurement the program's ceiling for one warning line rests on
+///  (`service/wait_ceilings.rs`,
 /// measured on this host,
 /// 2026-11-09),
 /// so four lines are 14.4 ms of the
@@ -79,8 +81,11 @@ pub struct NoticeStreamThatDoesNotHoldItsWriter {
     /// How many lines were dropped because the writer was still writing the one before.
     dropped: usize,
     /// The writer's last word,
-    /// waited for no longer than `WARNING_WRITE_CEILING` by `finish`.
+    /// waited for no longer than `finishes_at_most` by `finish`.
     finished: Receiver<()>,
+    /// How long `finish` waits for the writer's last word,
+    ///  which is the bound the caller states for one of its warning lines.
+    finishes_at_most: std::time::Duration,
 }
 
 impl NoticeStreamThatDoesNotHoldItsWriter {
@@ -94,9 +99,12 @@ impl NoticeStreamThatDoesNotHoldItsWriter {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const notices = NoticeStreamThatDoesNotHoldItsWriter.start(sink)
+    /// const notices = NoticeStreamThatDoesNotHoldItsWriter.start(sink, withinMs)
     /// ```
-    pub fn start(sink: Box<dyn Write + Send>) -> Self {
+    pub fn start(
+        sink: Box<dyn Write + Send>,
+        finishes_at_most: std::time::Duration,
+    ) -> Self {
         let (sender, lines): (SyncSender<Vec<u8>>, Receiver<Vec<u8>>) =
             sync_channel::<Vec<u8>>(LINES_WAITING_FOR_THE_WRITER);
         let (told, finished): (std::sync::mpsc::Sender<()>, Receiver<()>) = channel::<()>();
@@ -111,6 +119,7 @@ impl NoticeStreamThatDoesNotHoldItsWriter {
                 buffered: Vec::new(),
                 dropped: 0,
                 finished,
+                finishes_at_most,
             },
             // The system refused the thread: the lines of a wait are advisory, so they are dropped rather than written
             //  by the command's own thread, which a reader that stopped draining could then hold.
@@ -121,6 +130,7 @@ impl NoticeStreamThatDoesNotHoldItsWriter {
                     buffered: Vec::new(),
                     dropped: 0,
                     finished,
+                    finishes_at_most,
                 }
             }
         };
@@ -134,7 +144,7 @@ impl NoticeStreamThatDoesNotHoldItsWriter {
     /// What:
     ///  Hands over the line still being built,
     /// ends the writer when that line is done,
-    /// and waits for its last word no longer than `WARNING_WRITE_CEILING`.
+    /// and waits for its last word no longer than the bound the caller stated.
     /// Why:
     ///   A command that exits before the writer reached the reader loses the last lines,
     /// and a reader that stopped draining
@@ -143,7 +153,7 @@ impl NoticeStreamThatDoesNotHoldItsWriter {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// notices.finish() // waits at most WARNING_WRITE_CEILING for the writer
+    /// notices.finish() // waits at most the caller's bound for the writer
     /// ```
     pub fn finish(&mut self) {
         let rest: Vec<u8> = std::mem::take(&mut self.buffered);
@@ -152,11 +162,12 @@ impl NoticeStreamThatDoesNotHoldItsWriter {
         }
         // The writer ends when every line is written and the stream that fed it is gone.
         drop(self.lines.take());
-        if self.finished.recv_timeout(WARNING_WRITE_CEILING).is_err() {
+        if self.finished.recv_timeout(self.finishes_at_most).is_err() {
             debug(
                 TAG,
                 format!(
-                    "the writer had not written its last line within {WARNING_WRITE_CEILING:?}"
+                    "the writer had not written its last line within {:?}",
+                    self.finishes_at_most
                 )
                 .as_str(),
             );
