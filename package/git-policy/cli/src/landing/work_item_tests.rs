@@ -252,7 +252,7 @@ fn push_of(
 ///  a record written before that field existed reads as a push that chose none,
 ///  and such a record encodes exactly as it did then.
 /// Why:
-///   The settings themselves live only in the service's memory (`service_push_programs_held_in_memory`),
+///   The settings themselves live only in the service's memory (`push_record_waiting_for_its_programs`),
 /// so the flag is all a record may say;
 /// a push an earlier release queued names none,
 /// and a record of one must not gain a field

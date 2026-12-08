@@ -2,6 +2,7 @@
 //!  The one field a push record of a moved branch carries while the programs its push must run with are still on their
 //!  way,
 //!  the rule that keeps a round from claiming such a record before they arrive,
+//!  the memory of the values each push in flight still has,
 //!  and the sentence a command says about one.
 //! Why:
 //!  A merge,
@@ -10,9 +11,26 @@
 //! an applied patch or a pull's merge leaves its push as a record before anything asks whether the commit service can be
 //!  reached,
 //!  so a command killed in between still leaves the push on disk (`push_record_of_a_moved_branch.rs`).
-//!  The programs that push must search and speak with are held in the service's memory alone
-//!  (`service_push_programs_held_in_memory`),
-//!  and they arrive with the wake that follows the record.
+//!  The programs that push must search and speak with arrive with the wake that follows the record,
+//!  and this module's own list is the one place they are kept:
+//!  a landing of one push records them for the push record its commit became,
+//!  the round that runs that record takes them,
+//!  and they are given up once that record can no longer run.
+//!  Nothing of them is written,
+//!  by the owner's decision of 2026-11-12T11:58:45-05:00,
+//!  "Memory only":
+//!  `GIT_SSH`,
+//!  `GIT_SSH_COMMAND` and `GIT_PROXY_COMMAND` are whole command lines that can hold a password,
+//!  a record of them outlives the command that made it,
+//!  and every program of the account can read it.
+//!  One entry belongs to one push record and never to a worktree or a branch:
+//!  two commands of one worktree may queue pushes a moment apart,
+//!  and each push must run with the values of the command that asked for it,
+//!  never with those of a later one.
+//!  A service that restarted holds none of them,
+//!  so its push searches its own list and says so,
+//!  or stops
+//!  (`push_without_its_transport.rs`).
 //!  A round that claimed the record in that window ran the push with the service's own list,
 //!  and a push whose command chose a transport stopped with the words that say its settings are gone,
 //!  although that command was alive and its settings were a moment away (issue 6332).
@@ -42,6 +60,8 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const record = withProgramsFrom(item.encode(), thisProcess()); const waits = !provenGone(command) && held(gitDir, id) === undefined;
+//! remember(gitDir, pushRecordId, programs); // the service, before it runs that record
+//! programs = held(gitDir, pushRecordId); forget(gitDir, pushRecordId); // once the record can no longer run
 //! ```
 
 use crate::landing::held_push_holder_and_verdict::{
@@ -56,11 +76,16 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     state_directory,
 };
 use crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id;
+use crate::service::service_protocol_programs_of_a_request::PushPrograms;
 use serde_json::{
     Map,
     Value,
 };
-use std::path::Path;
+use std::path::{
+    Path,
+    PathBuf,
+};
+use std::sync::Mutex;
 
 /// The record field naming the command whose programs a push record still waits for.
 const PROGRAMS_FROM_FIELD: &str = "programsFrom";
@@ -151,6 +176,144 @@ pub(crate) fn programs_from_in(text: &str) -> Option<String> {
     return if complete { Some(command) } else { None };
 }
 
+/// What one held entry is:
+/// the worktree whose push record the values belong to,
+/// that record's id,
+/// and the values.
+/// Why:
+///   The id is the push record's own,
+/// so a value can never be taken by the push of another commit,
+/// even on the same branch of the same worktree.
+struct Held {
+    /// The worktree's own Git directory,
+    /// as the request named it.
+    git_dir: PathBuf,
+    /// The push record's id,
+    /// which names its kind,
+    /// commit and branch.
+    item: String,
+    /// The values the command that asked for that push gave.
+    programs: PushPrograms,
+}
+
+/// Lock kept:
+///  the values each queued push record still has,
+/// one entry per record.
+/// The sections are one lookup,
+/// one replacement and one removal of an entry,
+/// and nothing is read from or written to the device under the lock,
+/// so a landing that queues a push and the round that runs one never wait on storage.
+/// The values are a few hundred bytes each and are dropped when their push can no longer run,
+/// so the list holds the pushes in flight and nothing else.
+static HELD: Mutex<Vec<Held>> = Mutex::new(Vec::new());
+
+/// What:
+///  Holds `programs` for the push record `item` of `git_dir`,
+///  in place of any values an earlier landing put there.
+/// Why:
+///   The landing is the only caller that has the request and the commit it became,
+/// so it is where a request's values meet the record that will run them.
+/// A record whose id is held again takes the newer values:
+/// the same commit landing twice is the same push,
+/// and the second landing's command is the one that asked for it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// remember(gitDir, item, programs); // void
+/// ```
+pub fn remember(
+    git_dir: &Path,
+    item: &str,
+    programs: PushPrograms,
+) {
+    let mut held: std::sync::MutexGuard<'_, Vec<Held>> =
+        HELD.lock().expect("the programs of the pushes in flight");
+    let entry: Held = Held {
+        git_dir: git_dir.to_path_buf(),
+        item: String::from(item),
+        programs,
+    };
+    match held.iter_mut().find(|existing| {
+        return existing.git_dir == entry.git_dir && existing.item == entry.item;
+    }) {
+        Some(existing) => *existing = entry,
+        None => held.push(entry),
+    }
+}
+
+/// What:
+///  The values the push record `item` of `git_dir` was given,
+///  or nothing when no command of this service gave any.
+/// Why:
+///   Nothing is the answer for a record a service restart made it re-hold,
+/// and for one an earlier release queued:
+/// the push then either searches the service's own list and says so,
+/// or stops because the transport of the command that asked for it is gone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// held(gitDir, item); // PushPrograms | undefined
+/// ```
+pub fn held(
+    git_dir: &Path,
+    item: &str,
+) -> Option<PushPrograms> {
+    let held: std::sync::MutexGuard<'_, Vec<Held>> =
+        HELD.lock().expect("the programs of the pushes in flight");
+    return held
+        .iter()
+        .find(|existing| {
+            return existing.git_dir == git_dir && existing.item == item;
+        })
+        .map(|found| {
+            return found.programs.clone();
+        });
+}
+
+/// What:
+///  Forgets the values of the push record `item` of `git_dir`,
+///  because that record can no longer run.
+/// Why:
+///   A record is settled once:
+/// it was pushed,
+/// it failed for good,
+/// or nothing was left to push.
+/// The values outlive nothing else,
+/// so a service that keeps running does not keep a credential of a finished push.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// forget(gitDir, item); // void
+/// ```
+pub fn forget(
+    git_dir: &Path,
+    item: &str,
+) {
+    let mut held: std::sync::MutexGuard<'_, Vec<Held>> =
+        HELD.lock().expect("the programs of the pushes in flight");
+    held.retain(|existing| {
+        return !(existing.git_dir == git_dir && existing.item == item);
+    });
+}
+
+/// What:
+///  Forgets every value of the push records of `git_dir`.
+/// Why:
+///   A worktree whose Git directory is gone has no push that can run,
+/// and a service that is told its repository is gone gives the values up with the records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// forgetEvery(gitDir); // void
+/// ```
+pub fn forget_every(git_dir: &Path) {
+    let mut held: std::sync::MutexGuard<'_, Vec<Held>> =
+        HELD.lock().expect("the programs of the pushes in flight");
+    held.retain(|existing| {
+        return existing.git_dir != git_dir;
+    });
+}
+
 /// What:
 ///  The pending push record `id` read once by a look of the commit service,
 ///  with the answer that look needs from it.
@@ -162,7 +325,7 @@ pub(crate) fn programs_from_in(text: &str) -> Option<String> {
 ///  branch and command those words name.
 ///  Only the service's own look can ask the first one of the values as well as of the command,
 ///  because the values a push runs with are held in the memory of the process that will run it
-///  (`service_push_programs_held_in_memory`):
+///  (`HELD` above):
 ///  a record whose values are here is claimed like any other,
 ///  and one whose values are not is left while the command that owes them lives.
 ///  A record this process cannot read answers nothing at all,
@@ -178,9 +341,7 @@ pub(crate) fn reading_in_the_service(
 ) -> Option<Reading> {
     let (item, command): (WorkItem, String) = record_and_command_of(work_dir, id)?;
     // The values are this process's own memory here, because this reading is only ever the service's look.
-    let waits: bool = !proven_gone(command.as_str())
-        && crate::service::service_push_programs_held_in_memory::held(item.git_dir.as_path(), id)
-            .is_none();
+    let waits: bool = !proven_gone(command.as_str()) && held(item.git_dir.as_path(), id).is_none();
     return Some(Reading {
         item,
         command,
@@ -195,7 +356,7 @@ pub(crate) fn reading_in_the_service(
 ///  and it cannot see a single one of the values the push will run with:
 ///  they live in the memory of the service process,
 ///  and the list a command reads is that of whatever process calls it,
-///  which holds nothing for its whole life (`service_push_programs_held_in_memory`).
+///  which holds nothing for its whole life (`HELD` above).
 ///  A command that asked the service's question here would therefore answer that no programs had been handed over for every record,
 ///  whatever the service holds,
 ///  and would say so in a sentence a person reads.
@@ -355,7 +516,7 @@ pub(crate) fn waiting_push_line(reading: &Reading) -> String {
 ///  in the words a reader of the journal has instead of the person's terminal.
 ///  Nothing of the programs themselves is said:
 ///  their names and the process are all that may be written
-///  (`service_push_programs_held_in_memory`).
+///  (`HELD` above).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
