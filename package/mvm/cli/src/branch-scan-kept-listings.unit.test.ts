@@ -41,6 +41,7 @@ import {
   isAListingLineAsMainReadsIt,
   LIBVIRT_LISTING_STATES,
   OVHCLOUD_LISTING_STATES,
+  THE_WORDS_THE_MATCHER_ON_MAIN_KNOWS,
 } from '@monochromatic-dev/mvm-cli';
 
 import {
@@ -864,6 +865,21 @@ await describe({
 
 //endregion The rows each backend's printer prints
 
+/**
+ The words the matcher on `main` knew and no printer writes, which are the states of
+ the first of the round's two kinds.
+
+ The list is `branch-scan-kept-listings-on-main.ts`'s, asked of the three producers'
+ tables here rather than typed: what a printer writes is in the tables, and the rest
+ is a word of the kind this round names.
+ */
+const MAIN_ONLY_STATE_WORDS: readonly string[] = THE_WORDS_THE_MATCHER_ON_MAIN_KNOWS
+  .filter(function noPrinterWrites(word,) {
+    return !LIBVIRT_LISTING_STATES.includes(word,)
+      && !OVHCLOUD_LISTING_STATES.includes(word,)
+      && !HETZNER_LISTING_STATES.includes(word,);
+  },);
+
 //region The shapes a shortened or a joined row has
 
 /**
@@ -962,6 +978,12 @@ function isAnUppercaseLetter(character: string,): boolean {
 type GeneratedLines = {
   readonly family: string;
   readonly lines: readonly string[];
+  /**
+   Which of the round's shapes this family is: rows a printer wrote, which none of
+   may pass either rule's difference; a row whose state word no printer writes; or
+   prose after a state word, which is the false positive the round mends.
+   */
+  readonly kind: 'a printer shape' | 'a state no printer writes' | 'prose after a state';
 };
 
 /**
@@ -975,6 +997,7 @@ type GeneratedLines = {
 type AnswersForOneShape = {
   readonly family: string;
   readonly generated: number;
+  readonly kind: GeneratedLines['kind'];
   readonly mainRefuses: number;
   readonly mine: number;
   readonly passed: readonly string[];
@@ -999,6 +1022,7 @@ type AnswersForOneShape = {
  */
 function answersFor({
   family,
+  kind,
   lines,
 }: GeneratedLines,): AnswersForOneShape {
   /**
@@ -1021,6 +1045,7 @@ function answersFor({
   return {
     family,
     generated: lines.length,
+    kind,
     mainRefuses,
     mine,
     passed,
@@ -1028,11 +1053,101 @@ function answersFor({
 }
 
 /**
+ How many characters of a line its label takes, or 0 when the line does not open with
+ one: two lowercase letters, a hyphen and a body of lowercase letters, digits and
+ hyphens, which is the shape the wrapper's own tool demands of a machine's name.
+
+ @param line - one line of the branch's text
+
+ @returns the label's length, and 0 when none opens the line
+
+ @example
+ ```ts
+ labelLengthOf({ line: 'zz-ov-01  active' }); // 8
+ labelLengthOf({ line: 'the log came from zz-ov-01' }); // 0
+ ```
+ */
+function labelLengthOf({ line, }: { readonly line: string; },): number {
+  for (let offset = 0; offset < 2; offset += 1) {
+    if (!isALowercaseLetter(line.charAt(offset,),)) return 0;
+  }
+  if (line.charAt(2,) !== '-') return 0;
+  /* The IIFE keeps the read cursor out of this function's own scope: a `let` at a
+     function's root is what `no-function-root-let` refuses. */
+  return (function readBody(): number {
+    /**
+     Read cursor over the label's body.
+     */
+    let index = 3;
+    while (index < line.length) {
+      /**
+       One character of the body.
+       */
+      const character = line.charAt(index,);
+      /**
+       Whether it may stand in a label's body.
+       */
+      const inTheBody = isALowercaseLetter(character,)
+        || ((character >= '0') && (character <= '9'))
+        || (character === '-');
+      if (!inTheBody) break;
+      index += 1;
+    }
+    return (index === 3) ? 0 : index;
+  })();
+}
+
+/**
+ The state word a text opens with, as this file's own tables spell one, or empty
+ text when none of them opens it.
+
+ The tables are this file's copies of the three producers' words, so a line whose
+ state this finds is a line a printer could have written, and a line it finds none
+ for carries a word no printer writes.
+
+ @param text - what stands after a label, from its first non-space character
+
+ @returns the longest state that opens the text, and empty text when none does
+
+ @example
+ ```ts
+ aPrinterStateAtStart('shut off  (2 vCPUs)'); // 'shut off'
+ aPrinterStateAtStart('shut  (2 vCPUs)');     // ''
+ ```
+ */
+function aPrinterStateAtStart(text: string,): string {
+  /* The IIFE keeps the read cursor out of this function's own scope: a `let` at a
+     function's root is what `no-function-root-let` refuses. */
+  return (function longest(): string {
+    /**
+     The longest state that opens the text, and empty text when none does.
+     */
+    let found = '';
+    for (const state of [
+      ...LIBVIRT_LISTING_STATES,
+      ...OVHCLOUD_LISTING_STATES,
+      ...HETZNER_LISTING_STATES,
+    ]) {
+      if (!text.startsWith(state,)) continue;
+      /**
+       The character after the state, which must be none or a separation.
+       */
+      const after = text.charAt(state.length,);
+      if ((after !== '') && (after !== ' ') && (after !== '\t') && (after !== '\r')) continue;
+      if (state.length > found.length) found = state;
+    }
+    return found;
+  })();
+}
+
+/**
  One line for every promise a shape broke, or none when it kept them all.
 
- The promises are the round's property and its two floors: every line the rule on
- `main` refuses is refused here, every printer row is refused here, and every cut
- that ends the line is refused here.
+ The promise of a printer shape is the round's property: of its lines, none the rule
+ on `main` refuses passes this rule, and every one of them is refused. The promise
+ of a shape of one of the round's two kinds is that every line the rule on `main`
+ refuses there passes this rule, and that each such line is of the kind the shape
+ says, which is what keeps the two kinds the only ways through.
 
  @param answers - the two rules' answers for one shape
 
@@ -1057,19 +1172,55 @@ function promisesBrokenBy({
   if (answers.mainRefuses === 0) {
     broken.push(`the ${answers.family} shape: no line of its ${String(answers.generated,)} is refused by the rule on main, so it tests nothing`);
   }
-  if (answers.passed.length > 0) {
+  if (answers.kind === 'a printer shape') {
+    if (answers.passed.length > 0) {
+      broken.push(
+        `the ${answers.family} shape: ${String(answers.passed.length,)} of the ${String(answers.mainRefuses,)} lines the rule on main refuses pass this rule, e.g. ${
+          answers.passed.slice(0, 2,)
+            .map(function quoted(line,) {
+              return JSON.stringify(line,);
+            },)
+            .join(' and ',)
+        }`,
+      );
+    }
+    if (everyLineIsARow && (answers.mine !== answers.generated)) {
+      broken.push(`the ${answers.family} shape: this rule refuses ${String(answers.mine,)} of its ${String(answers.generated,)} printer rows`);
+    }
+    return broken;
+  }
+  // A shape of one of the round's two kinds: every line the rule on main refuses
+  // there must pass this rule, and must be of the kind the shape says.
+  if (answers.passed.length !== answers.mainRefuses) {
+    broken.push(`the ${answers.family} shape: this rule refuses ${String(answers.mainRefuses - answers.passed.length,)} of the ${String(answers.mainRefuses,)} lines the rule on main refuses here, and every one of them is meant to pass`);
+  }
+  /**
+   The kind this file's own tables give each passing line, worked out from the line
+   alone: a word no table holds is the first kind, and a printer's word is the
+   second.
+   */
+  const kindOfALine = function kindOfALine(line: string,): GeneratedLines['kind'] {
+    return (aPrinterStateAtStart(line.slice(labelLengthOf({ line, },),)
+      .trimStart(),) === '')
+      ? 'a state no printer writes'
+      : 'prose after a state';
+  };
+  /**
+   The passing lines whose own kind is not the one this shape is meant to exercise.
+   */
+  const ofTheOtherKind = answers.passed.filter(function ofAnotherKind(one,) {
+    return kindOfALine(one,) !== answers.kind;
+  },);
+  if (ofTheOtherKind.length > 0) {
     broken.push(
-      `the ${answers.family} shape: ${String(answers.passed.length,)} of the ${String(answers.mainRefuses,)} lines the rule on main refuses pass this rule, e.g. ${
-        answers.passed.slice(0, 2,)
+      `the ${answers.family} shape: ${String(ofTheOtherKind.length,)} of its lines are of the other kind, e.g. ${
+        ofTheOtherKind.slice(0, 2,)
           .map(function quoted(line,) {
             return JSON.stringify(line,);
           },)
           .join(' and ',)
       }`,
     );
-  }
-  if (everyLineIsARow && (answers.mine !== answers.generated)) {
-    broken.push(`the ${answers.family} shape: this rule refuses ${String(answers.mine,)} of its ${String(answers.generated,)} printer rows`);
   }
   return broken;
 }
@@ -1204,21 +1355,81 @@ await describe({
           }
         }
         /**
+         The place-only rows and the size-and-place rows a printer wrote, which are
+         the rows a row with no clause is joined to below.
+         */
+        const rowsWithAPlace = rowsOf({ listing: placeRows.listing, },);
+        /**
+         One row of each shape the printer writes, which the two kinds below take
+         their states from: a size alone, a place alone, and a size with a place.
+         */
+        const aRowOfEachClause = [
+          rowsOf({ listing: sizedRows.listing, },)[1] ?? '',
+          rowsWithAPlace[1] ?? '',
+          rowsWithAPlace[2] ?? '',
+        ];
+        /**
+         A row with no clause, followed on the same line by the words of each of the
+         round's two kinds: a state no printer writes, and prose behind one space.
+         These are the lines the round lets through, which is what the two kinds
+         say, and the control checks each line is of its own kind.
+         */
+        const proseAfterAState: string[] = [];
+        for (const row of aRowOfEachClause) {
+          /**
+           The row up to the end of its state word, which is the label, the printer's
+           padding and the state.
+           */
+          const upToTheState = row.slice(
+            0,
+            row.indexOf(aPrinterStateAtStart(row.slice(labelLengthOf({ line: row, },),)
+              .trimStart(),),) + aPrinterStateAtStart(row.slice(labelLengthOf({ line: row, },),)
+              .trimStart(),).length,
+          );
+          for (const words of [
+            'in the root of the tree',
+            'in the plan and its notes',
+            'in the log of the round',
+            'and it took 2 vCPUs, 8 GiB',
+          ]) {
+            proseAfterAState.push(`${upToTheState} ${words}`,);
+          }
+        }
+        /**
+         A row with no clause, followed by a state word no printer writes, and the
+         three words a sentence puts after it.
+         */
+        const statesNoPrinterWrites: string[] = [];
+        for (const row of aRowOfEachClause) {
+          /**
+           The row's label and the printer's two spaces before its state.
+           */
+          const upToTheState = row.slice(0, labelLengthOf({ line: row, },) + 3,);
+          for (const state of MAIN_ONLY_STATE_WORDS) {
+            for (const words of ['in the plan', 'in the root of the tree', 'and it stopped',]) {
+              statesNoPrinterWrites.push(`${upToTheState} ${state}  ${words}`,);
+            }
+          }
+        }
+        /**
          The generated lines, one shape at a time.
          */
         const shapes: readonly GeneratedLines[] = [
-          { family: 'printer row', lines: rowsWithAClause, },
-          { family: 'cut that ends the line', lines: cuts, },
+          { family: 'printer row', kind: 'a printer shape', lines: rowsWithAClause, },
+          { family: 'cut that ends the line', kind: 'a printer shape', lines: cuts, },
           ...SUFFIXES_AFTER_A_CUT.map(function withTheSuffix([name, suffix,],) {
             return {
               family: `cut followed by ${name}`,
+              kind: 'a printer shape',
               lines: cuts.map(function withSuffix(cut,) {
                 return `${cut}${suffix}`;
               },),
-            };
+            } satisfies GeneratedLines;
           },),
-          { family: 'a row joined to a row with no clause', lines: pairs, },
-          { family: 'a place-only row whose region is lower case', lines: lowercased, },
+          { family: 'a row joined to a row with no clause', kind: 'a printer shape', lines: pairs, },
+          { family: 'a place-only row whose region is lower case', kind: 'a printer shape', lines: lowercased, },
+          { family: 'a state word no printer writes', kind: 'a state no printer writes', lines: statesNoPrinterWrites, },
+          { family: 'a word of prose after a state', kind: 'prose after a state', lines: proseAfterAState, },
         ];
         /**
          What the two rules answer for every shape.

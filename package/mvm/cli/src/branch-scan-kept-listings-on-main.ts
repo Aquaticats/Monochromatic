@@ -26,10 +26,11 @@
 const ROUND_PREFIX_LETTERS = 2;
 
 /**
- The state words this matcher knows. It is a list written by hand, which is why the
- rule keeps it only as a second net behind its own printers' tables.
+ The state words this matcher knows, in its own order. It is a list written by hand,
+ which is why the rule keeps it only as a second net behind its own printers'
+ tables, and why the round counts the words here that no printer writes.
  */
-const LISTING_STATES: ReadonlySet<string> = new Set([
+export const THE_WORDS_THE_MATCHER_ON_MAIN_KNOWS: readonly string[] = [
   'active',
   'building',
   'crashed',
@@ -47,7 +48,12 @@ const LISTING_STATES: ReadonlySet<string> = new Set([
   'starting',
   'stopping',
   'suspended',
-]);
+];
+
+/**
+ The words above as the set the matcher asks.
+ */
+const LISTING_STATES: ReadonlySet<string> = new Set(THE_WORDS_THE_MATCHER_ON_MAIN_KNOWS,);
 
 /**
  The clause `mvm list` prints for the virtual CPUs a machine was given.
