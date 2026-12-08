@@ -395,16 +395,16 @@ fn is_a_repacks_uninstalled_pack(name: &str) -> bool {
 }
 
 /// What:
-///  Whether a name is one file of a pack Git's own packing had finished writing but had not finished
-///  installing:
+///  Whether a name is one file of a pack Git's own packing had finished writing,
+///  but had not finished installing:
 ///  `pack-<checksum>` with one of `REPACK_PACK_EXTENSIONS`.
 /// Why:
 ///  `stage_tmp_packfiles` renames a pack into place before `rename_tmp_packfile_idx` renames its index,
 ///  so a kill between the two leaves `pack-<checksum>.pack` with no `.idx` beside it,
 ///  and `git count-objects -v` counts that name as garbage.
-///  A name of this shape is one Git wrote,
-///  and by its name alone it cannot be told from the pack this
-///  wrapper's own commit writer renames before its index:
+///  A name of this shape is one Git wrote.
+///  By its name alone it cannot be told apart from the pack this wrapper's own commit writer renames,
+///  before its index:
 ///  `doc/troubleshooting/a-kill-leaves-the-pack-directory-holding-files-git-calls-garbage.md` holds that limit.
 ///
 /// In TS you'd write (pseudocode):
