@@ -17,7 +17,8 @@
 //!  On 2026-11-12 the manager's `PATH` held no folder `git-lfs` is installed in while the shell that committed had one,
 //!  so two runs' commits landed and their pushes were refused for a program their own shell could start.
 //!  Nothing of the value is written:
-//!  `GIT_SSH`, `GIT_SSH_COMMAND` and `GIT_PROXY_COMMAND` are whole command lines that can hold a password,
+//!  `GIT_SSH`,
+//!  `GIT_SSH_COMMAND` and `GIT_PROXY_COMMAND` are whole command lines that can hold a password,
 //!  a record of them outlives the command that made it,
 //!  and every program of the account can read it.
 //!  The owner's decision of 2026-11-12T11:58:45-05:00 is "Memory only",

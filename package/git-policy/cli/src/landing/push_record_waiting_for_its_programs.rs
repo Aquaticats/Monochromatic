@@ -16,7 +16,9 @@
 //!  a landing of one push records them for the push record its commit became,
 //!  the round that runs that record takes them,
 //!  and they are given up once that record can no longer run.
-//!  Nothing of them is written, by the owner's decision of 2026-11-12T11:58:45-05:00, "Memory only":
+//!  Nothing of them is written,
+//!  by the owner's decision of 2026-11-12T11:58:45-05:00,
+//!  "Memory only":
 //!  `GIT_SSH`,
 //!  `GIT_SSH_COMMAND` and `GIT_PROXY_COMMAND` are whole command lines that can hold a password,
 //!  a record of them outlives the command that made it,
@@ -26,7 +28,8 @@
 //!  and each push must run with the values of the command that asked for it,
 //!  never with those of a later one.
 //!  A service that restarted holds none of them,
-//!  so its push searches its own list and says so, or stops
+//!  so its push searches its own list and says so,
+//!  or stops
 //!  (`push_without_its_transport.rs`).
 //!  A round that claimed the record in that window ran the push with the service's own list,
 //!  and a push whose command chose a transport stopped with the words that say its settings are gone,
