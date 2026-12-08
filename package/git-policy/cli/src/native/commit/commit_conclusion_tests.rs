@@ -1,8 +1,8 @@
 //! Controls for the fix summary the conclusion appends.
 
 use super::*;
-use crate::policy::event_path::EventPath;
-use crate::policy::policy_trigger::Trigger;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repository_path_in_an_event::EventPath;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
 
 /// Paths of a summary event,
 /// as text.

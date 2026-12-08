@@ -31,7 +31,7 @@ use crate::merge::merge_second_pass_tree::{
     attribute_tree_variables_on_the_runtime,
     resolve_tree_on_the_runtime,
 };
-use crate::policy::policy_events::PolicyEvent;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::PolicyEvent;
 use crate::service::journald_native::CLIENT_IDENTIFIER;
 use crate::transaction::transaction_git::{
     GitRequest,

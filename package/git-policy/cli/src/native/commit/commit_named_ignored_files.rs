@@ -37,11 +37,11 @@ use crate::foundation::private_storage::{
     ReadRefusal,
     read_regular_file,
 };
-use crate::policy::path_bytes::path_message_text;
 use crate::repo_read::repo_read_index::{
     IndexEntry,
     parse_index,
 };
+use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_message_text;
 use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,

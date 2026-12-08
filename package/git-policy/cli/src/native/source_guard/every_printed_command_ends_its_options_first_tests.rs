@@ -240,7 +240,7 @@ const KEPT_CLASSES: &[(&str, &str)] = &[
 /// ```
 const KEPT_PLACES: &[(&str, usize, &str)] = &[
     (
-        "checkout_underlay_entry/underlay_entry_verdict.rs",
+        "the_dataset_the_checkout_sits_on/underlay_entry_verdict.rs",
         2,
         "a-name-in-another-grammar",
     ),

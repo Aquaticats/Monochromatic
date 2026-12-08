@@ -54,6 +54,17 @@ A sidecar,
 a file whose name ends in `_tests.rs`,
 has no row:
 it follows its subject.
+It follows its subject however the subject is placed:
+by a row of the planning data,
+by the split rule,
+by the rule of a folder with one target,
+or by a decided row.
+A reading that places a sidecar only through a row of the planning data is wrong:
+on 2026-12-07 `run_progress_tests.rs` and `a_printed_command_and_its_words_tests.rs` stood at no placement that way,
+because a decided row alone places their subjects.
+A sidecar whose subject moves into a lifted library and whose tests need the program does not follow it:
+the plan's rule for a test that needs the program holds,
+and the test moves to the program's folder for that subject.
 A test-only module has a row like any other,
 and its `why` says that it is test-only.
 

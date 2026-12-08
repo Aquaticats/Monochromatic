@@ -26,7 +26,7 @@ use crate::command::rule_abort_operation::{
     OperationEnd,
 };
 use crate::command::rule_linked_worktree::GuardedCommand;
-use crate::policy::policy_test_support::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_test_support::{
     ScriptedFacts,
     scripted_facts,
 };

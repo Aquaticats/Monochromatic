@@ -26,8 +26,8 @@ use crate::merge::merge_second_pass::{
     Conflict,
     Merged,
 };
-use crate::policy::path_bytes::os_from_path_bytes;
 use crate::repo_read::repo_read_index::IndexEntry;
+use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes;
 use std::collections::{
     BTreeMap,
     BTreeSet,

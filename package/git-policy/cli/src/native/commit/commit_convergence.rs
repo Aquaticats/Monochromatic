@@ -23,29 +23,29 @@ use crate::commit::private_index_stage::{
     stage_corrections,
     update_entries_through_git,
 };
-use crate::policy::diagnostics::EngineFailureCode;
-use crate::policy::direct_fix::convergence_pass;
-use crate::policy::direct_fix_install::InstallChange;
-use crate::policy::path_bytes::path_message_text;
-use crate::policy::policy_checks::ShippedChecks;
-use crate::policy::policy_content::Correction;
-use crate::policy::policy_convergence::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
+use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::fixing_files_in_place_command::convergence_pass;
+use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::putting_corrections_into_the_private_index::InstallChange;
+use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_message_text;
+use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::ShippedChecks;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::Correction;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repeating_a_pass_until_it_settles::{
     Convergence,
     FIX_PASS_LIMIT_MESSAGE,
     FixPasses,
     PassResult as ConvergencePass,
     converge,
 };
-use crate::policy::policy_engine::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::{
     StageEnd,
     StageRequest,
 };
-use crate::policy::policy_events::PolicyEvent;
-use crate::policy::policy_pass::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::PolicyEvent;
+use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::one_complete_policy_pass::{
     PassResult,
     run_policy_pass,
 };
-use crate::policy::policy_trigger::Trigger;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
 use crate::repo_read::repository_facts::RepositoryFacts;
 use std::collections::BTreeMap;
 use std::ffi::OsString;
@@ -281,13 +281,13 @@ fn patch_conflict_pass(
         arguments: arguments.to_vec(),
         events: vec![PolicyEvent::EngineFailure {
             code: EngineFailureCode::PatchConflict,
-            hint: crate::policy::policy_events::EngineFailureHint::OfCode,
+            hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::EngineFailureHint::OfCode,
             message: format!(
                 "Policy patch for {shown} does not apply to the private index: {message}"
             ),
             trigger: Some(Trigger::PreForward),
             policy: None,
-            path: Some(crate::policy::event_path::EventPath::from_git_bytes(path)),
+            path: Some(crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repository_path_in_an_event::EventPath::from_git_bytes(path)),
         }],
         end: StageEnd::Failed,
     };
@@ -312,7 +312,7 @@ fn engine_failure_pass(
         arguments: arguments.to_vec(),
         events: vec![PolicyEvent::EngineFailure {
             code,
-            hint: crate::policy::policy_events::EngineFailureHint::OfCode,
+            hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::EngineFailureHint::OfCode,
             message: String::from(message),
             trigger: Some(Trigger::PreForward),
             policy: None,

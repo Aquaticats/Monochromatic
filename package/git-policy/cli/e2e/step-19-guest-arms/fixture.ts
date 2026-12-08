@@ -173,7 +173,7 @@ export const rebootTest: string =
  The immutable entry's arm.
  */
 export const underlayTest: string =
-  'checkout_underlay_entry::underlay_entry_verdict::guest_tests::the_verdict_reads_a_real_immutable_folder_in_a_guest';
+  'the_dataset_the_checkout_sits_on::underlay_entry_verdict::guest_tests::the_verdict_reads_a_real_immutable_folder_in_a_guest';
 
 /**
  The lines a run must find in the units' own log, one per claim the arm printed.

@@ -59,8 +59,9 @@ export const wrapperCrates: readonly string[] = [
  A file a test reads at run time is part of this list too, or the control that reads it fails in the image while the
  path is there on a checkout: `README.md` is included by a test, `SPEC.md` is read by the control that holds the
  longest runtime directory the prose states to the number the function returns, `e2e/` is read by the control that
- holds what every document of this package says about a test-only switch, and `clippy.toml` is read by the
- `source_guard` controls that pin the typed ban's disallowed calls. The crate's `.config` folder holds the `nextest`
+ holds what every document of this package says about a test-only switch, `clippy.toml` is read by the
+ `source_guard` controls that pin the typed ban's disallowed calls, and `layout-allow-list/` is read by the control
+ that holds the folder the layout plan's step 7 replaces to the lines of the list that still name it. The crate's `.config` folder holds the `nextest`
  profile, which no test reads and the runner around all of them does.
  */
 const crateEntryNames = {
