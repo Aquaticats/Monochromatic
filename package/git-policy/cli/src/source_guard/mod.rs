@@ -558,6 +558,16 @@ pub(crate) mod the_policy_folder_stands_no_more_tests;
 #[path = "no_lifted_library_file_names_a_program_text_helper_tests.rs"]
 pub(crate) mod no_lifted_library_file_names_a_program_text_helper_tests;
 
+/// The ban on a release file the placement data puts in a lifted library naming the program's file-saving helpers,
+/// `plain_file`,
+/// `rename_that_never_replaces`,
+/// `private_storage`,
+/// which the verdict for `safe-file-saving` folds into the program and the lift cannot carry;
+/// never in the release build.
+#[cfg(test)]
+#[path = "no_lifted_library_file_names_a_program_file_saving_helper_tests.rs"]
+pub(crate) mod no_lifted_library_file_names_a_program_file_saving_helper_tests;
+
 /// The ban on a release file the placement data puts in a lifted library naming the program's stop of a push,
 /// the lock files a stopped push can leave,
 /// or the rule that picks the bound a stalled step is waited for,

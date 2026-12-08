@@ -19,6 +19,9 @@
 
 use crate::repair::package_repair_cargo_clean_arguments::PROGRAM;
 use crate::repair::package_repair_cargo_concurrent::ConcurrentAwaitingWork;
+/// Import the type of the one exclusive,
+/// synced write the program handed the repair.
+use crate::repair::package_repair_cargo_lock_keeping_the_bytes::ExclusiveWrite;
 use crate::repair::package_repair_cargo_one_workspace::{
     CargoTool,
     Done,
@@ -104,6 +107,9 @@ pub(super) struct RepairWorkspaceJob {
     /// The repair's step list,
     /// shared with every other lane of it.
     pub(super) steps: StepTimesMeasured,
+    /// The one exclusive,
+    /// synced write the program handed the repair.
+    pub(super) write: ExclusiveWrite,
 }
 
 impl ConcurrentAwaitingWork<Workspace, Done> for RepairWorkspaceJob {
@@ -120,6 +126,7 @@ impl ConcurrentAwaitingWork<Workspace, Done> for RepairWorkspaceJob {
                 self.source.as_path(),
                 self.kept_in.as_deref(),
                 &self.steps,
+                self.write,
             )
             .await;
             self.steps.note("cargoRepairWorkspace", began.elapsed());
