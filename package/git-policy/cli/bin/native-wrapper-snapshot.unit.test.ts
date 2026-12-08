@@ -257,9 +257,10 @@ await describe({
         const crate = join(context.path, imageRootDirectory, 'package', subjectCrate);
         expect(resolve(crate, '..', '..', '..', planningDataName)).toBe(copiedToWork);
         /**
-         The context root is not part of the image, so a copy that stayed there would reach no check.
+         Where a copy that stayed at the context root would land, which the image does not carry.
          */
-        expect(existsSync(join(context.path, planningDataName))).toBe(false);
+        const atTheContextRoot = join(context.path, planningDataName);
+        expect(existsSync(atTheContextRoot)).toBe(false);
       },
     }),
   ],
