@@ -1574,5 +1574,228 @@ await describe({
     },),
 
     //endregion The refusals
+
+    //region The whole path, and the level it takes
+
+    it({
+      name: 'moves a folder of a group, a lifted library and a folded one to their whole paths, and takes the source root\'s level with the crate root files and the manifest',
+      fn: async () => {
+        const fixture = await makeFixture();
+        const report: MoveReport = await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/grouped_source',
+          message: 'refactor(cli): the fixture\'s grouped folder moves into the group the data gives it',
+        },),);
+        /**
+         Each moved path, by the file it moves.
+         */
+        const moved: ReadonlyMap<string, string> = new Map(report.moved.map(function pair(path): [string, string] {
+          return [path.from, path.to,];
+        },),);
+        expect(moved.get('src/native/grouped_source/grouped_module.rs',),).toBe('src/a_group_of_two_folders/a_group_folder/grouped_module.rs',);
+        expect(moved.get('src/native/grouped_source/lifted_module.rs',),).toBe('src/a_lifted_crate/a_lifted_folder/lifted_module.rs',);
+        expect(moved.get('src/native/grouped_source/folded_module.rs',),).toBe('src/a_folded_shelf/a_folded_folder/folded_module.rs',);
+        /**
+         The level the move takes: the crate root's two files and every other entry of the source root move up with it.
+         */
+        expect(moved.get('src/native/lib.rs',),).toBe('src/lib.rs',);
+        expect(moved.get('src/native/main.rs',),).toBe('src/main.rs',);
+        expect(moved.get('src/native/source_folder/first_module.rs',),).toBe('src/source_folder/first_module.rs',);
+        expect(report.levelTake?.entries,).toBeGreaterThan(0,);
+        /**
+         The manifest's two paths, which follow the files they name.
+         */
+        const manifest: string = await readFile(
+          join(
+            fixture.root,
+            'Cargo.toml',
+          ),
+          'utf8',
+        );
+        expect(manifest,).toContain('path = "src/lib.rs"',);
+        expect(manifest,).toContain('path = "src/main.rs"',);
+        expect(manifest,).not.toContain('src/native/',);
+        /**
+         The crate root, which gives the moved folder's declaration to its shelf and declares the other two levels.
+         */
+        const crateRoot: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'lib.rs',
+          ),
+          'utf8',
+        );
+        expect(crateRoot,).not.toContain('pub mod grouped_source;');
+        expect(crateRoot,).toContain('pub mod a_group_of_two_folders;');
+        expect(crateRoot,).toContain('pub mod a_lifted_crate;');
+        expect(crateRoot,).toContain('pub mod a_folded_shelf;');
+        expect(crateRoot,).toContain('The fixture\'s group of two folders.',);
+        /**
+         Each shelf's own index, which the move writes: the shelf's one-sentence purpose and its child folder's line.
+         */
+        const group: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'a_group_of_two_folders',
+            'mod.rs',
+          ),
+          'utf8',
+        );
+        expect(group,).toBe('//! The fixture\'s group of two folders.\n\npub mod a_group_folder;\n',);
+        const folded: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'a_folded_shelf',
+            'mod.rs',
+          ),
+          'utf8',
+        );
+        expect(folded,).toContain('pub mod a_folded_folder;');
+        const lifted: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'a_lifted_crate',
+            'mod.rs',
+          ),
+          'utf8',
+        );
+        expect(lifted,).toContain('pub mod a_lifted_folder;');
+        /**
+         The folder the level took, which holds nothing once every entry has moved.
+         */
+        expect(existsSync(join(
+          fixture.root,
+          'src',
+          'native',
+        ),),).toBe(false,);
+        /**
+         The commit, which names both ends of the move, the manifest and the shelf's index.
+         */
+        const calls = await gitCalls({ log: fixture.gitLog, },);
+        const commit = calls.find(function isCommit(words): boolean {
+          return words[0] === 'commit';
+        },);
+        expect(commit,).toContain('src/lib.rs',);
+        expect(commit,).toContain('src/native/lib.rs',);
+        expect(commit,).toContain('Cargo.toml',);
+        expect(commit,).toContain('src/a_group_of_two_folders/mod.rs',);
+      },
+    },),
+
+    it({
+      name: 'moves a folder standing at an older reading of its place in one move, its paths and its links following',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The folder as an older reading leaves it: a folder named for a folded crate, holding the folder its row sends
+         to the shelf, and a link of its own.
+         */
+        const older = join(
+          fixture.root,
+          'src',
+          'native',
+          'a_folded_crate',
+          'a_folded_folder',
+        );
+        await mkdir(
+          join(older, 'uses',),
+          { recursive: true, },
+        );
+        await writeFile(
+          join(older, 'folded_module.rs',),
+          '//! The module one row sends to the shelf the group file gives it.\nuse crate::testing::test_support::fixture;\npub fn folded() { fixture(); }\n',
+        );
+        await symlink(
+          join(
+            '..',
+            '..',
+            '..',
+            'testing',
+          ),
+          join(older, 'uses', 'testing',),
+          'dir',
+        );
+        const report: MoveReport = await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/a_folded_crate/a_folded_folder',
+          message: 'refactor(cli): the fixture folder an older reading left under a folded name is regrouped',
+        },),);
+        const moved: ReadonlyMap<string, string> = new Map(report.moved.map(function pair(path): [string, string] {
+          return [path.from, path.to,];
+        },),);
+        expect(moved.get('src/native/a_folded_crate/a_folded_folder/folded_module.rs',),).toBe('src/a_folded_shelf/a_folded_folder/folded_module.rs',);
+        expect(moved.get('src/native/a_folded_crate/a_folded_folder/uses/testing',),).toBe('src/a_folded_shelf/a_folded_folder/uses/testing',);
+        /**
+         The one commit the move made, with both ends of the moved file on its pathspecs.
+         */
+        const calls = await gitCalls({ log: fixture.gitLog, },);
+        const commits = calls.filter(function isCommit(words): boolean {
+          return words[0] === 'commit';
+        },);
+        expect(commits.length,).toBe(1,);
+        expect(commits[0],).toContain('src/native/a_folded_crate/a_folded_folder/folded_module.rs',);
+        expect(commits[0],).toContain('src/a_folded_shelf/a_folded_folder/folded_module.rs',);
+      },
+    },),
+
+    it({
+      name: 'places a file that already stands at its row\'s target and moves nothing, and commits nothing when every file of the folder stands there',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The folder a move already made, which stands at the whole path its rows give it.
+         */
+        await mkdir(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'target_folder',
+          ),
+          { recursive: true, },
+        );
+        for (const file of ['first_module.rs', 'second_module.rs', 'mod.rs',]) {
+          await writeFile(
+            join(
+              fixture.root,
+              'src',
+              'native',
+              'target_folder',
+              file,
+            ),
+            await readFile(join(
+              fixture.root,
+              'src',
+              'native',
+              'source_folder',
+              file,
+            ), 'utf8',),
+          );
+        }
+        const report: MoveReport = await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/target_folder',
+          message: 'refactor(cli): a folder that already stands at its target',
+        },),);
+        expect(report.nothingToMove,).toBe(true,);
+        expect(report.commit,).toBeUndefined();
+        expect(report.moved.every(function identity(path): boolean {
+          return path.from === path.to;
+        },),).toBe(true,);
+        /**
+         The stand-in `git`, which was asked for nothing: no stage, no commit.
+         */
+        const calls = await gitCalls({ log: fixture.gitLog, },);
+        expect(calls.some(function isCommit(words): boolean {
+          return words[0] === 'commit';
+        },),).toBe(false,);
+      },
+    },),
+
+    //endregion The whole path, and the level it takes
   ],
 },);

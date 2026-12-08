@@ -172,6 +172,8 @@ export interface MoveReport {
    it, so a person reading a dry run is told how many entries that is before anything moves.
    */
   readonly levelTake: { readonly entries: number; } | undefined;
+  /** Whether every file of the folder already stands at the whole path its row gives it, so nothing moved. */
+  readonly nothingToMove: boolean;
   /** The source folder's path under `src/`. */
   readonly sourceFolder: string;
   /** The target folders the moved files went to. */
@@ -706,6 +708,7 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
     return {
       dryRun,
       levelTake,
+      nothingToMove: false,
       sourceFolder,
       targetFolders: answer.targetFolders,
       placements: answer.placements,
@@ -739,6 +742,38 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
     throw new SourceFolderMoveRefusal(
       `'${sourceFolder}' holds an index and goes to ${answer.targetFolders.length} target folders (${answer.targetFolders.join(', ')}): its \`pub use\` lines and its file list have to be split by a round that reads the re-exports, and this tool writes one index per move`,
     );
+  }
+  /**
+   Whether every file of the folder already stands where its row sends it, which is what a second run over a folder a
+   move finished meets: nothing moves, no text changes, and a commit with no change would be refused by Git.
+   */
+  const nothingToMove: boolean = answer.placements.length > 0 && answer.placements.every(function atTarget(placement): boolean {
+    return placement.source === placement.target;
+  },);
+  if (nothingToMove) {
+    return {
+      dryRun,
+      levelTake: undefined,
+      nothingToMove,
+      sourceFolder,
+      targetFolders: answer.targetFolders,
+      placements: answer.placements,
+      refused: [],
+      moved: answer.placements.map(function identity(placement): MovedPath {
+        return {
+          from: `src/${placement.source}`,
+          to: `src/${placement.target}`,
+        };
+      },),
+      rewritten: [],
+      allowList: undefined,
+      itemList: undefined,
+      index: [],
+      formatted: [],
+      startCommit: undefined,
+      check: undefined,
+      commit: undefined,
+    };
   }
   if (options.message === undefined || options.message.trim() === '') {
     throw new SourceFolderMoveRefusal('A real move owes the commit message the folder\'s commit is made with, and none was given',);
@@ -815,6 +850,7 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
     return {
       dryRun,
       levelTake,
+      nothingToMove: false,
       sourceFolder,
       targetFolders: answer.targetFolders,
       placements: answer.placements,
@@ -1243,6 +1279,29 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
         path,
       ), next,);
     }
+    /**
+     The two allow lists, whose lines name source paths the level move rewrites with every other line that names one.
+     */
+    for (const name of ['folder-rule.txt', 'file-rule.txt',]) {
+      const path: string = join(
+        crateRoot,
+        'layout-allow-list',
+        name,
+      );
+      if (!existsSync(path,)) continue;
+      const text: string = await readFile(
+        path,
+        'utf8',
+      );
+      const next: string = manifestText({
+        text,
+        sourceRoot,
+      },);
+      if (next !== text) texts.set(relative(
+        crateRoot,
+        path,
+      ), next,);
+    }
   }
   /**
    The `uses/` links the move renames, both ends.
@@ -1271,6 +1330,8 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
     newSourceText,
     folderPaths,
     modulePaths,
+    levelTake,
+    sourceRoot,
   },);
   if (allowList.report.added.some(function unproven(line): boolean {
     return line.usedBy.length === 0 || line.stoodBefore.length === 0;
@@ -2136,7 +2197,7 @@ async function linkMoves({ crateRoot, sourceFolder, oldFolder, placements, newSo
  const allowList = await planAllowList({ crateRoot, oldFolder, answer, links, oldSourceText, newSourceText });
  ```
  */
-async function planAllowList({ crateRoot, oldFolder, sourceFolder, placements, links, oldSourceText, newSourceText, folderPaths, modulePaths, }: {
+async function planAllowList({ crateRoot, oldFolder, sourceFolder, placements, links, oldSourceText, newSourceText, folderPaths, modulePaths, levelTake, sourceRoot, }: {
   readonly crateRoot: string;
   readonly oldFolder: string;
   readonly sourceFolder: string;
@@ -2146,6 +2207,8 @@ async function planAllowList({ crateRoot, oldFolder, sourceFolder, placements, l
   readonly newSourceText: ReadonlyMap<string, string>;
   readonly folderPaths: ReadonlyMap<string, string>;
   readonly modulePaths: ReadonlyMap<string, string>;
+  readonly levelTake: boolean;
+  readonly sourceRoot: string;
 },): Promise<{ readonly path: string; readonly text: string; readonly report: AllowListReport; }> {
   const path: string = join(
     crateRoot,
@@ -2206,7 +2269,15 @@ async function planAllowList({ crateRoot, oldFolder, sourceFolder, placements, l
     kept.push(...next.lines,);
     added.push(...next.added,);
   }
-  const sorted: readonly string[] = kept.toSorted();
+  /**
+   The lines, with the source root's own level taken off every path when this move takes it: a line names a folder of the
+   crate, and every folder of the crate moves up with the level.
+   */
+  const sorted: readonly string[] = levelTake
+    ? kept.map(function withoutTheLevel(line): string {
+      return line.split(`src/${sourceRoot}/`,).join('src/',).split(`${sourceRoot}/`,).join('',);
+    },).toSorted()
+    : kept.toSorted();
   const nextText: string = `${[...header, ...sorted,].join('\n',)}\n`;
   return {
     path: relative(
@@ -2561,7 +2632,7 @@ async function planItemList({ crateRoot, oldFolder, placements, sourceRoot, newP
     ),
   );
   const text: string = await readFile(
-    path,
+    before,
     'utf8',
   );
   /**
@@ -2816,7 +2887,11 @@ async function shelfTexts({ crateRoot, placements, group, texts, }: {
       return entry.shelf === shelf;
     },);
     if (placement === undefined) continue;
-    const path: string = `src/${dirname(placement.target,)}/mod.rs`;
+    /**
+     The shelf's own folder, which is the module path of the folder under it with that folder's segment taken away.
+     */
+    const segments: readonly string[] = placement.modulePath.split('::',);
+    const path: string = `src/${segments.slice(0, -1,).join('/',)}/mod.rs`;
     /**
      The file as the move already rewrote it, or as it stands, or nothing when the shelf has no file yet.
      */

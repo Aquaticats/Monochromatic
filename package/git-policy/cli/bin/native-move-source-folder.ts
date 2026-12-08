@@ -187,6 +187,10 @@ catch (error) {
 function printReport({ report, }: {
   readonly report: MoveReport;
 },): void {
+  if (report.nothingToMove) {
+    console.log(`native-move-source-folder: nothing moved: every file of src/${report.sourceFolder} already stands at the whole path its row gives it`,);
+    return;
+  }
   console.log(`native-move-source-folder: ${report.dryRun ? 'dry run of' : 'moved'} src/${report.sourceFolder}`,);
   for (const placement of report.placements) console.log(
     `  ${placement.target} <- ${placement.source} (${placement.rule})`,
