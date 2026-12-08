@@ -2461,6 +2461,56 @@ await describe({
     },),
 
     it({
+      name: 'formats no file a split removes, so a folder whose own index its move rewrites still moves',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The split folder's own index, which stands at its old path and which this move removes.
+         */
+        const index: string = join(
+          fixture.root,
+          'src',
+          'native',
+          'split_folder',
+          'mod.rs',
+        );
+        /**
+         One doc line naming a file the move sends to a target folder, which the rewrite changes, so the plan holds a write
+         for a path the same plan removes. The line stands at the top, where a module's inner doc lines belong.
+         */
+        const indexText: string = await readFile(
+          index,
+          'utf8',
+        );
+        await writeFile(
+          index,
+          `//! The beta module stands at \`src/native/split_folder/beta.rs\` before this folder moves.\n${indexText}`,
+        );
+        /**
+         The refusal a move of the folder gave, which is the empty text when it moved.
+         */
+        let refusal = '';
+        /**
+         Every file the formatter was given, which must hold no path the move removed.
+         */
+        let formatted: readonly string[] = [];
+        try {
+          const report: MoveReport = await moveSourceFolder(moveOptions({
+            fixture,
+            sourceFolder: 'native/split_folder',
+            message: 'refactor(cli): the fixture\'s split folder moves whole',
+          },),);
+          formatted = report.formatted;
+        }
+        catch (error) {
+          refusal = (error as Error).message;
+        }
+        expect(refusal,).toBe('',);
+        expect(formatted,).not.toContain('src/native/split_folder/mod.rs',);
+      },
+    },),
+
+    it({
       name: 'rewrites a `missing-link` line at either end of a folder that goes to several target folders',
       fn: async () => {
         const fixture = await makeFixture();
