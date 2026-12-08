@@ -31,7 +31,7 @@ use crate::landing::unreachable_git_dir_proven_gone::{
     prove,
     the_mounts,
 };
-use crate::push::push_retry_pauses::PLAN_DIRECTORY;
+use crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY;
 use crate::push::push_retry_store::remove;
 use crate::push::push_retry_store_loaded::load;
 use crate::push::push_retry_store_plan_record::StoredPlan;
