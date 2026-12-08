@@ -35,11 +35,13 @@
 
 /// Imports the file-system module that reads a file's text and asks whether a path exists.
 use std::fs;
-/// Imports the owned path type, which every path below is built as.
+/// Imports the owned path type,
+/// which every path below is built as.
 use std::path::PathBuf;
 
 /// What:
-/// The sentence every one of the four READMEs carries, as the clauses a check can name.
+/// The sentence every one of the four READMEs carries,
+/// as the clauses a check can name.
 /// Why:
 /// The four statements are one statement,
 /// and a clause is what a failure names so a reader knows which half of the sentence a document lost.
@@ -54,7 +56,8 @@ const THE_CLAUSES: [&str; 2] = [
 ];
 
 /// What:
-/// The floor the four statements name, and the record they cite beside it.
+/// The floor the four statements name,
+/// and the record they cite beside it.
 /// Why:
 /// A statement without its record is a figure nobody can check,
 /// and the READMEs cite their records by the repository-relative path.
@@ -84,7 +87,8 @@ const THE_FOUR_BUILD_JOBS: [&str; 4] = [
 ];
 
 /// What:
-/// The runner the four matrices name, which is what fixes the floor at glibc 2.39.
+/// The runner the four matrices name,
+/// which is what fixes the floor at glibc 2.39.
 /// Why:
 /// A matrix that moved to another Ubuntu release would raise or lower every archive's floor,
 /// and the README's figure would then be a memory instead of a statement.
@@ -109,7 +113,8 @@ const THE_RUNNER: &str = "ubuntu-24.04";
 const THE_MEASUREMENT: &str = "`ldd --version` in `docker.io/library/ubuntu:24.04` printed `ldd (Ubuntu GLIBC 2.39-0ubuntu8.9) 2.39`";
 
 /// What:
-/// The folder of this crate (`package/<name>/cli`), read while the program compiles.
+/// The folder of this crate (`package/<name>/cli`),
+/// read while the program compiles.
 /// Why:
 /// Every path below is built from it,
 /// so the control reads this checkout whether the test is started from the crate folder or the repository root.
@@ -123,7 +128,8 @@ fn crate_folder() -> PathBuf {
 }
 
 /// What:
-/// The four READMEs, as this crate's own and the three tools' beside it.
+/// The four READMEs,
+/// as this crate's own and the three tools' beside it.
 /// Why:
 /// The four statements are one statement,
 /// so the four documents are the subject of one loop;

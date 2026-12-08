@@ -2,7 +2,8 @@
 //! The check that `README.md` and the record page beside it say the same thing
 //! about the `musl` rows a lock already holds.
 //! Why:
-//! Both texts promised, before this control, that the next lock step leaves every such row out,
+//! Both texts promised that the next lock step leaves every such pre-rule row out,
+//! which no pin bears out,
 //! while `resolve_origin` keeps an exact request the lock already holds with every row it holds
 //! (`src/toolchain/update_resolve.rs`),
 //! and `github:ggml-org/llama.cpp@b9829` is such a request:
@@ -12,7 +13,8 @@
 //! so a text that drops the exception promises an install that places a program which cannot start,
 //! and one text that keeps it while the other drops it leaves the two documents disagreeing about the rule.
 //! This file reads both documents the crate ships
-//! (`include_str!`, so the check reads the files a person opens and not a copy of a sentence),
+//! (`include_str!`,
+//! so the check reads the files a person opens and not a copy of a sentence),
 //! and it fails when either text loses the exception,
 //! loses the rule for a floating request,
 //! or promises again that a pin's rows go.
@@ -54,7 +56,8 @@ const THE_FLOATING_RULE: &str =
     "and a floating request's keys go on the next `update` that resolves that request";
 
 /// What:
-/// The pin both documents name, with the two keys it keeps.
+/// The pin both documents name,
+/// with the two keys it keeps.
 /// Why:
 /// Naming the request and its keys is what lets a person check the sentence against the lock;
 /// an exception stated in the abstract leaves "which row is this about" unanswered.
@@ -133,12 +136,14 @@ fn missing(
 }
 
 /// What:
-/// The two shipped documents state the exception, the floating rule and the pin,
+/// The two shipped documents state the exception,
+/// the floating rule and the pin,
 /// and neither holds a wording that promises the pin's rows go.
 /// Why:
 /// The two texts are what a person reads before installing on a `musl` machine,
 /// and the exception is the one fact that decides whether that install places a program which starts;
-/// the promise that every pre-rule row goes is false, so it may stand in neither.
+/// the promise that every pre-rule row goes is false,
+/// so it may stand in neither.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
