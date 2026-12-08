@@ -423,6 +423,10 @@ a rebuilt wrapper needs a new review,
 and third-party build output gets no
 general grant.
 
+One read this profile does not grant,
+and the reading a round took instead of a new rule,
+is named in [a Git hook under `git` cannot read a command line](apparmor-git-profile-denies-another-process-command-line.md).
+
 ### Loopback SSH forwarding and picker state
 
 The SSH profile's stock `abstractions/network/out/ssh` grants outbound port 22 access,
