@@ -13509,7 +13509,6 @@ push::push_progress enum Patience
 #   bc792ef3b5 refactor(git-policy-cli): the watcher takes plain terms and the items it needs move down
 #   publishes the patience the environment asks for, which the program's push wait and the LFS upload read
 #       (`3bb1d77071` published it at `push::push_deadline_and_patience_settings`)
-push::push_progress fn push_patience
 #   bc792ef3b5 refactor(git-policy-cli): the watcher takes plain terms and the items it needs move down
 #   publishes the ceiling a repair tool is ended at, which the program's wait-ceiling control compares a repair
 #       notice bound against (`95c46239e7` published it at `service::wait_ceilings`)
@@ -13684,3 +13683,22 @@ worktree_clone_mount_handler::handler_mode_words const RECORD_CHECKOUT_WORD
 #       `give_service_environment` and reads the point's name in its own assertion, exactly as that target reads
 #       `FAULT_VARIABLE` and the fault points, so nothing narrower reaches the caller. Nothing outside a build with
 #       `test-only-switches` reads either switch, and no release behaviour depends on any of them.
+
+# What changed on 2026-12-08, in the round that hands the program's ceilings and its names in as the libraries'
+#       callers' arguments: nine names joined the list and one left it. `foundation::scratch_location`'s
+#       `ScratchPlaceNames` and its four fields are published because the program states the names a library keeps
+#       scratch under, as one value it builds in `wrapper_names_old_and_new::SCRATCH_PLACES`; that constant is the
+#       same decision on the other side. `WatchTerms::message_prefix`, `PushStopWords::message_prefix` and
+#       `ChildWaitFacts::prefix` are the words a program's notices begin with, which a library cannot spell, and
+#       `push_deadline_and_patience_settings::push_patience` moved out of the library's own file, so its line moves
+#       with it: `push::push_progress fn push_patience` left the list. Every other name the round added takes
+#       `pub(crate)`, because nothing outside this crate reads it.
+foundation::scratch_location field ScratchPlaceNames::earlier_repository_folder
+foundation::scratch_location field ScratchPlaceNames::message_prefix
+foundation::scratch_location field ScratchPlaceNames::repository_folder
+foundation::scratch_location field ScratchPlaceNames::state_folder
+foundation::scratch_location struct ScratchPlaceNames
+foundation::wrapper_names_old_and_new const SCRATCH_PLACES
+push::child_watch_clock_marks_and_stopping field WatchTerms::message_prefix
+push::push_deadline_and_patience_settings fn push_patience
+push::wait_progress field ChildWaitFacts::prefix

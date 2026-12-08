@@ -73,19 +73,6 @@ use std::time::{
 /// The folder inside the state directory that holds short-lived private files,
 ///  which is the same word for every program that keeps scratch there.
 pub const SCRATCH_FOLDER: &str = "scratch";
-/// How many times in the stale age a command that waits renews the modification time of its scratch directory.
-const REFRESHES_PER_STALE_AGE: u64 = 24;
-
-/// How often a command that waits renews its scratch directory:
-/// a twenty-fourth of `SCRATCH_STALE_AFTER`,
-/// so a sweep that
-///  runs at any moment finds a waiter's directory at most an hour old,
-/// and a directory whose waiter died stops being renewed
-///  and ages out as before.
-/// The renewal is one `utimensat` call an hour.
-pub const SCRATCH_REFRESH_EVERY: Duration =
-    Duration::from_secs(SCRATCH_STALE_AFTER.as_secs() / REFRESHES_PER_STALE_AGE);
-
 /// What:
 ///  The names the scratch places are made under,
 ///  which the program that keeps scratch passes in:
