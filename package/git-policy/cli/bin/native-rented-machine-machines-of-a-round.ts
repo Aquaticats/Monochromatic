@@ -298,11 +298,10 @@ export function lineOfMachinesStillStanding({
  The call goes on to the names after the one that failed, because a name later in the listing stands as much as the one
  that failed and a stop would leave both, so the failure is said where it happened and the call's end status says the
  call did not do what it was asked. The reason is whatever the step's own error said, which names the recipe or the
- provider and never a value a person has to look up.
+ provider and never a value a person has to look up, and the line repeats no clause of the line printed before that step
+ started.
 
  @param name - the machine whose destroy step failed
-
- @param prefix - the round's prefix, read from this call's machine's name
 
  @param reason - what the failed step said, as its own error carried it
 
@@ -312,69 +311,20 @@ export function lineOfMachinesStillStanding({
 
  @example
  ```ts
- lineOfAMachineThatFailedToEnd({ name: 'jl-r2', prefix: 'jl-', reason: "the guest recipe's destroy step exited 1", removeWords: ['--backend', 'ovh'] });
+ lineOfAMachineThatFailedToEnd({ name: 'jl-r2', reason: "the guest recipe's destroy step exited 1", removeWords: ['--backend', 'ovh'] });
  ```
  */
 export function lineOfAMachineThatFailedToEnd({
   name,
-  prefix,
   reason,
   removeWords,
 }: {
   readonly name: string;
-  readonly prefix: string;
   readonly reason: string;
   readonly removeWords: readonly string[];
 },): string {
-  return `git-policy rented machine: ending '${name}', which the prefix '${prefix}' holds, failed and said: ${reason}; this call goes on to the names after it and ends nonzero, so end it with: ${deleteLinesOf({
+  return `git-policy rented machine: ending '${name}' failed and said: ${reason}; this call goes on to the names after it and ends nonzero, so end it with: ${deleteLinesOf({
     names: [name,],
-    removeWords,
-  },)}`;
-}
-
-/**
- The line a destroy prints when one or more of its own destroy steps failed.
-
- The call ends nonzero because a step it ran did not do what it was asked, and a machine such a step failed on may still
- stand, so the line names every machine whose step failed and the command that ends it. Each failed step's own line, said
- where it failed, carries the reason that step gave.
-
- @param prefix - the round's prefix, read from this call's machine's name
-
- @param names - the machines whose destroy steps failed, in the listing's own order
-
- @param removeWords - the words that select the machine's backend on an `mvm` command
-
- @returns the line that names the machines a failed step left
-
- @example
- ```ts
- lineOfStepsThatFailed({ prefix: 'jl-', names: ['jl-r2'], removeWords: ['--backend', 'ovh'] });
- ```
- */
-export function lineOfStepsThatFailed({
-  prefix,
-  names,
-  removeWords,
-}: {
-  readonly prefix: string;
-  readonly names: readonly string[];
-  readonly removeWords: readonly string[];
-},): string {
-  /**
-   How many destroy steps failed.
-   */
-  const count = names.length;
-  /**
-   How the line names the steps that failed, which follows how many there were.
-   */
-  const stepWord = (count === 1) ? 'destroy step' : 'destroy steps';
-  /**
-   The pronoun the line ends its own instruction with, which follows how many machines it names.
-   */
-  const pronoun = (count === 1) ? 'it' : 'them';
-  return `git-policy rented machine: ${String(count,)} ${stepWord} of the prefix '${prefix}' failed, so this call ends nonzero: end ${pronoun} with: ${deleteLinesOf({
-    names,
     removeWords,
   },)}`;
 }

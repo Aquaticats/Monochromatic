@@ -30,7 +30,6 @@ import {
   lineOfEndingAMachine,
   lineOfMachinesStillStanding,
   lineOfNothingOfThePrefixLeft,
-  lineOfStepsThatFailed,
   prefixOfTheMachinesName,
 } from './native-rented-machine-machines-of-a-round.ts';
 
@@ -135,7 +134,6 @@ export async function destroyTheMachinesOfTheRound({
       },);
       console.error(lineOfAMachineThatFailedToEnd({
         name,
-        prefix,
         reason: caughtValueText(error,),
         removeWords: backend.mvmArgumentWords,
       },),);
@@ -162,15 +160,6 @@ export async function destroyTheMachinesOfTheRound({
    How many machines of the prefix this call's own destroy steps ended, which is the names whose step answered done.
    */
   const ended = names.length - failed.length;
-  if (failed.length > 0) {
-    console.error(lineOfStepsThatFailed({
-      prefix,
-      names: failed.map(function failedName(one: FailedDestroy,): string {
-        return one.name;
-      },),
-      removeWords: backend.mvmArgumentWords,
-    },),);
-  }
   if (namesAfter.length > 0) {
     console.error(lineOfMachinesStillStanding({
       prefix,

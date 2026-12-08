@@ -1418,9 +1418,8 @@ await describe({
               ANOTHER_MACHINE,
             ],);
             expect(run.stderr,).toContain(
-              `ending '${LISTED_MACHINE}', which the prefix '${THE_ROUNDS_PREFIX}' holds, failed and said: the guest recipe's destroy step exited 1`,
+              `ending '${LISTED_MACHINE}' failed and said: the guest recipe's destroy step exited 1`,
             );
-            expect(run.stderr,).toContain(`1 destroy step of the prefix '${THE_ROUNDS_PREFIX}' failed`,);
             expect(run.stderr,).toContain(`end it with: mvm --backend ovh destroy ${LISTED_MACHINE}`,);
             // The listing read again named none, and the call never says the prefix is clear: a step it ran failed.
             expect(run.stderr,).not.toContain(`nothing of the prefix '${THE_ROUNDS_PREFIX}' is left standing`,);
