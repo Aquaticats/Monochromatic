@@ -19,13 +19,13 @@ use crate::subvolume::fs_btrfs_ioctl::{
     subvolume_create_at,
 };
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
-use crate::testing::fixture_content_decision::content_environment;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
-    git_context,
     remove,
 };
+use crate::testing::fixture_content_decision::content_environment;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::git_context;
 use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
 use crate::worktree::worktree_ladder_run::discard_stage;
 use crate::worktree::worktree_ladder_test_support::{
@@ -34,7 +34,12 @@ use crate::worktree::worktree_ladder_test_support::{
     subvolume_repository,
 };
 use crate::worktree::worktree_snapshot::take_snapshot;
+use crate::worktree::worktree_snapshot_placeholders_entries::BTRFS_STAND_IN_INODE;
+use crate::worktree::worktree_snapshot_placeholders_entries::FoldSeams;
+use crate::worktree::worktree_snapshot_placeholders_entries::do_nothing;
 use crate::worktree::worktree_snapshot_placeholders_entries::is_an_empty_stand_in;
+use crate::worktree::worktree_snapshot_placeholders_entries::is_stand_in;
+use crate::worktree::worktree_snapshot_placeholders_hand_over::HandOver;
 use crate::worktree::worktree_snapshot_source::{
     SnapshotSource,
     choose_snapshot_source,

@@ -28,7 +28,7 @@ use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byt
 
 use crate::candidate::candidate_object::CandidateMode;
 /// The byte bound one Git command line's pathspecs stay under.
-use crate::commit::commit_selection_staging::ITEMS_BYTES_LIMIT;
+use crate::commit::commit_selection_staging_selection::ITEMS_BYTES_LIMIT;
 use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::direct_fix_install_records::InstallChange;
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes;
 use crate::repo_read::repo_read_object_format::ObjectFormat;

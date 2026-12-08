@@ -42,10 +42,6 @@ use crate::command::command_checkout_table::{
     SWITCH_TABLE,
 };
 use crate::command::command_discard_written_paths::argument_from;
-pub(crate) use crate::command::command_discard_written_paths::{
-    checkout_index_written_paths,
-    move_written_paths,
-};
 use crate::command::command_options::parse_options;
 use crate::command::command_options_query::{
     is_enabled,

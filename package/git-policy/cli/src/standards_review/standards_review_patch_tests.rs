@@ -12,13 +12,13 @@ use super::*;
 //
 // The answer is the shared one: `is_line_feed_byte`.
 use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
-    git_text,
     remove,
-    repository,
 };
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_text;
 use std::path::{
     Path,
     PathBuf,

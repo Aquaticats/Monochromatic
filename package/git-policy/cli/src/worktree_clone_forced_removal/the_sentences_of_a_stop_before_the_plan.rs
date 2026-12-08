@@ -39,7 +39,6 @@ use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
 use crate::foundation::the_holders_a_forced_removal_hands_over::AHolderItCannotEnd;
 use crate::worktree_clone_forced_removal::caller_chain_walk::CallerChain;
 use crate::worktree_clone_forced_removal::process_session_record::ProcessRecord;
-use crate::worktree_clone_forced_removal::the_acts_shapes_and_endings::the_points;
 use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
 use crate::worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has::APathHolderTheCommandsNamespaceHas;
 use crate::worktree_clone_forced_removal::the_refusal_sentences::{
@@ -50,6 +49,7 @@ use crate::worktree_clone_forced_removal::the_refusal_sentences::{
     the_state_of_the_slot_and_the_records,
     what_the_removal_has_changed,
 };
+use crate::worktree_clone_forced_removal::the_refusals_the_endings_make::the_points;
 use crate::worktree_clone_forced_removal::the_tasks_the_act_weighs::ATaskTheActCouldNotWeigh;
 use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::AHolderTheActWeighed;
 use std::path::PathBuf;

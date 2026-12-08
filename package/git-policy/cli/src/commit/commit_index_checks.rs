@@ -183,7 +183,7 @@ pub(crate) fn carry_selected_staged_additions(
         //  handle's own type decides what is read; the bound is the one the selection readers take.
         let Ok(bytes) = crate::foundation::plain_file::read_plain_file(
             file,
-            crate::commit::commit_selection_staging::PATHSPEC_FILE_LIMIT,
+            crate::commit::commit_selection_staging_selection::PATHSPEC_FILE_LIMIT,
         ) else {
             return Ok(());
         };

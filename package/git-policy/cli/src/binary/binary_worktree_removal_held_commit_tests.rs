@@ -21,18 +21,22 @@
 
 /// Import the shared fixtures and bounded process helpers.
 use super::commit::wrapped_commit;
-use super::support::{
-    Fixture,
-    Observed,
+use crate::support_fixture_directories::{
     fixture,
-    git,
-    observe_without_waiting_for_the_after_commit_work,
     remove,
+};
+use crate::support_fixture_service::Fixture;
+use crate::support_fixture_service_log::service_log;
+use crate::support_observation::{
+    Observed,
+    observe_without_waiting_for_the_after_commit_work,
+};
+use crate::support_observation_waiting_for_the_after_commit_work::work_listing;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
     run_direct,
     run_wrapped,
-    service_log,
     stderr_of,
-    work_listing,
 };
 use git_policy_cli::landing::held_commit_record::{
     Held,
@@ -1381,8 +1385,8 @@ fn a_removal_record_waiting_for_the_service(scene: &HeldScene) -> PathBuf {
 #[test]
 fn a_removal_that_settled_without_removing_the_worktree_fails_naming_the_record() {
     let scene: HeldScene = a_held_commit_a_merge_lands("binary-removal-held-settled-not-removed");
-    let _runtime: PathBuf =
-        super::support::service_runtime(&scene.fixture).expect("the fixture's service");
+    let _runtime: PathBuf = crate::support_fixture_service_start::service_runtime(&scene.fixture)
+        .expect("the fixture's service");
     a_removal_settled_without_removing_it(&scene);
     let said: &str = "stand-in for the merge's line: this control settled the record itself and left the worktree";
     let failure: String = the_handed_over_removal_finishes(&scene, said, 0, HANDOVER_PATIENCE)

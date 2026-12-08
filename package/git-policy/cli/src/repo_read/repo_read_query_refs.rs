@@ -47,10 +47,6 @@ use crate::repo_read::repo_read_refs::{
     Refs,
     is_listable_ref_name,
 };
-pub(crate) use crate::repo_read::the_configuration_listing_and_a_remote_address::{
-    config_list,
-    remote_url,
-};
 use crate::repo_read::the_configuration_listing_and_a_remote_address::{
     listing,
     messages_are_english,

@@ -56,7 +56,7 @@ use super::{
 use crate::checkout_boot_units::boot_unit_names::mount_unit_name;
 /// The clone dataset's name,
 /// which is the one dataset a machine with no clone has none of.
-use crate::health::doctor_zfs_route::route_test_facts::CLONE_DATASET;
+use crate::health::doctor_zfs_route::route_test_facts_names::CLONE_DATASET;
 /// The device's state and the layout gate's answer,
 /// which this file states for a machine nothing configured.
 use crate::health::doctor_zfs_route::zfs_checks_machine_prerequisites::{

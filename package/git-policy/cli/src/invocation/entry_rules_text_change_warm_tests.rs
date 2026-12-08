@@ -7,7 +7,7 @@
 
 use super::*;
 use crate::config::config_file::CONFIG_FILE_NAME;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -76,7 +76,7 @@ fn a_rules_file_behind_a_link_is_marked_and_a_link_to_a_named_pipe_is_refused_at
         .expect("named pipe");
     let bounded: PathBuf = root.clone();
     let read: Option<Result<u64, NoDigest>> =
-        crate::testing::test_support::finished_within(move || {
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
             return digest_of_rules_text(bounded.as_path());
         });
     let Some(marked) = read else {
@@ -125,7 +125,7 @@ fn a_rules_file_that_is_a_named_pipe_is_refused_at_once_and_the_line_names_it() 
     config_naming(root.as_path(), "rules.fifo");
     let bounded: PathBuf = root.clone();
     let read: Option<Result<u64, NoDigest>> =
-        crate::testing::test_support::finished_within(move || {
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
             return digest_of_rules_text(bounded.as_path());
         });
     let Some(marked) = read else {

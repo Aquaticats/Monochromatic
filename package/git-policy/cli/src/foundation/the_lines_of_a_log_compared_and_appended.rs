@@ -231,7 +231,7 @@ pub(crate) fn append_block(
     }
     file.write_all(block.as_slice())?;
     // A control whose subject is not what a crash leaves skips the flush, which on a bad disk costs a second and more.
-    if crate::foundation::private_storage::syncing_is_faithful() {
+    if crate::foundation::a_record_made_durable_with_a_sync::syncing_is_faithful() {
         file.sync_all()?;
     }
     return Ok(());

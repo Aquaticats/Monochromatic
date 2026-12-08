@@ -27,10 +27,8 @@
 // The answer is the shared one: `is_nul_byte`.
 use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
-use crate::commit::commit_selection_staging::{
-    ITEMS_BYTES_LIMIT,
-    excludes_paths,
-};
+use crate::commit::commit_selection_staging_element_words::excludes_paths;
+use crate::commit::commit_selection_staging_selection::ITEMS_BYTES_LIMIT;
 use crate::commit::private_index_request::caller_pathspec_request;
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::{
     os_from_path_bytes,

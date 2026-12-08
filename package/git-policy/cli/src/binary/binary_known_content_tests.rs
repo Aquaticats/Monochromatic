@@ -9,12 +9,14 @@ use super::commit::{
     run_commit,
     wrapped_commit,
 };
-use super::support::{
-    Fixture,
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{
     Observed,
-    fixture,
-    git,
     observe,
+};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
     repository,
     stderr_of,
 };

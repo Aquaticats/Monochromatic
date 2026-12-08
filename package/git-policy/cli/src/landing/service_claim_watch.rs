@@ -97,21 +97,8 @@
 //! const watch = restored(journalDir, instance); watch.remember(gitDir); for (const dir of watch.directories()) await drain(dir);
 //! ```
 use crate::landing::service_claim_watch_note_format::ReadFile;
-
-// The names a control of this store writes and names notes by, and the note's own format.
-#[cfg(test)]
-pub(crate) use super::service_claim_watch_note_format::{
-    NOTE_FILE_LIMIT,
-    WATCH_EXTENSION,
-    encode,
-    watch_name,
-};
-#[cfg(test)]
-pub(crate) use super::service_claim_watch_writing_a_note::next_service_note_point;
-
-// The note's reading, and the write this store makes of one.
-pub(crate) use super::service_claim_watch_note_format::read_file;
-pub(crate) use super::service_claim_watch_writing_a_note::write_down;
+use crate::landing::service_claim_watch_note_format::read_file;
+use crate::landing::service_claim_watch_writing_a_note::write_down;
 
 use super::service_claim_watch_reading_the_store::scan_the_store;
 use crate::landing::service_claim_watch_whose_repository_it_is::refused_for_another_instance;

@@ -25,7 +25,8 @@
 /// its two texts,
 /// and the tree a form writes.
 use crate::command::the_guarded_commands::GuardedCommand;
-use crate::command::rule_linked_worktree::{LINKED_WORKTREE_REQUIRED_CODE, entry_in_the_way_message, untracked_file_message};
+use crate::command::rule_linked_worktree::LINKED_WORKTREE_REQUIRED_CODE;
+use crate::command::rule_linked_worktree_entry_messages::{entry_in_the_way_message, untracked_file_message};
 use crate::command::rule_linked_worktree_target_tree::TargetTree;
 use crate::command::rule_linked_worktree_messages::ignored_file_message;
 /// The record of every decision,

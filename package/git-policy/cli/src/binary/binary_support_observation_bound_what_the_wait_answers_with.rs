@@ -44,7 +44,7 @@ pub const PIPE_GRACE: std::time::Duration = std::time::Duration::from_millis(500
 /// ```ts
 /// const bound = SHARED.backstop; // the bound this wait keeps for a line that states none
 /// ```
-pub const UNSTATED_BOUND: std::time::Duration = super::supervisor::SHARED.backstop;
+pub const UNSTATED_BOUND: std::time::Duration = crate::supervisor_limits::SHARED.backstop;
 
 /// What:
 ///  The two bounds one command's own line gives this wait:

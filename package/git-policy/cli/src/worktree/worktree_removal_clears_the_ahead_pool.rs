@@ -87,7 +87,7 @@ use crate::worktree::worktree_removal_clears_the_pool::{
     RemoveAPool,
     take_the_pool_out_of_its_name,
 };
-use crate::worktree::worktree_remove_hand_over::leave_a_subvolume_for_the_service;
+use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::leave_a_subvolume_for_the_service;
 use crate::worktree::worktree_snapshot_ahead::POOL_FOLDER;
 use std::io::ErrorKind;
 use std::path::{
