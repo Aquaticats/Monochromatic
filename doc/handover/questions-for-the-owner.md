@@ -316,6 +316,14 @@ under the section named.
   (section "Round 7:
   two placements of test files the records named no place for"),
   with the new folder name listed in the subsection on the names of the folders.
+- The untangling of the loops starts with thirteen rounds side by side
+  (section "The untangling's first wave:
+  one round on rows and twelve on loops,
+  side by side").
+  One round changes the target folder of up to 110 files so that 33 pairs of folders stop using each other,
+  and its list of moved and declined files comes to this page when it has merged.
+  Twelve rounds each cut one loop between files.
+  A chain that had nine of them run one after another over one shared list was taken out.
 - One line of a commit message,
   which quotes a Rust path that the branch scan reads as a network address,
   was excused by name so that the command printing the loops could merge;

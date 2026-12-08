@@ -9,8 +9,9 @@
 //!  so a control states the kernel's answer about a process's state,
 //!  and states that the step's end has not been collected:
 //!  those two are the whole of what a real hold gives the wait
-//!  (`scratch_step_look_below_control_window.rs`,
-//!  `wait_after_the_stop_saying_the_kernel_holds_it_control_window.rs`).
+//!  (`wait_after_the_stop_saying_the_kernel_holds_it_control_window.rs`),
+//!  and the look a control states is the control's own
+//!  (`push/child_watch_step_bounds_and_errors_values_a_control_hands.rs`).
 //!  Every control here starts a real `sleep` as the step,
 //!  and the wait ends it for real.
 #![cfg(target_os = "linux")]
@@ -21,7 +22,6 @@ use crate::commit::native_commit_waiting_notice::{
     NoticeStart,
     refuse_the_next_notice_thread,
 };
-use crate::commit::scratch_step_look_below::the_controls_window as the_look_controls;
 use crate::foundation::lazy_runtime::run_on_runtime;
 use crate::invocation::forwarding::ChildOutcome;
 use crate::process::child_awaited_through_a_pidfd::adopt;
@@ -29,6 +29,16 @@ use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::{
     Ceilings,
     WhatTheCeilingIsTold,
     wait_until_it_exits_the_stop_or_the_ceiling,
+};
+use crate::push::child_watch_step_bounds_and_errors::values_a_control_hands::{
+    ADecisionNothingIsDecidedAbout,
+    ALookAControlStates,
+    ALookWhoseFirstLookFails,
+    TheWordsAControlWrites,
+};
+use crate::push::child_watch_step_bounds_and_errors::{
+    ALookAtTheStep,
+    TheLinesAboutAStep,
 };
 use crate::push::wait_progress::Cadence;
 use crate::testing::test_support::SharedSink;
@@ -97,17 +107,23 @@ fn until_the_text(
 }
 
 /// What:
-///  Run the wait on `step` with the notice's own queue,
+///  Run the wait on `step` with the notice's own queue and the words handed over,
 ///  and answer what `read` says once the line was said.
 /// Why:
-///   Every control here runs the same wait with the same words,
-///  and differs only in what the kernel answers and in how the reader behaves.
+///   Every control here runs the same wait,
+///  and differs only in what the kernel answers,
+///  in how the reader behaves,
+///  and in the one value a control of the words hands over.
 fn says_while_the_wait_lasts(
     lines: Option<&SyncSender<String>>,
     step: std::process::Child,
     read: &dyn Fn() -> String,
+    words: &dyn TheLinesAboutAStep,
+    look: &dyn ALookAtTheStep,
 ) -> String {
     let the_lines: &SyncSender<String> = lines.expect("the notice's writer thread runs");
+    // The one decision this ceiling makes, which no notice thread of this control is told.
+    let decision: ADecisionNothingIsDecidedAbout = ADecisionNothingIsDecidedAbout;
     // The two bounds a control pays: the ceiling comes at once, and the bound a step the kernel holds is waited for
     //  is short, so a control never waits the five minutes the shipped bound allows.
     let ceilings: Ceilings = Ceilings {
@@ -123,8 +139,10 @@ fn says_while_the_wait_lasts(
         ceilings,
         "a step",
         WhatTheCeilingIsTold {
-            stall: None,
+            look,
+            stall: &decision,
             lines: Some(the_lines),
+            lines_about_the_step: words,
         },
     ))
     .expect("the runtime")
@@ -136,6 +154,72 @@ fn says_while_the_wait_lasts(
     );
     assert!(a_stop.is_some(), "the ceiling's stop is recorded");
     return until_the_text(read, A_LINE_BOUND, "has not released");
+}
+
+/// What:
+///  The line about a step the kernel holds is the one the caller handed over,
+///  and two callers' two lines each reach the person.
+/// Why:
+///   The words of a commit name a commit,
+///  and the wait that lasts is the library's:
+///  a line the library wrote itself would be a sentence about a commit in a file that knows no commit,
+///  so the line must be the caller's and a second caller's line must be its own.
+///  The notice's thread is refused,
+///  so the wait is the only thing that says anything here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // for (const line of first, second) { await wait(..., words: { line }); expect(said).toContain(line); expect(said).not.toContain(other) }
+/// ```
+#[test]
+fn the_line_about_a_step_the_kernel_holds_is_the_one_its_caller_handed_over() {
+    let _reap_window = the_controls_window::take_the_window();
+    let first: &str = "the first line this control wrote, and the kernel has not released it";
+    let second: &str = "the second line this control wrote, and the kernel has not released it";
+    for (stop_here, other) in [(first, second), (second, first)] {
+        let sink: SharedSink = SharedSink::default();
+        let cadence: Cadence = Cadence {
+            grace: Duration::from_millis(50),
+            interval: Duration::from_millis(200),
+        };
+        refuse_the_next_notice_thread(1);
+        let notice: NativeCommitNotice = NativeCommitNotice::start_within(NoticeStart {
+            snapshot: None,
+            commit_arguments: &words(&["-m", "x"]),
+            cadence,
+            ceiling: Duration::from_millis(300),
+            sink: Box::new(sink.clone()),
+        });
+        let step: std::process::Child = sleeping_step();
+        let number: i32 = number_of(&step);
+        let held: ALookAControlStates = ALookAControlStates::holding(number, "git");
+        let words: TheWordsAControlWrites =
+            TheWordsAControlWrites::of(stop_here, "a stall line this control never counts");
+        the_controls_window::hold_the_reap();
+        let release = std::thread::spawn(|| {
+            std::thread::sleep(A_HOLD_BOUND);
+            the_controls_window::let_the_reap_go();
+        });
+        let said: String = says_while_the_wait_lasts(
+            notice.lines_for_the_wait(),
+            step,
+            &|| {
+                return sink.text();
+            },
+            &words,
+            &held,
+        );
+        release.join().expect("the control's thread");
+        let _facts = notice.finish();
+        assert!(
+            said.contains(stop_here),
+            "the wait did not say the line this control handed over: {said:?}"
+        );
+        assert!(
+            !said.contains(other),
+            "the wait said a line this control did not hand over in this arm: {said:?}"
+        );
+    }
 }
 
 /// What:
@@ -192,7 +276,6 @@ impl Write for AReaderThatStops {
 /// ```
 #[test]
 fn a_wait_whose_notice_thread_was_refused_still_says_the_kernel_holds_the_step() {
-    let _look_window = the_look_controls::take_the_window();
     let _reap_window = the_controls_window::take_the_window();
     let sink: SharedSink = SharedSink::default();
     let cadence: Cadence = Cadence {
@@ -209,24 +292,35 @@ fn a_wait_whose_notice_thread_was_refused_still_says_the_kernel_holds_the_step()
     });
     let step: std::process::Child = sleeping_step();
     let number: i32 = number_of(&step);
-    the_look_controls::the_kernel_holds(number, "git");
+    let held: ALookAControlStates = ALookAControlStates::holding(number, "git");
+    let words: TheWordsAControlWrites = TheWordsAControlWrites::of(
+        "the line this control wrote, and the kernel has not released it",
+        "a stall line this control never counts",
+    );
     the_controls_window::hold_the_reap();
     let release = std::thread::spawn(|| {
         std::thread::sleep(A_HOLD_BOUND);
         the_controls_window::let_the_reap_go();
     });
-    let said: String = says_while_the_wait_lasts(notice.lines_for_the_wait(), step, &|| {
-        return sink.text();
-    });
+    let said: String = says_while_the_wait_lasts(
+        notice.lines_for_the_wait(),
+        step,
+        &|| {
+            return sink.text();
+        },
+        &words,
+        &held,
+    );
     release.join().expect("the control's thread");
     let _facts = notice.finish();
     assert!(
-        said.contains(format!("(process {number})").as_str()),
-        "the command named no process it says the kernel has not released, so the person cannot tell what the wait is: {said:?}"
-    );
-    assert!(
         said.contains("has not released"),
         "the command said nothing of the kernel holding the step: {said:?}"
+    );
+    assert_eq!(
+        words.the_held_process_it_was_told(),
+        Some((number, String::from("git"))),
+        "the wait did not hand the line the process its look found: {said:?}"
     );
 }
 
@@ -248,7 +342,6 @@ fn a_wait_whose_notice_thread_was_refused_still_says_the_kernel_holds_the_step()
 /// ```
 #[test]
 fn the_line_is_said_once_however_long_the_wait_lasts() {
-    let _look_window = the_look_controls::take_the_window();
     let _reap_window = the_controls_window::take_the_window();
     let sink: SharedSink = SharedSink::default();
     let cadence: Cadence = Cadence {
@@ -263,15 +356,25 @@ fn the_line_is_said_once_however_long_the_wait_lasts() {
         sink: Box::new(sink.clone()),
     });
     let step: std::process::Child = sleeping_step();
-    the_look_controls::the_kernel_holds(number_of(&step), "git");
+    let held: ALookAControlStates = ALookAControlStates::holding(number_of(&step), "git");
+    let words: TheWordsAControlWrites = TheWordsAControlWrites::of(
+        "the line this control wrote, and the kernel has not released it",
+        "a stall line this control never counts",
+    );
     the_controls_window::hold_the_reap();
     let release = std::thread::spawn(|| {
         std::thread::sleep(A_HOLD_BOUND);
         the_controls_window::let_the_reap_go();
     });
-    let said: String = says_while_the_wait_lasts(notice.lines_for_the_wait(), step, &|| {
-        return sink.text();
-    });
+    let said: String = says_while_the_wait_lasts(
+        notice.lines_for_the_wait(),
+        step,
+        &|| {
+            return sink.text();
+        },
+        &words,
+        &held,
+    );
     release.join().expect("the control's thread");
     let _facts = notice.finish();
     let times: usize = said.matches("has not released").count();
@@ -298,7 +401,6 @@ fn the_line_is_said_once_however_long_the_wait_lasts() {
 /// ```
 #[test]
 fn a_look_that_could_not_be_made_is_made_again() {
-    let _look_window = the_look_controls::take_the_window();
     let _reap_window = the_controls_window::take_the_window();
     let sink: SharedSink = SharedSink::default();
     let cadence: Cadence = Cadence {
@@ -314,21 +416,35 @@ fn a_look_that_could_not_be_made_is_made_again() {
     });
     let step: std::process::Child = sleeping_step();
     let number: i32 = number_of(&step);
-    the_look_controls::the_kernel_holds(number, "git");
-    the_look_controls::plant_looks_that_cannot_be_made(1);
+    let held: ALookWhoseFirstLookFails = ALookWhoseFirstLookFails::then_holding(number, "git");
+    let words: TheWordsAControlWrites = TheWordsAControlWrites::of(
+        "the line this control wrote, and the kernel has not released it",
+        "a stall line this control never counts",
+    );
     the_controls_window::hold_the_reap();
     let release = std::thread::spawn(|| {
         std::thread::sleep(A_HOLD_BOUND);
         the_controls_window::let_the_reap_go();
     });
-    let said: String = says_while_the_wait_lasts(notice.lines_for_the_wait(), step, &|| {
-        return sink.text();
-    });
+    let said: String = says_while_the_wait_lasts(
+        notice.lines_for_the_wait(),
+        step,
+        &|| {
+            return sink.text();
+        },
+        &words,
+        &held,
+    );
     release.join().expect("the control's thread");
     let _facts = notice.finish();
     assert!(
-        said.contains(format!("(process {number})").as_str()),
+        said.contains("has not released"),
         "one look that could not be made took the whole explanation away from a wait that lasted: {said:?}"
+    );
+    assert_eq!(
+        words.the_held_process_it_was_told(),
+        Some((number, String::from("git"))),
+        "the look made again did not hand the line the process it found: {said:?}"
     );
 }
 
@@ -349,7 +465,6 @@ fn a_look_that_could_not_be_made_is_made_again() {
 /// ```
 #[test]
 fn a_line_the_writer_could_not_take_is_said_again_when_it_can() {
-    let _look_window = the_look_controls::take_the_window();
     let _reap_window = the_controls_window::take_the_window();
     let entered: Arc<AtomicBool> = Arc::default();
     let released: Arc<AtomicBool> = Arc::default();
@@ -382,7 +497,11 @@ fn a_line_the_writer_could_not_take_is_said_again_when_it_can() {
     // Two more intervals: the writer holds the first line, and the line behind it fills the one queue place.
     std::thread::sleep(Duration::from_millis(250));
     let step: std::process::Child = sleeping_step();
-    the_look_controls::the_kernel_holds(number_of(&step), "git");
+    let held: ALookAControlStates = ALookAControlStates::holding(number_of(&step), "git");
+    let words: TheWordsAControlWrites = TheWordsAControlWrites::of(
+        "the line this control wrote, and the kernel has not released it",
+        "a stall line this control never counts",
+    );
     the_controls_window::hold_the_reap();
     let release = {
         let letting_go: Arc<AtomicBool> = released.clone();
@@ -406,7 +525,8 @@ fn a_line_the_writer_could_not_take_is_said_again_when_it_can() {
         }
     };
     // Far longer than the wait lasts, so a line that waited for the next interval never arrives in it.
-    let said: String = says_while_the_wait_lasts(notice.lines_for_the_wait(), step, &read);
+    let said: String =
+        says_while_the_wait_lasts(notice.lines_for_the_wait(), step, &read, &words, &held);
     release.join().expect("the control's thread");
     let _facts = notice.finish();
     assert!(
@@ -431,7 +551,6 @@ fn a_line_the_writer_could_not_take_is_said_again_when_it_can() {
 /// ```
 #[test]
 fn a_helper_held_below_the_step_is_the_process_the_line_names() {
-    let _look_window = the_look_controls::take_the_window();
     let _reap_window = the_controls_window::take_the_window();
     let sink: SharedSink = SharedSink::default();
     let cadence: Cadence = Cadence {
@@ -446,8 +565,7 @@ fn a_helper_held_below_the_step_is_the_process_the_line_names() {
         sink: Box::new(sink.clone()),
     });
     // The step starts a helper of its own and prints its number, so the helper a control holds is really below the step:
-    //  a control marks a process the look found and never adds one
-    //  (`scratch_step_look_below_control_window.rs`).
+    //  the look this control hands over names the helper and no other process.
     let mut command: std::process::Command = std::process::Command::new("sh");
     command
         .arg("-c")
@@ -468,24 +586,37 @@ fn a_helper_held_below_the_step_is_the_process_the_line_names() {
         line.trim().parse::<i32>().expect("a process number")
     };
     let step_number: i32 = number_of(&step);
-    the_look_controls::the_kernel_holds(helper_number, "ssh-keygen");
+    let held: ALookAControlStates = ALookAControlStates::holding(helper_number, "ssh-keygen");
+    let words: TheWordsAControlWrites = TheWordsAControlWrites::of(
+        "the line this control wrote, and the kernel has not released it",
+        "a stall line this control never counts",
+    );
     the_controls_window::hold_the_reap();
     let release = std::thread::spawn(|| {
         std::thread::sleep(A_HOLD_BOUND);
         the_controls_window::let_the_reap_go();
     });
-    let said: String = says_while_the_wait_lasts(notice.lines_for_the_wait(), step, &|| {
-        return sink.text();
-    });
+    let said: String = says_while_the_wait_lasts(
+        notice.lines_for_the_wait(),
+        step,
+        &|| {
+            return sink.text();
+        },
+        &words,
+        &held,
+    );
     release.join().expect("the control's thread");
     let _facts = notice.finish();
-    assert!(
-        said.contains(format!("(process {helper_number})").as_str()) && said.contains("ssh-keygen"),
-        "the line did not name the program the kernel is holding: {said:?}"
+    assert_eq!(
+        words.the_held_process_it_was_told(),
+        Some((helper_number, String::from("ssh-keygen"))),
+        "the line was not built from the program the look found below the step: {said:?}"
     );
-    assert!(
-        !(said.contains(format!("(process {step_number})").as_str())
-            && said.contains("it is in uninterruptible sleep")),
-        "the line said the step itself is in uninterruptible sleep, which the look never found: {said:?}"
+    assert_ne!(
+        words
+            .the_held_process_it_was_told()
+            .map(|told| return told.0),
+        Some(step_number),
+        "the line named the step itself as the process the kernel holds, which the look never found: {said:?}"
     );
 }
