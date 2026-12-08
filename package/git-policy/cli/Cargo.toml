@@ -18,6 +18,9 @@ include = [
   "src/native/source_guard/test_children_not_yet_owned.txt",
   # The published-surface list the same guard reads, for the same reason: the packaged crate's own tests need it.
   "src/native/source_guard/items_nameable_from_outside_release.txt",
+  # The ledger of the states the folder the layout plan's step 7 replaces still holds, read the same way by the
+  # control that guards it.
+  "src/native/source_guard/the_policy_folder_stands_no_more.txt",
   # The table the name policy's agreement control reads: `include_str!` embeds it, so a `cargo test` of the packaged
   # crate needs it in the archive as much as the control that reads it, and the oxlint package's own unit test reads
   # the same file to hold the lint rule's classifier to the same verdicts.

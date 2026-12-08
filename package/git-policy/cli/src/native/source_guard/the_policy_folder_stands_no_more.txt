@@ -1,0 +1,12 @@
+# The states `the_policy_folder_stands_no_more_tests.rs` tolerates today, one line per finding.
+# What: the source folder the layout plan's step 7 replaces, and the three relations a move of it may leave behind.
+# Why:  the split measured on 2026-12-07 needs 30 more allow-list lines than it empties, so it waits for the owner
+#       (doc/planning/cli-git-source-layout-step-7-the-policy-folder-split-grows-the-allow-list.md).
+#       While the folder stands, each finding is excused here instead of being reported by every round.
+# How:  `folder <path>` excuses a source folder that stands directly under `src/native`;
+#       `allow-list <path>` excuses the lines of layout-allow-list/folder-rule.txt that name a path;
+#       `registry-loop <folder> <folder>` excuses two folders that use each other.
+#       A line whose state has gone is a finding of its own, so a round that lands the move deletes its line.
+folder src/native/policy
+allow-list src/native/policy
+registry-loop src/native/policy src/native/dependent_version

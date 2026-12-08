@@ -521,3 +521,9 @@ impl<F: RepositoryFacts> PolicyChecks for ShippedChecks<F> {
 #[cfg(test)]
 #[path = "policy_checks_tests.rs"]
 mod tests;
+
+/// The registry keeps naming its dependent-version check from wherever it stands;
+/// never in the release build.
+#[cfg(test)]
+#[path = "policy_checks_registry_names_its_check_tests.rs"]
+mod registry_names_its_check_tests;
