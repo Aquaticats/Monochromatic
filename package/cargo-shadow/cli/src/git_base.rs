@@ -187,16 +187,32 @@ pub enum LockBaseRead {
     ),
     /// The base holds no lockfile for that crate root,
     /// which is what a crate added since the base is.
+    /// `git_lock_reader_at` answers this state for a `git show` that stopped at its bound too,
+    /// so every version in the lockfile counts as new since the base and the check widens to all of them;
+    /// whether that stays is the third question of
+    /// `doc/planning/cargo-shadow-bound-on-the-git-calls-before-a-command.md`.
     Absent,
-    /// The read did not answer,
-    /// so whether the base holds a lockfile there is unknown;
-    /// the line beside the read says what happened to it.
+    /// The read did not answer:
+    /// a `git show` that ended any other way,
+    /// where the `git ls-tree` behind it showed that the base holds the path,
+    /// ended any other way itself,
+    /// or stopped at its bound.
+    /// A `git show` that ended that way for a path the base does not hold is `Absent`:
+    /// the `git ls-tree` behind it succeeds and prints nothing.
+    /// So whether the base holds a lockfile there is unknown,
+    /// and the line beside the read says what happened to it.
+    /// The versions new since the base are then not judged:
+    /// a cargo command runs under the shim with `--locked` added,
+    /// and `cargo-shadow install` and `cargo-shadow update` end `1`.
     Unreadable,
 }
 
 /// What:
 /// `pub fn git_lock_reader_at(root, commit) -> LockReader` reads one crate root's lockfile at a commit,
 /// and answers which of the three states it found (see `LockBaseRead`).
+/// Both Git calls it makes read the lockfile's path from the folder they run in:
+/// the catalog root.
+/// So a catalog root below the top of the worktree still reads a lockfile the base holds.
 /// Why:
 /// The base is resolved once,
 /// so every read names the same commit.
@@ -227,7 +243,9 @@ pub fn git_lock_reader_at(
         let path: String = format!("{crate_dir}/{LOCKFILE_NAME}");
         // Typed binding: `object: String`.
         // Macro `format!`: builds or prints text (or a list) from a template.
-        let object: String = format!("{commit_text}:{path}");
+        // What:     `./` before the path makes `git show` read that path from the folder the call runs in, which is the catalog root, instead of from the top of the tree.
+        // Why:      The `git ls-tree` behind a read that did not answer is given this same path and reads it from that folder, so both calls must name one lockfile.
+        let object: String = format!("{commit_text}:./{path}");
         // `let mut`: a binding that may change.
         // Typed binding: `command: Command`.
         let mut command: Command = Command::new("git");
@@ -258,9 +276,11 @@ pub fn git_lock_reader_at(
                 // `LockBaseRead::Text(...)`: the variant that carries the lockfile's own text.
                 LockBaseRead::Text(format!("{}\n", String::from_utf8_lossy(&shown.stdout)))
             }
-            // The stop's own arm, unchanged: a read ended at its bound still reads as absent at the base, which checks more,
-            // never less. What a stopped read leads to is the page's own question
-            // (`doc/planning/cargo-shadow-bound-on-the-git-calls-before-a-command.md`), and this round does not move it.
+            // The stop's own arm: this read ended at its bound and it answers `Absent` at the base,
+            // so every version in the lockfile counts as new since the base and the check widens to all of them.
+            // The second call answers the other way (`base_lock_without_an_answer`).
+            // Whether this answer stays is the third question of
+            // `doc/planning/cargo-shadow-bound-on-the-git-calls-before-a-command.md`.
             Err(
                 error @ RunError::TimedOut {
                     ..
@@ -312,6 +332,11 @@ pub fn git_lock_reader_at(
 /// not answer means for one lockfile,
 /// by asking `git ls-tree` whether the base holds that path at all.
 /// Why:
+/// The `git show` this question stands behind names the lockfile as `<commit>:./<path>`,
+/// which Git reads from the folder the call runs in:
+/// the catalog root.
+/// `git ls-tree <commit> -- <path>` reads the path from that same folder,
+/// so both calls name one lockfile.
 /// `git show <commit>:<path>` ends with status 128 both for a path the commit does not hold and for a commit it cannot read,
 /// so its own ending cannot say which of the two happened (measured on this host with git 2.56.1,
 /// 2026-12-07).

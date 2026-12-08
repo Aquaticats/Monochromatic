@@ -433,6 +433,20 @@ run = [
   "cargo update --workspace --offline",
 ]
 
+# Round 7 moves every source file by the placement data, and one tool makes each folder's move
+# (doc/planning/cli-git-source-layout-target-tree.md, "How round 7 runs: one placement table and one mover"). The two
+# tasks below are that tool's two ways in: one folder, and every folder in the plan's "Move order" (bottom first). A move
+# is whole or undone: it refuses before its first write when a path it will write holds an uncommitted change, puts every
+# path it wrote back to the commit it started from when it stops, formats the Rust files it rewrote, and makes the
+# folder's one commit. `-- --dry-run` reads everything and writes nothing.
+[tasks."native:move:source-folder"]
+description = "Move one source folder of the wrapper into the target folders the placement data names, whole or undone: `-- [--dry-run] [--check-command <words>] (--message <text> | --message-file <path>) --source-folder <path under src/native>`; the move refuses a path that holds an uncommitted change before its first write, puts every path it wrote back to the starting commit when it stops, formats every Rust file it rewrote, and makes the folder's one commit"
+run = "node bin/native-move-source-folder.ts"
+
+[tasks."native:move:every-source-folder"]
+description = "Move every source folder the placement data places, one folder and one commit at a time, in the order the plan's \"Move order\" gives (each folder after the folders it uses, the bottom of the tree first), and stop at the first refusal or failed check naming the folder, what was moved and what is left: `-- [--dry-run] [--check-command <words>]`; `--dry-run` lists every folder with its files, targets and refusals and writes nothing"
+run = "node bin/native-move-every-source-folder.ts"
+
 # The order's thirteen rounds are read from the tree, never from a merge, a branch name or a document's sentence
 # (doc/planning/cli-git-source-layout-target-tree.md, section "Next", and
 # doc/planning/a-hold-placed-for-a-goal-lifts-only-when-a-command-reads-the-goal-as-reached.md, "One command says whether
@@ -441,3 +455,12 @@ run = [
 [tasks."split:left"]
 description = "Print one line for each of the crate split's thirteen rounds, read from the tree, and exit 0 only when every line reads done: each line names the round, its state, how many files or entries its predicate read and why; a predicate that read nothing or whose tool failed is red. `-- --repository <path>` reads another copy of the tree, and the planted controls of `bin/the-crate-split-rounds-left-read-from-the-tree.unit.test.ts` hang every predicate's red on a fixture of the test's own"
 run = "node bin/the-crate-split-rounds-left-read-from-the-tree.ts"
+
+# The untangling of the one folder loop the move leaves is planned from this command's output and its rounds are counted
+# against it (doc/planning/cli-git-source-layout-target-tree.md, "Round 9's real size: the folder loop, and the group
+# level the move must create"). Each use is followed to the file that DEFINES the item it names, through as many
+# re-exports as stand between, and a use the reading cannot follow is printed with its count rather than dropped; the
+# group level is read from the data the round beside this one writes, and the command says so when that data is absent.
+[tasks."split:loops"]
+description = "Print the loops between the files, the target folders and the groups of the crate's sources, each use followed to the file that defines the item it names, and for each pair of target folders that use each other the uses of both directions and the word that ends it (ROW when moving the fewest files ends the pair, CODE when a loop between files does); counts first and the largest loops first, `-- --json <file>` writes the whole reading as data, `-- --repository <path>` reads another copy of the tree, and the command exits 0 only when no loop of any kind stands"
+run = "node bin/the-crate-split-loops-from-the-tree.ts"

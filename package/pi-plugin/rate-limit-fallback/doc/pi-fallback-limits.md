@@ -88,9 +88,11 @@ rather than returning one pair whatever it is asked.
 
 `mise run //package/pi-plugin/rate-limit-fallback:generate:pi-fallback-limits`
 runs `src/generate-pi-fallback-limits.ts`.
-That task is also the `depends` of this package's `build`,
-`lint:types` and `lint:oxlint`,
+That task is the `depends` of this package's `build` and `lint:oxlint`,
 and through `build` of `test:unit` and `verify:extension`.
+The type check runs no generating step:
+a caller that needs the module runs `mise run //package/pi-plugin/rate-limit-fallback:buildAndLint:types`,
+which builds and then type checks.
 The step:
 
 1. loads `@earendil-works/pi-coding-agent` at run time,
@@ -110,7 +112,10 @@ The step:
 Two runs of the step at once are ordinary,
 not rare:
 the package's `lint` starts a type check and a linter,
-and each of those runs the step.
+and the linter runs the step through its `depends`,
+so two `lint` runs at once,
+or one beside a `build`,
+are two runs of it.
 Until 2026-12-04 both runs wrote one file named `<target>.partial`,
 and the second rename answered `ENOENT: no such file or directory, rename`,
 so a `lint` run failed at its first step for no fault of the code it lints.
@@ -132,8 +137,13 @@ Its two numbers are the values the step read,
 and two runs against the same release write the same bytes,
 because no timestamp or path reaches it.
 The file is ignored by this package's `.gitignore`,
-so a checkout never carries it,
-and every task that reads the sources runs the step first.
+so a checkout never carries it.
+`build` and the linter run the step first;
+the tests run it through `build`,
+and the type check does not.
+So `lint:types` alone with no generated module fails to resolve the import,
+and so does a `lint` there,
+whose linter writes the module for the run after it.
 `src/model-pools.ts` imports the pair for the limits the pool advertises before a session binds,
 and the built bundle carries the numbers it read at build time.
 
