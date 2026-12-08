@@ -6,12 +6,15 @@
  */
 
 import { writeFile, } from 'node:fs/promises';
-import {
+import process, {
   env,
   stdout,
 } from 'node:process';
 import { setTimeout as wait, } from 'node:timers/promises';
-import type { PiRecord, } from '../dist/final/node/index.mjs';
+import {
+  POLL_MILLISECONDS,
+  type PiRecord,
+} from '../dist/final/node/index.mjs';
 import { compactionPlays, } from './stand-in-pi-compaction-plays-fixture.ts';
 import {
   EDITS_A_PATH_SCENARIO,
@@ -104,9 +107,40 @@ async function emitFinalReplyInTwoPieces(text: string,): Promise<void> {
 export const MESSAGE_BEFORE_SETTLE = 'follow up before ending';
 
 /**
+ The scenario of a Pi that is ended by a signal in the middle of a run, as the kernel ends the process it picks for memory: the
+ run's own watch finds Pi gone, and the summary says so with the signal rather than with an exit code.
+ */
+export const ENDS_BY_A_SIGNAL_SCENARIO = 'ends-by-a-signal';
+
+/**
+ How many of the driver's looks at the run Pi outlives once its turn has started, so the turn is on the run's feed before Pi goes.
+ */
+const LOOKS_BEFORE_THE_SIGNAL = 3;
+
+/**
+ Milliseconds a Pi of that scenario lives after it starts its turn, which is several looks above the one that reads it.
+ */
+const TURN_READ_MILLISECONDS = POLL_MILLISECONDS * LOOKS_BEFORE_THE_SIGNAL;
+
+/**
  Scenarios that take time over a prompt or a steer.
  */
 const waitingPromptPlays: ReadonlyMap<string, (id: unknown,) => Promise<void>> = new Map<string, (id: unknown,) => Promise<void>>([
+  [
+    ENDS_BY_A_SIGNAL_SCENARIO,
+    async function endByASignal(id,): Promise<void> {
+      answer({ id, },);
+      emit({ type: 'agent_start', },);
+      emit({ type: 'turn_start', },);
+      await wait(TURN_READ_MILLISECONDS,);
+      // The signal names this process's own number, which is the only one it may end: a killed process has no exit code, so the
+      // run's summary can only carry the signal.
+      process.kill(
+        process.pid,
+        'SIGKILL',
+      );
+    },
+  ],
   [
     'inbox-before-settle',
     async function finishWithAMessageWaiting(id,): Promise<void> {
