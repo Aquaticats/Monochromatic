@@ -2978,6 +2978,9 @@ copied from the old Bazzite deployment:
   so the drive unlocks and mounts at `/var/mnt/encrypted` when the owner logs in.
   One line changed:
   it names the drive by its LUKS UUID and not by a device letter.
+  Since 2026-12-08 its mount line also carries `x-gvfs-show`,
+  so GVfs and the file managers that use it list the drive
+  ([`strata-devices-omits-a-drive-mounted-under-var-mnt-because-gvfs-hides-it.md`](../troubleshooting/strata-devices-omits-a-drive-mounted-under-var-mnt-because-gvfs-hides-it.md)).
 - `/etc/polkit-1/rules.d/50-mount-860.rules`,
   which lets the owner's account stop and start that unit without `sudo`.
 
