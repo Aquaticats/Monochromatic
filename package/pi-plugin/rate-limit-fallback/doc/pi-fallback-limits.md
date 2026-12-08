@@ -138,9 +138,10 @@ and two runs against the same release write the same bytes,
 because no timestamp or path reaches it.
 The file is ignored by this package's `.gitignore`,
 so a checkout never carries it.
-`build`, the linter and the tests run the step first;
-the type check runs no step,
-so it alone on a checkout that never built fails to resolve the import,
+`build` and the linter run the step first;
+the tests run it through `build`,
+and the type check runs no step.
+So `lint:types` alone on a checkout that never built fails to resolve the import,
 and so does a `lint` there,
 whose linter writes the module for the run after it.
 `src/model-pools.ts` imports the pair for the limits the pool advertises before a session binds,
