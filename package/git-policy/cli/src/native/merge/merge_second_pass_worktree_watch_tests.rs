@@ -36,7 +36,7 @@ use crate::invocation::forwarded_command::{
     ResolvedCommand,
     Route,
 };
-use crate::lock::index_writer_forward::CoordinatedForward;
+use crate::lock::index_writer_forward_run_types::CoordinatedForward;
 use crate::merge::merge_second_pass_worktree_watch_index::{
     INDEX_LIMIT_BYTES,
     index_holds_conflict_stages,

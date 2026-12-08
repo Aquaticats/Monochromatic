@@ -61,6 +61,11 @@
 //! - `index_writer_forward.rs`:
 //!   running a coordinated forwarded index writer:
 //!   the landing lock held while real Git runs as a child.
+//! - `index_writer_forward_run_types.rs`:
+//!   the two records a coordinated forward hands around:
+//!   what it carries,
+//!   and how it ended,
+//!   in a file the run and the files that read what it left both use.
 //! - `index_writer_forward_after_the_run.rs`:
 //!   the watch of a branch a commit-adding command may move,
 //!   the marks of the rules text,
@@ -223,6 +228,10 @@ pub mod index_lock_wait;
 /// Running a coordinated forwarded index writer:
 ///  the landing lock held while real Git runs as a child.
 pub mod index_writer_forward;
+
+/// What a coordinated forward carries and how it ended,
+///  in a file the run and the runs that read what it left both use.
+pub mod index_writer_forward_run_types;
 
 /// What a coordinated run reads before its command and does after its status.
 pub mod index_writer_forward_after_the_run;

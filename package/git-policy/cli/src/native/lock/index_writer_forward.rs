@@ -15,6 +15,10 @@
 //!  run the service beat to the lock can be started again and so that a merge the staged index would make Git refuse can
 //!  be completed.
 //! A command that needs neither replaces the process with Git.
+//!  The two records it hands around,
+//!  what a coordinated forward carries and how it ended,
+//!  stand in `index_writer_forward_run_types.rs`,
+//!  which this file and the files that read what a command left all use.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -48,6 +52,12 @@ use crate::landing::service_index_wait::wait_for_service_hold_here;
 use crate::lock::index_holder_wait::wait_for_index_release_here;
 /// The classification of index writers.
 use crate::lock::index_writer_commands::is_index_writer;
+/// What a coordinated forward carries,
+/// and how it ended.
+use crate::lock::index_writer_forward_run_types::{
+    CoordinatedForward,
+    CoordinatedRun,
+};
 /// A merge the staged index would make native Git refuse,
 /// completed without disturbing the staged work.
 use crate::merge::merge_isolation_run_types::{IsolatedMerge, IsolatedMergeInput};
@@ -71,8 +81,6 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// Running real Git,
 /// settling the linked-worktree copy around it when one applies.
-/// The facts a settled forward carries.
-use crate::worktree::worktree_command_facts::CopyFacts;
 /// The repository shape the invocation selects.
 use crate::worktree::worktree_identity::WorktreeIdentity;
 use crate::worktree_copying::worktree_copy_forward_outcome::ForwardedRun;
@@ -81,70 +89,6 @@ use crate::worktree_copying::worktree_copy_forward::run_forwarded_git;
 use std::ffi::OsString;
 /// Writing the merge's own output.
 use std::io::Write;
-/// `Path` and `PathBuf` are borrowed and owned filesystem paths.
-use std::path::PathBuf;
-
-/// What:
-///  Everything a forward that stays alive around Git needs,
-/// owned,
-/// so the planned action can carry it.
-/// Why:
-///   The plan decides that the wrapper stays alive;
-/// the run performs it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type ForwardToRealGit = { realGit: string; args: string[]; overlay: [string, string][]; identity; command; environment };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct CoordinatedForward {
-    /// Real Git executable.
-    pub real_git: PathBuf,
-    /// Arguments Git receives,
-    ///  as the caller gave them.
-    pub arguments: Vec<OsString>,
-    /// Environment variables added to Git's inherited environment.
-    pub overlay: Vec<(OsString, OsString)>,
-    /// Repository shape of the invocation.
-    pub identity: WorktreeIdentity,
-    /// The command after alias expansion,
-    ///  which decides what runs around Git.
-    pub command: ResolvedCommand,
-    /// The environment the invocation inherited.
-    pub environment: Vec<(OsString, OsString)>,
-    /// The linked-worktree copy to settle around Git,
-    /// when it applies to this invocation.
-    pub copy: Option<CopyFacts>,
-}
-
-/// What:
-///  How a forward that stays alive around Git ended.
-/// Why:
-///   Only a run that did not stay alive may replace the process.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type ForwardOutcome = 'not-coordinated' | { exitCode: number } | { signal: number } | { stderr: string; exitCode: number };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum CoordinatedRun {
-    /// Nothing needs the wrapper alive;
-    ///  the caller replaces its process with Git.
-    NotCoordinated,
-    /// Git ran as a child and exited with this status.
-    Ran(i32),
-    /// The signal that ended Git,
-    /// whose death the caller repeats after the run has returned.
-    Killed(i32),
-    /// The command did not run;
-    ///  its standard error and exit status.
-    Failed {
-        /// Text for standard error.
-        stderr: String,
-        /// Exit status.
-        code: i32,
-    },
-}
 
 /// What:
 ///  The location of the real index a command writes,

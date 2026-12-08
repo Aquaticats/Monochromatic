@@ -36,7 +36,7 @@ use crate::invocation::forwarded_command::{
     without_autocorrection,
 };
 use crate::lock::index_writer_commands::is_index_writer;
-use crate::lock::index_writer_forward::CoordinatedForward;
+use crate::lock::index_writer_forward_run_types::CoordinatedForward;
 /// The linter the executable gives the Markdown policy.
 /// The shipped checks and their constructor.
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::ShippedChecks;

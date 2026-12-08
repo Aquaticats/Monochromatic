@@ -6759,6 +6759,11 @@
         "what_happens_when_you_type_a_command",
         "index_writer_forward"
       ],
+      "index_writer_forward_run_types": [
+        "cli",
+        "what_happens_when_you_type_a_command",
+        "index_writer_forward_run_types"
+      ],
       "inner_git_words": [
         "cli",
         "log_lines_of_the_commit_service",
