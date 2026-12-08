@@ -145,9 +145,7 @@ pub(crate) fn send_to_the_root(
         Pinned::Unproven => Delivered::Unproven,
     };
     if delivered == Delivered::Unproven {
-        crate::foundation::diagnostic_log::warn(
-            "childWatch",
-            format!(
+        tracing::warn!(tag = "childWatch", message = format!(
                 "the step {raw} was not sent {}: nothing proved which process its number named, so no number was signalled. The \
                  step is still waited for; check with `ps` whether it runs and what it waits for.",
                 signal_name(signal)
@@ -167,9 +165,7 @@ pub(crate) fn send_to_the_root(
     raw: i32,
     signal: libc::c_int,
 ) -> Delivered {
-    crate::foundation::diagnostic_log::warn(
-        "childWatch",
-        format!(
+    tracing::warn!(tag = "childWatch", message = format!(
             "the step {raw} was not sent {}: this platform gives no descriptor to name a process with, so no number is signalled. \
              Check with `ps` whether it runs and what it waits for.",
             signal_name(signal)

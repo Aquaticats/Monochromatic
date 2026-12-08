@@ -556,7 +556,7 @@ What each step asks instead:
   That is the one question about a unit that does not load it:
   `systemctl show` loads the file it finds and answers about the copy it just made.
   A manager that holds neither is then given `enable --no-reload --now pi-plugins-refresh.path`,
-  which writes the symlink a login reads and starts the watch,
+  which writes the enablement symlink a manager starting at a login or at a boot reads and starts the watch,
   and the start is where the manager reads the file it has just been given (systemd.unit(5),
   "UNIT GARBAGE COLLECTION").
 - A manager that holds either unit is holding the words it read before,
@@ -589,8 +589,14 @@ What each step asks instead:
   ends one,
   and says in one sentence that the watch runs on those older words and that the file it wrote is
   read at the manager's next read of its files,
-  which is a login or a boot,
-  or after a reload a person runs with `systemctl --user daemon-reload`,
+  which is the next boot,
+  or a reload a person runs with `systemctl --user daemon-reload`,
+  on an account that lingers,
+  and on an account that does not linger the next login after every session of it has ended too
+  (a lingering account's manager is spawned at boot,
+  as `loginctl(1)` says,
+  and kept around after logouts,
+  so a login reads no unit file again),
   with the record of what a reload did here beside it.
   The reload is never a step the task runs,
   and the watch is never left stopped where the install found it running.
@@ -620,8 +626,8 @@ What each step asks instead:
   naming the settings it compared;
   it runs with older words than the file on disk,
   naming each setting that differs and saying that only the manager's next read of its files,
-  a login or a boot,
-  or a reload a person runs,
+  the next boot or a reload a person runs on an account that lingers and the next login after every session of it has ended on one
+  that does not,
   changes which words those are;
   or it does not run,
   and there the mend it names is the install command.
