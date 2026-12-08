@@ -2206,7 +2206,7 @@ await describe({
          */
         const placements: readonly FilePlacement[] = [
           {
-            source: 'fix_packages_after_copying_a_folder/repairing_installed_packages/package_repair_cargo.rs',
+            source: 'repair/package_repair_cargo.rs',
             module: 'package_repair_cargo',
             target: 'fix_packages_after_copying_a_folder/repairing_installed_packages/package_repair_cargo.rs',
             targetModule: 'package_repair_cargo',
@@ -2217,7 +2217,7 @@ await describe({
             rule: 'the planning data\'s row for this module',
           },
           {
-            source: 'the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_cargo_hand_over.rs',
+            source: 'repair/package_repair_cargo_hand_over.rs',
             module: 'package_repair_cargo_hand_over',
             target: 'the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_cargo_hand_over.rs',
             targetModule: 'package_repair_cargo_hand_over',
@@ -2228,7 +2228,7 @@ await describe({
             rule: 'the planning data\'s row for this module',
           },
           {
-            source: 'fix_packages_after_copying_a_folder/repairing_installed_packages/package_repair.rs',
+            source: 'repair/package_repair.rs',
             module: 'package_repair',
             target: 'fix_packages_after_copying_a_folder/repairing_installed_packages/package_repair.rs',
             targetModule: 'package_repair',
@@ -2244,7 +2244,7 @@ await describe({
          in another folder takes the path from that folder.
          */
         expect(pathAttributeRewritesOf({
-          source: 'src/fix_packages_after_copying_a_folder/repairing_installed_packages/package_repair_cargo.rs',
+          source: 'src/repair/package_repair_cargo.rs',
           placements,
         },),).toEqual([{
           from: '#[path = "package_repair_cargo_hand_over.rs"]',
@@ -2259,7 +2259,7 @@ await describe({
           placements,
           paths: [],
           pathAttributes: pathAttributeRewritesOf({
-            source: 'src/fix_packages_after_copying_a_folder/repairing_installed_packages/package_repair_cargo.rs',
+            source: 'src/repair/package_repair_cargo.rs',
             placements,
           },),
           bareFolder: true,
