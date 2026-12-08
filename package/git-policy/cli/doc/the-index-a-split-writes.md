@@ -257,14 +257,14 @@ measured by `node` scripts the round kept in its own scratch folder:
 - the module run over the 24 answers 148 index texts carrying 1,654 list entries,
   refuses 15 lines,
   and reports 3 target folders that receive no declared module.
-  Those 3 are the two child folders of `native/health` and the relay folder of `native/invocation`,
+  Those 3 are the two child folders of `health` and the relay folder of `invocation`,
   whose `mod` lines are among the 15 refused;
 - the module run over all 79 answers without throwing and refuses 409 lines:
   197 code in the index,
   204 naming no placed module,
   and 8 it cannot read.
-  The 197 stand in `native/invocation/typed_network_command_relay`,
-  `native/source_guard` and `native/testing`,
+  The 197 stand in `invocation/typed_network_command_relay`,
+  `source_guard` and `testing`,
   which the linter does not read or which move whole.
   Of the 8 it cannot read,
   7 name a child folder and 1 names no file.
