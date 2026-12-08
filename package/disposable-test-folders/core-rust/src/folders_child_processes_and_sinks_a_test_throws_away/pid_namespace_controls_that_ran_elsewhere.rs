@@ -55,7 +55,8 @@
 /// ```ts
 /// const WHERE_THEY_RAN = "the rented gate's own step on the machine, outside the suite's container";
 /// ```
-pub const WHERE_THEY_RAN: &str = "the rented gate's own step on the machine, outside the suite's container";
+pub const WHERE_THEY_RAN: &str =
+    "the rented gate's own step on the machine, outside the suite's container";
 
 /// What:
 ///  `THE_SIGNAL_CONTROL` is the name of the control that proves a stage's `SIGKILL`

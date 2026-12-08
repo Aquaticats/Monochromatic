@@ -125,13 +125,17 @@ pub const NO_USER_NAMESPACE_CHILD_VARIABLE: &str =
 /// which only its own tests set.
 pub(crate) fn no_strace_acknowledged() -> bool {
     return the_statements().no_strace_acknowledged
-        || std::env::var_os(NO_STRACE_CHILD_VARIABLE).is_some_and(|value| !value.is_empty());
+        || std::env::var_os(NO_STRACE_CHILD_VARIABLE).is_some_and(|value| {
+            return !value.is_empty();
+        });
 }
 
 /// Whether this run states that this host makes no user namespace.
 pub(crate) fn no_user_namespaces_acknowledged() -> bool {
     return the_statements().no_user_namespaces_acknowledged
-        || std::env::var_os(NO_USER_NAMESPACE_CHILD_VARIABLE).is_some_and(|value| !value.is_empty());
+        || std::env::var_os(NO_USER_NAMESPACE_CHILD_VARIABLE).is_some_and(|value| {
+            return !value.is_empty();
+        });
 }
 
 /// Where this run states its PID-namespace controls ran,
