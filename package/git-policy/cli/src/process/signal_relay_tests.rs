@@ -281,6 +281,8 @@ fn moved_body(mode: &str) -> Option<Vec<String>> {
             let duty: CeilingDuty<'_> = CeilingDuty {
                 told: &told,
                 ceiling: None,
+                // No control here asks for an action once a stop has ended its child.
+                after_the_stop: None,
             };
             let waited = run_on_runtime(run_relayed(&mut command, false, duty));
             interrupter.join().expect("the interrupter finishes");
@@ -611,6 +613,7 @@ fn a_signal_pending_before_spawn_is_relayed_when_the_pid_is_published() {
                 CeilingDuty {
                     told: &told,
                     ceiling: None,
+                    after_the_stop: None,
                 },
             ))
             .expect("the runtime runs the child")
@@ -948,6 +951,8 @@ fn waiting_ends_at_the_childs_exit_and_reports_it() {
             let duty: CeilingDuty<'_> = CeilingDuty {
                 told: &told,
                 ceiling: None,
+                // No control here asks for an action once a stop has ended its child.
+                after_the_stop: None,
             };
             // The wait publishes the child's number to the relay statics, so it holds the same lock the other in-process controls do.
             let _statics: std::sync::MutexGuard<'_, ()> = hold_the_relay_statics();
