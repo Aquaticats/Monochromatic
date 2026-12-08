@@ -71,8 +71,9 @@ const THE_END_STATE: [(&str, usize); 3] = [
 ///  where `&[&str]` is a fixed view and `String` would copy the text out.
 /// Why:
 ///  The declaration is found by the word before a name rather than by a regular expression,
-///  so a line that reads `pub(crate) fn is_slash(` and one that reads inside a doc comment are both read the
-///  same way, and a name inside a longer word is neither part of one.
+///  so a line that spells the word `fn` before a name of the eight, however the function is qualified,
+///  and one that does so inside a doc comment are both read the same way,
+///  and a name inside a longer word is neither part of one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
