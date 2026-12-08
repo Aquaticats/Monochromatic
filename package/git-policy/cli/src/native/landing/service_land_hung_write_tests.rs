@@ -514,7 +514,7 @@ fn steps_of(
     // const steps = stepsOfTheScopes(scopes);
     // ```
     let steps: Vec<(Instant, String, String)> =
-        crate::service::service_step_instants::steps_of_the_scopes(&scopes[..]);
+        crate::service::service_step_instants::kept::steps_of_the_scopes(&scopes[..]);
     // What: The first step of the fixture, or nothing when no step of it was recorded at all.
     // Why:  A control that recorded no step says so rather than printing an empty timeline that reads like a fixture that
     //       did nothing.

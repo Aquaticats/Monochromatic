@@ -67,11 +67,7 @@ use crate::service::service_server_socket_binding::{
 };
 use crate::service::service_timing_life_lines::started_line;
 use crate::service::service_timing_log_entry::log;
-use crate::service::service_units_of_removed_worktrees::{
-    OwnWorktree,
-    own_worktree_state,
-    stop_own_socket_when_the_worktree_is_gone,
-};
+use crate::service::service_own_worktree_gone_and_the_stop_of_its_socket::{OwnWorktree, own_worktree_state, stop_own_socket_when_the_worktree_is_gone};
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::ffi::OsString;
 use std::path::PathBuf;

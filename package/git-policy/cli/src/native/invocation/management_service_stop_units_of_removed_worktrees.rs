@@ -50,11 +50,8 @@ use crate::service::service_unit_folders_and_the_worktree_of_an_instance::{
     UnitWorktree,
     worktree_of,
 };
-use crate::service::service_units_of_removed_worktrees::{
-    SweepOutcome,
-    journals_folder_in_words,
-    stop_units_of_gone_worktrees,
-};
+use crate::service::service_units_of_removed_worktrees::{SweepOutcome, stop_units_of_gone_worktrees};
+use crate::service::service_own_worktree_gone_and_the_stop_of_its_socket::journals_folder_in_words;
 use std::ffi::OsString;
 use std::path::{
     Path,

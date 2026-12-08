@@ -22,6 +22,8 @@
 //! so the comparison is held at both answers and the read is proven to give this account's own id for a live connection.
 
 use super::*;
+use crate::service::service_client_listen_and_ask_to_retire_write_within::Wrote;
+use crate::service::service_client_listen_and_ask_to_retire_write_within::write_within;
 use crate::service::service_protocol_encode_service_messages::encode_service;
 
 /// How long a control waits for anything a healthy step does in microseconds,

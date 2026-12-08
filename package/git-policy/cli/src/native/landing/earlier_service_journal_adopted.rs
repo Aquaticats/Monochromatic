@@ -500,7 +500,7 @@ pub(crate) fn log_adopted_batches(
                     report.repository.as_path()
                 ),
                 report.seq,
-                crate::service::service_server_land_group::decision_word(report.decision),
+                crate::service::service_server_land_group_the_batches_left_open::decision_word(report.decision),
                 journal.display()
             )
             .as_str(),

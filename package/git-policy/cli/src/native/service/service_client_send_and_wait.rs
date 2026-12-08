@@ -21,10 +21,7 @@ use crate::commit::commit_timing_submit::SubmitTrace;
 use crate::foundation::diagnostic_log::debug;
 use crate::landing::service_messages_of_a_wait_for_the_service::silent_notice;
 use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
-use crate::service::service_client_listen_and_ask_to_retire::{
-    Wrote,
-    write_within,
-};
+use crate::service::service_client_listen_and_ask_to_retire_write_within::{Wrote, write_within};
 use crate::service::service_client_reach_service::reach_current;
 use crate::service::service_client_scratch_renewal::renew_scratch;
 use crate::service::service_client_settings_and_watches::{
