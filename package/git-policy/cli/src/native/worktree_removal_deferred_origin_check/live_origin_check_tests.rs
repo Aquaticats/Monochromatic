@@ -39,7 +39,8 @@ use super::{
 /// The wait that runs one command of a control under a ceiling of the crate's own,
 /// so a pool command that never answers fails this arm instead of holding the run.
 use crate::process::captured_child_run_to_its_end::output_of_within_bound;
-/// The ceiling one child of a test is given, which is the crate's own bound for the guest commands this file runs.
+/// The ceiling one child of a test is given,
+/// which is the crate's own bound for the guest commands this file runs.
 use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
     DatasetReader,
