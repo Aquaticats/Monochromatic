@@ -713,6 +713,47 @@ under the section named.
   is the same family as a count that names Git's temporary pack files:
   `main`'s own,
   and no round's.
+- Recorded at 2026-12-08T09:02:44-05:00:
+  the three lifts that follow each other keep their order,
+  because the code needs it.
+  Measured on `main` at `7fe9e39d00`,
+  each release file placed in its library and the uses between libraries counted:
+  the files of `fix-packages-after-copying-a-folder` use `parallel-work-within-a-budget` 23 times
+  and `starting-and-watching-programs` 17 times,
+  and the files of `starting-and-watching-programs` use `parallel-work-within-a-budget` 11 times.
+  `dependent-version-bump-check` uses none of the other four and none of them uses it,
+  so its lift runs beside the first lift.
+- A held brief whose waits have all merged is queued by a background unit each time `main` moves,
+  and no longer only when the session looks:
+  the lift of the version-bump library had stood ready for ten minutes on 2026-12-08.
+  The unit fetches `main`,
+  runs the scanner the session ran by hand,
+  and changes nothing in the checkout.
+- The round that gives the lifted library's wait two durations was read a second time and stays held.
+  Its repair still waits 600 seconds on a silent open connection where `main` waits 150,
+  until the round on the program's ceilings has merged and it takes that round's clock,
+  as ruled before.
+  Ruled now,
+  for its next run:
+  the wait after the kill is the grace alone,
+  counted from the kill,
+  as `main`'s wait for the tree is;
+  the longer bound the round built for a process in uninterruptible sleep comes out,
+  because a move changes no wait.
+  The child the library owns is sent the polite signal as `main` sends it,
+  whatever the read of its process record answers,
+  with one control.
+- One more control fails only inside a whole run of the library's tests and is `main`'s own there:
+  `the_started_process_leaves_the_commands_session_and_writes_to_its_file`,
+  which read the started process's session before that process had made its own.
+  It failed once,
+  in a round that changes no file in its path,
+  and passes in that round's own module run.
+  A task holds the fix.
+- Thirteen rounds of round 12 had ended before the ledger's cut merged;
+  each was resumed with one note,
+  built from the words of the reader who merged the cut;
+  the round still running was sent the same words.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
