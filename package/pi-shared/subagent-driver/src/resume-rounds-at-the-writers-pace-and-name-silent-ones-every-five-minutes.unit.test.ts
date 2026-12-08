@@ -1044,6 +1044,9 @@ await describe({
              What the loop printed and left in the caller's file.
              */
             const ran = await runTheLoop({ folder, launcher: folder.launcher, },);
+            // The loop ran: a control whose only assertion is that a line is absent passes on a command that never ran, and
+            // that is no control at all.
+            expect(ran.stdout,).toContain('nothing to resume',);
             expect(linesOf({ text: ran.silentRounds, },),).toHaveLength(1,);
             expect(ran.stdout,).not.toContain('A RUNNING ROUND HAS BEEN SILENT FOR',);
           },
@@ -1067,6 +1070,9 @@ await describe({
              What the loop printed and left in the caller's file.
              */
             const ran = await runTheLoop({ folder, launcher: folder.launcher, },);
+            // The same anchor as the control above: the loop ran and said what it found, and only then is its silence about the
+            // two rounds a thing this test has measured.
+            expect(ran.stdout,).toContain('nothing to resume',);
             expect(ran.silentRounds,).toBe('');
             expect(ran.stdout,).not.toContain('A RUNNING ROUND HAS BEEN SILENT FOR',);
           },
