@@ -62,7 +62,8 @@ export const wrapperCrates: readonly string[] = [
  holds what every document of this package says about a test-only switch, `clippy.toml` is read by the
  `source_guard` controls that pin the typed ban's disallowed calls, `layout-allow-list/` is read by the control
  that holds the folder the layout plan's step 7 replaces to the lines of the list that still name it, and
- `layout-placement/` is read by the control that counts the release files the placement data puts in a lifted library.
+ `layout-placement/` is read by the controls that hold a library's release files to the crate the plan places them in
+ and that count the release files the placement data puts in a lifted library.
  The crate's `.config` folder holds the `nextest`
  profile, which no test reads and the runner around all of them does.
  */
@@ -78,6 +79,9 @@ const crateEntryNames = {
     // `source_guard/the_zfs_compatibility_gate_folder_is_gone_tests.rs` reads this folder at run time, and a machine
     // given the sources without it fails that control with "could not be read" where a checkout holds the path.
     'layout-allow-list',
+    // `source_guard/no_test_changes_the_process_directory_tests.rs` and
+    // `source_guard/no_lifted_library_file_names_a_program_text_helper_tests.rs` read the decided rows and the lifted
+    // list here at run time, for the crate the plan places a release file in, and fail in the image without them.
     'layout-placement',
     'src',
   ],

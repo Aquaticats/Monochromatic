@@ -4572,3 +4572,117 @@ A boot itself has not been watched yet.
 A check that compiled the profile with `--skip-kernel-load --stdout` also rewrote the early-policy cache from the same source,
 because `/etc/apparmor/parser.conf` sets `write-cache`;
 the policy in the kernel was left as it was.
+
+## The GVfs volume monitor may read the root folder of mounts under `/var/mnt` (2026-12-08T11:11:23-05:00)
+
+Applied by a Claude Code session under the owner's rule "Always widen apparmor."
+Unapproved and non-final.
+The full diagnosis is in
+[`strata-devices-omits-a-drive-mounted-under-var-mnt-because-gvfs-hides-it.md`](strata-devices-omits-a-drive-mounted-under-var-mnt-because-gvfs-hides-it.md).
+
+### What was denied
+
+GVfs hid the 860 drive from file managers because it is mounted at `/var/mnt/encrypted`,
+and the cure is `x-gvfs-show` on its mount line.
+A probe that showed a `tmpfs` at `/var/mnt/gvfs-probe` the same way
+made the monitor's profile (enforcing) refuse reading the mount's root folder,
+in a burst of 26 lines each time the mount list changed:
+
+```text
+apparmor="DENIED" operation="open" class="file" profile="gvfs-udisks2-volume-monitor" name="/var/mnt/gvfs-probe/" pid=2525181 comm="gvfs-udisks2-vo" requested_mask="r" denied_mask="r" fsuid=1000 ouid=0
+```
+
+The profile reads `@{MOUNTS}/`,
+and `@{MOUNTS}` does not include `/var/mnt`.
+GIO still listed the mount,
+so the refusal hid nothing;
+the rule keeps the monitor from logging it for the 860 drive.
+
+### What was applied
+
+```text
+# /etc/apparmor.d/local/gvfs-udisks2-volume-monitor (new; the file did not exist)
+/var/mnt/*/ r,
+```
+
+`sudo apparmor_parser --replace /etc/apparmor.d/gvfs-udisks2-volume-monitor` exited 0
+and wrote its early-policy cache (`Wrote cache: /etc/apparmor/earlypolicy/201bfc12.0/gvfs-udisks2-volume-monitor`).
+
+### Proof
+
+Before the rule,
+each showing of the probe mount under `/var/mnt` logged a burst of the refusal
+(2026-12-08T10:29:01-05:00 and 10:39:05-05:00).
+After the rule,
+the 860 drive was remounted with `x-gvfs-show` and GIO listed its volume and mount,
+and the audit log gained no line for the profile.
+The probe mount was not repeated after the rule,
+so the two showings are of different folders:
+a root-owned `tmpfs` before,
+the user-owned Btrfs after.
+
+### What it leaves
+
+The monitor may list the names in any folder directly under `/var/mnt`;
+nothing deeper,
+and no file contents.
+The rule is on disk and in the loaded profile's source:
+`apparmor_parser --preprocess /etc/apparmor.d/gvfs-udisks2-volume-monitor` shows `/var/mnt/*/ r,`
+through the profile's `include if exists <local/gvfs-udisks2-volume-monitor>`.
+A boot has not been watched with it.
+
+## Two `/var/mnt` rules leave and two follow the 860 drive to `/mnt/encrypted` (2026-12-08T12:18:06-05:00)
+
+Applied by a Claude Code session after the owner chose to move the 860 drive from `/var/mnt/encrypted` to `/mnt/encrypted`.
+Unapproved and non-final.
+Why it moved:
+the section "Moved to `/mnt` on 2026-12-08" of
+[`strata-devices-omits-a-drive-mounted-under-var-mnt-because-gvfs-hides-it.md`](strata-devices-omits-a-drive-mounted-under-var-mnt-because-gvfs-hides-it.md).
+
+### What was changed
+
+- `/etc/apparmor.d/local/dbus-session` (`owner /var/mnt/*/** r,`,
+  section "The session bus may receive descriptors for the user's files under `/var/mnt`") was deleted:
+  the profile's own `owner @{MOUNTS}/** r,` covers `/mnt/encrypted`.
+- `/etc/apparmor.d/local/gvfs-udisks2-volume-monitor` (`/var/mnt/*/ r,`,
+  section "The GVfs volume monitor may read the root folder of mounts under `/var/mnt`") was deleted:
+  the profile's own `@{MOUNTS}/ r,` and `@{MOUNTS}/**/ r,` cover it.
+- The swap-file rules of `/etc/apparmor.d/local/btrfs` and `/etc/apparmor.d/local/swapon`
+  (nineteenth batch) now read `/mnt/encrypted/swap-file-* rw,`,
+  under a comment naming the move.
+
+The four profiles were reloaded with `apparmor_parser --replace`.
+For the two whose local file was deleted,
+that first reload printed no "Wrote cache" line,
+so it may have loaded the cached policy that still held the rule;
+both were reloaded again with `--skip-read-cache`,
+which printed "Cache miss" and "Wrote cache".
+`apparmor_parser --preprocess` of `dbus-session` and `gvfs-udisks2-volume-monitor` then names `/var/mnt` nowhere.
+
+### Proof
+
+From 2026-12-08T12:19:24-05:00:
+
+- The probe of the Dolphin page's section "Harness",
+  run as `aa-exec --profile=dolphin`,
+  kept its bus connection for `/mnt/encrypted/Archive.sqfs`
+  (`reply error: ... ServiceUnknown` and `connection closed afterwards: False`) with no denial.
+  The control,
+  a file the user owns in `/var/tmp`,
+  closed the connection and logged
+  `operation="file_receive" profile="dbus-session" name="/var/tmp/fd-probe-control-file-2026-12-08"`.
+- A `tmpfs` mounted with `x-gvfs-show` at `/mnt/gvfs-probe` was listed by GIO with no denial;
+  the same at `/var/mnt/gvfs-probe` was listed and logged 26 lines of
+  `operation="open" profile="gvfs-udisks2-volume-monitor" name="/var/mnt/gvfs-probe/"`.
+- The swap-file rules were not exercised:
+  no swap file is on the drive (`swapon --show` lists `/dev/zram0` and `/dev/dm-0` only),
+  and only `--preprocess` shows the new lines.
+
+### What it leaves
+
+Files under `/var/mnt` now get only what each profile grants outside `@{MOUNTS}`;
+the drive itself is reached through `/mnt/encrypted`,
+and AppArmor judges the resolved path,
+so the link at `/var/mnt/encrypted` does not bring the old refusals back.
+A drive mounted under `/var/mnt` again would meet both refusals again,
+as the controls show.

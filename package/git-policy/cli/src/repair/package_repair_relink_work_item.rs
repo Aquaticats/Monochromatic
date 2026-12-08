@@ -96,7 +96,7 @@ pub fn object_name_of(
 /// and a search path that cannot be written back.
 fn entry_with_an_absolute_search_path(
     entry: &RelinkEntry,
-    start: &crate::foundation::start_directory::StartDirectory,
+    start: &Result<PathBuf, String>,
 ) -> Result<RelinkEntry, String> {
     let SearchPathOfTheAdd::Set(search_path) = &entry.search_path else {
         return Ok(entry.clone());
@@ -104,8 +104,12 @@ fn entry_with_an_absolute_search_path(
     if !names_a_relative_directory(search_path) {
         return Ok(entry.clone());
     }
-    let Some(add) = start.path() else {
-        return Err(no_working_directory(start.reason()));
+    // What: the directory the command was started in, or the operating system's own words for why there is none.
+    // Why:  a relative entry names a directory of it, so an entry with no directory to name is a refusal that says why.
+    let Ok(add) = start.as_ref() else {
+        return Err(no_working_directory(
+            start.as_ref().err().map(String::as_str),
+        ));
     };
     let mut absolute: Vec<PathBuf> = Vec::new();
     for directory in std::env::split_paths(search_path) {
@@ -195,7 +199,7 @@ pub fn item_of(
     common_dir: &Path,
     destination: &Path,
     entry: &RelinkEntry,
-    start: &crate::foundation::start_directory::StartDirectory,
+    start: &Result<PathBuf, String>,
 ) -> Result<WorkItem, String> {
     let created: String = now_iso();
     let recorded: RelinkEntry = entry_with_an_absolute_search_path(entry, start)?;
