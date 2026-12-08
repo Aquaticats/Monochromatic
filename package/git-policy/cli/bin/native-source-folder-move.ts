@@ -7134,12 +7134,18 @@ async function applyPlan({ options, plan, undo, }: {
         to: moved.to,
         target: target ?? '',
       },);
+      /**
+       Whether the link is re-aimed at the name it already holds, which a target folder named as the source folder is: a
+       link cannot be written over itself, so the standing one goes first and a stop puts it back through the undo record.
+       */
+      const inPlace: boolean = from === to;
+      if (inPlace) await unlink(from,);
       await symlink(
         newTarget,
         to,
         'dir',
       );
-      await unlink(from,);
+      if (!inPlace) await unlink(from,);
       renamed.add(moved.from,);
       continue;
     }
