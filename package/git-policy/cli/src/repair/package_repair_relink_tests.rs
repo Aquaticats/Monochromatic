@@ -53,8 +53,8 @@ use crate::service::service_server_socket_binding::Bind;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
-};
 
+};
 use crate::testing::test_support::git_context;
 use std::cell::RefCell;
 use std::os::unix::fs::PermissionsExt as _;

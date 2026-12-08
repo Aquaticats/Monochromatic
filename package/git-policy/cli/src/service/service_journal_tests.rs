@@ -23,8 +23,8 @@ use crate::service::wait_ceilings::A_FINISHED_RECORD_IS_READ;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
-};
 
+};
 use std::time::{
     Duration,
     SystemTime,

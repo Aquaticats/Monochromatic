@@ -23,8 +23,8 @@ use crate::service::service_client_what_a_request_came_to::Submitted;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
-};
 
+};
 use std::path::PathBuf;
 
 /// What:

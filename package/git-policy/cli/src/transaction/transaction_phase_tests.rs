@@ -4,8 +4,8 @@ use super::*;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
-};
 
+};
 
 /// The phases are named in the order a command reaches them,
 /// and none of the retired landing's phases is among them.

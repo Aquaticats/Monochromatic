@@ -12,8 +12,8 @@ use crate::push::push_failure_notice_record_text::LONGEST_REASON;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
-};
 
+};
 
 /// A commit name for the records of these controls.
 const COMMIT: &str = "0123456789abcdef0123456789abcdef01234567";

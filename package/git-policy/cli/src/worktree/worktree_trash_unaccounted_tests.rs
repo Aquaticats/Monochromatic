@@ -15,8 +15,8 @@ use crate::landing::service_work_acceptable_records_and_claims::work_directory;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
-};
 
+};
 use std::path::PathBuf;
 
 /// How many records of other kinds stand beside the one trash record in the control's queue.
