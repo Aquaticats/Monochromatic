@@ -17,6 +17,7 @@ import {
   mkdir,
   mkdtempDisposable,
   readFile,
+  readdir,
   readlink,
   symlink,
   writeFile,
@@ -35,6 +36,7 @@ import {
 
 import { type FilePlacement, } from './native-source-folder-placement.ts';
 import {
+  type AddedAllowLine,
   type MoveReport,
   SourceFolderMoveRefusal,
   moveSourceFolder,
@@ -1172,6 +1174,159 @@ async function addUseTo({ fixture, file, use, }: {
 }
 
 /**
+ Two source folders whose files one target folder holds, the second's module using the first's, so the index the second
+ folder's move writes has to join the index the first folder's move left, in the dependency order the top-doc rule reads.
+
+ The fixture's own placement data is replaced, so the two folders are the only files the moves place.
+
+ @param fixture - the fixture whose data and source tree are written
+
+ @param secondIndexNamesNothingPlaced - whether the second folder's index declares a module nothing places
+
+ @returns nothing, after the data and the two folders stand
+
+ @example
+ ```ts
+ await twoFoldersSharingOneTarget({ fixture, secondIndexNamesNothingPlaced: false });
+ ```
+ */
+async function twoFoldersSharingOneTarget({ fixture, secondIndexNamesNothingPlaced = false, standingIndex = false, }: {
+  readonly fixture: Awaited<ReturnType<typeof makeFixture>>;
+  readonly secondIndexNamesNothingPlaced?: boolean | undefined;
+  readonly standingIndex?: boolean | undefined;
+},): Promise<void> {
+  await writeFile(
+    fixture.dataPath,
+    `${JSON.stringify({
+      after_the_reformat: {
+        placements: {
+          first_source_module: ['cli', 'target_folder', 'first_source_module',],
+          second_source_module: ['cli', 'target_folder', 'second_source_module',],
+        },
+        folder_placement: {
+          'native/first_source': [{ target: 'cli/target_folder', files: 1, },],
+          'native/second_source': [{ target: 'cli/target_folder', files: 1, },],
+        },
+        new_target_folders: {},
+        rows_whose_file_is_gone: [],
+      },
+    }, null, 2,)}` + '\n',
+  );
+  for (const [folder, module,] of [['first_source', 'first_source_module',], ['second_source', 'second_source_module',],] as const) {
+    await mkdir(
+      join(
+        fixture.root,
+        'src',
+        'native',
+        folder,
+      ),
+      { recursive: true, },
+    );
+    await writeFile(
+      join(
+        fixture.root,
+        'src',
+        'native',
+        folder,
+        'mod.rs',
+      ),
+      [
+        '//! What:',
+        `//!  The ${folder} folder of the fixture.`,
+        '//! Why:',
+        '//!  A folder whose one file shares its target folder with another folder.',
+        '//!',
+        '//! Files in this folder,',
+        '//! each using only files listed before it:',
+        '//!',
+        `//! - \`${module}.rs\`:`,
+        `//!   the ${folder} folder's one module.`,
+        '',
+        `pub mod ${module};`,
+        '',
+        ...secondIndexNamesNothingPlaced && folder === 'second_source'
+          ? ['pub mod a_module_nothing_places;', '']
+          : [],
+      ].join('\n',),
+    );
+  }
+  await writeFile(
+    join(
+      fixture.root,
+      'src',
+      'native',
+      'first_source',
+      'first_source_module.rs',
+    ),
+    '//! The first source folder\'s one module.\npub fn first() {}\n',
+  );
+  if (standingIndex) {
+    /**
+     The index the target folder already holds before any move, with its own top doc, list and `mod` line.
+     */
+    await mkdir(
+      join(
+        fixture.root,
+        'src',
+        'native',
+        'target_folder',
+      ),
+      { recursive: true, },
+    );
+    await writeFile(
+      join(
+        fixture.root,
+        'src',
+        'native',
+        'target_folder',
+        'standing_module.rs',
+      ),
+      '//! The module the index standing before any move declares.\npub fn standing() {}\n',
+    );
+    await writeFile(
+      join(
+        fixture.root,
+        'src',
+        'native',
+        'target_folder',
+        'mod.rs',
+      ),
+      [
+        '//! What:',
+        '//!  The target folder an earlier round filled.',
+        '//! Why:',
+        '//!  A folder that holds an index before any of this fixture\'s moves.',
+        '//!',
+        '//! Files in this folder,',
+        '//! each using only files listed before it:',
+        '//!',
+        '//! - `standing_module.rs`:',
+        '//!   the module the earlier round left here.',
+        '',
+        'pub mod standing_module;',
+        '',
+      ].join('\n',),
+    );
+  }
+  await writeFile(
+    join(
+      fixture.root,
+      'src',
+      'native',
+      'second_source',
+      'second_source_module.rs',
+    ),
+    [
+      '//! The second source folder\'s one module, which uses the first folder\'s module.',
+      'use crate::first_source::first_source_module::first;',
+      '/// Uses the first folder\'s module, so the merged list names it before this one.',
+      'pub fn second() { first(); }',
+      '',
+    ].join('\n',),
+  );
+}
+
+/**
  Lines appended to the fixture's folder-rule allow list.
 
  @param options - the fixture and the lines to append
@@ -1648,6 +1803,39 @@ await describe({
     },),
 
     it({
+      name: 'refuses a single-item row whose item no file of its module declares, naming the row and the file',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The data as it stands, with one single-item row added for an item the module it names does not declare.
+         */
+        const data: Record<string, unknown> = JSON.parse(await readFile(
+          fixture.dataPath,
+          'utf8',
+        ),);
+        data['items'] = { 'first_module::an_item_that_left': 'target_folder', };
+        await writeFile(
+          fixture.dataPath,
+          `${JSON.stringify(data, null, 2,)}` + '\n',
+        );
+        let refused: unknown;
+        try {
+          await moveSourceFolder(moveOptions({
+            fixture,
+            sourceFolder: 'native/source_folder',
+            dryRun: true,
+            message: 'refactor(cli): a dry run over a data holding one dead item row',
+          },),);
+        }
+        catch (error) {
+          refused = error;
+        }
+        expect(refused,).toBeInstanceOf(SourceFolderMoveRefusal,);
+        expect((refused as Error).message,).toBe('\'first_module::an_item_that_left\' names \'an_item_that_left\' in the module \'first_module\', and \'src/native/source_folder/first_module.rs\' declares no such item: the row places nothing',);
+      },
+    },),
+
+    it({
       name: 'refuses a target that already holds a file, naming both paths',
       fn: async () => {
         const fixture = await makeFixture();
@@ -2077,6 +2265,165 @@ await describe({
     },),
 
     it({
+      name: 'records the file pair of every `missing-link` line beyond the first and of every `link` line beyond the first',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         A folder that names both target folders of the split folder and holds no link to it, so the move writes the
+         link nowhere and the `missing-link` line fans out into one line per target folder.
+         */
+        await mkdir(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'needs_both',
+          ),
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'needs_both',
+            'needs_both.rs',
+          ),
+          [
+            '//! The folder that names both target folders of the split folder and holds no link to it.',
+            'use crate::split_folder::alpha::alpha;',
+            'use crate::split_folder::beta::Beta;',
+            '/// Uses both modules of the split folder.',
+            'pub fn needs_both() { alpha(); let _ = Beta; }',
+            '',
+          ].join('\n',),
+        );
+        await appendAllowLines({
+          fixture,
+          lines: ['missing-link src/native/needs_both -> src/native/split_folder',],
+        },);
+        /**
+         The split folder's own link to the group folder, which both of its target folders' files use, so the `link`
+         line fans out into one line per target folder too.
+         */
+        await mkdir(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'split_folder',
+            'uses',
+          ),
+          { recursive: true, },
+        );
+        await symlink(
+          join(
+            '..',
+            '..',
+            'the_group',
+          ),
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'split_folder',
+            'uses',
+            'the_group',
+          ),
+          'dir',
+        );
+        const beta: string = join(
+          fixture.root,
+          'src',
+          'native',
+          'split_folder',
+          'beta.rs',
+        );
+        await writeFile(
+          beta,
+          [
+            '//! The beta module, which goes to the second target.',
+            'use crate::the_group::a_module::Named;',
+            '/// The beta value, which names the group folder as well.',
+            'pub struct Beta;',
+            '/// Reads the group folder\'s own module.',
+            'pub fn beta_reads_the_group() { let _ = Named; }',
+            '',
+          ].join('\n',),
+        );
+        /**
+         The same use in the folder's first target folder, so both lines the `link` line fans out into stand.
+         */
+        const alpha: string = join(
+          fixture.root,
+          'src',
+          'native',
+          'split_folder',
+          'alpha.rs',
+        );
+        await writeFile(
+          alpha,
+          [
+            '//! The alpha module, which goes to the first target.',
+            'use crate::reader_folder::reader_two::read_two;',
+            'use crate::split_folder::beta::Beta;',
+            'use crate::the_group::a_module::Named;',
+            '/// Uses a sibling of its own folder, which the move sends to another target, and the group folder\'s module.',
+            'pub fn alpha() { let _ = (read_two, super::beta::Beta, Named); }',
+            '',
+          ].join('\n',),
+        );
+        await appendAllowLines({
+          fixture,
+          lines: ['link src/native/split_folder/uses/the_group not-a-source-folder',],
+        },);
+        const report: MoveReport = await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/split_folder',
+          message: 'refactor(cli): the fixture\'s split folder moves with a missing link and a link of its own',
+        },),);
+        /**
+         The `missing-link` line the moved folder's files answer, the second of the two lines it fans out into, with the
+         file that made the use and the moved file it named.
+         */
+        const missing: readonly AddedAllowLine[] = report.allowList?.added.filter(function isMissing(line): boolean {
+          return line.line.startsWith('missing-link ',);
+        },) ?? [];
+        expect(missing,).toEqual([{
+          line: 'missing-link src/native/needs_both -> src/native/target_two',
+          usedBy: ['src/native/needs_both/needs_both.rs',],
+          stoodBefore: ['src/native/split_folder/beta.rs',],
+        },],);
+        /**
+         The `link` line the moved folder's own link answers, the second of the two lines it fans out into, with the
+         moved files that used the group folder.
+         */
+        const links: readonly AddedAllowLine[] = report.allowList?.added.filter(function isLink(line): boolean {
+          return line.line.startsWith('link ',);
+        },) ?? [];
+        expect(links,).toEqual([{
+          line: 'link src/native/target_two/uses/the_group not-a-source-folder',
+          usedBy: ['src/native/split_folder/beta.rs',],
+          stoodBefore: ['src/native/split_folder/beta.rs',],
+        },],);
+        /**
+         The list itself, which holds one line per target folder for each of the two shapes.
+         */
+        const allowText: string = await readFile(
+          join(
+            fixture.root,
+            'layout-allow-list',
+            'folder-rule.txt',
+          ),
+          'utf8',
+        );
+        expect(allowText,).toContain('missing-link src/native/needs_both -> src/native/target_one',);
+        expect(allowText,).toContain('missing-link src/native/needs_both -> src/native/target_two',);
+        expect(allowText,).toContain('link src/native/target_one/uses/the_group not-a-source-folder',);
+        expect(allowText,).toContain('link src/native/target_two/uses/the_group not-a-source-folder',);      },
+    },),
+
+    it({
       name: 'keeps the index a target folder already holds, its own `mod` lines and its own list, and gains the carried ones',
       fn: async () => {
         const fixture = await makeFixture();
@@ -2264,6 +2611,371 @@ await describe({
           },),
           bareFolder: true,
         },),).toBe('#[path = "../../the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_cargo_hand_over.rs"]\npub(crate) mod hand_over;\n',);
+      },
+    },),
+
+    it({
+      name: 'merges a folder\'s index into an index the tree already holds before the move',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await twoFoldersSharingOneTarget({ fixture, standingIndex: true, });
+        const report: MoveReport = await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/first_source',
+          message: 'refactor(cli): the fixture\'s first source folder moves into an index that stands before it',
+        },),);
+        expect(report.index.map(function path(one): string {
+          return one.path;
+        },),).toEqual(['src/native/target_folder/mod.rs',],);
+        /**
+         The one index the folder holds, which keeps the top doc it had before the move, keeps the `mod` line its own
+         file needs, and lists both files in the dependency order.
+         */
+        const index: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'target_folder',
+            'mod.rs',
+          ),
+          'utf8',
+        );
+        expect(index,).toContain('//!  The target folder an earlier round filled.',);
+        expect(index,).not.toContain('The first_source folder of the fixture.',);
+        expect(index,).toContain('pub mod standing_module;',);
+        expect(index,).toContain('pub mod first_source_module;',);
+        expect(index.indexOf('`first_source_module.rs`',),).toBeLessThan(index.indexOf('`standing_module.rs`',),);
+        expect((await readdir(join(
+          fixture.root,
+          'src',
+          'native',
+          'target_folder',
+        ),)).toSorted(),).toEqual(['first_source_module.rs', 'mod.rs', 'standing_module.rs',],);
+      },
+    },),
+
+    it({
+      name: 'merges a second folder\'s index into the index an earlier move wrote, in the dependency order',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await twoFoldersSharingOneTarget({ fixture, });
+        /**
+         The first move, which writes the target folder's index, and the second, whose own index lands on it.
+         */
+        const first: MoveReport = await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/first_source',
+          message: 'refactor(cli): the fixture\'s first source folder moves',
+        },),);
+        expect(first.index.map(function path(one): string {
+          return one.path;
+        },),).toEqual(['src/native/target_folder/mod.rs',],);
+        const second: MoveReport = await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/second_source',
+          message: 'refactor(cli): the fixture\'s second source folder moves into the index that stands',
+        },),);
+        expect(second.index.map(function path(one): string {
+          return one.path;
+        },),).toEqual(['src/native/target_folder/mod.rs',],);
+        /**
+         The one index the target folder holds, which is the first move's top doc and list, the second folder's `mod`
+         line after the first, and a list in the dependency order rather than the order the two moves arrived in.
+         */
+        const index: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'target_folder',
+            'mod.rs',
+          ),
+          'utf8',
+        );
+        expect(index,).toContain('//!  The first_source folder of the fixture.',);
+        expect(index,).not.toContain('The second_source folder of the fixture.',);
+        expect(index.indexOf('pub mod first_source_module;',),).toBeLessThan(index.indexOf('pub mod second_source_module;',),);
+        expect(index.indexOf('`first_source_module.rs`',),).toBeLessThan(index.indexOf('`second_source_module.rs`',),);
+        /**
+         The folder itself, which holds one index and the two modules and no second index file.
+         */
+        expect((await readdir(join(
+          fixture.root,
+          'src',
+          'native',
+          'target_folder',
+        ),)).toSorted(),).toEqual(['first_source_module.rs', 'mod.rs', 'second_source_module.rs',],);
+      },
+    },),
+
+    it({
+      name: 'refuses a line the merge into a standing index cannot place, naming the folder that brought it',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await twoFoldersSharingOneTarget({ fixture, secondIndexNamesNothingPlaced: true, });
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/first_source',
+          message: 'refactor(cli): the fixture\'s first source folder moves',
+        },),);
+        let refused: unknown;
+        try {
+          await moveSourceFolder(moveOptions({
+            fixture,
+            sourceFolder: 'native/second_source',
+            message: 'refactor(cli): the fixture\'s second source folder is refused',
+          },),);
+        }
+        catch (error) {
+          refused = error;
+        }
+        expect(refused,).toBeInstanceOf(SourceFolderMoveRefusal,);
+        expect((refused as Error).message,).toContain('The index of \'native/second_source\' holds',);
+        expect((refused as Error).message,).toContain('a_module_nothing_places');
+      },
+    },),
+
+    it({
+      name: 'writes the `#[path]` of a sibling that lands in another target folder through the move itself',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         A row that sends one file of the split folder to the other target folder than its own folder's files, so the
+         `#[path]` line of the file that declares it names a sibling that is no longer beside it.
+         */
+        const data: { after_the_reformat: { placements: Record<string, readonly string[]>; folder_placement: Record<string, unknown>; new_target_folders: Record<string, unknown>; rows_whose_file_is_gone: readonly unknown[]; }; } = JSON.parse(await readFile(
+          fixture.dataPath,
+          'utf8',
+        ),);
+        data.after_the_reformat.placements.an_arm = ['cli', 'target_one', 'an_arm',];
+        await writeFile(
+          fixture.dataPath,
+          `${JSON.stringify(data, null, 2,)}` + '\n',
+        );
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'split_folder',
+            'an_arm.rs',
+          ),
+          '//! The arm the fixture beta module declares by a path of its own, which lands in the other target.\npub fn the_arm() {}\n',
+        );
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'split_folder',
+            'beta.rs',
+          ),
+          [
+            '//! The beta module, which goes to the second target.',
+            '/// The beta value.',
+            'pub struct Beta;',
+            '#[cfg(test)]',
+            '#[path = "an_arm.rs"]',
+            'pub(crate) mod an_arm;',
+            '',
+          ].join('\n',),
+        );
+        const report: MoveReport = await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/split_folder',
+          message: 'refactor(cli): the fixture split folder moves with an arm of its own',
+        },),);
+        expect(report.placements.filter(function isTheArm(placement): boolean {
+          return placement.module === 'an_arm';
+        },).map(function target(placement): string {
+          return placement.target;
+        },),).toEqual(['native/target_one/an_arm.rs',],);
+        /**
+         The moved file's own text, whose `#[path]` names the arm by its path from the folder the attribute's file now
+         stands in.
+         */
+        const moved: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'target_two',
+            'beta.rs',
+          ),
+          'utf8',
+        );
+        expect(moved,).toContain('#[path = "../target_one/an_arm.rs"]',);
+        expect(moved,).not.toContain('#[path = "an_arm.rs"]',);
+      },
+    },),
+
+    it({
+      name: 'widens a `pub(super)` or `pub(in ...)` item a user reaches from another target folder, and leaves one whose users land beside it',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         Three narrow items in the split folder's second target folder: one a file of the first target folder names, one a
+         file of the folder that stands still names, and one only its own folder's files name.
+         */
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'split_folder',
+            'beta.rs',
+          ),
+          [
+            '//! The beta module, which goes to the second target.',
+            '/// The beta value.',
+            'pub struct Beta;',
+            '/// A function a file of the other target folder names.',
+            'pub(super) fn named_from_the_other_target() {}',
+            '/// A function a file of the folder that stands still names.',
+            'pub(in crate::split_folder) fn named_from_outside_the_folder() {}',
+            '/// A function only its own folder\'s files name.',
+            'pub(super) fn named_beside_it() {}',
+            '/// A function another folder writes only as the name of its own item.',
+            'pub(super) fn a_name_another_folder_has_its_own() {}',
+            '/// A type whose restricted field takes the visibility the type ends with.',
+            'pub(crate) struct Carried {',
+            '    /// A field only its own module names today.',
+            '    pub(super) kept_beside_it: u8,',
+            '}',
+            '',
+          ].join('\n',),
+        );
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'split_folder',
+            'gamma.rs',
+          ),
+          [
+            '//! The gamma module, which takes another name in its target folder.',
+            '/// The gamma value.',
+            'pub struct Gamma;',
+            '/// Names the item its own target folder holds.',
+            'pub fn gamma_reads_the_sibling() { crate::split_folder::beta::named_beside_it(); }',
+            '',
+          ].join('\n',),
+        );
+        /**
+         The two users that stand in other folders after the move.
+         */
+        const alphaFile: string = join(
+          fixture.root,
+          'src',
+          'native',
+          'split_folder',
+          'alpha.rs',
+        );
+        const alphaText: string = await readFile(
+          alphaFile,
+          'utf8',
+        );
+        await writeFile(
+          alphaFile,
+          [
+            alphaText.trimEnd(),
+            '/// Names an item of the folder\'s other target folder.',
+            'pub fn alpha_reads_the_other_target() { crate::split_folder::beta::named_from_the_other_target(); }',
+            '',
+          ].join('\n',),
+        );
+        const readerFile: string = join(
+          fixture.root,
+          'src',
+          'native',
+          'reader_folder',
+          'reader.rs',
+        );
+        const readerText: string = await readFile(
+          readerFile,
+          'utf8',
+        );
+        /**
+         A file of the folder that stands still, which writes the same name as one of its own items and never names the
+         moved folder's item of that name.
+         */
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'reader_folder',
+            'reader_five.rs',
+          ),
+          [
+            '//! The folder that writes a name its own item carries.',
+            '/// The folder\'s own item, whose name the moved folder also carries.',
+            'pub fn a_name_another_folder_has_its_own() {}',
+            '/// Uses its own item only.',
+            'pub fn reader_reads_its_own() { a_name_another_folder_has_its_own(); }',
+            '',
+          ].join('\n',),
+        );
+        await writeFile(
+          readerFile,
+          [
+            readerText.trimEnd(),
+            '/// Names an item the moved folder declares for its own subtree.',
+            'pub fn reader_names_it() { crate::split_folder::beta::named_from_outside_the_folder(); }',
+            '',
+          ].join('\n',),
+        );
+        const report: MoveReport = await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/split_folder',
+          message: 'refactor(cli): the fixture\'s split folder widens what its users reach',
+        },),);
+        /**
+         The two widenings, each with the user of another folder that proved it.
+         */
+        expect(report.widened.map(function line(one): string {
+          return `${one.file}:${String(one.line,)} ${one.item} -> ${one.usedBy} in ${one.folder}`;
+        },),).toEqual([
+          'src/native/split_folder/beta.rs:5 named_from_the_other_target -> src/native/split_folder/alpha.rs in target_one',
+          'src/native/split_folder/beta.rs:7 named_from_outside_the_folder -> src/native/reader_folder/reader.rs in native/reader_folder',
+          'src/native/split_folder/beta.rs:11 a_name_another_folder_has_its_own -> src/native/reader_folder/reader_five.rs in native/reader_folder',
+        ],);
+        /**
+         The moved file, whose two reached items are `pub(crate)` and whose own folder's item stands as it was.
+         */
+        const moved: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'target_two',
+            'beta.rs',
+          ),
+          'utf8',
+        );
+        expect(moved,).toContain('pub(crate) fn named_from_the_other_target() {}',);
+        expect(moved,).toContain('pub(crate) fn named_from_outside_the_folder() {}',);
+        expect(moved,).toContain('pub(super) fn named_beside_it() {}',);
+        /**
+         The item a folder writes only as the name of its own item, which the word rule widens too: that is the upper
+         bound the run takes, and it is printed with its proof so a reader sees the file it counted.
+         */
+        expect(moved,).toContain('pub(crate) fn a_name_another_folder_has_its_own() {}',);
+        expect(report.widened.some(function isTheNameOnly(one): boolean {
+          return one.item === 'a_name_another_folder_has_its_own'
+            && one.usedBy === 'src/native/reader_folder/reader_five.rs';
+        },),).toBe(true,);
+        /**
+         The restricted field, which takes the visibility its type ends with, and the counts the run prints.
+         */
+        expect(moved,).toContain('pub(crate) kept_beside_it: u8,',);
+        expect(report.widening,).toEqual({
+          lines: 3,
+          outsideTests: 3,
+          fields: 1,
+        },);
       },
     },),
 
