@@ -23,6 +23,11 @@ import {
   aUserMessage,
 } from './a-session-file-of-a-run-fixture.ts';
 
+/**
+ The words every sentence `droppedTextOf` answers begins with, which each case here ends differently.
+ */
+const ENDED_MID_TURN = 'the session file ended mid-turn, so the copy Pi resumes starts after its last whole entry and leaves out';
+
 await describe({
   name: '',
   children: [
@@ -45,7 +50,7 @@ await describe({
             /**
              A session whose last line the writer finished but which no reader can parse.
              */
-            const shown = aUserMessage({ text: 'one', },) + 'not a record at all\n';
+            const shown = `${aUserMessage({ text: 'one', },)}not a record at all\n`;
             expect(wholeSessionTailOf({ shown, },),).toEqual({
               text: aUserMessage({ text: 'one', },),
               dropped: {
@@ -106,8 +111,7 @@ await describe({
                 unfinishedLines: 1,
               },
             },),).toBe(
-              'the session file ended mid-turn, so the copy Pi resumes starts after its last whole entry and leaves out '
-                + '1 assistant message asking for 2 tool calls no result answered and 1 line the writer had not finished',
+              `${ENDED_MID_TURN} 1 assistant message asking for 2 tool calls no result answered and 1 line the writer had not finished`,
             );
           },
         },),
@@ -121,8 +125,7 @@ await describe({
                 unfinishedLines: 0,
               },
             },),).toBe(
-              'the session file ended mid-turn, so the copy Pi resumes starts after its last whole entry and leaves out '
-                + '2 assistant messages asking for 3 tool calls no result answered',
+              `${ENDED_MID_TURN} 2 assistant messages asking for 3 tool calls no result answered`,
             );
             expect(droppedTextOf({
               dropped: {
@@ -131,8 +134,7 @@ await describe({
                 unfinishedLines: 2,
               },
             },),).toBe(
-              'the session file ended mid-turn, so the copy Pi resumes starts after its last whole entry and leaves out '
-                + '2 lines the writer had not finished',
+              `${ENDED_MID_TURN} 2 lines the writer had not finished`,
             );
           },
         },),

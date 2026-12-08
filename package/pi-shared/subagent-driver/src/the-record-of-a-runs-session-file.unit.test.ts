@@ -31,7 +31,7 @@ import {
   SESSION_FILE_RECORD_NAME,
   SessionFileUnreadableError,
   sessionFileOfRun,
-  sessionFileRecordedIn,
+  sessionFileInTheRecordOf,
   writeTheRecordOfASessionFile,
 } from '../dist/final/node/index.mjs';
 
@@ -182,7 +182,7 @@ await describe({
               runFolder: 'a-killed-round-1',
             },),).toBe(sessionFile,);
             // The record the run wrote, as a reader of the folder finds it: one small file beside the feed.
-            expect(await sessionFileRecordedIn({ runFolder, },),).toEqual({ file: sessionFile, },);
+            expect(await sessionFileInTheRecordOf({ runFolder, },),).toEqual({ file: sessionFile, },);
           },
         },),
         it({
@@ -348,7 +348,7 @@ await describe({
               join(runFolder, SESSION_FILE_RECORD_NAME,),
               `${JSON.stringify({ sessionFile: 'the-session.jsonl', },)}\n`,
             );
-            expect(await sessionFileRecordedIn({ runFolder, },),).toHaveProperty('problem',);
+            expect(await sessionFileInTheRecordOf({ runFolder, },),).toHaveProperty('problem',);
             /**
              What the start answered.
              */
@@ -405,24 +405,25 @@ await describe({
               runFolder,
               sessionFile: firstStart,
             },);
-            expect(await sessionFileRecordedIn({ runFolder, },),).toEqual({ file: firstStart, },);
+            expect(await sessionFileInTheRecordOf({ runFolder, },),).toEqual({ file: firstStart, },);
             // One run folder holds one run, and that run's second Pi start makes a session file of its own: the record follows it,
             // because otherwise a start after a kill would continue the empty session of a start that never took a prompt.
             await writeTheRecordOfASessionFile({
               runFolder,
               sessionFile: secondStart,
             },);
-            expect(await sessionFileRecordedIn({ runFolder, },),).toEqual({ file: secondStart, },);
+            expect(await sessionFileInTheRecordOf({ runFolder, },),).toEqual({ file: secondStart, },);
             // Nothing of the write's own stands in the folder: the record is the only entry.
             expect(await readdir(runFolder,),).toEqual([SESSION_FILE_RECORD_NAME,],);
             // The record is a small JSON object, which a reader can also read as text.
-            expect(JSON.parse(await readFile(
+            const written = await readFile(
               join(
                 runFolder,
                 SESSION_FILE_RECORD_NAME,
               ),
               'utf8',
-            ),),).toEqual({ sessionFile: secondStart, },);
+            );
+            expect(JSON.parse(written,),).toEqual({ sessionFile: secondStart, },);
           },
         },),
         it({
@@ -439,7 +440,10 @@ await describe({
             /**
              Whether the write failed.
              */
-            let failed = false;
+            /**
+             What the write failed with, when it failed.
+             */
+            let failed: unknown;
             try {
               await writeTheRecordOfASessionFile({
                 runFolder: missing,
@@ -449,10 +453,10 @@ await describe({
                 ),
               },);
             }
-            catch {
-              failed = true;
+            catch (error) {
+              failed = error;
             }
-            expect(failed,).toBe(true,);
+            expect(failed,).toBeInstanceOf(Error,);
             expect(await readdir(folder.path,),).toEqual([],);
           },
         },),

@@ -15,6 +15,24 @@
 const AN_INSTANT = '2026-12-08T11:00:00.000Z';
 
 /**
+ One text part of a message.
+ */
+type ATextPart = {
+  readonly type: 'text';
+  readonly text: string;
+};
+
+/**
+ One tool-call part of a message, as a model asks for a tool.
+ */
+type AToolCallPart = {
+  readonly type: 'toolCall';
+  readonly id: string;
+  readonly name: string;
+  readonly arguments: Readonly<Record<string, string>>;
+};
+
+/**
  One session entry, in the shape Pi's own session manager writes.
 
  @param fields - the fields of the entry, without the identifier, the parent and the timestamp a session gives it
@@ -41,6 +59,11 @@ export function anEntry(fields: Record<string, unknown>,): string {
  @param message - the message, as Pi keeps it
 
  @returns the entry as one line of a session file
+
+ @example
+ ```ts
+ const line = aMessage({ role: 'assistant', content: 'done', },);
+ ```
  */
 function aMessage(message: Record<string, unknown>,): string {
   return anEntry({
@@ -62,7 +85,10 @@ function aMessage(message: Record<string, unknown>,): string {
  ```
  */
 export function aUserMessage({ text }: { readonly text: string },): string {
-  return aMessage({ role: 'user', content: text, },);
+  return aMessage({
+    role: 'user',
+    content: text,
+  },);
 }
 
 /**
@@ -78,11 +104,27 @@ export function aUserMessage({ text }: { readonly text: string },): string {
  ```
  */
 export function anAssistantAskingFor({ id }: { readonly id: string },): string {
+  /**
+   The text part that stands before the call.
+   */
+  const text: ATextPart = {
+    type: 'text',
+    text: 'I will look at the file.',
+  };
+  /**
+   The call itself.
+   */
+  const call: AToolCallPart = {
+    type: 'toolCall',
+    id,
+    name: 'read',
+    arguments: { path: '/a/file', },
+  };
   return aMessage({
     role: 'assistant',
     content: [
-      { type: 'text', text: 'I will look at the file.', },
-      { type: 'toolCall', id, name: 'read', arguments: { path: '/a/file', }, },
+      text,
+      call,
     ],
   },);
 }
@@ -93,11 +135,25 @@ export function anAssistantAskingFor({ id }: { readonly id: string },): string {
  @param text - what it says
 
  @returns the entry as one line of a session file
+
+ @example
+ ```ts
+ const line = anAssistantSaying({ text: 'done' },);
+ ```
  */
 export function anAssistantSaying({ text }: { readonly text: string },): string {
+  /**
+   The one text part of the message.
+   */
+  const part: ATextPart = {
+    type: 'text',
+    text,
+  };
   return aMessage({
     role: 'assistant',
-    content: [{ type: 'text', text, },],
+    content: [
+      part,
+    ],
   },);
 }
 
@@ -114,11 +170,20 @@ export function anAssistantSaying({ text }: { readonly text: string },): string 
  ```
  */
 export function aResultFor({ id }: { readonly id: string },): string {
+  /**
+   The one text part of the result.
+   */
+  const part: ATextPart = {
+    type: 'text',
+    text: 'the file, whole',
+  };
   return aMessage({
     role: 'toolResult',
     toolCallId: id,
     toolName: 'read',
-    content: [{ type: 'text', text: 'the file, whole', },],
+    content: [
+      part,
+    ],
   },);
 }
 
@@ -129,6 +194,11 @@ export function aResultFor({ id }: { readonly id: string },): string {
  the JSON an entry is written as, and nothing that closes it.
 
  @returns the fragment, with no line feed
+
+ @example
+ ```ts
+ const fragment = aHalfWrittenLine();
+ ```
  */
 export function aHalfWrittenLine(): string {
   return '{"id":"an-entry","parentId":null,"timestamp":"2026-12-08T11:00:02.000Z","type":"message","return';

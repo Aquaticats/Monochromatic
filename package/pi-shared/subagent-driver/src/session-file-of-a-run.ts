@@ -21,7 +21,7 @@ import {
 } from './read-pi-fields.ts';
 import {
   SESSION_FILE_RECORD_NAME,
-  sessionFileRecordedIn,
+  sessionFileInTheRecordOf,
 } from './the-record-of-a-runs-session-file.ts';
 
 /**
@@ -143,27 +143,21 @@ async function sessionFileOfAFinishedRun({
   readonly runFolder: string;
 },): Promise<{ readonly file?: string }> {
   /**
-   The summary's text.
+   The summary's text, or why there is none to read.
    */
-  let shown: string;
-  try {
-    shown = await readFile(
-      summaryFile,
-      'utf8',
-    );
+  const read = await textOfTheSummaryIn({ summaryFile, },);
+  if ('absent' in read) {
+    return {};
   }
-  catch (error) {
-    if (errorCodeOf(error,) === MISSING_PATH_CODE) {
-      return {};
-    }
+  if ('unreadable' in read) {
     throw new SessionFileUnreadableError(cannotBeContinuedOf({
       runFolder,
-      reason: `${summaryFile} could not be read: ${String(error,)}`,
+      reason: read.unreadable,
     },),);
   }
   try {
     return { file: sessionFileInSummary({
-      shown,
+      shown: read.text,
       runFolder,
     },), };
   }
@@ -174,6 +168,43 @@ async function sessionFileOfAFinishedRun({
       return {};
     }
     throw error;
+  }
+}
+
+/**
+ What a run's summary says, or why there is none this start can read.
+ */
+type SummaryText =
+  | { readonly text: string }
+    | { readonly absent: true }
+    | { readonly unreadable: string };
+
+/**
+ Reads the text of a run's summary, or says why there is none this start can read.
+
+ A summary that is there and cannot be read stops the start, as a store that cannot be read does: "not there" and "could not be
+ read" are told apart by the operating system's own answer alone.
+
+ @param summaryFile - the summary's path
+
+ @returns the text, that no summary is there, or why it could not be read
+
+ @example
+ ```ts
+ const read = await textOfTheSummaryIn({ summaryFile: '/runs/a-1/summary.json', },);
+ ```
+ */
+async function textOfTheSummaryIn({ summaryFile, }: { readonly summaryFile: string },): Promise<SummaryText> {
+  try {
+    return { text: await readFile(
+      summaryFile,
+      'utf8',
+    ), };
+  }
+  catch (error) {
+    return errorCodeOf(error,) === MISSING_PATH_CODE
+      ? { absent: true, }
+      : { unreadable: `${summaryFile} could not be read: ${String(error,)}` };
   }
 }
 
@@ -293,7 +324,7 @@ export async function sessionFileOfRun({
   /**
    What the run left of its session file before it ended, when it never ended.
    */
-  const recorded = await sessionFileRecordedIn({ runFolder: folder, },);
+  const recorded = await sessionFileInTheRecordOf({ runFolder: folder, },);
   if ('file' in recorded) {
     return await sessionFileToHandOn({
       sessionFile: recorded.file,

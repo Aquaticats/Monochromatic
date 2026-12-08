@@ -8,10 +8,10 @@
  `get_state` answer gives it: before the prompt, and before any work a kill could take.
 
  The path is not derived from the run folder. Pi names its own session `${fileTimestamp}_${sessionId}.jsonl` inside its own
- `sessions/` folder for the working folder (`@earendil-works/pi-coding-agent` 1.8.0, `dist/core/session-manager.js:1282` and
- `:291`), with an identifier it draws itself, so nothing the driver chose is in the name. Deriving it would mean copying Pi's
- naming rule, or forcing `--session` on a fresh run, which would turn "Pi makes a session" into "Pi resumes a file that is not
- there" (`dist/core/session-manager.js:1367`: a path that is not there is opened as a new, empty session).
+ `sessions/` folder for the working folder (`@earendil-works/pi-coding-agent` 1.8.0, `dist/core/session-manager.js:735` and `:291`),
+ with an identifier it draws itself, so nothing the driver chose is in the name. Deriving it would mean copying Pi's naming rule, or
+ forcing `--session` on a fresh run, which would turn "Pi makes a session" into "Pi resumes a file that is not there"
+ (`dist/core/session-manager.js:1367`; `doc/troubleshooting/pi-opens-a-session-path-that-is-not-there-as-a-new-empty-session.md`).
 
  The record replaces, where `summary.json` refuses a second write: the run folder belongs to one run alone, which refuses a folder
  holding anything, and one run's second Pi start makes a new session file whose path must take the first one's place.
@@ -26,7 +26,10 @@ import {
   rm,
   writeFile,
 } from 'node:fs/promises';
-import { isAbsolute, join, } from 'node:path';
+import {
+  isAbsolute,
+  join,
+} from 'node:path';
 import { errorCodeOf, } from './error-code-of.ts';
 import {
   isRecord,
@@ -57,7 +60,7 @@ const MISSING_PATH_CODE = 'ENOENT';
 
 //endregion Constants
 
-//region What the record says
+//region Reading the record
 
 /**
  What a run folder's record of a session file says, or that there is none this code reads.
@@ -68,6 +71,88 @@ export type RecordedSessionFile =
     | { readonly problem: string };
 
 /**
+ What a run's record says, or why there is none this code reads.
+ */
+type RecordText =
+  | { readonly text: string }
+    | { readonly absent: true }
+    | { readonly problem: string };
+
+/**
+ The text of a run's record, or why there is none to read.
+
+ @param recordFile - the record's path
+
+ @returns the text, that there is no record, or why it could not be read
+
+ @example
+ ```ts
+ const read = await textOfTheRecordIn({ recordFile: '/runs/a-1/session.json', },);
+ ```
+ */
+async function textOfTheRecordIn({ recordFile, }: { readonly recordFile: string },): Promise<RecordText> {
+  try {
+    return { text: await readFile(
+      recordFile,
+      'utf8',
+    ), };
+  }
+  catch (error) {
+    // "Not there" and "could not be read" are told apart by the operating system's own answer alone.
+    return errorCodeOf(error,) === MISSING_PATH_CODE
+      ? { absent: true, }
+      : { problem: `${recordFile} could not be read: ${String(error,)}`, };
+  }
+}
+
+/**
+ Reads the session file a record's text names.
+
+ @param shown - the record's text
+
+ @param recordFile - the record's path, for the message
+
+ @returns the session file, or why the record names none this code reads
+
+ @example
+ ```ts
+ const named = namedInTheRecord({ shown: '{"sessionFile":"/s/a.jsonl"}', recordFile: '/runs/a-1/session.json', },);
+ ```
+ */
+function namedInTheRecord({
+  shown,
+  recordFile,
+}: {
+  readonly shown: string;
+  readonly recordFile: string;
+},): { readonly file: string } | { readonly problem: string } {
+  try {
+    /**
+     What the record holds.
+     */
+    const record: unknown = JSON.parse(shown,);
+    if (!isRecord(record,)) {
+      return { problem: `${recordFile} is not a JSON object, so it names no session file.`, };
+    }
+    /**
+     The session file the record names.
+     */
+    const sessionFile = textOf(record.sessionFile,);
+    // A path this code cannot use as one is no record: Pi names its session by an absolute path, so a relative one was written by
+    // something else, and resolving it here would read it against whatever folder this command happens to run in.
+    return isAbsolute(sessionFile,)
+      ? { file: sessionFile, }
+      : { problem: `${recordFile} names no absolute path to a session file, so there is nothing to continue.`, };
+  }
+  catch (error) {
+    if (!(error instanceof SyntaxError)) {
+      throw error;
+    }
+    return { problem: `${recordFile} is not a JSON object, so it names no session file: ${error.message}`, };
+  }
+}
+
+/**
  Reads the session file a run folder's record names.
 
  @param runFolder - the folder of the run whose session this is
@@ -76,10 +161,10 @@ export type RecordedSessionFile =
 
  @example
  ```ts
- const recorded = await sessionFileRecordedIn({ runFolder: '/runs/a-1', },);
+ const recorded = await sessionFileInTheRecordOf({ runFolder: '/runs/a-1', },);
  ```
  */
-export async function sessionFileRecordedIn({ runFolder, }: { readonly runFolder: string },): Promise<RecordedSessionFile> {
+export async function sessionFileInTheRecordOf({ runFolder, }: { readonly runFolder: string },): Promise<RecordedSessionFile> {
   /**
    Where that run's record is.
    */
@@ -90,47 +175,22 @@ export async function sessionFileRecordedIn({ runFolder, }: { readonly runFolder
   /**
    What the record holds, or why it could not be read.
    */
-  let shown: string;
-  try {
-    shown = await readFile(
-      recordFile,
-      'utf8',
-    );
+  const read = await textOfTheRecordIn({ recordFile, },);
+  if ('absent' in read) {
+    return { absent: true, };
   }
-  catch (error) {
-    if (errorCodeOf(error,) === MISSING_PATH_CODE) {
-      return { absent: true, };
-    }
-    return { problem: `${recordFile} could not be read: ${String(error,)}`, };
+  if ('problem' in read) {
+    return { problem: read.problem, };
   }
-  /**
-   The record as data, of any shape.
-   */
-  let record: unknown;
-  try {
-    record = JSON.parse(shown,);
-  }
-  catch (error) {
-    return { problem: `${recordFile} is not a JSON object, so it names no session file: ${String(error,)}`, };
-  }
-  if (!isRecord(record,)) {
-    return { problem: `${recordFile} is not a JSON object, so it names no session file.`, };
-  }
-  /**
-   The session file the record names.
-   */
-  const sessionFile = textOf(record.sessionFile,);
-  // A path this code cannot use as one is no record: Pi names its session by an absolute path, so a relative one was written by
-  // something else, and resolving it here would read it against whatever folder this command happens to run in.
-  if (!isAbsolute(sessionFile,)) {
-    return { problem: `${recordFile} names no absolute path to a session file, so there is nothing to continue.`, };
-  }
-  return { file: sessionFile, };
+  return namedInTheRecord({
+    shown: read.text,
+    recordFile,
+  },);
 }
 
-//endregion What the record says
+//endregion Reading the record
 
-//region Writing it
+//region Writing the record
 
 /**
  Writes the record of a run's session file, appearing whole or not at all.
@@ -180,7 +240,11 @@ export async function writeTheRecordOfASessionFile({
   };
   await writeFile(
     unfinishedFile,
-    `${JSON.stringify({ sessionFile, }, null, 2,)}\n`,
+    `${JSON.stringify(
+      { sessionFile, },
+      null,
+      2,
+    )}\n`,
     // Created, never opened: a name this write did not just make is a name another write left.
     { flag: 'wx', },
   );
@@ -193,4 +257,4 @@ export async function writeTheRecordOfASessionFile({
   );
 }
 
-//endregion Writing it
+//endregion Writing the record

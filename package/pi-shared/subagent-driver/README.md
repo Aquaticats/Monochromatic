@@ -2390,10 +2390,12 @@ and refuses in one line when neither names a session file it can hand Pi,
 naming the run and both paths it looked at,
 with no trace and exit status `1`.
 The path one of them names must then be an ordinary file:
-Pi opens a path that is not there as a new, empty session
-(`dist/core/session-manager.js:1367`),
+Pi opens a path that is not there as a new, empty session,
+with no error and a `messageCount` of zero,
 so a start handing one on would silently begin a new conversation
-where the reader expected the old one.
+where the reader expected the old one
+(`doc/troubleshooting/pi-opens-a-session-path-that-is-not-there-as-a-new-empty-session.md`
+holds Pi's own code path and the probe that shows it).
 
 A start also refuses to continue a run whose unit still runs,
 naming the unit it read,

@@ -6,7 +6,7 @@
  - a line the writer had not finished, which is no record at all, and which Pi skips when it reads a session
    (`@earendil-works/pi-coding-agent` 1.8.0, `dist/core/session-manager.js:93`);
  - or a whole assistant message that asked for a tool whose result no entry answers. Pi keeps that message and puts it in the
-   transcript it builds (`sessionEntryToContextMessages`, `dist/core/session-manager.js:160`), and nothing in Pi repairs it, so the
+   transcript it builds (`sessionEntryToContextMessages`, `dist/core/session-manager.js:166`), and nothing in Pi repairs it, so the
    continued run would meet a transcript that ends with a call nothing answered.
 
  Both are left behind by this module, which cuts the copy at the last whole entry and says what it cut. Nothing of the file the run
@@ -15,7 +15,12 @@
  @module
  */
 
-import { isRecord, } from './read-pi-fields.ts';
+import {
+  fieldsOf,
+  isRecord,
+  recordsIn,
+} from './read-pi-fields.ts';
+import type { PiRecord, } from './driver-types.ts';
 import { wholeLinesOf, } from './whole-lines-of-a-feed.ts';
 
 //region Constants
@@ -66,33 +71,49 @@ export type SessionTail = {
   readonly dropped?: DroppedFromASessionTail;
 };
 
+/**
+ One line of a session, as the entry it holds or as the fact that it is no record.
+ */
+type ALineOfASession =
+  | { readonly entry: PiRecord }
+    | { readonly noRecord: true };
+
 //endregion What was left behind
 
 //region Reading one entry
 
 /**
- Reads one line of a session as the entry it holds, or nothing when the line is no record.
+ Reads one line of a session as the entry it holds, or as the fact that it is no record.
+
+ Only a line that is no JSON at all is no record: a line that parses and holds no object is one this package cannot read as an
+ entry, and that is no reason to cut a conversation.
 
  @param line - one line of a session, without its line feed
 
- @returns the entry, or nothing to say the line is no record
+ @returns the entry, or the fact that the line is no record
+
+ @throws the error a read of JSON gives that is no `SyntaxError`, which is no line this module may pass over
 
  @example
  ```ts
- const entry = entryIn('{"type":"message","message":{"role":"user","content":"hi"}}',);
+ const entry = lineOf({ line: '{"type":"message"}', },);
  ```
  */
-function entryIn(line: string,): Record<string, unknown> | undefined {
+function lineOf({ line, }: { readonly line: string },): ALineOfASession {
   try {
     /**
      What the line holds.
      */
     const parsed: unknown = JSON.parse(line,);
-    return isRecord(parsed,) ? parsed : undefined;
+    return isRecord(parsed,) ? { entry: parsed, } : { noRecord: true, };
   }
-  catch {
-    // A line no reader can parse is a record the writer had not finished, or one that was damaged: no entry either way.
-    return undefined;
+  catch (error) {
+    // A line the writer had not finished is no JSON, and that is the only failure a reader of a session may pass over: anything
+    // else is a fault of this module's own reading and is thrown on.
+    if (!(error instanceof SyntaxError)) {
+      throw error;
+    }
+    return { noRecord: true, };
   }
 }
 
@@ -105,30 +126,26 @@ function entryIn(line: string,): Record<string, unknown> | undefined {
 
  @example
  ```ts
- const ids = toolCallsIn(entry);
+ const ids = toolCallsIn({ type: 'message', message: { role: 'assistant', content: [], }, },);
  ```
  */
-function toolCallsIn(entry: Record<string, unknown>,): readonly string[] {
+function toolCallsIn(entry: PiRecord,): readonly string[] {
   if (entry.type !== 'message') {
     return [];
   }
   /**
    The message the entry carries.
    */
-  const message = isRecord(entry.message,) ? entry.message : {};
+  const message = fieldsOf(entry.message,);
   if (message.role !== 'assistant') {
     return [];
   }
-  /**
-   The parts of the message.
-   */
-  const parts = Array.isArray(message.content) ? message.content : [];
-  return parts
+  return recordsIn(message.content,)
     .filter(function isAToolCall(part,) {
-      return isRecord(part,) && (part.type === TOOL_CALL_PART);
+      return part.type === TOOL_CALL_PART;
     },)
     .flatMap(function idOf(part,) {
-      return (typeof part.id === 'string') ? [part.id,] : [];
+      return ((typeof part.id) === 'string') ? [part.id,] : [];
     },);
 }
 
@@ -165,6 +182,108 @@ function countedOf({
 }
 
 /**
+ How many entries stand, counted back from the end of a session, and what cutting the rest left behind.
+ */
+type CutOfASession = {
+  /**
+   How many lines of the session stand, counted from its start.
+   */
+  readonly standingLines: number;
+
+  /**
+   How many assistant messages were cut because a tool call of theirs has no result.
+   */
+  readonly openMessages: number;
+
+  /**
+   How many calls those messages asked for.
+   */
+  readonly openToolCalls: number;
+
+  /**
+   How many lines were cut because they are no record.
+   */
+  readonly noRecordLines: number;
+
+  /**
+   Whether a line that stands was reached, which ends the reading of the tail.
+   */
+  readonly stopped: boolean;
+};
+
+/**
+ Counts the lines of a session that stand, walking back from its end to the last whole entry.
+
+ The walk is one pass over the lines, from the end, and it stops at the first line that stands whole: nothing before that can change
+ what the cut took.
+
+ @param lines - every line the writer finished, as the entry it holds or as the fact that it is no record
+
+ @returns how many lines stand, and what the cut took
+
+ @example
+ ```ts
+ const cut = cutAtTheFirstWholeEntry({ lines: [{ entry: { type: 'message', }, },], });
+ ```
+ */
+function cutAtTheFirstWholeEntry({ lines, }: { readonly lines: readonly ALineOfASession[] },): CutOfASession {
+  /**
+   What the walk back from the end has found so far, which is one object rather than a root binding so every line is read the same
+   way and the answer is the object itself.
+   */
+  const found: {
+    openMessages: number;
+    openToolCalls: number;
+    noRecordLines: number;
+    stopped: boolean;
+  } = {
+    openMessages: 0,
+    openToolCalls: 0,
+    noRecordLines: 0,
+    stopped: false,
+  };
+  for (let at = lines.length - 1; at >= 0; at -= 1) {
+    /**
+     The line being read, which is there: the loop runs over the lines of the session alone.
+     */
+    const line = lines[at];
+    if (line === undefined) {
+      continue;
+    }
+    if (found.stopped) {
+      break;
+    }
+    if ('noRecord' in line) {
+      found.noRecordLines += 1;
+      continue;
+    }
+    /**
+     The calls that entry asks for, which nothing after it answers, because nothing after it stands.
+     */
+    const calls = toolCallsIn(line.entry,);
+    if (calls.length === 0) {
+      found.stopped = true;
+      continue;
+    }
+    found.openMessages += 1;
+    found.openToolCalls += calls.length;
+  }
+  /**
+   How many lines stand, counted from the start: every line less the ones the cut took.
+   */
+  const standingLines = lines.length
+    - found.noRecordLines
+    - found.openMessages;
+  return {
+    standingLines,
+    openMessages: found.openMessages,
+    openToolCalls: found.openToolCalls,
+    noRecordLines: found.noRecordLines,
+    stopped: found.stopped,
+  };
+}
+
+/**
  Cuts a session file at its last whole entry: no line a writer had not finished, and no assistant message whose calls nothing
  answers.
 
@@ -183,67 +302,43 @@ export function wholeSessionTailOf({ shown, }: { readonly shown: string },): Ses
    */
   const lines = wholeLinesOf({ shown, },);
   /**
+   What walks back from the end found.
+   */
+  const cut = cutAtTheFirstWholeEntry({ lines: lines.map(function entryOf(line,) {
+    return lineOf({ line, },);
+  },), },);
+  /**
    Whether the text ends inside a line the writer had not finished, which `wholeLinesOf` leaves out.
    */
-  const unfinishedLast = shown.endsWith(LINE_FEED,) ? 0 : Number(shown !== '');
+  const unfinishedLast = shown.endsWith(LINE_FEED,) || (shown === '') ? 0 : 1;
   /**
-   The entries those lines hold, and nothing for a line that is no record.
+   Every line that was cut because it is no record.
    */
-  const entries = lines.map(entryIn,);
+  const unfinishedLines = cut.noRecordLines + unfinishedLast;
   /**
-   How many entries are still standing, counted from the end of the file.
+   The lines that stand, which are the ones the cut left.
    */
-  let kept = entries.length;
+  const kept = lines.slice(
+    0,
+    cut.standingLines,
+  );
   /**
-   The calls the cut messages asked for.
+   The text that stands, which is every line kept with its own line feed.
    */
-  const openCalls: string[] = [];
-  /**
-   How many assistant messages were cut.
-   */
-  let openMessages = 0;
-  /**
-   How many lines were cut because they are no record: the one the writer had not finished, and any whole line no reader can parse.
-   */
-  let unfinished = unfinishedLast;
-  while (kept > 0) {
-    /**
-     The last entry still standing.
-     */
-    const last = entries[kept - 1];
-    if (last === undefined) {
-      unfinished += 1;
-      kept -= 1;
-      continue;
-    }
-    /**
-     The calls that entry asks for, which nothing after it answers, because nothing after it stands.
-     */
-    const calls = toolCallsIn(last,);
-    if (calls.length === 0) {
-      break;
-    }
-    openCalls.push(...calls,);
-    openMessages += 1;
-    kept -= 1;
-  }
-  /**
-   The text that stands, which is every line kept, each with its own line feed.
-   */
-  const text = lines.slice(0, kept,)
+  const text = kept
     .map(function withLineFeed(line,) {
       return `${line}${LINE_FEED}`;
     },)
     .join('',);
-  if ((unfinished === 0) && (openMessages === 0)) {
+  if ((unfinishedLines === 0) && (cut.openMessages === 0)) {
     return { text, };
   }
   return {
     text,
     dropped: {
-      openMessages,
-      openToolCalls: openCalls.length,
-      unfinishedLines: unfinished,
+      openMessages: cut.openMessages,
+      openToolCalls: cut.openToolCalls,
+      unfinishedLines,
     },
   };
 }
@@ -262,27 +357,35 @@ export function wholeSessionTailOf({ shown, }: { readonly shown: string },): Ses
  */
 export function droppedTextOf({ dropped, }: { readonly dropped: DroppedFromASessionTail },): string {
   /**
+   What the cut took of the turn the kill landed in.
+   */
+  const messages = countedOf({
+    count: dropped.openMessages,
+    one: 'assistant message',
+    many: 'assistant messages',
+  },);
+  /**
+   The calls those messages asked for.
+   */
+  const calls = countedOf({
+    count: dropped.openToolCalls,
+    one: 'tool call',
+    many: 'tool calls',
+  },);
+  /**
+   The lines the writer had not finished.
+   */
+  const lines = countedOf({
+    count: dropped.unfinishedLines,
+    one: 'line',
+    many: 'lines',
+  },);
+  /**
    Every shape the cut left behind, as its own clause.
    */
   const clauses = [
-    ...((dropped.openMessages === 0) ? [] : [
-      `${countedOf({
-        count: dropped.openMessages,
-        one: 'assistant message',
-        many: 'assistant messages',
-      },)} asking for ${countedOf({
-        count: dropped.openToolCalls,
-        one: 'tool call',
-        many: 'tool calls',
-      },)} no result answered`,
-    ]),
-    ...((dropped.unfinishedLines === 0) ? [] : [
-      `${countedOf({
-        count: dropped.unfinishedLines,
-        one: 'line',
-        many: 'lines',
-      },)} the writer had not finished`,
-    ]),
+    ...((dropped.openMessages === 0) ? [] : [`${messages} asking for ${calls} no result answered`,]),
+    ...((dropped.unfinishedLines === 0) ? [] : [`${lines} the writer had not finished`,]),
   ];
   return `the session file ended mid-turn, so the copy Pi resumes starts after its last whole entry and leaves out ${
     clauses.join(' and ',)

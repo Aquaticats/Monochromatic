@@ -65,6 +65,16 @@ export {
   type MaskedSessionAtRest,
   type MaskedSessionToResume,
 } from './session-file-at-rest.ts';
+/**
+ The tail of a session a run resumes: what stands of it up to its last whole entry, and the one line a run's feed says about what
+ the cut left behind. It stands beside the masking because the copy the run hands Pi is what the cut lands on.
+ */
+export {
+  type DroppedFromASessionTail,
+  type SessionTail,
+  droppedTextOf,
+  wholeSessionTailOf,
+} from './the-tail-of-a-session-a-run-resumes.ts';
 export {
   type FileIdentity,
   identityOfFile,

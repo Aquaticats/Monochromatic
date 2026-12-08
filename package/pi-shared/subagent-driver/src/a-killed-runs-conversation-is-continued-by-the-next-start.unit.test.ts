@@ -15,7 +15,10 @@
  @module
  */
 
-import { execFile, } from 'node:child_process';
+import {
+  type ChildProcess,
+  execFile,
+} from 'node:child_process';
 import {
   mkdir,
   mkdtemp,
@@ -44,20 +47,17 @@ import {
   FREE_SPACE_FLOOR_BYTES,
   OPENCODE_GO,
   SCRATCH_ROOT_VARIABLE,
+  errorCodeOf,
+  makeAThrowawayRepository,
+  sessionPathOfAStart,
+  writeMise,
+  writeProgram,
+  writeSystemdRun,
 } from '../dist/final/node/index.mjs';
 import {
   aUserMessage,
   anAssistantSaying,
 } from './a-session-file-of-a-run-fixture.ts';
-import {
-  makeAThrowawayRepository,
-  sessionPathOfAStart,
-  writeProgram,
-} from './the-stand-ins-of-a-check-of-a-start.ts';
-import {
-  writeMise,
-  writeSystemdRun,
-} from './the-programs-a-check-of-a-start-writes.ts';
 
 //region Constants
 
@@ -124,9 +124,10 @@ const MODEL = OPENCODE_GO.model;
 const FREE_SPACE_BYTES = String(FREE_SPACE_FLOOR_BYTES + BYTES_IN_A_GIBIBYTE,);
 
 /**
- `execFile` with a promise result, typed through Node's own adapter contract.
+ Specialized promisified `execFile`, typed through Node's own adapter contract.
  */
-const execFileAsync: typeof execFile.__promisify__ = promisify(execFile,);
+const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
+const execFileAsync = promisifyExecFile(execFile,);
 
 //endregion Constants
 
@@ -419,7 +420,11 @@ async function waitForFeedLine({
       // oxlint-disable-next-line eslint/no-await-in-loop -- one look at the feed, then a pause, then the next: the run is another process and the test must not outrun it; see doc/lint/sequential-awaits.md
       shown = await readFile(feedFile, 'utf8',);
     }
-    catch {
+    catch (error) {
+      // A feed not written yet is the run still starting, and anything else is a read this test has to hear about.
+      if (errorCodeOf(error,) !== 'ENOENT') {
+        throw error;
+      }
       shown = '';
     }
     if (shown
@@ -436,6 +441,96 @@ async function waitForFeedLine({
 }
 
 //endregion Running one start
+
+/**
+ A first run this test started: its process, the way this case ends it, and the way out of the case that ends it too.
+
+ The first run of this test is the driver as its unit's main process, which is the process the out-of-memory daemon kills. The
+ number signalled is the one this test's own `execFile` gave back, which is the only number a run may signal.
+
+ @param folder - the folders of this test
+
+ @param environment - the environment the run is started with
+
+ @param sessionContent - the messages the run's Pi keeps as its session, which the second start continues
+
+ @returns the running first run, and its disposer
+ */
+async function startTheFirstRun({
+  folder,
+  environment,
+  sessionContent,
+}: {
+  readonly folder: ATestFolder;
+  readonly environment: Record<string, string>;
+  readonly sessionContent: string;
+},): Promise<{
+  readonly process: ChildProcess;
+  readonly endByTheKill: () => Promise<void>;
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
+}> {
+  /**
+   The first run, whose promise settles when the process does.
+   */
+  const running = execFileAsync(process.execPath, [
+    new URL('drive-pi-subagent.ts', import.meta.url,).pathname,
+    `--run-folder=${join(
+      folder.runs,
+      `${ROUND}-1`,
+    )}`,
+    `--working-folder=${folder.repository}`,
+    `--prompt-file=${folder.promptFile}`,
+    `--provider=${PROVIDER}`,
+    `--model=${MODEL}`,
+    `--wall-seconds=${String(FIRST_RUN_WALL_SECONDS,)}`,
+    `--idle-seconds=${String(FIRST_RUN_IDLE_SECONDS,)}`,
+    `--turn-cap=${String(TURN_CAP,)}`,
+  ], {
+    cwd: folder.repository,
+    env: {
+      ...environment,
+      STAND_IN_PI_SESSION_CONTENT: sessionContent,
+    },
+    encoding: 'utf8',
+    timeout: A_START_MILLISECONDS,
+  },);
+  /**
+   What this case has done with the run, so that ending it twice is one kill and one wait.
+   */
+  const state: { ended: boolean } = { ended: false, };
+  /**
+   Waits for the process to be gone, which a killed run reports as a failure of its promise.
+   */
+  async function waitForItToEnd(): Promise<void> {
+    if (state.ended) {
+      return;
+    }
+    state.ended = true;
+    try {
+      await running;
+    }
+    catch (error) {
+      // The run this test killed leaves the failure of its promise, which names the signal it took and nothing this case wants.
+      if (!Error.isError(error,)) {
+        throw error;
+      }
+    }
+  }
+  /**
+   Sends the kill, and waits for the process to be gone.
+   */
+  async function endByTheKill(): Promise<void> {
+    running.child.kill('SIGKILL',);
+    await waitForItToEnd();
+  }
+  return {
+    process: running.child,
+    endByTheKill,
+    async [Symbol.asyncDispose]() {
+      await endByTheKill();
+    },
+  };
+}
 
 await describe({
   name: '',
@@ -468,66 +563,43 @@ await describe({
             /**
              The first start, running as the unit's main process with the stand-in Pi beside it.
              */
-            const firstRun = execFileAsync(process.execPath, [
-              new URL('drive-pi-subagent.ts', import.meta.url,).pathname,
-              `--run-folder=${killedRunFolder}`,
-              `--working-folder=${folder.repository}`,
-              `--prompt-file=${folder.promptFile}`,
-              `--provider=${PROVIDER}`,
-              `--model=${MODEL}`,
-              `--wall-seconds=${String(FIRST_RUN_WALL_SECONDS,)}`,
-              `--idle-seconds=${String(FIRST_RUN_IDLE_SECONDS,)}`,
-              `--turn-cap=${String(TURN_CAP,)}`,
-            ], {
-              cwd: folder.repository,
-              env: {
-                ...environment,
-                STAND_IN_PI_SESSION_CONTENT: firstRunsMessages,
-              },
-              encoding: 'utf8',
-              timeout: A_START_MILLISECONDS,
+            await using first = await startTheFirstRun({
+              folder,
+              environment,
+              sessionContent: firstRunsMessages,
             },);
+            // Pi took the prompt, which is where work begins and where a kill leaves a conversation worth continuing.
+            expect(await waitForFeedLine({
+              feedFile: join(
+                killedRunFolder,
+                'feed.jsonl',
+              ),
+              kind: 'prompt_sent',
+            },),).toBe(true,);
+            // The run recorded the session file Pi named, as soon as Pi's own state named it.
             /**
-             The first run's process, whose number the test's own command gave back: the only number a run may signal.
+             What the first run recorded of its session file.
              */
-            const firstRunProcess = firstRun.child;
+            const recordedText = await readFile(
+              join(
+                killedRunFolder,
+                SESSION_FILE_RECORD_NAME,
+              ),
+              'utf8',
+            );
             /**
-             The session file the first run's Pi kept, which its record names.
+             The record, as the run wrote it.
              */
-            let sessionFile = '';
-            try {
-              // Pi took the prompt, which is where work begins and where a kill leaves a conversation worth continuing.
-              expect(await waitForFeedLine({
-                feedFile: join(
-                  killedRunFolder,
-                  'feed.jsonl',
-                ),
-                kind: 'prompt_sent',
-              },),).toBe(true,);
-              // The run recorded the session file Pi named, as soon as Pi's own state named it.
-              /**
-               What the first run recorded of its session file.
-               */
-              const recorded = JSON.parse(await readFile(
-                join(
-                  killedRunFolder,
-                  SESSION_FILE_RECORD_NAME,
-                ),
-                'utf8',
-              ),) as { readonly sessionFile?: string };
-              expect(typeof recorded.sessionFile,).toBe('string',);
-              sessionFile = recorded.sessionFile ?? '';
-              expect(await readFile(sessionFile, 'utf8',),).toBe(firstRunsMessages,);
-              // The kill: SIGKILL to the unit's main process, which is what the out-of-memory daemon sends a unit it takes whole.
-              expect(firstRunProcess.pid,).toBeGreaterThan(0,);
-              firstRunProcess.kill('SIGKILL',);
-            }
-            finally {
-              // Every way out of the case ends the process this test started, and takes what it printed.
-              await firstRun.catch(function endedByTheKill() {
-                return { stdout: '', stderr: '', };
-              },);
-            }
+            const recorded = JSON.parse(recordedText,) as { readonly sessionFile?: string };
+            expect(typeof recorded.sessionFile,).toBe('string',);
+            /**
+             The session file the first run's Pi kept.
+             */
+            const sessionFile = recorded.sessionFile ?? '';
+            expect(await readFile(sessionFile, 'utf8',),).toBe(firstRunsMessages,);
+            // The kill: SIGKILL to the unit's main process, which is what the out-of-memory daemon sends a unit it takes whole.
+            await first.endByTheKill();
+            expect(first.process.signalCode,).toBe('SIGKILL',);
             // The run never ended, so it wrote no summary: that is the state two starts met on 2026-12-08 at 13:43 and 13:44.
             expect((await readdir(killedRunFolder,)).includes('summary.json',),).toBe(false,);
             /**
