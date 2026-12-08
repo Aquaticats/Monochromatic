@@ -14,13 +14,15 @@
 //! namedRepositories(directory) // the decoded paths of the notes, each once
 //! ```
 
-/// The extension a note has, and the calls that read one.
+/// The extension a note has,
+/// and the calls that read one.
 use super::service_claim_watch_note_format::{
     WATCH_EXTENSION,
     decode,
     read_file,
 };
-/// A path, and the paths the notes name.
+/// A path,
+/// and the paths the notes name.
 use std::path::{
     Path,
     PathBuf,

@@ -5,8 +5,8 @@
 //! Why:
 //!  One service instance runs per worktree,
 //! the way Bazel runs one server per workspace,
-//! so a wait in one worktree (a foreign holder of its index lock, a slow push)
-//! never delays another's commits.
+//! so a wait in one worktree (a foreign holder of its index lock,
+//!  a slow push) never delays another's commits.
 //! A worktree's own Git directory (the main worktree's `.git`,
 //! or `.git/worktrees/<id>` of a linked one) holds its `HEAD`,
 //! its index and its work records,
@@ -26,7 +26,8 @@
 //! tryInstanceOf(gitDir) // '3f9a...' or throws GitDirUnreachable
 //! ```
 
-/// A path, and the real path a Git directory resolves to.
+/// A path,
+/// and the real path a Git directory resolves to.
 use std::path::{
     Path,
     PathBuf,
@@ -47,8 +48,7 @@ const FNV_PRIME: u128 = 0x0000_0000_0100_0000_0000_0000_0000_013b;
 /// Why:
 ///   The real path makes two spellings of one directory (a link,
 /// a relative part) one instance.
-/// A directory that cannot be
-///  resolved is hashed as given:
+/// A directory that cannot be resolved is hashed as given:
 /// never use this to name anything new (a socket,
 /// a unit instance,
 /// a journal directory);
@@ -74,8 +74,7 @@ pub fn instance_of(git_dir: &Path) -> String {
 /// so the instance name of a worktree
 ///  and the record of what the service manager was told never hash differently.
 /// A digest compares whole texts by their bytes,
-/// so a change of
-///  any character anywhere in either is a different digest.
+/// so a change of any character anywhere in either is a different digest.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -7,7 +7,8 @@
 //! and a name this release does not explain.
 //!  What the notes of a claim watch say about the repositories they name,
 //! read without keeping anything,
-//! stands here too, because the cleanup of a stopped instance is the one caller that asks it.
+//! stands here too,
+//!  because the cleanup of a stopped instance is the one caller that asks it.
 //! Why:
 //!  A journal goes only when every entry in it is the record of a batch that landed
 //! and no client of that batch can still read the record (`service_files_of_a_stopped_instance.rs`),

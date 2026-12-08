@@ -18,7 +18,8 @@
 //! // note('a', tree); expect(isHeld(tree)).toBe(true); release('a'); expect(isHeld(tree)).toBe(false);
 //! ```
 
-/// The record under control, and the collection's question about a tree.
+/// The record under control,
+/// and the collection's question about a tree.
 use super::{
     note,
     release,

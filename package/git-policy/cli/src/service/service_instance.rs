@@ -8,7 +8,8 @@
 //! so a wait in one worktree (a foreign
 //!  holder of its index lock,
 //! a slow push) never delays another's commits.
-//! The name itself, made from the worktree's own Git directory,
+//! The name itself,
+//!  made from the worktree's own Git directory,
 //! is `the_name_a_worktrees_service_instance_answers_to.rs`.
 //! The name is a hash because an escaped path
 //!  does not fit a unit name for an ordinary home directory,
@@ -21,7 +22,8 @@
 //! ```
 
 use crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT;
-/// The name of a worktree's instance, which a socket and a unit instance are named from.
+/// The name of a worktree's instance,
+/// which a socket and a unit instance are named from.
 use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use std::path::{
     Path,

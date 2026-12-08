@@ -40,7 +40,8 @@
 //! note(id, tree); release(id); isHeld(tree);
 //! ```
 
-/// The record of the trees the service holds, and the paths a request and a collection give them.
+/// The record of the trees the service holds,
+/// and the paths a request and a collection give them.
 use crate::landing::service_scratch_abandonment::{
     HELD,
     HeldSends,

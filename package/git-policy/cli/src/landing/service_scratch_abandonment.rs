@@ -14,7 +14,8 @@
 //!  a landing that is reading a tree has it fresh for its own span,
 //!  so a tree goes when it has not been written for `SCRATCH_TREE_ABANDONED_AFTER`
 //!  and no request this service holds still names it
-//!  (the record `HeldSends` below, which the service writes through `note` and `release`),
+//!  (the record `HeldSends` below,
+//!  which the service writes through `note` and `release`),
 //!  and the same decision removes the other entries a scratch place holds.
 //!  Reading the process that made a tree instead asked `/proc` a question that cannot answer this:
 //!  a killed client's tree was collected at once,
@@ -31,7 +32,8 @@ use crate::foundation::wrapper_names_old_and_new::{
     SERVICE_SCRATCH_PREFIX,
     is_identity_byte,
 };
-/// The name of a tree, and what keeps the record of one process's requests to itself.
+/// The name of a tree,
+/// and what keeps the record of one process's requests to itself.
 use std::ffi::OsString;
 /// A path,
 /// a moment and a span of time.
