@@ -161,6 +161,7 @@ fn repair_created(
             destination: root.as_path(),
             switch,
             environment: &environment,
+            exclusive_write: crate::foundation::private_storage::write_exclusive_synced,
         };
         note_the_steps_the_repair_measured(repair_copied_folder(&request, stderr));
     }
