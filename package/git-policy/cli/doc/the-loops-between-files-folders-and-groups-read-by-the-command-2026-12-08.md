@@ -23,6 +23,9 @@ and its controls are `package/git-policy/cli/bin/the-crate-split-loops-from-the-
 
 The whole output is kept as this run's log for the tree `759019b806`,
 and the numbers below are copied from it and from the `--json` file it wrote.
+The command was run again on the branch's tip after the last merge of `main`,
+at `e4e7d0d99d`,
+and its `--json` file is byte for byte the same reading.
 
 - 4,564 source files read:
   2,571 the build compiles and 1,993 only a test-gated declaration reaches,
