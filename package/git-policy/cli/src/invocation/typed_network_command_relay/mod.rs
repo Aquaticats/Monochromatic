@@ -442,3 +442,18 @@ pub fn sentence_after_a_refused_probe_of_a_push(
         refusal, &target,
     ));
 }
+
+/// The controls that this folder's index holds only its top doc, `mod` lines and public re-exports.
+#[cfg(test)]
+#[path = "the_index_holds_only_its_top_doc_mod_lines_and_public_re_exports_tests.rs"]
+mod the_index_holds_only_its_top_doc_mod_lines_and_public_re_exports_tests;
+
+/// The control that this folder's top doc lists its files in dependency order.
+#[cfg(test)]
+#[path = "the_folder_lists_its_files_in_dependency_order_tests.rs"]
+mod the_folder_lists_its_files_in_dependency_order_tests;
+
+/// The controls that the relay still answers from its own file.
+#[cfg(test)]
+#[path = "the_relay_for_a_typed_network_command_tests.rs"]
+mod the_relay_for_a_typed_network_command_tests;
