@@ -619,25 +619,25 @@ await describe({
           sources: [
             ...FIRST_LIBRARY_FILES,
             {
-              under: 'first_module/controls_of_leaning_tests.rs',
+              under: 'first_module/controls_of_declaring_tests.rs',
               row: inALibrary({
                 library: FIRST_LIBRARY,
-                module: 'controls_of_leaning_tests',
+                module: 'controls_of_declaring_tests',
               },),
               text: '//! The controls of the file beside this one, whose module this sidecar reaches inside.\n\n/// What the module inside the subject holds.\npub fn reaches() -> u8 {\n    return super::inside::THING;\n}\n',
             },
             {
-              under: 'first_module/leaning/inside.rs',
+              under: 'first_module/declaring/inside.rs',
               row: inTheProgram({ module: 'inside', },),
               text: '//! A module of the program that stands inside a module of a library.\n\n/// A name the sidecar of the module above it must not reach.\npub const THING: u8 = 1;\n',
             },
             {
-              under: 'first_module/leaning.rs',
+              under: 'first_module/declaring.rs',
               row: inALibrary({
                 library: FIRST_LIBRARY,
-                module: 'leaning',
+                module: 'declaring',
               },),
-              text: '//! A file of the first library that declares a module inside it and the controls beside it.\n\npub mod inside;\n\n#[path = "controls_of_leaning_tests.rs"]\nmod tests;\n',
+              text: '//! A file of the first library that declares a module inside it and the controls beside it.\n\npub mod inside;\n\n#[path = "controls_of_declaring_tests.rs"]\nmod tests;\n',
             },
           ],
         },);
