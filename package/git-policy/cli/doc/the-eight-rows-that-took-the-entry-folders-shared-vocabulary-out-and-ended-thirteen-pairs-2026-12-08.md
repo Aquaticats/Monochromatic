@@ -1,4 +1,4 @@
-# The eight placement rows that took the entry folder's shared vocabulary out, and the fourteen folder pairs they ended
+# The eight placement rows that took the entry folder's shared vocabulary out, and the thirteen folder pairs they ended
 
 Status:
 unapproved and non-final.
@@ -20,27 +20,29 @@ This page continues the placement-rows pages before it,
 `the-ten-files-a-round-of-placement-rows-gave-another-target-folder-and-the-six-it-left-2026-12-08.md`
 and the two pages that one continues.
 It rests on `bd733cf537`,
-merged with `main` as `1ba3936c4b`,
-`main` standing at `0ea7c09efc` when the second reading was taken.
+the commit that writes the eight rows,
+merged with `main` as `2576385a8d`,
+`main` standing at `a04a59f34c` when the last reading was taken,
+and the page itself lands in a commit after that merge.
 A path below is written as it stands under `package/git-policy/cli/src/`.
 
 ## What the command reads before and after
 
-`mise run //package/git-policy/cli:split:loops` on `main` at `0ea7c09efc` reads
-73 pairs of target folders that use each other,
-19 of them ended only by a change of code and 54 by a placement row,
+`mise run //package/git-policy/cli:split:loops` on `main` at `a04a59f34c` reads
+71 pairs of target folders that use each other,
+19 of them ended only by a change of code and 52 by a placement row,
 two loops between files holding 7 of the 2,562 release files,
-one loop between target folders holding 111 of the 125 folders the placement data gives the release files,
-and one loop between groups of 35 groups,
+one loop between target folders holding 109 of the 125 folders the placement data gives the release files,
+and one loop between groups of 34 groups,
 and it exits 1.
-With the eight rows it reads 59 pairs,
-7 ended by a change of code and 52 by a placement row,
+With the eight rows it reads 58 pairs,
+7 ended by a change of code and 51 by a placement row,
 with those two loops between files,
-two loops between target folders holding 110 folders,
+one loop between target folders holding 108 folders,
 and that one loop between groups,
 and it exits 1.
 
-The fourteen pairs it reads as gone are:
+The thirteen pairs it reads as gone are:
 
 - `cli/answering_questions_without_starting_git` with `cli/finding_the_git_folders`
 - `cli/asking_the_commit_service_to_save_a_commit` with `cli/what_happens_when_you_type_a_command`
@@ -55,8 +57,17 @@ The fourteen pairs it reads as gone are:
 - `cli/the_hidden_second_git_folder` with `cli/what_happens_when_you_type_a_command`
 - `cli/the_list_of_checks_every_commit_runs` with `cli/what_happens_when_you_type_a_command`
 - `cli/the_words_meant_for_this_wrapper` with `cli/what_happens_when_you_type_a_command`
-- `fix-packages-after-copying-a-folder/repairing_installed_packages` with
-  `text-time-and-log-line-formats/lines_printed_for_the_person`
+
+The fourteenth pair the brief names,
+`fix-packages-after-copying-a-folder/repairing_installed_packages` with
+`text-time-and-log-line-formats/lines_printed_for_the_person`,
+no longer stands on the `main` this branch took:
+the tracing layer that reached `main` as `a04a59f34c` took the 12 uses by `repairing_installed_packages` of
+`diagnostic_log`,
+which was one of the two directions that made that pair,
+and `main` reads it gone before any row of this round.
+So the rows end thirteen of the brief's fourteen pairs,
+and the standard error descriptor's row stands on its two sentences alone.
 
 No pair is new,
 each of them read against the whole graph with the command's own uses and the pairs counted again.
@@ -67,7 +78,7 @@ and `cli/rerunning_a_merge_word_by_word` with `cli/what_happens_when_you_type_a_
 No pair's ending word turned:
 the 12 pairs whose word was `CODE` are gone,
 the 7 that still read `CODE` read it before,
-and the 52 that read `ROW` read it before.
+and the 51 that read `ROW` read it before.
 
 Three further readings stand where they stood.
 The two loops between files hold the same 7 files on both arms:
@@ -78,13 +89,11 @@ The two loops between files hold the same 7 files on both arms:
 and `invocation/entry.rs`,
 `lock/index_writer_forward_after_the_run.rs`,
 `lock/index_writer_forward_step.rs` in the other of 3 files and 10 uses.
-The folders in a loop fall from 111 to 110,
-and no folder stands in a loop now that stood outside one before:
-the one loop of 111 becomes a loop of 108 and a loop of 2,
-`parallel-work-within-a-budget/running_independent_jobs_side_by_side` with
-`text-time-and-log-line-formats/lines_printed_for_the_person`,
-and `talking-to-the-systemd-user-manager/talking_to_the_systemd_user_manager` leaves every loop.
-The one loop between groups holds the same 35 groups on both arms.
+The folders in a loop fall from 109 to 108,
+no folder stands in a loop now that stood outside one before,
+the one loop of 109 stays one loop,
+and `text-time-and-log-line-formats/lines_printed_for_the_person` leaves every loop.
+The one loop between groups holds the same 34 groups on both arms.
 
 ## The eight rows
 
@@ -274,15 +283,15 @@ The six pairs the entry folder still has with other folders
   it is the unlocked standard-error stream every warning of that folder is written through,
   and its own Why line names the ceiling the warning thread is abandoned at,
   which is that folder's own subject.
-  It ends one pair:
+  The pair it was chosen to end,
   `fix-packages-after-copying-a-folder/repairing_installed_packages` with
   `text-time-and-log-line-formats/lines_printed_for_the_person`,
-  which stood with 1 use by `lines_printed_for_the_person` of what the descriptor defines,
+  stood on `main` at `32b2d9e7bc` with 1 use by `lines_printed_for_the_person` of what the descriptor defines,
   in `diagnostic_lines_off_the_calling_thread.rs`,
   and 12 the other way,
-  of `diagnostic_log`;
-  the move takes that 1,
-  and the 12 stand.
+  of `diagnostic_log`,
+  and the tracing layer took that 12 before this branch was made,
+  so the row ends no pair and stands on its two sentences.
 
 ### Why the row's crate is the receiving library's
 
@@ -295,14 +304,15 @@ own key would name no target folder the data holds.
 Measured both ways on the two arms of the mover's dry run:
 with the receiving library's own crate the file is placed in
 `waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/standard_error_descriptor.rs`
-and the run reads `placements: 4456 placed, 46 refused`;
+and the run reads `placements: 4459 placed, 46 refused`;
 with the old crate kept and the receiving key written whole,
 the file lands at
 `fix_packages_after_copying_a_folder/text-time-and-log-line-formats/lines_printed_for_the_person/standard_error_descriptor.rs`
-and the run reads `placements: 4456 placed, 47 refused`,
+and the run reads `placements: 4459 placed, 47 refused`,
 the extra refusal being
 "The target folder 'text-time-and-log-line-formats/lines_printed_for_the_person' of 'foundation' receives material
-and the caller handed it no sentence for its top doc".
+and the caller handed it no sentence for its top doc,
+so its index opens with the marker".
 So the row keeps a library's crate,
 as the brief asks,
 and that crate is the one the receiving folder's key names.
@@ -328,18 +338,18 @@ so new code cannot add one,
 and later rounds untangle the crate folder by folder."
 That allow list's lines are the source tree's own uses,
 which no file move of this round changed;
-the fourteen pairs that leave are pairs of target folders,
+the thirteen pairs that leave are pairs of target folders,
 and the lines that record them are the move's to write and round 9's to withdraw.
 
 ## What the mover reads of the eight
 
 `mise run //package/git-policy/cli:native:move:every-source-folder -- --dry-run`,
-run on a clone of `main` at `0ea7c09efc` and on a clone of this branch at `1ba3936c4b`,
+run on a clone of `main` at `a04a59f34c` and on a clone of this branch at `2576385a8d`,
 reads the same closing lines on both arms:
 
 ```text
 folders: 66 read, 3 refused, 0 already at their target, 4 not in this crate, 0 left, 1 unnamed
-placements: 4456 placed, 46 refused
+placements: 4459 placed, 46 refused
 ```
 
 Each of the eight stands in the folder its row names on this branch,
@@ -409,7 +419,11 @@ and no use of this round's ended pairs stands after the move.
   stood at `1bdf15a562` when this page was written and had not merged;
   it adds decided rows for test sidecars and deletes single-item rows of the group fill,
   so a merge takes both sides' rows and nothing of either is dropped.
-- The closing lines of the mover's dry run on `main` are this round's own reading at `0ea7c09efc`,
+- The closing lines of the mover's dry run on `main` are this round's own reading at `a04a59f34c`,
   not the figures an earlier note quoted from `1c3cfb16e1`
   (`placements: 4460 placed, 45 refused`),
   because `main` moved between the two.
+- The pair the standard error descriptor's row was chosen to end no longer stands on `main` at `a04a59f34c`,
+  so this page cannot show that row ending a pair;
+  what it shows is the row's two sentences
+  and the pair's uses as they stood at `32b2d9e7bc`.
