@@ -4562,4 +4562,13 @@ The bus daemon may read the user's own files on every drive mounted as `/var/mnt
 A file owned by another user there is still refused,
 and a drag of one still cuts the sending window off the bus.
 A window cut off before the rule stays cut off until it is restarted.
-Whether the early-policy cache carries the rule across a boot is not yet shown.
+The rule is on disk and in the loaded profile's source:
+`apparmor_parser --preprocess /etc/apparmor.d/dbus-session` (2026-12-08T08:06-05:00) expands to `owner /var/mnt/*/** r,`
+through the profile's `include if exists <local/dbus-session>` (line 131).
+At boot,
+`apparmor.service` (enabled) runs `/lib/apparmor/apparmor.systemd reload`,
+which loads every profile under `/etc/apparmor.d`.
+A boot itself has not been watched yet.
+A check that compiled the profile with `--skip-kernel-load --stdout` also rewrote the early-policy cache from the same source,
+because `/etc/apparmor/parser.conf` sets `write-cache`;
+the policy in the kernel was left as it was.
