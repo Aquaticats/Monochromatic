@@ -84,7 +84,22 @@ pub(super) fn prewarm_awaiting<'a>(
     item: &'a WorkItem
 ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
     return Box::pin(async move {
-        return crate::repair::package_repair_prewarm_job::prewarm_awaiting(item).await;
+        // What: the bounds and the search path one tool runs under, built in the program whose figures they are.
+        // Why:  the repair library names no program constant, so the connected window arrives from here.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const environment = RepairEnvironment.fromProcess(CONNECTED_PUSH_QUIET_WINDOW);
+        // ```
+        let environment: crate::repair::package_repair_request::RepairEnvironment =
+            crate::repair::package_repair_request::RepairEnvironment::from_process(
+                crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+            );
+        return crate::repair::package_repair_prewarm_job::prewarm_awaiting_with(
+            item,
+            &environment,
+        )
+        .await;
     });
 }
 
@@ -106,7 +121,18 @@ pub(super) fn relink_awaiting<'a>(
     item: &'a WorkItem
 ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
     return Box::pin(async move {
-        return crate::repair::package_repair_relink_job::relink_awaiting(item).await;
+        // What: the bounds and the search path one tool runs under, built here for the same reason as `prewarm_awaiting`'s.
+        // Why:  the repair library names no program constant.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const environment = RepairEnvironment.fromProcess(CONNECTED_PUSH_QUIET_WINDOW);
+        // ```
+        let environment: crate::repair::package_repair_request::RepairEnvironment =
+            crate::repair::package_repair_request::RepairEnvironment::from_process(
+                crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+            );
+        return crate::repair::package_repair_relink_job::relink_with(item, &environment).await;
     });
 }
 

@@ -12,6 +12,14 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `the_bytes_that_separate_lines_paths_and_words.rs`:
+//!   the questions a scan of text asks of one byte,
+//!   each answered once for the whole crate:
+//!   the NUL that ends a record of a `-z` listing,
+//!   the line feed that ends a line,
+//!   the space that separates two words,
+//!   the slash that separates two parts of a path,
+//!   and the four bytes Git's own word splitting calls whitespace.
 //! - `current_step_record.rs`:
 //!   the record a run keeps of the write it is inside when that write is never ended,
 //!   the detail that says what the write does,
@@ -290,9 +298,6 @@
 //! - `scratch_entry_removal.rs`:
 //!   how one scratch entry is removed within its ceiling,
 //!   and which commit scratch trees a later command takes for abandoned.
-//! - `wrapper_names_old_and_new.rs`:
-//!   the names this program answers to and keeps on disk,
-//!   each as the current spelling and the one an earlier release used.
 //! - `the_lines_of_a_log_compared_and_appended.rs`:
 //!   the bytes of a log as a fold of it uses them:
 //!   a round's bytes and the older copies they may already be in,
@@ -327,11 +332,22 @@
 //!   where short-lived private files live:
 //!   the per-user scratch directory and the repository scratch directory,
 //!   never the system temporary directory.
+//! - `scratch_location_renewal.rs`:
+//!   the renewal of a scratch directory's modification time while the command that keeps it is alive,
+//!   and how often that happens.
+//! - `wrapper_names_old_and_new.rs`:
+//!   the names this program answers to and keeps on disk,
+//!   each as the current spelling and the one an earlier release used.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // foundation/index.ts: one `export * from './file'` per module below.
 //! ```
+
+/// The questions a scan of text asks of one byte,
+///  each answered once for the whole crate,
+///  and the control that holds the copies of those answers out.
+pub mod the_bytes_that_separate_lines_paths_and_words;
 
 /// The permission bits that keep a file or a folder to the account that made it,
 /// the folders the wrapper creates with them,
@@ -383,6 +399,10 @@ pub mod a_private_scratch_folder_and_the_stale_entries_a_sweep_removes;
 ///  the per-user scratch directory and the repository scratch directory,
 ///  never the system temporary directory.
 pub mod scratch_location;
+
+/// The renewal of a scratch directory's modification time while the command that keeps it is alive,
+///  which is what keeps a sweep from taking a folder someone still uses.
+pub mod scratch_location_renewal;
 
 /// The directory a command was started in,
 ///  read from the process once where the command begins

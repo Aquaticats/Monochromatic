@@ -4,6 +4,7 @@
 //! and what it never replaces.
 
 use super::*;
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::repair::package_repair_prewarm_job::names::staging_of;
 #[cfg(test)]
 use crate::repair::package_repair_prewarm_job::names::target_of;
@@ -13,6 +14,20 @@ use crate::testing::disposable_test_folders::{
     remove,
 };
 use std::path::PathBuf;
+use std::time::Duration;
+
+/// How long one real Cargo run of a fixture workspace here is given.
+/// Why 240 s:
+///  measured on the rented machine on 2026-12-08,
+/// three cold-target `cargo build --offline --quiet` runs of a
+///  one-member fixture workspace with one dependency took 1,291,
+/// 1,342 and 1,303 ms,
+/// and the warm one took 20 ms
+///  (`cargo-bounds-measured-on-the-rented-machine-2026-12-08.log`);
+///  a fixture workspace compiles its dependency from a cold target directory every time,
+/// so this is more than 170 times the longest of them,
+///  and it stands under the harness's own five minutes so a Cargo that never answers fails this control by name first.
+const A_CARGO_RUN_IS_GIVEN_UP_AT: Duration = Duration::from_secs(240);
 
 use crate::repair::package_repair_cargo_clean_arguments::manual_command;
 /// Import the program a filling runs and its bounds.
@@ -30,14 +45,26 @@ use crate::repair::package_repair_prewarm::{
 const NO_CARGO: &str = "/nonexistent/monochromatic-prewarm-control/cargo";
 
 /// What a control fills with when it expects the clean to stop it.
+/// This program's own exclusive,
+/// synced write,
+/// which every fill here is handed as the program hands it,
+/// so a control's clean writes the lock's copies the way a run of the service does.
+fn the_programs_write() -> crate::repair::package_repair_cargo_lock_keeping_the_bytes::ExclusiveWrite
+{
+    return crate::foundation::private_storage::write_exclusive_synced;
+}
+
 fn fill_of_nowhere() -> Fill {
     return Fill {
         cargo: PathBuf::from(NO_CARGO),
         limits: ToolLimits {
             window: std::time::Duration::from_millis(200),
+            // The program's own window for a tool whose connection is open.
+            connected_window: std::time::Duration::from_millis(150_000),
             ceiling: std::time::Duration::from_secs(5),
         },
         kept_in: None,
+        write: the_programs_write(),
     };
 }
 
@@ -337,9 +364,12 @@ fn a_staged_state_the_add_moved_aside_is_cleaned_and_published() {
         cargo,
         limits: ToolLimits {
             window: std::time::Duration::from_millis(500),
+            // The program's own window for a tool whose connection is open.
+            connected_window: std::time::Duration::from_millis(150_000),
             ceiling: std::time::Duration::from_secs(5),
         },
         kept_in: None,
+        write: the_programs_write(),
     };
     let filled: Filled = super::fill_one_in_a_control(&fill, &working)
         .expect("the staged state is cleaned and published");
@@ -617,7 +647,8 @@ fn publishing_a_staging_copy_never_replaces_a_directory() {
 /// The Cargo this control builds its fixture with,
 /// which the gate image provides.
 fn cargo_on_the_search_path() -> PathBuf {
-    let environment: RepairEnvironment = RepairEnvironment::from_process();
+    let environment: RepairEnvironment =
+        RepairEnvironment::from_process(crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW);
     return super::cargo_for(Path::new("/nonexistent"), &environment)
         .expect("this control needs cargo on the search path");
 }
@@ -728,7 +759,8 @@ fn the_filling_publishes_a_clean_copy_and_leaves_the_source_alone() {
         .expect("the crate");
         let source_build: PathBuf = root.join("source-build");
         let cargo: PathBuf = cargo_on_the_search_path();
-        let built: std::process::Output = std::process::Command::new(cargo)
+        let mut command: std::process::Command = std::process::Command::new(cargo);
+        command
             .args(["build", "--offline", "--quiet"])
             .current_dir(workspace.as_path())
             .env(BUILD_DIRECTORY_VARIABLE, source_build.as_os_str())
@@ -736,9 +768,12 @@ fn the_filling_publishes_a_clean_copy_and_leaves_the_source_alone() {
                 TARGET_DIRECTORY_VARIABLE,
                 root.join("source-target").as_os_str(),
             )
-            .env("CARGO_INCREMENTAL", incremental)
-            .output()
-            .expect("cargo runs");
+            .env("CARGO_INCREMENTAL", incremental);
+        // The fixture's build is waited for within `A_CARGO_RUN_IS_GIVEN_UP_AT`, so a Cargo that never answers costs this
+        //  control one failure instead of the whole run.
+        let built: std::process::Output =
+            output_of_within_bound(&mut command, A_CARGO_RUN_IS_GIVEN_UP_AT)
+                .expect("cargo runs within the bound this file gives it");
         assert!(
             built.status.success(),
             "the fixture builds with CARGO_INCREMENTAL={incremental}: {}",
@@ -760,9 +795,10 @@ fn the_filling_publishes_a_clean_copy_and_leaves_the_source_alone() {
             std::slice::from_ref(&entry),
         )
         .expect("the record");
-        let verdict: Verdict =
-            crate::foundation::lazy_runtime::run_on_runtime(super::prewarm_awaiting(&item))
-                .expect("the filling runs");
+        let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(
+            super::prewarm_awaiting_with(&item, &an_environment_of_this_process()),
+        )
+        .expect("the filling runs");
         assert_eq!(
             verdict,
             Verdict::Done,
@@ -821,7 +857,8 @@ fn built_workspace(root: &Path) -> PrewarmEntry {
     )
     .expect("the crate");
     let cargo: PathBuf = cargo_on_the_search_path();
-    let built: std::process::Output = std::process::Command::new(cargo)
+    let mut command: std::process::Command = std::process::Command::new(cargo);
+    command
         .args(["build", "--offline", "--quiet"])
         .current_dir(entry.root.as_path())
         .env(
@@ -835,9 +872,12 @@ fn built_workspace(root: &Path) -> PrewarmEntry {
         .env(
             TARGET_DIRECTORY_VARIABLE,
             root.join("source-target").as_os_str(),
-        )
-        .output()
-        .expect("cargo runs");
+        );
+    // The workspace's build is waited for within `A_CARGO_RUN_IS_GIVEN_UP_AT`, so a Cargo that never answers costs this
+    //  fixture one failure instead of the whole run.
+    let built: std::process::Output =
+        output_of_within_bound(&mut command, A_CARGO_RUN_IS_GIVEN_UP_AT)
+            .expect("cargo runs within the bound this file gives it");
     assert!(
         built.status.success(),
         "the fixture builds: {}",
@@ -913,9 +953,10 @@ fn the_filling_puts_the_lock_back_as_checked_out() {
         // The record names a worktree this repository registers, as the add's own record does.
         register_the_worktree(root.as_path(), entry.root.as_path(), "the-lock");
         let item: WorkItem = item_for(root.as_path(), entry.root.as_path(), &entry);
-        let verdict: Verdict =
-            crate::foundation::lazy_runtime::run_on_runtime(super::prewarm_awaiting(&item))
-                .expect("the filling runs");
+        let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(
+            super::prewarm_awaiting_with(&item, &an_environment_of_this_process()),
+        )
+        .expect("the filling runs");
         assert_eq!(
             verdict,
             Verdict::Done,
@@ -1041,9 +1082,12 @@ fn a_lock_the_person_writes_while_a_clean_runs_is_left_exactly_as_they_wrote_it(
             cargo: program,
             limits: ToolLimits {
                 window: std::time::Duration::from_secs(5),
+                // The program's own window for a tool whose connection is open.
+                connected_window: std::time::Duration::from_millis(150_000),
                 ceiling: std::time::Duration::from_secs(5),
             },
             kept_in: Some(root.join("git-dir")),
+            write: the_programs_write(),
         };
         let filled: Filled =
             super::fill_one_in_a_control(&fill, &entry).expect("the copy is filled");
@@ -1125,9 +1169,12 @@ fn a_lock_that_is_current_costs_no_resolution_and_is_never_written() {
         cargo: program,
         limits: ToolLimits {
             window: std::time::Duration::from_secs(5),
+            // The program's own window for a tool whose connection is open.
+            connected_window: std::time::Duration::from_millis(150_000),
             ceiling: std::time::Duration::from_secs(5),
         },
         kept_in: Some(root.join("git-dir")),
+        write: the_programs_write(),
     };
     let filled: Filled = super::fill_one_in_a_control(&fill, &entry).expect("the copy is filled");
     assert_eq!(
@@ -1212,9 +1259,12 @@ fn a_directory_at_the_staging_name_that_this_job_did_not_make_is_never_removed()
             cargo: cargo_that_succeeds(root.as_path()),
             limits: ToolLimits {
                 window: std::time::Duration::from_secs(5),
+                // The program's own window for a tool whose connection is open.
+                connected_window: std::time::Duration::from_millis(150_000),
                 ceiling: std::time::Duration::from_secs(5),
             },
             kept_in: None,
+            write: the_programs_write(),
         };
         let filled: Filled =
             super::fill_one_in_a_control(&fill, &entry).expect("the worktree is filled");
@@ -1280,9 +1330,12 @@ fn a_published_filling_leaves_no_target_directory_of_its_own() {
         cargo: program,
         limits: ToolLimits {
             window: std::time::Duration::from_secs(5),
+            // The program's own window for a tool whose connection is open.
+            connected_window: std::time::Duration::from_millis(150_000),
             ceiling: std::time::Duration::from_secs(5),
         },
         kept_in: None,
+        write: the_programs_write(),
     };
     let filled: Filled =
         super::fill_one_in_a_control(&fill, &entry).expect("the copy is cleaned and published");
@@ -1359,9 +1412,12 @@ fn a_build_directory_below_directories_that_do_not_exist_yet_is_filled() {
         cargo: cargo_that_succeeds(root.as_path()),
         limits: ToolLimits {
             window: std::time::Duration::from_secs(5),
+            // The program's own window for a tool whose connection is open.
+            connected_window: std::time::Duration::from_millis(150_000),
             ceiling: std::time::Duration::from_secs(5),
         },
         kept_in: None,
+        write: the_programs_write(),
     };
     let filled: Filled =
         super::fill_one_in_a_control(&fill, &entry).expect("the worktree is filled");
@@ -1384,10 +1440,28 @@ fn a_build_directory_below_directories_that_do_not_exist_yet_is_filled() {
 /// An environment with nothing on its search path,
 /// as the service's own may have,
 /// and short bounds so a control never waits.
+/// What:
+///  The environment this control's own process has,
+///  with the window a tool whose connection is open is judged at.
+/// Why:
+///  These two controls fill a copy with the real Cargo the process finds,
+///  and the repair library reads no environment itself since this round,
+///  so the environment is built here from the process and the window is stated with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const anEnvironmentOfThisProcess = () => RepairEnvironment.fromProcess(CONNECTED_WINDOW);
+/// ```
+fn an_environment_of_this_process() -> RepairEnvironment {
+    return RepairEnvironment::from_process(std::time::Duration::from_millis(150_000));
+}
+
 fn an_environment_with_no_programs() -> RepairEnvironment {
     return RepairEnvironment {
         search_path: None,
         quiet_window: std::time::Duration::from_millis(200),
+        // The program's own window for a tool whose connection is open, which a control must state.
+        connected_window: std::time::Duration::from_millis(150_000),
         ceiling: std::time::Duration::from_secs(5),
         workers: 1,
         start_directory: crate::foundation::start_directory::StartDirectory::at(
@@ -1529,9 +1603,12 @@ fn a_named_pipe_at_the_marker_name_never_holds_the_filling() {
                     cargo: cargo_that_succeeds(root.as_path()),
                     limits: ToolLimits {
                         window: std::time::Duration::from_secs(5),
+                        // The program's own window for a tool whose connection is open.
+                        connected_window: std::time::Duration::from_millis(150_000),
                         ceiling: FILLING_DEADLINE,
                     },
                     kept_in: None,
+                    write: the_programs_write(),
                 };
                 return super::fill_one_in_a_control(&fill, &entry);
             },
@@ -1584,9 +1661,12 @@ fn a_file_that_wins_the_race_to_the_marker_name_is_never_removed() {
         cargo: cargo_that_succeeds(root.as_path()),
         limits: ToolLimits {
             window: std::time::Duration::from_secs(5),
+            // The program's own window for a tool whose connection is open.
+            connected_window: std::time::Duration::from_millis(150_000),
             ceiling: FILLING_DEADLINE,
         },
         kept_in: None,
+        write: the_programs_write(),
     };
     let filled: Result<Filled, String> = super::fill_one_in_a_control(&fill, &entry);
     crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
@@ -1766,6 +1846,8 @@ fn the_services_environment(root: &Path) -> RepairEnvironment {
     return RepairEnvironment {
         search_path: Some(root.join("bin").into_os_string()),
         quiet_window: std::time::Duration::from_millis(200),
+        // The program's own window for a tool whose connection is open, which a control must state.
+        connected_window: std::time::Duration::from_millis(150_000),
         ceiling: std::time::Duration::from_secs(5),
         workers: 1,
         start_directory: crate::foundation::start_directory::StartDirectory::at(root),

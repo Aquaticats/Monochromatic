@@ -297,6 +297,19 @@ fn a_line_the_thread_of_this_process_took_is_no_error_of_the_stream() {
         module_path!(),
         "a_line_the_thread_of_this_process_took_is_no_error_of_the_stream",
         || {
+            // What: the words and the bound this body's queue is said under, which a command states at its start.
+            // Why:  a process that states none waits for no reader, and this control is about a reader that takes the line.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // stateTheWords({ messagePrefix: 'monochromatic-git-policy-cli', longestWait: WARNING_WRITE_CEILING });
+            // ```
+            crate::foundation::diagnostic_lines_off_the_calling_thread::state_the_words(
+                crate::foundation::diagnostic_lines_off_the_calling_thread::DiagnosticWords {
+                    message_prefix: "monochromatic-git-policy-cli",
+                    longest_wait: crate::service::wait_ceilings::WARNING_WRITE_CEILING,
+                },
+            );
             crate::foundation::diagnostic_lines_off_the_calling_thread::give_the_thread(Box::new(
                 std::io::sink(),
             ));
