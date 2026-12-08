@@ -343,6 +343,12 @@ fn git_packing_file(name: &str) -> Option<GitPackingFile> {
             written_at: "builtin/repack.c's `.tmp-%d-pack` and generated_pack_populate's `-%s%s`",
         });
     }
+    if is_a_finished_pack_name(name) {
+        return Some(GitPackingFile {
+            what: "one file of a pack Git's own packing had not finished installing",
+            written_at: "pack-write.c's stage_tmp_packfiles and rename_tmp_packfile_idx, which rename the pack before its index",
+        });
+    }
     for &(lock, what, written_at) in MULTI_PACK_INDEX_LOCKS {
         if name == lock {
             return Some(GitPackingFile {
@@ -378,6 +384,39 @@ fn is_a_repacks_uninstalled_pack(name: &str) -> bool {
     }
     for extension in REPACK_PACK_EXTENSIONS {
         let Some(checksum) = named.strip_suffix(extension) else {
+            continue;
+        };
+        return !checksum.is_empty()
+            && checksum
+                .bytes()
+                .all(|digit| return digit.is_ascii_hexdigit());
+    }
+    return false;
+}
+
+/// What:
+///  Whether a name is one file of a pack Git's own packing had finished writing but had not finished
+///  installing:
+///  `pack-<checksum>` with one of `REPACK_PACK_EXTENSIONS`.
+/// Why:
+///  `stage_tmp_packfiles` renames a pack into place before `rename_tmp_packfile_idx` renames its index,
+///  so a kill between the two leaves `pack-<checksum>.pack` with no `.idx` beside it,
+///  and `git count-objects -v` counts that name as garbage.
+///  A name of this shape is one Git wrote,
+///  and by its name alone it cannot be told from the pack this
+///  wrapper's own commit writer renames before its index:
+///  `doc/troubleshooting/a-kill-leaves-the-pack-directory-holding-files-git-calls-garbage.md` holds that limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isAFinishedPackName(name: string): boolean
+/// ```
+fn is_a_finished_pack_name(name: &str) -> bool {
+    let Some(rest) = name.strip_prefix("pack-") else {
+        return false;
+    };
+    for extension in REPACK_PACK_EXTENSIONS {
+        let Some(checksum) = rest.strip_suffix(extension) else {
             continue;
         };
         return !checksum.is_empty()
@@ -469,11 +508,6 @@ fn class_of_a_counted_file(name: &str) -> String {
     if name.starts_with("tmp-pack-") {
         return String::from(
             "the temporary pack of this wrapper's own commit writer (`commit_objects_pack.rs`), which no Git writes",
-        );
-    }
-    if name.starts_with("pack-") && name.ends_with(".pack") {
-        return String::from(
-            "a pack its index never arrived for, which either a repack or this wrapper's own commit writer leaves",
         );
     }
     return String::from("no name Git's own packing writes");

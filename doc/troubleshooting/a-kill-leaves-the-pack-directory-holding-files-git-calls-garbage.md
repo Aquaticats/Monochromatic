@@ -57,6 +57,18 @@ and the source read is the `v2.56.1` tag of `git/git`.
   installed it,
   from `builtin/repack.c:454`'s `xstrfmt(".tmp-%d-pack", (int)getpid())` and `repack.c:350`'s
   `"%s-%s%s"`.
+- `pack-<checksum>.{pack,idx,rev,mtimes,bitmap,promisor}`,
+  one name whose pair is gone,
+  is a pack Git had
+  written but not finished installing:
+  `stage_tmp_packfiles` renames the pack before its reverse index and
+  its mtimes file,
+  and `rename_tmp_packfile_idx` renames the index last,
+  so a kill between two of those
+  renames leaves `pack-<checksum>.pack` with no `.idx` beside it.
+  `git count-objects -v` counts it as
+  `no corresponding .idx`,
+  which the census below measures.
 - `multi-pack-index.lock` and `multi-pack-index~pid.lock` are the lock a multi-pack-index write holds and the
   pid file beside it,
   from `midx-write.c:1650`'s `repo_hold_lock_file_for_update` and `lockfile.c`'s
@@ -114,6 +126,9 @@ with `/usr/bin/git` reached through a `PATH` of its own:
   `no corresponding .idx or .pack`.
 - `pack-<checksum>.mtimes` beside its `.pack` and `.idx`:
   not counted.
+- `pack-<checksum>.pack` alone:
+  counted,
+  `no corresponding .idx`.
 - `pack-<checksum>.keep` alone:
   counted,
   `no corresponding .idx or .pack`.
@@ -203,7 +218,6 @@ further commit all passed before that line was reached.
 The read sets aside the shapes this page lists,
 taken from Git's source,
 and reports everything else:
-a pack without its index,
 the temporary pack of this wrapper's own commit writer (`commit_objects_pack.rs` writes
 `tmp-<name>` before it renames,
 so a kill in the middle of it leaves `tmp-pack-<checksum>.pack`),
@@ -216,6 +230,17 @@ files than it counts is itself a failure,
 said in those words,
 so no counted file leaves the answer
 silently.
+
+A finished name without its pair is the one shape this read cannot blame on anybody.
+`commit_objects_pack.rs` renames `tmp-pack-<checksum>.pack` onto `pack-<checksum>.pack` and only then its
+index,
+so a kill between those two renames leaves a pack with no `.idx`,
+under a name that is exactly the one a repack's own rename window leaves.
+The read therefore sets it aside,
+and a wrapper writer that dies in that window is not reported by it.
+The temporary name the same writer holds before the first rename stays reported,
+and that is the shape
+`a_leftover_the_wrapper_owns_is_still_reported` holds.
 
 The limit this comes with:
 a Git whose temporary names change makes the read count them again,
