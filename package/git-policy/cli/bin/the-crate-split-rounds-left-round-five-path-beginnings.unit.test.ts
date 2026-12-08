@@ -332,6 +332,28 @@ async function readRoundFive({
 }
 
 /**
+ One program module a case's entries reach, with the names a list writes.
+
+ @param module - the module's name, which is its file's name without the Rust ending
+
+ @returns the fixture source, placed in the program
+
+ @example
+ ```ts
+ const source = aProgramModule({ module: 'lazy_runtime' });
+ ```
+ */
+function aProgramModule({ module, }: {
+  readonly module: string;
+},): FixtureSource {
+  return {
+    under: `${module}.rs`,
+    row: inTheProgram({ module, },),
+    text: `//! A module the plan places in the program crate.\n\n/// A first name.\npub const ONE: u8 = 1;\n\n/// A second name.\npub const TWO: u8 = 2;\n`,
+  };
+}
+
+/**
  The row that places a module in the program.
 
  @param module - the module the file declares
@@ -886,5 +908,302 @@ await describe({
     },),
 
     //endregion The shapes of a brace list, and a brace that is no list
+
+    //region A list inside a list writes its entries and no path of its heads
+
+    it({
+      name: 'round 5 counts the three paths of a list inside a list inside a list, and no path of its heads',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The reading of a fixture whose library file writes a list three deep: three paths are written, under a head
+         that is a folder module no row places.
+         */
+        const reading = await readRoundFive({
+          name: 'round-five-paths-three-deep-',
+          sources: [
+            aProgramModule({ module: 'lazy_runtime', },),
+            aProgramModule({ module: 'other', },),
+            {
+              under: 'reading_library.rs',
+              row: inALibrary({
+                library: FIRST_LIBRARY,
+                module: 'reading_library',
+              },),
+              text: '//! A file of the first library that writes a list three deep.\n\nuse crate::{foundation::{lazy_runtime::{A, B}}, other};\n',
+            },
+          ],
+        },);
+        expect(reading.done,).toBe(false,);
+        expect(reading.reason,).toContain('3 paths in library files (crate::3, super::0, self::0)',);
+        expect(reading.reason,).toContain('3 name the program (crate::3, super::0, self::0)',);
+        expect(reading.reason,).toContain('0 cannot be placed (crate::0, super::0, self::0)',);
+      },
+    },),
+
+    it({
+      name: 'round 5 counts the one path of an inner list that ends in a trailing comma before the outer close',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The reading of a fixture whose library file writes one entry, with a trailing comma inside the inner list and
+         another after the outer one.
+         */
+        const reading = await readRoundFive({
+          name: 'round-five-paths-trailing-commas-',
+          sources: [
+            aProgramModule({ module: 'lazy_runtime', },),
+            {
+              under: 'reading_library.rs',
+              row: inALibrary({
+                library: FIRST_LIBRARY,
+                module: 'reading_library',
+              },),
+              text: '//! A file of the first library whose one entry ends in two trailing commas.\n\nuse crate::{foundation::{lazy_runtime::X,},};\n',
+            },
+          ],
+        },);
+        expect(reading.done,).toBe(false,);
+        expect(reading.reason,).toContain('1 paths in library files (crate::1, super::0, self::0)',);
+        expect(reading.reason,).toContain('1 name the program (crate::1, super::0, self::0)',);
+        expect(reading.reason,).toContain('0 cannot be placed (crate::0, super::0, self::0)',);
+      },
+    },),
+
+    it({
+      name: 'round 5 counts three entries where the inner list ends in a trailing comma and the head is no path',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The reading of a fixture whose library file writes two entries in an inner list that ends in a comma, and one
+         after it.
+         */
+        const reading = await readRoundFive({
+          name: 'round-five-paths-inner-trailing-',
+          sources: [
+            aProgramModule({ module: 'bravo', },),
+            aProgramModule({ module: 'echo', },),
+            {
+              under: 'reading_library.rs',
+              row: inALibrary({
+                library: FIRST_LIBRARY,
+                module: 'reading_library',
+              },),
+              text: '//! A file of the first library whose inner list ends in a comma.\n\nuse crate::alpha::{bravo::{Charlie, Delta,}, echo};\n',
+            },
+          ],
+        },);
+        expect(reading.done,).toBe(false,);
+        expect(reading.reason,).toContain('3 paths in library files (crate::3, super::0, self::0)',);
+        expect(reading.reason,).toContain('3 name the program (crate::3, super::0, self::0)',);
+        expect(reading.reason,).toContain('0 cannot be placed (crate::0, super::0, self::0)',);
+      },
+    },),
+
+    it({
+      name: 'round 5 counts the five entries of a super:: list two deep, and no path of its heads',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The reading of a fixture whose library file writes five entries, two of them in a list inside a list.
+         */
+        const reading = await readRoundFive({
+          name: 'round-five-paths-super-two-deep-',
+          sources: [
+            aProgramModule({ module: 'Alpha', },),
+            aProgramModule({ module: 'bravo', },),
+            aProgramModule({ module: 'Golf', },),
+            {
+              under: 'reading_library.rs',
+              row: inALibrary({
+                library: FIRST_LIBRARY,
+                module: 'reading_library',
+              },),
+              text: '//! A file of the first library that writes five entries under a super:: head.\n\nuse super::{Alpha, bravo::{Charlie, delta::{Echo, Foxtrot}}, Golf};\n',
+            },
+          ],
+        },);
+        expect(reading.done,).toBe(false,);
+        expect(reading.reason,).toContain('5 paths in library files (crate::0, super::5, self::0)',);
+        expect(reading.reason,).toContain('5 name the program (crate::0, super::5, self::0)',);
+        expect(reading.reason,).toContain('0 cannot be placed (crate::0, super::0, self::0)',);
+      },
+    },),
+
+    it({
+      name: 'round 5 counts two entries of a self:: list inside a list laid out over lines, with no path of its head',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The reading of a fixture whose library file writes a list inside a list over five lines, the inner list ending in
+         a comma.
+         */
+        const reading = await readRoundFive({
+          name: 'round-five-paths-self-lines-',
+          sources: [
+            {
+              under: 'reading_library.rs',
+              row: inALibrary({
+                library: FIRST_LIBRARY,
+                module: 'reading_library',
+              },),
+              text: '//! A file of the first library that writes a list inside a list over lines.\n\nuse self::{\n    bravo::{\n        Charlie,\n        Delta,\n    },\n};\n',
+            },
+            {
+              under: 'reading_library/bravo.rs',
+              row: inTheProgram({ module: 'bravo', },),
+              text: '//! A module the plan places in the program, inside a module of a library.\n\n/// A name the list above names.\npub const Charlie: u8 = 1;\n',
+            },
+          ],
+        },);
+        expect(reading.done,).toBe(false,);
+        expect(reading.reason,).toContain('2 paths in library files (crate::0, super::0, self::2)',);
+        expect(reading.reason,).toContain('2 name the program (crate::0, super::0, self::2)',);
+        expect(reading.reason,).toContain('0 cannot be placed (crate::0, super::0, self::0)',);
+      },
+    },),
+
+    it({
+      name: 'round 5 counts the five entries of two lists inside a list, and no path of its heads',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The reading of a fixture whose library file writes five entries under lists two and three deep.
+         */
+        const reading = await readRoundFive({
+          name: 'round-five-paths-two-nests-',
+          sources: [
+            aProgramModule({ module: 'lazy_runtime', },),
+            aProgramModule({ module: 'whiskey', },),
+            aProgramModule({ module: 'other', },),
+            {
+              under: 'reading_library.rs',
+              row: inALibrary({
+                library: FIRST_LIBRARY,
+                module: 'reading_library',
+              },),
+              text: '//! A file of the first library that writes two lists inside a list.\n\nuse crate::{foundation::{lazy_runtime::{inner::{X, Y}, Z}, whiskey}, other};\n',
+            },
+          ],
+        },);
+        expect(reading.done,).toBe(false,);
+        expect(reading.reason,).toContain('5 paths in library files (crate::5, super::0, self::0)',);
+        expect(reading.reason,).toContain('5 name the program (crate::5, super::0, self::0)',);
+        expect(reading.reason,).toContain('0 cannot be placed (crate::0, super::0, self::0)',);
+      },
+    },),
+
+    it({
+      name: 'round 5 counts an entry written self inside a list as the module the list names',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The reading of a fixture whose library file names one item and the module the list stands under.
+         */
+        const reading = await readRoundFive({
+          name: 'round-five-paths-entry-self-',
+          sources: [
+            aProgramModule({ module: 'one_module', },),
+            {
+              under: 'reading_library.rs',
+              row: inALibrary({
+                library: FIRST_LIBRARY,
+                module: 'reading_library',
+              },),
+              text: '//! A file of the first library that names an item and the module the list stands under.\n\nuse crate::one_module::{self, ONE};\n',
+            },
+          ],
+        },);
+        expect(reading.done,).toBe(false,);
+        expect(reading.reason,).toContain('2 paths in library files (crate::2, super::0, self::0)',);
+        expect(reading.reason,).toContain('2 name the program (crate::2, super::0, self::0)',);
+      },
+    },),
+
+    it({
+      name: 'round 5 counts a glob entry of a list as the module the entry names',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The reading of a fixture whose library file imports every item of the program's module in a glob entry.
+         */
+        const reading = await readRoundFive({
+          name: 'round-five-paths-glob-in-list-',
+          sources: [
+            aProgramModule({ module: 'one_module', },),
+            {
+              under: 'reading_library.rs',
+              row: inALibrary({
+                library: FIRST_LIBRARY,
+                module: 'reading_library',
+              },),
+              text: '//! A file of the first library that imports every item of a program module.\n\nuse crate::one_module::{*};\n',
+            },
+          ],
+        },);
+        expect(reading.done,).toBe(false,);
+        expect(reading.reason,).toContain('1 paths in library files (crate::1, super::0, self::0)',);
+        expect(reading.reason,).toContain('1 name the program (crate::1, super::0, self::0)',);
+      },
+    },),
+
+    it({
+      name: 'round 5 reads a list written in two comment lines as that list, and the code after as its own',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The reading of a fixture whose library file writes a list inside a two-line comment and, after it, a real use.
+         */
+        const reading = await readRoundFive({
+          name: 'round-five-paths-comment-list-',
+          sources: [
+            aProgramModule({ module: 'one_module', },),
+            {
+              under: 'reading_library.rs',
+              row: inALibrary({
+                library: FIRST_LIBRARY,
+                module: 'reading_library',
+              },),
+              text: '//! A file of the first library whose comment quotes a list.\n\n// What:     `use crate::one_module::{ONE,\n//           TWO};` imports two names.\nuse crate::one_module::ONE;\n',
+            },
+          ],
+        },);
+        expect(reading.done,).toBe(false,);
+        expect(reading.reason,).toContain('3 paths in library files (crate::3, super::0, self::0)',);
+        expect(reading.reason,).toContain('3 name the program (crate::3, super::0, self::0)',);
+        expect(reading.reason,).toContain('0 cannot be placed (crate::0, super::0, self::0)',);
+      },
+    },),
+
+    it({
+      name: 'round 5 reads a list a comment never closes as no list, and the code after as its own',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The reading of a fixture whose library file opens a list inside a comment and never closes it there, with a real
+         use after the comment.
+         */
+        const reading = await readRoundFive({
+          name: 'round-five-paths-comment-unclosed-',
+          sources: [
+            aProgramModule({ module: 'one_module', },),
+            {
+              under: 'reading_library.rs',
+              row: inALibrary({
+                library: FIRST_LIBRARY,
+                module: 'reading_library',
+              },),
+              text: '//! A file of the first library whose comment opens a list it never closes.\n\n// What:     `use crate::foundation::{` is a list the comment never closes.\nuse crate::one_module::ONE;\n',
+            },
+          ],
+        },);
+        expect(reading.done,).toBe(false,);
+        expect(reading.reason,).toContain('1 paths in library files (crate::1, super::0, self::0)',);
+        expect(reading.reason,).toContain('1 name the program (crate::1, super::0, self::0)',);
+        expect(reading.reason,).toContain('0 cannot be placed (crate::0, super::0, self::0)',);
+      },
+    },),
+
+    //endregion A list inside a list writes its entries and no path of its heads
   ],
 },);
