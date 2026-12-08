@@ -9,15 +9,19 @@
 //!  plus the two published `is_slash` names,
 //!  which stay published as one line each that calls the shared answer
 //!  (`doc/planning/cli-git-source-layout-target-tree.md`,
-//!  section "Round 8, the byte tests: three decisions taken ahead of its brief").
+//!  section "Round 8,
+//!  the byte tests:
+//!  three decisions taken ahead of its brief").
 //!  A file that declares a ninth copy fails here by name rather than passing unseen.
 //! Scope:
-//!  every `.rs` file of this crate's source root, test files included:
+//!  every `.rs` file of this crate's source root,
+//!  test files included:
 //!  the list comes from `source_guard::source_scan_tests::classified_sources`,
 //!  which enters each folder once and reads nothing through a symbolic link,
 //!  and one file is read at a time.
 //!  A declaration is a line whose words hold `fn` followed by one of the eight names,
-//!  which is how a plain, a `pub` and a `pub(crate) fn` are all written.
+//!  which is how a plain,
+//!  a `pub` and a `pub(crate) fn` are all written.
 //!  A doc comment that spells `fn` and a name of the eight counts too,
 //!  which is why the count is stated in the failure and not only its total.
 //!
@@ -66,12 +70,14 @@ const THE_END_STATE: [(&str, usize); 3] = [
 
 /// What:
 ///  `fn words_of_a_line(line: &str) -> Vec<&str>` is the run of names a line spells,
-///  split wherever a character is not a letter, a digit or an underscore.
+///  split wherever a character is not a letter,
+///  a digit or an underscore.
 ///  `Vec<&str>` is a growable array of borrowed slices of the line,
 ///  where `&[&str]` is a fixed view and `String` would copy the text out.
 /// Why:
 ///  The declaration is found by the word before a name rather than by a regular expression,
-///  so a line that spells the word `fn` before a name of the eight, however the function is qualified,
+///  so a line that spells the word `fn` before a name of the eight,
+///  however the function is qualified,
 ///  and one that does so inside a doc comment are both read the same way,
 ///  and a name inside a longer word is neither part of one.
 ///
@@ -130,7 +136,8 @@ fn byte_test_declarations(text: &str) -> usize {
 }
 
 /// What:
-///  The files of this crate that declare one of the eight names, in the order the walk gives them,
+///  The files of this crate that declare one of the eight names,
+///  in the order the walk gives them,
 ///  each with how many declarations it holds.
 /// Why:
 ///  The control below compares this whole reading with the round's end state,
@@ -161,9 +168,11 @@ fn declaring_files() -> Vec<(String, usize)> {
 }
 
 /// What:
-///  The round's end state as the same shape the walk answers, sorted the same way.
+///  The round's end state as the same shape the walk answers,
+///  sorted the same way.
 /// Why:
-///  A comparison of two lists shows which file disagrees, where a total would only show that something does.
+///  A comparison of two lists shows which file disagrees,
+///  where a total would only show that something does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -180,8 +189,9 @@ fn end_state() -> Vec<(String, usize)> {
 
 /// What:
 ///  The count control:
-///  the files that declare a function of the eight names are exactly the shared home and the two published
-///  names, and the shared home declares the four answers.
+///  the files that declare a function of the eight names are exactly three,
+///  the shared home and the two published names,
+///  and the shared home declares the four answers.
 /// Why:
 ///  Debt ledger item 12 exists because 104 one-line byte tests were copied into 81 files.
 ///  This fails while any copy but those three stands,

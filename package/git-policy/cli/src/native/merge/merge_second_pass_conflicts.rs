@@ -13,6 +13,18 @@
 //! const [tree, conflicts] = conflictsOfMergeTree(stdout);
 //! ```
 
+// Whether one byte is the NUL byte that ends each field of a `-z` listing.
+// `&u8` borrows the byte,
+// as `split` hands it over.
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
+// Whether one byte is the space that separates the words of a stage record.
+// `&u8` borrows the byte,
+// as `split` hands it over.
+// The answer is the shared one: `is_space_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
+
 use std::collections::BTreeMap;
 
 /// The stage numbers of the common ancestor,
@@ -50,20 +62,6 @@ pub struct Conflict {
     /// The second side,
     /// absent for a path it deleted.
     pub theirs: Option<Stage>,
-}
-
-/// Whether one byte is the NUL byte that ends each field of a `-z` listing.
-/// `&u8` borrows the byte,
-/// as `split` hands it over.
-pub fn is_nul_byte(byte: &u8) -> bool {
-    return *byte == 0;
-}
-
-/// Whether one byte is the space that separates the words of a stage record.
-/// `&u8` borrows the byte,
-/// as `split` hands it over.
-fn is_space_byte(byte: &u8) -> bool {
-    return *byte == b' ';
 }
 
 /// What:

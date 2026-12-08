@@ -23,6 +23,14 @@
 //! const view = currentReaderView(); // { boot, scope, machine, procfsAgrees }
 //! ```
 
+// What:
+//  Whether a byte is the space that separates the fields of `/proc/self/stat`.
+// Why:
+//  `pid_of_stat` splits the record at spaces and takes the first field.
+//
+// The answer is the shared one: `is_space_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
+
 use crate::process::process_identity::{
     ProcessIdentityError,
     is_birth_identity,
@@ -245,19 +253,6 @@ pub(crate) fn current_pid_scope() -> Option<&'static str> {
 }
 
 /// What:
-///  Whether a byte is the space that separates the fields of `/proc/self/stat`.
-/// Why:
-///  `pid_of_stat` splits the record at spaces and takes the first field.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isSpace = (byte: number) => byte === 0x20;
-/// ```
-fn is_space(byte: &u8) -> bool {
-    return *byte == b' ';
-}
-
-/// What:
 ///  The PID that a `/proc/<pid>/stat` record names,
 /// when it is one.
 /// Why:
@@ -271,7 +266,7 @@ fn is_space(byte: &u8) -> bool {
 /// Number(stat.split(' ')[0])
 /// ```
 pub(crate) fn pid_of_stat(stat: &[u8]) -> Option<i64> {
-    let digits: &[u8] = stat.split(is_space).next()?;
+    let digits: &[u8] = stat.split(is_space_byte).next()?;
     return std::str::from_utf8(digits).ok()?.parse::<i64>().ok();
 }
 

@@ -43,6 +43,10 @@
 //! if (serviceRunsWithin(WARM_SCAN_CEILING, instanceOf(gitDir))) { connectWithinFor(Bind.Path(socketFor(runtime, gitDir)), WARM_REQUEST_CONNECT_CEILING).write(encode({ type: 'warm', gitDir, repository })); }
 //! ```
 
+// Whether a byte is the separator of a process's start arguments.
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
 use crate::foundation::work_awaited_within_a_ceiling::work_within;
 #[cfg(unix)]
 use crate::landing::earlier_service_command_line_read::{
@@ -101,11 +105,6 @@ fn is_service_of(
 /// Whether a byte is an ASCII digit.
 fn is_digit(byte: u8) -> bool {
     return byte.is_ascii_digit();
-}
-
-/// Whether a byte is the separator of a process's start arguments.
-fn is_nul(byte: &u8) -> bool {
-    return *byte == 0;
 }
 
 /// What:
@@ -191,7 +190,7 @@ fn a_service_of_the_instance_runs(
         let CommandLine::Words(bytes) = command_line_of(&entry, pid, own_user) else {
             continue;
         };
-        let words: Vec<&[u8]> = bytes.split(is_nul).collect();
+        let words: Vec<&[u8]> = bytes.split(is_nul_byte).collect();
         if is_service_of(words.as_slice(), instance) {
             return true;
         }

@@ -25,6 +25,10 @@
 
 #![cfg(unix)]
 
+// Whether `byte` is a newline.
+// The answer is the shared one: `is_line_feed_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+
 use crate::repo_read::repo_read_config_list::ListedEntry;
 use crate::repo_read::repo_read_object::{
     ObjectKind,
@@ -108,11 +112,6 @@ fn values_of<'a>(
     return values;
 }
 
-/// Whether `byte` is a newline.
-fn is_newline(byte: &u8) -> bool {
-    return *byte == b'\n';
-}
-
 /// Whether the symbolic ref target `name` is a plain,
 /// non-symbolic ref or does not exist yet;
 ///  Git follows a chain of symbolic refs,
@@ -144,7 +143,7 @@ fn peel_to_commit(
                 ));
             }
             ObjectKind::Tag => {
-                let first: &[u8] = object.bytes.split(is_newline).next()?;
+                let first: &[u8] = object.bytes.split(is_line_feed_byte).next()?;
                 current = from_hex(
                     first.strip_prefix(b"object ")?,
                     context.layout.object_format,
