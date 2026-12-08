@@ -11,9 +11,8 @@ use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_record::Claimed;
 use crate::landing::work_item_settling::settle;
 use crate::testing::test_support::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
-};
 };
 use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::{
     deleting_name,

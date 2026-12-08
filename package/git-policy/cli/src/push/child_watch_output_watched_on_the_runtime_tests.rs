@@ -9,9 +9,8 @@
 use super::*;
 use crate::process::output_capture::STEP_OUTPUT_LIMIT;
 use crate::testing::test_support::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
-};
 };
 use std::path::PathBuf;
 use std::process::Stdio;

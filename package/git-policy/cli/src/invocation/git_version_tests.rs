@@ -8,9 +8,8 @@ use super::*;
 /// Where the landing a run serves writes the step it is inside.
 use crate::foundation::current_step_record::CurrentStepRecord;
 use crate::testing::test_support::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
-};
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::testing::test_support::git_context;

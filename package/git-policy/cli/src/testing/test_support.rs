@@ -298,9 +298,6 @@ pub(crate) fn fixture_root() -> std::path::PathBuf {
 ///  and the library names no part of this program,
 ///  so this is where the run states what it was given
 ///  (`crate::testing::the_statements_of_the_run`).
-///  A control that called the library's own `fixture` first reached the library
-///  before anything was stated, and its folder went beside the build instead of the
-///  root the run names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -321,11 +318,24 @@ pub(crate) fn fixture(name: &str) -> std::path::PathBuf {
 /// ```ts
 /// export function fixtureWithPrefix(prefix: string, name: string): string { theRunStatesThis(); return theLibrary.fixtureWithPrefix(prefix, name); }
 /// ```
-pub(crate) fn remove(root: &std::path::Path) {
-    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root);
-}
-
-pub(crate) fn fixture_with_prefix(prefix: &str, name: &str) -> std::path::PathBuf {
+pub(crate) fn fixture_with_prefix(
+    prefix: &str,
+    name: &str,
+) -> std::path::PathBuf {
     crate::testing::the_statements_of_the_run::the_run_states_this();
     return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture_with_prefix(prefix, name);
+}
+
+/// What:
+///  Remove one fixture folder this test made.
+/// Why:
+///  A control that keeps its own folder removes it through this file,
+///  which names the library's one remover.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function remove(root: string): void { theLibrary.remove(root); }
+/// ```
+pub(crate) fn remove(root: &std::path::Path) {
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root);
 }

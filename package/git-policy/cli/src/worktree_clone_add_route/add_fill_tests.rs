@@ -9,9 +9,8 @@
 use super::the_restore_still_runs;
 use crate::subvolume::fs_beneath_identity::identity_at;
 use crate::testing::test_support::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
-};
 };
 use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
 use crate::worktree::worktree_trash_manifest::{

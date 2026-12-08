@@ -49,9 +49,8 @@ use crate::push::push_retry_waiting_branches::{
 use crate::service::service_server_work_loop::work_loop;
 use crate::service::service_server_work_loop_awaiting::work_loop_awaiting;
 use crate::testing::test_support::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
-};
 };
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;

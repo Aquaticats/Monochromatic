@@ -135,10 +135,10 @@ fn a_head_that_is_a_named_pipe_cannot_answer_at_once() {
 #[test]
 fn the_checked_out_state_is_read_for_a_branch_and_for_a_detached_head() {
     use crate::testing::test_support::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{{
+    use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
         remove,
+
     };
-};
     use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
     use crate::testing::test_support::fixture_repository_makers::repository;
     use crate::testing::test_support::{
@@ -184,10 +184,10 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 #[test]
 fn a_linked_worktrees_head_is_read_from_its_own_git_directory() {
     use crate::testing::test_support::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{{
+    use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
         remove,
+
     };
-};
     use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
     use crate::testing::test_support::fixture_repository_makers::repository;
     use crate::testing::test_support::git_context;

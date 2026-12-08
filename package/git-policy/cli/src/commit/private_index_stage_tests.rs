@@ -5,9 +5,8 @@
 use super::*;
 /// The fixtures and the repository makers.
 use crate::testing::test_support::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
-};
 };
 /// The Git context whose starts a control counts.
 use crate::testing::recording_git::{

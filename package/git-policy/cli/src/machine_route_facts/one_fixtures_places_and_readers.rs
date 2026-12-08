@@ -60,12 +60,12 @@ use crate::health::doctor_zfs_route::route_test_facts_names::{
     LIVE_BOOT,
     POOL,
 };
-/// One fixture folder of the run's own,
-/// removed when the test thread ends.
-use crate::testing::test_support::fixture;
 /// A mount table whose text a control writes,
 /// which is the reader a control hands a gather.
 use crate::testing::mounted_dataset_table::ScriptedMountTable;
+/// One fixture folder of the run's own,
+/// removed when the test thread ends.
+use crate::testing::test_support::fixture;
 /// The facts of a checkout's covered entry,
 /// and the reading of one.
 use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::{

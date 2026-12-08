@@ -27,9 +27,8 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     path_of,
 };
 use crate::testing::test_support::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
-};
 };
 use crate::testing::test_support::shown_notices;
 use crate::worktree::worktree_removal_goes_around_a_foreign_volume_records::left_in_place_directory;

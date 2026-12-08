@@ -32,9 +32,8 @@ use crate::push::push_progress::Patience;
 use crate::push::push_wait_until_done::WAIT_NOTE_PHRASE;
 use crate::push::stop_cause_and_words::STOPPED_EXIT_CODE;
 use crate::testing::test_support::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
-};
 };
 use crate::testing::smart_http_support::SmartHttp;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;

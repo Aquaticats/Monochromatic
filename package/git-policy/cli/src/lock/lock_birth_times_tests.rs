@@ -27,9 +27,8 @@ use crate::lock::lock_birth_times::{
 use crate::lock::stale_ref_lock_found::PidFile;
 use crate::lock::stale_ref_lock_judge::pid_file_standing;
 use crate::testing::test_support::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
-};
 };
 use std::path::Path;
 use std::path::PathBuf;

@@ -41,9 +41,8 @@ use crate::subvolume::fs_beneath_open::{
 };
 use crate::subvolume::fs_beneath_walk_chain::open_directory_beneath;
 use crate::testing::test_support::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
-};
 };
 use crate::testing::test_support::git_context;
 use crate::worktree::the_names_and_the_manifest_of_the_trash::{

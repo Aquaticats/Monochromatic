@@ -7,9 +7,8 @@
 use super::*;
 use crate::foundation::publishing_entries_in_one_open_folder::create_new_entry;
 use crate::testing::test_support::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
-};
 };
 use std::io::Write;
 use std::path::PathBuf;
