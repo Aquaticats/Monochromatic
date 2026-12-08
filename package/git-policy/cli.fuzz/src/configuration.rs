@@ -24,7 +24,7 @@ use git_policy_cli::config::config_schema::{
     RulesFileEntry,
     markdown_rule_name,
 };
-use git_policy_cli::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::{
+use git_policy_cli::service::service_protocol_messages_and_name_checks::{
     EngineFailureCode,
     render_engine_failure,
 };

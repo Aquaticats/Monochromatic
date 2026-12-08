@@ -20,6 +20,8 @@
 
 /// The `/proc/<pid>/stat` reader under test.
 use git_policy_cli::process::process_identity::linux_identity_from_stat;
+/// The copy owner and its token codec under test.
+use git_policy_cli::transaction::transaction_owner::CopyOwner;
 /// The transaction owner record codec under test.
 use git_policy_cli::transaction::transaction_owner::{
     TransactionOwner,
@@ -35,8 +37,6 @@ use git_policy_cli::worktree_copying::worktree_copy_journal_names_and_shapes::{
     TEMPORARY_SUFFIX,
     owner_token_of,
 };
-/// The copy owner and its token codec under test.
-use git_policy_cli::worktree_copying::worktree_copy_owner::CopyOwner;
 /// The one borrowed file-name type a path's last component is read as.
 use std::ffi::OsStr;
 /// The path type the journal name reader takes.
