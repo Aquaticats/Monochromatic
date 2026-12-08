@@ -45,6 +45,7 @@ use crate::support_fixture_service_start::service_runtime;
 use crate::support_native_git_command::read_from_start;
 use crate::support_resource_limits::ServiceLaunch;
 use crate::test_process_owner::spawn_owned;
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use std::path::Path;
 use std::process::{
     Child,
@@ -68,6 +69,13 @@ use std::time::{
 /// How long the processes a killed wrapper left behind may take to end by themselves,
 /// in seconds.
 pub(super) const STRAGGLER_SECONDS: u64 = 30;
+
+/// How long a watched wrapper may run before this control ends it whatever its tree shows:
+/// the supervisor's own wall-clock backstop,
+/// the value `TIME_BOUND_SECONDS` states
+/// (`binary_supervisor_limits.rs`),
+/// which only a command that is both not idle and not burning the processor reaches.
+const WRAPPER_BACKSTOP: Duration = super::supervisor_limits::SHARED.backstop;
 
 /// How long a watched wrapper's process tree may show no sign of work before its group is ended:
 /// a hang guard of the control,
@@ -249,16 +257,25 @@ impl Watched {
         let_stragglers_end: bool,
     ) -> (Output, Option<Reason>) {
         let Watched {
-            mut child,
+            child,
             mut stdout,
             mut stderr,
             finished,
             expired,
             ..
         } = self;
-        let status: std::process::ExitStatus = child.wait().expect("the wrapper ends");
-        finished.store(true, Ordering::SeqCst);
         let group: i32 = i32::try_from(child.id()).expect("a process ID fits");
+        // What: `wait_within` waits for the wrapper under `WRAPPER_BACKSTOP`, the shared wall-clock backstop.
+        // Why:  the watchdog above ends a tree that shows nothing, and this bound ends one that moves for ever;
+        //       without it such a wrapper holds the suite instead of failing this control by name.
+        let status: std::process::ExitStatus = match wait_within(child, WRAPPER_BACKSTOP) {
+            Ok(status) => status,
+            Err(error) => {
+                finished.store(true, Ordering::SeqCst);
+                panic!("the wrapper ends: {error}");
+            }
+        };
+        finished.store(true, Ordering::SeqCst);
         if let_stragglers_end {
             let began: Instant = Instant::now();
             // SAFETY: `kill` with signal 0 only checks that the group has a member.

@@ -26,6 +26,7 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import { copyEndToEndSnapshot, } from './native-e2e-snapshot.ts';
+import { imageRootDirectory, } from './native-layered-build.ts';
 import { copySourceSnapshot, } from './native-test-snapshot.ts';
 import {
   copySnapshotEntries,
@@ -220,6 +221,46 @@ await describe({
         const throughTheLink = join(landed, 'file.rs');
         expect(await readlink(landed)).toBe('../target');
         expect(existsSync(throughTheLink)).toBe(true);
+      },
+    }),
+  ],
+});
+
+/**
+ The plan's placement data, as one path below the repository's root, which the two `source_guard` checks read at run
+ time and which the gate's image must therefore carry.
+ */
+const planningDataName = 'doc/planning/cli-git-source-layout-groups.json';
+
+await describe({
+  name: 'the planning data the placement checks read',
+  children: [
+    it({
+      name: 'lands inside image-root, which the Containerfile copies to /work, so a check resolves it at the repository root',
+      fn: async () => {
+        /**
+         Disposable build context receiving the snapshot.
+         */
+        await using context = await mkdtempDisposable(join(
+          scratchRoot(),
+          'wrapper-snapshot-placement-',
+        ));
+        await copySourceSnapshot({ context: context.path, },);
+        /**
+         Where the image's own `/work` comes from: `COPY image-root /work` in `bin/native-test-containerfile.ts`.
+         */
+        const copiedToWork = join(context.path, imageRootDirectory, planningDataName);
+        expect(existsSync(copiedToWork)).toBe(true);
+        /**
+         The crate's own folder inside that tree, which the checks resolve the repository root from by going up three.
+         */
+        const crate = join(context.path, imageRootDirectory, 'package', subjectCrate);
+        expect(resolve(crate, '..', '..', '..', planningDataName)).toBe(copiedToWork);
+        /**
+         Where a copy that stayed at the context root would land, which the image does not carry.
+         */
+        const atTheContextRoot = join(context.path, planningDataName);
+        expect(existsSync(atTheContextRoot)).toBe(false);
       },
     }),
   ],

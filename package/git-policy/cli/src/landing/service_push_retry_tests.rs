@@ -37,6 +37,7 @@ use crate::landing::service_work_run_round::run_planned_round;
 use crate::landing::work_item_enqueue::enqueue;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY;
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::push::push_failure_notice::push_failures;
 use crate::push::push_failure_notice_record_text::notice_directory;
 use crate::push::push_retry::PushRetries;
@@ -52,6 +53,7 @@ use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::test_support_wait_bounds::{
@@ -2161,10 +2163,18 @@ fn git_logs_the_recorders_question(
     for (name, value) in names {
         command.env(name, value);
     }
-    let ran: std::process::Output = command
-        .args(["push", url, "main"])
-        .output()
-        .expect("the arm's Git starts");
+    command.args(["push", url, "main"]);
+    // What: `output_of_within_bound` runs the arm's Git on this thread, and the crate's bound for one query of a control
+    //       ends it and says how long it waited.
+    // Why: `Command::output` waits with no end, and the server this push asks stands on this host, so an answer is a
+    //      local one or there is none.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ran = outputOfWithinBound(command.args(['push', url, 'main']), FIXTURE_GIT_BOUND);
+    // ```
+    let ran: std::process::Output =
+        output_of_within_bound(&mut command, FIXTURE_GIT_BOUND).expect("the arm's Git starts");
     let asked: String = prompts_recorded(log);
     assert!(
         !asked.is_empty(),
