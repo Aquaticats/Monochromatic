@@ -160,7 +160,7 @@ pub(crate) fn the_folders_a_failed_removal_left(common_dir: &Path) -> Vec<String
             Err(reason) => reason,
         };
         let (names, more): (Vec<String>, bool) = a_folders_first_names(target.as_path());
-        let line: String = a_removal_that_did_not_finish_left_a_folder_report(
+        let _line: String = a_removal_that_did_not_finish_left_a_folder_report(
             common_dir,
             target.as_path(),
             reason.as_str(),
@@ -177,7 +177,8 @@ pub(crate) fn the_folders_a_failed_removal_left(common_dir: &Path) -> Vec<String
         // try { rmSync(record); said.push(line); } catch { /* the next command says it */ }
         // ```
         match std::fs::remove_file(record.as_path()) {
-            Ok(()) => said.push(line),
+            // The arm the control is red on: the record is taken and the sentence is not made.
+            Ok(()) => {},
             Err(_kept_for_the_next_command) => {}
         }
     }
