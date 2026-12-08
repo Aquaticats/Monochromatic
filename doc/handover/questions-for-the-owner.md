@@ -754,6 +754,67 @@ under the section named.
   each was resumed with one note,
   built from the words of the reader who merged the cut;
   the round still running was sent the same words.
+- Recorded at 2026-12-08T09:21:23-05:00:
+  a round may start on the pushed branch of the round it waits for,
+  before that round has merged.
+  The lifts' preparation ran one round at a time:
+  the program's ceilings,
+  then the logging through `tracing`,
+  then the watchers,
+  then the repair's own work,
+  then the names of the lock copies,
+  and only then the lift of the repair library.
+  Six rounds were started this way at 2026-12-08T09:19:28-05:00:
+  the logging through `tracing`,
+  the three rounds that make a library's test files name no program file,
+  the cargo lock copy,
+  and the third run of the lifted library's wait.
+  Each merges its base's branch first,
+  counts its own lines against that branch,
+  and says in the first lines of its report when the base has not merged.
+  None is merged before its base;
+  one whose base changed is run once more,
+  for the merge of `main` and its runs.
+  What is given up:
+  a second run of such a round,
+  on a rented machine,
+  when its base changes after it was read.
+  A lift itself is never started this way,
+  because it moves every file its preparation rounds edit.
+- The briefs of the next wave are written while this one runs,
+  by two rounds that read and change nothing:
+  one for the 77 pairs of folders a placement row can end
+  (`split:loops` on `main` at `021eaaaff7`:
+  4 loops between files,
+  105 pairs,
+  28 that only code ends),
+  and one for the move of every source file into its target folder.
+  The move's brief marks everything it takes from a round that has not merged,
+  and its round starts only when the rounds of Rust in flight have merged.
+- The fix that makes a launcher of the Pi driver end when its run has ended was sent back for a fourth run,
+  for one state that no run has met:
+  a launcher running today,
+  woken by today's code,
+  would be continued by the new code,
+  which finds no record of when the run began,
+  and could remove the worktree under a process the run started.
+  A resumed launch that finds no such record now keeps the worktree,
+  with one control,
+  and one more control for the other direction.
+- Every running round of Rust was told at 2026-12-08T09:14:34-05:00:
+  when `main` itself does not build after a merge of it,
+  in a file the round did not change,
+  the round reports the first error and ends,
+  and does not mend `main` in its own branch.
+  Eleven rounds of Rust merged today,
+  each built on its own branch;
+  the round that builds `main`'s tip stands on a commit of 08:44.
+- A check lists every ended round that is neither merged,
+  nor at a read,
+  nor resumed,
+  each time the session is woken.
+  A round of round 12 that had ended at 06:48 was found unread at 08:59 by accident;
+  the session's notes had lost it.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
