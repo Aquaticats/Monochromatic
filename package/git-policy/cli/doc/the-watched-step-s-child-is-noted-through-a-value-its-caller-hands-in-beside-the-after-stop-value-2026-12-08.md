@@ -631,6 +631,24 @@ and each export was `git archive` of the commit piped into a folder of this roun
   and `usesFollowed` rises by 11 (`24515` to `24526`) over `pathsWritten` 29700 to 29711,
   which are this round's own added paths inside one library and none of them a pair's.
 
+**`main` moved after the runs,
+and this round did not merge it.**
+The merge this resume was for is the one that took the base round's tip:
+`origin/main` at `a04a59f34c`,
+which `git merge` made `6c7d621cce`.
+The note that resumed this round puts the six runs on the tip after that merge,
+"with no commit after them but your report's",
+so the runs stand on `804ff728f5`.
+A fetch before this report was written found `origin/main` at `32a798c0c2`,
+which took a great deal beside `a04a59f34c`:
+round 9's mover and its moves of source folders,
+the placement data and `SPEC.md`,
+and the published-names list,
+which is one of this round's files.
+Merging it here would stand after the runs and would move the folders the runs were made on,
+so this round leaves that merge to the session that merges the branch,
+and says here that the branch is one `main` behind and by how much.
+
 **What this resume did not verify.**
 The first pass's own logs are kept but they stand on an earlier commit and none of them is evidence about this tip;
 the report says so where they appear.
