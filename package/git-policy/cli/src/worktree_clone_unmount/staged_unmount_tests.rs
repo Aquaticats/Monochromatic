@@ -17,6 +17,7 @@ use super::{
     SweepOutcome,
     finish_a_staged_unmount,
 };
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::worktree_clone_mount_protocol::DatasetGuid;
 use crate::worktree_clone_unmount::staged_folder_identity::StagedFolderIdentity;
 use crate::worktree_clone_unmount::staged_folder_record::write_record;
@@ -28,6 +29,22 @@ use crate::worktree_clone_unmount::staging_folder_name::staging_folder_name;
 use crate::worktree_clone_unmount::user_cache_pin_record::UserCachePin;
 use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;
+use std::time::Duration;
+
+/// What:
+///  How long a control waits for the holder of its own it has just killed,
+///  as a `Duration` (the sibling a reader might expect is a plain count of seconds,
+///  `u64`).
+/// Why:
+///  The holder is a `sleep` this control started and ended,
+///  so the wait presents no risk of its own,
+///  and the bound only keeps a holder the kernel holds from holding the control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_CHILD_ENDS_WITHIN = 30_000; // ms
+/// ```
+const A_CHILD_ENDS_WITHIN: Duration = Duration::from_secs(30);
 
 /// The GUID the fixtures use.
 fn guid() -> DatasetGuid {
@@ -265,7 +282,7 @@ fn a_holder_makes_the_staged_unmount_busy_then_it_succeeds() {
         "the holder forces EBUSY: {busy:?}"
     );
     let _ = holder.kill();
-    let _ = holder.wait();
+    let _ = wait_within(holder, A_CHILD_ENDS_WITHIN);
     let free = crate::worktree_clone_unmount::staged_unmount_held::unmount_the_staged_mount(
         &crate::worktree_clone_unmount::staged_unmount_held::HeldUnmount {
             cache: &cache,

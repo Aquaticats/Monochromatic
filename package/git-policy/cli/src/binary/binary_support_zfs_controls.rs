@@ -34,6 +34,7 @@ use crate::support_observation::{
     Observed,
     observe,
 };
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::subvolume::fs_kind::{
     FilesystemKind,
     filesystem_kind,
@@ -43,6 +44,14 @@ use std::path::{
     Path,
     PathBuf,
 };
+use std::time::Duration;
+
+/// How long one fixture tool this file starts may take before the wait ends it:
+/// the supervisor's own wall-clock backstop,
+/// the value `TIME_BOUND_SECONDS` states
+/// (`binary_supervisor_limits.rs`),
+/// which only a command that is both not idle and not burning the processor reaches.
+const COMMAND_CEILING: Duration = super::supervisor_limits::SHARED.backstop;
 
 /// The hostname of the throwaway guest whose datasets the arms may change.
 /// The guest recipe of `package/zfs/request-to-openzfs-kernel-device` sets it,
@@ -225,9 +234,11 @@ pub fn run_tool(
 ) -> String {
     let directory: PathBuf = fixture_directory(TOOL_DIRECTORY_VARIABLE);
     let program: PathBuf = directory.join(tool);
-    let output: std::process::Output = std::process::Command::new(program.as_path())
-        .args(arguments)
-        .output()
+    let mut command: std::process::Command = std::process::Command::new(program.as_path());
+    command.args(arguments);
+    // What: `output_of_within_bound` runs the tool under `COMMAND_CEILING`.
+    // Why:  a fixture tool that never answers fails this control by name instead of holding the suite.
+    let output: std::process::Output = output_of_within_bound(&mut command, COMMAND_CEILING)
         .unwrap_or_else(|error| {
             panic!(
                 "{tool} could not be started from {}: {error}",
