@@ -910,7 +910,19 @@ fn calls_in(text: &str) -> Vec<FoundCall> {
             .rfind('\n')
             .map_or(0, |offset| return offset + 1);
         let before: &str = &text[line_start..start];
-        if before.trim_start().starts_with("//") || before.trim_end().ends_with("fn") {
+        // What: a comment line, a declaration whose parenthesis the declaration's own line opens, or a doc comment's
+        //  type line, none of which is a call the crate makes.
+        // Why: a declaration may write its parameter list on the line after `fn name(`,
+        //  which the older check alone missed and would report as a call whose first argument is a type.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (before.trimStart().startsWith('//') || before.trimEnd().endsWith('fn') || before.trimStart().startsWith('*')) continue;
+        // ```
+        if before.trim_start().starts_with("//")
+            || before.trim_start().starts_with('*')
+            || before.trim_end().ends_with("fn")
+        {
             continue;
         }
         // What: the place of the parenthesis that opens the call's arguments.
