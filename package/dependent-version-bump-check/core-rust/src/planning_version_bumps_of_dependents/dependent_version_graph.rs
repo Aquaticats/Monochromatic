@@ -58,17 +58,17 @@ use std::collections::{
 /// type WorkspaceManifest = { name: string; directory: string; version?: string; edgeNames: string[] };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct WorkspaceNode {
+pub struct WorkspaceNode {
     /// The package name.
-    pub(crate) name: String,
+    pub name: String,
     /// The package directory,
     /// repository-relative,
     /// without a trailing slash.
-    pub(crate) directory: Vec<u8>,
+    pub directory: Vec<u8>,
     /// The current version.
-    pub(crate) version: Option<Vec<u16>>,
+    pub version: Option<Vec<u16>>,
     /// Names this package depends on.
-    pub(crate) edge_names: Vec<String>,
+    pub edge_names: Vec<String>,
 }
 
 /// What:
@@ -81,13 +81,13 @@ pub(crate) struct WorkspaceNode {
 /// type PlannedBump = { name: string; directory: string; from: string; to: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct PlannedBump {
+pub struct PlannedBump {
     /// The dependent's package name.
-    pub(crate) name: String,
+    pub name: String,
     /// Its directory.
-    pub(crate) directory: Vec<u8>,
+    pub directory: Vec<u8>,
     /// The version before and after.
-    pub(crate) bump: ReleaseBump,
+    pub bump: ReleaseBump,
 }
 
 /// What:
@@ -195,7 +195,7 @@ fn compare_bumps_by_name(
 /// ```ts
 /// function planDependentBumps({ manifests, bumpedNames, publishableNames }): PlannedBump[];
 /// ```
-pub(crate) fn plan_dependent_bumps(
+pub fn plan_dependent_bumps(
     nodes: &[WorkspaceNode],
     bumped_names: &[String],
     publishable_names: &[String],

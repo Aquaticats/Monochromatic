@@ -104,7 +104,7 @@ fn is_slash_byte(byte: &u8) -> bool {
 /// ```ts
 /// const segments = path.split('/'); return segments.length === 4 && segments[0] === 'package' && segments[3] === 'package.json';
 /// ```
-pub(crate) fn is_workspace_manifest_path(path: &[u8]) -> bool {
+pub fn is_workspace_manifest_path(path: &[u8]) -> bool {
     let segments: Vec<&[u8]> = path.split(is_slash_byte).collect();
     // `matches!` tests a value against a pattern; the slice pattern names all four segments.
     return matches!(segments.as_slice(), [b"package", _, _, b"package.json"]);
@@ -142,7 +142,7 @@ pub(crate) fn package_directory(manifest_path: &[u8]) -> &[u8] {
 /// ```ts
 /// return path.startsWith(`${directory}/src/`) && SOURCE_EXTENSIONS.some(e => name.endsWith(e)) && !name.includes('.test.');
 /// ```
-pub(crate) fn is_non_test_source_path(
+pub fn is_non_test_source_path(
     directory: &[u8],
     path: &[u8],
 ) -> bool {

@@ -95,20 +95,20 @@ const RUNTIME_DEPENDENCY_FIELDS: &[&str] =
 /// type ManifestDependencyFacts = { name: string; version?: string; runtimeDependencyNames: string[]; devDependencyNames: string[] };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct ManifestFacts {
+pub struct ManifestFacts {
     /// The package name.
-    pub(crate) name: String,
+    pub name: String,
     /// The version,
     /// absent when the manifest declares none.
-    pub(crate) version: Option<Vec<u16>>,
+    pub version: Option<Vec<u16>>,
     /// Names under `dependencies`,
     /// `peerDependencies` and `optionalDependencies`,
     /// in that
     /// field order,
     /// each field's names in first-occurrence order.
-    pub(crate) runtime_dependency_names: Vec<String>,
+    pub runtime_dependency_names: Vec<String>,
     /// Names under `devDependencies`.
-    pub(crate) dev_dependency_names: Vec<String>,
+    pub dev_dependency_names: Vec<String>,
 }
 
 /// What:
@@ -353,7 +353,7 @@ pub(crate) fn shape(
 /// ```ts
 /// function readManifestDependencyFacts({ path, text }): ManifestDependencyFacts;
 /// ```
-pub(crate) fn read_manifest_facts(
+pub fn read_manifest_facts(
     path: &[u8],
     text: &str,
 ) -> Result<ManifestFacts, WhatMakesAPolicyCheckIncomplete> {

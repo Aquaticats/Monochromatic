@@ -145,7 +145,7 @@ fn unterminated(path: &[u8]) -> WhatMakesAPolicyCheckIncomplete {
 /// ```ts
 /// function replaceManifestVersion({ path, text, from, to }): string;
 /// ```
-pub(crate) fn replace_manifest_version(
+pub fn replace_manifest_version(
     path: &[u8],
     text: &str,
     from: &str,

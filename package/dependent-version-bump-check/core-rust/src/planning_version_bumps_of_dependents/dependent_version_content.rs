@@ -42,7 +42,7 @@
 /// type TrackedMode = 'regular' | 'executable' | 'symlink' | 'submodule';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum TrackedMode {
+pub enum TrackedMode {
     /// Mode `100644`.
     Regular,
     /// Mode `100755`.
@@ -71,7 +71,7 @@ pub(crate) enum TrackedMode {
 /// type TrackedPath = { path: Uint8Array; mode: TrackedMode };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct TrackedPath {
+pub struct TrackedPath {
     /// Repository-relative path,
     /// `/`-separated.
     pub(crate) path: Vec<u8>,
@@ -97,12 +97,12 @@ pub(crate) struct TrackedPath {
 /// type ContentUnavailable = { path?: Uint8Array; reason: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct ContentUnavailable {
+pub struct ContentUnavailable {
     /// The path whose bytes could not be read,
     /// or nothing for the listing.
-    pub(crate) path: Option<Vec<u8>>,
+    pub path: Option<Vec<u8>>,
     /// The provider's explanation.
-    pub(crate) reason: String,
+    pub reason: String,
 }
 
 /// What:
@@ -126,7 +126,7 @@ pub(crate) struct ContentUnavailable {
 /// ```ts
 /// interface WorkspaceContent { trackedPaths(): TrackedPath[]; candidateBytes(path: Uint8Array): Uint8Array; baseBytes(path: Uint8Array): Uint8Array | undefined }
 /// ```
-pub(crate) trait WorkspaceContent {
+pub trait WorkspaceContent {
     /// Every tracked path in the candidate state,
     /// in the provider's order (Git's index
     /// order in the wrapper).
@@ -159,7 +159,7 @@ pub(crate) trait WorkspaceContent {
 /// type WhatMakesAPolicyCheckIncomplete = { kind: 'not-utf8'; path } | { kind: 'manifest-syntax'; path; detail } | { kind: 'manifest-shape'; path; problem } | { kind: 'duplicate-name'; name; first; second } | { kind: 'publish-set-unknown'; path; problem };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) enum WhatMakesAPolicyCheckIncomplete {
+pub enum WhatMakesAPolicyCheckIncomplete {
     /// A manifest or the registry configuration is not valid UTF-8.
     NotUtf8 {
         /// The file that failed to decode.
@@ -217,7 +217,7 @@ pub(crate) enum WhatMakesAPolicyCheckIncomplete {
 /// type PlanError = { kind: 'content-unavailable'; error: ContentUnavailable } | { kind: 'policy-incomplete'; error: WhatMakesAPolicyCheckIncomplete };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) enum PlanError {
+pub enum PlanError {
     /// Reported as `content-unavailable`.
     ContentUnavailable(
         /// What could not be read.
@@ -277,7 +277,7 @@ impl From<WhatMakesAPolicyCheckIncomplete> for PlanError {
 /// ```ts
 /// const shown = new TextDecoder().decode(path);
 /// ```
-pub(crate) fn display_path(path: &[u8]) -> String {
+pub fn display_path(path: &[u8]) -> String {
     return String::from_utf8_lossy(path).into_owned();
 }
 
@@ -295,7 +295,7 @@ const HATCH: &str = "--no-enforce-mono/dependent-version-bump";
 /// ```ts
 /// function planErrorMessage(error: PlanError): string;
 /// ```
-pub(crate) fn plan_error_message(error: &PlanError) -> String {
+pub fn plan_error_message(error: &PlanError) -> String {
     match error {
         PlanError::ContentUnavailable(unavailable) => {
             // `.as_deref()` borrows the optional path; `map_or` picks a default for none.

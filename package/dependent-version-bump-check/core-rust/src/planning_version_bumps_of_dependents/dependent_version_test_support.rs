@@ -24,21 +24,21 @@ use crate::planning_version_bumps_of_dependents::dependent_version_content::{
 
 /// One file of the in-memory workspace.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct MemoryFile {
+pub struct MemoryFile {
     /// Repository path.
-    pub(crate) path: Vec<u8>,
+    pub path: Vec<u8>,
     /// Mode at the candidate state.
-    pub(crate) mode: TrackedMode,
+    pub mode: TrackedMode,
     /// Candidate bytes.
-    pub(crate) current: Vec<u8>,
+    pub current: Vec<u8>,
     /// Base bytes,
     /// when the base has the path.
-    pub(crate) base: Option<Vec<u8>>,
+    pub base: Option<Vec<u8>>,
 }
 
 /// Which read the planner made.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) enum Read {
+pub enum Read {
     /// The tracked-path listing.
     Listing,
     /// Candidate bytes of a path.
@@ -55,16 +55,16 @@ pub(crate) enum Read {
 
 /// The in-memory workspace.
 #[derive(Clone, Debug, Default)]
-pub(crate) struct MemoryWorkspace {
+pub struct MemoryWorkspace {
     /// Tracked files in listing order.
-    pub(crate) files: Vec<MemoryFile>,
+    pub files: Vec<MemoryFile>,
     /// Paths whose reads fail.
-    pub(crate) unreadable: Vec<Vec<u8>>,
+    pub unreadable: Vec<Vec<u8>>,
     /// Whether the listing fails.
-    pub(crate) listing_unavailable: bool,
+    pub listing_unavailable: bool,
     /// Every read,
     /// in order.
-    pub(crate) reads: Vec<Read>,
+    pub reads: Vec<Read>,
 }
 
 /// The failure for a path this workspace refuses to read.
@@ -152,7 +152,7 @@ impl MemoryWorkspace {
 }
 
 /// A workspace of the given files.
-pub(crate) fn workspace(files: Vec<MemoryFile>) -> MemoryWorkspace {
+pub fn workspace(files: Vec<MemoryFile>) -> MemoryWorkspace {
     return MemoryWorkspace {
         files,
         ..MemoryWorkspace::default()
@@ -160,7 +160,7 @@ pub(crate) fn workspace(files: Vec<MemoryFile>) -> MemoryWorkspace {
 }
 
 /// A regular file whose candidate bytes equal its base bytes.
-pub(crate) fn unchanged(
+pub fn unchanged(
     path: &str,
     text: &str,
 ) -> MemoryFile {
@@ -174,7 +174,7 @@ pub(crate) fn unchanged(
 
 /// A regular file with separate candidate and base text;
 /// `None` for a new file.
-pub(crate) fn changed(
+pub fn changed(
     path: &str,
     text: &str,
     base: Option<&str>,
@@ -189,12 +189,12 @@ pub(crate) fn changed(
 
 /// A manifest as the incumbent's fixtures write one:
 /// two-space JSON and a final newline.
-pub(crate) fn manifest_text(fields: &str) -> String {
+pub fn manifest_text(fields: &str) -> String {
     return format!("{{\n{fields}\n}}\n");
 }
 
 /// The repository path of the generated registry configuration.
-pub(crate) const CONFIG_PATH: &str = "package/config/pnpr/config.yaml";
+pub const CONFIG_PATH: &str = "package/config/pnpr/config.yaml";
 
 /// One rendered list item of the generator's package list,
 /// at the indent the generator writes
@@ -209,7 +209,7 @@ fn config_item(name: &str) -> String {
 /// inside `auth.oidc[].workloads[]`;
 /// every
 ///       other line is noise the reader has to descend through.
-pub(crate) fn config_text(names: &[&str]) -> String {
+pub fn config_text(names: &[&str]) -> String {
     let items: Vec<String> = names
         .iter()
         .map(|name: &&str| return config_item(name))
@@ -221,7 +221,7 @@ pub(crate) fn config_text(names: &[&str]) -> String {
 }
 
 /// The registry configuration listing names in the generator's shape.
-pub(crate) fn config(names: &[&str]) -> MemoryFile {
+pub fn config(names: &[&str]) -> MemoryFile {
     return unchanged(CONFIG_PATH, &config_text(names));
 }
 
@@ -230,7 +230,7 @@ pub(crate) fn config(names: &[&str]) -> MemoryFile {
 ///  The generator writes one list today;
 /// a second,
 ///       narrower block above it must not hide the publish set.
-pub(crate) fn config_with_a_narrower_list_above(names: &[&str]) -> MemoryFile {
+pub fn config_with_a_narrower_list_above(names: &[&str]) -> MemoryFile {
     let items: Vec<String> = names
         .iter()
         .map(|name: &&str| return config_item(name))

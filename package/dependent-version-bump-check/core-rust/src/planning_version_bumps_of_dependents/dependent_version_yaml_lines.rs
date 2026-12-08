@@ -134,7 +134,7 @@ pub(crate) const GENERATED_ITEM_GAP: usize = 1;
 /// ```ts
 /// const GENERATED_MAX_INDENT = 14;
 /// ```
-pub(crate) const GENERATED_MAX_INDENT: usize = 14;
+pub const GENERATED_MAX_INDENT: usize = 14;
 
 /// What:
 /// Why a line that begins a sequence entry is not in the generated form,

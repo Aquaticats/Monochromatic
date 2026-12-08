@@ -60,61 +60,61 @@
 
 /// The repository content the dependent-version planner reads,
 /// and its two failure kinds.
-pub(crate) mod dependent_version_content;
+pub mod dependent_version_content;
 
 /// Which paths the dependent-version planner reads:
 /// manifests,
 /// configuration,
 /// source.
-pub(crate) mod dependent_version_paths;
+pub mod dependent_version_paths;
 
 /// Strict JSON reading of a manifest's name,
 /// version and dependency names.
-pub(crate) mod dependent_version_manifest;
+pub mod dependent_version_manifest;
 
 /// Patch bumps of plain release versions and `JSON.stringify` quoting.
-pub(crate) mod dependent_version_release;
+pub mod dependent_version_release;
 
 /// The byte-preserving rewrite of a manifest's top-level version.
-pub(crate) mod dependent_version_text;
+pub mod dependent_version_text;
 
 /// Publishable package names from the generated registry configuration.
-pub(crate) mod dependent_version_publishable;
+pub mod dependent_version_publishable;
 
 /// The block YAML subset the registry configuration is read with:
 /// a mapping,
 /// a sequence and a scalar.
-pub(crate) mod dependent_version_yaml;
+pub mod dependent_version_yaml;
 
 /// The scalar forms and the spacing and indicator tests a line and its scalar
 /// both ask.
-pub(crate) mod dependent_version_yaml_lines_scalar;
+pub mod dependent_version_yaml_lines_scalar;
 
 /// One line of that YAML:
 /// its indentation,
 /// its key,
 /// and its scalar.
-pub(crate) mod dependent_version_yaml_lines;
+pub mod dependent_version_yaml_lines;
 
 /// Whether source text imports a package.
-pub(crate) mod dependent_version_imports;
+pub mod dependent_version_imports;
 
 /// The dependency walk and the plan of dependent bumps.
-pub(crate) mod dependent_version_graph;
+pub mod dependent_version_graph;
 
 /// Every workspace manifest at both states,
 /// and which versions were raised.
-pub(crate) mod dependent_version_states;
+pub mod dependent_version_states;
 
 /// Which development dependencies each dependent bundles.
-pub(crate) mod dependent_version_bundled;
+pub mod dependent_version_bundled;
 
 /// The dependent-version plan with exact manifest bytes before and after.
-pub(crate) mod dependent_version_plan;
+pub mod dependent_version_plan;
 
 /// An in-memory workspace that records reads.
 ///
 /// It is a release module rather than a `#[cfg(test)]` one because the wrapper's own test modules read it:
 /// a `#[cfg(test)]` module of a dependency is not compiled when the dependent crate builds its tests,
 /// so a test-only module here could not be named from beside the program at all.
-pub(crate) mod dependent_version_test_support;
+pub mod dependent_version_test_support;

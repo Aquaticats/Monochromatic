@@ -77,20 +77,20 @@ use crate::planning_version_bumps_of_dependents::dependent_version_text::replace
 /// type ManifestBump = PlannedBump & { path: string; text: string; replacement: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct ManifestBump {
+pub struct ManifestBump {
     /// The dependent,
     /// its directory and the version change.
-    pub(crate) planned: PlannedBump,
+    pub planned: PlannedBump,
     /// The manifest path.
-    pub(crate) path: Vec<u8>,
+    pub path: Vec<u8>,
     /// Its mode in the candidate state.
-    pub(crate) mode: TrackedMode,
+    pub mode: TrackedMode,
     /// Its exact current bytes.
-    pub(crate) original: Vec<u8>,
+    pub original: Vec<u8>,
     /// The same bytes with only the version value changed;
     /// a leading byte-order mark is
     /// kept.
-    pub(crate) replacement: Vec<u8>,
+    pub replacement: Vec<u8>,
 }
 
 /// What:
@@ -104,13 +104,13 @@ pub(crate) struct ManifestBump {
 /// type WorkspaceBumpPlan = { bumpedNames: string[]; bumps: ManifestBump[] };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct WorkspaceBumpPlan {
+pub struct WorkspaceBumpPlan {
     /// Packages whose version differs from the base,
     /// in manifest order.
-    pub(crate) bumped_names: Vec<String>,
+    pub bumped_names: Vec<String>,
     /// Dependent bumps,
     /// sorted by name.
-    pub(crate) bumps: Vec<ManifestBump>,
+    pub bumps: Vec<ManifestBump>,
 }
 
 /// What:
@@ -126,7 +126,7 @@ pub(crate) struct WorkspaceBumpPlan {
 /// type PlanOutcome = { kind: 'planned'; plan: WorkspaceBumpPlan } | { kind: 'unsupported'; error: UnsupportedVersionError };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) enum PlanOutcome {
+pub enum PlanOutcome {
     /// Every needed bump was planned;
     /// the list may be empty.
     Planned(
@@ -250,7 +250,7 @@ fn planned_without_bumps(bumped_names: Vec<String>) -> PlanOutcome {
 /// ```ts
 /// async function planWorkspaceBumps(reader: WorkspaceFileReader): Promise<WorkspaceBumpPlan>;
 /// ```
-pub(crate) fn plan_workspace_bumps(content: &mut dyn WorkspaceContent) -> Result<PlanOutcome, PlanError> {
+pub fn plan_workspace_bumps(content: &mut dyn WorkspaceContent) -> Result<PlanOutcome, PlanError> {
     let tracked: Vec<TrackedPath> = content.tracked_paths()?;
     let states: Vec<ManifestState> = read_manifest_states(content, &tracked)?;
     let bumped: Vec<String> = bumped_names(&states);

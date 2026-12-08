@@ -106,7 +106,7 @@ const PACKAGES: &str = "packages";
 /// ```ts
 /// function readPublishableNames(configText: string): string[];
 /// ```
-pub(crate) fn read_publishable_names(config_text: &str) -> Result<Vec<String>, String> {
+pub fn read_publishable_names(config_text: &str) -> Result<Vec<String>, String> {
     let document: YamlNode = match parse_yaml_document(config_text) {
         Ok(read) => read,
         Err(problem) => {

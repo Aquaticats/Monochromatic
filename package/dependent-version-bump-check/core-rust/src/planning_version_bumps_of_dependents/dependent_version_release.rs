@@ -52,11 +52,11 @@ const DOT: u16 = 0x2e;
 /// class UnsupportedVersionError extends Error { name: string; version: string }
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct UnsupportedVersion {
+pub struct UnsupportedVersion {
     /// The dependent's package name.
-    pub(crate) name: String,
+    pub name: String,
     /// The version found in its manifest.
-    pub(crate) version: Vec<u16>,
+    pub version: Vec<u16>,
 }
 
 /// What:
@@ -69,7 +69,7 @@ pub(crate) struct UnsupportedVersion {
 /// ```ts
 /// `${name} has version ${JSON.stringify(version)}, which is not a plain major.minor.patch release; bump it by hand in the same commit.`
 /// ```
-pub(crate) fn unsupported_message(unsupported: &UnsupportedVersion) -> String {
+pub fn unsupported_message(unsupported: &UnsupportedVersion) -> String {
     return format!(
         "{} has version {}, which is not a plain major.minor.patch release; bump it by hand in the same commit.",
         unsupported.name,
@@ -88,11 +88,11 @@ pub(crate) fn unsupported_message(unsupported: &UnsupportedVersion) -> String {
 /// type ReleaseBump = { from: string; to: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct ReleaseBump {
+pub struct ReleaseBump {
     /// The current version.
-    pub(crate) from: String,
+    pub from: String,
     /// The version with the patch component increased by one.
-    pub(crate) to: String,
+    pub to: String,
 }
 
 /// What:
@@ -179,7 +179,7 @@ fn increment_decimal(digits: &[u16]) -> String {
 /// ```ts
 /// function patchBumpVersion({ name, version }): string; // throws UnsupportedVersionError
 /// ```
-pub(crate) fn patch_bump_version(
+pub fn patch_bump_version(
     name: &str,
     version: &[u16],
 ) -> Result<ReleaseBump, UnsupportedVersion> {
@@ -226,7 +226,7 @@ pub(crate) fn patch_bump_version(
 /// ```ts
 /// const quoted = JSON.stringify(text);
 /// ```
-pub(crate) fn json_quote_units(units: &[u16]) -> String {
+pub fn json_quote_units(units: &[u16]) -> String {
     let mut quoted: String = String::from("\"");
     for decoded in char::decode_utf16(units.iter().copied()) {
         match decoded {
