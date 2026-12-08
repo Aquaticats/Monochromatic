@@ -4829,6 +4829,25 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
       };
     }
   }
+  if (words[0] === 'summary-missing' && second === oldPath) {
+    /**
+     The shelves the group folder becomes, which is one line each: the summary of a shelf that took the group's files owes
+     its own link, and a group whose files land under two shelves leaves two summaries.
+     */
+    const shelves: readonly string[] = [...new Set(targetsOf({ placements, },).map(function shelfOf(target): string {
+      return dirname(folderPaths.get(target,) ?? target,);
+    },),),].filter(function isAShelf(path): boolean {
+      return path !== '.' && path !== '';
+    },).toSorted();
+    if (shelves.length > 0) {
+      return {
+        lines: shelves.map(function each(shelf): string {
+          return ['summary-missing', `src/${shelf}`, ...words.slice(2,),].join(' ',);
+        },),
+        added: [],
+      };
+    }
+  }
   if (words[0] === 'summary-missing' && words[2] === oldPath) {
     return summaryMissingLines({
       words,
