@@ -262,6 +262,72 @@ async function makeFixture({ record, }: {
 }
 
 /**
+ The fixture's record with the row of its second folder written again, which the faults about a sentence use.
+
+ The row is rebuilt from the fixture's own constant rather than changed in a clone, so no member of a value the JSON
+ read typed as `any` is read or written here.
+
+ @param sentence - the sentence the row is to hold
+
+ @returns the record a fixture writes
+
+ @example
+ ```ts
+ const record = withTheSecondFoldersSentence({ sentence: '' });
+ ```
+ */
+function withTheSecondFoldersSentence({ sentence, }: {
+  readonly sentence: string;
+},): Record<string, unknown> {
+  /**
+   The row of the second folder as the fixture writes it.
+   */
+  const row = FIXTURE_RECORD.target_folders['cli/the_second_folder'];
+  return {
+    ...FIXTURE_RECORD,
+    target_folders: {
+      ...FIXTURE_RECORD.target_folders,
+      'cli/the_second_folder': {
+        crate: row.crate,
+        folder: row.folder,
+        stands_under: row.stands_under,
+        why: row.why,
+        what_it_holds: sentence,
+      },
+    },
+  };
+}
+
+/**
+ The fixture's record with the sentence of its second folder left out.
+
+ @returns the record a fixture writes
+
+ @example
+ ```ts
+ const record = withoutTheSecondFoldersSentence();
+ ```
+ */
+function withoutTheSecondFoldersSentence(): Record<string, unknown> {
+  /**
+   The row of the second folder as the fixture writes it.
+   */
+  const row = FIXTURE_RECORD.target_folders['cli/the_second_folder'];
+  return {
+    ...FIXTURE_RECORD,
+    target_folders: {
+      ...FIXTURE_RECORD.target_folders,
+      'cli/the_second_folder': {
+        crate: row.crate,
+        folder: row.folder,
+        stands_under: row.stands_under,
+        why: row.why,
+      },
+    },
+  };
+}
+
+/**
  A copy of the record with one fault planted in it.
 
  @param fault - the fault's name, one of the four this file plants
@@ -305,21 +371,18 @@ function plantedRecord({ fault, }: { readonly fault: string; },): Record<string,
     return record;
   }
   if (fault === 'a target folder with no sentence') {
-    delete record.target_folders['cli/the_second_folder'].what_it_holds;
-    return record;
+    return withoutTheSecondFoldersSentence();
   }
   if (fault === 'a target folder whose sentence is empty') {
-    record.target_folders['cli/the_second_folder'].what_it_holds = '';
-    return record;
+    return withTheSecondFoldersSentence({ sentence: '', },);
   }
   if (fault === 'a target folder whose sentence is more than one') {
-    record.target_folders['cli/the_second_folder'].what_it_holds
-      = 'One module of the fixture that does half its job. Another one follows it.';
-    return record;
+    return withTheSecondFoldersSentence({
+      sentence: 'One module of the fixture that does half its job. Another one follows it.',
+    },);
   }
   if (fault === 'a target folder whose sentence only repeats its name') {
-    record.target_folders['cli/the_second_folder'].what_it_holds = 'The second folder.';
-    return record;
+    return withTheSecondFoldersSentence({ sentence: 'The second folder.', },);
   }
   if (fault === 'a name that is no Rust module name') {
     /**

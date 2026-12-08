@@ -244,7 +244,22 @@ const WORDS_THAT_CARRY_NO_SUBJECT: ReadonlySet<string> = new Set([
  The endings English adds to a noun or a verb, longest first, which a comparison of a sentence with a folder's name takes
  off so that `moves` and `moving` meet.
  */
-const ENDINGS_A_NOUN_OR_VERB_TAKES: readonly string[] = ['ing', 'ed', 'es', 's',];
+const ENDINGS_A_NOUN_OR_VERB_TAKES: readonly string[] = [
+  'ing',
+  'ed',
+  'es',
+  's',
+];
+
+/**
+ The consonants a last letter may be doubled into, which the ending leaves behind when two of one stand before it.
+ */
+const CONSONANTS_AN_ENDING_DOUBLES = 'bdfglmnprt';
+
+/**
+ The length a word must pass before a last `e` is taken off it, so that a short word such as `the` keeps its shape.
+ */
+const SHORTEST_WORD_WITH_A_STEM = 4;
 
 /**
  The words of one text, lowercase and without punctuation.
@@ -258,10 +273,47 @@ const ENDINGS_A_NOUN_OR_VERB_TAKES: readonly string[] = ['ing', 'ed', 'es', 's',
  wordsOf({ text: 'The second, folded folder.' });
  ```
  */
-function wordsOf({ text, }: { readonly text: string; },): readonly string[] {
-  return text.toLowerCase().split(/[^a-z0-9]+/u,).filter(function isWord(word) {
-    return word !== '';
-  },);
+function wordsOf({
+  text,
+}: {
+  readonly text: string;
+},): readonly string[] {
+  /**
+   The text in the letters words are compared in.
+   */
+  const lower = text.toLowerCase();
+  /**
+   The words read so far, and where the word being read began.
+   */
+  const words: string[] = [];
+  /**
+   Where the word being read begins.
+   */
+  let start = 0;
+  for (let index = 0; index <= lower.length; index += 1) {
+    /**
+     The character at this place, which is nothing at the end of the text, where its last word ends.
+     */
+    const character = lower[index] ?? '';
+    /**
+     Whether a character is a letter a word may hold.
+     */
+    const isLetter = (character >= 'a') && (character <= 'z');
+    /**
+     Whether a character is a digit a word may hold.
+     */
+    const isDigit = (character >= '0') && (character <= '9');
+    if (isLetter || isDigit)
+      continue;
+    if (index > start) {
+      words.push(lower.slice(
+        start,
+        index,
+      ),);
+    }
+    start = index + 1;
+  }
+  return words;
 }
 
 /**
@@ -276,21 +328,54 @@ function wordsOf({ text, }: { readonly text: string; },): readonly string[] {
  stemOf({ word: 'moving' });
  ```
  */
-function stemOf({ word, }: { readonly word: string; },): string {
+function stemOf({
+  word,
+}: {
+  readonly word: string;
+},): string {
   for (const ending of ENDINGS_A_NOUN_OR_VERB_TAKES) {
-    if (word.length <= ending.length + 2 || !word.endsWith(ending,))
+    /**
+     The length a word must pass before this ending may be taken off it.
+     */
+    const shortest = ending.length + 2;
+    if ((word.length <= shortest) || (!word.endsWith(ending,)))
       continue;
     /**
-     The word without the ending and without a last letter the ending doubled.
+     The word without the ending taken off it.
      */
-    let stem = word.slice(0, -ending.length,);
-    if (/([bdfglmnprt])\1$/u.test(stem,))
-      stem = stem.slice(0, -1,);
-    if (stem.length > 3 && stem.endsWith('e',))
-      stem = stem.slice(0, -1,);
+    let stem = word.slice(
+      0,
+      -ending.length,
+    );
+    /**
+     The last letter of the stem.
+     */
+    const last = stem.at(-1) ?? '';
+    /**
+     The letter before the last one, which an ending doubles.
+     */
+    const before = stem.at(-2) ?? '';
+    if ((last === before) && CONSONANTS_AN_ENDING_DOUBLES.includes(last,)) {
+      stem = stem.slice(
+        0,
+        -1,
+      );
+    }
+    if ((stem.length >= SHORTEST_WORD_WITH_A_STEM) && stem.endsWith('e',)) {
+      stem = stem.slice(
+        0,
+        -1,
+      );
+    }
     return stem;
   }
-  return word.length > 3 && word.endsWith('e',) ? word.slice(0, -1,) : word;
+  if ((word.length >= SHORTEST_WORD_WITH_A_STEM) && word.endsWith('e',)) {
+    return word.slice(
+      0,
+      -1,
+    );
+  }
+  return word;
 }
 
 /**
@@ -310,7 +395,7 @@ function stemOf({ word, }: { readonly word: string; },): string {
  ```
  */
 function isOneSentence(text: string,): boolean {
-  if (text === '' || text !== text.trim())
+  if ((text === '') || (text !== text.trim()))
     return false;
   if (text.includes('\n',) || text.includes('\r',))
     return false;
@@ -319,10 +404,23 @@ function isOneSentence(text: string,): boolean {
   /**
    The sentence without the full stop that ends it.
    */
-  const body = text.slice(0, -1,);
+  const body = text.slice(
+    0,
+    -1,
+  );
   if (body.includes('!',) || body.includes('?',))
     return false;
-  return !/\.\s/u.test(body,);
+  for (let index = 0; index < body.length; index += 1) {
+    if (body[index] !== '.')
+      continue;
+    /**
+     The character after a full stop, which starts a second sentence when it is a space.
+     */
+    const next = body[index + 1] ?? '';
+    if ((next === ' ') || (next === '\t'))
+      return false;
+  }
+  return true;
 }
 
 /**
@@ -353,7 +451,12 @@ function onlyRepeatsTheFolderName({
    Every word the folder's name holds, and the shape of each.
    */
   const named = new Set<string>();
-  for (const word of wordsOf({ text: folder.replaceAll('_', ' ',), },)) {
+  for (const word of wordsOf({
+    text: folder.replaceAll(
+      '_',
+      ' ',
+    ),
+  },)) {
     named.add(word,);
     named.add(stemOf({ word, },),);
   }
@@ -585,12 +688,20 @@ function rowOfRecord({
    The sentence saying what the folder holds, left absent when the row holds none so that the finding names the folder.
    */
   const whatItHolds: unknown = held.what_it_holds;
+  if ((typeof whatItHolds) !== 'string') {
+    return {
+      crate,
+      folder,
+      stands_under: standsUnder,
+      why,
+    };
+  }
   return {
     crate,
     folder,
     stands_under: standsUnder,
     why,
-    ...(typeof whatItHolds === 'string' ? { what_it_holds: whatItHolds, } : {}),
+    what_it_holds: whatItHolds,
   };
 }
 
@@ -764,7 +875,7 @@ export function findingsOfTheGroup({
      The sentence saying what the folder holds, which every row must carry before anything moves.
      */
     const sentence = row.what_it_holds;
-    if (sentence === undefined || sentence.trim() === '')
+    if ((sentence === undefined) || (sentence.trim() === ''))
       findings.push(`the row ${key} holds no sentence saying what it holds`);
     else if (!isOneSentence(sentence,))
       findings.push(`the row ${key} says what it holds in more than one sentence`);
