@@ -452,6 +452,11 @@ on the tree at the tip of this branch:
   so that merge brought its mend,
   and this round's own modules pass in both runs:
   6 PASS lines under the two backends' suites and 3 under `mvm-guest-detached-script`'s.
+  A third whole run,
+  at the very tip of this branch after its last merge of `main`,
+  exited 0 with 1,818 PASS lines and 0 `[FAIL]` lines (`lint-types-format-and-test-unit-at-the-very-tip.txt`,
+  which holds `lint:types`,
+  the crate's format check and that run in one call).
 
 - The changed test file alone,
   `mise run //package/git-policy/cli:test:unit -- e2e/step-22-arms/detached-step.unit.test.ts`,
@@ -508,8 +513,8 @@ by `git diff --numstat origin/main...HEAD` at the tip:
   and `e2e/zfs-step-22-measurements-guest.ts` 0 and 9;
 
 - the two Markdown files,
-  581 added and 13 removed:
-  this page 565 and 0,
+  591 added and 13 removed:
+  this page 575 and 0,
   and `e2e/README.md` 16 and 13;
 
 - the one test file,
