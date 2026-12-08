@@ -21,6 +21,8 @@
 //! ```
 
 use super::commit::remove_settled;
+/// The harness's own reading of the bound one command's line states.
+use super::support_observation_bound::line_bound_of;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::{
     Fixture,
@@ -40,6 +42,7 @@ use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,
 };
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::service::service_fault::AFTER_PROMOTE;
 use std::ffi::OsStr;
 use std::path::PathBuf;
@@ -136,7 +139,11 @@ fn commit_and_die_after_promote(
         git_policy_cli::service::service_fault::FAULT_VARIABLE,
         AFTER_PROMOTE,
     );
-    let output: Output = command.output().expect("the wrapped commit runs");
+    // The bound is the one the command's own line states (`COMMIT_BOUND_SECONDS`, through `wrapped_commit`), read by the
+    //  harness's own reader of that line, so this wait ends the commit where its line's `timeout` does.
+    let within: Duration = line_bound_of(&command).kept;
+    let output: Output =
+        output_of_within_bound(&mut command, within).expect("the wrapped commit runs");
     assert!(
         !output.status.success(),
         "the wrapper was killed at the fault point: {:?}",
@@ -174,11 +181,16 @@ fn remote_has(
     setup: &Setup,
     commit: &str,
 ) -> bool {
-    let asked: Output = crate::support_native_git_command::direct(&setup.fixture)
-        .current_dir(setup.remote.as_path())
-        .args(["cat-file", "-e", format!("{commit}^{{commit}}").as_str()])
-        .output()
-        .expect("real Git answers");
+    let mut asking: Command = crate::support_native_git_command::direct(&setup.fixture);
+    asking.current_dir(setup.remote.as_path()).args([
+        "cat-file",
+        "-e",
+        format!("{commit}^{{commit}}").as_str(),
+    ]);
+    // The bound is the one the command's own line states (`NATIVE_GIT_BOUND_SECONDS`, the supervisor's shared
+    //  backstop), read by the harness's own reader of that line, so this wait ends the query where the line does.
+    let within: Duration = line_bound_of(&asking).kept;
+    let asked: Output = output_of_within_bound(&mut asking, within).expect("real Git answers");
     return asked.status.success();
 }
 
@@ -211,7 +223,11 @@ fn run_without_settling(
     let mut command: Command =
         super::commit::wrapped_commit(&setup.fixture, setup.repo.as_path(), arguments);
     command.env("XDG_RUNTIME_DIR", &setup.service.runtime);
-    let output: Output = command.output().expect("the wrapped command runs");
+    // The bound is the one the command's own line states (`COMMIT_BOUND_SECONDS`, through `wrapped_commit`), read by the
+    //  harness's own reader of that line, so this wait ends the command where its line's `timeout` does.
+    let within: Duration = line_bound_of(&command).kept;
+    let output: Output =
+        output_of_within_bound(&mut command, within).expect("the wrapped command runs");
     return Observed {
         code: output.status.code(),
         stdout: output.stdout,
@@ -324,6 +340,15 @@ fn the_queued_line_names_the_bound_and_how_long_the_record_has_waited() {
         .expect("the record opens")
         .set_modified(aged)
         .expect("the record is aged");
+    // What: the remote does not hold the commit, read while the service is stopped.
+    // Why:  the sentence is about a record no service pushed, and only the state before the command that wakes a
+    //  service from its stop is that: the record is eligible the moment one looks at the queue, so a read after the
+    //  command measures how fast this host scheduled that service rather than what the command said. The command's own
+    //  answer is held to naming the record queued by the assertions below.
+    assert!(
+        !remote_has(&setup, commit.as_str()),
+        "nothing pushed it while no service ran"
+    );
     let said: Observed = run_without_settling(&setup, &["status", "--short"]);
     let text: String = stderr_of(&said);
     assert!(
@@ -347,10 +372,6 @@ fn the_queued_line_names_the_bound_and_how_long_the_record_has_waited() {
                 .as_str()
         ),
         "and gives the wait as it is: {text}"
-    );
-    assert!(
-        !remote_has(&setup, commit.as_str()),
-        "nothing pushed it while no service ran"
     );
     remove_settled(&setup.fixture);
 }
@@ -514,7 +535,11 @@ fn commit_through(
         &["commit", "--quiet", "-m", content.trim(), "--", "a.txt"],
     );
     command.env("XDG_RUNTIME_DIR", &setup.service.runtime);
-    let output: Output = command.output().expect("the wrapped commit runs");
+    // The bound is the one the command's own line states (`COMMIT_BOUND_SECONDS`, through `wrapped_commit`), read by the
+    //  harness's own reader of that line, so this wait ends the commit where its line's `timeout` does.
+    let within: Duration = line_bound_of(&command).kept;
+    let output: Output =
+        output_of_within_bound(&mut command, within).expect("the wrapped commit runs");
     assert!(
         output.status.success(),
         "{}",
@@ -574,7 +599,11 @@ fn commit_and_die_after_the_verdict(
         git_policy_cli::service::service_fault::FAULT_VARIABLE,
         git_policy_cli::service::service_fault::AFTER_THE_VERDICT,
     );
-    let output: Output = command.output().expect("the wrapped commit runs");
+    // The bound is the one the command's own line states (`COMMIT_BOUND_SECONDS`, through `wrapped_commit`), read by the
+    //  harness's own reader of that line, so this wait ends the commit where its line's `timeout` does.
+    let within: Duration = line_bound_of(&command).kept;
+    let output: Output =
+        output_of_within_bound(&mut command, within).expect("the wrapped commit runs");
     assert!(
         !output.status.success(),
         "the wrapper was killed at the fault point: {:?}",
