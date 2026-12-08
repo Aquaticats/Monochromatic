@@ -33,7 +33,6 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
     run_wrapped,
 };
-use git_policy_cli::landing::service_claim_watch::LOOK_AGAIN_AFTER;
 use git_policy_cli::landing::service_handoff_push_notices::PUSH_QUEUED_AFTER;
 use git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory;
 use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
@@ -41,6 +40,7 @@ use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
     state_directory,
 };
 use git_policy_cli::service::service_fault::AFTER_PROMOTE;
+use git_policy_cli::service::wait_ceilings::LOOK_AGAIN_AFTER;
 use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::process::{
