@@ -10277,7 +10277,9 @@ mise run //:format:monochromatic-lint -- package/git-policy/cli
 - A file over the line limit is split into sibling files whose names say what they hold,
   by what the parts use:
   the leaf goes first in the folder's `mod.rs`,
-  and the parent that uses it re-exports what other files import.
+  and every file that imports a moved name imports it from the sibling that defines it,
+  never through the file that used to hold it,
+  because a re-export hides the use from the folder's `uses` links and from its order of files.
 - The package's own `lint` is also reached from the root `lint`,
   so the root run lints this package twice,
   once through the package task and once in the repository-wide pass,
@@ -11324,7 +11326,10 @@ each with its sidecar test file.
   It declares each folder (`pub mod command;`) and re-exports nothing.
 - Each folder's `mod.rs` declares the modules inside it with one documented line each.
 - A path names the folder and then the module,
-  as `crate::command::command_options` does.
+  as `crate::command::command_options` does,
+  and a name inside that module is reached through the module that defines it:
+  no file outside a folder's `mod.rs` and the root re-exports a name of another file,
+  so an import names the file the name is declared in.
 - From another crate the same module is `git_policy_cli::command::command_options`.
   The fuzz crate and the integration tests name modules the same way.
 - `use super::` in a module that a folder declares directly names the folder,
@@ -11346,7 +11351,8 @@ so today's findings stand in the two allow lists beside this file:
 - `layout-allow-list/folder-rule.txt` holds what `rust/folder-uses-links` still reports:
   a `uses <folder> -> <folder>` line for the uses inside a folder or an entry loop,
   a `glob <file> <module>` line for a `pub use folder::*` re-export,
-  which keeps the crate's flat module paths,
+  which the linter reads as the module that writes it rather than the module it names,
+  so each of the three such re-exports left takes one line,
   a `missing-link <folder> -> <folder>` line for a `uses` link the crate does not hold,
   and the lines of the rule's other findings,
   among them the module files a group folder holds beside its child folders.
