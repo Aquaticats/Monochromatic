@@ -34,6 +34,7 @@ import { textOutsideItsCommentsAndLiterals, } from './the-crate-split-rounds-lef
 import { moduleShapeOf, } from './the-crate-split-rounds-left-inline-modules-in-a-text.ts';
 import { reExportsANameOfAnInlineModule, } from './the-crate-split-rounds-left-whether-a-path-stays-inside-a-body.ts';
 import { roundSix, } from './the-crate-split-rounds-left-code-readings.ts';
+import type { RoundReading, } from './the-crate-split-rounds-left-reading.ts';
 import { readCrateSources, } from './the-crate-split-rounds-left-sources.ts';
 
 /**
@@ -59,6 +60,12 @@ const scratchParent = join(
   'temp',
   'agent',
 );
+
+/**
+ The repository root a reading of one text is given, which holds no lifted library's package, so that reading counts the
+ crate's own one file and nothing else.
+ */
+const PROBE_ROOT = '/probe';
 
 /**
  The group the plan's placement data gives the fixture's program file.
@@ -465,7 +472,10 @@ async function makeFixture({
  ```
  */
 async function readSix(root: string,): Promise<Awaited<ReturnType<typeof roundSix>>> {
-  return roundSix({ sources: await readCrateSources({ root, },), },);
+  return await roundSix({
+    root,
+    sources: await readCrateSources({ root, },),
+  },);
 }
 
 /**
@@ -521,17 +531,18 @@ function placeAfterUse({
 
  @example
  ```ts
- const reading = oneTextRead({ text: 'mod other { pub struct A; }\npub use other::A;\n' });
+ const reading = await oneTextRead({ text: 'mod other { pub struct A; }\npub use other::A;\n' });
  ```
  */
 function oneTextRead({ text, }: {
   readonly text: string;
-},): ReturnType<typeof roundSix> {
+},): Promise<RoundReading> {
   /**
    The one file of this reading, which stands outside every index file.
    */
   const file = '/probe/package/git-policy/cli/src/native/probe/a_file.rs';
   return roundSix({
+    root: PROBE_ROOT,
     sources: {
       files: [file,],
       sources: [file,],
@@ -1129,7 +1140,7 @@ await describe({
          The merge owner's text: one gate's body holds an item, the other gate's a file module, and the line is gated
          like the second.
          */
-        const reading = oneTextRead({ text: '#[cfg(unix)]\n'
+        const reading = await oneTextRead({ text: '#[cfg(unix)]\n'
           + 'mod other {\n'
           + '    pub struct B;\n'
           + '}\n'
@@ -1147,7 +1158,7 @@ await describe({
       name: 'the same two bodies excuse nothing when the path ends on the file module',
       timeout: CASE_TIMEOUT_MS,
       async fn() {
-        const reading = oneTextRead({ text: '#[cfg(unix)]\n'
+        const reading = await oneTextRead({ text: '#[cfg(unix)]\n'
           + 'mod other {\n'
           + '    pub struct B;\n'
           + '}\n'
@@ -1164,7 +1175,7 @@ await describe({
       name: 'two bodies of one name one level down excuse nothing when the second holds the file module',
       timeout: CASE_TIMEOUT_MS,
       async fn() {
-        const reading = oneTextRead({ text: 'mod other {\n'
+        const reading = await oneTextRead({ text: 'mod other {\n'
           + '    #[cfg(unix)]\n'
           + '    pub mod inner {\n'
           + '        pub struct B;\n'
@@ -1183,7 +1194,7 @@ await describe({
       name: 'three bodies of one name excuse nothing when only the third holds the file module',
       timeout: CASE_TIMEOUT_MS,
       async fn() {
-        const reading = oneTextRead({ text: '#[cfg(a)]\n'
+        const reading = await oneTextRead({ text: '#[cfg(a)]\n'
           + 'mod other { pub struct B; }\n'
           + '#[cfg(b)]\n'
           + 'mod other { pub struct C; }\n'
@@ -1201,12 +1212,12 @@ await describe({
         /**
          One body holding a file module beside an item, globbed whole.
          */
-        const globbed = oneTextRead({ text: 'mod other { pub mod inner; pub struct A; }\npub use other::*;\n', },);
+        const globbed = await oneTextRead({ text: 'mod other { pub mod inner; pub struct A; }\npub use other::*;\n', },);
         expect(globbed.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
         /**
          The same glob written inside a brace list.
          */
-        const listed = oneTextRead({ text: 'mod other { pub mod inner; pub struct A; }\npub use other::{*};\n', },);
+        const listed = await oneTextRead({ text: 'mod other { pub mod inner; pub struct A; }\npub use other::{*};\n', },);
         expect(listed.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
       },
     },),
@@ -1218,17 +1229,17 @@ await describe({
         /**
          One body holding only items, globbed whole.
          */
-        const globbed = oneTextRead({ text: 'mod other { pub struct A; pub struct B; }\npub use other::*;\n', },);
+        const globbed = await oneTextRead({ text: 'mod other { pub struct A; pub struct B; }\npub use other::*;\n', },);
         expect(globbed.reason,).toBe('no re-export stands outside an index file',);
         /**
          One body holding another body, whose item the path reaches through both.
          */
-        const through = oneTextRead({ text: 'mod other { pub mod inner { pub struct A; } }\npub use other::inner::A;\n', },);
+        const through = await oneTextRead({ text: 'mod other { pub mod inner { pub struct A; } }\npub use other::inner::A;\n', },);
         expect(through.reason,).toBe('no re-export stands outside an index file',);
         /**
          One brace list whose every entry is an item of one body.
          */
-        const listed = oneTextRead({
+        const listed = await oneTextRead({
           text: 'mod other { pub struct A; pub struct B; }\npub use {other::A, other::B};\n',
         },);
         expect(listed.reason,).toBe('no re-export stands outside an index file',);
@@ -1239,7 +1250,7 @@ await describe({
       name: 'a macro a body holds makes its walk uncertain, so a glob over that body counts',
       timeout: CASE_TIMEOUT_MS,
       async fn() {
-        const reading = oneTextRead({ text: 'mod other {\n'
+        const reading = await oneTextRead({ text: 'mod other {\n'
           + '    macro_rules! make {\n'
           + '        () => {\n'
           + '            mod inner;\n'
@@ -1264,7 +1275,7 @@ await describe({
          One body importing another file's name under `pub(in …)`, which is no re-export line of its own, and the line
          the body's name is re-exported by.
          */
-        const reading = oneTextRead({ text: 'mod other {\n'
+        const reading = await oneTextRead({ text: 'mod other {\n'
           + '    pub(in crate) use crate::elsewhere::B;\n'
           + '}\n'
           + 'pub(crate) use other::B;\n', },);
@@ -1280,10 +1291,12 @@ await describe({
          One body importing another file's name under each visibility the command reads, and the line naming it, whose
          count is the import's own line and the outer statement both.
          */
-        for (const inner of ['pub(crate) use crate::elsewhere::B;', 'pub use crate::elsewhere::B;',]) {
-          const reading = oneTextRead({ text: `mod other {\n    ${inner}\n}\npub(crate) use other::B;\n`, },);
+        const readings = await Promise.all(['pub(crate) use crate::elsewhere::B;', 'pub use crate::elsewhere::B;',]
+          .map(async function readOf(inner) {
+            return await oneTextRead({ text: `mod other {\n    ${inner}\n}\npub(crate) use other::B;\n`, },);
+          },),);
+        for (const reading of readings)
           expect(reading.reason,).toBe('2 re-export lines in 1 files stand outside an index file',);
-        }
       },
     },),
 
@@ -1291,7 +1304,7 @@ await describe({
       name: 'a private import of the body makes the line that names it count',
       timeout: CASE_TIMEOUT_MS,
       async fn() {
-        const reading = oneTextRead({ text: 'mod other {\n'
+        const reading = await oneTextRead({ text: 'mod other {\n'
           + '    use crate::elsewhere::B;\n'
           + '}\n'
           + 'pub(crate) use other::B;\n', },);
@@ -1303,7 +1316,7 @@ await describe({
       name: 'a name a body imports under another name is no item of it either',
       timeout: CASE_TIMEOUT_MS,
       async fn() {
-        const reading = oneTextRead({ text: 'mod other {\n'
+        const reading = await oneTextRead({ text: 'mod other {\n'
           + '    pub(crate) use crate::elsewhere::B as C;\n'
           + '}\n'
           + 'pub(crate) use other::C;\n', },);
@@ -1315,7 +1328,7 @@ await describe({
       name: 'a brace list whose one entry is an import of the body counts, beside the entry that is an item',
       timeout: CASE_TIMEOUT_MS,
       async fn() {
-        const reading = oneTextRead({ text: 'mod other {\n'
+        const reading = await oneTextRead({ text: 'mod other {\n'
           + '    pub struct A;\n'
           + '    pub(crate) use crate::elsewhere::B;\n'
           + '}\n'
@@ -1328,7 +1341,7 @@ await describe({
       name: 'a glob over a body that imports a name under a visibility publishes it, so it counts',
       timeout: CASE_TIMEOUT_MS,
       async fn() {
-        const reading = oneTextRead({ text: 'mod other {\n'
+        const reading = await oneTextRead({ text: 'mod other {\n'
           + '    pub struct A;\n'
           + '    pub(crate) use crate::elsewhere::B;\n'
           + '}\n'
@@ -1345,7 +1358,7 @@ await describe({
          One body declaring one name by each item keyword, each with a visibility or an attribute before it, and an
          outer brace list naming all eight.
          */
-        const items = oneTextRead({ text: 'mod other {\n'
+        const items = await oneTextRead({ text: 'mod other {\n'
           + '    pub fn a() {}\n'
           + '    #[derive(Debug)]\n'
           + '    pub struct B;\n'
@@ -1361,7 +1374,7 @@ await describe({
         /**
          One body holding items and private imports only, globbed whole.
          */
-        const globbed = oneTextRead({ text: 'mod other {\n'
+        const globbed = await oneTextRead({ text: 'mod other {\n'
           + '    use crate::elsewhere::B;\n'
           + '    pub struct A;\n'
           + '}\n'
@@ -1377,7 +1390,7 @@ await describe({
         /**
          The store's body, its three names as the file declares them.
          */
-        const store = oneTextRead({ text: '#[cfg(not(unix))]\n'
+        const store = await oneTextRead({ text: '#[cfg(not(unix))]\n'
           + 'mod other {\n'
           + '    #[derive(Debug)]\n'
           + '    pub enum OpenFailure {\n'
@@ -1398,7 +1411,7 @@ await describe({
         /**
          The ladder's body, its four names as the file declares them.
          */
-        const ladder = oneTextRead({ text: '#[cfg(not(target_os = "linux"))]\n'
+        const ladder = await oneTextRead({ text: '#[cfg(not(target_os = "linux"))]\n'
           + 'mod other {\n'
           + '    pub struct Ladder;\n'
           + '    pub struct LadderResult {\n'
@@ -1430,7 +1443,7 @@ await describe({
          One body whose name is an item of this file under one gate and a file of its own under the other, so the line
          that names it re-exports another file's module where the second gate holds.
          */
-        const reading = oneTextRead({ text: 'mod other {\n'
+        const reading = await oneTextRead({ text: 'mod other {\n'
           + '    #[cfg(unix)]\n'
           + '    pub struct inner;\n'
           + '    #[cfg(not(unix))]\n'
@@ -1445,7 +1458,7 @@ await describe({
       name: 'the same name as one entry of a brace list counts, beside the entry that is an item alone',
       timeout: CASE_TIMEOUT_MS,
       async fn() {
-        const reading = oneTextRead({ text: 'mod other {\n'
+        const reading = await oneTextRead({ text: 'mod other {\n'
           + '    pub struct A;\n'
           + '    #[cfg(unix)]\n'
           + '    pub struct inner;\n'
@@ -1465,7 +1478,7 @@ await describe({
          One body whose name is an item of this file under one gate and another file's name under the other, so the
          count is the import's own line and the line that names it both.
          */
-        const reading = oneTextRead({ text: 'mod other {\n'
+        const reading = await oneTextRead({ text: 'mod other {\n'
           + '    #[cfg(unix)]\n'
           + '    pub struct B;\n'
           + '    #[cfg(not(unix))]\n'
@@ -1483,7 +1496,7 @@ await describe({
         /**
          One body whose two functions each write `const` before their own keyword, which is one declaration each.
          */
-        const reading = oneTextRead({ text: 'mod other {\n'
+        const reading = await oneTextRead({ text: 'mod other {\n'
           + '    pub const fn constant() {}\n'
           + '    pub const unsafe fn unsafely() {}\n'
           + '}\n'
