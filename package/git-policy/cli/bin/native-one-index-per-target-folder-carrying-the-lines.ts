@@ -1,0 +1,453 @@
+/**
+ One old index's lines, each carried to the target folder the placement gives it and renamed to the name it takes there.
+
+ A `mod` line is carried by the module it declares, a `use` item by the module it names first, and a list entry by the
+ module its file belongs to. A line whose module or file the placement does not name is refused with the reason that says
+ so, and never dropped: its own comment, doc and attribute lines ride beside it in the finding.
+ */
+import type {
+  CarriedEntry,
+  CarriedMod,
+  CarriedUse,
+  DeclaredModulePlacement,
+  LineFinding,
+  ParsedOldIndex,
+  UnsplitLine,
+  UnsplitReason,
+} from './native-one-index-per-target-folder-parts.ts';
+import { pathValueIn, } from './native-one-index-per-target-folder-reading-the-lines.ts';
+import { reexportedNamesOf, } from './native-one-index-per-target-folder-reading-the-reexports.ts';
+import {
+  declarationRenamed,
+  entryRenamed,
+  pathRenamed,
+  useRenamed,
+} from './native-one-index-per-target-folder-renaming-a-carried-line.ts';
+
+//region The words one carried line is walked by
+
+/**
+ The extension every Rust file's name ends with.
+ */
+const RUST_EXTENSION = '.rs';
+
+//endregion
+
+//region The sentence a finding is written as
+
+/**
+ The sentence that says why one line cannot be split, for a reader who meets it.
+
+ @param reason - one of the three reasons this reading answers
+
+ @returns the reason as a clause a sentence reads
+
+ @example
+ ```ts
+ reasonClause({ reason: 'names no placed module' }); // 'it names no placed module'
+ ```
+ */
+function reasonClause({ reason, }: {
+  readonly reason: UnsplitReason;
+},): string {
+  if (reason === 'code in the index') return 'it is code in the index, which an index may not hold';
+  if (reason === 'names no placed module') return 'it names no placed module';
+  return 'it is a line this reading cannot read';
+}
+
+/**
+ One line this reading refuses, as the caller reads it.
+
+ @param finding - the line, its block and the reason
+
+ @param folder - the old index's folder, which the sentence names
+
+ @returns the finding with the sentence that names the folder, the line, its text and the reason
+
+ @example
+ ```ts
+ unsplitLine({ finding, folder: 'native/lock' });
+ ```
+ */
+export function unsplitLine({
+  finding,
+  folder,
+}: {
+  readonly finding: LineFinding;
+  readonly folder: string;
+},): UnsplitLine {
+  /**
+   The reason, as the clause the sentence reads.
+   */
+  const clause = reasonClause({ reason: finding.reason, },);
+  return {
+    line: finding.line,
+    text: finding.text,
+    block: finding.block,
+    reason: finding.reason,
+    message: `The index of '${folder}' holds the line ${String(finding.line,)} that this reading cannot split, because ${clause}: ${finding.text}`,
+  };
+}
+
+/**
+ Every finding the reading answered, in the old index's line order.
+
+ @param findings - every line the reading refused
+
+ @param folder - the old index's folder, which every sentence names
+
+ @returns the findings as the answer holds them
+
+ @example
+ ```ts
+ findingsOf({ findings, folder: 'native/lock' });
+ ```
+ */
+export function findingsOf({
+  findings,
+  folder,
+}: {
+  readonly findings: readonly LineFinding[];
+  readonly folder: string;
+},): readonly UnsplitLine[] {
+  return findings
+    .map(function sentence(finding): UnsplitLine {
+      return unsplitLine({
+        finding,
+        folder,
+      },);
+    },)
+    .toSorted(function inLineOrder(
+      left,
+      right,
+    ): number {
+      return left.line - right.line;
+    },);
+}
+
+//endregion
+
+//region Carrying the body's lines
+
+/**
+ The `#[path]` value one declaration's block carries, and empty when it carries none.
+
+ @param block - every comment, doc and attribute line above a declaration
+
+ @returns the attribute's value, and empty when the block carries no attribute
+
+ @example
+ ```ts
+ pathOfBlock({ block: ['#[path = "odd_guest_tests.rs"]'] }); // 'odd_guest_tests.rs'
+ ```
+ */
+function pathOfBlock({ block, }: {
+  readonly block: readonly string[];
+},): string {
+  /**
+   Every value the block's lines carry.
+   */
+  const values = block.map(function valueOf(line): string {
+    return pathValueIn({ line, },);
+  },);
+  /**
+   The first value the block carries, and empty when it carries none.
+   */
+  const named = values.find(function isFile(value): boolean {
+    return value !== '';
+  },);
+  return named ?? '';
+}
+
+/**
+ One old index's `mod` lines and `use` items, each carried to its target folder or refused by name.
+
+ @param parsed - the old index, as the reading answered it
+
+ @param placements - the placement of every module the index names
+
+ @returns the carried `mod` lines, the carried `use` items, both in the old body's order, and every finding they gave
+
+ @example
+ ```ts
+ carriedItemsOf({ parsed, folder: 'native/lock', placements });
+ ```
+ */
+export function carriedItemsOf({
+  parsed,
+  placements,
+}: {
+  readonly parsed: ParsedOldIndex;
+  readonly placements: ReadonlyMap<string, DeclaredModulePlacement>;
+},): {
+  readonly mods: readonly CarriedMod[];
+  readonly uses: readonly CarriedUse[];
+  readonly findings: readonly LineFinding[];
+} {
+  /**
+   The carried `mod` lines.
+   */
+  const mods: CarriedMod[] = [];
+  /**
+   The carried `use` items.
+   */
+  const uses: CarriedUse[] = [];
+  /**
+   The lines this reading refuses.
+   */
+  const findings: LineFinding[] = [];
+  /**
+   The old body's items, in the order the old index writes them.
+   */
+  const oldItems = parsed.items;
+  for (const [at, item,] of oldItems.entries()) {
+    if (item.kind === 'mod') {
+      /**
+       The placement of the module this line declares, or nothing when nothing places it.
+       */
+      const placement = placements.get(item.name,);
+      if (placement === undefined) {
+        findings.push({
+          line: item.line,
+          text: item.declaration,
+          block: item.block,
+          reason: 'names no placed module',
+        },);
+        continue;
+      }
+      /**
+       The `#[path]` value above the declaration, and empty when it names no file of its own.
+       */
+      const path = pathOfBlock({ block: item.block, },);
+      /**
+       The block above the declaration, with a `#[path]` value following the file's new name.
+       */
+      const blockLines = item.block;
+      /**
+       The block above the declaration, with a `#[path]` value following the file's new name.
+       */
+      const block = blockLines.map(function pathFollows(line): string {
+        if (path === '') return line;
+        return pathRenamed({
+          line,
+          targetModule: placement.targetModule,
+        },);
+      },);
+      mods.push({
+        targetFolder: placement.targetFolder,
+        order: at,
+        lines: [
+          ...block,
+          declarationRenamed({
+            declaration: item.declaration,
+            name: item.name,
+            targetModule: placement.targetModule,
+          },),
+        ],
+      },);
+      continue;
+    }
+    /**
+     The placement of the module this item names first, or nothing when nothing places it.
+     */
+    const placement = placements.get(item.module,);
+    /**
+     The item's own lines.
+     */
+    const itemLines = item.lines;
+    /**
+     The item's whole text, which its finding carries when nothing places the module it names.
+     */
+    const itemText = itemLines.join('\n',);
+    if (placement === undefined) {
+      findings.push({
+        line: item.line,
+        text: itemText,
+        block: item.block,
+        reason: 'names no placed module',
+      },);
+      continue;
+    }
+    /**
+     The item's own lines, its first module renamed.
+     */
+    const renamed = useRenamed({
+      lines: itemLines,
+      module: item.module,
+      targetModule: placement.targetModule,
+    },);
+    uses.push({
+      targetFolder: placement.targetFolder,
+      order: at,
+      lines: [
+        ...item.block,
+        ...renamed,
+      ],
+      reexportedNames: reexportedNamesOf({
+        lines: item.lines,
+        module: item.module,
+      },),
+    },);
+  }
+  return {
+    mods,
+    uses,
+    findings,
+  };
+}
+
+/**
+ The module each file of one old index is declared by, as its list would spell the file.
+
+ @param parsed - the old index, as the reading answered it
+
+ @returns the declared module name of each file a `mod` line of the index declares
+
+ @example
+ ```ts
+ moduleOfFileOf({ parsed }); // new Map([['index_lock.rs', 'index_lock']])
+ ```
+ */
+export function moduleOfFileOf({ parsed, }: {
+  readonly parsed: ParsedOldIndex;
+},): ReadonlyMap<string, string> {
+  /**
+   The declared module name of each file.
+   */
+  const moduleOfFile = new Map<string, string>();
+  for (const item of parsed.items) {
+    if (item.kind !== 'mod') continue;
+    /**
+     The `#[path]` value above the declaration, and empty when it names no file of its own.
+     */
+    const path = pathOfBlock({ block: item.block, },);
+    if (path === '') {
+      moduleOfFile.set(
+        `${item.name}${RUST_EXTENSION}`,
+        item.name,
+      );
+    }
+    else {
+      moduleOfFile.set(
+        path,
+        item.name,
+      );
+    }
+  }
+  return moduleOfFile;
+}
+
+/**
+ One old index's list entries, each carried to the target folder of the file it names.
+
+ @param parsed - the old index, as the reading answered it
+
+ @param placements - the placement of every module the index names
+
+ @param moduleOfFile - the module each file of the index is declared by
+
+ @returns the carried list entries, in the old list's order, and every finding they gave
+
+ @example
+ ```ts
+ carriedEntriesOf({ parsed, placements, moduleOfFile });
+ ```
+ */
+export function carriedEntriesOf({
+  parsed,
+  placements,
+  moduleOfFile,
+}: {
+  readonly parsed: ParsedOldIndex;
+  readonly placements: ReadonlyMap<string, DeclaredModulePlacement>;
+  readonly moduleOfFile: ReadonlyMap<string, string>;
+},): {
+  readonly carried: readonly CarriedEntry[];
+  readonly findings: readonly LineFinding[];
+} {
+  /**
+   The carried list entries.
+   */
+  const carried: CarriedEntry[] = [];
+  /**
+   The lines this reading refuses.
+   */
+  const findings: LineFinding[] = [];
+  /**
+   The old list's entries, in the order the old doc writes them.
+   */
+  const oldEntries = parsed.entries;
+  for (const [at, entry,] of oldEntries.entries()) {
+    /**
+     The file the entry names, or nothing when it names none.
+     */
+    const { file, } = entry;
+    /**
+     Every line of the entry, its continuation lines included.
+     */
+    const entryLines = entry.lines;
+    /**
+     The entry's whole text, which its finding carries when the entry is refused.
+     */
+    const entryText = entryLines.join('\n',);
+    if (file === undefined) {
+      findings.push({
+        line: entry.line,
+        text: entryText,
+        block: [],
+        reason: 'cannot be read',
+      },);
+      continue;
+    }
+    /**
+     The module the file is declared by in this index, and empty when no `mod` line declares it.
+     */
+    const declared = moduleOfFile.get(file,) ?? '';
+    /**
+     The module name the file carries itself, which is its name without its extension.
+     */
+    const own = file.slice(
+      0,
+      (file.length - RUST_EXTENSION.length),
+    );
+    /**
+     The placement of the module the file belongs to, and nothing when nothing places it.
+     */
+    const placement = (declared === '' ? undefined : placements.get(declared,)) ?? placements.get(own,);
+    if (placement === undefined) {
+      findings.push({
+        line: entry.line,
+        text: entryText,
+        block: [],
+        reason: 'names no placed module',
+      },);
+      continue;
+    }
+    /**
+     The entry's line, with the file it names renamed.
+     */
+    const head = entryRenamed({
+      line: entry.lines[0] ?? '',
+      file,
+      targetModule: placement.targetModule,
+    },);
+    /**
+     The entry's continuation lines, unchanged.
+     */
+    const tail = entryLines.slice(1,);
+    carried.push({
+      targetFolder: placement.targetFolder,
+      order: at,
+      lines: [
+        head,
+        ...tail,
+      ],
+    },);
+  }
+  return {
+    carried,
+    findings,
+  };
+}
+
+//endregion

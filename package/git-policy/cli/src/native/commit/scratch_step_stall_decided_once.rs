@@ -4,6 +4,12 @@
 //!  the bound the step then runs under,
 //!  why it was waited for,
 //!  and the process the kernel is holding.
+//!  The value the decision is made of,
+//!  and the three states it may stand in,
+//!  are the library's
+//!  (`push/child_watch_step_bounds_and_errors.rs`),
+//!  because the wait that owns the child is a file of that library and asks the same question;
+//!  this file holds the one value the commit makes and both enforcers read.
 //! Why:
 //!  The scratch `git commit` has two enforcers of one ceiling:
 //!  the notice's thread,
@@ -41,108 +47,20 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const stall = new TheStallDecidedOnce(); stall.state(); stall.standAside({ waited, bound, why }); stall.theUsualCeilingEndsIt();
+//! const stall = new TheStallDecidedOnce(); stall.whatIsDecided(); stall.standAside({ waited, bound, why }); stall.theUsualCeilingEndsIt();
 //! ```
 
+/// What is decided about one step's ceiling,
+/// what a ceiling that stood aside stood aside with,
+/// and the three calls both enforcers make on it.
+use crate::push::child_watch_step_bounds_and_errors::{
+    TheOneDecisionTwoEnforcersMake,
+    TheStall,
+    TheStallItWaitsThrough,
+};
 /// The one lock around the decision,
 /// taken only to read or write one small value and never held across a look or a wait.
 use std::sync::Mutex;
-/// Time spans,
-/// for the moment the ceiling stood aside and the bound it named.
-use std::time::Duration;
-
-/// What:
-///  One process the kernel is holding in a call a signal cannot end:
-///  its number and the kernel's name of it.
-/// Why:
-///   The person reads the line with `ps` in hand,
-///  so the process it names must be the one `ps` shows in state `D`,
-///  and the name says what that process is
-///  (`commit/scratch_step_look_below.rs`,
-///  `the_process_the_kernel_holds`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type HeldProgram = { number: number; name: string };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct HeldProgram {
-    /// The process number the look found in uninterruptible sleep.
-    pub number: i32,
-    /// The name the kernel gives that process.
-    pub name: String,
-}
-
-/// What:
-///  Why a step's ceiling stopped ending the step.
-/// Why:
-///   The two reasons give the person different things to check and different words:
-///  a step the kernel holds is waiting for the disk,
-///  and one whose state could not be read is one the wrapper knew nothing about.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type WhyTheStepWasWaitedFor = { theKernelHeldIt: HeldProgram } | 'its-state-could-not-be-read';
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum WhyTheStepWasWaitedFor {
-    /// The kernel held a process of the step in a call a signal cannot end.
-    TheKernelHeldIt(HeldProgram),
-    /// Nothing could be learned about the step:
-    /// the look at `/proc` could not be made.
-    ItsStateCouldNotBeRead,
-}
-
-/// What:
-///  A ceiling that stood aside for a step,
-///  and the bound the step then runs under.
-/// Why:
-///   One stand-aside has these facts and no others,
-///  and every one of them is something the person or the record needs:
-///  when the ceiling stopped ending the step,
-///  the bound that now ends it,
-///  and why it was waited for.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type TheStallItWaitsThrough = { stoodAsideAfter: number; bound: number; why: WhyTheStepWasWaitedFor };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct TheStallItWaitsThrough {
-    /// How long the step had lasted when its ceiling came and stood aside.
-    pub stood_aside_after: Duration,
-    /// The longest the step may last while the ceiling stands aside,
-    /// counted from the step's start.
-    pub bound: Duration,
-    /// Why the ceiling stood aside.
-    pub why: WhyTheStepWasWaitedFor,
-}
-
-/// What:
-///  What is decided about one step's ceiling.
-/// Why:
-///  Three states stay apart:
-/// nothing is decided yet,
-///  so an enforcer may still stand aside;
-/// the ceiling stood aside,
-///  and the step is waited for to the bound it names;
-/// and the usual ceiling ends the step,
-/// so no enforcer may stand aside for it afterwards and no words may claim a wait.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type TheStall = 'undecided' | { stoodAside: TheStallItWaitsThrough } | 'the-usual-ceiling-ends-it';
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum TheStall {
-    /// No enforcer has decided anything yet.
-    Undecided,
-    /// The ceiling stands aside,
-    /// and the step is waited for to the bound this names.
-    StoodAside(TheStallItWaitsThrough),
-    /// The usual ceiling ends this step.
-    TheUsualCeilingEndsIt,
-}
 
 /// What:
 ///  The one decision of one step's ceiling,
@@ -154,10 +72,12 @@ pub enum TheStall {
 ///  The lock covers one value of three states and one clone of it,
 ///  never a look and never a wait,
 ///  so a look that costs a millisecond never holds an enforcer that ends a step.
+///  The three calls are the library's trait,
+///  because the wait that owns the child is a library file and reads this value too.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class TheStallDecidedOnce { #decided = 'undecided'; state() {} standAside(stall) {} theUsualCeilingEndsIt() {} }
+/// class TheStallDecidedOnce implements TheOneDecisionTwoEnforcersMake { #decided = 'undecided'; whatIsDecided() {} standAside(stall) {} theUsualCeilingEndsIt() {} }
 /// ```
 pub struct TheStallDecidedOnce {
     /// The decision as it stands.
@@ -188,7 +108,9 @@ impl TheStallDecidedOnce {
             decided: Mutex::new(TheStall::Undecided),
         };
     }
+}
 
+impl TheOneDecisionTwoEnforcersMake for TheStallDecidedOnce {
     /// What:
     ///  The decision as it stands,
     ///  without making one.
@@ -199,9 +121,9 @@ impl TheStallDecidedOnce {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// stall.state(); // 'undecided' | { stoodAside } | 'the-usual-ceiling-ends-it'
+    /// stall.whatIsDecided(); // 'undecided' | { stoodAside } | 'the-usual-ceiling-ends-it'
     /// ```
-    pub fn state(&self) -> TheStall {
+    fn what_is_decided(&self) -> TheStall {
         // A poisoned lock means an enforcer panicked while deciding; the value it left is still one of the three states.
         let kept = self
             .decided
@@ -222,7 +144,7 @@ impl TheStallDecidedOnce {
     /// ```ts
     /// const after = stall.standAside({ stoodAsideAfter, bound, why }); // { stoodAside } | 'the-usual-ceiling-ends-it'
     /// ```
-    pub fn stand_aside(
+    fn stand_aside(
         &self,
         stall: TheStallItWaitsThrough,
     ) -> TheStall {
@@ -249,7 +171,7 @@ impl TheStallDecidedOnce {
     /// ```ts
     /// if (!stall.theUsualCeilingEndsIt()) { /* the ceiling stood aside: wait instead */ }
     /// ```
-    pub fn the_usual_ceiling_ends_it(&self) -> bool {
+    fn the_usual_ceiling_ends_it(&self) -> bool {
         let mut kept = self
             .decided
             .lock()

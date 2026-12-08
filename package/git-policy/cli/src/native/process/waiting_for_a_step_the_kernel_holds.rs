@@ -24,13 +24,18 @@
 //! // { itEnded: status } | { theBound: true } | { theStopOfTheService: true }
 //! ```
 
-/// The one decision this wait shares with the notice's thread,
-///  whose stand-aside is what gives the step this bound.
-use crate::commit::scratch_step_stall_decided_once::WhyTheStepWasWaitedFor;
 /// The child this wait keeps holding until one of its three ends comes.
 use crate::process::child_awaited_through_a_pidfd::OwnedChild;
 /// The arm a stop of the service is told through.
 use crate::process::stop_of_the_service_noticed_by_its_children::StopArm;
+/// The one decision this wait shares with the notice's thread,
+///  whose stand-aside is what gives the step this bound,
+///  and the lines a caller builds about the step it watches.
+use crate::push::child_watch_step_bounds_and_errors::{
+    TheLinesAboutAStep,
+    TheStallTheWordsName,
+    WhyTheStepWasWaitedFor,
+};
 /// The queue the command's lines go through,
 ///  which the one line this wait says is handed to.
 use std::sync::mpsc::SyncSender;
@@ -52,7 +57,7 @@ use tokio::time::sleep;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type AStalledStep = { began: number; waited: number; until: number; why: WhyTheStepWasWaitedFor; lines?: Queue };
+/// type AStalledStep = { began: number; waited: number; until: number; why: WhyTheStepWasWaitedFor; lines?: Queue; linesAboutTheStep: TheLinesAboutAStep };
 /// ```
 pub(crate) struct AStalledStep<'a> {
     /// When the step started.
@@ -68,6 +73,9 @@ pub(crate) struct AStalledStep<'a> {
     /// Where the command's lines go,
     /// and nothing when it has no writer to hand one to.
     pub(crate) lines: Option<&'a SyncSender<String>>,
+    /// The lines a caller builds about the step it watches,
+    /// so the words of a step the kernel holds come from the command and never from this library.
+    pub(crate) lines_about_the_step: &'a dyn TheLinesAboutAStep,
 }
 
 /// What:
@@ -120,6 +128,7 @@ pub(crate) async fn until_it_ends_or_the_hold_bound(
         until,
         why,
         lines,
+        lines_about_the_step,
     } = stalled;
     let mut said: bool = false;
     let mut pause: Duration = Duration::ZERO;
@@ -145,16 +154,14 @@ pub(crate) async fn until_it_ends_or_the_hold_bound(
         if !said {
             // What: The line that says why the ceiling did not come, and the process the kernel is holding.
             // Why:  A step nothing could be learned about has no such process to name,
-            //       and a line that named one would state a fact no look found (`scratch_step_held_by_the_kernel.rs`).
-            let line: String =
-                crate::commit::scratch_step_held_by_the_kernel::a_stall_is_waited_for(
-                    crate::commit::scratch_step_held_by_the_kernel::AStall {
-                        step: i32::try_from(owned.id()).unwrap_or(0),
-                        waited,
-                        until,
-                        why: why.clone(),
-                    },
-                );
+            //       and a line that named one would state a fact no look found.
+            //       The words are the caller's, so this wait names no file of the program.
+            let line: String = lines_about_the_step.the_stall_is_waited_for(TheStallTheWordsName {
+                step: i32::try_from(owned.id()).unwrap_or(0),
+                waited,
+                until,
+                why: &why,
+            });
             said = match lines {
                 Some(queue) => queue.try_send(line).is_ok(),
                 None => true,

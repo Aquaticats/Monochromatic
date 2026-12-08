@@ -33,21 +33,6 @@
 //! const [outcome, ceilingStop] = await waitUntilItEndsTheStopOrTheCeiling(owned, stop, ceiling, 'a Git step of a commit');
 //! ```
 
-/// What one look at the step says about the kernel holding it,
-/// and the look itself.
-use crate::commit::scratch_step_look_below::{
-    WhatTheLookSays,
-    what_the_look_says,
-};
-/// The one decision this ceiling shares with the notice's thread,
-/// what it came to,
-/// and why a step was waited for.
-use crate::commit::scratch_step_stall_decided_once::{
-    TheStall,
-    TheStallDecidedOnce,
-    TheStallItWaitsThrough,
-    WhyTheStepWasWaitedFor,
-};
 /// The end of a child as the wrapper's exit reads it.
 use crate::invocation::forwarding::{
     ChildOutcome,
@@ -86,6 +71,21 @@ use crate::process::waiting_for_a_step_the_kernel_holds::{
 };
 /// The grace a stopped child gets before a task of the runtime collects it.
 use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
+/// What one look at the step says about the kernel holding it,
+/// the look itself,
+/// the one decision this ceiling shares with the notice's thread,
+/// what that decision came to,
+/// why a step was waited for,
+/// and the lines a caller builds about the step its ceiling watches.
+use crate::push::child_watch_step_bounds_and_errors::{
+    ALookAtTheStep,
+    TheLinesAboutAStep,
+    TheOneDecisionTwoEnforcersMake,
+    TheStall,
+    TheStallItWaitsThrough,
+    WhatTheLookSays,
+    WhyTheStepWasWaitedFor,
+};
 /// The stop of a push,
 /// which a stop of the service asks for.
 use crate::push::stop_of_a_push_and_sweep_of_its_locks::stop_push;
@@ -218,49 +218,42 @@ pub struct Ceilings {
 }
 
 /// What:
-///  What the ceiling of one step is told about the command it runs in.
+///  What the ceiling of one step is told about the command it runs in:
+///  one look at the step,
+///  the one decision the ceiling shares with the notice's thread,
+///  where its lines go,
+///  and the lines a caller builds about the step it watches.
 /// Why:
-///   The wait that owns the child needs the one decision it shares with the notice's thread,
-///  so the two cannot disagree about whether the step is waited for,
-///  and it needs the queue the command's lines go through,
-///  which is the notice's writer thread.
-///  Both are the command's and neither is a property of the ceiling,
-///  so they travel together and the wait keeps one argument for them.
+///   The wait that owns the child is the one enforcer of the bound that needs no thread,
+///  and everything it says or decides is the command's:
+///  the look at the kernel's answer about the step,
+///  the decision it shares with the notice's thread so the two cannot disagree,
+///  the queue the command's lines go through,
+///  and the words of a commit.
+///  All four are the caller's and none is a property of the ceiling,
+///  so they travel together and the wait keeps one argument for them,
+///  and no file of this library names a file of the program for the step it watches.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type WhatTheCeilingIsTold = { stall?: TheStallDecidedOnce; lines?: Queue };
+/// type WhatTheCeilingIsTold = { look: ALookAtTheStep; stall: TheOneDecisionTwoEnforcersMake; lines?: Queue; linesAboutTheStep: TheLinesAboutAStep };
 /// ```
 pub struct WhatTheCeilingIsTold<'a> {
-    /// The one decision this ceiling shares with the notice's thread,
-    /// and nothing when this ceiling is the only enforcer of its bound:
-    /// it then makes the decision itself,
-    /// once,
-    /// exactly as a shared one is made.
-    pub stall: Option<&'a TheStallDecidedOnce>,
+    /// One look at the step the ceiling watches,
+    /// which reads the kernel's own answer about the step and the programs below it.
+    pub look: &'a dyn ALookAtTheStep,
+    /// The one decision this ceiling shares with the notice's thread.
+    /// It is always one value:
+    /// a ceiling no notice thread watches is given a decision of its own by its caller,
+    /// so this wait makes none and two enforcers never disagree.
+    pub stall: &'a dyn TheOneDecisionTwoEnforcersMake,
     /// Where the command's lines go,
     /// and nothing when it has no writer to hand one to.
     pub lines: Option<&'a SyncSender<String>>,
-}
-
-impl WhatTheCeilingIsTold<'_> {
-    /// What:
-    ///  A ceiling that is the only enforcer of its bound and has no writer of its own.
-    /// Why:
-    ///   A wait no notice thread watches still stands aside for a step the kernel holds,
-    ///  and still says nothing while it waits,
-    ///  so it makes the one decision itself.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// WhatTheCeilingIsTold.alone();
-    /// ```
-    pub fn alone() -> Self {
-        return Self {
-            stall: None,
-            lines: None,
-        };
-    }
+    /// The lines a caller builds about the step it watches:
+    /// the one said while a step the kernel holds is waited for,
+    /// and the one said when the stop did not end that step.
+    pub lines_about_the_step: &'a dyn TheLinesAboutAStep,
 }
 
 impl Ceilings {
@@ -312,12 +305,11 @@ pub async fn wait_until_it_exits_the_stop_or_the_ceiling(
     told: WhatTheCeilingIsTold<'_>,
 ) -> std::io::Result<(ChildOutcome, Option<CeilingStop>)> {
     let WhatTheCeilingIsTold {
-        stall: shared,
+        look,
+        stall: the_stall,
         lines,
+        lines_about_the_step,
     } = told;
-    // A ceiling with no other enforcer makes the one decision itself, and it lives as long as this wait.
-    let own_decision: TheStallDecidedOnce = TheStallDecidedOnce::new();
-    let the_stall: &TheStallDecidedOnce = shared.unwrap_or(&own_decision);
     let began: Instant = Instant::now();
     // The child's own end wins over the ceiling when both are ready:
     // a step that finished by itself landed, and stopped after its ceiling is a different record.
@@ -353,7 +345,7 @@ pub async fn wait_until_it_exits_the_stop_or_the_ceiling(
     //       A look that could not be made decides nothing and is made again, up to that bound:
     //       reading it as "not held" is how a held step was killed at the usual ceiling (finding 1 of the 2026-11-12 review).
     let stall: Option<TheStallItWaitsThrough> =
-        match what_the_ceiling_decides(&mut owned, ceilings, began, the_stall).await? {
+        match what_the_ceiling_decides(&mut owned, ceilings, began, the_stall, look).await? {
             // A step that ended while nothing could be read about it landed, and its own status decides.
             HowTheCeilingWasDecided::ItEnded(status) => return Ok((outcome_of(status), None)),
             HowTheCeilingWasDecided::TheUsualCeiling => None,
@@ -364,6 +356,7 @@ pub async fn wait_until_it_exits_the_stop_or_the_ceiling(
                     until: stood.bound,
                     why: stood.why.clone(),
                     lines,
+                    lines_about_the_step,
                 };
                 match until_it_ends_or_the_hold_bound(&mut owned, &mut stop, stalled).await? {
                     HowTheStallEnded::ItEnded(status) => return Ok((outcome_of(status), None)),
@@ -407,7 +400,11 @@ pub async fn wait_until_it_exits_the_stop_or_the_ceiling(
     //  limit never started (`wait_after_the_stop_saying_the_kernel_holds_it.rs`).
     let reaped: Option<std::process::ExitStatus> =
         match crate::process::wait_after_the_stop_saying_the_kernel_holds_it::until_reaped(
-            &mut owned, waited, lines,
+            &mut owned,
+            waited,
+            lines,
+            look,
+            lines_about_the_step,
         )
         .await
         {
@@ -461,10 +458,11 @@ async fn what_the_ceiling_decides(
     owned: &mut OwnedChild,
     ceilings: Ceilings,
     began: Instant,
-    the_stall: &TheStallDecidedOnce,
+    the_stall: &dyn TheOneDecisionTwoEnforcersMake,
+    look: &dyn ALookAtTheStep,
 ) -> std::io::Result<HowTheCeilingWasDecided> {
     loop {
-        match the_stall.state() {
+        match the_stall.what_is_decided() {
             TheStall::StoodAside(stood) => return Ok(HowTheCeilingWasDecided::StoodAside(stood)),
             TheStall::TheUsualCeilingEndsIt => return Ok(HowTheCeilingWasDecided::TheUsualCeiling),
             TheStall::Undecided => {}
@@ -477,7 +475,7 @@ async fn what_the_ceiling_decides(
             let _claimed: bool = the_stall.the_usual_ceiling_ends_it();
             return Ok(HowTheCeilingWasDecided::TheUsualCeiling);
         }
-        let what_it_says: WhatTheLookSays = what_the_look_says(owned.id());
+        let what_it_says: WhatTheLookSays = look.what_it_says(owned.id());
         // What: A step whose state could not be read is waited for to the bound this ceiling gives a held step,
         //       and the wait is never the usual ceiling's.
         // Why:  Nothing is known about it, so ending it at the usual ceiling is ending a step that may be waiting for the disk;
@@ -495,7 +493,7 @@ async fn what_the_ceiling_decides(
             }
             WhatTheLookSays::NotHeld => {
                 let _claimed: bool = the_stall.the_usual_ceiling_ends_it();
-                the_stall.state()
+                the_stall.what_is_decided()
             }
             WhatTheLookSays::CouldNotLook if nothing_is_known_and_the_bound_came => the_stall
                 .stand_aside(TheStallItWaitsThrough {
