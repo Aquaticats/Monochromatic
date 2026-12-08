@@ -89,6 +89,17 @@ const WORDS_BEFORE_A_NAME: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ The words a function writes after a leading `const`: the function's own keyword and what may stand before it.
+ After any of them the name is recorded where `fn` stands, so the `const` before them records nothing.
+ */
+const WORDS_OF_A_FUNCTION_AFTER_CONST: ReadonlySet<string> = new Set([
+  'async',
+  'extern',
+  'fn',
+  'unsafe',
+]);
+
+/**
  The name an item keyword declares, past the words a declaration may write before it and past a literal an
  `extern "C"` writes.
 
@@ -440,6 +451,26 @@ export function moduleShapeOf({ text, }: {
       if (stack.some(function inAMacroBody(index) {
         return macroBodies.has(index,);
       },))
+        continue;
+      /**
+       The word after the keyword, which is another word of the same declaration when the keyword is the `const` of a
+       `const fn`.
+       */
+      const following = nameAt({
+        text,
+        at: afterBlanks({
+          text,
+          at: walk.at,
+        },),
+      },);
+      /**
+       Whether this keyword is the `const` a function writes before its own keyword. Its `fn` records the name, and
+       recording it here too would write one declaration twice.
+       */
+      const isTheConstOfAFunction = (word.name === 'const')
+        && (following.name !== undefined)
+        && WORDS_OF_A_FUNCTION_AFTER_CONST.has(following.name,);
+      if (isTheConstOfAFunction)
         continue;
       /**
        The name the keyword declares, past the words a declaration may write before it.

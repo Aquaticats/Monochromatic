@@ -181,7 +181,9 @@ function staysInsideAnInlineBody({
     body: walked.body,
     shape,
   },);
-  return namesNoFile && publishesNoImport && holdsNoMacro;
+  return namesNoFile
+    && publishesNoImport
+    && holdsNoMacro;
 }
 
 /**
