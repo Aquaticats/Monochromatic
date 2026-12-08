@@ -5,25 +5,36 @@
 //! the record of a commit that has not landed,
 //! a claim watch note,
 //! and a name this release does not explain.
+//! It also holds what the notes of a claim watch say about the repositories they name
+//! (`watched_repositories`),
+//! which is the question the cleanup asks of the watch before it removes the watch with the journal.
 //! Why:
 //!  A journal goes only when every entry in it is the record of a batch that landed
 //! and no client of that batch can still read the record (`service_files_of_a_stopped_instance.rs`),
 //! because work a person may still want is never discarded.
 //! This part says what one name means,
 //! so the removal that lists the journal stays one decision per listing.
+//! A note is a pointer to the work directory a look would list,
+//! so whether the repositories the notes name still hold one is the same decision
+//! and is answered beside it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! keptEntryOf(journal, now) // { name, reason, forAReader } or undefined
+//! watchedRepositories(directory) // 'all gone' | { there, note } | { unexplained, entry }
 //! ```
 
+use crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal;
 use crate::landing::claim_time::ClaimTime;
 use crate::landing::service_claim_watch::WATCH_DIRECTORY;
-use crate::landing::service_claim_watch_watched_repositories::{
-    WatchedRepositories,
-    watched_repositories,
+use crate::landing::service_claim_watch_note_format::{
+    WATCH_EXTENSION,
+    decode,
+    read_file,
 };
+use crate::landing::service_claim_watch_watched_repositories::notes_of;
 use crate::landing::service_rules_precompile::is_the_remembered_repository;
+use crate::landing::service_work_acceptable_records_and_claims::work_directory;
 use crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY;
 use crate::service::service_journal_file_names::{
     CLAIM_EXTENSION,
@@ -212,6 +223,137 @@ fn entries_of(folder: &Path) -> Result<std::fs::ReadDir, String> {
 fn holds_nothing(folder: &Path) -> Result<bool, String> {
     let mut listing = entries_of(folder)?;
     return Ok(listing.next().is_none());
+}
+
+/// What:
+///  What the notes of one instance's claim watch say about the repositories they name.
+/// Why:
+///   A note is a pointer,
+///  and the work it leads a look to is the named repository's own:
+/// a look lists `<Git directory>/monochromatic-git-policy-cli/work/pending` (`a_record_waits`),
+/// so a note whose repository,
+///  or whose work directory,
+///  is gone leads a service to nothing.
+/// The cleanup of a stopped instance's journal asks this before it takes the claim watch with the journal,
+/// because after a worktree is removed the only service that read its notes is gone too.
+/// A note that names a repository that still holds a work directory is kept and named:
+/// the store keeps such a note itself and a service of that repository still looks at what waits there.
+/// A name the store does not explain,
+/// and a note it could not read,
+/// is kept as well:
+///  nothing is discarded on a guess.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// watchedRepositories(directory) // 'all gone' | { there, note } | { unexplained, entry }
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum WatchedRepositories {
+    /// Every note names a repository whose work directory is gone,
+    /// or holds no path at all,
+    /// so no look at them finds a record.
+    AllGone,
+    /// One note names a repository that still holds the work directory a look reads,
+    /// with that repository and the note's own name.
+    StillThere { git_dir: PathBuf, note: String },
+    /// An entry of the folder this release cannot read as a note it wrote,
+    /// with the entry and what stands in the way.
+    Unexplained { entry: String, reason: String },
+}
+
+/// The name of a folder in a line that names it,
+/// as the folder's path says it.
+fn name_of(folder: &Path) -> String {
+    return match folder.file_name() {
+        Some(name) => name.to_string_lossy().into_owned(),
+        None => folder.display().to_string(),
+    };
+}
+
+/// Whether a repository still holds the work directory a look reads:
+/// the same question the store asks before it keeps a note,
+/// and one it answers by removing a note whose work directory is absent or not a directory.
+fn holds_work_a_look_would_read(git_dir: &Path) -> bool {
+    return match std::fs::symlink_metadata(work_directory(git_dir).as_path()) {
+        Ok(metadata) => metadata.is_dir(),
+        Err(_unreachable) => false,
+    };
+}
+
+/// What:
+///  What the notes of `directory` say about the repositories they name,
+///  read in the way `scan` reads them.
+/// Why:
+///   The cleanup of a journal reads this before it removes the watch with it;
+/// see `WatchedRepositories` for what each answer means.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// watchedRepositories(directory) // list, read and decode every note, test each work directory
+/// ```
+pub fn watched_repositories(directory: &Path) -> WatchedRepositories {
+    let notes: Vec<PathBuf> = match notes_of(directory) {
+        Ok(notes) => notes,
+        Err(reason) => {
+            return WatchedRepositories::Unexplained {
+                entry: name_of(directory),
+                reason,
+            };
+        }
+    };
+    let mut still_there: Option<(PathBuf, String)> = None;
+    for note in notes {
+        let entry: String = name_of(note.as_path());
+        if note.extension().and_then(std::ffi::OsStr::to_str) != Some(WATCH_EXTENSION) {
+            return WatchedRepositories::Unexplained {
+                entry,
+                reason: String::from(
+                    "a file in the claim watch that this release does not explain",
+                ),
+            };
+        }
+        let bytes: Vec<u8> = match read_file(note.as_path()) {
+            Ok(bytes) => bytes,
+            // Removed between the listing and the read.
+            Err(ReadRefusal::Missing) => continue,
+            Err(ReadRefusal::NotRegular) => {
+                return WatchedRepositories::Unexplained {
+                    entry,
+                    reason: String::from(
+                        "a note that is not a regular file, which this release leaves where it is",
+                    ),
+                };
+            }
+            Err(ReadRefusal::TooLarge) => {
+                return WatchedRepositories::Unexplained {
+                    entry,
+                    reason: String::from(
+                        "a note that holds more than a note can, which this release leaves where it is",
+                    ),
+                };
+            }
+            Err(ReadRefusal::Io(error)) => {
+                return WatchedRepositories::Unexplained {
+                    entry,
+                    reason: format!("it could not be read ({error})"),
+                };
+            }
+        };
+        // A note that holds no whole path is one the store removes itself (`scan`), so it points at nothing.
+        let Ok(git_dir) = decode(bytes.as_slice()) else {
+            continue;
+        };
+        if still_there.is_none() && holds_work_a_look_would_read(git_dir.as_path()) {
+            still_there = Some((git_dir, entry));
+        }
+    }
+    return match still_there {
+        Some((git_dir, note)) => WatchedRepositories::StillThere {
+            git_dir,
+            note,
+        },
+        None => WatchedRepositories::AllGone,
+    };
 }
 
 /// What:

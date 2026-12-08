@@ -10,10 +10,10 @@ use crate::landing::service_claim_watch_note_format::WATCH_EXTENSION;
 use crate::landing::service_claim_watch_note_format::encode;
 #[cfg(test)]
 use crate::landing::service_claim_watch_note_format::watch_name;
-use crate::landing::service_claim_watch_watched_repositories::WatchedRepositories;
 use crate::landing::service_claim_watch_watched_repositories::named_repositories;
-use crate::landing::service_claim_watch_watched_repositories::watched_repositories;
 use crate::landing::service_claim_watch_writing_a_note::note_for_the_next_service;
+use crate::service::service_files_of_a_stopped_instance_journal_entries::WatchedRepositories;
+use crate::service::service_files_of_a_stopped_instance_journal_entries::watched_repositories;
 use crate::service::service_instance::instance_of;
 use crate::service::service_timing_log_entry::capture::Captured;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;

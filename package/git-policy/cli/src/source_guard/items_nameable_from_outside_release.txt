@@ -4103,7 +4103,6 @@ landing::service_claim_renewal_running fn DrivenRenewal::renew
 landing::service_claim_renewal_running struct ClaimRenewal
 landing::service_claim_renewal_running struct DrivenRenewal
 service::wait_ceilings const LOOK_AGAIN_AFTER
-landing::service_claim_watch const WATCH_DIRECTORY
 landing::service_claim_watch fn ClaimWatch::a_note_that_may_be_missing
 landing::service_claim_watch fn ClaimWatch::directories
 landing::service_claim_watch fn ClaimWatch::in_memory
@@ -4123,9 +4122,7 @@ landing::service_claim_watch struct ClaimWatch
 landing::service_claim_watch_note_format type ReadFile
 landing::service_claim_watch_note_within_a_ceiling enum NoteForTheNextService
 landing::service_claim_watch_note_within_a_ceiling fn note_for_the_next_service_within
-landing::service_claim_watch_watched_repositories enum WatchedRepositories
 landing::service_claim_watch_watched_repositories fn named_repositories
-landing::service_claim_watch_watched_repositories fn watched_repositories
 landing::service_claim_watch_whose_repository_it_is fn of_another_instance
 landing::service_claim_watch_whose_repository_it_is fn refused_for_another_instance
 landing::service_claim_watch_writing_a_note fn note_for_the_next_service
@@ -7263,9 +7260,11 @@ service::service_files_of_a_stopped_instance fn journal_of_the_instance
 service::service_files_of_a_stopped_instance fn remove_journal_of_a_stopped_instance
 service::service_files_of_a_stopped_instance fn work_a_person_may_want
 service::service_files_of_a_stopped_instance_journal_entries enum JournalAfterStop
+service::service_files_of_a_stopped_instance_journal_entries enum WatchedRepositories
 service::service_files_of_a_stopped_instance_journal_entries field KeptJournal::entry
 service::service_files_of_a_stopped_instance_journal_entries field KeptJournal::journal
 service::service_files_of_a_stopped_instance_journal_entries field KeptJournal::reason
+service::service_files_of_a_stopped_instance_journal_entries fn watched_repositories
 service::service_files_of_a_stopped_instance_journal_entries struct KeptJournal
 service::service_files_of_a_stopped_instance_note_beside_socket const NOTES_FOLDER
 service::service_files_of_a_stopped_instance_note_beside_socket const NOTE_ENDING
@@ -7498,6 +7497,8 @@ service::service_scratch_release_removal fn the_tree_of
 service::service_scratch_trees_of_queued_requests fn is_held
 service::service_scratch_trees_of_queued_requests fn note
 service::service_scratch_trees_of_queued_requests fn release
+service::service_server const WATCH_DIRECTORY
+service::service_server fn is_a_drawn_tree
 service::service_server fn serve
 service::service_server_batch_and_idle_limits const BATCH_COST_KNEE
 service::service_server_batch_and_idle_limits const IDLE_EXIT
@@ -7801,7 +7802,6 @@ shadow::shadow_drawn fn draw
 shadow::shadow_drawn fn drawn_members
 shadow::shadow_drawn fn drawn_root
 shadow::shadow_drawn fn drawn_root_for
-shadow::shadow_drawn fn is_a_drawn_tree
 shadow::shadow_drawn fn sweep_drawn
 shadow::shadow_drawn fn sweep_drawn_of
 shadow::shadow_drawn struct HandedShadow
