@@ -1,9 +1,11 @@
 //! What:
 //!  Where the wrapper keeps short-lived private files:
-//!  the per-user scratch directory (`<state>/monochromatic-git-policy-cli/scratch`) for work that has no repository
+//!  the per-user scratch directory (a folder under the state directory) for work that has no repository
 //!       in hand,
-//!  and the repository scratch directory (`<common-dir>/monochromatic-git-policy-cli-scratch`) for work inside one;
-//!  the folder an earlier release made under its own name (`cli-git-scratch`) is swept by the same rules.
+//!  and the repository scratch directory (a folder inside the common Git directory) for work inside one;
+//!  the folder an earlier release made under its own name is swept by the same rules.
+//!  Every one of those names is the program's and arrives from it (`ScratchPlaceNames`),
+//!  so this file spells none of them and can stand beside another program.
 //!  Both are checked as private (a real directory of this user,
 //! mode `0700`) and swept of entries
 //!       older than a day each time they are prepared,
@@ -28,7 +30,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const scratch = join(env.XDG_STATE_HOME ?? join(env.HOME, '.local/state'), 'monochromatic-git-policy-cli', 'scratch');
+//! const scratch = join(env.XDG_STATE_HOME ?? join(env.HOME, '.local/state'), names.stateFolder, 'scratch');
 //! await mkdir(scratch, { recursive: true, mode: 0o700 });
 //! await sweepOlderThan(scratch, 24 * 60 * 60 * 1000);
 //! ```
@@ -55,8 +57,6 @@ use crate::foundation::scratch_entry_removal::{
     SCRATCH_REMOVAL_CEILING,
     remove_within,
 };
-/// The names the wrapper keeps on disk.
-use crate::foundation::wrapper_names_old_and_new::REPOSITORY_SCRATCH;
 /// The environment lookup shared by the wrapper.
 use crate::invocation::child_environment::environment_value;
 /// OS strings,
@@ -70,8 +70,9 @@ use std::time::{
     Duration,
     SystemTime,
 };
-/// The entry in a Git common directory that holds repository scratch.
-pub const REPOSITORY_SCRATCH_NAME: &str = REPOSITORY_SCRATCH.current;
+/// The folder inside the state directory that holds short-lived private files,
+///  which is the same word for every program that keeps scratch there.
+pub const SCRATCH_FOLDER: &str = "scratch";
 /// How many times in the stale age a command that waits renews the modification time of its scratch directory.
 const REFRESHES_PER_STALE_AGE: u64 = 24;
 
@@ -86,54 +87,58 @@ pub const SCRATCH_REFRESH_EVERY: Duration =
     Duration::from_secs(SCRATCH_STALE_AFTER.as_secs() / REFRESHES_PER_STALE_AGE);
 
 /// What:
-///  Sets the modification time of `path` to now.
+///  The names the scratch places are made under,
+///  which the program that keeps scratch passes in:
+///  the folder inside the user's state directory,
+///  the word the program's own sentences about it begin with,
+///  and the folder of repository scratch together with the name an earlier release gave it.
 /// Why:
-///   The sweep removes entries by modification time,
-/// which says nothing about whether the command that made the entry still runs;
-/// renewing the time while the command lives ties the entry's age to the
-///  command's liveness,
-/// with no lock and no record of the process.
+///  Every one of those names is the program's,
+///  and a library that wrote one itself could not stand beside another program,
+///  so they arrive as one value and this file spells none of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// await utimes(path, new Date(), new Date())
+/// type ScratchPlaceNames = { stateFolder: string; messagePrefix: string; repositoryFolder: string; earlierRepositoryFolder: string };
 /// ```
-pub fn renew(path: &Path) {
-    // The modification time is set only when the file opened; an open failure is the result as it was.
-    // The open is the non-blocking one (`crate::foundation::plain_file::open_without_blocking`): a scratch entry may be a directory, and a
-    //  name that holds a named pipe answers at once instead of waiting for a writer that may never come.
-    let renewed: std::io::Result<()> =
-        match crate::foundation::plain_file::open_without_blocking(path) {
-            Ok(opened) => opened.set_modified(SystemTime::now()),
-            Err(error) => Err(error),
-        };
-    if let Err(error) = renewed {
-        debug(
-            TAG,
-            format!("could not renew {}: {error}", path.display()).as_str(),
-        );
-    }
+#[derive(Clone, Copy, Debug)]
+pub struct ScratchPlaceNames<'a> {
+    /// The folder the user's scratch lives in,
+    ///  inside the state directory the environment names.
+    pub state_folder: &'a str,
+    /// What this program's own sentences about that folder begin with.
+    pub message_prefix: &'a str,
+    /// The folder inside a Git common directory that holds repository scratch.
+    pub repository_folder: &'a str,
+    /// The name an earlier release gave that folder,
+    ///  whose entries a sweep still collects.
+    pub earlier_repository_folder: &'a str,
 }
 
 /// What:
-///  The per-user state directory of the wrapper:
-///  `monochromatic-git-policy-cli` under an absolute `XDG_STATE_HOME`,
+///  The per-user state directory of the caller's program:
+///  its own folder name under an absolute `XDG_STATE_HOME`,
 ///  or under `.local/state` in the home directory.
 /// Why:
 ///   The injected environment decides the location,
 ///  never a fixed path;
 ///  a relative `XDG_STATE_HOME` is ignored as the XDG rules say.
+///  The folder's name is the program's and arrives in `names`:
+///  a library that spelled it could not stand beside another program.
 ///  It mirrors the cache directory of the version cache.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const base = isAbsolute(env.XDG_STATE_HOME ?? '') ? env.XDG_STATE_HOME : env.HOME && join(env.HOME, '.local/state');
 /// ```
-pub fn state_directory(environment: &[(OsString, OsString)]) -> Option<PathBuf> {
+pub fn state_directory(
+    environment: &[(OsString, OsString)],
+    names: ScratchPlaceNames<'_>,
+) -> Option<PathBuf> {
     if let Some(state_home) = environment_value(environment, "XDG_STATE_HOME") {
         let state_path: PathBuf = PathBuf::from(state_home);
         if state_path.is_absolute() {
-            return Some(state_path.join("monochromatic-git-policy-cli"));
+            return Some(state_path.join(names.state_folder));
         }
     }
     let home: OsString = environment_value(environment, "HOME")?;
@@ -144,7 +149,7 @@ pub fn state_directory(environment: &[(OsString, OsString)]) -> Option<PathBuf> 
         PathBuf::from(home)
             .join(".local")
             .join("state")
-            .join("monochromatic-git-policy-cli"),
+            .join(names.state_folder),
     );
 }
 
@@ -160,15 +165,19 @@ pub fn state_directory(environment: &[(OsString, OsString)]) -> Option<PathBuf> 
 /// ```ts
 /// function userScratchPath(env): string; // throws string
 /// ```
-pub fn user_scratch_path(environment: &[(OsString, OsString)]) -> Result<PathBuf, String> {
-    let Some(state) = state_directory(environment) else {
-        return Err(String::from(
-            "monochromatic-git-policy-cli keeps its temporary files in a private directory under XDG_STATE_HOME (or HOME/.local/state) and \
+pub fn user_scratch_path(
+    environment: &[(OsString, OsString)],
+    names: ScratchPlaceNames<'_>,
+) -> Result<PathBuf, String> {
+    let Some(state) = state_directory(environment, names) else {
+        return Err(format!(
+            "{} keeps its temporary files in a private directory under XDG_STATE_HOME (or HOME/.local/state) and \
              never in the system temporary directory, and this command's environment has neither an absolute \
              XDG_STATE_HOME nor a non-empty HOME; set one of them",
+            names.message_prefix
         ));
     };
-    return Ok(state.join("scratch"));
+    return Ok(state.join(SCRATCH_FOLDER));
 }
 
 /// What:
@@ -184,8 +193,11 @@ pub fn user_scratch_path(environment: &[(OsString, OsString)]) -> Result<PathBuf
 /// ```ts
 /// async function prepareUserScratch(env): Promise<string>; // throws string
 /// ```
-pub fn prepare_user_scratch(environment: &[(OsString, OsString)]) -> Result<PathBuf, String> {
-    let given: PathBuf = user_scratch_path(environment)?;
+pub fn prepare_user_scratch(
+    environment: &[(OsString, OsString)],
+    names: ScratchPlaceNames<'_>,
+) -> Result<PathBuf, String> {
+    let given: PathBuf = user_scratch_path(environment, names)?;
     // A relative home would name another place once a child changes directory.
     // A path that cannot be made absolute stays as given.
     let directory: PathBuf = match std::path::absolute(&given) {
@@ -194,13 +206,15 @@ pub fn prepare_user_scratch(environment: &[(OsString, OsString)]) -> Result<Path
     };
     if let Err(error) = create_private_directory_all(directory.as_path()) {
         return Err(format!(
-            "monochromatic-git-policy-cli could not create its private scratch directory {}: {error}",
+            "{} could not create its private scratch directory {}: {error}",
+            names.message_prefix,
             directory.display()
         ));
     }
     if let Err(error) = assert_private_directory(directory.as_path()) {
         return Err(format!(
-            "monochromatic-git-policy-cli will not use {} for temporary files: {error}",
+            "{} will not use {} for temporary files: {error}",
+            names.message_prefix,
             directory.display()
         ));
     }
@@ -227,8 +241,12 @@ pub fn prepare_user_scratch(environment: &[(OsString, OsString)]) -> Result<Path
 /// ```ts
 /// const handle = await open(await prepareUserScratch(env), 'wx+'); // unlinked at once
 /// ```
-pub fn scratch_file(environment: &[(OsString, OsString)]) -> std::io::Result<std::fs::File> {
-    let directory: PathBuf = prepare_user_scratch(environment).map_err(std::io::Error::other)?;
+pub fn scratch_file(
+    environment: &[(OsString, OsString)],
+    names: ScratchPlaceNames<'_>,
+) -> std::io::Result<std::fs::File> {
+    let directory: PathBuf =
+        prepare_user_scratch(environment, names).map_err(std::io::Error::other)?;
     let file: std::fs::File = tempfile::tempfile_in(directory)?;
     append_only(&file)?;
     return Ok(file);
@@ -302,8 +320,10 @@ pub fn prepare_commit_scratch(
     git_dir: &Path,
     name: &str,
     ceiling: Duration,
+    names: ScratchPlaceNames<'_>,
 ) -> std::io::Result<PathBuf> {
-    let covered: Option<PathBuf> = match prepare_repository_scratch_for_a_commit(common_dir) {
+    let covered: Option<PathBuf> = match prepare_repository_scratch_for_a_commit(common_dir, names)
+    {
         Ok(directory) => Some(directory),
         Err(error) => {
             debug(
@@ -421,9 +441,12 @@ pub fn prepare_commit_scratch(
 /// ```ts
 /// async function prepareRepositoryScratch(commonDir: string): Promise<string>;
 /// ```
-pub fn prepare_repository_scratch(common_dir: &Path) -> std::io::Result<PathBuf> {
-    let directory: PathBuf = prepare_repository_scratch_for_a_commit(common_dir)?;
-    sweep_repository_scratch(common_dir);
+pub fn prepare_repository_scratch(
+    common_dir: &Path,
+    names: ScratchPlaceNames<'_>,
+) -> std::io::Result<PathBuf> {
+    let directory: PathBuf = prepare_repository_scratch_for_a_commit(common_dir, names)?;
+    sweep_repository_scratch(common_dir, names);
     return Ok(directory);
 }
 
@@ -450,8 +473,11 @@ pub fn prepare_repository_scratch(common_dir: &Path) -> std::io::Result<PathBuf>
 /// ```ts
 /// async function prepareRepositoryScratchForACommit(commonDir: string): Promise<string>; // no sweep
 /// ```
-pub fn prepare_repository_scratch_for_a_commit(common_dir: &Path) -> std::io::Result<PathBuf> {
-    let directory: PathBuf = common_dir.join(REPOSITORY_SCRATCH_NAME);
+pub fn prepare_repository_scratch_for_a_commit(
+    common_dir: &Path,
+    names: ScratchPlaceNames<'_>,
+) -> std::io::Result<PathBuf> {
+    let directory: PathBuf = common_dir.join(names.repository_folder);
     proved_or_made_private(directory.as_path())?;
     return Ok(directory);
 }
@@ -511,20 +537,25 @@ fn proved_or_made_private(directory: &Path) -> std::io::Result<()> {
 /// ```ts
 /// const removed = sweepRepositoryScratch(commonDir);
 /// ```
-pub fn sweep_repository_scratch(common_dir: &Path) -> usize {
-    let directory: PathBuf = common_dir.join(REPOSITORY_SCRATCH_NAME);
+pub fn sweep_repository_scratch(
+    common_dir: &Path,
+    names: ScratchPlaceNames<'_>,
+) -> usize {
+    let directory: PathBuf = common_dir.join(names.repository_folder);
     let removed: usize = sweep_stale(
         directory.as_path(),
         SystemTime::now(),
         SCRATCH_STALE_AFTER,
         SCRATCH_REMOVAL_CEILING,
     );
-    sweep_earlier_repository_scratch(common_dir);
+    sweep_earlier_repository_scratch(common_dir, names);
     return removed;
 }
 
 /// What:
-///  Sweep the repository scratch folder an earlier release made (`cli-git-scratch`) by the rules of this release's own:
+///  Sweep the repository scratch folder an earlier release made,
+///  whose name the caller passes in,
+///  by the rules of this release's own:
 /// it must be a
 ///  real directory of this user (a looser mode is tightened),
 /// entries older than `SCRATCH_STALE_AFTER` go,
@@ -548,10 +579,13 @@ pub fn sweep_repository_scratch(common_dir: &Path) -> usize {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// await sweepStale(await privateDirectoryOrNothing(join(commonDir, REPOSITORY_SCRATCH.earlier)), STALE_AFTER)
+/// await sweepStale(await privateDirectoryOrNothing(join(commonDir, names.earlierRepositoryFolder)), STALE_AFTER)
 /// ```
-fn sweep_earlier_repository_scratch(common_dir: &Path) {
-    let earlier: PathBuf = common_dir.join(REPOSITORY_SCRATCH.earlier);
+fn sweep_earlier_repository_scratch(
+    common_dir: &Path,
+    names: ScratchPlaceNames<'_>,
+) {
+    let earlier: PathBuf = common_dir.join(names.earlier_repository_folder);
     match std::fs::symlink_metadata(&earlier) {
         Ok(_) => {}
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return,

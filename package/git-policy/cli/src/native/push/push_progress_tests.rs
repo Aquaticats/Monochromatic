@@ -299,6 +299,7 @@ fn a_tree_that_moves_nothing_stalls_at_its_window() {
         child.id(),
         Patience::Progress {
             stall,
+            connected: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
         },
     );
     let began: Instant = Instant::now();
@@ -344,6 +345,7 @@ fn a_tree_that_keeps_moving_is_never_stopped_for_time() {
         child.id(),
         Patience::Progress {
             stall,
+            connected: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
         },
     );
     let began: Instant = Instant::now();
@@ -463,6 +465,7 @@ fn without_a_measure_the_stall_window_is_a_fixed_deadline() {
         child.id(),
         Patience::Progress {
             stall,
+            connected: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
         },
     )
     .unmeasured();
@@ -739,6 +742,7 @@ fn a_clock_does_not_stall_a_tree_in_disk_wait_and_stalls_it_after() {
         child.id(),
         Patience::Progress {
             stall,
+            connected: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
         },
     );
     // The probe's own start-up counts as work; the hold begins after it and lasts well past the window.
@@ -792,6 +796,7 @@ fn a_silent_open_connection_is_ended_at_the_connected_window() {
         child.id(),
         Patience::Progress {
             stall,
+            connected: Duration::ZERO,
         },
     )
     .with_connected_window(window);
@@ -885,6 +890,7 @@ fn a_connected_tree_that_only_uses_processor_time_is_waiting() {
         child.id(),
         Patience::Progress {
             stall,
+            connected: Duration::ZERO,
         },
     )
     .with_connected_window(window);
@@ -964,6 +970,7 @@ fn a_connected_tree_that_only_writes_its_own_meter_is_waiting() {
         child.id(),
         Patience::Progress {
             stall,
+            connected: Duration::ZERO,
         },
     )
     .with_connected_window(window);
@@ -1197,6 +1204,7 @@ fn a_child_that_has_just_started_is_looked_at_without_listing_the_machine() {
         pid,
         Patience::Progress {
             stall: PATIENCE,
+            connected: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
         },
     );
     assert!(

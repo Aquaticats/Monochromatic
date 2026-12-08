@@ -99,7 +99,7 @@
 //! The owner's answer "Wait while connected (Recommended)"
 //!  (2026-11-03) was replaced the same day by "Bound it,
 //! keep retrying":
-//!  a connection that stays open with nothing moving for `CONNECTED_PUSH_QUIET_WINDOW` ends the run as a stall,
+//!  a connection that stays open with nothing moving for the connected window its caller states ends the run as a stall,
 //! and the
 //!  service's retry plan keeps the push and tries it again.
 //! The rest is pick 5 of `doc/planning/cli-git-shipped-limits-audit.md`,
@@ -124,10 +124,6 @@
 //! const clock = new Clock(child.pid, { stallMs }); while (!exited) { const stop = clock.check(); if (stop) return stop; }
 //! ```
 
-/// Whether a control holds a limit for an ordering it needs first.
-use crate::push::push_deadline_and_patience_settings::push_deadline;
-/// Whether a control holds a limit for an ordering it needs first.
-use crate::push::push_limit_held_for_an_ordering::limit_has_passed;
 use crate::push::push_progress_meter::Meter;
 use crate::push::push_progress_meter::SAMPLE_INTERVAL;
 use crate::push::push_progress_meter::WaitReport;
@@ -145,10 +141,6 @@ use crate::push::stop_cause_and_words::{
     StopReport,
     StopWindow,
 };
-/// The window a connected push may stay silent for.
-use crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW;
-/// Operating-system text of the environment a push was started with.
-use std::ffi::OsString;
 /// Time spans and the monotonic clock.
 use std::time::{
     Duration,
@@ -169,7 +161,7 @@ use std::time::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Patience = { kind: 'fixed'; ms: number } | { kind: 'progress'; stallMs: number };
+/// type Patience = { kind: 'fixed'; ms: number } | { kind: 'progress'; stallMs: number; connectedMs: number };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Patience {
@@ -186,21 +178,13 @@ pub enum Patience {
     Progress {
         /// How long the child may show nothing while no connection is open.
         stall: Duration,
+        /// How long the child may show nothing while its connection to a remote is open,
+        ///  which is the caller's figure:
+        ///  a program that ships no such window hands in a window of its own.
+        connected: Duration,
     },
 }
 
-/// The patience of a push from the environment:
-/// the stall window.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// ({ kind: 'progress', stallMs: pushDeadline(env) })
-/// ```
-pub fn push_patience(environment: &[(OsString, OsString)]) -> Patience {
-    return Patience::Progress {
-        stall: push_deadline(environment),
-    };
-}
 /// What:
 ///  The clock of one bounded child:
 /// it says when the child has stalled or passed its fixed deadline.
@@ -255,7 +239,8 @@ pub struct Clock {
     /// a run that must never end by
     ///  wall time clears it and then goes unjudged where nothing is counted.
     wall_fallback: bool,
-    /// How long a tree with an open connection may show no sign of work before it is stopped (`wait_ceilings.rs`).
+    /// How long a tree with an open connection may show no sign of work before it is stopped,
+    ///  which the caller states in the patience and may state again with `with_connected_window`.
     connected_window: Duration,
     /// The least traffic the connection may carry in one connected window and still count as progress (`push_minimum_rate.rs`):
     /// zero while bytes of the transport are progress by themselves,
@@ -290,7 +275,20 @@ impl Clock {
             wait_noted: false,
             longest_quiet: Duration::ZERO,
             wall_fallback: true,
-            connected_window: CONNECTED_PUSH_QUIET_WINDOW,
+            // What: a fixed patience judges no connection, so a clock started with one carries no connected window it reads.
+            // Why: the meter that would read it is made only for a run whose patience measures progress.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // connectedMs: patience.kind === 'progress' ? patience.connectedMs : 0
+            // ```
+            connected_window: match patience {
+                Patience::Fixed(_fixed) => Duration::ZERO,
+                Patience::Progress {
+                    connected,
+                    ..
+                } => connected,
+            },
             minimum_rate: 0,
             carried: 0,
         };
@@ -418,18 +416,26 @@ impl Clock {
         now: Instant,
     ) -> Option<StopCause> {
         let elapsed: Duration = now.duration_since(self.started);
+        // What: the stall window of a run that measures progress, or the whole deadline of one that does not.
+        // Why: `Fixed` ends the run by time alone, and its answer leaves this function before any sample is read.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (patience.kind === 'fixed') return elapsed >= patience.ms ? Deadline : undefined;
+        // const stall = patience.stallMs;
+        // ```
         let stall: Duration = match self.patience {
             Patience::Fixed(limit) => {
-                return limit_has_passed(elapsed, limit).then_some(StopCause::Deadline);
+                return (elapsed >= limit).then_some(StopCause::Deadline);
             }
             Patience::Progress {
                 stall,
+                ..
             } => stall,
         };
         let Some(meter) = self.meter.as_mut() else {
             // Nothing is measured here, so the stall window is the whole deadline, unless the run must never end by wall time.
-            return (self.wall_fallback && limit_has_passed(elapsed, stall))
-                .then_some(StopCause::Deadline);
+            return (self.wall_fallback && elapsed >= stall).then_some(StopCause::Deadline);
         };
         if now >= self.next_sample {
             let worked: bool = if self.looked {

@@ -101,7 +101,7 @@ use crate::push::one_push_attempt_and_its_failure::{
     PushAttempt,
     SingleFlightError,
 };
-use crate::push::push_progress::push_patience;
+use crate::push::push_deadline_and_patience_settings::push_patience;
 use crate::push::stop_cause_and_words::STOPPED_EXIT_CODE;
 /// What ended a stopped child,
 /// which the controls of the stop's words still ask for.

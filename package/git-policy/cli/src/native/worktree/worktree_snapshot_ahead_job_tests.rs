@@ -4,13 +4,13 @@
 //! and the records it refuses for good.
 
 use super::*;
-use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use crate::testing::test_support::{
     fixture,
     git,
     git_context,
     remove,
 };
+use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
 use crate::worktree::worktree_ladder_test_support::{
     commit_all,
     subvolume_repository,

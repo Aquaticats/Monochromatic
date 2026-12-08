@@ -151,6 +151,7 @@ fn the_next_notice_is_due_in_the_remaining_time() {
 fn the_child_line_names_the_wait_the_process_and_both_durations() {
     let facts: ChildWaitFacts<'_> = ChildWaitFacts {
         waiting_for: "git cat-file --batch",
+        prefix: "monochromatic-git-policy-cli: ",
         pid: 4242,
         waited: Duration::from_millis(12_900),
         limit: Duration::from_secs(1800),
@@ -207,6 +208,7 @@ fn the_child_line_names_the_wait_the_process_and_both_durations() {
 fn a_notice_of_a_step_left_running_names_the_bound_the_wait_ends_at() {
     let facts: ChildWaitFacts<'_> = ChildWaitFacts {
         waiting_for: "git update-ref --no-deref refs/worktree/cli-git-service/1, a quick query step",
+        prefix: "monochromatic-git-policy-cli: ",
         pid: 4242,
         waited: Duration::from_secs(5),
         limit: Duration::from_secs(60),

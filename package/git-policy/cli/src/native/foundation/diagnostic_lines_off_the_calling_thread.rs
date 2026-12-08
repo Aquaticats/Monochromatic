@@ -17,7 +17,7 @@
 //!  and the next line that gets through says how many were dropped before it,
 //!  so a gap in the diagnostics is a gap the diagnostics state.
 //!  The caller waits for its own line only while the reader is still taking lines,
-//!  and only up to `WARNING_WRITE_CEILING`,
+//!  and only up to the ceiling this file states for one line,
 //!  which keeps the order of the diagnostics among the lines written by hand beside them;
 //!  a reader that was not taking a line by then is not taking any,
 //!  so from the first such bound on the caller never waits again,
@@ -58,7 +58,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! hand(`[warn] ...\n`); // waits for the line to reach the stream, at most WARNING_WRITE_CEILING
+//! hand(`[warn] ...\n`); // waits for the line to reach the stream, at most LONGEST_A_CALLER_WAITS_FOR_ITS_LINE
 //! ```
 
 /// The current time in `toISOString` form,
@@ -103,9 +103,6 @@ use crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_
     the_reader_stopped_sentence,
     verbose_enabled,
 };
-/// The bound of one write,
-/// measured beside that constant.
-use crate::service::wait_ceilings::WARNING_WRITE_CEILING;
 /// Writing one line into the stream,
 /// which a control of the queue gives the thread.
 use std::io::Write;
@@ -127,7 +124,10 @@ const TAG: &str = "diagnosticLines";
 pub const QUEUED_LINES: usize = 256;
 
 /// What a line says before the next line when lines were dropped.
-const DROPPED_NOTICE: &str = "monochromatic-git-policy-cli: diagnostic lines were dropped because the reader of standard error was not taking them: ";
+/// It names what happened and no program,
+/// because a library that wrote a program's name could not stand beside another program.
+const DROPPED_NOTICE: &str =
+    "diagnostic lines were dropped because the reader of standard error was not taking them: ";
 
 /// What it says after the count.
 const DROPPED_NOTICE_TAIL: &str = "\n";
@@ -148,12 +148,30 @@ const DROPPED_NOTICE_TAIL: &str = "\n";
 ///  while a process that never handed over a line starts no thread and pays nothing.
 ///  So the two ends of one executable answer to one figure,
 /// and a reader that is keeping up is always served inside it.
+///  This file states the figure rather than taking a program's ceiling,
+///  because the promise is the queue's own:
+///  no caller of a diagnostic line waits longer than this for a reader,
+///  and a library that imported a program's constant could not stand beside another program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const WAIT_BEFORE_AN_EXIT = 250
 /// ```
-pub const WAIT_BEFORE_AN_EXIT: std::time::Duration = WARNING_WRITE_CEILING;
+pub const WAIT_BEFORE_AN_EXIT: std::time::Duration = LONGEST_A_CALLER_WAITS_FOR_ITS_LINE;
+
+/// The longest a caller waits for its own line to reach the stream,
+///  which is the same 250 ms the two ends above answer to.
+/// Why:
+///   The queue gives a caller this long for a reader that is keeping up,
+///  and a reader that has not taken the line by then is a reader that is not taking any,
+///  so the wait ends for good at the first line such a reader did not take.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LONGEST_A_CALLER_WAITS_FOR_ITS_LINE = 250
+/// ```
+const LONGEST_A_CALLER_WAITS_FOR_ITS_LINE: std::time::Duration =
+    std::time::Duration::from_millis(250);
 
 /// What a gap in the diagnostics says,
 /// built from the count.
@@ -242,7 +260,7 @@ fn queue() -> SharedQueue {
 /// Why:
 ///   The caller must not wait for a reader that has stopped draining,
 /// and the lines must keep their order among the ones written by hand beside them,
-///  so the wait lasts while the reader keeps up (`WARNING_WRITE_CEILING`)
+///  so the wait lasts while the reader keeps up (`LONGEST_A_CALLER_WAITS_FOR_ITS_LINE`)
 /// and ends for good at the first line that reader did not take.
 ///  A line the reader has not taken is still the thread's,
 /// so it reaches the person when the reader comes back,
@@ -343,7 +361,7 @@ fn say_the_reader_stopped(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const writeBytes = (line: Uint8Array) => { const ticket = hand(line); return ticket === undefined ? 'Unwritten' : waitUntilWritten(ticket, WARNING_WRITE_CEILING) }
+/// const writeBytes = (line: Uint8Array) => { const ticket = hand(line); return ticket === undefined ? 'Unwritten' : waitUntilWritten(ticket, LONGEST_A_CALLER_WAITS_FOR_ITS_LINE) }
 /// ```
 pub fn write_bytes(line: &[u8]) -> HandedOver {
     let queue: SharedQueue = queue();
@@ -364,9 +382,9 @@ pub fn write_bytes(line: &[u8]) -> HandedOver {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return waitUntilWritten(queue, ticket, WARNING_WRITE_CEILING);
+    // return waitUntilWritten(queue, ticket, LONGEST_A_CALLER_WAITS_FOR_ITS_LINE);
     // ```
-    return wait_until_written(queue, ticket, WARNING_WRITE_CEILING);
+    return wait_until_written(queue, ticket, LONGEST_A_CALLER_WAITS_FOR_ITS_LINE);
 }
 
 /// What:

@@ -16,7 +16,6 @@
 //! // expect(ladder.rung).toBe('git'); expect(ladder.slow.word()).toBe('declines');
 //! ```
 
-use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use crate::testing::test_support::{
     age,
     fixture,
@@ -25,6 +24,7 @@ use crate::testing::test_support::{
     remove,
     repository,
 };
+use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
 use crate::worktree::add_timing::ADD_TIMING_FILE;
 use crate::worktree::worktree_command_facts::AddPlan;
 use crate::worktree::worktree_ladder_run::{

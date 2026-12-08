@@ -10,11 +10,11 @@ use crate::subvolume::fs_btrfs_ioctl::{
     snapshot_create_at,
     subvolume_create_at,
 };
-use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use crate::testing::test_support::{
     fixture,
     remove,
 };
+use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
 
 /// Write a file,
 /// making its directories.

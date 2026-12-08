@@ -199,9 +199,12 @@ fn scan_lsof_holders(
 
 /// What:
 ///  Holders through the Restart Manager script,
-///  the path passed in `CLI_GIT_RM_TARGET`.
+///  the lock's path passed to it as its one argument.
 /// Why:
 ///   `scanRestartManagerHolders`.
+///  The path travels as an argument and never through a variable of this program's own naming,
+///  because a library file names no program setting:
+///  the script reads its first argument (`index_lock_restart_manager.ps1`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -219,7 +222,7 @@ fn scan_restart_manager_holders(lock_path: &Path) -> HolderEvidence {
                 "-Command",
                 RESTART_MANAGER_SCRIPT,
             ])
-            .env("CLI_GIT_RM_TARGET", lock_path)
+            .arg(lock_path)
             .stdin(std::process::Stdio::null())
             .output();
     match output {

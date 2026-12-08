@@ -14,7 +14,6 @@ use super::{
     SecondLook,
     why_the_worktree_stays_and_the_programs_it_went_past,
 };
-use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use crate::subvolume::fs_kind::is_subvolume_root;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::test_support::{
@@ -26,6 +25,7 @@ use crate::testing::test_support::{
     repository,
     saying_its_program_is,
 };
+use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
 use crate::worktree::worktree_ladder_run::{
     Ladder,
     LadderResult,

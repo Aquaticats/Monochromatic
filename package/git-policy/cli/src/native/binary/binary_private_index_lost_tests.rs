@@ -45,7 +45,7 @@ use super::support::{
     observe,
     start_fixture_service,
 };
-use git_policy_cli::foundation::scratch_location::REPOSITORY_SCRATCH_NAME;
+use git_policy_cli::foundation::wrapper_names_old_and_new::REPOSITORY_SCRATCH;
 use git_policy_cli::transaction::transaction_phase::PHASE_SIGNAL_VARIABLE;
 use std::path::{
     Path,
@@ -188,11 +188,11 @@ fn case(name: &str) -> Case {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const tree = [join(gitDir, REPOSITORY_SCRATCH_NAME), gitDir].flatMap(readdirSync).find((dir) => existsSync(join(dir, 'commit.index')));
+/// const tree = [join(gitDir, REPOSITORY_SCRATCH.current), gitDir].flatMap(readdirSync).find((dir) => existsSync(join(dir, 'commit.index')));
 /// ```
 fn scratch_tree(case: &Case) -> PathBuf {
     let git_dir: PathBuf = case.repo.join(".git");
-    let places: [PathBuf; 2] = [git_dir.join(REPOSITORY_SCRATCH_NAME), git_dir.clone()];
+    let places: [PathBuf; 2] = [git_dir.join(REPOSITORY_SCRATCH.current), git_dir.clone()];
     let trees: Vec<PathBuf> = places
         .iter()
         .flat_map(|place| {

@@ -967,7 +967,11 @@ pub(crate) fn run_an_invocation(
     if how == HowItRuns::AsThePersonTyped {
         // The test-only runtime probe answers before anything else of the wrapper runs (nothing in production sets its
         // variable).
-        if runtime_probe::is_requested(environment, RUNTIME_PROBE_VARIABLE) {
+        // The switch is read here, in the program, and the probe is asked for by the value it holds
+        //  (`foundation/runtime_probe.rs` names no variable of this program's).
+        let probe_asked: Option<OsString> =
+            crate::foundation::test_only_switches::value_in(environment, RUNTIME_PROBE_VARIABLE);
+        if runtime_probe::is_requested(probe_asked) {
             return Ending::Done(runtime_probe::run());
         }
         // From here on every real-Git start of this process runs with traditional hooks off.

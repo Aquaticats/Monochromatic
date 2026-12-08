@@ -19,6 +19,9 @@
 //! const { stdout } = await runTransactionGit({ gitPath, cwd, args, indexPath, input });
 //! ```
 
+/// The word this program's notices begin with,
+///  which the watcher takes from this file because a library names no program.
+use crate::foundation::wrapper_names_old_and_new::MESSAGE_PREFIX;
 /// The watched run that announces a step that takes long and stops it at the bound.
 use crate::push::child_class::class_of;
 use crate::push::child_class::{
@@ -330,6 +333,7 @@ pub(crate) fn watch_terms_of(
         on_a_landing,
         connected_window: connected_window(environment.as_slice()),
         window_variable: CHILD_WAIT_VARIABLE,
+        message_prefix: MESSAGE_PREFIX.current,
     };
 }
 

@@ -9,6 +9,9 @@
 //! so a reader checks each of those in a file that adds one.
 
 use super::*;
+/// The bound a control gives the stream's last line,
+///  which the program's caller passes in.
+use crate::service::wait_ceilings::WARNING_WRITE_CEILING;
 use crate::source_guard::{
     HoldingLine,
     MayHold,
@@ -123,7 +126,8 @@ impl Write for StoppedReader {
 #[test]
 fn a_reader_that_takes_every_line_receives_them_in_order() {
     let kept: KeptLines = KeptLines::default();
-    let mut stream = NoticeStreamThatDoesNotHoldItsWriter::start(Box::new(kept.clone()));
+    let mut stream =
+        NoticeStreamThatDoesNotHoldItsWriter::start(Box::new(kept.clone()), WARNING_WRITE_CEILING);
     let _first = writeln!(stream, "This commit is next.");
     let _second = writeln!(stream, "Waiting for 2 earlier commits.");
     stream.finish();
@@ -143,7 +147,8 @@ fn a_reader_that_takes_every_line_receives_them_in_order() {
 #[test]
 fn a_line_handed_over_in_pieces_reaches_the_reader_whole() {
     let kept: KeptLines = KeptLines::default();
-    let mut stream = NoticeStreamThatDoesNotHoldItsWriter::start(Box::new(kept.clone()));
+    let mut stream =
+        NoticeStreamThatDoesNotHoldItsWriter::start(Box::new(kept.clone()), WARNING_WRITE_CEILING);
     let _head = write!(stream, "Waiting for ");
     let _tail = write!(stream, "3 earlier commits.");
     let _flushed = stream.flush();
@@ -173,7 +178,8 @@ fn a_reader_that_stopped_taking_lines_holds_neither_the_writer_nor_the_end() {
         kept: kept.clone(),
         took: 0,
     };
-    let mut stream = NoticeStreamThatDoesNotHoldItsWriter::start(Box::new(reader));
+    let mut stream =
+        NoticeStreamThatDoesNotHoldItsWriter::start(Box::new(reader), WARNING_WRITE_CEILING);
     // Far more lines than the stream may hold waiting for the writer, so a line is dropped.
     let saying: Instant = Instant::now();
     for number in 0..(LINES_WAITING_FOR_THE_WRITER * 4) {
@@ -226,6 +232,7 @@ fn a_stream_with_no_writer_says_nothing_and_counts_every_line() {
         buffered: Vec::new(),
         dropped: 0,
         finished: std::sync::mpsc::channel::<()>().1,
+        finishes_at_most: WARNING_WRITE_CEILING,
     };
     let saying: Instant = Instant::now();
     for _line in 0..8 {
@@ -269,7 +276,7 @@ fn the_commit_command_hands_its_waiting_notices_to_this_stream() {
     };
     let submission: String = squeeze(include_str!("../landing/service_commit_waiting_notices.rs"));
     assert!(
-        submission.contains(&squeeze("NoticeStreamThatDoesNotHoldItsWriter::start(Box::new(crate::foundation::standard_error_descriptor::StandardErrorDescriptor))")),
+        submission.contains(&squeeze("NoticeStreamThatDoesNotHoldItsWriter::start(Box::new(crate::foundation::standard_error_descriptor::StandardErrorDescriptor), WARNING_WRITE_CEILING)")),
         "the submission starts the stream of its waiting notices on this process's standard error descriptor"
     );
     assert!(

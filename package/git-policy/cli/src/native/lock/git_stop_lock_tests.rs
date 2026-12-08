@@ -935,6 +935,7 @@ fn watched_step(
         on_a_landing: false,
         connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
         window_variable: crate::push::child_class::CHILD_WAIT_VARIABLE,
+        message_prefix: "monochromatic-git-policy-cli",
     };
     let ended = output_watched(
         &mut command,
@@ -959,6 +960,7 @@ fn a_stall_stop_of_an_unresponsive_holder_leaves_the_lock_it_cannot_prove() {
     let stage: Stage = stage("stop-lock-push-stall");
     let patience: Patience = Patience::Progress {
         stall: HOLD_DEADLINE,
+        connected: Duration::ZERO,
     };
     let attempt = run_bounded_push(
         holder(&stage, Holder::Unresponsive),
@@ -1183,6 +1185,7 @@ fn a_watched_stop_gives_a_catchable_signal_first() {
         on_a_landing: false,
         connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
         window_variable: crate::push::child_class::CHILD_WAIT_VARIABLE,
+        message_prefix: "monochromatic-git-policy-cli",
     };
     let ended = output_watched(
         &mut command,

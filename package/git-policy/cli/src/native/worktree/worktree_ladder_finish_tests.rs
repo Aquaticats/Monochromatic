@@ -7,7 +7,6 @@
 
 use super::*;
 use crate::foundation::private_storage::take_file_syncs;
-use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use crate::subvolume::fs_kind::is_subvolume_root;
 use crate::testing::test_support::git_output;
 use crate::testing::test_support::{
@@ -19,6 +18,7 @@ use crate::testing::test_support::{
     remove,
     repository,
 };
+use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
 use crate::worktree::the_names_and_the_manifest_of_the_trash::PendingTrash;
 use crate::worktree::worktree_add_binding::Bound;
 use crate::worktree::worktree_identity::WorktreeIdentity;

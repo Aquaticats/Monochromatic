@@ -21,6 +21,7 @@ use crate::commit::commit_preparation::{
 use crate::commit::private_index_request::CaptureIndexes;
 use crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER;
 use crate::foundation::scratch_location::prepare_repository_scratch;
+use crate::foundation::wrapper_names_old_and_new::SCRATCH_PLACES;
 use crate::foundation::wrapper_names_old_and_new::{
     REPOSITORY_SCRATCH,
     SERVICE_SCRATCH_PREFIX,
@@ -696,8 +697,8 @@ fn a_pooled_shadow_survives_a_sweep_of_the_scratch_directory() {
     let repo: PathBuf = one_commit_repository(root.as_path(), "repo");
     let (template, member) = a_member(repo.as_path());
     let common: PathBuf = repo.join(".git");
-    let scratch: PathBuf =
-        prepare_repository_scratch(common.as_path()).expect("the repository scratch directory");
+    let scratch: PathBuf = prepare_repository_scratch(common.as_path(), SCRATCH_PLACES)
+        .expect("the repository scratch directory");
     assert_eq!(
         scratch,
         common.join(REPOSITORY_SCRATCH.current),
@@ -714,8 +715,8 @@ fn a_pooled_shadow_survives_a_sweep_of_the_scratch_directory() {
         .expect("open")
         .set_modified(SystemTime::now() - SCRATCH_STALE_AFTER * 3)
         .expect("its age");
-    let _again: PathBuf =
-        prepare_repository_scratch(common.as_path()).expect("the scratch directory again");
+    let _again: PathBuf = prepare_repository_scratch(common.as_path(), SCRATCH_PLACES)
+        .expect("the scratch directory again");
     assert!(
         std::fs::symlink_metadata(stale.as_path()).is_err(),
         "the sweep removed the stale scratch tree"

@@ -23,6 +23,9 @@
 //!  and `cargo test --lib` passes them now (issue 6487).
 
 use super::*;
+/// The program's own ceiling for one warning line,
+///  which these controls read the queue's wait against.
+use crate::service::wait_ceilings::WARNING_WRITE_CEILING;
 
 /// The lines this thread has written,
 /// which is where the notice about a stopped reader is read.

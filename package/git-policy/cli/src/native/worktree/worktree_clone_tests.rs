@@ -11,7 +11,6 @@
 use super::*;
 use crate::foundation::parallel_budget::PARALLEL_BREAK_EVEN_ENTRIES;
 use crate::subvolume::fs_beneath_open::open_root;
-use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
 use crate::testing::test_support::{
     git,
@@ -20,6 +19,7 @@ use crate::testing::test_support::{
     remove,
     repository,
 };
+use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
 use crate::worktree::worktree_clean_stat_verdicts::StatEntry;
 use crate::worktree::worktree_clean_state::stored_stats;
 use crate::worktree::worktree_clone_entries::clone_with;

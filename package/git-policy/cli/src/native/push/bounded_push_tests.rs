@@ -526,6 +526,7 @@ fn a_push_that_keeps_printing_past_the_cap_is_stopped_by_the_flood_look() {
         shell("head -c 4194305 /dev/zero; exec sleep 30"),
         Patience::Progress {
             stall: Duration::from_secs(60),
+            connected: Duration::ZERO,
         },
         Duration::from_secs(1),
         crate::testing::test_support::scratch_environment().as_slice(),
@@ -677,6 +678,7 @@ fn a_connected_stop_says_its_window_is_fixed_and_a_stall_stop_offers_the_setting
             advice: extend_clause().as_str(),
             stall_variable: PUSH_DEADLINE_VARIABLE,
             minimum_rate_variable: PUSH_MINIMUM_RATE_VARIABLE,
+            message_prefix: "monochromatic-git-policy-cli",
         },
         &StopReport {
             window: StopWindow::Connected,
@@ -716,6 +718,7 @@ fn a_connected_stop_says_its_window_is_fixed_and_a_stall_stop_offers_the_setting
             advice: extend_clause().as_str(),
             stall_variable: PUSH_DEADLINE_VARIABLE,
             minimum_rate_variable: PUSH_MINIMUM_RATE_VARIABLE,
+            message_prefix: "monochromatic-git-policy-cli",
         },
         &StopReport {
             window: StopWindow::Connected,
@@ -734,6 +737,7 @@ fn a_connected_stop_says_its_window_is_fixed_and_a_stall_stop_offers_the_setting
             advice: extend_clause().as_str(),
             stall_variable: PUSH_DEADLINE_VARIABLE,
             minimum_rate_variable: PUSH_MINIMUM_RATE_VARIABLE,
+            message_prefix: "monochromatic-git-policy-cli",
         },
         &StopReport {
             window: StopWindow::Connected,
@@ -763,6 +767,7 @@ fn a_connected_stop_says_its_window_is_fixed_and_a_stall_stop_offers_the_setting
             advice: extend_clause().as_str(),
             stall_variable: PUSH_DEADLINE_VARIABLE,
             minimum_rate_variable: PUSH_MINIMUM_RATE_VARIABLE,
+            message_prefix: "monochromatic-git-policy-cli",
         },
         &StopReport {
             window: StopWindow::Stall,
@@ -809,6 +814,7 @@ fn a_connected_stop_that_carried_bytes_names_them_and_the_floor_that_judged_them
             advice: extend_clause().as_str(),
             stall_variable: PUSH_DEADLINE_VARIABLE,
             minimum_rate_variable: PUSH_MINIMUM_RATE_VARIABLE,
+            message_prefix: "monochromatic-git-policy-cli",
         },
         &StopReport {
             window: StopWindow::Connected,
@@ -846,6 +852,7 @@ fn a_connected_stop_that_carried_bytes_names_them_and_the_floor_that_judged_them
             advice: extend_clause().as_str(),
             stall_variable: PUSH_DEADLINE_VARIABLE,
             minimum_rate_variable: PUSH_MINIMUM_RATE_VARIABLE,
+            message_prefix: "monochromatic-git-policy-cli",
         },
         &StopReport {
             window: StopWindow::Connected,

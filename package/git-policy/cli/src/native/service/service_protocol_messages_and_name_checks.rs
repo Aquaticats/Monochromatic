@@ -15,7 +15,7 @@
 //! ```
 
 use crate::foundation::common_directory_of_a_git_directory::common_directory_of;
-use crate::foundation::scratch_location::REPOSITORY_SCRATCH_NAME;
+use crate::foundation::wrapper_names_old_and_new::REPOSITORY_SCRATCH;
 use crate::foundation::wrapper_names_old_and_new::SERVICE_SCRATCH_PREFIX;
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes;
 use crate::service::service_review_key::ReviewKey;
@@ -794,7 +794,7 @@ pub fn is_scratch_path(
     };
     let identity: &str = name.strip_prefix(SCRATCH_PREFIX).unwrap_or("");
     // Where this release makes the tree: the repository scratch directory, which the sweep of a later command also covers.
-    let swept: PathBuf = common_directory_of(git_dir).join(REPOSITORY_SCRATCH_NAME);
+    let swept: PathBuf = common_directory_of(git_dir).join(REPOSITORY_SCRATCH.current);
     let parent: Option<&Path> = path.parent();
     return git_dir.is_absolute()
         && (parent == Some(git_dir) || parent == Some(swept.as_path()))

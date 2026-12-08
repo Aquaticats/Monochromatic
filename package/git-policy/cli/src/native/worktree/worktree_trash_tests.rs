@@ -31,7 +31,6 @@ use crate::subvolume::fs_beneath_identity::{
 use crate::subvolume::fs_beneath_open::open_directory_at;
 use crate::subvolume::fs_beneath_walk_chain::open_directory_beneath;
 use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
-use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use crate::testing::test_support::{
     age,
     fixture,
@@ -40,6 +39,7 @@ use crate::testing::test_support::{
     remove,
     repository,
 };
+use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
 use crate::worktree::the_names_and_the_manifest_of_the_trash::PendingTrash;
 use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
 use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_REFERENCE;

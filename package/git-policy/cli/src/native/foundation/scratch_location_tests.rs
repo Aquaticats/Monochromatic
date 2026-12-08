@@ -11,6 +11,9 @@ use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::
     PRIVATE_DIRECTORY_MODE,
     protect_path,
 };
+/// How often a waiting command renews its folder,
+///  which the renewal's own file states.
+use crate::foundation::scratch_location_renewal::SCRATCH_REFRESH_EVERY;
 use crate::foundation::time_spent_outside_the_phases::outside_the_phases;
 use crate::testing::test_support::{
     fixture,
@@ -24,6 +27,78 @@ use std::sync::atomic::{
     AtomicBool,
     Ordering,
 };
+
+/// What:
+///  The names these controls pass in,
+///  which are the program's own:
+///  the folder under the state directory,
+///  the word its sentences begin with,
+///  the folder of repository scratch and the name an earlier release gave it.
+/// Why:
+///   The library spells none of them,
+///  so every control below states them once here;
+///  `a_caller_states_the_folders_and_the_sentences_name_them` passes other ones
+///  and proves the library reads the value it was given and no name of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NAMES = { stateFolder: 'monochromatic-git-policy-cli', messagePrefix: 'monochromatic-git-policy-cli', repositoryFolder: 'monochromatic-git-policy-cli-scratch', earlierRepositoryFolder: 'cli-git-scratch' };
+/// ```
+const NAMES: ScratchPlaceNames<'static> = ScratchPlaceNames {
+    state_folder: "monochromatic-git-policy-cli",
+    message_prefix: "monochromatic-git-policy-cli",
+    repository_folder: "monochromatic-git-policy-cli-scratch",
+    earlier_repository_folder: "cli-git-scratch",
+};
+
+/// What:
+///  The state directory the program's names make,
+///  which the controls below ask for by the library's own name.
+/// Why:
+///   The library takes the names as a value and this file states one set,
+///  so the call sites below stay what they were before the value travelled in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stateDirectory = (env) => scratchLocationStateDirectory(env, NAMES);
+/// ```
+fn state_directory(environment: &[(OsString, OsString)]) -> Option<PathBuf> {
+    return super::state_directory(environment, NAMES);
+}
+
+/// The per-user scratch path under the program's names (`state_directory` above).
+fn user_scratch_path(environment: &[(OsString, OsString)]) -> Result<PathBuf, String> {
+    return super::user_scratch_path(environment, NAMES);
+}
+
+/// The preparation of the per-user scratch directory under the program's names.
+fn prepare_user_scratch(environment: &[(OsString, OsString)]) -> Result<PathBuf, String> {
+    return super::prepare_user_scratch(environment, NAMES);
+}
+
+/// An anonymous scratch file under the program's names.
+fn scratch_file(environment: &[(OsString, OsString)]) -> std::io::Result<std::fs::File> {
+    return super::scratch_file(environment, NAMES);
+}
+
+/// The preparation of the repository scratch directory under the program's names.
+fn prepare_repository_scratch(common_dir: &Path) -> std::io::Result<PathBuf> {
+    return super::prepare_repository_scratch(common_dir, NAMES);
+}
+
+/// The commit's scratch tree under the program's names.
+fn prepare_commit_scratch(
+    common_dir: &Path,
+    git_dir: &Path,
+    name: &str,
+    ceiling: Duration,
+) -> std::io::Result<PathBuf> {
+    return super::prepare_commit_scratch(common_dir, git_dir, name, ceiling, NAMES);
+}
+
+/// The name of the repository scratch folder these controls plant and read,
+///  which is the folder the names above state.
+const REPOSITORY_SCRATCH_NAME: &str = "monochromatic-git-policy-cli-scratch";
 
 /// What:
 ///  The names `directory` holds,
@@ -156,6 +231,65 @@ fn age(
         .expect("open")
         .set_modified(SystemTime::now() - back)
         .expect("set modification time");
+}
+
+/// What:
+///  A control of the one thing a library that keeps scratch owes its caller:
+///  the folders it makes and the sentence it refuses with are the names the caller stated,
+///  and no name of any program's.
+/// Why:
+///   The library spelled the program's own names before this round,
+///  so a control that passes names of its own is what shows the value travelled in and is used:
+///  a made-up folder under `XDG_STATE_HOME`,
+///  a made-up repository folder,
+///  and a made-up word for the sentences.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const names = { stateFolder: 'a-program-that-is-not-this-one', messagePrefix: 'another-program', repositoryFolder: 'its-scratch', earlierRepositoryFolder: 'its-old-scratch' };
+/// expect(stateDirectory(env, names)).toBe('/state/a-program-that-is-not-this-one');
+/// ```
+#[test]
+fn a_caller_states_the_folders_and_the_sentences_name_them() {
+    let names: ScratchPlaceNames<'_> = ScratchPlaceNames {
+        state_folder: "a-program-that-is-not-this-one",
+        message_prefix: "another-program",
+        repository_folder: "its-scratch",
+        earlier_repository_folder: "its-old-scratch",
+    };
+    let environment_given: Vec<(OsString, OsString)> = vec![
+        (
+            OsString::from("XDG_STATE_HOME"),
+            OsString::from("/state-of-a-run"),
+        ),
+        (OsString::from("HOME"), OsString::from("/home/u")),
+    ];
+    assert_eq!(
+        super::state_directory(environment_given.as_slice(), names),
+        Some(PathBuf::from(
+            "/state-of-a-run/a-program-that-is-not-this-one"
+        ))
+    );
+    let root: PathBuf = fixture("scratch-names-a-caller-states");
+    let common: PathBuf = root.join("repo/.git");
+    std::fs::create_dir_all(&common).expect("common directory");
+    let made: PathBuf = super::prepare_repository_scratch(common.as_path(), names)
+        .expect("the repository scratch directory");
+    assert_eq!(made, common.join("its-scratch"));
+    let earlier: PathBuf = common.join(names.earlier_repository_folder);
+    std::fs::create_dir_all(&earlier).expect("the folder an earlier release made");
+    super::sweep_repository_scratch(common.as_path(), names);
+    assert!(
+        earlier.exists(),
+        "a folder of the caller's naming is swept and is not the folder itself: {}",
+        earlier.display()
+    );
+    let reason: String = super::user_scratch_path(&[], names).expect_err("no home");
+    assert!(
+        reason.starts_with("another-program "),
+        "the refusal is said in the caller's words: {reason}"
+    );
+    remove(root.as_path());
 }
 
 /// An absolute `XDG_STATE_HOME` wins;
@@ -523,7 +657,7 @@ fn preparing_a_directory_collects_what_a_killed_process_left() {
 fn an_earlier_releases_repository_scratch_is_swept_by_the_rules_of_its_own() {
     let root: PathBuf = fixture("scratch-earlier-sweep");
     let common: PathBuf = root.join("common");
-    let earlier: PathBuf = common.join(REPOSITORY_SCRATCH.earlier);
+    let earlier: PathBuf = common.join(NAMES.earlier_repository_folder);
     std::fs::create_dir_all(&earlier).expect("the earlier scratch");
     protect_path(earlier.as_path(), PRIVATE_DIRECTORY_MODE).expect("private");
     std::fs::write(earlier.join("cli-git-input-stale"), b"x").expect("stale file");
@@ -559,7 +693,7 @@ fn an_earlier_releases_repository_scratch_is_swept_by_the_rules_of_its_own() {
     assert!(
         prepare_repository_scratch(common.as_path())
             .expect("second preparation")
-            .ends_with(REPOSITORY_SCRATCH.current)
+            .ends_with(NAMES.repository_folder)
     );
     remove(root.as_path());
 }
@@ -577,7 +711,7 @@ fn an_earlier_releases_repository_scratch_is_never_made_and_is_kept_where_the_ru
     std::fs::create_dir_all(&common).expect("common directory");
     prepare_repository_scratch(common.as_path()).expect("preparation");
     assert!(
-        !common.join(REPOSITORY_SCRATCH.earlier).exists(),
+        !common.join(NAMES.earlier_repository_folder).exists(),
         "nothing is made under the earlier name"
     );
     let elsewhere: PathBuf = root.join("elsewhere");
@@ -587,15 +721,15 @@ fn an_earlier_releases_repository_scratch_is_never_made_and_is_kept_where_the_ru
         elsewhere.join("old-file").as_path(),
         SCRATCH_STALE_AFTER * 2,
     );
-    std::os::unix::fs::symlink(&elsewhere, common.join(REPOSITORY_SCRATCH.earlier))
+    std::os::unix::fs::symlink(&elsewhere, common.join(NAMES.earlier_repository_folder))
         .expect("a link in place of the folder");
     prepare_repository_scratch(common.as_path()).expect("preparation");
     assert!(
         elsewhere.join("old-file").exists(),
         "nothing behind a link is swept"
     );
-    std::fs::remove_file(common.join(REPOSITORY_SCRATCH.earlier)).expect("link removed");
-    let loose: PathBuf = common.join(REPOSITORY_SCRATCH.earlier);
+    std::fs::remove_file(common.join(NAMES.earlier_repository_folder)).expect("link removed");
+    let loose: PathBuf = common.join(NAMES.earlier_repository_folder);
     std::fs::create_dir_all(&loose).expect("loose folder");
     std::fs::set_permissions(&loose, std::fs::Permissions::from_mode(0o755)).expect("loose mode");
     std::fs::write(loose.join("stale"), b"x").expect("stale");

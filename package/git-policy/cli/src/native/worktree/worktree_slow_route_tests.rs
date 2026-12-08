@@ -7,13 +7,13 @@
 //! and a filesystem that is not btrfs gets no sentence.
 
 use super::*;
-use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use crate::testing::test_support::{
     git,
     git_context,
     remove,
     repository,
 };
+use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
 use crate::worktree::worktree_clean_stat_verdicts::CleanRefusalKind;
 use crate::worktree::worktree_ladder_test_support::{
     main_identity,

@@ -222,7 +222,10 @@ fn the_answers_a_build_without_the_feature_gives() {
     let probe_environment: Vec<(OsString, OsString)> =
         vec![(OsString::from(RUNTIME_PROBE_VARIABLE), OsString::from("1"))];
     assert!(
-        !is_requested(probe_environment.as_slice(), RUNTIME_PROBE_VARIABLE),
+        !is_requested(crate::foundation::test_only_switches::value_in(
+            probe_environment.as_slice(),
+            RUNTIME_PROBE_VARIABLE
+        )),
         "a release build read {RUNTIME_PROBE_VARIABLE}"
     );
 

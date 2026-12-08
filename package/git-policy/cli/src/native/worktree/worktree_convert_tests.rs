@@ -1315,8 +1315,8 @@ fn a_stage_container_left_in_the_old_tree_does_not_keep_it() {
 /// elsewhere the control prints its one loud line and returns.
 #[test]
 fn btrfs_a_real_conversion_makes_a_subvolume_and_clones_file_data() {
-    use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
     use crate::subvolume::subvolume_platform::LinuxPlatform;
+    use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
     let Some(probe) = btrfs_fixture("convert-real") else {
         return;
     };
@@ -1375,8 +1375,8 @@ fn btrfs_a_real_conversion_makes_a_subvolume_and_clones_file_data() {
 /// so it is left out and goes with the old tree.
 #[test]
 fn btrfs_a_stage_container_is_left_out_of_the_new_subvolume() {
-    use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
     use crate::subvolume::subvolume_platform::LinuxPlatform;
+    use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
     let Some(probe) = btrfs_fixture("convert-stage-container") else {
         return;
     };

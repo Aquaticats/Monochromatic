@@ -26,6 +26,9 @@
 //! const replay = await replayOnto(held, current); // { kind: 'replayed', commit } | { kind: 'conflict', paths } | { kind: 'cannot', because }
 //! ```
 
+/// The names the scratch places are made under,
+///  which this program states and the library spells none of.
+use crate::foundation::wrapper_names_old_and_new::SCRATCH_PLACES;
 use crate::invocation::child_environment::environment_with_overlay;
 use crate::landing::held_commit_record::Held;
 use crate::landing::service_amend_replayed::{
@@ -269,7 +272,8 @@ pub fn onto(
     current: &str,
     common_dir: &Path,
 ) -> Replay {
-    let Ok(scratch) = crate::foundation::scratch_location::prepare_repository_scratch(common_dir)
+    let Ok(scratch) =
+        crate::foundation::scratch_location::prepare_repository_scratch(common_dir, SCRATCH_PLACES)
     else {
         return Replay::Cannot {
             because: String::from("the repository's scratch directory cannot be written"),

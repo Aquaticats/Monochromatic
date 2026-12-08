@@ -26,15 +26,13 @@ use crate::subvolume::fs_btrfs_ioctl::{
     subvolume_create_at,
     subvolume_destroy_at,
 };
-use crate::subvolume::fs_btrfs_test_support::{
-    btrfs_fixture,
-    removal_allowed,
-};
+use crate::subvolume::fs_btrfs_test_support::removal_allowed;
 use crate::testing::test_support::{
     git,
     remove,
     repository,
 };
+use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
 use crate::worktree::worktree_removal_finishes_an_interrupted_destroy::finish_interrupted_destroys;
 use std::fs::File;
 use std::path::PathBuf;

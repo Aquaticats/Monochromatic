@@ -211,6 +211,8 @@ pub fn output_watched_within_for_a_stop(
 ) -> std::io::Result<Output> {
     // The words of a quiet ending are the caller's variable's, and the terms are moved into the watch below.
     let window_variable: &'static str = terms.window_variable;
+    // What the caller calls this program, which every line this file adds to a capture begins with.
+    let message_prefix: &'static str = terms.message_prefix;
     let ceiling: Option<Duration> = match bound {
         StepBound::EndAt(limit) => Some(limit),
         StepBound::LeaveRunning {
@@ -355,7 +357,7 @@ pub fn output_watched_within_for_a_stop(
             }
             match receiver.recv_timeout(after.saturating_add(extra)) {
                 Ok(finished) => match finished {
-                    Ok(status) => Ok(output_of(status, captured.as_ref())),
+                    Ok(status) => Ok(output_of(status, captured.as_ref(), message_prefix)),
                     Err(error) => Err(error),
                 },
                 Err(_timeout_or_gone) => {
@@ -394,13 +396,13 @@ pub fn output_watched_within_for_a_stop(
                 ended
             }
             None => Err(std::io::Error::other(
-                "a step that is ended at its ceiling had no pipes to read: a defect of monochromatic-git-policy-cli",
+                "a step that is ended at its ceiling had no pipes to read: a defect of the wrapper",
             )),
         },
         StepBound::Unbounded => {
             let mut waited_for: Child = child;
             match waited_for.wait() {
-                Ok(status) => Ok(output_of(status, captured.as_ref())),
+                Ok(status) => Ok(output_of(status, captured.as_ref(), message_prefix)),
                 Err(error) => Err(error),
             }
         }

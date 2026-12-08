@@ -40,13 +40,16 @@
 //! const { exitCode, output } = await nanoSpawn(gitPath, pushArgs, { cwd, signal: AbortSignal.timeout(deadlineMs) });
 //! ```
 
-/// The diagnostic log of the wrapper.
 use crate::foundation::diagnostic_log::debug;
 use crate::foundation::lazy_runtime::run_on_runtime;
 /// Starts that ride out a short shortage of processes.
 /// The anonymous output file of the push,
 /// made in the per-user scratch directory.
 use crate::foundation::scratch_location::scratch_file;
+/// The diagnostic log of the wrapper.
+/// The names the scratch places are made under,
+///  which this program states and the library spells none of.
+use crate::foundation::wrapper_names_old_and_new::SCRATCH_PLACES;
 use crate::lock::stopped_git_locks::LockLedger;
 use crate::process::child_awaited_through_a_pidfd::{
     OwnedChild,
@@ -97,6 +100,9 @@ use std::time::Duration;
 
 /// Tag used for diagnostics from this module.
 const TAG: &str = "monochromatic-git-policy-cli";
+/// The words this program's own notices begin with,
+///  which the library that builds them takes from here.
+use crate::foundation::wrapper_names_old_and_new::MESSAGE_PREFIX;
 use crate::push::stop_cause_and_words::PUSH_QUEUED_LINE;
 use crate::push::stop_cause_and_words::STOPPED_EXIT_CODE;
 use crate::push::stop_cause_and_words::StopCause;
@@ -363,7 +369,8 @@ pub async fn run_bounded_push_awaiting_naming(
         }
     };
     let stop: Option<StopArm> = unfinished.take_arm();
-    let mut output: File = scratch_file(environment).map_err(SingleFlightError::Start)?;
+    let mut output: File =
+        scratch_file(environment, SCRATCH_PLACES).map_err(SingleFlightError::Start)?;
     let for_stdout: File = output.try_clone().map_err(SingleFlightError::Start)?;
     let for_stderr: File = output.try_clone().map_err(SingleFlightError::Start)?;
     command
@@ -424,6 +431,7 @@ pub async fn run_bounded_push_awaiting_naming(
                         Patience::Fixed(limit) => limit.as_secs(),
                         Patience::Progress {
                             stall,
+                            ..
                         } => stall.as_secs(),
                     },
                     extend_clause()
@@ -440,6 +448,7 @@ pub async fn run_bounded_push_awaiting_naming(
                             advice: extend_clause().as_str(),
                             stall_variable: PUSH_DEADLINE_VARIABLE,
                             minimum_rate_variable: PUSH_MINIMUM_RATE_VARIABLE,
+                            message_prefix: MESSAGE_PREFIX.current,
                         },
                         &report,
                     )

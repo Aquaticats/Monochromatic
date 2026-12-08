@@ -7,10 +7,7 @@
 //!  and the run states that this is known (`fs_btrfs_test_support`),
 //! and the host task `native:test:host:btrfs` runs them.
 
-use crate::subvolume::fs_btrfs_test_support::{
-    btrfs_fixture,
-    removal_allowed,
-};
+use crate::subvolume::fs_btrfs_test_support::removal_allowed;
 use crate::subvolume::fs_kind::BTRFS_SUBVOLUME_ROOT_INODE;
 use crate::subvolume::subvolume_arguments::{
     MigrateArguments,
@@ -34,6 +31,7 @@ use crate::testing::test_support::{
     git_text,
     remove,
 };
+use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
 use std::os::unix::fs::MetadataExt;
 use std::path::{
     Path,

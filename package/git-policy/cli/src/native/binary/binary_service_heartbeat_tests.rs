@@ -399,7 +399,10 @@ fn a_commit_whose_notice_stream_stopped_taking_lines_still_lands() {
     };
     // The stream the command says its lines to, which is written by a thread of its own: this is the fix the control holds.
     let mut stream: git_policy_cli::foundation::notice_stream_that_does_not_hold_its_writer::NoticeStreamThatDoesNotHoldItsWriter =
-        git_policy_cli::foundation::notice_stream_that_does_not_hold_its_writer::NoticeStreamThatDoesNotHoldItsWriter::start(Box::new(stalled));
+        git_policy_cli::foundation::notice_stream_that_does_not_hold_its_writer::NoticeStreamThatDoesNotHoldItsWriter::start(
+            Box::new(stalled),
+            git_policy_cli::service::wait_ceilings::WARNING_WRITE_CEILING,
+        );
     let (answered_sender, answered) = mpsc::channel::<Result<Submitted, ClientFailure>>();
     let client_config: ClientConfig = config(name.as_str());
     std::thread::spawn(move || {
