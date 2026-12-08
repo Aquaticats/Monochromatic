@@ -147,8 +147,9 @@ const NO_BACKEND_SENTENCE
   = 'no backend named: a guest driver drives libvirt, ovh, and MVM_BACKEND or --backend must name one of those';
 
 /**
- The line a call prints at the step that makes the machine, copied from `bin/native-rented-machine.ts`,
- `makeTheMachineWhenNoneIsListed`, which is the step issue 6894 was refused before.
+ The line a call prints at the step that makes the machine, copied from
+ `bin/native-rented-machine-create-of-the-round.ts`, `makeTheMachineWhenNoneIsListed`, which is the step issue 6894 was
+ refused before.
  */
 const MAKING_THE_MACHINE_LINE = `git-policy rented machine: making '${CALL_NAME}'`;
 
@@ -301,7 +302,8 @@ function gateModuleUrl(): string {
 /**
  The module the shared rented-machine route's own entry lives in, taken from this file's own folder.
 
- @returns the URL of the module holding `makeTheMachineWhenNoneIsListed`
+ @returns the URL of the module that names `makeTheMachineWhenNoneIsListed`, which the gate's call makes its machine
+ through
 
  @example
  ```ts
@@ -781,11 +783,13 @@ await describe({
               },
             });
             expect(run.status,).toBe(1,);
-            // The listing is the first thing a gate call asks a provider, and the only thing this one reached.
+            // The listing is the first thing a gate call asks a provider, and the only thing this one reached. The
+            // listing asks for the round's own prefix, because one round keeps one machine at a time and a create
+            // refuses to stand beside a machine of the prefix.
             expect(run.stderr,).toContain(PROVIDER_500_LINE,);
             expect(await recordedCalls({ path: standIn.callsPath, },),).toEqual([{
               verb: 'list',
-              args: ['--backend', 'ovh', 'list',],
+              args: ['--backend', 'ovh', 'list', '--prefix', CALL_PREFIX,],
             },],);
           },
         },),
@@ -914,10 +918,10 @@ await describe({
             expect(call.stderr,).toContain(MAKING_THE_MACHINE_LINE,);
             expect(call.status,).toBe(1,);
             // The listing the call read before it made anything now carries the flag the call was given, where the
-            // environment named none.
+            // environment named none, and asks for the round's own prefix, which is the machines this call may end.
             expect(call.mvmCalls,).toEqual([{
               verb: 'list',
-              args: [BACKEND_FLAG, STAND_IN_BACKEND_WORD, 'list',],
+              args: [BACKEND_FLAG, STAND_IN_BACKEND_WORD, 'list', '--prefix', CALL_PREFIX,],
             },],);
             // And the recipe's own command line names it too, because the recipe refuses a run that names no backend.
             const [recipeWords] = call.recipeCalls;
@@ -953,7 +957,7 @@ await describe({
             expect(call.status,).toBe(1,);
             expect(call.mvmCalls,).toEqual([{
               verb: 'list',
-              args: [BACKEND_FLAG, STAND_IN_BACKEND_WORD, 'list',],
+              args: [BACKEND_FLAG, STAND_IN_BACKEND_WORD, 'list', '--prefix', CALL_PREFIX,],
             },],);
             const [recipeWords] = call.recipeCalls;
             expect(recipeWords,).toBeDefined();

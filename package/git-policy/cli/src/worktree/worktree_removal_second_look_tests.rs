@@ -15,13 +15,13 @@ use super::{
     why_the_worktree_stays_and_the_programs_it_went_past,
 };
 use crate::subvolume::fs_kind::is_subvolume_root;
-use crate::testing::disposable_test_folders::{
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     A_HIDDEN_PROGRAMS_UNLISTED_NAME,
     age,
-    fixture,
     saying_its_program_is,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::git_context;
@@ -981,7 +981,7 @@ fn a_commit_only_its_detached_head_names_keeps_the_worktree() {
     // The process table is bound here, because the look lends its path and a temporary would be freed at the end of the
     // statement that built the look.
     let table: PathBuf =
-        crate::testing::disposable_test_folders::an_empty_process_table(fixture.root.as_path());
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::an_empty_process_table(fixture.root.as_path());
     let look: SecondLook<'_> = SecondLook {
         context: &context,
         common_dir: fixture.common.as_path(),
@@ -1511,7 +1511,7 @@ fn the_second_look_names(fixture: &Fixture) -> Option<String> {
     let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
         git_context();
     let table: PathBuf =
-        crate::testing::disposable_test_folders::an_empty_process_table(fixture.root.as_path());
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::an_empty_process_table(fixture.root.as_path());
     let look: SecondLook<'_> = SecondLook {
         context: &context,
         common_dir: fixture.common.as_path(),

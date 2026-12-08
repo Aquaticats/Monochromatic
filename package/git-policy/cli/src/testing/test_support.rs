@@ -22,9 +22,11 @@ use std::process::Output;
 
 /// The real Git 2.56.0 executable installed in the verification image.
 pub(crate) const REAL_GIT: &str = "/usr/bin/git";
-use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
-use crate::testing::fixture_support_shared_by_both_test_targets::fixture_root;
 
+/// What:
+///  The Git-free half of the fixtures,
+/// The folder chooser and the runtime directory built to a length inside it,
+/// named here so every `crate::testing::test_support::name` path stays the same.
 /// What:
 ///  Shows each notice to a buffer and answers the words it wrote,
 /// as a command's standard error would have received them
@@ -71,29 +73,18 @@ pub(crate) mod fixture_repository_makers;
 pub(crate) mod fixture_git_commands;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 
-/// The owner helper the shared writer starts its child through: a private `use`, not a re-export,
-/// so the file both crates compile reaches it as `super::spawn_owned`.
-use crate::testing::test_process_owner::spawn_owned;
-
-#[path = "fixture_executable.rs"]
-pub(crate) mod fixture_executable;
-
-/// The writer of a fixture file under a new inode,
-/// and the reading of whether two names reach one object,
-/// shared with the binary-level controls.
-#[cfg(unix)]
-#[path = "fixture_inode.rs"]
-pub(crate) mod fixture_inode;
-
 /// The sinks a control reads a notice from,
 /// in a file of their own.
 #[path = "fixture_notice_sinks.rs"]
 pub(crate) mod fixture_notice_sinks;
 
-/// The bounds a control's wait and its timed step give up under,
-/// in a file of their own.
-#[path = "test_support_wait_bounds.rs"]
-pub(crate) mod test_support_wait_bounds;
+/// The variables that isolate a fixture's Git children and name its cache place.
+use crate::testing::fixture_environment_naming_a_cache_place::*;
+
+/// The library's own fixture root, named here so this file's bodies call it once.
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::{
+    fixture_root as the_librarys_fixture_root,
+};
 
 /// What:
 ///  A transaction Git context running the real fixture Git with the isolating overlay.
@@ -207,7 +198,7 @@ pub(crate) fn open_descriptors() -> usize {
 /// refuseOutsideTheChild(); const before = getrlimit('nofile'); setrlimit('nofile', { soft }); return before;
 /// ```
 pub(crate) fn set_soft_limit(soft: u64) -> rustix::process::Rlimit {
-    crate::testing::descriptor_limit_child_test_support::refuse_outside_the_child();
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::descriptor_limit_child_test_support::refuse_outside_the_child();
     let before: rustix::process::Rlimit =
         rustix::process::getrlimit(rustix::process::Resource::Nofile);
     let lowered: rustix::process::Rlimit = rustix::process::Rlimit {
@@ -279,3 +270,58 @@ pub(crate) fn leave_free(free: usize) -> Vec<std::fs::File> {
 /// Controls for the fixture helpers above.
 #[path = "test_support_tests.rs"]
 mod tests;
+
+/// What:
+///  This run's own fixture root,
+///  the per-process folder every control's fixtures stand in.
+/// Why:
+///  The library that makes the folder names no part of this program,
+///  so the statements this run makes are handed to it here,
+///  once,
+///  before it is asked anything
+///  (`crate::testing::the_statements_of_the_run`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function fixtureRoot(): string { theRunStatesThis(); return theLibrary.fixtureRoot(); }
+/// ```
+pub(crate) fn fixture_root() -> std::path::PathBuf {
+    crate::testing::the_statements_of_the_run::the_run_states_this();
+    return the_librarys_fixture_root();
+}
+
+/// What:
+///  One empty fixture folder for this test,
+///  made after this run's statements are handed to the library.
+/// Why:
+///  Every test of this crate makes its fixtures through this file,
+///  and the library names no part of this program,
+///  so this is where the run states what it was given
+///  (`crate::testing::the_statements_of_the_run`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function fixture(name: string): string { theRunStatesThis(); return theLibrary.fixture(name); }
+/// ```
+pub(crate) fn fixture(name: &str) -> std::path::PathBuf {
+    crate::testing::the_statements_of_the_run::the_run_states_this();
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(name);
+}
+
+/// What:
+///  One empty fixture folder under a prefix of the caller's,
+///  made after this run's statements are handed to the library.
+/// Why:
+///  Same reason as `fixture` above.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function fixtureWithPrefix(prefix: string, name: string): string { theRunStatesThis(); return theLibrary.fixtureWithPrefix(prefix, name); }
+/// ```
+pub(crate) fn fixture_with_prefix(
+    prefix: &str,
+    name: &str,
+) -> std::path::PathBuf {
+    crate::testing::the_statements_of_the_run::the_run_states_this();
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture_with_prefix(prefix, name);
+}

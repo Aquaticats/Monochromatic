@@ -2,26 +2,39 @@
 //! where they live and that they go away however their test ends (issue 1809).
 
 use super::*;
-use crate::process::captured_child_run_to_its_end::output_of_within_bound;
-use crate::process::child_waited_for_within_a_ceiling::wait_within;
-use crate::testing::disposable_test_folders::QUIET_WINDOW;
-use crate::testing::disposable_test_folders::fixture;
-use crate::testing::disposable_test_folders::remove;
-use crate::testing::fixture_support_shared_by_both_test_targets::FIXTURE_ROOT_VARIABLE;
-use crate::testing::fixture_support_shared_by_both_test_targets::fixture_root;
-use crate::testing::fixture_support_shared_by_both_test_targets::restore_owner_access;
-use crate::testing::fixture_support_shared_by_both_test_targets::settle_fixture;
-use crate::testing::fixture_support_shared_by_both_test_targets::system_temporary_directories;
-use crate::testing::fixture_support_shared_by_both_test_targets::this_test_binary;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::QUIET_WINDOW;
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
+use crate::testing::the_statements_of_the_run::FIXTURE_ROOT_VARIABLE;
+use crate::testing::test_support::fixture_root;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::restore_owner_access;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::settle_fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::system_temporary_directories;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::this_test_binary;
 use crate::testing::runtime_directory_folders::room_a_runtime_name_needs;
 use crate::testing::runtime_directory_folders::runtime_directory_parent;
 use crate::testing::runtime_directory_folders::runtime_directory_under;
-use crate::testing::test_process_owner::spawn_owned;
-use crate::testing::test_support::test_support_wait_bounds::STILL_WORKING_WINDOW;
-use crate::testing::test_support::test_support_wait_bounds::WAIT_LOOK_EVERY;
-use crate::testing::test_support::test_support_wait_bounds::WaitingFor;
-use crate::testing::test_support::test_support_wait_bounds::wait_until;
-use crate::testing::test_support::test_support_wait_bounds::wait_until_for;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::STILL_WORKING_WINDOW;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::WAIT_LOOK_EVERY;
+/// What:
+///  The library's own bound for work a control runs on its own thread, the one wait it gives a child,
+///  the grace it gives a child it has just killed, and the span it gives one command a control builds.
+/// Why:
+///  The three waits of this file would otherwise wait with no end,
+///  and the library holds one answer for each of them, so this file takes them from there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { finishedWithinAt, waitWithin, A_KILLED_CHILD_IS_GIVEN, FIXTURE_GIT_BOUND } from 'monochromatic-disposable-test-folders';
+/// ```
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within_at;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_ceiling_a_control_gives_a_child_or_a_command::A_KILLED_CHILD_IS_GIVEN;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_ceiling_a_control_gives_a_child_or_a_command::FIXTURE_GIT_BOUND;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_ceiling_a_control_gives_a_child_or_a_command::wait_within;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::WaitingFor;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until_for;
 use std::path::PathBuf;
 use std::process::Child;
 
@@ -124,12 +137,29 @@ fn the_fixture_root_is_not_the_system_temporary_directory() {
 #[test]
 fn a_process_a_test_starts_may_not_write_a_core_dump() {
     let _root: PathBuf = fixture("core-limit");
+    // What: a `Command` names the shell and the words it is started with, and a `mut` binding lets the wait below take it
+    //       by value.
+    // Why:  the two limits are read through this library's bound so a shell that never answers ends at a deadline.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = new Command('sh'); command.args(['-c', 'ulimit -c; ulimit -H -c']);
+    // ```
     let mut command: std::process::Command = std::process::Command::new("sh");
     command.args(["-c", "ulimit -c; ulimit -H -c"]);
-    // The shell's own wait is bounded by this file's patience, so a shell a host never wakes costs one failure here
-    //  instead of the whole suite.
-    let output = output_of_within_bound(&mut command, PARENT_DEATH_PATIENCE)
-        .expect("sh runs within the patience a wait here is given");
+    // What: `finished_within_at(FIXTURE_GIT_BOUND, move || return command.output())` runs the shell on a thread of its own
+    //       under the span this library gives one command a control builds.
+    // Why:  a bare `.output()` waits with no end, and a shell that never answers would hold the whole run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = finishedWithinAt(FIXTURE_GIT_BOUND, () => command.output()).unwrap().unwrap();
+    // ```
+    let output: std::process::Output = finished_within_at(FIXTURE_GIT_BOUND, move || {
+        return command.output();
+    })
+    .expect("the shell answers within the span one command a control builds")
+    .expect("sh starts");
     assert_eq!(
         String::from_utf8_lossy(&output.stdout)
             .split_whitespace()
@@ -148,12 +178,12 @@ fn a_process_a_test_starts_may_not_write_a_core_dump() {
 ///  looks this thread took.
 #[test]
 fn a_wait_whose_event_has_happened_returns_at_once() {
-    let before: u64 = crate::testing::run_progress::watchdog::looks_taken_by_this_thread();
+    let before: u64 = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::run_progress::looks_taken_by_this_thread();
     assert!(wait_until(&|| {
         return true;
     }));
     assert_eq!(
-        crate::testing::run_progress::watchdog::looks_taken_by_this_thread(),
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::run_progress::looks_taken_by_this_thread(),
         before,
         "the wait looked at the run although its event had already happened"
     );
@@ -769,13 +799,13 @@ fn spawn_a_waiting_process(
 ) -> Child {
     // The waiting process answers nothing the parent reads: it records its own child through the fixture directory.
     let environment: [(&str, &std::ffi::OsStr); 1] = [(variable, root.as_os_str())];
-    return crate::testing::child_test_process::started(
-        crate::testing::child_test_process::ChildTest {
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::started(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: "testing::test_support::tests::a_child_dies_with_the_test_process_that_started_it",
             environment: environment.as_slice(),
             standard_output: std::process::Stdio::null(),
             standard_error: std::process::Stdio::null(),
-            ..crate::testing::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         },
     );
 }
@@ -820,7 +850,7 @@ fn running(pid: i32) -> bool {
 /// ```
 #[test]
 fn a_child_dies_with_the_test_process_that_started_it() {
-    if crate::testing::helper_process_test_support::helper_directory(PARENT_DEATH_GRANDCHILD)
+    if monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::helper_directory(PARENT_DEATH_GRANDCHILD)
         .is_some()
     {
         // The child whose death is the assertion: it waits, and nothing but the kernel may end it.
@@ -828,7 +858,7 @@ fn a_child_dies_with_the_test_process_that_started_it() {
         return;
     }
     if let Some(directory) =
-        crate::testing::helper_process_test_support::helper_directory(PARENT_DEATH_CHILD)
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::helper_directory(PARENT_DEATH_CHILD)
     {
         let environment: [(&str, &std::ffi::OsStr); 1] =
             [(PARENT_DEATH_GRANDCHILD, directory.as_os_str())];
@@ -837,13 +867,13 @@ fn a_child_dies_with_the_test_process_that_started_it() {
             clippy::zombie_processes,
             reason = "the control ends the middle with SIGKILL, so its child is never reaped by it"
         )]
-        let child: Child = crate::testing::child_test_process::started(
-            crate::testing::child_test_process::ChildTest {
+        let child: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::started(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
                 exact_test: "testing::test_support::tests::a_child_dies_with_the_test_process_that_started_it",
                 environment: environment.as_slice(),
                 standard_output: std::process::Stdio::null(),
                 standard_error: std::process::Stdio::null(),
-                ..crate::testing::child_test_process::ChildTest::default()
+                ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
             },
         );
         std::fs::write(directory.join("child"), child.id().to_string())
@@ -883,8 +913,16 @@ fn a_child_dies_with_the_test_process_that_started_it() {
         )
     };
     assert_eq!(killed, 0, "the middle is killed");
+    // What: `wait_within(middle, A_KILLED_CHILD_IS_GIVEN)` reaps the middle within the grace this library gives a child
+    //       it has just killed.
+    // Why:  a bare `wait()` on a process the kernel holds would hold the control for ever.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const status = waitWithin(middle, A_KILLED_CHILD_IS_GIVEN);
+    // ```
     let _status: std::io::Result<std::process::ExitStatus> =
-        wait_within(middle, PARENT_DEATH_PATIENCE);
+        wait_within(middle, A_KILLED_CHILD_IS_GIVEN);
     let watched_from: std::time::Instant = std::time::Instant::now();
     while running(number) {
         assert!(
@@ -957,7 +995,7 @@ fn the_report_of_a_fixture_names_every_entry_with_what_it_is() {
         std::fs::write(root.join(format!("many-{number}")), "").expect("file");
     }
     let report: String =
-        crate::testing::fixture_support_shared_by_both_test_targets::what_the_fixture_still_holds(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::what_the_fixture_still_holds(
             root.as_path(),
         );
     assert!(report.contains("a-file (file)"), "{report}");
@@ -1303,8 +1341,8 @@ fn be_the_middle(
     // ```ts
     // const inherited = theWordFor(theDispositionOf(SIGKILL));
     // ```
-    let inherited: &str = crate::testing::signal_disposition_of_the_process::the_word_for(
-        &crate::testing::signal_disposition_of_the_process::the_disposition_of(libc::SIGKILL),
+    let inherited: &str = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::signal_disposition_of_the_process::the_word_for(
+        &monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::signal_disposition_of_the_process::the_disposition_of(libc::SIGKILL),
     );
     std::fs::write(
         directory.join(format!("{arm_name}-middle-facts")),
@@ -1395,7 +1433,7 @@ fn start_the_child_and_remember_its_number(
 /// Why:
 ///   One candidate for the measurement is that the signal the `pre_exec` asked for is cleared before the child reaches its own
 ///  `main`,
-///  and the crate's own reader of an action (`testing/signal_disposition_of_the_process.rs`) says what is in place there.
+///  and the crate's own reader of an action (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/signal_disposition_of_the_process.rs`) says what is in place there.
 ///  A child that runs this test binary is the only arm whose own code can answer that;
 ///  `sleep` and `tail` answer nothing of their own.
 fn record_what_the_child_finds(directory: &Path) {
@@ -1407,8 +1445,8 @@ fn record_what_the_child_finds(directory: &Path) {
     // ```ts
     // const disposition = theWordFor(theDispositionOf(SIGKILL));
     // ```
-    let disposition: &str = crate::testing::signal_disposition_of_the_process::the_word_for(
-        &crate::testing::signal_disposition_of_the_process::the_disposition_of(libc::SIGKILL),
+    let disposition: &str = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::signal_disposition_of_the_process::the_word_for(
+        &monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::signal_disposition_of_the_process::the_disposition_of(libc::SIGKILL),
     );
     let facts: String = format!(
         "disposition-of-SIGKILL-after-the-exec={disposition}\nprofile-after-the-exec={}\n",
@@ -1593,14 +1631,14 @@ fn take_one_pdeath_arm(
         (PDEATH_PROBE_ARM, OsStr::new(arm_name)),
         (PDEATH_PROBE_DIRECTORY, root.as_os_str()),
     ];
-    let mut middle: Child = crate::testing::child_test_process::started(
-        crate::testing::child_test_process::ChildTest {
+    let mut middle: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::started(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: PDEATH_PROBE_TEST,
             ignored: true,
             environment: environment.as_slice(),
             standard_output: std::process::Stdio::null(),
             standard_error: std::process::Stdio::inherit(),
-            ..crate::testing::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         },
     );
     let middle_number: u32 = middle.id();
@@ -1639,8 +1677,15 @@ fn take_one_pdeath_arm(
         killed, 0,
         "the middle {middle_number} of the arm {arm_name} is killed"
     );
+    // What: the same reap, within the grace this library gives a child it has just killed.
+    // Why:  the arm's middle was killed a line above, and its reap may not wait with no end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const status = waitWithin(middle, A_KILLED_CHILD_IS_GIVEN);
+    // ```
     let _status: std::io::Result<std::process::ExitStatus> =
-        wait_within(middle, PARENT_DEATH_PATIENCE);
+        wait_within(middle, A_KILLED_CHILD_IS_GIVEN);
     let watched: Instant = Instant::now();
     while running(i32::try_from(number).expect("a child's number fits"))
         && watched.elapsed() < PDEATH_WATCH
@@ -1662,8 +1707,8 @@ fn take_one_pdeath_arm(
         let state_now: String = what_the_kernel_says_about(number, "State");
         // The number is the group leader the arm's child made with `process_group(0)`, and `own_group_of_number`
         //  refuses a number that names no group, so nothing is signalled that this run did not start.
-        crate::testing::test_process_owner::own_group_of_number(number);
-        crate::testing::test_process_owner::end_owned_groups();
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::own_group_of_number(number);
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::end_owned_groups();
         let ended: Instant = Instant::now();
         while running(i32::try_from(number).expect("a child's number fits"))
             && ended.elapsed() < PARENT_DEATH_PATIENCE
@@ -1717,7 +1762,7 @@ fn measure_which_child_keeps_the_parent_death_signal() {
     // The variable that carries the fixture folder is the one that says this process is a helper of a probe,
     //  which is the shape `helper_directory` reads (`PARENT_DEATH_CHILD` above is the same).
     if let Some(directory) =
-        crate::testing::helper_process_test_support::helper_directory(PDEATH_PROBE_DIRECTORY)
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::helper_directory(PDEATH_PROBE_DIRECTORY)
     {
         let role: String =
             std::env::var(PDEATH_PROBE_ROLE).expect("the role this process was started as");

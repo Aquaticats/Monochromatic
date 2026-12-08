@@ -227,7 +227,7 @@ fn the_current_process_has_a_stable_identity() {
 #[cfg(target_os = "linux")]
 #[test]
 fn children_lose_their_identity_when_they_exit() {
-    let mut running: std::process::Child = crate::testing::test_process_owner::spawn_owned(
+    let mut running: std::process::Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         std::process::Command::new("sleep").arg("30"),
     )
     .expect("start sleep");

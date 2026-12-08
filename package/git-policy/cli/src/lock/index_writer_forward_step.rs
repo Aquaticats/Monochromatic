@@ -42,7 +42,6 @@ use crate::invocation::entry_rules_text_change_warm::{
 /// and the run that reads it.
 use crate::lock::index_writer_forward::{
     BeforeTheSecondPass,
-    CoordinatedForward,
     run_coordinated_forward,
     swept_after_a_merge,
 };
@@ -57,6 +56,8 @@ use crate::lock::index_writer_forward_after_the_run::{
     the_end_of_the_run,
     watch_forward,
 };
+/// What the run carries from one step to the next.
+use crate::lock::index_writer_forward_run_types::CoordinatedForward;
 /// How many finishes are entered and have not answered.
 use crate::merge::merge_second_pass_finish_nesting::FinishingDepth;
 /// The finish of a stopped operation,

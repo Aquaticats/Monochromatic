@@ -109,6 +109,7 @@ export {
   UNIT_IO_WEIGHT,
   type UnitCommandRequest,
   runtimeMaxSecondsOf,
+  swapCapOf,
   unitCommandOf,
 } from './unit-command-of-a-run.ts';
 export {

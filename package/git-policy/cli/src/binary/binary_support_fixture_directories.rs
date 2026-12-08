@@ -9,7 +9,7 @@
 //!  how one folder is named and removed,
 //!  and the core-dump limit
 //!  are written once for this target and the library's unit tests in
-//!  `../testing/fixture_support_shared_by_both_test_targets.rs`,
+//!  `package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/fixture_support_shared_by_both_test_targets.rs`,
 //!  which both include by `#[path]`
 //!  (`doc/debt-ledger-2026-11-25.md`,
 //!  item 11).
@@ -23,20 +23,49 @@
 //! const fixture = await mkdtemp(...); await symlink(wrapper, join(fixture, "bin/git"));
 //! ```
 
-use crate::fixture_support_shared_by_both_test_targets::fixture_root;
-use crate::fixture_support_shared_by_both_test_targets::forbid_core_dumps;
-use crate::fixture_support_shared_by_both_test_targets::made_fixture_folder;
-use crate::fixture_support_shared_by_both_test_targets::remove_the_fixture;
-use crate::fixture_support_shared_by_both_test_targets::run_fixture_root;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::forbid_core_dumps;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::made_fixture_folder;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::remove_the_fixture;
 use crate::support_fixture_service::Fixture;
 use crate::support_program_names_and_time_bound::WRAPPER;
 use crate::support_resource_limits::ServiceLaunch;
+/// What:
+///  `output_of_within_bound` is the crate's one way to run a command whose wait carries a ceiling of its own;
+///  its sibling `output_of` is the wait that ends only when the child does.
+/// Why:
+///  a fixture's copy of the wrapper's bytes runs under a ceiling rather than holding a control with no end,
+///  and that helper is where the ceiling's kill and the reap are written once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { outputOfWithinBound } from 'monochromatic-git-policy-cli/process/captured-child-run-to-its-end';
+/// ```
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::path::{
     Path,
     PathBuf,
 };
 use std::process::Command;
+/// What:
+///  `Duration` is a span of time.
+///  Its siblings are `Instant` (a clock reading) and `SystemTime` (a reading that may leave this process).
+/// Why:
+///  the ceiling this file hands the copy is a `Duration`;
+///  every bounded wait of the crate takes one of those.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Duration = number; // milliseconds
+/// ```
+use std::time::Duration;
 
+/// What:
+///  The shared fixture helpers this file used to define,
+///  named here so every `crate::support_fixture_directories::name` and `support::name` path stays the same.
+/// Why:
+///  Both test targets now read one copy of the helpers
+///  (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/fixture_support_shared_by_both_test_targets.rs`),
+///  and a caller that named one of them through this module goes on working.
 /// What:
 ///  Read the fixture's wrapper once per test process,
 /// so its pages are in the page cache before any bounded command
@@ -140,7 +169,7 @@ pub fn fixture(name: &str) -> Fixture {
 /// if (!inAFixtureRootTakingAnyName('event_path::events_carry_the_exact_bytes_of_a_name_that_is_not_utf8')) return;
 /// ```
 pub fn in_a_fixture_root_taking_any_name(test: &str) -> bool {
-    return crate::fixture_root_taking_any_name::in_a_root_taking_any_name(
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_root_taking_any_name::in_a_root_taking_any_name(
         fixture_root().as_path(),
         test,
     );
@@ -163,7 +192,7 @@ pub fn in_a_fixture_root_taking_any_name_within(
     test: &str,
     deadline: std::time::Duration,
 ) -> bool {
-    return crate::fixture_root_taking_any_name::in_a_root_taking_any_name_within(
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_root_taking_any_name::in_a_root_taking_any_name_within(
         fixture_root().as_path(),
         test,
         deadline,
@@ -226,20 +255,21 @@ pub fn remove(fixture: &Fixture) {
     remove_the_fixture(&fixture.root);
 }
 
-/// The owner helper the shared writer starts its child through: a private `use`, not a re-export,
-/// so the file both crates compile reaches it as `super::spawn_owned`.
-use crate::test_process_owner::spawn_owned;
-
-/// The one writer of executable fixture files,
-/// shared with the unit tests.
-#[path = "../testing/fixture_executable.rs"]
-pub(crate) mod fixture_executable;
-
-/// Cutting the paths a fixture chose out of the text a control judges,
-/// shared with the unit tests.
-#[path = "../testing/text_without_the_paths_a_fixture_chose.rs"]
-pub(crate) mod text_without_the_paths_a_fixture_chose;
-
+/// The one shape a helper process is started with,
+/// named here so the writer of a fixture's executable beside it owns the `tee` it starts,
+/// as every other helper this crate starts is owned,
+/// What:
+///  The two files this crate names by their old place under `src/native/testing`,
+///  which the crate split's round 10 lifted into the test-folders library.
+/// Why:
+///  This target reaches each of them as another crate does,
+///  so it holds no copy of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as fixtureExecutable from 'monochromatic-disposable-test-folders/…/fixture_executable';
+/// import * as textWithoutThePaths from 'monochromatic-disposable-test-folders/…/text_without_the_paths_a_fixture_chose';
+/// ```
 /// What:
 ///  The paths one fixture chose,
 ///  which a control takes out of the text it judges.
@@ -249,7 +279,7 @@ pub(crate) mod text_without_the_paths_a_fixture_chose;
 ///  are the paths a wrapper's sentence can carry without the wrapper having written any part of
 ///  them;
 ///  a word inside one of those decided a control on 2026-11-14
-///  (`testing/text_without_the_paths_a_fixture_chose.rs`).
+///  (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/text_without_the_paths_a_fixture_chose.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -266,6 +296,23 @@ pub fn paths_the_fixture_chose(fixture: &Fixture) -> Vec<PathBuf> {
     );
     return paths;
 }
+
+/// How long one fixture's copy of the wrapper's bytes may take before this target gives the copy up.
+/// Why `PLUMBING_STEP_CEILING`:
+///  the crate's ceiling for one quick command step is two minutes,
+///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms)
+///  (`service/wait_ceilings.rs`),
+///  and a data copy of the wrapper's bytes is one such plumbing step.
+///  It is below the five minutes the test runner takes to end a test,
+///  so a `cp` that never returns fails this control by name before the runner ends the control,
+///  and it is above the 9,663 ms the slowest read step of the service's landings took.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_FIXTURE_COPY_IS_GIVEN_UP_AT = PLUMBING_STEP_CEILING;
+/// ```
+const A_FIXTURE_COPY_IS_GIVEN_UP_AT: Duration =
+    git_policy_cli::service::wait_ceilings::PLUMBING_STEP_CEILING;
 
 /// What:
 ///  Copy an executable through a child `cp` process,
@@ -289,7 +336,14 @@ pub fn paths_the_fixture_chose(fixture: &Fixture) -> Vec<PathBuf> {
 /// A data copy leaves the pages
 ///  it wrote in the cache,
 /// and a slow read of the original happens here,
-/// outside any bound.
+///  where the only bound over it is the crate's ceiling for one plumbing step and not the 5-second test hang guard.
+///  `cp` waits through `output_of_within_bound` at `A_FIXTURE_COPY_IS_GIVEN_UP_AT`,
+///  so a copy that never returns ends there and this control fails on the status it answered;
+///  the answer is the one `.status()` used to give,
+///  and the assertion on it is unchanged.
+///  What the bound gives up:
+///  `cp`'s own standard error is captured into an anonymous file and no longer reaches this test's output,
+///  so a refused copy is reported by the assertion's two paths alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -299,13 +353,72 @@ pub fn copy_executable(
     from: &Path,
     to: &Path,
 ) {
-    let copied: bool = Command::new("cp")
-        .arg("--reflink=never")
-        .arg("--")
-        .arg(from)
-        .arg(to)
-        .status()
+    // What: `Command::new("cp")` builds the copy command, and the four `.arg` calls hand it the two switches and the
+    //       two paths; `--` ends the switches so a path that begins with a dash is read as a path.
+    // Why:  the copy needs no shell, and `Command` hands the arguments to the program as they are.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = commandOf('cp');
+    // command.args.push('--reflink=never', '--', from, to);
+    // ```
+    let mut command: Command = Command::new("cp");
+    command.arg("--reflink=never").arg("--").arg(from).arg(to);
+    // What: `output_of_within_bound(...)` runs the copy and answers its status and two captured streams, or a
+    //       `TimedOut` error when the ceiling was reached; `.expect(...)` fails this control on a start that refused
+    //       and on that timeout, and `.status.success()` is the same answer `.status()` gave.
+    // Why:  a copy that never returns must fail this control instead of holding the test, and the assertion below
+    //       reads the copy's own status exactly as it read the bare wait's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const copied = outputOfWithinBound(command, A_FIXTURE_COPY_IS_GIVEN_UP_AT).status.success;
+    // ```
+    let copied: bool = output_of_within_bound(&mut command, A_FIXTURE_COPY_IS_GIVEN_UP_AT)
         .expect("start fixture copy")
+        .status
         .success();
     assert!(copied, "fixture copy failed: {from:?} to {to:?}");
+}
+
+/// The statements this program's test runs make about themselves,
+/// read from this program's own environment and handed to the test-folders library;
+/// the same file the unit tests use,
+/// which this crate includes because it holds no `testing` module of its own.
+#[path = "../testing/the_statements_of_the_run.rs"]
+pub(crate) mod the_statements_of_the_run;
+
+/// What:
+///  This run's shared fixture root,
+///  with this run's statements handed to the library first.
+/// Why:
+///  The library names no part of this program,
+///  so the six names of this program's statements are read by the file above
+///  and handed in here,
+///  once,
+///  before the library is asked anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function runFixtureRoot(): string { theRunStatesThis(); return theLibrary.runFixtureRoot(); }
+/// ```
+pub fn run_fixture_root() -> std::path::PathBuf {
+    the_statements_of_the_run::the_run_states_this();
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::run_fixture_root();
+}
+
+/// What:
+///  This run's own fixture root,
+///  the per-process folder every control's fixtures stand in,
+///  with this run's statements handed to the library first.
+/// Why:
+///  Same reason as `run_fixture_root` above.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function fixtureRoot(): string { theRunStatesThis(); return theLibrary.fixtureRoot(); }
+/// ```
+pub fn fixture_root() -> std::path::PathBuf {
+    the_statements_of_the_run::the_run_states_this();
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::fixture_root();
 }

@@ -24,6 +24,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
+  EVERY_SCRIPT_AND_SEARCH_IS_BOUNDED,
   NO_SYNTHETIC_HOST_LOAD,
   PLAIN_GIT_SENTENCE,
   ROUND_FRAME_NAMES,
@@ -215,7 +216,7 @@ await describe({
       children: [
         ...ROUND_FRAME_NAMES.map(function writesOne(frame,) {
           return it({
-            name: `carries the ban on synthetic host load, the plain-git sentence and the scratch-folder lines, from ${frame}`,
+            name: `carries the ban on synthetic host load, the bounded-scripts sentence, the plain-git sentence and the scratch-folder lines, from ${frame}`,
             fn: async () => {
               /**
                The prompt the frame writes.
@@ -238,6 +239,7 @@ await describe({
                 name: 'routing-eleven-open-issues',
               },);
               expect(prompt,).toContain(NO_SYNTHETIC_HOST_LOAD,);
+              expect(prompt,).toContain(EVERY_SCRIPT_AND_SEARCH_IS_BOUNDED,);
               expect(prompt,).toContain(PLAIN_GIT_SENTENCE,);
               expect(prompt,).toContain(`the run's scratch folder is \`${scratch}/\``,);
               expect(prompt,).toContain('is deleted a day after its last change',);
@@ -315,12 +317,13 @@ await describe({
              */
             const whole = [
               NO_SYNTHETIC_HOST_LOAD,
+              EVERY_SCRIPT_AND_SEARCH_IS_BOUNDED,
               PLAIN_GIT_SENTENCE,
               `the run's scratch folder is \`${scratch}/\``,
               'is deleted a day after its last change',
             ].join('\n',);
             expect(sentencesMissingFrom({ prompt: whole, scratchFolder: scratch, },),).toEqual([],);
-            expect(sentencesMissingFrom({ prompt: '', scratchFolder: scratch, },),).toHaveLength(4,);
+            expect(sentencesMissingFrom({ prompt: '', scratchFolder: scratch, },),).toHaveLength(5,);
             expect(sentencesMissingFrom({ prompt: whole.replace(PLAIN_GIT_SENTENCE, '',), scratchFolder: scratch, },),).toEqual([
               'the rule that Git is run as the plain word',
             ],);

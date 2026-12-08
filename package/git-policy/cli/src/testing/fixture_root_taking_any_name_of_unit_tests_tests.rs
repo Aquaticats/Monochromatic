@@ -32,18 +32,22 @@ use super::in_a_fixture_root_taking_any_name;
 use crate::foundation::call_catching_panics::call_catching_panics;
 /// What:
 ///  `output_of_within_bound` runs a command to its end and ends it at the ceiling it is given,
-///  and the span this crate gives one command a control builds.
+///  `FIXTURE_GIT_BOUND` is the program's own span for one command a control builds,
+///  and `in_a_root_namespace_within` is the test-folders library's re-execution of a control as root.
 /// Why:
-///  The shell below would otherwise hold the run when it never answers,
-///  and the span it is given is the crate's own bound for one command a control starts.
+///  The shell below would otherwise hold the run when it never answers;
+///  this file is a control of the program, so it takes the program's own bound,
+///  and the re-execution moved into the library with the other helpers of that folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // import { outputOfWithinBound } from '../process/captured-child-run-to-its-end';
 /// // import { FIXTURE_GIT_BOUND } from '../testing/test-support/fixture-git-commands/query-bounds';
+/// // import { inARootNamespaceWithin } from 'monochromatic-disposable-test-folders';
 /// ```
 use crate::process::captured_child_run_to_its_end::output_of_within_bound;
-use crate::testing::root_namespace_test_support::in_a_root_namespace_within;
+#[cfg(target_os = "linux")]
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::root_namespace_test_support::in_a_root_namespace_within;
 use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 
 /// What:
@@ -51,7 +55,7 @@ use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GI
 /// Why:
 ///  A `grep` of one status file answers in milliseconds,
 ///  and a shell that never answers would hold the whole run;
-///  the value is the span this crate gives one command a control builds (`FIXTURE_GIT_BOUND`),
+///  the value is the span the test-folders library gives one command a control builds (`FIXTURE_GIT_BOUND`),
 ///  which its own file sizes on the longest disk stall a trivial command showed on this host,
 ///  4.74 s.
 ///
@@ -105,7 +109,7 @@ const NAMESPACE_ROOT_UID: libc::uid_t = 0;
 #[test]
 fn a_program_started_from_the_any_name_root_holds_no_capability() {
     if !in_a_fixture_root_taking_any_name(
-        "testing::fixture_root_taking_any_name_of_unit_tests::tests::a_program_started_from_the_any_name_root_holds_no_capability",
+        "monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_root_taking_any_name_of_unit_tests::tests::a_program_started_from_the_any_name_root_holds_no_capability",
     ) {
         return;
     }
@@ -241,7 +245,7 @@ fn the_window_a_control_states_is_the_window_its_child_gets() {
     let caught: std::thread::Result<bool> = call_catching_panics((), |()| {
         return in_a_root_namespace_within(
             THE_CHILD_HALF,
-            "testing::fixture_root_taking_any_name_of_unit_tests::tests::the_window_a_control_states_is_the_window_its_child_gets",
+            "monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_root_taking_any_name_of_unit_tests::tests::the_window_a_control_states_is_the_window_its_child_gets",
             THE_WINDOW,
         );
     });

@@ -344,6 +344,10 @@ The one-reading-a-minute log of that night is scratch,
 `~/temp/agent/memory-exhausted-on-the-night-of-2026-11-27/keep/readings-once-a-minute.txt`,
 and expires a day after its last change.
 
+The missing swap cap that let this unit grow to about 50 GB of swap is
+[the subject of its own page](./systemd-oomd-kills-a-whole-unit-that-swaps-past-its-memory-cap.md),
+with the daemon's lines of a later incident and the unit words that stop it.
+
 ## Seen: the terminal hosting four agent sessions was marked at 21:41 and ended 'oom-kill' at 22:09 on 2026-12-02
 
 The odytty terminal unit `app-io.unfinished_works.odytty@58fa6581442f407681f8824a3899e70a.service` (odytty PID 8094)

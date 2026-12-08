@@ -24,7 +24,7 @@ use crate::candidate::candidate_object::CandidateMode;
 use crate::candidate::candidate_prediction::CandidateRequest;
 /// The registry configuration the generator writes,
 ///  and its repository path.
-use crate::dependent_version::dependent_version_test_support::{
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_test_support::{
     CONFIG_PATH,
     config_text,
 };
@@ -52,7 +52,7 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
 /// The lifecycle points.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
 /// Shared fixture directories and real Git.
-use crate::testing::disposable_test_folders::{fixture, remove};
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{fixture, remove};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
 /// Owned operating-system text.

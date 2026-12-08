@@ -42,8 +42,8 @@ use crate::service::service_server_connection_handling_what_every_connection_sha
 use crate::service::service_server_connection_handling_whose_message_it_is::instance_read_point;
 use crate::service::service_server_queue_types_and_send::Job;
 use crate::service::service_timing_records::Arrival;
-use crate::testing::test_support::test_support_wait_bounds::finished_within_at;
-use crate::testing::ticker_beside_a_wait::with_a_ticker_beside;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within_at;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::ticker_beside_a_wait::with_a_ticker_beside;
 use std::path::{
     Path,
     PathBuf,
@@ -71,7 +71,7 @@ const CONTROL_PLACES: usize = 2;
 /// What a connection of a control shares,
 /// and the end where the landing thread would read its queue.
 fn shared_in(name: &str) -> (ConnectionShared, UnboundedReceiver<Job>) {
-    let journal: PathBuf = crate::testing::disposable_test_folders::fixture(name);
+    let journal: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(name);
     let (queue, jobs) = unbounded_channel::<Job>();
     let (work, _wakes) = unbounded_channel::<Wake>();
     let board: Arc<LandingBoard> = LandingBoard::new(journal, Duration::from_secs(60));
@@ -128,7 +128,7 @@ fn connection() -> (OwnedReadHalf, OwnedWriteHalf, BufReader<UnixStream>) {
 /// and nothing panics.
 #[test]
 fn where_no_thread_can_start_a_message_about_a_git_directory_is_answered_unavailable() {
-    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "where_no_thread_can_start_a_message_about_a_git_directory_is_answered_unavailable",
         || {
@@ -208,7 +208,7 @@ fn with_threads_the_same_message_about_another_instance_is_rejected() {
 /// and nothing panics.
 #[test]
 fn where_no_thread_can_start_a_withdrawal_goes_to_the_landing_thread() {
-    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "where_no_thread_can_start_a_withdrawal_goes_to_the_landing_thread",
         || {
@@ -258,7 +258,7 @@ fn where_no_thread_can_start_a_withdrawal_goes_to_the_landing_thread() {
 /// and the beat itself is still written by the writer.
 #[test]
 fn where_no_thread_can_start_the_note_of_a_beat_is_left_out() {
-    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "where_no_thread_can_start_the_note_of_a_beat_is_left_out",
         || {
@@ -420,7 +420,7 @@ fn a_commit_whose_directory_check_waits_is_beaten_while_it_waits() {
 /// ```
 #[test]
 fn where_no_thread_can_start_a_commit_naming_this_worktree_still_reaches_the_landing() {
-    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "where_no_thread_can_start_a_commit_naming_this_worktree_still_reaches_the_landing",
         || {
@@ -845,7 +845,7 @@ fn with_threads_a_commit_naming_another_worktree_is_rejected() {
 #[test]
 fn a_question_for_a_drawn_shadow_is_answered_while_the_landing_thread_holds_a_batch() {
     let root: PathBuf =
-        crate::testing::disposable_test_folders::fixture("connection-shadow-answer");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("connection-shadow-answer");
     let git_dir: PathBuf = root.join("gitdir");
     let drawn: PathBuf =
         crate::shadow::shadow_drawn::drawn_root_for(root.as_path(), git_dir.as_path())
@@ -931,7 +931,7 @@ fn a_question_for_a_drawn_shadow_is_answered_while_the_landing_thread_holds_a_ba
         jobs.try_recv().is_err(),
         "the question took no place in the landing's queue"
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// Wait for this control's other threads at `barrier`,

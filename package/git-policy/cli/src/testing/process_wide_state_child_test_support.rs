@@ -42,7 +42,7 @@
 ///  Every child of this crate's test binary is started in one place (`child_test_process.rs`,
 ///  debt ledger item 10),
 ///  so this file states a request and never builds a command of its own.
-use super::child_test_process::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::{
     ChildTest,
     passed,
 };

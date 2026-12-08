@@ -13,7 +13,7 @@
 //!  (`doc/how-to-write-this-packages-code-and-tests.md`,
 //!  "Tests hold as threads of one process"),
 //!  so the measured body runs in a helper of its own
-//!  (`testing/helper_process_test_support.rs`),
+//!  (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/helper_process_test_support.rs`),
 //!  which writes the figures it measured beside its verdict,
 //!  and the control that started it prints them.
 //!
@@ -36,19 +36,14 @@ use crate::invocation::forwarded_command::{
     ResolvedCommand,
     Route,
 };
-use crate::lock::index_writer_forward::CoordinatedForward;
+use crate::lock::index_writer_forward_run_types::CoordinatedForward;
 use crate::merge::merge_second_pass_worktree_watch_index::{
     INDEX_LIMIT_BYTES,
     index_holds_conflict_stages,
 };
 use crate::repo_read::repo_read_index::parse_index;
 use crate::repo_read::repo_read_object_format::ObjectFormat;
-use crate::testing::disposable_test_folders::{
-    fixture,
-    remove,
-};
-use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
-use crate::testing::helper_process_test_support::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::{
     helper_directory,
     in_a_helper_then,
     verdict_in_a_helper,
@@ -907,3 +902,6 @@ fn the_answer_is_the_one_the_whole_file_parse_gives() {
     remove(parent.as_path());
     assert!(failures.is_empty(), "{failures:?}");
 }
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;

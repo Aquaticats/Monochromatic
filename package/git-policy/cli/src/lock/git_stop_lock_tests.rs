@@ -42,15 +42,11 @@ use crate::push::push_progress::{
 };
 use crate::push::stop_cause_and_words::STOPPED_EXIT_CODE;
 use crate::service::wait_ceilings::OBJECT_STEP_CEILING;
-use crate::testing::disposable_test_folders::{
-    fixture,
-    remove,
-};
-use crate::testing::strace_the_controls_run_under::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::strace_the_controls_run_under::{
     strace_available_or_acknowledged,
     strace_program,
 };
-use crate::testing::test_alive::while_test_lives;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_alive::while_test_lives;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::{
@@ -596,7 +592,7 @@ fn holder(
     //  (`a_stall_stop_of_an_unresponsive_holder_leaves_the_lock_it_cannot_prove`, measured 2026-11-11).
     let lives: String = while_test_lives(stage.root.as_path());
     let watcher: PathBuf = stage.root.join("hold-the-pipe-open.sh");
-    crate::testing::test_support::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         watcher.as_path(),
         format!("#!/bin/sh\nwhile {lives}; do sleep 0.1; done\n").as_bytes(),
     );
@@ -1270,3 +1266,5 @@ fn a_stop_without_grace_sweeps_on_a_thread_of_its_own() {
     );
     remove(stage.root.as_path());
 }
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;

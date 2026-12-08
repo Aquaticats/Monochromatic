@@ -12,18 +12,21 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     state_directory,
 };
 /// What:
-///  `output_of_within_bound` runs a command to its end and ends it at the ceiling it is given,
-///  and `FIXTURE_GIT_BOUND` is the span this crate gives one real-Git query of a control.
+///  `finished_within_at` runs work of a control on a thread of its own under a deadline it states,
+///  and `FIXTURE_GIT_BOUND` is the span the test-folders library gives one command a control builds.
 /// Why:
-///  The `git init` below would otherwise hold the whole control when Git never answers,
-///  and that span is the crate's own bound for exactly the kind of query this is.
+///  The `git init` below would otherwise hold the whole control when Git never answers;
+///  the placement data gives this file to the library that repairs a copied package,
+///  and a library names its own items or those of a library the order puts above it,
+///  so both come from the test-folders library and neither from the program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import { outputOfWithinBound } from '../process/captured-child-run-to-its-end';
-/// // import { FIXTURE_GIT_BOUND } from '../testing/test-support/fixture-git-commands/query-bounds';
+/// // import { finishedWithinAt } from 'monochromatic-disposable-test-folders';
+/// // import { FIXTURE_GIT_BOUND } from 'monochromatic-disposable-test-folders';
 /// ```
-use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within_at;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_ceiling_a_control_gives_a_child_or_a_command::FIXTURE_GIT_BOUND;
 use crate::repair::package_repair_report::{
     Outcome,
     Tool,
@@ -34,12 +37,11 @@ use crate::repair::package_repair_request::RepairEnvironment;
 use crate::repair::package_repair_request::RepairRequest;
 use crate::repair::package_repair_request::RepairSwitch;
 use crate::repair::package_repair_request::workers_for;
-use crate::testing::disposable_test_folders::{
-    fixture,
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::test_support::fixture_executable::executable;
-use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::testing::test_support::fixture_notice_sinks::SharedSink;
 use crate::testing::test_support::git_context;
 use std::ffi::OsString;
@@ -700,16 +702,19 @@ fn a_repository_at(scene: &Scene) {
     command
         .args(["init", "--quiet", "--initial-branch=main"])
         .current_dir(scene.destination.as_path());
-    // What: `output_of_within_bound(&mut command, FIXTURE_GIT_BOUND)` runs the fixture Git and ends it at the bound the
-    //       crate gives one real-Git query of a control.
+    // What: `finished_within_at(FIXTURE_GIT_BOUND, move || return command.output())` runs the fixture Git on a thread of
+    //       its own under the span the test-folders library gives one command a control builds.
     // Why:  a bare `.output()` waits with no end, and a Git that never answers would hold the whole run.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const made = outputOfWithinBound(command, FIXTURE_GIT_BOUND);
+    // const made = finishedWithinAt(FIXTURE_GIT_BOUND, () => command.output());
     // ```
-    let made: std::process::Output =
-        output_of_within_bound(&mut command, FIXTURE_GIT_BOUND).expect("git runs within the bound");
+    let made: std::process::Output = finished_within_at(FIXTURE_GIT_BOUND, move || {
+        return command.output();
+    })
+    .expect("git answers within the span one command a control builds")
+    .expect("the fixture Git starts");
     assert!(
         made.status.success(),
         "{}",
@@ -749,19 +754,19 @@ fn with_a_recording_stale_launcher(scene: &Scene) {
 /// The body runs in a child that is refused every thread.
 #[test]
 fn a_refused_system_is_reported_in_plain_words_and_changes_nothing() {
-    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "a_refused_system_is_reported_in_plain_words_and_changes_nothing",
         || {
             // The fixture tools are started as processes of their own, so the limit is lifted while the scene is made and put
             //  back for the part this control measures.
-            crate::testing::no_threads_child_test_support::let_threads_start_again()
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::let_threads_start_again()
                 .expect("the process limit rises");
             let scene: Scene = scene("repair-refused");
             fake_pnpm(&scene, 0);
             let lockfile: PathBuf = scene.destination.join("pnpm-lock.yaml");
             let before: Vec<u8> = std::fs::read(lockfile.as_path()).expect("the lockfile");
-            crate::testing::no_threads_child_test_support::refuse_threads_again()
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::refuse_threads_again()
                 .expect("the process limit falls");
             let (findings, printed) = repair(&scene, RepairSwitch::default());
             let Outcome::Failed {

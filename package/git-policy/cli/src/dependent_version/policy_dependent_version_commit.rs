@@ -28,14 +28,14 @@ use crate::candidate::candidate_object::CandidateMode;
 use crate::candidate::candidate_version::CandidateVersion;
 /// The planner's modes,
 ///  failures and messages.
-use crate::dependent_version::dependent_version_content::{
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_content::{
     TrackedMode,
     display_path,
 };
 /// The planner's view of the candidate state.
 use crate::dependent_version::dependent_version_lifecycle::LifecycleWorkspace;
 /// The planner's bump of one manifest.
-use crate::dependent_version::dependent_version_plan::ManifestBump;
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_plan::ManifestBump;
 /// The planner's findings.
 use crate::dependent_version::dependent_version_policy::DependentFinding;
 /// The precondition for a path a lifecycle did not select,

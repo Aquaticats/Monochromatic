@@ -58,11 +58,11 @@ use crate::push::push_retry::PushRetries;
 use crate::push::push_retry_pauses::FIRST_PAUSE;
 use crate::push::push_retry_waiting_branches::Due;
 use crate::service::service_review_key::ReviewKey;
-use crate::testing::disposable_test_folders::{
-    fixture,
+use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::ffi::OsString;
 use std::os::unix::fs::OpenOptionsExt as _;
@@ -2677,8 +2677,8 @@ fn the_record_of_a_terminal_failure_is_written_before_the_plans_file_goes() {
                 let pipe: &Path = reading.as_path();
                 let watcher = scope.spawn(|| {
                     let seen: bool =
-                        crate::testing::test_support::test_support_wait_bounds::wait_until_for(
-                            crate::testing::test_support::test_support_wait_bounds::WaitingFor {
+                        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until_for(
+                            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::WaitingFor {
                                 window: BEFORE_THE_PLANS_FILE_ANSWERS,
                                 done: &|| {
                                     return notices_of(repo.common.as_path()) > 0;

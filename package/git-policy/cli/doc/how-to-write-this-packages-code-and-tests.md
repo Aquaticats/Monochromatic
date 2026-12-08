@@ -134,7 +134,7 @@ or a body that ends the process by a signal
 `process/stop_of_the_service_noticed_by_its_children.rs`'s `end_by_the_signal`),
 runs its body in a child of its own (`testing/process_wide_state_child_test_support.rs`),
 reads the action in place before and after with `sigaction` and a null new action
-(`testing/signal_disposition_of_the_process.rs`),
+(`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/signal_disposition_of_the_process.rs`),
 and `source_guard/no_control_leaves_sigpipe_at_its_default_tests.rs` refuses a control that does not.
 A control that only reads an action changes nothing,
 so it may run in the run's own process.
@@ -142,7 +142,7 @@ so it may run in the run's own process.
 The same holds for what a test reads:
 `crate::run_progress::look` and `look_now` add up every task of this process,
 so a control that judges the run's own figures runs its reading in a helper process of the test's own
-(`testing/helper_process_test_support.rs`),
+(`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/helper_process_test_support.rs`),
 as issue 6478's descriptor-room control and the `run_progress` controls of issue 6486 do.
 The pack decode count is one of them too:
 `DECODED_TOTAL` (`repo_read/repo_read_pack.rs`) adds up every entry every pack of this process decoded,
@@ -697,7 +697,7 @@ or a shell running a script that waits.
 A child a shipped call starts itself is still the test's to end:
 a control of the relay's end rule starts the child with `process_group(0)`,
 has that child write down the number of the group it leads,
-hands the number to `testing/test_process_owner.rs`'s `own_group_of_number`,
+hands the number to `package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/test_process_owner.rs`'s `own_group_of_number`,
 and ends the group before it returns.
 The read answers `0` for a child no `SignalGuard` started,
 and the owner refuses `0` as well as a number whose group holds no process,
@@ -717,12 +717,12 @@ a file or the fixture's kept pipe (`binary_support_fixture_service_log.rs`),
 and never the run's:
 `source_guard/no_test_service_is_handed_the_runs_streams_tests.rs` refuses the token in every other test source.
 
-A child that is this test binary running one named test goes through `testing/child_test_process.rs`
+A child that is this test binary running one named test goes through `package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/child_test_process.rs`
 and nowhere else:
 `ChildTest` is the request (`started` hands back the running child,
 `finished` waits with a deadline and reads both pipes once the child is gone,
 `passed` adds the check that exactly one test ran and passed),
-and `testing/test_process_owner.rs` is the ownership it stands on.
+and `package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/test_process_owner.rs` is the ownership it stands on.
 Six bodies built that command their own way until 2026-11-25,
 and most of their children were owned by nothing (debt ledger item 10).
 A child a control starts for its own body is handed that body,
@@ -737,7 +737,7 @@ the run's thread limit came down for every test (issue 6494),
 and a lazy runtime's body built the runtime the whole run shares (issue 6503).
 The setters still refuse outside the child and name the starter,
 so a body that reached the wrong process fails at its own first line,
-which is what the two refusals in `testing/no_threads_child_test_support.rs` and
+which is what the two refusals in `package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/no_threads_child_test_support.rs` and
 `subvolume/subvolume_file_write_steps_sync_counts_test_support.rs` are for.
 A child whose ending is the assertion,
 such as one that dies by a signal,
@@ -838,7 +838,7 @@ and passed in the next run (issue 6685).
 The whole record is `doc/troubleshooting/git-automatic-maintenance-lock-under-a-copy.md`,
 including the two answers not taken and what each costs.
 The answer taken is that a fixture repository is copied by one helper,
-`testing/fixture_repository_copy.rs`'s `copy_a_fixture_repository`,
+`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/fixture_repository_copy.rs`'s `copy_a_fixture_repository`,
 which both test targets include by `#[path]`:
 it walks the tree itself,
 keeps each entry's bytes,
@@ -1814,10 +1814,15 @@ A round types these,
 in this order,
 from the repository top level.
 The machine's name is the round's own:
-it begins with the round's letters,
-and no round has used it before,
+it begins with two letters and a hyphen,
+which are the round's prefix,
+and no earlier round has used those two letters,
 because a released branch frees its label,
-and a machine of that name would then be adopted by the next round and destroyed with it.
+and a machine any earlier round left standing under the same two letters would then be destroyed with this round's machines.
+Every machine whose name begins those two letters and the hyphen is this round's,
+which is the rule `package/mvm/cli/src/machines-of-round.ts` states,
+and `bin/native-rented-machine.ts` reads the prefix from the machine's own name,
+so every command line below keeps the shape it has.
 
 ```sh
 # package/git-policy/cli: the backend and the size the decision fixes, for every call below
@@ -1843,10 +1848,12 @@ No task here names a backend,
 and no task counts the project's machines:
 the provider's quota in each region is the bound,
 and a round keeps one machine at a time.
+The two questions a round's `destroy` and a round's create ask are about the machines of that round's own prefix,
+which are that round's and no other round's.
 
 ### What one call does
 
-The first call makes the machine when no machine of that name is listed,
+The first call makes the machine when the listing holds no machine of the round's prefix,
 through the ZFS guest recipe's own `create`
 (`package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts`,
 which refuses a name a listing holds,
@@ -1988,7 +1995,38 @@ The machine keeps its build folder until it is destroyed,
 and it bills by the second until then,
 so a round ends with `native:rented:destroy`.
 A machine an interrupted call left behind is deleted by the same task,
-by its name.
+whose line the call printed.
+
+That task ends every machine whose name begins the round's prefix,
+not only the machine it was given,
+because one call ends every machine of a name and reaches no other
+(`package/mvm/cli/src/backend/ovh/destroy-target.ts`,
+and the owner's answer in
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Rented machines that share a name").
+It lists the round's machines with the word `mvm` reads for a listing,
+`mise exec -- mvm --backend ovh list --prefix <the round's prefix>`,
+runs the guest recipe's destroy step once for each name that listing holds,
+and lists the prefix again.
+Its last line says nothing of the prefix is left standing only once that second listing named none;
+while a name of the prefix stands the call ends nonzero,
+and its line names the prefix,
+the count left and the line that ends them.
+`bin/native-rented-machine-destroy-of-the-round.ts` is those steps.
+
+A call that would make a machine lists the round's prefix before it asks a provider for anything.
+The machine of this call's own name listed is the machine the call uses,
+as before,
+and no create runs.
+Any other name of the prefix standing is refused,
+with a line naming that machine and the line that ends it,
+and no machine is made,
+because a round keeps one machine at a time.
+A round may still destroy and make another later:
+that create finds none of the prefix standing.
+A machine name that does not begin with two letters and a hyphen is refused before anything reaches a provider,
+because those three characters are what say which machines the call may end.
+`bin/native-rented-machine-machines-of-a-round.ts` reads the prefix and writes those lines.
 
 ### Two calls on one machine at once, and what they share
 
@@ -2454,7 +2492,7 @@ which a run here would show in the same words:
   and the expectation still spells `/repo/topic` in quotes;
 - two in `source_guard`,
   because `5db5ae6aea` (2026-11-30T15:08:27-05:00) moved the line an excuse names,
-  so the guard reads `testing/fixture_executable.rs:60` and finds no wait there;
+  so the guard reads `package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/fixture_executable.rs:60` and finds no wait there;
 - one in `account_companion`,
   whose expected sentence lacks the closing clause the code now prints.
 
@@ -2963,7 +3001,7 @@ with `crun: open io.weight for writing: No such file or directory`.
   (`bin/native-rented-gate-pid-namespace-controls.ts`),
   and the suite's image states that they ran there
   (`CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE`,
-  `src/native/testing/pid_namespace_controls_that_ran_elsewhere.rs`).
+  `package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/pid_namespace_controls_that_ran_elsewhere.rs`).
   A round that writes such a control runs it in the gate to see the step's `PASS` line,
   and runs it threaded on the machine with `native:rented:test` as it runs any other control.
 

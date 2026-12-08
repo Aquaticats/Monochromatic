@@ -26,18 +26,26 @@ so no path here spells that level.
 
 One file holds the sites of one source folder,
 and nothing of another:
-`binary.txt` and the six files beside it hold the sites of `src/binary/`,
-`commit.txt` those of `src/commit/`,
-and so on down the folder's name.
-The executable's test folder has seven files because its 447 entries stand in 120 test files,
-and seven rounds of the split pay them one set of test files each,
-so one file for that folder would have put all seven rounds in one file:
-`binary.txt` keeps the test-support files' 23 entries,
-and `binary_zfs_add_sweep_and_holder_scan_arms.txt` (74),
-`binary_zfs_removal_unmount_doctor_and_slot_arms.txt` (28),
-`binary_controls_of_the_commit_service.txt` (108),
-`binary_commit_and_merge_controls.txt` (72),
-`binary_push_hook_ssh_and_lfs_controls.txt` (60) and `binary_remaining_controls_and_fixtures.txt` (82) hold the rest.
+a file is named after the folder whose sites it holds,
+or,
+where one folder's sites need more than one round,
+after the round that pays them.
+A folder whose sites stand in more than one hundred test files takes one file for each round that pays
+them,
+because one file would have put every one of those rounds in one file.
+
+What the folder holds today is what the tree still owes:
+on 2026-12-08 it held `process.txt` for `src/process/`,
+`push.txt` for `src/push/` and `subvolume.txt` for `src/subvolume/`,
+and every other folder's file had been paid and deleted,
+the folders `testing/`, `foundation/`, `repair/`, `lock/` and `worktree/` among them,
+with the sites of the test-folders library paid at the paths its files stand at now.
+
+A round that meets a wait it cannot bound writes one line in this folder in the same commit,
+in a file named for the folder or the round,
+rather than leaving the guard red or weakening the wait;
+a folder whose last file a round paid gets a new file from the round that meets its next wait,
+which is the same rule as the one that deletes an emptied file.
 
 A file's name is how the rounds that pay the ledger stay out of one another's way.
 It is nothing either reader reads:

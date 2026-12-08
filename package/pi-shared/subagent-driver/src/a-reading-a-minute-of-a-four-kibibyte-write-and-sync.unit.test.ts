@@ -39,6 +39,7 @@ import {
   streaksAfter,
   failedOn,
   isoSecondsOf,
+  startLineOf,
   startTheReadingMinute,
   waitMilliseconds,
   appendToFile,
@@ -683,6 +684,39 @@ await describe({
               caught = error;
             }
             expect((caught as Error).message,).toContain('holds no measurements list',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: startLineOf.name,
+      children: [
+        it({
+          name: 'caps the hold unit\'s swap at the memory value the line gives it, so the probe can never page the machine out',
+          fn: async () => {
+            /**
+             The one command a session paste to hold the probe.
+             */
+            const line = startLineOf({
+              options: {
+                level: '20',
+                holdSeconds: 28_800,
+                boundMilliseconds: DEFAULT_BOUND_MILLISECONDS,
+                periodSeconds: DEFAULT_PERIOD_SECONDS,
+                readingsFile: '/a/temp/agent/a-search/keep/readings.jsonl',
+                programPath: '/a/probe',
+                homeFolder: '/a/temp/agent/a-search/keep',
+                printTheStartLine: false,
+              },
+              commandPath: '/pkg/src/hold-the-write-and-sync-probe.ts',
+              nodePath: '/usr/bin/node',
+              now: new Date('2026-12-08T13:39:00-05:00',),
+            },);
+            // The swap cap is read off the memory cap the same line carries, so the two never disagree and no second number of the
+            // probe's own exists.
+            const memory = /--property=MemoryMax=(\S+)/u.exec(line,)?.[1];
+            expect(memory,).toBeDefined();
+            expect(line,).toContain(`--property=MemorySwapMax=${String(memory,)}`,);
           },
         },),
       ],

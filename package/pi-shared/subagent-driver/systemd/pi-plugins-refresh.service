@@ -22,6 +22,11 @@ ExecStart=@NODE@ @PROGRAM@ --repository @REPOSITORY@
 TimeoutStartSec=@TIMEOUT_START@
 CPUQuota=@CPU_QUOTA@
 MemoryMax=@MEMORY_MAX@
+# The swap is capped at the memory value, so the pass's whole allowance is twice what the measurement sized and a build that ran away
+# cannot page this machine out. A build the kernel kills is the plugin it was for: the pass reports that plugin and rebuilds every
+# other one, so the unit goes on.
+MemorySwapMax=@MEMORY_MAX@
 TasksMax=@TASKS_MAX@
 IOWeight=10
+OOMPolicy=@OOM_POLICY@
 Nice=10
