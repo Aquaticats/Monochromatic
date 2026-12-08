@@ -7,11 +7,14 @@
  A trace that never shows a sender says nothing about a call it wrapped, so the positive control and the reading of a
  trace with no signal in it are both here.
 
- The tracer is `strace`, which this machine installs and the package's gate image installs
- (`package/git-policy/cli/native-test-base.Containerfile`, the `strace` and `lsof` the container gate's controls trace a
- command with). A run without it is red here rather than green: the signaller prints the tracer's own refusal, and the
- case names it, which is how `src/testing/strace_the_controls_run_under.rs` answers a missing tracer for the Rust
- controls.
+ What these cases need of the machine they run on, said by the source: the `strace` program on the search path, and the
+ right to trace a child of this process. The first is `strace` itself, which this machine installs and the package's gate
+ image installs (`package/git-policy/cli/native-test-base.Containerfile`, the `strace` and `lsof` the container gate's
+ controls trace a command with); the second is what a kernel with `kernel.yama.ptrace_scope` above zero still gives a
+ process over its own children, and what a container without `CAP_SYS_PTRACE` may take away. A machine without either
+ would turn the package's whole `test:unit` task red for a subject that is not this package's, so the cases say so with a
+ plain skip and print their reason, and the run that skipped them is read as a machine that cannot check the trap rather
+ than as one that checked it. The probe that decides it is one child, once, when this file is loaded.
 
  Unapproved and non-final: the owner declares completion.
  */
@@ -38,7 +41,7 @@ import {
  The words the trap is given, which are the words the round's real calls are trapped with.
 
  `--follow-forks` reaches every process a call starts, and `--trace=signal` keeps only the signals, so a trace of a
- whole `mise run` call is small and every line of it is a signal or an end.
+ whole `mise run` call is small and every line of it is a signal, a signal syscall or an end.
  */
 const TRAP_WORDS: readonly string[] = [
   '--follow-forks',
@@ -46,31 +49,57 @@ const TRAP_WORDS: readonly string[] = [
 ];
 
 /**
- Milliseconds a signaller waits for the trace to hold what it is looking for before it says it never did.
+ The command the signaller runs under the tracer.
 
- Five seconds is far past the moment a trace file appears and a signalled process ends, and it is below the bound the
- runner gives the child, so a wait that never ends fails by its own sentence rather than by being stopped.
+ `sh` is the traced program, and it is the one whose own first line the signaller waits for before it signals: a shell
+ makes a signal syscall as it starts, where `sleep` alone makes none until it ends (measured on this machine, 2026-12-08:
+ `sleep 60` writes no line inside ten seconds, `sh -c 'sleep 60'` writes one in 52 ms, `node -e ...` in 12 ms). The
+ `sleep` behind it is what makes the program outlive the signal, and nothing in this file claims anything about `mvm`'s
+ own behaviour from it.
+ */
+const TRACED_WORDS: readonly string[] = [
+  'sh',
+  '-c',
+  'sleep 60',
+];
+
+/**
+ Milliseconds a signaller waits for the tracer to write the traced program's own first line before it gives up.
+
+ The measured cost of that line on this machine is 12 to 52 milliseconds, and the bound is a hundred times the slower of
+ the two, so a start that is slow inside the package's whole `test:unit` run still lands inside it; that slowness is the
+ one thing this file's first run got wrong, and a signal sent before the line is a trace with no sender in it. The bound
+ is below the runner's own 60 seconds for the child, so a start that never shows fails by the signaller's sentence rather
+ than by being stopped.
+ */
+const TRACED_PROGRAM_PATIENCE_MS = 5_000;
+
+/**
+ Milliseconds a signaller waits for the trace to hold the end of the program it signalled before it gives up.
+
+ The end line is written by the signal itself, and five seconds is far past it and below the runner's bound for the child,
+ for the reason {@link TRACED_PROGRAM_PATIENCE_MS} gives.
  */
 const TRACE_PATIENCE_MS = 5_000;
 
 /**
- The command the signaller runs under the tracer, and the seconds it would run for were it not signalled.
+ Milliseconds the probe of this machine's tracer may take before it counts as one this file cannot use.
 
- `sleep` stands in for a call that outlives the signal: it is a real program of this machine, and nothing in this file
- claims anything about `mvm`'s own behaviour from it.
+ A `strace` over `true` answers in tens of milliseconds where it can trace at all, and a child that has not answered in
+ half a minute is a child this file stops rather than waits for.
  */
-const TRACED_PROGRAM = 'sleep';
-
-/**
- The seconds the traced stand-in is given, which is far past the moment the signaller signals it.
- */
-const TRACED_SECONDS = '60';
+const TRACER_PROBE_MILLISECONDS = 30_000;
 
 /**
  The words the signaller prints its own process number with, so this file reads that number by a string scan rather than
  by a pattern (`no-restricted-syntax/no-regex` keeps a regex literal out of a source file).
  */
 const SIGNALLER_LINE_PREFIX = 'signaller ';
+
+/**
+ The words the signaller prints the traced program's own process number with, which is the number it signalled.
+ */
+const TRACED_LINE_PREFIX = 'traced ';
 
 /**
  The words the tracer writes on the line it keeps when a program it traces is ended by a signal.
@@ -94,8 +123,7 @@ const TRACE_END_OF_A_PROGRAM_THAT_ENDED = '+++ exited with 0 +++';
 const SENDER_FIELD = 'si_pid=';
 
 /**
- What the signaller prints when it could not start the tracer, which is the sentence a machine without `strace` is read
- by.
+ What the signaller prints when it could not start the tracer.
  */
 const TRACER_REFUSED = 'the tracer could not be started';
 
@@ -107,24 +135,42 @@ const NEWLINE = 'String.fromCharCode(10)';
 /**
  The program a case starts to be the sender of a signal the trace can name.
 
- It starts the tracer over the stand-in as its own process group (`detached`), because a signal must reach the traced
- program and not this test's own group: the number it signals is the one its own `spawn` answered with, negated for the
- group that call started, and nothing else of this machine is in that group. It prints its own process number, which the
- case compares with the trace's `si_pid`, and then the trace itself on standard output.
+ It starts the tracer over the traced program as its own process group (`detached`), so nothing but that call's own
+ processes can be reached from here. Then it waits for the trace's line for the traced program, which names that program's
+ process number, and signals **that process**: a signal sent before that line, or sent to the tracer's group, can reach a
+ trace that holds nothing yet, and a trace with no line says nothing about who sent what.
 
- A failure prints its own sentence and ends nonzero, so a tracer that could not start is a named red rather than a case
- that reads an empty trace as a quiet one.
+ The number it signals is the trace's own first line for a program this case's own tracer started and still holds, and it
+ prints that number beside its own so the case can compare both with the trace's `si_pid`. A failure prints its own
+ sentence and ends nonzero, so a tracer that could not start is a named red rather than a case that reads an empty trace
+ as a quiet one.
  */
 const signallerProgram = `
 const { spawn } = await import('node:child_process')
 const { existsSync, readFileSync } = await import('node:fs')
 const tracePath = process.env.TRACE_PATH
+const programPatience = Number(process.env.TRACED_PROGRAM_PATIENCE_MS)
 const patience = Number(process.env.TRACE_PATIENCE_MS)
 function traceText() {
   return existsSync(tracePath) ? readFileSync(tracePath, 'utf8') : ''
 }
-async function waitFor(held, what) {
-  const until = Date.now() + patience
+/** Whether a word is only digits, which no line of a signal or of an end begins with. */
+function digitsOnly(word) {
+  if (word === '') return false
+  for (const character of word) {
+    if (character < '0' || character > '9') return false
+  }
+  return true
+}
+/** The first line the tracer wrote for a process of the traced program, which names that process. */
+function tracedProgramLine() {
+  for (const line of traceText().split(String.fromCharCode(10))) {
+    if (digitsOnly(line.split(' ')[0])) return line
+  }
+  return ''
+}
+async function waitFor(held, boundMilliseconds, what) {
+  const until = Date.now() + boundMilliseconds
   while (Date.now() < until) {
     if (held()) return true
     await new Promise(function tick(resolve) { setTimeout(resolve, 50) })
@@ -132,29 +178,112 @@ async function waitFor(held, what) {
   process.stderr.write('the trace never held ' + what + ${NEWLINE})
   return false
 }
-const words = [...${JSON.stringify(TRAP_WORDS,)}, '--output=' + tracePath, process.env.TRACED_PROGRAM, process.env.TRACED_WORD]
+const words = [...${JSON.stringify(TRAP_WORDS,)}, '--output=' + tracePath, ...${JSON.stringify(TRACED_WORDS,)}]
 const traced = spawn(process.env.TRACER_PROGRAM, words, { detached: true, stdio: 'ignore' })
 traced.on('error', function refused(error) {
   process.stderr.write('${TRACER_REFUSED}: ' + String(error) + ${NEWLINE})
 })
 try {
-  await waitFor(function holdsTheFile() { return existsSync(tracePath) }, 'the trace file')
-  process.stderr.write('${SIGNALLER_LINE_PREFIX}' + String(process.pid) + ${NEWLINE})
-  process.kill(-traced.pid, 'SIGTERM')
-  await waitFor(function holdsTheEnd() { return traceText().includes('${TRACE_END_OF_A_SIGNALLED_PROGRAM}') }, 'the signalled end')
-  process.stdout.write(traceText())
+  const showed = await waitFor(function showsTheProgram() { return tracedProgramLine() !== '' }, programPatience, 'a line of the traced program')
+  if (showed) {
+    const tracedPid = Number(tracedProgramLine().split(' ')[0])
+    process.stderr.write('${TRACED_LINE_PREFIX}' + String(tracedPid) + ${NEWLINE})
+    process.stderr.write('${SIGNALLER_LINE_PREFIX}' + String(process.pid) + ${NEWLINE})
+    process.kill(tracedPid, 'SIGTERM')
+    await waitFor(function holdsTheEnd() { return traceText().includes('${TRACE_END_OF_A_SIGNALLED_PROGRAM}') }, patience, 'the signalled end')
+    process.stdout.write(traceText())
+  }
 } catch (error) {
   process.stderr.write('the signal could not be sent: ' + String(error) + ${NEWLINE})
   process.exitCode = 1
 } finally {
   // The group is this program's own, so nothing else of the machine can be reached here, and a group already ended
-  // answers an error this ignores.
+  // answers an error this ignores. The shell's own sleep is ended here too.
   try { process.kill(-traced.pid, 'SIGKILL') } catch {}
   traced.unref()
 }
 `;
 
 //endregion Fixtures
+
+//region What this machine has to have
+
+/**
+ Read the line of a text that begins with one prefix.
+
+ @param text - the text, whose lines end in a newline
+
+ @param prefix - the words the line begins with
+
+ @returns the rest of the line, or empty text when no line begins with the prefix
+
+ @example
+ ```ts
+ restOfTheLine({ text: 'traced 41\n', prefix: 'traced ' }); // '41'
+ ```
+ */
+function restOfTheLine({
+  text,
+  prefix,
+}: {
+  readonly text: string;
+  readonly prefix: string;
+},): string {
+  return text.split('\n',)
+    .find(function beginsWithThePrefix(line: string,): boolean {
+      return line.startsWith(prefix,);
+    },)
+    ?.slice(prefix.length,)
+    ?? '';
+}
+
+/**
+ Why this machine cannot run the trace cases, or `false` when it can.
+
+ The probe is one `strace` over `true`, which asks both questions at once: whether a tracer of that name starts here, and
+ whether it may trace a child of this process.
+
+ @returns `false` when the tracer works, or the sentence a skipped case prints
+
+ @example
+ ```ts
+ const reason = await reasonTheTraceCannotRun();
+ ```
+ */
+async function reasonTheTraceCannotRun(): Promise<false | string> {
+  /**
+   What one `strace` over `true` answered.
+   */
+  const probe = await runGateCommand({
+    program: 'strace',
+    args: [
+      ...TRAP_WORDS,
+      '--',
+      'true',
+    ],
+    deadlineMilliseconds: TRACER_PROBE_MILLISECONDS,
+  },);
+  if (probe.timedOut) {
+    return `this machine's strace did not answer inside ${String(TRACER_PROBE_MILLISECONDS,)} ms, so the trap cannot be checked here`;
+  }
+  if (probe.problem !== undefined) {
+    return `this machine has no strace this package's control can start (${probe.problem}), so the trap cannot be checked here`;
+  }
+  if (probe.status !== 0) {
+    return `this machine's strace could not trace a child of this process (it ended ${String(probe.status,)} and said: ${probe.stderr.trim()}), so the trap cannot be checked here`;
+  }
+  return false;
+}
+
+/**
+ The reason the trace cases skip on this machine, or `false` when they run.
+
+ The skip is the harness's own `skip` option, whose reason it prints, so a machine that cannot check the trap says which
+ question it could not answer instead of turning the package's whole task red.
+ */
+const TRACE_CANNOT_RUN_REASON = await reasonTheTraceCannotRun();
+
+//endregion What this machine has to have
 
 await describe({
   name: '',
@@ -166,6 +295,7 @@ await describe({
       children: [
         it({
           name: 'names the process that sent the signal, in the line it keeps for it',
+          skip: TRACE_CANNOT_RUN_REASON,
           fn: async () => {
             await using scratch = await createGateScratchDirectory({ prefix: 'git-policy-signal-trace-', },);
             /**
@@ -177,33 +307,40 @@ await describe({
             );
             await using standIn = await createMvmStandIn({},);
             /**
-             The run of the signaller: its own process number on standard error, and the trace on standard output.
+             The run of the signaller: two process numbers on standard error, and the trace on standard output.
              */
             const run = await runAStandInDriver({
               program: signallerProgram,
               standIn,
               variables: {
                 TRACE_PATH: tracePath,
+                TRACED_PROGRAM_PATIENCE_MS: String(TRACED_PROGRAM_PATIENCE_MS,),
                 TRACE_PATIENCE_MS: String(TRACE_PATIENCE_MS,),
                 TRACER_PROGRAM: 'strace',
-                TRACED_PROGRAM,
-                TRACED_WORD: TRACED_SECONDS,
+                TRACED_WORDS: JSON.stringify(TRACED_WORDS,),
               },
             },);
-            // A machine without the tracer is a red here, by the child's own sentence naming it.
             expect(run.stderr,).not.toContain(TRACER_REFUSED,);
-            expect(run.stderr,).toContain(SIGNALLER_LINE_PREFIX,);
             expect(run.status,).toBe(0,);
             /**
              The sender's process number, as the signaller printed it.
              */
-            const sender = run.stderr.split('\n',)
-              .find(function namesTheSignaller(line: string,): boolean {
-                return line.startsWith(SIGNALLER_LINE_PREFIX,);
-              },)
-              ?.slice(SIGNALLER_LINE_PREFIX.length,)
-              ?? '';
+            const sender = restOfTheLine({
+              text: run.stderr,
+              prefix: SIGNALLER_LINE_PREFIX,
+            },);
             expect(sender,).not.toBe('',);
+            /**
+             The process number of the program the signaller signalled, which it read out of the trace first.
+             */
+            const tracedPid = restOfTheLine({
+              text: run.stderr,
+              prefix: TRACED_LINE_PREFIX,
+            },);
+            // The signaller showed the traced program running before it sent anything: that wait is the mend of the
+            // race this file's first run lost, and a signal sent before that line leaves no line to read.
+            expect(tracedPid,).not.toBe('',);
+            expect(run.stderr,).not.toContain('the trace never held',);
             /**
              The line the trace keeps for the signal: the traced program's own number, the signal, and who sent it.
              */
@@ -213,14 +350,17 @@ await describe({
               },);
             expect(signalLine,).toBeDefined();
             expect(signalLine,).toContain(`${SENDER_FIELD}${sender}`,);
+            // The signal reached the program whose own line the signaller waited for, and not the tracer's group.
+            expect(signalLine?.split(' ',)[0],).toBe(tracedPid,);
             // The sender and the process it reached are two, so the line names a sender rather than the tracee itself.
-            expect(signalLine?.split(' ',)[0],).not.toBe(sender,);
+            expect(tracedPid,).not.toBe(sender,);
             expect(run.stdout,).toContain(TRACE_END_OF_A_SIGNALLED_PROGRAM,);
           },
           timeout: 30_000,
         },),
         it({
           name: 'holds no signal line for a call nothing signalled, and shows it traced that call',
+          skip: TRACE_CANNOT_RUN_REASON,
           fn: async () => {
             await using scratch = await createGateScratchDirectory({ prefix: 'git-policy-signal-trace-', },);
             /**
