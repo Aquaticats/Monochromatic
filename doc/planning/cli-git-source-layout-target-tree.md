@@ -7023,6 +7023,33 @@ because they only need the folder table;
 the lift step is where the owner's decision bites,
 and it can stop after any library.
 
+### The owner's priority of 2026-12-07: the split first
+
+The owner wrote on 2026-12-07,
+recorded at 2026-12-07T19:05:56-05:00:
+"Prioritize the split.
+Because we're losing tons of money and time on this."
+
+How the coordinating session carries it out,
+with the owner's veto open:
+the wrapper rounds already running finish and merge;
+wrapper feature rounds not yet started are held until a command that reads the tree says the split is finished,
+or until the owner says otherwise,
+so a split round does not meet a feature merge in the same files;
+the read-only round that measures where each step below stands today starts first and writes the next steps' briefs;
+rounds of other packages carry on.
+The section "Where each step stands today (2026-11-26)" is older than that measurement and is replaced by it when it lands.
+
+The owner wrote again that evening,
+recorded at 2026-12-07T19:20:04-05:00:
+"Make decisions yourself until after the split."
+and that an earlier hold for this same split had ended with the split unfinished and unseen.
+What the records show of that,
+the command that now says whether the split is finished,
+and how the hold is tied to it:
+`doc/planning/a-hold-placed-for-a-goal-lifts-only-when-a-command-reads-the-goal-as-reached.md`.
+Progress is told against the thirteen rounds of the section "Next" and against nothing else.
+
 ### Where each step stands today (2026-11-26)
 
 Measured on `aba76005c3` against the steps above,
