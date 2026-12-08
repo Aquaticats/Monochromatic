@@ -157,7 +157,7 @@ rule `GFP`).
 ## The numbers
 
 The every-folder dry run,
- before and after,
+before and after,
 each once on the real tree.
 
 - Before:
@@ -166,6 +166,14 @@ each once on the real tree.
 - After:
   `folders: 66 read, 2 refused, 0 already at their target, 4 not in this crate, 0 left, 2 unnamed`,
   and `placements: 4473 placed, 48 refused`.
+
+The same command run again on the merged tree at `8541709a53`,
+whose merge brought origin/main's own pair in `src/foundation/`,
+prints the same `folders:` line as the after arm.
+Its placements line reads `placements: 4475 placed, 48 refused`,
+and the two more files are that pair,
+`the_bytes_that_separate_lines_paths_and_words.rs` and its sidecar,
+which this round's mends have no part in.
 
 The 447 files placed beyond the base's 4026,
 by folder.
