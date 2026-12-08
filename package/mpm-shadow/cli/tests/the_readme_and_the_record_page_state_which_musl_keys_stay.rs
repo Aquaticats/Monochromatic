@@ -54,10 +54,10 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_SCOPED_RULE = 'A `github:` request resolves the four Linux platforms to the same files'
+/// const THE_SCOPED_RULE = 'A `github:` request gives a `musl` platform a row only where the release names a `musl` build'
 /// ```
 const THE_SCOPED_RULE: &str =
-    "A `github:` request resolves the four Linux platforms to the same files";
+    "A `github:` request gives a `musl` platform a row only where the release names a `musl` build";
 
 /// What:
 /// The clause both documents carry for what the other three resolvers do with a `musl` platform.
