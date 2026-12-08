@@ -44,14 +44,14 @@ use crate::transaction::transaction_owner::{
     Verdict,
     this_command,
 };
-use std::path::{
-    Path,
-    PathBuf,
-};
 /// The fields of one record, which the holding is written into.
 use serde_json::{
     Map,
     Value,
+};
+use std::path::{
+    Path,
+    PathBuf,
 };
 /// What:
 ///  The same record with the holding written into it,
