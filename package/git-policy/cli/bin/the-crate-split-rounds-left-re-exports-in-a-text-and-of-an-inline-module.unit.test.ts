@@ -62,6 +62,28 @@ const scratchParent = join(
 );
 
 /**
+ The words round 6's line ends with about the re-export it does not read, which every run prints.
+
+ The plan says two things about a lifted library's `lib.rs` (`doc/planning/cli-git-source-layout-target-tree.md`, "no
+ library `lib.rs` re-exports anything", and the decision that names the defect "a re-export outside an index file"), so the
+ line reads no `pub use` inside an index file and says so.
+
+ @param said - the sentence the reading found, without those words
+
+ @returns the whole reason the line prints, with the words it ends with
+
+ @example
+ ```ts
+ const reason = reExportReason({ said: 'no re-export stands outside an index file' });
+ ```
+ */
+function reExportReason({ said, }: {
+  readonly said: string;
+},): string {
+  return `${said}; it does not read a pub use inside an index file`;
+}
+
+/**
  The repository root a reading of one text is given, which holds no lifted library's package, so that reading counts the
  crate's own one file and nothing else.
  */
@@ -571,7 +593,7 @@ await describe({
           ),
           planted: PLANTED_IN_A_TEXT_LITERAL,
         },),);
-        expect(reading.reason,).toBe('no re-export stands outside an index file',);
+        expect(reading.reason,).toBe(reExportReason({ said: 'no re-export stands outside an index file', },),);
         expect(reading.done,).toBe(true,);
         expect(reading.read.count,).toBe(3,);
       },
@@ -592,7 +614,7 @@ await describe({
           ),
           planted: PLANTED_OF_AN_INLINE_MODULE,
         },),);
-        expect(reading.reason,).toBe('no re-export stands outside an index file',);
+        expect(reading.reason,).toBe(reExportReason({ said: 'no re-export stands outside an index file', },),);
         expect(reading.done,).toBe(true,);
         expect(reading.read.count,).toBe(3,);
       },
@@ -617,7 +639,7 @@ await describe({
           ),
           planted: PLANTED_IN_A_BLOCK_COMMENT,
         },),);
-        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+        expect(reading.reason,).toBe(reExportReason({ said: '1 re-export lines in 1 files stand outside an index file', },),);
         expect(reading.done,).toBe(false,);
         expect(reading.read.count,).toBe(3,);
       },
@@ -638,7 +660,7 @@ await describe({
           ),
           planted: PLANTED_UNDER_ANOTHER_MODULE,
         },),);
-        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+        expect(reading.reason,).toBe(reExportReason({ said: '1 re-export lines in 1 files stand outside an index file', },),);
         expect(reading.done,).toBe(false,);
         expect(reading.read.count,).toBe(3,);
       },
@@ -659,7 +681,7 @@ await describe({
           ),
           planted: PLANTED_ON_TWO_PLATFORMS,
         },),);
-        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+        expect(reading.reason,).toBe(reExportReason({ said: '1 re-export lines in 1 files stand outside an index file', },),);
         expect(reading.done,).toBe(false,);
         expect(reading.read.count,).toBe(3,);
       },
@@ -684,7 +706,7 @@ await describe({
           ),
           planted: PLANTED_OVER_A_FILE_MODULE,
         },),);
-        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+        expect(reading.reason,).toBe(reExportReason({ said: '1 re-export lines in 1 files stand outside an index file', },),);
         expect(reading.done,).toBe(false,);
         expect(reading.read.count,).toBe(3,);
       },
@@ -705,7 +727,7 @@ await describe({
           ),
           planted: PLANTED_OVER_A_FILE_MODULE_PUB_SUPER,
         },),);
-        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+        expect(reading.reason,).toBe(reExportReason({ said: '1 re-export lines in 1 files stand outside an index file', },),);
         expect(reading.done,).toBe(false,);
         expect(reading.read.count,).toBe(3,);
       },
@@ -726,7 +748,7 @@ await describe({
           ),
           planted: PLANTED_OVER_A_FILE_MODULE_IN_A_BRACE_LIST,
         },),);
-        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+        expect(reading.reason,).toBe(reExportReason({ said: '1 re-export lines in 1 files stand outside an index file', },),);
         expect(reading.done,).toBe(false,);
         expect(reading.read.count,).toBe(3,);
       },
@@ -747,7 +769,7 @@ await describe({
           ),
           planted: PLANTED_OVER_A_FILE_MODULE_TWO_DEEP,
         },),);
-        expect(counted.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+        expect(counted.reason,).toBe(reExportReason({ said: '1 re-export lines in 1 files stand outside an index file', },),);
         /**
          Round 6 of the same body, asked for the item it declares itself.
          */
@@ -758,7 +780,7 @@ await describe({
           ),
           planted: PLANTED_OVER_A_BODY_ITEM_TWO_DEEP,
         },),);
-        expect(leftOut.reason,).toBe('no re-export stands outside an index file',);
+        expect(leftOut.reason,).toBe(reExportReason({ said: 'no re-export stands outside an index file', },),);
         expect(leftOut.done,).toBe(true,);
       },
     },),
@@ -778,7 +800,7 @@ await describe({
           ),
           planted: PLANTED_IN_A_SIBLING_MODULE,
         },),);
-        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+        expect(reading.reason,).toBe(reExportReason({ said: '1 re-export lines in 1 files stand outside an index file', },),);
         expect(reading.done,).toBe(false,);
         expect(reading.read.count,).toBe(3,);
       },
@@ -799,7 +821,7 @@ await describe({
           ),
           planted: PLANTED_IN_A_MACRO_WITH_PARENTHESES,
         },),);
-        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+        expect(reading.reason,).toBe(reExportReason({ said: '1 re-export lines in 1 files stand outside an index file', },),);
         expect(reading.done,).toBe(false,);
         expect(reading.read.count,).toBe(3,);
       },
@@ -820,7 +842,7 @@ await describe({
           ),
           planted: PLANTED_IN_A_MACRO_WITH_BRACKETS,
         },),);
-        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+        expect(reading.reason,).toBe(reExportReason({ said: '1 re-export lines in 1 files stand outside an index file', },),);
         expect(reading.done,).toBe(false,);
         expect(reading.read.count,).toBe(3,);
       },
@@ -845,7 +867,7 @@ await describe({
           ),
           planted: PLANTED_OF_ANOTHER_FILE,
         },),);
-        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+        expect(reading.reason,).toBe(reExportReason({ said: '1 re-export lines in 1 files stand outside an index file', },),);
         expect(reading.done,).toBe(false,);
         expect(reading.read.count,).toBe(3,);
       },
@@ -1150,7 +1172,7 @@ await describe({
           + '}\n'
           + '#[cfg(not(unix))]\n'
           + 'pub use other::inner::A;\n', },);
-        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+        expect(reading.reason,).toBe(reExportReason({ said: '1 re-export lines in 1 files stand outside an index file', },),);
       },
     },),
 
@@ -1167,7 +1189,7 @@ await describe({
           + '    pub mod inner;\n'
           + '}\n'
           + 'pub use other::inner;\n', },);
-        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+        expect(reading.reason,).toBe(reExportReason({ said: '1 re-export lines in 1 files stand outside an index file', },),);
       },
     },),
 
@@ -1186,7 +1208,7 @@ await describe({
           + '    }\n'
           + '}\n'
           + 'pub use other::inner::deep::A;\n', },);
-        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+        expect(reading.reason,).toBe(reExportReason({ said: '1 re-export lines in 1 files stand outside an index file', },),);
       },
     },),
 
@@ -1201,7 +1223,7 @@ await describe({
           + '#[cfg(c)]\n'
           + 'mod other { pub mod inner; }\n'
           + 'pub use other::inner::A;\n', },);
-        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+        expect(reading.reason,).toBe(reExportReason({ said: '1 re-export lines in 1 files stand outside an index file', },),);
       },
     },),
 
@@ -1213,12 +1235,12 @@ await describe({
          One body holding a file module beside an item, globbed whole.
          */
         const globbed = await oneTextRead({ text: 'mod other { pub mod inner; pub struct A; }\npub use other::*;\n', },);
-        expect(globbed.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+        expect(globbed.reason,).toBe(reExportReason({ said: '1 re-export lines in 1 files stand outside an index file', },),);
         /**
          The same glob written inside a brace list.
          */
         const listed = await oneTextRead({ text: 'mod other { pub mod inner; pub struct A; }\npub use other::{*};\n', },);
-        expect(listed.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+        expect(listed.reason,).toBe(reExportReason({ said: '1 re-export lines in 1 files stand outside an index file', },),);
       },
     },),
 
@@ -1230,19 +1252,19 @@ await describe({
          One body holding only items, globbed whole.
          */
         const globbed = await oneTextRead({ text: 'mod other { pub struct A; pub struct B; }\npub use other::*;\n', },);
-        expect(globbed.reason,).toBe('no re-export stands outside an index file',);
+        expect(globbed.reason,).toBe(reExportReason({ said: 'no re-export stands outside an index file', },),);
         /**
          One body holding another body, whose item the path reaches through both.
          */
         const through = await oneTextRead({ text: 'mod other { pub mod inner { pub struct A; } }\npub use other::inner::A;\n', },);
-        expect(through.reason,).toBe('no re-export stands outside an index file',);
+        expect(through.reason,).toBe(reExportReason({ said: 'no re-export stands outside an index file', },),);
         /**
          One brace list whose every entry is an item of one body.
          */
         const listed = await oneTextRead({
           text: 'mod other { pub struct A; pub struct B; }\npub use {other::A, other::B};\n',
         },);
-        expect(listed.reason,).toBe('no re-export stands outside an index file',);
+        expect(listed.reason,).toBe(reExportReason({ said: 'no re-export stands outside an index file', },),);
       },
     },),
 
@@ -1259,7 +1281,7 @@ await describe({
           + '    pub struct A;\n'
           + '}\n'
           + 'pub use other::*;\n', },);
-        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+        expect(reading.reason,).toBe(reExportReason({ said: '1 re-export lines in 1 files stand outside an index file', },),);
       },
     },),
 
@@ -1279,7 +1301,7 @@ await describe({
           + '    pub(in crate) use crate::elsewhere::B;\n'
           + '}\n'
           + 'pub(crate) use other::B;\n', },);
-        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+        expect(reading.reason,).toBe(reExportReason({ said: '1 re-export lines in 1 files stand outside an index file', },),);
       },
     },),
 
@@ -1296,7 +1318,7 @@ await describe({
             return await oneTextRead({ text: `mod other {\n    ${inner}\n}\npub(crate) use other::B;\n`, },);
           },),);
         for (const reading of readings)
-          expect(reading.reason,).toBe('2 re-export lines in 1 files stand outside an index file',);
+          expect(reading.reason,).toBe(reExportReason({ said: '2 re-export lines in 1 files stand outside an index file', },),);
       },
     },),
 
@@ -1308,7 +1330,7 @@ await describe({
           + '    use crate::elsewhere::B;\n'
           + '}\n'
           + 'pub(crate) use other::B;\n', },);
-        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+        expect(reading.reason,).toBe(reExportReason({ said: '1 re-export lines in 1 files stand outside an index file', },),);
       },
     },),
 
@@ -1320,7 +1342,7 @@ await describe({
           + '    pub(crate) use crate::elsewhere::B as C;\n'
           + '}\n'
           + 'pub(crate) use other::C;\n', },);
-        expect(reading.reason,).toBe('2 re-export lines in 1 files stand outside an index file',);
+        expect(reading.reason,).toBe(reExportReason({ said: '2 re-export lines in 1 files stand outside an index file', },),);
       },
     },),
 
@@ -1333,7 +1355,7 @@ await describe({
           + '    pub(crate) use crate::elsewhere::B;\n'
           + '}\n'
           + 'pub use other::{A, B};\n', },);
-        expect(reading.reason,).toBe('2 re-export lines in 1 files stand outside an index file',);
+        expect(reading.reason,).toBe(reExportReason({ said: '2 re-export lines in 1 files stand outside an index file', },),);
       },
     },),
 
@@ -1346,7 +1368,7 @@ await describe({
           + '    pub(crate) use crate::elsewhere::B;\n'
           + '}\n'
           + 'pub use other::*;\n', },);
-        expect(reading.reason,).toBe('2 re-export lines in 1 files stand outside an index file',);
+        expect(reading.reason,).toBe(reExportReason({ said: '2 re-export lines in 1 files stand outside an index file', },),);
       },
     },),
 
@@ -1370,7 +1392,7 @@ await describe({
           + '    pub static H: u8 = 2;\n'
           + '}\n'
           + 'pub use other::{a, B, C, D, E, F, G, H};\n', },);
-        expect(items.reason,).toBe('no re-export stands outside an index file',);
+        expect(items.reason,).toBe(reExportReason({ said: 'no re-export stands outside an index file', },),);
         /**
          One body holding items and private imports only, globbed whole.
          */
@@ -1379,7 +1401,7 @@ await describe({
           + '    pub struct A;\n'
           + '}\n'
           + 'pub use other::*;\n', },);
-        expect(globbed.reason,).toBe('no re-export stands outside an index file',);
+        expect(globbed.reason,).toBe(reExportReason({ said: 'no re-export stands outside an index file', },),);
       },
     },),
 
@@ -1407,7 +1429,7 @@ await describe({
           + '    OpenFailure,\n'
           + '    Store,\n'
           + '};\n', },);
-        expect(store.reason,).toBe('no re-export stands outside an index file',);
+        expect(store.reason,).toBe(reExportReason({ said: 'no re-export stands outside an index file', },),);
         /**
          The ladder's body, its four names as the file declares them.
          */
@@ -1431,7 +1453,7 @@ await describe({
           + '    begin_ladder,\n'
           + '    begin_ladder_holding,\n'
           + '};\n', },);
-        expect(ladder.reason,).toBe('no re-export stands outside an index file',);
+        expect(ladder.reason,).toBe(reExportReason({ said: 'no re-export stands outside an index file', },),);
       },
     },),
 
@@ -1450,7 +1472,7 @@ await describe({
           + '    pub mod inner;\n'
           + '}\n'
           + 'pub use other::inner;\n', },);
-        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+        expect(reading.reason,).toBe(reExportReason({ said: '1 re-export lines in 1 files stand outside an index file', },),);
       },
     },),
 
@@ -1466,7 +1488,7 @@ await describe({
           + '    pub mod inner;\n'
           + '}\n'
           + 'pub use other::{A, inner};\n', },);
-        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+        expect(reading.reason,).toBe(reExportReason({ said: '1 re-export lines in 1 files stand outside an index file', },),);
       },
     },),
 
@@ -1485,7 +1507,7 @@ await describe({
           + '    pub(crate) use crate::elsewhere::B;\n'
           + '}\n'
           + 'pub(crate) use other::B;\n', },);
-        expect(reading.reason,).toBe('2 re-export lines in 1 files stand outside an index file',);
+        expect(reading.reason,).toBe(reExportReason({ said: '2 re-export lines in 1 files stand outside an index file', },),);
       },
     },),
 
@@ -1501,7 +1523,7 @@ await describe({
           + '    pub const unsafe fn unsafely() {}\n'
           + '}\n'
           + 'pub use other::{constant, unsafely};\n', },);
-        expect(reading.reason,).toBe('no re-export stands outside an index file',);
+        expect(reading.reason,).toBe(reExportReason({ said: 'no re-export stands outside an index file', },),);
       },
     },),
 

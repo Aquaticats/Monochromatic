@@ -300,7 +300,7 @@ function liftedLibrariesFile({ lifted, }: {
 }
 
 /**
- The program's manifest as the fixture holds it: the three sections step 11 keeps, and a dependency table that names no
+ The program's manifest as the fixture holds it: the four sections step 11 keeps, and a dependency table that names no
  library until a case plants one that does.
  */
 const PROGRAM_MANIFEST = `[package]
@@ -315,6 +315,9 @@ path = "src/main.rs"
 name = "a_test_target"
 path = "src/a_test_target_tests.rs"
 
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/v{ version }/{ name }-{ target }-v{ version }.tar.gz"
+
 [dependencies]
 serde = "1"
 
@@ -328,6 +331,22 @@ opt-level = 3
 const LIBRARY_MANIFEST = `[package]
 name = "a-library-the-plan-lifts"
 version = "0.0.0"
+`;
+
+/**
+ The page step 10 asks a lift to write beside its manifest, whose first paragraph is the library's job line.
+ */
+const LIBRARY_README = `# A library the plan lifts
+
+The job this library does, in one paragraph.
+`;
+
+/**
+ The task file step 10 asks a lift to write beside its manifest, like a sibling package's.
+ */
+const LIBRARY_MISE = `[tasks.lint]
+description = "cargo check (no codegen)"
+run = "cargo check"
 `;
 
 /**
@@ -385,6 +404,14 @@ function fixtureFiles(): readonly FixtureFile[] {
         {
           path: `package/${library}/core-rust/Cargo.toml`,
           text: LIBRARY_MANIFEST,
+        },
+        {
+          path: `package/${library}/core-rust/README.md`,
+          text: LIBRARY_README,
+        },
+        {
+          path: `package/${library}/core-rust/mise.toml`,
+          text: LIBRARY_MISE,
         },
         {
           path: `package/${library}/core-rust/src/lib.rs`,

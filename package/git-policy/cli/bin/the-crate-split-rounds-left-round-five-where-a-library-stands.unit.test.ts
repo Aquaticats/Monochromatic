@@ -737,13 +737,23 @@ await describe({
             aLibraryManifest({ library: SECOND_LIBRARY, },),
             aPackageFile({
               library: SECOND_LIBRARY,
+              under: `lib${RUST_ENDING}`,
+              text: '//! The crate root of the second library, which declares the name its own file reads from it.\n\n/// One name the library reads from its crate root.\npub const SIBLING: u8 = 1;\n',
+            },),
+            aPackageFile({
+              library: SECOND_LIBRARY,
+              under: `module_above${RUST_ENDING}`,
+              text: '//! The module of the second library that its own file reads.\n\n/// One name that module declares.\npub const THING: u8 = 1;\n',
+            },),
+            aPackageFile({
+              library: SECOND_LIBRARY,
               under: `reading${RUST_ENDING}`,
               text: '//! A file of the second library that names its own modules and the library above it.\n\nuse crate::module_above::THING;\n\nuse super::SIBLING;\n\nuse monochromatic_first_library::reading::THING;\n',
             },),
           ],
         },);
         expect(reading.done,).toBe(true,);
-        expect(reading.read.count,).toBe(2,);
+        expect(reading.read.count,).toBe(4,);
         expect(reading.reason,).toContain('3 paths in library files (crate::1, super::1, self::0, a crate name::1)',);
         expect(reading.reason,).toContain(
           '1 name a library the order puts above their own, which the plan lets a library use (crate::0, super::0, self::0, a crate name::1)',

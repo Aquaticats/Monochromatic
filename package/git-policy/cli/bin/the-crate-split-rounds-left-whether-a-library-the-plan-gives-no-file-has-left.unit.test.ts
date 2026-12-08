@@ -177,6 +177,22 @@ version = "0.0.0"
 `;
 
 /**
+ The page step 10 asks a lift to write beside its manifest, whose first paragraph is the library's job line.
+ */
+const LIBRARY_README = `# A library the plan lifts
+
+The job this library does, in one paragraph.
+`;
+
+/**
+ The task file step 10 asks a lift to write beside its manifest, like a sibling package's.
+ */
+const LIBRARY_MISE = `[tasks.lint]
+description = "cargo check (no codegen)"
+run = "cargo check"
+`;
+
+/**
  The one Rust source the library's package holds, which is the source of its own a lift brings with it.
  */
 const LIBRARY_SOURCE = `//! A library the plan lifted out of the program crate.
@@ -296,6 +312,14 @@ function fixtureFiles({ named, }: {
     {
       path: `package/${LIBRARY}/core-rust/Cargo.toml`,
       text: LIBRARY_MANIFEST,
+    },
+    {
+      path: `package/${LIBRARY}/core-rust/README.md`,
+      text: LIBRARY_README,
+    },
+    {
+      path: `package/${LIBRARY}/core-rust/mise.toml`,
+      text: LIBRARY_MISE,
     },
     {
       path: `package/${LIBRARY}/core-rust/src/lib.rs`,

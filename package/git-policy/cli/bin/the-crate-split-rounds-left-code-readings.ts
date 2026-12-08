@@ -13,6 +13,7 @@ import {
   reExportedPathOf,
   textOutsideItsCommentsAndLiterals,
 } from './the-crate-split-rounds-left-code-scans.ts';
+import { declarationOf, } from './the-crate-split-rounds-left-declarations-in-a-text.ts';
 import { moduleShapeOf, } from './the-crate-split-rounds-left-inline-modules-in-a-text.ts';
 import { reExportsANameOfAnInlineModule, } from './the-crate-split-rounds-left-whether-a-path-stays-inside-a-body.ts';
 import {
@@ -35,28 +36,63 @@ import {
   liftedLibraryFilesOf,
   readLiftedLibrarySources,
 } from './the-crate-split-rounds-left-sources-of-the-lifted-libraries.ts';
-import { libraryManifestPathOf, } from './the-crate-split-rounds-left-whether-a-library-has-left.ts';
+import { libraryManifestPathOf, } from './the-crate-split-rounds-left-names-of-a-lifted-package.ts';
 
 /**
- The changes of the plan's step 2 that round 1 places and re-points, each read by the name the tree spells.
+ One change of the plan's step 2 that round 1 places and re-points, read as the declaration of the item it names.
+ */
+type StepTwoChange = {
+  /**
+   The name the tree spells the item by, which the line names when it reads not done.
+   */
+  readonly name: string;
+  /**
+   What the declaration's own signature must write, for a change the plan states as a signature and not as a name
+   (`doc/planning/cli-git-source-layout-target-tree.md`,
+   "the `copy_file_exclusive` error type" and "`copy_file_exclusive` (moving to `private_storage`) returns
+   `std::io::Error`").
+   */
+  readonly returns?: string;
+};
+
+/**
+ The copy-file change, whose signature the plan states and whose declaration is read against that signature.
+ */
+const COPY_FILE_CHANGE: StepTwoChange = {
+  name: 'copy_file_exclusive',
+  returns: 'io::Error',
+};
+
+/**
+ The changes of the plan's step 2 that round 1 places and re-points, each read by the name the tree spells and by the
+ declaration that name opens.
 
  They are read by name and never by path, because round 7 moves every file again: a round that read done stays done when
- its reading names the item rather than the file the item sat in.
+ its reading names the item rather than the file the item sat in. A name a comment, a doc line, a string or a `use` line
+ spells is no declaration of the item, and the copy-file change is read as the signature the plan gives it.
  */
-const STEP_TWO_CHANGES: readonly string[] = [
-  'worktree_command_facts',
-  'copy_file_exclusive',
-  'rename_noreplace',
-  'engine_failure_hint',
-  'push_hint_field',
+const STEP_TWO_CHANGES: readonly StepTwoChange[] = [
+  { name: 'worktree_command_facts', },
+  COPY_FILE_CHANGE,
+  { name: 'rename_noreplace', },
+  { name: 'engine_failure_hint', },
+  { name: 'push_hint_field', },
 ];
 
 /**
  Round 1, `refactor/git-policy-cli-split-single-item-moves`: the rest of step 2.
 
+ Each of step 2's named changes is read as the declaration of an item in the crate's code, never as a spelling of its
+ name: the plan's step 2 is a set of moves and changes, and a name that stands in a comment, in a fixture's text or in a
+ `use` line is no change of the tree. The copy-file change is read as its signature, which the plan states as
+ "`copy_file_exclusive` (moving to `private_storage`) returns `std::io::Error`".
+
+ What it does not read is where a moved item stands: a move of one item is a fact about a path the placement data gives a
+ file, which round 7 reads, and this line reads the item's declaration wherever it stands. The line says so on every run.
+
  @param sources - the crate's sources, read once for every predicate
 
- @returns the reading, done when every named change of step 2 is somewhere in the crate's code
+ @returns the reading, done when every named change of step 2 is declared in the crate's code
 
  @example
  ```ts
@@ -69,16 +105,49 @@ export function roundOne({
   readonly sources: CrateSources;
 },): RoundReading {
   /**
-   The names no source file of the crate spells, which is what a not-done reading lists.
+   Each file's code, read once: the text with its comments and its literals blanked, which is where a declaration is.
    */
-  const absent = STEP_TWO_CHANGES.filter(function missing(name) {
-    for (const text of sources.texts
-      .values()) {
-      if (text.includes(name,))
+  const { texts } = sources;
+  /**
+   Each file's code, in the order the walk read the files.
+   */
+  const codes = Array.from(texts.values(),)
+    .map(function codeOf(text) {
+      return textOutsideItsCommentsAndLiterals({ text, },);
+    },);
+  /**
+   The changes no source file of the crate declares, which is what a not-done reading lists.
+   */
+  const absent = STEP_TWO_CHANGES.filter(function missing(change) {
+    for (const code of codes) {
+      /**
+       The declaration of the item this change names, when a line of the code declares it.
+       */
+      const found = declarationOf({
+        code,
+        name: change.name,
+      },);
+      /**
+       The declaration the line opens, when a line of the code declares the item.
+       */
+      const declared = found.declaration;
+      if (declared === undefined)
+        continue;
+      if (change.returns === undefined)
+        return false;
+      /**
+       What the declaration writes as its signature.
+       */
+      const { signature } = declared;
+      if (signature.includes(change.returns,))
         return false;
     }
     return true;
   },);
+  /**
+   What the line says it did not read, which every run ends with.
+   */
+  const unread = 'it reads a declaration of each name and not where a moved item stands';
   return {
     number: 1,
     round: 'split-single-item-moves',
@@ -89,12 +158,26 @@ export function roundOne({
       noun: 'source files',
     },
     reason: absent.length === 0
-      ? `every one of the ${String(STEP_TWO_CHANGES.length,)} named changes of step 2 is in the code`
-      : `${String(absent.length,)} of ${String(STEP_TWO_CHANGES.length,)} named changes are absent: ${
-        absent.join(', ',)
-      }`,
+      ? `every one of the ${String(STEP_TWO_CHANGES.length,)} named changes of step 2 is declared in the code, and the `
+        + `copy-file change returns ${String(COPY_FILE_CHANGE.returns,)}; ${unread}`
+      : `${
+        String(absent.length,)
+      } of ${String(STEP_TWO_CHANGES.length,)} named changes are not declared as step 2 states them: ${
+        absent.map(function nameOf(change) {
+          return change.name;
+        },)
+          .join(', ',)
+      }; ${unread}`,
   };
 }
+
+/**
+ What round 6's line says it did not read, which every run ends with: a `pub use` inside an index file is no re-export the
+ line counts, and the plan says two things about a lifted library's `lib.rs`
+ (`doc/planning/cli-git-source-layout-target-tree.md`, "no library `lib.rs` re-exports anything", and the decision that
+ names the defect "a re-export outside an index file"). The page the command's readings are written on quotes both.
+ */
+const UNREAD_RE_EXPORTS = 'it does not read a pub use inside an index file';
 
 /**
  One file of one of the two places a file of the split stands in, as the line counts it: the name the line prints for it,
@@ -402,6 +485,6 @@ export async function roundSix({
       count: crateSources.length + packageFiles.length,
       noun: 'source files',
     },
-    reason: said.join('; ',),
+    reason: `${said.join('; ',)}; ${UNREAD_RE_EXPORTS}`,
   };
 }

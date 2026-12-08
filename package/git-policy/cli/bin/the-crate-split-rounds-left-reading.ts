@@ -97,6 +97,14 @@ export const PLACEMENT_DATA: string = 'doc/planning/cli-git-source-layout-groups
 export const PROGRAM_CRATE: string = 'cli';
 
 /**
+ The words both rounds that read a lift end every line with: the facts of the plan's stand-alone test that no reading of
+ files answers, which are that the package builds, lints and passes its tests from its own manifest, and that its README
+ states its job without naming the wrapper.
+ */
+export const UNREAD_LIFT: string = 'it does not read whether the package builds, lints and passes its tests from its own '
+  + 'manifest, nor whether its README states its job without naming the wrapper';
+
+/**
  The library of test helpers step 9 lifts, whose name is the plan's own: "Step 9, `disposable-test-folders`".
  */
 export const TEST_FOLDERS_LIBRARY: string = 'disposable-test-folders';

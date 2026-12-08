@@ -12,7 +12,11 @@
  name.
  */
 import { nonCodePiecesIn, } from './the-crate-split-rounds-left-comments-of-a-text.ts';
-import { wordsOf, } from './the-crate-split-rounds-left-lines.ts';
+import {
+  isNameCharacter,
+  linesOf,
+  wordsOf,
+} from './the-crate-split-rounds-left-lines.ts';
 import { codeAt, } from './the-crate-split-loops-source-characters.ts';
 
 /**
@@ -80,6 +84,9 @@ export function declaresAType({
   }
   return false;
 }
+
+//region The declaration of an item
+
 
 /**
  Whether one line writes a field named one way and typed another, which is how a shape on a struct is read.

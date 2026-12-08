@@ -14,6 +14,16 @@ import {
 } from './the-crate-split-rounds-left-reading.ts';
 
 /**
+ The page step 10 asks a lift to write beside its manifest, which the lifted sentence says stands there.
+ */
+const README_FILE = 'README.md';
+
+/**
+ The task file step 10 asks a lift to write beside its manifest.
+ */
+const MISE_FILE = 'mise.toml';
+
+/**
  The facts of one library's lift that its line prints, as the reading answers them.
 
  It is the reading's own shape, read through the fields a sentence names, so a reading and a sentence can be written apart
@@ -77,9 +87,11 @@ export function oneLibrarySentenceOf({ reading, }: {
       .join('; ',);
     return `${reading.library} does not read lifted: ${why}; files the placing gives it: ${counts}`;
   }
-  return `${reading.library} reads lifted: its manifest stands at ${reading.manifest}, its package holds ${
-    String(reading.packageSources,)
-  } Rust sources of its own, and none of the files the placing gives it stands in ${PACKAGE_FOLDER}/src; files the `
+  return `${reading.library} reads lifted: its manifest stands at ${reading.manifest} with a ${README_FILE} and a `
+    + `${MISE_FILE} beside it, its package holds ${
+      String(reading.packageSources,)
+    } Rust sources of its own that name no crate of the program and owe their own library crates a path dependency pinned `
+    + `to one version, and none of the files the placing gives it stands in ${PACKAGE_FOLDER}/src; files the `
     + `placing gives it: ${counts}`;
 }
 
@@ -132,7 +144,8 @@ export function everyLibrarySentenceOf({ readings, }: {
     },)
     .length;
   return `every one of the ${String(readings.length,)} libraries reads lifted: each holds a manifest under `
-    + `package/<job>/${CORE_RUST_FOLDER} and source of its own, ${
+    + `package/<job>/${CORE_RUST_FOLDER} with a ${README_FILE} and a ${MISE_FILE} beside it, source of its own that names `
+    + `no crate of the program and holds a path dependency pinned to one version for each library crate its files name, ${
       standingNow === 0
         ? 'none of the files the placing gives them stands'
         : `files the placing gives them that still stand: ${String(standingNow,)}`

@@ -306,9 +306,17 @@ path = "src/a_test_target_tests.rs"
 `;
 
 /**
- The manifest's sections below its dependency tables, which step 11 keeps.
+ The binstall metadata step 11 keeps, which is a table of the manifest and no word a comment could stand in for.
+ */
+const MANIFEST_BINSTALL = `[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/v{ version }/{ name }-{ target }-v{ version }.tar.gz"
+`;
+
+/**
+ The manifest's sections below its dependency tables, which step 11 keeps: the binstall metadata and the release profile.
  */
 const MANIFEST_AFTER_DEPENDENCIES = `
+${MANIFEST_BINSTALL}
 [profile.release]
 opt-level = 3
 `;
@@ -364,6 +372,22 @@ function programManifest({ lines, }: {
 const LIBRARY_MANIFEST = `[package]
 name = "a-library-the-plan-lifts"
 version = "0.0.0"
+`;
+
+/**
+ The page step 10 asks a lift to write beside its manifest, whose first paragraph is the library's job line.
+ */
+const LIBRARY_README = `# A library the plan lifts
+
+The job this library does, in one paragraph.
+`;
+
+/**
+ The task file step 10 asks a lift to write beside its manifest, like a sibling package's.
+ */
+const LIBRARY_MISE = `[tasks.lint]
+description = "cargo check (no codegen)"
+run = "cargo check"
 `;
 
 /**
@@ -425,6 +449,14 @@ function fixtureFiles({ manifest, }: {
         {
           path: `package/${library}/core-rust/Cargo.toml`,
           text: LIBRARY_MANIFEST,
+        },
+        {
+          path: `package/${library}/core-rust/README.md`,
+          text: LIBRARY_README,
+        },
+        {
+          path: `package/${library}/core-rust/mise.toml`,
+          text: LIBRARY_MISE,
         },
         {
           path: `package/${library}/core-rust/src/lib.rs`,
@@ -1157,5 +1189,60 @@ await describe({
     },),
 
     //endregion The list of libraries the plan lifts
+
+    //region The binstall metadata step 11 keeps
+
+    it({
+      name: 'round 13 does not read done when the program\'s manifest lost the binstall metadata step 11 keeps',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        await using scratch = await scratchFolder({ name: 'split-line-binstall-gone-', },);
+        /**
+         The line of a tree whose manifest holds every section but the binstall metadata.
+         */
+        const answered = (await readBothLines(await makeFixture({
+          where: join(
+            scratch.path,
+            'tree',
+          ),
+          plant: async function plant(root) {
+            await writeFixtureFile({
+              root,
+              path: PROGRAM_MANIFEST_PATH,
+              text: `${MANIFEST_BEFORE_DEPENDENCIES}\n[dependencies]\n${FIXTURE_DEPENDENCIES.join('\n',)}\n`
+                + `\n[profile.release]\nopt-level = 3\n`,
+            },);
+          },
+        },),)).thirteen;
+        expect(answered.done,).toBe(false,);
+        expect(answered.reason,).toContain(`${PROGRAM_MANIFEST_PATH} no longer holds [package.metadata.binstall]`,);
+        expect(answered.reason,).toContain('it does not read that the test target it finds is the one the built program',);
+      },
+    },),
+
+    it({
+      name: 'round 13 reads done when the manifest names every section step 11 keeps, and says what it did not read',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        await using scratch = await scratchFolder({ name: 'split-line-binstall-stands-', },);
+        /**
+         The line of the fixture's own tree, whose manifest holds each section and each dependency line its files owe.
+         */
+        const answered = (await readBothLines(await makeFixture({
+          where: join(
+            scratch.path,
+            'tree',
+          ),
+        },),)).thirteen;
+        expect(answered.done,).toBe(true,);
+        expect(answered.reason,).toContain('the binstall metadata');
+        expect(answered.reason.trim().endsWith(
+          'it does not read that the test target it finds is the one the built program\'s tests run in, nor what the '
+            + 'sections it finds hold',
+        ),).toBe(true,);
+      },
+    },),
+
+    //endregion The binstall metadata step 11 keeps
   ],
 },);
