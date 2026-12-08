@@ -409,14 +409,15 @@ The owner then saw the row in Strata's Devices section.
 To undo:
 remove `,x-gvfs-show` from the unit's line,
 run `sudo systemctl daemon-reload`,
-delete `/etc/apparmor.d/local/gvfs-udisks2-volume-monitor` and reload the profile;
+and delete `/etc/apparmor.d/local/gvfs-udisks2-volume-monitor` and reload the profile
+(that file was already deleted after the move to `/mnt`);
 the live mount keeps the option until the drive is next mounted.
 
 #### Moved to `/mnt` on 2026-12-08
 
 The drive sat at `/var/mnt/encrypted` because it came from Bazzite,
 an ostree system where `/mnt` is a link to `/var/mnt`
-(ostree's "[Adapting existing package managers](https://ostreedev.github.io/ostree/adapting-existing/)" lists `/mnt` → `/var/mnt`),
+(ostree's "[Adapting existing mainstream distributions](https://ostreedev.github.io/ostree/adapting-existing/#:~:text=%2Fmnt%20%E2%86%92%20%2Fvar%2Fmnt)" lists `/mnt` → `/var/mnt`),
 and `mount-860.service` was copied over on 2026-11-28 with only the drive name changed.
 A move to `/mnt` changes nothing for GVfs,
 whose `should_include()` has no `/mnt` case,
@@ -437,6 +438,16 @@ The gvfs monitor's local rule was removed
 [`cachyos-apparmor-enforcement-workload-tuning.md`](cachyos-apparmor-enforcement-workload-tuning.md)):
 a `tmpfs` shown under `/mnt` then logged no refusal,
 and the same `tmpfs` under `/var/mnt` logged the 26-line burst again.
+At 2026-12-08T12:28:36-05:00 the unit was stopped and started once more with its new text,
+so its `ExecStop` unmounted `/mnt/encrypted` and closed `crypt_sda`,
+and its `ExecStart` mounted the drive there again;
+the audit log gained no refusal for `umount`,
+`cryptsetup`,
+`mount`,
+the gvfs monitor or `dbus-session`.
+The owner saw Strata's row before the move,
+not after it,
+and no boot has been watched with the new unit.
 
 Tradeoffs:
 

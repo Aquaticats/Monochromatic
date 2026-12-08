@@ -212,6 +212,14 @@ in order:
     `systemctl cat mount-860.service` and `findmnt --output OPTIONS` all name the option.
     Rollback:
     copy `mount-860.service.before` back and reload.
+    Since 2026-12-08 the unit also carries `x-gvfs-show` and names `/mnt/encrypted`
+    (the section "Moved to `/mnt` on 2026-12-08" of
+    [`strata-devices-omits-a-drive-mounted-under-var-mnt-because-gvfs-hides-it.md`](../troubleshooting/strata-devices-omits-a-drive-mounted-under-var-mnt-because-gvfs-hides-it.md)):
+    a `.before` copy made earlier undoes both,
+    and the stage's expected unit text (`package/repository-move/cli/src/guided-unit-edit.ts`)
+    and its drive default (`MOVE_DRIVE` in `package/repository-move/cli/src/guided-config.ts`)
+    still name `/var/mnt/encrypted`,
+    which is now a link to `/mnt/encrypted`.
     No unprivileged route exists for a remount or a file under `/etc/systemd/system`.
 10. `p4b-print`:
     the copy tool prints every step of the first pass to `first-pass-print.txt`.
