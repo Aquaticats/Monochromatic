@@ -458,8 +458,7 @@ pub(crate) async fn stop_owned_child(
     // The processes below the child are read before it is signalled, because a process's link to its parent is gone once the
     // parent has exited: a step's helpers (a transport, a hook) would otherwise outlive it and hold its output open.
     let below: Vec<TreeMember> = i32::try_from(number)
-        .ok()
-        .and_then(descendants_of)
+        .map(descendants_of)
         .unwrap_or_default();
     // The child itself, read as a member while its number is certainly its own: the value that owns it has not reaped it.
     let mut tree: Vec<TreeMember> = i32::try_from(number)
