@@ -10,6 +10,14 @@ import { repositorySettingsFileName, } from './native-test-settings-file.ts';
 import { copyWrapperSnapshot, } from './native-wrapper-snapshot.ts';
 
 /**
+ The planning data the placement of every source file is read from, as one path below the repository's root.
+
+ `src/native/source_guard/no_lifted_library_file_names_a_program_text_helper_tests.rs` reads it to answer which
+ library a source file's folder goes to, so the test image carries it beside the crate.
+ */
+const planningDataName = 'doc/planning/cli-git-source-layout-groups.json';
+
+/**
  Copy the native crate and its path dependencies into the build context, plus the repository files its tests read.
  Every copy settles before this returns or throws, so removing the context afterwards never races an in-flight copy.
 
@@ -46,6 +54,17 @@ export async function copySourceSnapshot({ context, }: {
         to: join(
           context,
           settingsFile,
+        ),
+      },
+      // The placement control in `src/native/source_guard` reads the data round 7's mover places files by.
+      {
+        from: resolve(
+          '../../../',
+          planningDataName,
+        ),
+        to: join(
+          context,
+          planningDataName,
         ),
       },
     ],

@@ -4,7 +4,9 @@
 //! must not be a checksum,
 //! signature,
 //! installer package or debug build,
-//! and prefers the platform's C library and the commonest archive format.
+//! and prefers the platform's C library and the commonest archive format:
+//! a dynamically linked build against glibc asks for the loader only a glibc machine has,
+//! while no name says which library the program inside an archive was built against.
 //! Why:
 //! The choice must be the same on every run and must never guess:
 //! when two assets are equally good the chooser fails and names them,
@@ -247,7 +249,7 @@ fn format_score(lower: &str) -> u32 {
 /// A higher score is a better candidate,
 /// and a name that does not fit the platform at all is not scored:
 /// a musl platform takes only an asset whose name says `musl`,
-/// because a glibc build cannot start on that machine,
+/// because a dynamically linked build against glibc asks for the loader only a glibc machine has,
 /// while a gnu platform prefers a name that says no `musl`
 /// and still takes a static `musl` build when the release names nothing else.
 ///
@@ -279,7 +281,8 @@ fn score(
     // What:     `says_musl` holds whether the lowercased name mentions `musl` at all;
     //           `is_musl(platform) && !says_musl` is true only for a platform whose id ends `-musl`
     //           when the name says the other C library or names no C library.
-    // Why:      A glibc archive installed on a musl machine cannot start,
+    // Why:      A dynamically linked build against glibc cannot start on a musl machine,
+    //           and no name says which library the program inside an archive was built against,
     //           so the platform is answered no asset and its key is left out of the lock,
     //           which makes `install` there name the platform instead of placing a program that never runs.
     //
