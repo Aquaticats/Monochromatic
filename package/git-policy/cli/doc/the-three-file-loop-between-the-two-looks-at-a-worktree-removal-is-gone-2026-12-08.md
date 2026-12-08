@@ -148,15 +148,18 @@ Every build,
 clippy run and test ran on a rented machine,
 never on the workstation,
 and each ran in its own `systemd-run --user --scope --slice=agent-work.slice` scope here.
-The runs below are the ones made after the last commit that changes Rust,
-whose Rust is the tip's Rust:
-the two merges after them brought TypeScript and documents and no `.rs` file of the crate.
+The six runs below were made once,
+on the commit `e32fc9f933`,
+which is the tip the branch ends on and holds `main` at `562f4f6c10`;
+no commit after them changes a `.rs`,
+`Cargo.toml` or `Cargo.lock` file of the tree.
 
 - `native:rented:check`,
   which is `cargo check --all-targets`:
   exit 0,
-  two `Finished` lines,
-  no warning and no error.
+  with `Finished` lines and no warning and no error.
+  This was the first build of that tree,
+  and it answered that `main` builds.
 - `native:rented:clippy`,
   which denies warnings:
   exit 0.
@@ -165,44 +168,43 @@ the two merges after them brought TypeScript and documents and no `.rs` file of 
   printing nothing.
 - the whole library target,
   `native:rented:test` with no filter:
-  exit 0,
-  `12587 tests run: 12587 passed (1 slow), 61 skipped`.
+  exit 100,
+  `12614 tests run: 12613 passed (1 slow), 1 failed, 61 skipped`,
+  and the one by name:
+  `worktree::worktree_remove_hand_over::tests::a_record_named_by_another_computation_still_removes_its_worktree`,
+  whose assertion,
+  "the two computations are two queue entries",
+  read both sides the same name,
+  `subvolume-delete-5bf14cc03adeaa8aca4e98632aa7741f9490e797-b17299f80abaacce`.
+  That control names a record after its registration's device,
+  inode and status-change time,
+  and writes a file inside the registration to move that time;
+  it is nobody's until it is read,
+  and this page's reading of it is this:
+  it failed once in the whole run and passed when run alone on the same tip,
+  and it passed twice when run alone on `main`'s tip,
+  so it is a control whose subject moves with the filesystem's stamp and not with this round's change,
+  whose files it does not touch.
 - the whole `source_guard` module,
   `native:rented:test -- 'source_guard::'`:
   exit 0,
-  `292 tests run: 292 passed, 12356 skipped`,
+  `298 tests run: 298 passed, 12377 skipped`,
   with `source_guard::nothing_becomes_nameable_from_outside_tests::the_list_of_published_names_holds_every_published_name_and_no_other`
   passing by name.
 - the whole executable target,
   `native:rented:test:binary` with no filter:
   exit 100,
-  `1557 tests run: 1551 passed (5 slow), 6 failed, 4 skipped`,
-  and the six by name:
-  `budget::a_commit_with_core_fsmonitor_true_costs_what_one_without_costs`,
-  `fault_trace::a_service_killed_at_each_pwrite64_leaves_a_recoverable_repository`,
-  `fault_trace::a_service_killed_at_each_renameat2_leaves_a_recoverable_repository`,
-  `service_pruned::content_removed_before_landing_fails_plainly_beside_a_replace_ref`,
-  `service_pruned::content_removed_before_landing_fails_plainly_without_reading_the_worktree_again`,
-  `service_pruned::content_removed_while_staged_fails_plainly_without_reading_the_worktree_again`.
-  Every one of the six is a class a later round's page names as `main`'s own:
-  the two `fault_trace` verdicts and the `budget` one are `garbage` counts over Git's own temporary pack files
-  (`binary_fault_trace_tests.rs:706` and `binary_commit_tests.rs:241`),
-  and the three `service_pruned` controls are the ones that page names until their own round merges.
-
-One earlier whole run of the same target failed four controls,
-three of them the `service_pruned` ones and one
-`a_start_that_takes_no_lock::one_reading_of_the_record_folder_lists_no_more_of_a_large_folder_than_of_a_small_one`,
-whose verdict was one record opened more in the larger folder,
-517 against 516.
-That control passes alone on both trees,
-twice on `main`'s tip and twice on this tip,
-each run in its own rented-machine call,
-so its one failure belongs to the run and not to a tree,
-and the files this round changed reach no record folder at all.
-Two whole runs on earlier tips failed other members of the `fault_trace` family,
-one of them `budget::a_warm_commit_stays_within_its_budget`,
-each with the same `garbage` verdict over Git's own temporary pack files,
-so that family's verdicts vary between runs of one tree.
+  `1567 tests run: 1564 passed (5 slow), 3 failed, 4 skipped`,
+  and the three by name,
+  each `service_pruned::content_removed_`:
+  `..._before_landing_fails_plainly_beside_a_replace_ref`,
+  `..._before_landing_fails_plainly_without_reading_the_worktree_again`
+  and `..._while_staged_fails_plainly_without_reading_the_worktree_again`.
+  These are the one class every note names as `main`'s own on every commit,
+  and the `fault_trace`,
+  `fault_limits` and `budget` families are green here,
+  which earlier runs of this page did not find,
+  which is what the mend of `main`'s `7d359cdad2` reads as.
 
 ## The machine, and what this round left behind
 
