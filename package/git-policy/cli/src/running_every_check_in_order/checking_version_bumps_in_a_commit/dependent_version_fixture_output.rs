@@ -15,7 +15,7 @@
 //! ```
 
 /// The failure kinds the canonical failure classifies.
-use crate::dependent_version::dependent_version_content::{
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_content::{
     PlanError,
     WhatMakesAPolicyCheckIncomplete,
 };
@@ -27,14 +27,14 @@ use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::dep
     quote_hex,
 };
 /// The planned bump and the plan outcome.
-use crate::dependent_version::dependent_version_plan::{
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_plan::{
     ManifestBump,
     PlanOutcome,
 };
 /// The policy's findings.
 use crate::dependent_version::dependent_version_policy::DependentFinding;
 /// The incumbent's message for an unsupported version.
-use crate::dependent_version::dependent_version_release::unsupported_message;
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_release::unsupported_message;
 
 /// The canonical failure:
 /// its class and,

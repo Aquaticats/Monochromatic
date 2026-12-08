@@ -24,7 +24,7 @@ use crate::candidate::candidate_object::CandidateMode;
 use crate::candidate::candidate_prediction::CandidateRequest;
 /// The registry configuration the generator writes,
 ///  and its repository path.
-use crate::dependent_version::dependent_version_test_support::{
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_test_support::{
     CONFIG_PATH,
     config_text,
 };

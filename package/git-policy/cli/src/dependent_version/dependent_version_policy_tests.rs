@@ -27,12 +27,12 @@ use super::{
     find_dependent_bumps,
     should_plan,
 };
-use crate::dependent_version::dependent_version_content::{
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_content::{
     PlanError,
     TrackedMode,
     WhatMakesAPolicyCheckIncomplete,
 };
-use crate::dependent_version::dependent_version_test_support::{
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_test_support::{
     MemoryFile,
     MemoryWorkspace,
     changed,
