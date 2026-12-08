@@ -25,6 +25,11 @@ import {
 } from './reads-of-a-process-folder.ts';
 import { isDigitsOnly, } from './text-of-an-option.ts';
 import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
+import {
+  type LookAtTheRunsWork,
+  type OwnWorkProcess,
+  describeOwnWorkProcess,
+} from './own-work-of-a-run.ts';
 
 /**
  The code the operating system gives a path that is not there.
@@ -56,6 +61,11 @@ export const WORK_POLL_MILLISECONDS = 30_000;
  What the step exists for still fits: work the agent left running is read, and the session is resumed with the note that says
  whether it ended. Past this grace the step says the work still runs and resumes anyway, which is what it did after waiting out the
  wall clock before.
+
+ A wake after that long is cheap and right because the agent, not the launcher, knows whether the process is work: the note hands it
+ the process's number, how long it has run, the unit or scope it is in and the head of its command line, and says this is the only wake
+ that process gets. So the launcher spends one session on a process nobody can outwait and then leaves the round's name alone, where a
+ second and a third wake would spend a session each on the same answer.
  */
 export const OWN_WORK_GRACE_SECONDS = 300;
 
@@ -87,6 +97,38 @@ const AUDIT_STARTS: readonly string[] = [
  How many of the run's own processes a note names. The head says what is working, and a note of thirty entries stops being read.
  */
 export const OWN_WORK_NAMED_IN_A_NOTE = 5;
+
+/**
+ The record a wake leaves beside its note, holding the number and boot-clock start of every process the note was about: the launch
+ that continues the note reads it, so one process never gets a second wake.
+
+ It stands beside the note rather than inside it because the note is prose an agent reads and this is read by a program, and because a
+ line of prose that a program parses breaks the day its wording changes.
+ */
+export const WOKEN_ABOUT_FILE_NAME = 'own-work-woken.txt';
+
+/**
+ Says the processes one wake was about, as the record its note's folder keeps.
+
+ @param processes - the processes the note names
+
+ @returns the record's text, one process per line, as its number and the boot clock it started on
+
+ @example
+ ```ts
+ const record = wokenAboutRecordOf({ processes }); // '3475704 189800\n'
+ ```
+ */
+export function wokenAboutRecordOf({
+  processes,
+}: {
+  readonly processes: readonly OwnWorkProcess[];
+},): string {
+  return processes.map(function asLine(process,) {
+    return `${String(process.pid,)} ${String(process.startedSecondsAfterBoot,)}\n`;
+  },)
+    .join('',);
+}
 
 /**
  One process that works somewhere, read from the folder of process entries.
@@ -363,37 +405,47 @@ export function processesStillWorkingFor({
 }
 
 /**
- Reads the note a resumed agent gets, which says what it left running and what to do with it.
+ Reads the note a resumed agent gets: what it left running, how long the launcher really waited for it, and what happens to it next.
 
- @param stillWorking - the run's own processes that still run, which may be empty when they have ended
+ Two notes, because the two states need different words. Work that ended inside the grace is a result to read, and the agent is told
+ nothing else. Work that is still running at the grace is named process by process, with the seconds the launcher really waited, and
+ the note says in plain words that this is the only wake that process gets: nothing waits for it again, the work of the run's own is
+ waited for inside the turn, and a leftover is ended. The note never names a clock the launcher was given rather than the seconds it
+ spent, and it never promises a wake that a second launch will not make.
 
- @param wallSeconds - how long the run was allowed to last, which the note names when the work outlasted it
+ @param stillWorking - the processes this run started that still run at the grace, which is empty when they have ended
+
+ @param waitedSeconds - how long the launcher really waited for them, in seconds
 
  @returns the note
 
  @example
  ```ts
- const note = wakePromptOf({ stillWorking: [], wallSeconds: 7_200, },);
+ const note = wakePromptOf({ stillWorking: [], waitedSeconds: 300, },);
  ```
  */
 export function wakePromptOf({
   stillWorking,
-  wallSeconds,
+  waitedSeconds,
 }: {
-  readonly stillWorking: readonly string[];
-  readonly wallSeconds: number;
+  readonly stillWorking: readonly OwnWorkProcess[];
+  readonly waitedSeconds: number;
 },): string {
+  if (stillWorking.length === 0) {
+    return `The work you left running when your turn ended has now ended, after ${String(waitedSeconds,)} s. Read its results and continue your task from where you stopped.\n`;
+  }
   /**
-   What the note says about the work, in its first sentence.
+   The processes the note names, one by one.
    */
-  const opening = (stillWorking.length > 0)
-    ? `Work you left running when your turn ended is still running after ${String(wallSeconds,)} s: ${stillWorking.slice(
-      0,
-      OWN_WORK_NAMED_IN_A_NOTE,
-    )
-      .join(', ',)}.`
-    : 'The work you left running when your turn ended has now ended.';
-  return `${opening} Read its results and continue your task from where you stopped. Ending your turn again while something runs is fine; you are resumed when it ends.\n`;
+  const named = stillWorking.slice(
+    0,
+    OWN_WORK_NAMED_IN_A_NOTE,
+  )
+    .map(function described(process,) {
+      return describeOwnWorkProcess({ process, },);
+    },)
+    .join('; ',);
+  return `Work you left running when your turn ended is still running after ${String(waitedSeconds,)} s: ${named}. This is the only wake that process gets: nothing waits for it again, and a later turn that finds it still running keeps the worktree and ends the launch. Read what it produced inside this turn, and end a leftover you no longer need.\n`;
 }
 
 /**
@@ -530,9 +582,9 @@ export type WakeOutcome =
       readonly step: 'work-still-runs';
 
     /**
-     What still runs, as `pid command` entries.
+     What still runs, as the processes this run started.
      */
-      readonly ownWork: readonly string[];
+      readonly ownWork: readonly OwnWorkProcess[];
     }
     | {
     /**
@@ -541,9 +593,9 @@ export type WakeOutcome =
       readonly step: 'could-not-resume';
 
     /**
-     What still runs, as `pid command` entries.
+     What still runs, as the processes this run started.
      */
-      readonly ownWork: readonly string[];
+      readonly ownWork: readonly OwnWorkProcess[];
 
     /**
      Why the session could not be resumed.
@@ -603,40 +655,86 @@ export async function wakeIfItsOwnWorkOutlivesItsTurn({
   resume,
   pollMilliseconds = WORK_POLL_MILLISECONDS,
   waitMilliseconds,
+  wokenAbout = [],
 }: {
   readonly runName: string;
   readonly wallSeconds: number;
   readonly wakesSoFar: number;
-  readonly readOwnWork: () => Promise<readonly string[]>;
+  readonly readOwnWork: () => Promise<LookAtTheRunsWork>;
   readonly report: (line: string) => void;
   readonly wait: (milliseconds: number) => Promise<void>;
   readonly now: () => number;
-  readonly resume: (request: { readonly stillWorking: readonly string[] }) => Promise<WakeResumeAnswer>;
+  readonly resume: (request: {
+    readonly stillWorking: readonly OwnWorkProcess[];
+    readonly waitedSeconds: number;
+  }) => Promise<WakeResumeAnswer>;
   readonly pollMilliseconds?: number;
   readonly waitMilliseconds?: number;
+  readonly wokenAbout?: readonly OwnWorkProcess[];
 },): Promise<WakeOutcome> {
   /**
-   What the run's own work still runs now.
+   What the run's work answered at the first look.
    */
   const atFirstLook = await readOwnWork();
-  if (atFirstLook.length === 0) {
+  // A process that started before this run did is no work of its: one line says so and the step goes on as if it were not there. What
+  // it is, and why it may not hold a run, is stated where the look is read (`own-work-of-a-run.ts`).
+  for (const stranger of atFirstLook.olderThanTheRun.slice(
+    0,
+    OWN_WORK_NAMED_IN_A_NOTE,
+  )) {
+    report(`${runName}: a process that started before this run did is not its work, so nothing waits for it: ${describeOwnWorkProcess({ process: stranger, },)}`,);
+  }
+  if (atFirstLook.startedByTheRun.length === 0) {
     return { step: 'nothing-to-wake', };
   }
   /**
    What to tell a reader about those processes.
    */
-  const named = atFirstLook.slice(
+  const named = atFirstLook.startedByTheRun.slice(
     0,
     OWN_WORK_NAMED_IN_A_NOTE,
   )
-    .join(', ',);
+    .map(function described(process,) {
+      return describeOwnWorkProcess({ process, },);
+    },)
+    .join('; ',);
   if (wakesSoFar >= WAKE_LIMIT) {
-    report(`${runName}: ended its turn while its own work runs (${named}), and it has been woken ${String(wakesSoFar,)} times, so its worktree is kept`,);
+    report(`${runName}: ended its turn while its own work runs (${named}), and it has been woken ${String(wakesSoFar,)} times, so its worktree is kept and this launch ends`,);
     return {
       step: 'work-still-runs',
-      ownWork: atFirstLook,
+      ownWork: atFirstLook.startedByTheRun,
     };
   }
+  /**
+   The processes still running that no earlier wake of this launch's chain was about.
+   */
+  const notWokenBeforeTheWait = notWokenAmong({
+    processes: atFirstLook.startedByTheRun,
+    wokenAbout,
+  },);
+  // The same processes, after the one wake each was given, still run: the launch ends now, the worktree is kept, and one line names
+  // them. Waiting again for a process an agent has already been told about spends the round's name for nothing.
+  if (notWokenBeforeTheWait.length === 0) {
+    report(`${runName}: the work this run left running has had its one wake and still runs (${atFirstLook.startedByTheRun.slice(
+      0,
+      OWN_WORK_NAMED_IN_A_NOTE,
+    )
+      .map(function described(process,) {
+        return describeOwnWorkProcess({ process, },);
+      },)
+      .join('; ',)}), so this launch ends and the worktree is kept`,);
+    return {
+      step: 'work-still-runs',
+      ownWork: atFirstLook.startedByTheRun,
+    };
+  }
+  /**
+   How long this launch waits for the work before it hands the run back to its agent, in milliseconds.
+   */
+  const bound = waitMilliseconds ?? workWaitMillisecondsOf({
+    environment: {},
+    wallSeconds,
+  },);
   report(`${runName}: ended its turn while its own work runs (${named}); waiting for it, then resuming the session`,);
   /**
    What still runs once the wait is over.
@@ -645,32 +743,122 @@ export async function wakeIfItsOwnWorkOutlivesItsTurn({
     readOwnWork,
     wait,
     now,
-    deadline: now() + (waitMilliseconds ?? workWaitMillisecondsOf({
-      environment: {},
-      wallSeconds,
-    },)),
+    deadline: now() + bound,
     pollMilliseconds,
   },);
-  if (leftRunning.length > 0) {
-    report(`${runName}: its work still runs after ${String(Math.round(
-      (waitMilliseconds ?? workWaitMillisecondsOf({
-        environment: {},
-        wallSeconds,
-      },)) / MILLISECONDS_PER_SECOND,
-    ),)} s (${leftRunning.slice(
+  /**
+   How long this launch really waited, in seconds, which the note states instead of any clock it was given.
+   */
+  const waitedSeconds = Math.round(bound / MILLISECONDS_PER_SECOND,);
+  if (leftRunning.length === 0) {
+    /**
+     What resuming the session answered, for a run whose work has ended: one wake to read its result, as this step always did.
+     */
+    const ended = await resume({
+      stillWorking: [],
+      waitedSeconds,
+    },);
+    return answerOf({
+      answer: ended,
+      ownWork: [],
+    },);
+  }
+  /**
+   The processes still running that no earlier wake of this launch's chain was about, asked again of what is left: one may have
+   started since the first look.
+   */
+  const notWokenYet = notWokenAmong({
+    processes: leftRunning,
+    wokenAbout,
+  },);
+  // The same process, after the one wake it was given, still runs: the launch ends, the worktree is kept, and one line names it. No
+  // second wake for one process is ever made, because a wake is the agent's own turn spent and the agent has already been told.
+  if (notWokenYet.length === 0) {
+    report(`${runName}: the work this run left running has had its one wake and still runs (${leftRunning.slice(
       0,
       OWN_WORK_NAMED_IN_A_NOTE,
     )
-      .join(', ',)}); resuming the session anyway so it can see why`,);
+      .map(function described(process,) {
+        return describeOwnWorkProcess({ process, },);
+      },)
+      .join('; ',)}), so this launch ends and the worktree is kept`,);
+    return {
+      step: 'work-still-runs',
+      ownWork: leftRunning,
+    };
   }
+  report(`${runName}: its work still runs after ${String(waitedSeconds,)} s (${leftRunning.slice(
+    0,
+    OWN_WORK_NAMED_IN_A_NOTE,
+  )
+    .map(function described(process,) {
+      return describeOwnWorkProcess({ process, },);
+    },)
+    .join('; ',)}); resuming the session once, which is the only wake that process gets`,);
   /**
-   What resuming the session answered.
+   What resuming the session answered, for a run whose work has not ended: one wake, which names each process and the seconds waited.
    */
-  const answer = await resume({ stillWorking: leftRunning, },);
+  const stillRunning = await resume({
+    stillWorking: notWokenYet,
+    waitedSeconds,
+  },);
+  return answerOf({
+    answer: stillRunning,
+    ownWork: leftRunning,
+  },);
+}
+
+/**
+ Reads the processes among those still running that no earlier wake of a launch's chain was about.
+
+ @param processes - the processes still running
+
+ @param wokenAbout - the processes an earlier wake in the chain named
+
+ @returns the processes that have not had a wake
+
+ @example
+ ```ts
+ const fresh = notWokenAmong({ processes, wokenAbout: [] });
+ ```
+ */
+function notWokenAmong({
+  processes,
+  wokenAbout,
+}: {
+  readonly processes: readonly OwnWorkProcess[];
+  readonly wokenAbout: readonly OwnWorkProcess[];
+},): readonly OwnWorkProcess[] {
+  return processes.filter(function isNew(process,) {
+    return !wokenAbout.some(function wasNamed(before,) {
+      return (before.pid === process.pid) && (before.startedSecondsAfterBoot === process.startedSecondsAfterBoot);
+    },);
+  },);
+}
+
+/**
+ What one resume answered, as the step's own answer.
+
+ @param request - what resuming the session answered, and the run's work that still runs
+
+ @returns the step's answer
+
+ @example
+ ```ts
+ const outcome = answerOf({ answer: { resumed: true, status: 0 }, ownWork: [], });
+ ```
+ */
+function answerOf({
+  answer,
+  ownWork,
+}: {
+  readonly answer: WakeResumeAnswer;
+  readonly ownWork: readonly OwnWorkProcess[];
+},): WakeOutcome {
   if (!answer.resumed) {
     return {
       step: 'could-not-resume',
-      ownWork: leftRunning,
+      ownWork,
       problem: answer.problem ?? 'the run names no session file',
     };
   }
@@ -715,7 +903,7 @@ export type WakeResumeAnswer = {
 
  @param pollMilliseconds - how long between two looks
 
- @returns what still runs, as `pid command` entries
+ @returns the processes this run started that still run
 
  @example
  ```ts
@@ -729,12 +917,12 @@ async function workLeftAfterWaiting({
   deadline,
   pollMilliseconds,
 }: {
-  readonly readOwnWork: () => Promise<readonly string[]>;
+  readonly readOwnWork: () => Promise<LookAtTheRunsWork>;
   readonly wait: (milliseconds: number) => Promise<void>;
   readonly now: () => number;
   readonly deadline: number;
   readonly pollMilliseconds: number;
-},): Promise<readonly string[]> {
+},): Promise<readonly OwnWorkProcess[]> {
   /* oxlint-disable eslint/no-await-in-loop -- a look, then a wait, then the next look: the look is what tells this wait whether
      the run's own work ended. See doc/lint/sequential-awaits.md. */
   for (;;) {
@@ -743,7 +931,7 @@ async function workLeftAfterWaiting({
      */
     const left = deadline - now();
     if (left <= 0) {
-      return await readOwnWork();
+      return (await readOwnWork()).startedByTheRun;
     }
     /**
      How long this wait lasts: the interval, cut to what the deadline leaves.
@@ -763,7 +951,7 @@ async function workLeftAfterWaiting({
     /**
      What the run's own work still runs.
      */
-    const working = await readOwnWork();
+    const working = (await readOwnWork()).startedByTheRun;
     if (working.length === 0) {
       return working;
     }

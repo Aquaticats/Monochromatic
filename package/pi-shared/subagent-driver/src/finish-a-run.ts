@@ -10,9 +10,16 @@
  @module
  */
 
-import { writeFile, } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
+import {
+  dirname,
+  join,
+} from 'node:path';
 import { reportAStartThatEndedWithoutARun, } from './a-start-that-ended-without-a-run.ts';
+import { errorCodeOf, } from './error-code-of.ts';
 import {
   endReasonIn,
   onABranchNow,
@@ -36,6 +43,7 @@ import {
 } from './worktree-of-a-run.ts';
 import {
   OWN_WORK_NAMED_IN_A_NOTE,
+  WOKEN_ABOUT_FILE_NAME,
   type WakeOutcome,
   type WakeResumeAnswer,
   processesAtTheirFolders,
@@ -44,7 +52,20 @@ import {
   wakePromptOf,
   wakeResumeWordsOf,
   workWaitMillisecondsOf,
+  wokenAboutRecordOf,
 } from './wake-a-run-whose-work-outlives-its-turn.ts';
+import {
+  type LookAtTheRunsWork,
+  type OwnWorkProcess,
+  describeOwnWorkProcess,
+  lookAtTheRunsWork,
+  uptimeSecondsIn,
+} from './own-work-of-a-run.ts';
+
+/**
+ The code the operating system gives a path that is not there, which a launch no wake started answers for the record a wake leaves.
+ */
+const MISSING_PATH_CODE = 'ENOENT';
 
 /**
  End reasons whose cause only Pi's own words give: Pi left the run, whether it had taken the prompt (`pi-exited`) or left before it
@@ -159,6 +180,18 @@ export type FinishRequest = {
    Where the step reads the time.
    */
   readonly now: () => number;
+
+  /**
+   The clock the machine booted at, as it read when this run's launcher asked its unit to start: the boot clock every process's
+   start is on, which tells the work this run started from the work that merely stands where it worked.
+   */
+  readonly runStartedSecondsAfterBoot?: number;
+
+  /**
+   The prompt file this launch was given, which for a launch resumed by a wake is the note of the run before it: the note's own folder
+   is where that wake left the processes it named, so a second launch of the same chain knows which of them has had its one wake.
+   */
+  readonly promptFile?: string;
 };
 
 /**
@@ -172,19 +205,26 @@ export type FinishedRun = {
 };
 
 /**
- Reads the processes still working for one run, from the machine's process table.
+ Reads the processes working in one run's own folders, split by whether this run started them.
 
- @param request - the run and the folder its process table is read from
+ A process that started before this run did is no work of its: on 2026-12-08 a lock-holding process a test of one round had left in
+ that round's worktree during its first run was read as the work of the two runs after it, and each of their launchers waited hours for
+ it. So the split is made here, once, and every step that acts on the run's work reads the half that is really the run's.
 
- @returns one `pid command` entry per process still working for this run
+ @param request - the run, the folder its process table is read from, and the boot clock its start was read on
+
+ @returns the processes this run started, and the ones that stood there before it did
 
  @example
  ```ts
- const working = await ownWorkStillRunning(request,);
+ const look = await ownWorkStillRunning(request,);
  ```
  */
-async function ownWorkStillRunning(request: FinishRequest,): Promise<readonly string[]> {
-  return processesStillWorkingFor({
+async function ownWorkStillRunning(request: FinishRequest,): Promise<LookAtTheRunsWork> {
+  /**
+   The processes whose working folder is the run's, as the folder read named them.
+   */
+  const matching = processesStillWorkingFor({
     runName: request.runName,
     // A run that works in the checkout itself has the whole checkout as its worktree, and every other session works there too: only
     // its run folder and a folder carrying its own name count as its own work.
@@ -193,6 +233,96 @@ async function ownWorkStillRunning(request: FinishRequest,): Promise<readonly st
     processes: await processesAtTheirFolders({ processFolder: request.processFolder, },),
     excludingPid: process.pid,
   },);
+  return await lookAtTheRunsWork({
+    matching: matching.map(function asProcess(entry,) {
+      /**
+       The words of the `pid command` entry the folder read answered.
+       */
+      const [pid, ...command] = entry.split(' ',);
+      return {
+        pid: Number(pid,),
+        command: command.join(' ',),
+      };
+    },),
+    processFolder: request.processFolder,
+    uptimeSeconds: await uptimeSecondsIn({ processFolder: request.processFolder, },),
+    runStartedSecondsAfterBoot: request.runStartedSecondsAfterBoot,
+  },);
+}
+
+/**
+ Reads the processes an earlier wake of this launch's chain named, from the note that launch was started with.
+
+ A wake writes its note into the run folder of the run before it, and it names every process it was about. The launch that continues
+ that note holds it as its own prompt file, so the note's folder is where this reads them: a process named there has had its one wake.
+
+ @param promptFile - the prompt file this launch was given, when it was given one
+
+ @returns the processes that wake named, and none when this launch was not started by a wake
+
+ @example
+ ```ts
+ const named = await wokenAboutIn({ promptFile: '/runs/a-1/wake-prompt.md', });
+ ```
+ */
+async function wokenAboutIn({
+  promptFile,
+}: {
+  readonly promptFile?: string;
+},): Promise<readonly OwnWorkProcess[]> {
+  if (promptFile === undefined) {
+    return [];
+  }
+  /**
+   The record that wake left beside its note.
+   */
+  const file = join(
+    dirname(promptFile,),
+    WOKEN_ABOUT_FILE_NAME,
+  );
+  try {
+    /**
+     What the record holds: one process per line, as its number and the boot clock it started on.
+     */
+    const shown = await readFile(
+      file,
+      'utf8',
+    );
+    return shown.split('\n',)
+      .filter(function isALine(line,) {
+        return line.trim() !== '';
+      },)
+      .flatMap(function asProcess(line,): readonly OwnWorkProcess[] {
+        /**
+         The two numbers the line carries.
+         */
+        const [pid, started] = line.trim()
+          .split(' ',);
+        /**
+         The process number, and when it started.
+         */
+        const number = Number(pid,);
+        const startedSecondsAfterBoot = Number(started,);
+        if ((!Number.isFinite(number,)) || (!Number.isFinite(startedSecondsAfterBoot,))) {
+          return [];
+        }
+        return [{
+          pid: number,
+          command: '',
+          commandHead: '',
+          ageSeconds: 0,
+          unitName: '',
+          startedSecondsAfterBoot,
+        },];
+      },);
+  }
+  catch (error) {
+    // A launch that no wake started has no such record, which is the empty answer; any other refusal would hide what that wake said.
+    if (errorCodeOf(error,) === MISSING_PATH_CODE) {
+      return [];
+    }
+    throw error;
+  }
 }
 
 /**
@@ -212,9 +342,11 @@ async function ownWorkStillRunning(request: FinishRequest,): Promise<readonly st
 async function resumeTheSession({
   request,
   stillWorking,
+  waitedSeconds,
 }: {
   readonly request: FinishRequest;
-  readonly stillWorking: readonly string[];
+  readonly stillWorking: readonly OwnWorkProcess[];
+  readonly waitedSeconds: number;
 },): Promise<WakeResumeAnswer> {
   try {
     /**
@@ -235,8 +367,18 @@ async function resumeTheSession({
       wakePrompt,
       wakePromptOf({
         stillWorking,
-        wallSeconds: request.wallSeconds,
+        waitedSeconds,
       },),
+      { encoding: 'utf8', },
+    );
+    // The record of what the note was about stands beside it, so the launch that continues this note knows each of those processes
+    // has had its one wake: no process is ever woken about twice.
+    await writeFile(
+      join(
+        request.runFolder,
+        WOKEN_ABOUT_FILE_NAME,
+      ),
+      wokenAboutRecordOf({ processes: stillWorking, },),
       { encoding: 'utf8', },
     );
     /**
@@ -326,10 +468,13 @@ export async function finishTheRun(request: FinishRequest,): Promise<FinishedRun
       report: request.report,
       wait: request.wait,
       now: request.now,
-      resume: async function resume({ stillWorking, },): Promise<WakeResumeAnswer> {
+      // The processes an earlier wake of this launch's chain named, which have had their one wake and are never woken about again.
+      wokenAbout: await wokenAboutIn({ ...((request.promptFile === undefined) ? {} : { promptFile: request.promptFile }) },),
+      resume: async function resume({ stillWorking, waitedSeconds, },): Promise<WakeResumeAnswer> {
         return await resumeTheSession({
           request,
           stillWorking,
+          waitedSeconds,
         },);
       },
     },)
@@ -365,7 +510,7 @@ export async function finishTheRun(request: FinishRequest,): Promise<FinishedRun
     unitEnded: request.unitEnded,
     // Read here rather than taken from the wake above: the wake weighs a run's own work only for one that finished its turn, and a
     // run that ended on a cap or an error may still have a build in the folder that writes into its scratch by absolute path.
-    ownWorkStillRuns: (await ownWorkStillRunning(request,)).length > 0,
+    ownWorkStillRuns: (await ownWorkStillRunning(request,)).startedByTheRun.length > 0,
     processFolder: request.processFolder,
   },);
   request.report(`${request.runName}: ${scratch.line}`,);
@@ -390,7 +535,10 @@ export async function finishTheRun(request: FinishRequest,): Promise<FinishedRun
         0,
         OWN_WORK_NAMED_IN_A_NOTE,
       )
-        .join(', ',)})`,
+        .map(function described(process,) {
+          return describeOwnWorkProcess({ process, },);
+        },)
+        .join('; ',)})`,
     }
     : worktreeOutcomeOf({
       readOnlyInMain: request.readOnlyInMain,

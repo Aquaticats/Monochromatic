@@ -41,6 +41,8 @@ import { errorCodeOf, } from './error-code-of.ts';
 import {
   NO_FINISHED_RUN_OF_THAT_NAME,
   SUMMARY_FILE_NAME,
+  attemptsOfARun,
+  isThere,
   newestFinishedRunOf,
 } from './newest-finished-run-of-a-name.ts';
 import { optionIn, } from './option-in.ts';
@@ -247,6 +249,23 @@ const past = await launchersPastTheirUnits({
   // that name that holds a summary, and how long ago that summary was written. A folder read that fails is no record, so a launcher
   // is named by its unit alone rather than on a guess.
   readSummaryOfTheNewestFinishedRun: async function summaryOfTheRun(launcher,) {
+    /**
+     Every attempt of this launcher's name the runs folder holds, newest first.
+     */
+    const attempts = await attemptsOfARun({
+      runsFolder,
+      runName: launcher.name,
+    },);
+    // A newer attempt than the one that holds a summary is a run that is going: its launcher is no launcher that outlived its run, and
+    // ending it would take that run's launcher from under it. The record of an attempt that ended says nothing about an attempt that
+    // started after it.
+    if (!(await isThere(join(
+      runsFolder,
+      attempts[0]?.folder ?? '',
+      SUMMARY_FILE_NAME,
+    ),))) {
+      return NO_RUN_RECORD;
+    }
     /**
      The newest finished run of this launcher's name, as the runs folder names it.
      */

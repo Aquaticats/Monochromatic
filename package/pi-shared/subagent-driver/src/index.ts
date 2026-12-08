@@ -223,8 +223,10 @@ export {
  The step a launcher takes after its unit ended: an agent that ended its turn while work it started still runs is waited for, then
  resumed with a short note. The launcher `start-pi-run-in-a-worktree.ts` takes it.
  */
+export * from './own-work-of-a-run.ts';
 export {
   WAKE_LIMIT,
+  WOKEN_ABOUT_FILE_NAME,
   WORK_POLL_MILLISECONDS,
   OWN_WORK_GRACE_SECONDS,
   OWN_WORK_GRACE_VARIABLE,
@@ -241,6 +243,7 @@ export {
   wakePromptOf,
   wakeResumeWordsOf,
   workWaitMillisecondsOf,
+  wokenAboutRecordOf,
 } from './wake-a-run-whose-work-outlives-its-turn.ts';
 export {
   cgroupOf,

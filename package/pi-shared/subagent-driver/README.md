@@ -2227,9 +2227,35 @@ such as a build or a reproduction in a scope of its own,
 and before 2026-11-11 this launcher called such a run finished and removed its worktree,
 so a review whose reproduction was still running was never written.
 Now the launcher waits for that work,
-at most the run's own wall clock,
+at most its own grace of `OWN_WORK_GRACE_SECONDS` (five minutes,
+and never longer than the run's own wall clock),
 then resumes the agent's session with a short note naming what it left running,
 at most five wakes per run name.
+The wait's bound is the launcher's and not the run's,
+because the run is over.
+On 2026-12-08 three runs of one round were each held hours,
+by a lock-holding process a test of that round had left in its worktree,
+during the round's first run.
+The run's own wall clock was all the bound that wait had,
+thirty-one hours and twenty minutes in the journal of one of them.
+Two rules now decide whose work a process is.
+A process that started before this run did is no work of its at all,
+because a process the run never started cannot be a result it would read,
+and the launcher prints one line naming it and waits for it no more,
+with its number and how long it has run,
+the unit or scope it is in,
+and the head of its command line.
+A process the run did start gets exactly one wake.
+Work that ends inside the grace wakes the run once to read its result.
+Work that is still running at the grace wakes it once,
+with a note naming each process,
+stating the seconds the launcher really waited,
+and saying that this is the only wake that process gets:
+the agent waits for its own work inside that turn and ends a leftover.
+When a turn ends and the same process still runs,
+the launch ends,
+the worktree is kept and one line names the process,
+so no finish of a round spends a second session on a process that has already had its say.
 A resumed run gets a folder number of its own,
 so it never writes over the summary the first run wrote.
 The number is dropped however it was written,

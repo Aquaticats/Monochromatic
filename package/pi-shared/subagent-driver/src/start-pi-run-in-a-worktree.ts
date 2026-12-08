@@ -68,6 +68,7 @@ import {
 import { makeWorktree, } from './worktree-of-a-run.ts';
 import { relinkQueueLineOf, } from './the-line-a-launcher-prints-about-a-relinks-queue-state.ts';
 import { makeScratchFolderOfAStart, } from './making-the-scratch-folder-of-a-run.ts';
+import { uptimeSecondsIn, } from './own-work-of-a-run.ts';
 import { AGENT_SCRATCH_FOLDER_PARTS, } from './scratch-folder-of-a-run.ts';
 
 // The word that asks for help goes to the command as an argument, and the command answers it before it reads an option
@@ -437,6 +438,11 @@ refreshLines.keep(pluginsBeforeTheUnit.lines);
 await refreshLines.writeTo(runFolder,);
 
 /**
+ The machine's boot clock as it reads now, which is the clock every process's start is on.
+ */
+const bootClockBeforeTheUnit = await uptimeSecondsIn({ processFolder, },);
+
+/**
  The process that follows the unit, which this launcher ends once the unit has ended rather than waiting on the manager's own
  signals.
  */
@@ -497,6 +503,12 @@ const finished = await finishTheRun({
   commandLine: argv.slice(2,),
   launcherEntry: argv[1] ?? '',
   wakesSoFar: Number(env.PI_RUN_WAKES ?? '0',),
+  // The clock this run started on, so the step after its unit ended can tell the work this run started from the work that merely
+  // stands where it worked: a process older than this run is no work of its (`own-work-of-a-run.ts`).
+  ...((bootClockBeforeTheUnit === undefined) ? {} : { runStartedSecondsAfterBoot: bootClockBeforeTheUnit }),
+  // The prompt file this launch was given, which for a launch resumed by a wake is the note of the run before it: its own folder is
+  // where that wake recorded the processes it was about, so no process is woken about twice.
+  promptFile: options.promptFile,
   environment: env,
   unitStatus: status,
   // A run whose unit is still going is no run whose scratch folder may be cleared: this launcher's own wait gave up, and the
