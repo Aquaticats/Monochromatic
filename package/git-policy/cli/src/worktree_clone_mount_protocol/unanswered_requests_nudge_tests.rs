@@ -27,6 +27,7 @@ use super::{
     the_gap_before,
     the_gaps,
 };
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
 use crate::worktree_clone_mount_protocol::clone_mount_intent::MountOperation;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
@@ -45,6 +46,21 @@ use std::time::{
     Duration,
     SystemTime,
 };
+
+/// What:
+///  How long a control waits for a helper of its own it has just killed,
+///  as a `Duration` (the sibling a reader might expect is a plain count of seconds,
+///  `u64`).
+/// Why:
+///  The helper is a `sleep` this control started and ended,
+///  so the wait presents no risk of its own,
+///  and the bound only keeps a helper the kernel holds from holding the control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_CHILD_ENDS_WITHIN = 30_000; // ms
+/// ```
+const A_CHILD_ENDS_WITHIN: Duration = Duration::from_secs(30);
 
 /// The clone every control writes.
 fn guid() -> DatasetGuid {
@@ -233,7 +249,8 @@ fn a_helper_killed_before_it_records_leaves_the_claim_and_the_attempt_under_it()
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut helper)
             .expect("the stand-in helper starts");
     child.kill().expect("the control kills the stand-in helper");
-    let ended: std::process::ExitStatus = child.wait().expect("the stand-in helper ends");
+    let ended: std::process::ExitStatus =
+        wait_within(child, A_CHILD_ENDS_WITHIN).expect("the stand-in helper ends");
     assert!(!ended.success(), "the stand-in died by a signal: {ended:?}");
     assert_eq!(
         requests.attempts_of(guid()),

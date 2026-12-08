@@ -2,8 +2,12 @@
 
 Status:
 cause found,
-nothing on the machine changed,
-unapproved and non-final.
+and the workaround "Add `x-gvfs-show` to the unit's mount line" applied at the owner's choice on 2026-12-08T11:11:23-05:00;
+GIO now lists the drive's volume and mount,
+and the owner saw its row in Strata's Devices section.
+The drive then moved to `/mnt/encrypted` at the owner's choice on 2026-12-08T12:16:44-05:00
+(section "Moved to `/mnt` on 2026-12-08").
+Unapproved and non-final.
 Investigated on 2026-12-08 by a Claude Code session;
 nobody else has checked this.
 The question put was whether AppArmor hides the drive from Strata;
@@ -181,11 +185,27 @@ Opening it by path inside Strata was not tried in this session.
     so it gets no row,
     and with no volume and no mount from GIO nothing else stands for it.
 
+    Once GIO offers the drive as a mounted volume,
+    nothing in Strata 1.2.2 drops it:
+    `hides_volume` first asks `gio_volume_is_system_held`,
+    which answers false for any volume that has a mount
+    ([`src/ui/window/gio_devices.rs:50-59`][strata-system-held]):
+
+    ```rust
+    // src/ui/window/gio_devices.rs (strata v1.2.2), lines 50 to 54
+    /// An unmounted volume the system holds cannot be mounted, so it gets no row.
+    pub(super) fn gio_volume_is_system_held(volume: &gio::Volume) -> bool {
+        if volume.get_mount().is_some() {
+            return false;
+        }
+    ```
+
 1.  Strata chose to follow GIO here.
-    Issue [#532][strata-532],
-    closed by its pull request #536,
-    removed a raw `/proc/self/mountinfo` fallback and states the rule:
-    "[Devices should reflect exactly what the desktop's volume-monitor backend reports][strata-532]".
+    Issue [#532][strata-532] asked,
+    in its reporter's words under "Expected behavior",
+    that "[Devices should reflect exactly what the desktop's volume-monitor backend reports][strata-532]";
+    pull request #536 closed it as completed,
+    and Strata 1.2.2's `append_devices` has no raw `/proc/self/mountinfo` fallback.
     Issue [#2066][strata-2066] asked for an exception for a VeraCrypt volume mounted under `/mnt`,
     the same shape as this drive,
     and its reporter closed it after mounting under `/run/media`:
@@ -203,7 +223,8 @@ so it was checked before anything else:
   `gvfs-udisks2-volume-monitor (enforce)`,
   `gvfsd (enforce)`,
   `udisksd (complain)`.
-- No line in `/var/log/audit/audit.log` through `audit.log.4` names any of those three profiles.
+- Before the probe ran,
+  no line in `/var/log/audit/audit.log` through `audit.log.4` named any of those three profiles.
   The oldest kept record is at 2026-12-06T19:48:13-05:00,
   and the log was recording denials at the time of the search:
   the probe's `mke2fs` and `losetup` denials
@@ -217,6 +238,20 @@ so it was checked before anything else:
   `@{run}/mount/utab r`
   and `owner @{PROC}/@{pid}/mountinfo r`,
   and the probe in the section "Verification" shows the same monitor listing and hiding a mount by its path alone.
+- The probe then produced the only such lines.
+  Each time a mount under `/var/mnt` was shown
+  (arm C at 2026-12-08T10:29:01-05:00 and the remount check at 10:39:05),
+  the monitor was refused reading the mount's folder,
+  in a burst of 26 lines like this one:
+
+  ```text
+  apparmor="DENIED" operation="open" class="file" profile="gvfs-udisks2-volume-monitor" name="/var/mnt/gvfs-probe/" pid=2525181 comm="gvfs-udisks2-vo" requested_mask="r" denied_mask="r" fsuid=1000 ouid=0
+  ```
+
+  GIO listed the mount both times all the same,
+  so the refusal hides nothing.
+  The 860 drive is dropped before the monitor reads its folder,
+  which is why no such line names `/var/mnt/encrypted`.
 
 ## Verification
 
@@ -273,6 +308,11 @@ Mount(0): gvfs-probe -> file:///run/media/user/gvfs-probe
 Mount(0): gvfs-probe -> file:///var/mnt/gvfs-probe
 ```
 
+A second check at 2026-12-08T10:39:05-05:00 mounted the same `tmpfs` at `/var/mnt/gvfs-probe` with no options
+(`(gio lists no mount for the probe)`),
+then ran `sudo mount --options remount,x-gvfs-show /var/mnt/gvfs-probe` on it
+(`Mount(0): gvfs-probe -> file:///var/mnt/gvfs-probe`).
+
 Afterwards `findmnt` listed no `gvfs-probe` mount,
 and `/run/media` and `/var/mnt` held only what they held before.
 Arm C shows that `x-gvfs-show` given on the `mount` command line,
@@ -285,6 +325,7 @@ yet the monitor saw it.
 
 - A `tmpfs` at `/run/media/user/gvfs-probe` (arm A).
 - A `tmpfs` at `/var/mnt/gvfs-probe` mounted with `--options x-gvfs-show` (arm C).
+- The same `tmpfs` mounted plain and then remounted with `--options remount,x-gvfs-show`.
 - Read in `should_include()` but not run here:
   a mount under the home folder,
   a direct child of `/media` or `/run/media`,
@@ -311,14 +352,101 @@ The unit that owns the mount gets the option GVfs reads:
 then `sudo systemctl daemon-reload`.
 It takes effect the next time the unit mounts the drive.
 To see the row before that without unmounting,
-`sudo mount -o remount,x-gvfs-show /var/mnt/encrypted` should give the live mount the option;
-that remount was not run.
+`sudo mount -o remount,x-gvfs-show /var/mnt/encrypted` gives the live mount the option;
+the same remount made GIO list the `tmpfs` probe,
+and it has not been run on the drive.
+
+The monitor's AppArmor profile then needs to read the folder,
+or it logs a burst of refusals for `/var/mnt/encrypted/` each time the mount list changes,
+as it did for the probe:
+
+```text
+# /etc/apparmor.d/local/gvfs-udisks2-volume-monitor
+/var/mnt/*/ r,
+```
+
+then `sudo apparmor_parser --replace /etc/apparmor.d/gvfs-udisks2-volume-monitor`.
+The rule lets the monitor list the names in each folder directly under `/var/mnt`,
+nothing deeper and no file contents;
+it has not been applied.
+Once applied,
+it belongs in `doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`.
 
 How far it is verified:
-arm C proves the mechanism on a `tmpfs`;
-the drive itself has not been mounted with the option,
-so its row in Strata is predicted,
-not seen.
+arm C and the remount check prove the GIO side on a `tmpfs`,
+and Strata 1.2.2 keeps any mounted volume (step four of the root cause).
+
+#### Applied on 2026-12-08T11:11:23-05:00
+
+The owner chose this workaround.
+The unit's line was changed with `sed`,
+`systemctl daemon-reload` exited 0,
+the local AppArmor file was written new
+(it did not exist) with the rule and a comment naming the refusal,
+`apparmor_parser --replace /etc/apparmor.d/gvfs-udisks2-volume-monitor` exited 0,
+`apparmor_parser --preprocess` of the profile shows `/var/mnt/*/ r,`,
+and `mount --options remount,x-gvfs-show /var/mnt/encrypted` exited 0 with the kernel's mount options unchanged.
+`gio mount --list --detail` then listed,
+with the icon lines cut:
+
+```text
+Drive(2): Samsung SSD 860 EVO 4TB
+  start_stop_type=shutdown
+  Volume(0): encrypted_storage
+    ids:
+     class: 'device'
+     unix-device: '/dev/dm-2'
+    can_mount=0
+    can_eject=0
+    Mount(0): encrypted_storage -> file:///var/mnt/encrypted
+      can_unmount=1
+      can_eject=0
+```
+
+The audit log holds no line for the monitor's profile after the change;
+its newest such line is the remount check's at 2026-12-08T10:39:05-05:00.
+The owner then saw the row in Strata's Devices section.
+To undo:
+remove `,x-gvfs-show` from the unit's line,
+run `sudo systemctl daemon-reload`,
+and delete `/etc/apparmor.d/local/gvfs-udisks2-volume-monitor` and reload the profile
+(that file was already deleted after the move to `/mnt`);
+the live mount keeps the option until the drive is next mounted.
+
+#### Moved to `/mnt` on 2026-12-08
+
+The drive sat at `/var/mnt/encrypted` because it came from Bazzite,
+an ostree system where `/mnt` is a link to `/var/mnt`
+(ostree's "[Adapting existing mainstream distributions](https://ostreedev.github.io/ostree/adapting-existing/#:~:text=%2Fmnt%20%E2%86%92%20%2Fvar%2Fmnt)" lists `/mnt` → `/var/mnt`),
+and `mount-860.service` was copied over on 2026-11-28 with only the drive name changed.
+A move to `/mnt` changes nothing for GVfs,
+whose `should_include()` has no `/mnt` case,
+so `x-gvfs-show` stays.
+It changes AppArmor:
+apparmor.d's `@{MOUNTS}` holds `/mnt/*/` and not `/var/mnt`,
+which is why the gvfs monitor and the session bus each needed a local rule.
+
+At 2026-12-08T12:16:44-05:00,
+with no process holding a file or working folder on the drive,
+`systemctl stop mount-860.service` unmounted it and closed `crypt_sda`;
+`sed` changed all seven `/var/mnt/encrypted` in the unit to `/mnt/encrypted`;
+the empty `/var/mnt/encrypted` folder became a link to `/mnt/encrypted`;
+and `systemctl start mount-860.service` unlocked the drive and mounted it there with the same options.
+GIO then listed `Mount(0): encrypted_storage -> file:///mnt/encrypted`.
+The gvfs monitor's local rule was removed
+(section "Two `/var/mnt` rules leave and two follow the 860 drive to `/mnt/encrypted`" of
+[`cachyos-apparmor-enforcement-workload-tuning.md`](cachyos-apparmor-enforcement-workload-tuning.md)):
+a `tmpfs` shown under `/mnt` then logged no refusal,
+and the same `tmpfs` under `/var/mnt` logged the 26-line burst again.
+At 2026-12-08T12:28:36-05:00 the unit was stopped and started once more with its new text,
+so its `ExecStop` unmounted `/mnt/encrypted` and closed `crypt_sda`,
+and its `ExecStart` mounted the drive there again;
+the audit log gained no refusal for `umount`,
+`cryptsetup`,
+`mount`,
+the gvfs monitor or `dbus-session`.
+The owner saw Strata's row before the move and again after it (2026-12-08T12:33-05:00);
+no boot has been watched with the new unit.
 
 Tradeoffs:
 
@@ -334,12 +462,10 @@ Tradeoffs:
   edits this same line and refuses any other change;
   it has already run on this machine,
   but a rerun would meet the new text.
-- After the row appears,
-  read `/var/log/audit/audit.log` again:
-  the monitor's profile grants `@{MOUNTS}/ r`,
-  and `@{MOUNTS}` (`/etc/apparmor.d/tunables/multiarch.d/system`) covers `/media`,
-  `/run/media/$USER` and `/mnt`,
-  not `/var/mnt`.
+- The AppArmor rule widens the monitor's reach past `@{MOUNTS}`
+  (`/etc/apparmor.d/tunables/multiarch.d/system`:
+  `/media`,
+  `/run/media/$USER` and `/mnt`) to the folders under `/var/mnt`.
 
 ### Pin the folder in Strata
 
@@ -397,19 +523,19 @@ so the checks ran.
 1.  Upstream's fault:
     no.
     GVfs does what `should_include()` says and offers `x-gvfs-show` for exactly this case;
-    Strata does what #532 decided.
+    Strata does what #532 asked for.
 1.  Can upstream fix it:
     Strata could add a fallback,
     so this would hold,
     but constraint one already fails.
 1.  Supported use case:
-    a system mount outside GVfs-visible paths is the case #532 chose to hide and #1209 scopes to network shares only.
+    a system mount outside GVfs-visible paths is the case #532 asked to hide and #1209 scopes to network shares only.
 1.  Contribution welcome:
     not checked,
     as there is nothing to contribute.
 1.  Likely to fix:
     no.
-    #532 is a stated design choice,
+    #532's request is what Strata 1.2.2 does,
     and #2066,
     the same request for an encrypted local volume,
     was closed by its reporter with the `/run/media` workaround.
@@ -439,6 +565,7 @@ so a comment would advance nothing.
 [gvfs-cleartext]: https://github.com/GNOME/gvfs/blob/046d5423ef100255f554eff84388f8ba765a2182/monitor/udisks2/gvfsudisks2volumemonitor.c#L1118-L1127
 [gvfs-volume-mount-points]: https://github.com/GNOME/gvfs/blob/046d5423ef100255f554eff84388f8ba765a2182/monitor/udisks2/gvfsudisks2volumemonitor.c#L1147-L1152
 [strata-append-devices]: https://github.com/lgse/strata/blob/ed544cf3bbb3968299ed8223148a65823739d48f/src/ui/window/sidebar_devices.rs#L47-L57
+[strata-system-held]: https://github.com/lgse/strata/blob/ed544cf3bbb3968299ed8223148a65823739d48f/src/ui/window/gio_devices.rs#L50-L59
 [strata-password-drive]: https://github.com/lgse/strata/blob/ed544cf3bbb3968299ed8223148a65823739d48f/src/ui/window/devices.rs#L798-L803
 [strata-532]: https://github.com/lgse/strata/issues/532#:~:text=Devices%20should%20reflect%20exactly%20what
 [strata-2066]: https://github.com/lgse/strata/issues/2066#:~:text=works%20as%20a%20workaround

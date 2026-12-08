@@ -1885,7 +1885,7 @@ fn the_service_starts_its_push_git_with_lock_pid_files_on() {
 /// Why:
 ///   The values are the memory of the service that received them and nothing on the disk,
 /// so the marker it lays over the push's environment is the only account a refusal has of which list was searched
-///  (`service_push_programs_held_in_memory`).
+///  (`push_record_waiting_for_its_programs`).
 #[test]
 fn the_service_push_searches_the_list_the_command_that_asked_gave() {
     let repo: Repo = repo("service-push-program-search");
@@ -1897,7 +1897,7 @@ fn the_service_push_searches_the_list_the_command_that_asked_gave() {
     assert_eq!(
         crate::invocation::child_environment::environment_value(
             without.environment.as_slice(),
-            crate::service::service_push_programs_held_in_memory::FROM_THE_SERVICE
+            crate::service::service_protocol_programs_of_a_request::FROM_THE_SERVICE
         ),
         Some(OsString::from("1")),
         "a push whose values are gone says the list it searched is the service's own"
@@ -1905,7 +1905,7 @@ fn the_service_push_searches_the_list_the_command_that_asked_gave() {
     assert_eq!(
         crate::invocation::child_environment::environment_value(
             without.environment.as_slice(),
-            crate::service::service_push_programs_held_in_memory::FROM_THE_REQUEST
+            crate::service::service_protocol_programs_of_a_request::FROM_THE_REQUEST
         ),
         None,
         "and the manager's `PATH` is the one it kept"
@@ -1920,9 +1920,9 @@ fn the_service_push_searches_the_list_the_command_that_asked_gave() {
             OsString::from("ssh -i /fake/key"),
         ),
     ];
-    let programs: crate::service::service_push_programs_held_in_memory::PushPrograms =
-        crate::service::service_push_programs_held_in_memory::of(shell.as_slice());
-    crate::service::service_push_programs_held_in_memory::remember(
+    let programs: crate::service::service_protocol_programs_of_a_request::PushPrograms =
+        crate::service::service_protocol_programs_of_a_request::of(shell.as_slice());
+    crate::landing::push_record_waiting_for_its_programs::remember(
         item.git_dir.as_path(),
         item.id().as_str(),
         programs.clone(),
@@ -1947,12 +1947,12 @@ fn the_service_push_searches_the_list_the_command_that_asked_gave() {
     assert_eq!(
         crate::invocation::child_environment::environment_value(
             with.environment.as_slice(),
-            crate::service::service_push_programs_held_in_memory::FROM_THE_REQUEST
+            crate::service::service_protocol_programs_of_a_request::FROM_THE_REQUEST
         ),
         Some(OsString::from("1")),
         "and the marker says the list came with the request"
     );
-    crate::service::service_push_programs_held_in_memory::forget(
+    crate::landing::push_record_waiting_for_its_programs::forget(
         item.git_dir.as_path(),
         item.id().as_str(),
     );
@@ -2014,7 +2014,7 @@ fn the_retry_a_notice_promises_is_on_disk_before_the_notice_exists() {
     enqueue_all(&repo, &[item(&repo, WorkKind::Push, OID, BRANCH)]);
     let plans: PathBuf = repo
         .root
-        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+        .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     let recorder: Recorder =
         Recorder::answering(Verdict::Retry(String::from("the network is down")));
     // The worker's changes are never applied, as a kill before the loop applies them leaves them.
@@ -2051,15 +2051,15 @@ fn the_retry_a_notice_promises_is_on_disk_before_the_notice_exists() {
 ///  A retryable push no plan will try again keeps none of its programs,
 ///  and one a plan carries keeps them for that plan's next record.
 /// Why:
-///   A value can hold a password and lives only in this service's memory (`service_push_programs_held_in_memory`),
+///   A value can hold a password and lives only in this service's memory (`push_record_waiting_for_its_programs`),
 /// so a record that can no longer run must keep none of them;
 /// while a plan that carries the push queues the same record id again,
 /// so its next try needs exactly these values.
 #[test]
 fn a_retryable_push_keeps_its_programs_only_while_a_plan_carries_it() {
     let programs =
-        |path: &str| -> crate::service::service_push_programs_held_in_memory::PushPrograms {
-            return crate::service::service_push_programs_held_in_memory::of(&[(
+        |path: &str| -> crate::service::service_protocol_programs_of_a_request::PushPrograms {
+            return crate::service::service_protocol_programs_of_a_request::of(&[(
                 OsString::from("PATH"),
                 OsString::from(path),
             )]);
@@ -2070,7 +2070,7 @@ fn a_retryable_push_keeps_its_programs_only_while_a_plan_carries_it() {
     let unplanned: Repo = repo("work-retry-programs-unplanned");
     let unplanned_item: WorkItem = item(&unplanned, WorkKind::Push, OID, BRANCH);
     enqueue_all(&unplanned, std::slice::from_ref(&unplanned_item));
-    crate::service::service_push_programs_held_in_memory::remember(
+    crate::landing::push_record_waiting_for_its_programs::remember(
         unplanned_item.git_dir.as_path(),
         unplanned_item.id().as_str(),
         programs("/opt/git-lfs/bin:/usr/bin"),
@@ -2091,7 +2091,7 @@ fn a_retryable_push_keeps_its_programs_only_while_a_plan_carries_it() {
         "the record failed for good"
     );
     assert_eq!(
-        crate::service::service_push_programs_held_in_memory::held(
+        crate::landing::push_record_waiting_for_its_programs::held(
             unplanned_item.git_dir.as_path(),
             unplanned_item.id().as_str()
         ),
@@ -2102,16 +2102,16 @@ fn a_retryable_push_keeps_its_programs_only_while_a_plan_carries_it() {
     let planned: Repo = repo("work-retry-programs-planned");
     let planned_item: WorkItem = item(&planned, WorkKind::Push, OID, BRANCH);
     enqueue_all(&planned, std::slice::from_ref(&planned_item));
-    let kept: crate::service::service_push_programs_held_in_memory::PushPrograms =
+    let kept: crate::service::service_protocol_programs_of_a_request::PushPrograms =
         programs("/opt/git-lfs/bin:/usr/bin");
-    crate::service::service_push_programs_held_in_memory::remember(
+    crate::landing::push_record_waiting_for_its_programs::remember(
         planned_item.git_dir.as_path(),
         planned_item.id().as_str(),
         kept.clone(),
     );
     let plans: PathBuf = planned
         .root
-        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+        .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     let _planned_drain: Drained = drain_planned(
         planned.common.as_path(),
         &retrying,
@@ -2123,14 +2123,14 @@ fn a_retryable_push_keeps_its_programs_only_while_a_plan_carries_it() {
         },
     );
     assert_eq!(
-        crate::service::service_push_programs_held_in_memory::held(
+        crate::landing::push_record_waiting_for_its_programs::held(
             planned_item.git_dir.as_path(),
             planned_item.id().as_str()
         ),
         Some(kept),
         "the plan queues this push again, so its next try keeps the list the command that asked for it gave"
     );
-    crate::service::service_push_programs_held_in_memory::forget(
+    crate::landing::push_record_waiting_for_its_programs::forget(
         planned_item.git_dir.as_path(),
         planned_item.id().as_str(),
     );
@@ -2144,7 +2144,7 @@ fn a_retryable_push_keeps_its_programs_only_while_a_plan_carries_it() {
 ///  cancels the plan that carried an earlier commit's push,
 ///  and the values of that earlier record go with the plan.
 /// Why:
-///   The plan is the one thing that keeps a retryable push's values (`service_push_programs_held_in_memory`):
+///   The plan is the one thing that keeps a retryable push's values (`push_record_waiting_for_its_programs`):
 /// a person who keeps committing while the network is down ends the earlier push's plan this way,
 /// and the record that plan carried can never run again.
 /// The loop drops a branch's plan with `PushRetries::forget`,
@@ -2158,8 +2158,8 @@ fn a_retryable_push_keeps_its_programs_only_while_a_plan_carries_it() {
 #[test]
 fn a_later_push_that_lands_gives_up_the_values_of_the_plan_it_cancels() {
     let programs =
-        |path: &str| -> crate::service::service_push_programs_held_in_memory::PushPrograms {
-            return crate::service::service_push_programs_held_in_memory::of(&[(
+        |path: &str| -> crate::service::service_protocol_programs_of_a_request::PushPrograms {
+            return crate::service::service_protocol_programs_of_a_request::of(&[(
                 OsString::from("PATH"),
                 OsString::from(path),
             )]);
@@ -2167,12 +2167,12 @@ fn a_later_push_that_lands_gives_up_the_values_of_the_plan_it_cancels() {
     let planned: Repo = repo("work-retry-plan-cancelled-values");
     let plans: PathBuf = planned
         .root
-        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+        .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     let mut retries: PushRetries = PushRetries::restored(FIRST_PAUSE, plans.as_path());
     // The first push cannot finish: a plan carries it, so the values of the command that asked for it wait for that plan's next try.
     let first: WorkItem = item(&planned, WorkKind::Push, OID, BRANCH);
     enqueue_all(&planned, std::slice::from_ref(&first));
-    crate::service::service_push_programs_held_in_memory::remember(
+    crate::landing::push_record_waiting_for_its_programs::remember(
         first.git_dir.as_path(),
         first.id().as_str(),
         programs("/first/bin:/usr/bin"),
@@ -2198,7 +2198,7 @@ fn a_later_push_that_lands_gives_up_the_values_of_the_plan_it_cancels() {
         "the plan carries the first push"
     );
     assert!(
-        crate::service::service_push_programs_held_in_memory::held(
+        crate::landing::push_record_waiting_for_its_programs::held(
             first.git_dir.as_path(),
             first.id().as_str()
         )
@@ -2208,7 +2208,7 @@ fn a_later_push_that_lands_gives_up_the_values_of_the_plan_it_cancels() {
     // The person commits again while the network is down, and that push lands: it carries the first commit too, so the plan ends.
     let later: WorkItem = item(&planned, WorkKind::Push, THIRD_OID, BRANCH);
     enqueue_all(&planned, std::slice::from_ref(&later));
-    crate::service::service_push_programs_held_in_memory::remember(
+    crate::landing::push_record_waiting_for_its_programs::remember(
         later.git_dir.as_path(),
         later.id().as_str(),
         programs("/later/bin:/usr/bin"),
@@ -2233,7 +2233,7 @@ fn a_later_push_that_lands_gives_up_the_values_of_the_plan_it_cancels() {
         "the push that landed cancels the plan of its branch"
     );
     assert_eq!(
-        crate::service::service_push_programs_held_in_memory::held(
+        crate::landing::push_record_waiting_for_its_programs::held(
             first.git_dir.as_path(),
             first.id().as_str()
         ),
@@ -2241,14 +2241,14 @@ fn a_later_push_that_lands_gives_up_the_values_of_the_plan_it_cancels() {
         "the plan that carried the first push is gone, so its record can never run again and keeps no value of the command that asked for it"
     );
     assert_eq!(
-        crate::service::service_push_programs_held_in_memory::held(
+        crate::landing::push_record_waiting_for_its_programs::held(
             later.git_dir.as_path(),
             later.id().as_str()
         ),
         None,
         "and the push that landed keeps no value either"
     );
-    crate::service::service_push_programs_held_in_memory::forget_every(planned.common.as_path());
+    crate::landing::push_record_waiting_for_its_programs::forget_every(planned.common.as_path());
     remove(planned.root.as_path());
 }
 
@@ -2270,8 +2270,8 @@ fn a_later_push_that_lands_gives_up_the_values_of_the_plan_it_cancels() {
 #[test]
 fn a_plan_replaced_by_a_later_pushs_plan_gives_up_the_values_of_the_record_it_carried() {
     let programs =
-        |path: &str| -> crate::service::service_push_programs_held_in_memory::PushPrograms {
-            return crate::service::service_push_programs_held_in_memory::of(&[(
+        |path: &str| -> crate::service::service_protocol_programs_of_a_request::PushPrograms {
+            return crate::service::service_protocol_programs_of_a_request::of(&[(
                 OsString::from("PATH"),
                 OsString::from(path),
             )]);
@@ -2279,11 +2279,11 @@ fn a_plan_replaced_by_a_later_pushs_plan_gives_up_the_values_of_the_record_it_ca
     let planned: Repo = repo("work-retry-plan-replaced-values");
     let plans: PathBuf = planned
         .root
-        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+        .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     let mut retries: PushRetries = PushRetries::restored(FIRST_PAUSE, plans.as_path());
     let first: WorkItem = item(&planned, WorkKind::Push, OID, BRANCH);
     enqueue_all(&planned, std::slice::from_ref(&first));
-    crate::service::service_push_programs_held_in_memory::remember(
+    crate::landing::push_record_waiting_for_its_programs::remember(
         first.git_dir.as_path(),
         first.id().as_str(),
         programs("/first/bin:/usr/bin"),
@@ -2303,7 +2303,7 @@ fn a_plan_replaced_by_a_later_pushs_plan_gives_up_the_values_of_the_record_it_ca
         .changes,
     );
     assert!(
-        crate::service::service_push_programs_held_in_memory::held(
+        crate::landing::push_record_waiting_for_its_programs::held(
             first.git_dir.as_path(),
             first.id().as_str()
         )
@@ -2313,7 +2313,7 @@ fn a_plan_replaced_by_a_later_pushs_plan_gives_up_the_values_of_the_record_it_ca
     // A later commit of the branch cannot pass either, and its own plan replaces the first one's.
     let later: WorkItem = item(&planned, WorkKind::Push, THIRD_OID, BRANCH);
     enqueue_all(&planned, std::slice::from_ref(&later));
-    crate::service::service_push_programs_held_in_memory::remember(
+    crate::landing::push_record_waiting_for_its_programs::remember(
         later.git_dir.as_path(),
         later.id().as_str(),
         programs("/later/bin:/usr/bin"),
@@ -2346,14 +2346,14 @@ fn a_plan_replaced_by_a_later_pushs_plan_gives_up_the_values_of_the_record_it_ca
         "and it is the later push's"
     );
     assert_eq!(
-        crate::service::service_push_programs_held_in_memory::held(
+        crate::landing::push_record_waiting_for_its_programs::held(
             first.git_dir.as_path(),
             first.id().as_str()
         ),
         None,
         "the replaced plan was the only thing that would run the first record again, so it keeps no value of the command that asked for it"
     );
-    crate::service::service_push_programs_held_in_memory::forget_every(planned.common.as_path());
+    crate::landing::push_record_waiting_for_its_programs::forget_every(planned.common.as_path());
     remove(planned.root.as_path());
 }
 
@@ -2377,7 +2377,7 @@ fn a_plan_kept_after_an_older_forget_survives_its_replay() {
     let repo: Repo = repo("work-retry-plan-replayed-forget");
     let plans: PathBuf = repo
         .root
-        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+        .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     let newest: WorkItem = item(&repo, WorkKind::Push, OID, BRANCH);
     // The round asks, in this order, for the branch to be forgotten (the earlier push landed) and for the next try to be planned;
     //  the plan reaches the disk at once, as the worker's keeps do.
@@ -2440,7 +2440,7 @@ fn a_plan_forgotten_and_planned_again_survives_a_kill_after_any_of_its_changes()
     let repo: Repo = repo("work-retry-plan-forget-plan");
     let plans: PathBuf = repo
         .root
-        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+        .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     let older: WorkItem = item(&repo, WorkKind::Push, OID, BRANCH);
     let newer: WorkItem = item(&repo, WorkKind::Push, OTHER_OID, BRANCH);
     let mut replanning: Replanning = Replanning {
@@ -2532,7 +2532,7 @@ fn a_retry_the_plan_cannot_keep_is_not_promised() {
     enqueue_all(&repo, &[item(&repo, WorkKind::Push, OID, BRANCH)]);
     let plans: PathBuf = repo
         .root
-        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+        .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     // A file where the plan directory must be makes saving any plan fail.
     std::fs::write(plans.as_path(), "in the way").expect("blocker");
     let recorder: Recorder =
@@ -2637,7 +2637,7 @@ fn the_record_of_a_terminal_failure_is_written_before_the_plans_file_goes() {
             let repo: Repo = repo("work-terminal-record-before-the-plan-goes");
             let plans: PathBuf = repo
                 .root
-                .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+                .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
             let due: WorkItem = item(&repo, WorkKind::Push, OID, BRANCH);
             let waiting: crate::push::push_retry_store_plan_record::StoredPlan =
                 crate::push::push_retry_store_plan_record::StoredPlan {
@@ -2752,7 +2752,7 @@ fn keeping_a_plan_writes_it_as_a_job_of_the_blocking_pool() {
             let repo: Repo = repo("work-plan-kept-in-a-job");
             let plans: PathBuf = repo
                 .root
-                .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+                .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
             let due: WorkItem = item(&repo, WorkKind::Push, OID, BRANCH);
             let replanning: Replanning = Replanning {
                 first: Some(FIRST_PAUSE),
@@ -2819,7 +2819,7 @@ fn forgetting_a_branch_takes_its_plan_file_as_a_job_of_the_blocking_pool() {
             let repo: Repo = repo("work-plan-removed-in-a-job");
             let plans: PathBuf = repo
                 .root
-                .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+                .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
             let due: WorkItem = item(&repo, WorkKind::Push, OID, BRANCH);
             crate::push::push_retry_store::save(
                 plans.as_path(),
@@ -3516,7 +3516,7 @@ fn the_worker_that_forgets_a_branch_removes_its_plan_file() {
     let repo: Repo = repo("work-retry-forget-takes-the-file");
     let plans: PathBuf = repo
         .root
-        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+        .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     let landed: WorkItem = item(&repo, WorkKind::Push, OID, BRANCH);
     crate::push::push_retry_store::save(
         plans.as_path(),
@@ -3564,7 +3564,7 @@ fn a_gone_repository_takes_the_file_of_its_plan() {
     let gone_repository: Repo = repo("work-retry-forget-when-unreachable");
     let plans: PathBuf = gone_repository
         .root
-        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+        .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     // A Git directory the fixture never made, which is what the proof of a deleted repository leaves.
     let gone: PathBuf = gone_repository.root.join("gone").join(".git");
     let due: WorkItem = item(&gone_repository, WorkKind::Push, OID, BRANCH);
@@ -3629,7 +3629,7 @@ fn a_repository_that_is_back_keeps_the_file_of_its_plan() {
     let back_repository: Repo = repo("work-retry-forget-when-reachable");
     let plans: PathBuf = back_repository
         .root
-        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+        .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     let back: WorkItem = item(&back_repository, WorkKind::Push, OID, BRANCH);
     crate::push::push_retry_store::save(
         plans.as_path(),
@@ -3689,7 +3689,7 @@ fn a_repository_that_returns_before_the_forget_lands_keeps_its_retry() {
     let returning: Repo = repo("work-retry-forget-returns");
     let plans: PathBuf = returning
         .root
-        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+        .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     let gone: PathBuf = returning.root.join("gone").join(".git");
     let due: WorkItem = item(&returning, WorkKind::Push, OID, BRANCH);
     crate::push::push_retry_store::save(
@@ -4421,7 +4421,7 @@ fn a_round_whose_claim_step_got_no_place_asks_to_be_looked_at_again() {
 /// Why:
 ///   The plan queues one record id,
 /// and the values of a record nobody will run again are a credential kept for nothing
-///  (`service_push_programs_held_in_memory`).
+///  (`push_record_waiting_for_its_programs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -4430,8 +4430,8 @@ fn a_round_whose_claim_step_got_no_place_asks_to_be_looked_at_again() {
 #[test]
 fn a_plan_that_carries_the_newest_push_gives_up_the_older_records_values() {
     let programs =
-        |path: &str| -> crate::service::service_push_programs_held_in_memory::PushPrograms {
-            return crate::service::service_push_programs_held_in_memory::of(&[(
+        |path: &str| -> crate::service::service_protocol_programs_of_a_request::PushPrograms {
+            return crate::service::service_protocol_programs_of_a_request::of(&[(
                 OsString::from("PATH"),
                 OsString::from(path),
             )]);
@@ -4442,19 +4442,19 @@ fn a_plan_that_carries_the_newest_push_gives_up_the_older_records_values() {
     let older: WorkItem = item(&planned, WorkKind::Push, OID, BRANCH);
     let newest: WorkItem = item(&planned, WorkKind::Push, THIRD_OID, BRANCH);
     enqueue_all(&planned, &[older.clone(), newest.clone()]);
-    crate::service::service_push_programs_held_in_memory::remember(
+    crate::landing::push_record_waiting_for_its_programs::remember(
         older.git_dir.as_path(),
         older.id().as_str(),
         programs("/older/bin:/usr/bin"),
     );
-    crate::service::service_push_programs_held_in_memory::remember(
+    crate::landing::push_record_waiting_for_its_programs::remember(
         newest.git_dir.as_path(),
         newest.id().as_str(),
         programs("/newest/bin:/usr/bin"),
     );
     let plans: PathBuf = planned
         .root
-        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+        .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     let _drained: Drained = drain_planned(
         planned.common.as_path(),
         &retrying,
@@ -4471,7 +4471,7 @@ fn a_plan_that_carries_the_newest_push_gives_up_the_older_records_values() {
         "both records settled failed together"
     );
     assert_eq!(
-        crate::service::service_push_programs_held_in_memory::held(
+        crate::landing::push_record_waiting_for_its_programs::held(
             older.git_dir.as_path(),
             older.id().as_str()
         ),
@@ -4479,14 +4479,14 @@ fn a_plan_that_carries_the_newest_push_gives_up_the_older_records_values() {
         "the older record is settled failed and no plan carries it, so it keeps no value"
     );
     assert!(
-        crate::service::service_push_programs_held_in_memory::held(
+        crate::landing::push_record_waiting_for_its_programs::held(
             newest.git_dir.as_path(),
             newest.id().as_str()
         )
         .is_some(),
         "the plan queues the newest record again, so its next try keeps the values the command that asked for it gave"
     );
-    crate::service::service_push_programs_held_in_memory::forget_every(planned.common.as_path());
+    crate::landing::push_record_waiting_for_its_programs::forget_every(planned.common.as_path());
     remove(planned.root.as_path());
 }
 
@@ -4496,7 +4496,7 @@ fn a_plan_that_carries_the_newest_push_gives_up_the_older_records_values() {
 /// Why:
 ///   A service that finds its repository deleted has nothing left to deliver,
 /// and a value of a record nothing
-///  will run keeps a command line that can hold a password (`service_push_programs_held_in_memory`).
+///  will run keeps a command line that can hold a password (`push_record_waiting_for_its_programs`).
 /// The worktree beside it keeps its own.
 ///
 /// In TS you'd write (pseudocode):
@@ -4510,20 +4510,20 @@ fn a_repository_proved_gone_gives_up_the_values_of_its_push_records() {
     let gone_item: WorkItem = item(&gone, WorkKind::Push, OID, BRANCH);
     let kept_item: WorkItem = item(&kept, WorkKind::Push, OID, BRANCH);
     let programs =
-        |path: &str| -> crate::service::service_push_programs_held_in_memory::PushPrograms {
-            return crate::service::service_push_programs_held_in_memory::of(&[(
+        |path: &str| -> crate::service::service_protocol_programs_of_a_request::PushPrograms {
+            return crate::service::service_protocol_programs_of_a_request::of(&[(
                 OsString::from("PATH"),
                 OsString::from(path),
             )]);
         };
-    let kept_programs: crate::service::service_push_programs_held_in_memory::PushPrograms =
+    let kept_programs: crate::service::service_protocol_programs_of_a_request::PushPrograms =
         programs("/kept/bin:/usr/bin");
-    crate::service::service_push_programs_held_in_memory::remember(
+    crate::landing::push_record_waiting_for_its_programs::remember(
         gone_item.git_dir.as_path(),
         gone_item.id().as_str(),
         programs("/gone/bin:/usr/bin"),
     );
-    crate::service::service_push_programs_held_in_memory::remember(
+    crate::landing::push_record_waiting_for_its_programs::remember(
         kept_item.git_dir.as_path(),
         kept_item.id().as_str(),
         kept_programs.clone(),
@@ -4551,7 +4551,7 @@ fn a_repository_proved_gone_gives_up_the_values_of_its_push_records() {
         &proof,
     ));
     assert_eq!(
-        crate::service::service_push_programs_held_in_memory::held(
+        crate::landing::push_record_waiting_for_its_programs::held(
             gone_item.git_dir.as_path(),
             gone_item.id().as_str()
         ),
@@ -4559,14 +4559,14 @@ fn a_repository_proved_gone_gives_up_the_values_of_its_push_records() {
         "a repository proved gone has no push that can run, so it keeps no value"
     );
     assert_eq!(
-        crate::service::service_push_programs_held_in_memory::held(
+        crate::landing::push_record_waiting_for_its_programs::held(
             kept_item.git_dir.as_path(),
             kept_item.id().as_str()
         ),
         Some(kept_programs),
         "the repository beside it keeps its own values"
     );
-    crate::service::service_push_programs_held_in_memory::forget_every(kept.common.as_path());
+    crate::landing::push_record_waiting_for_its_programs::forget_every(kept.common.as_path());
     remove(gone.root.as_path());
     remove(kept.root.as_path());
 }
@@ -4582,7 +4582,7 @@ fn a_repository_proved_gone_gives_up_the_values_of_its_push_records() {
 ///  set none of them reaches its remote,
 /// and its `PATH` decide which `git-lfs` the push runs,
 /// which is the defect the carried list exists for
-///  (`service_push_programs_held_in_memory`).
+///  (`push_record_waiting_for_its_programs`).
 /// The names are the ones the service held,
 /// and the push is the one the command asked for.
 ///
@@ -4610,8 +4610,8 @@ fn the_five_names_the_service_held_are_removed_from_a_push_that_carries_a_list()
             OsString::from("/nowhere/service-fake-exec"),
         ),
     ];
-    let shell: crate::service::service_push_programs_held_in_memory::PushPrograms =
-        crate::service::service_push_programs_held_in_memory::of(&[(
+    let shell: crate::service::service_protocol_programs_of_a_request::PushPrograms =
+        crate::service::service_protocol_programs_of_a_request::of(&[(
             OsString::from("PATH"),
             OsString::from("/shell/bin:/usr/bin"),
         )]);
@@ -4676,8 +4676,8 @@ fn a_path_that_could_not_travel_keeps_the_services_own_list_and_says_so() {
             OsString::from("ssh -i /nowhere/service-fake"),
         ),
     ];
-    let shell: crate::service::service_push_programs_held_in_memory::PushPrograms =
-        crate::service::service_push_programs_held_in_memory::of(&[
+    let shell: crate::service::service_protocol_programs_of_a_request::PushPrograms =
+        crate::service::service_protocol_programs_of_a_request::of(&[
             (
                 OsString::from("PATH"),
                 OsString::from_vec(b"/shell/\xff/bin:/usr/bin".to_vec()),
@@ -4756,8 +4756,8 @@ fn a_transport_value_that_could_not_travel_keeps_none_of_the_managers() {
             OsString::from("ssh -i /nowhere/service-fake"),
         ),
     ];
-    let shell: crate::service::service_push_programs_held_in_memory::PushPrograms =
-        crate::service::service_push_programs_held_in_memory::of(&[
+    let shell: crate::service::service_protocol_programs_of_a_request::PushPrograms =
+        crate::service::service_protocol_programs_of_a_request::of(&[
             (
                 OsString::from("PATH"),
                 OsString::from("/shell/bin:/usr/bin"),

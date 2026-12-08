@@ -312,8 +312,8 @@ fn a_batchs_programs_are_held_against_the_record_its_commit_becomes() {
             git_dir: git_dir.clone(),
             staging_index: None,
         };
-    let programs: crate::service::service_push_programs_held_in_memory::PushPrograms =
-        crate::service::service_push_programs_held_in_memory::of(&[(
+    let programs: crate::service::service_protocol_programs_of_a_request::PushPrograms =
+        crate::service::service_protocol_programs_of_a_request::of(&[(
             OsString::from("PATH"),
             OsString::from("/opt/git-lfs/bin:/usr/bin"),
         )]);
@@ -334,14 +334,14 @@ fn a_batchs_programs_are_held_against_the_record_its_commit_becomes() {
             transport: false,
         };
     assert_eq!(
-        crate::service::service_push_programs_held_in_memory::held(
+        crate::landing::push_record_waiting_for_its_programs::held(
             git_dir.as_path(),
             item.id().as_str()
         ),
         Some(programs),
         "the round that runs this record finds the list of the command that asked for it"
     );
-    crate::service::service_push_programs_held_in_memory::forget_every(git_dir.as_path());
+    crate::landing::push_record_waiting_for_its_programs::forget_every(git_dir.as_path());
     remove(root.as_path());
 }
 
@@ -422,7 +422,7 @@ fn a_batchs_hold_names_the_command_that_will_decide_the_checks() {
 ///   The values live in this service's memory alone,
 /// one of them can hold a password,
 /// and a push record the batch
-///  gave back can no longer run (`service_push_programs_held_in_memory`).
+///  gave back can no longer run (`push_record_waiting_for_its_programs`).
 /// Every path that drops a batch goes through here.
 ///
 /// In TS you'd write (pseudocode):
@@ -458,8 +458,8 @@ fn a_batch_that_never_lands_gives_back_the_values_held_against_its_pushes() {
             git_dir: git_dir.clone(),
             staging_index: None,
         };
-    let programs: crate::service::service_push_programs_held_in_memory::PushPrograms =
-        crate::service::service_push_programs_held_in_memory::of(&[(
+    let programs: crate::service::service_protocol_programs_of_a_request::PushPrograms =
+        crate::service::service_protocol_programs_of_a_request::of(&[(
             OsString::from("GIT_SSH_COMMAND"),
             OsString::from("ssh -i /nowhere/control-fake"),
         )]);
@@ -480,16 +480,16 @@ fn a_batch_that_never_lands_gives_back_the_values_held_against_its_pushes() {
     }
     .id();
     assert!(
-        crate::service::service_push_programs_held_in_memory::held(git_dir.as_path(), id.as_str())
+        crate::landing::push_record_waiting_for_its_programs::held(git_dir.as_path(), id.as_str())
             .is_some(),
         "the positive control: the values are held while the batch can still land"
     );
     crate::service::service_server_land_group_owed_pushes::forget_what_a_batch_owes(&intent);
     assert_eq!(
-        crate::service::service_push_programs_held_in_memory::held(git_dir.as_path(), id.as_str()),
+        crate::landing::push_record_waiting_for_its_programs::held(git_dir.as_path(), id.as_str()),
         None,
         "a record the batch gave back can no longer run, so it keeps no value"
     );
-    crate::service::service_push_programs_held_in_memory::forget_every(git_dir.as_path());
+    crate::landing::push_record_waiting_for_its_programs::forget_every(git_dir.as_path());
     remove(root.as_path());
 }

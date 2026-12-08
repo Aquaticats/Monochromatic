@@ -34,12 +34,12 @@ use crate::landing::service_work_kinds_and_a_wake::Wake;
 use crate::landing::work_item_enqueue::enqueue;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_record::WorkItem;
+use crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY;
 use crate::landing::work_item_state_directories_and_claim_names::{
     DONE,
     state_directory,
 };
 use crate::push::push_retry::PushRetries;
-use crate::push::push_retry_pauses::PLAN_DIRECTORY;
 use crate::service::service_server_work_loop_awaiting::work_loop_awaiting;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,

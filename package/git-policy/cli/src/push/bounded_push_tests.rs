@@ -389,7 +389,7 @@ fn a_program_that_cannot_start_is_a_start_failure() {
 #[test]
 fn a_child_released_late_is_swept_and_its_lock_stays_named() {
     let root: std::path::PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("sweep-after-exit");
+        crate::testing::disposable_test_folders::fixture("sweep-after-exit");
     let heads: std::path::PathBuf = root.join(".git").join("refs").join("heads");
     std::fs::create_dir_all(heads.as_path()).expect("ref directory");
     let lock: std::path::PathBuf = heads.join("late.lock");
@@ -402,7 +402,7 @@ fn a_child_released_late_is_swept_and_its_lock_stays_named() {
     let locks: LockLedger = LockLedger::before_start(&command)
         .with_judge(crate::lock::stale_ref_lock_killed_git::judge());
     let child: Child =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("start the child");
+        crate::testing::test_process_owner::spawn_owned(&mut command).expect("start the child");
     let member: TreeMember =
         member_of(i32::try_from(child.id()).expect("pid")).expect("a running child");
     let sweeper = sweep_after_exit(child, vec![member], locks).expect("the sweeping task starts");
@@ -429,7 +429,7 @@ fn a_child_released_late_is_swept_and_its_lock_stays_named() {
         "the notice names the file and the command: {}",
         judged.notice()
     );
-    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// How long the control below holds its own thread before it settles the locks,
@@ -440,6 +440,26 @@ fn a_child_released_late_is_swept_and_its_lock_stays_named() {
 /// and its one-second member had ended),
 /// so the member lives until the control lets go of its input.
 const HELD_UP_TEST_THREAD: Duration = Duration::from_millis(1500);
+
+/// The longest a control here waits for its own child to end.
+/// Why:
+///  Every child here is this control's own:
+///  a `true` that ends at once,
+///  a `sleep`,
+///  and a `cat` whose input the control closes.
+///  Its ending is therefore the control's wait and not a promise of the code:
+///  six times `STOP_GRACE`,
+///  the grace a stopped child is given before it is killed (`push/child_watch_clock_marks_and_stopping.rs`),
+///  because a child the kernel holds is reaped inside that grace,
+///  and a control's wait is a multiple of the bound the code owes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SWEEP_CONTROL_CHILD_DEADLINE = STOP_GRACE.multipliedBy(6);
+/// ```
+const SWEEP_CONTROL_CHILD_DEADLINE: Duration = Duration::from_secs(
+    crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE.as_secs() * 6,
+);
 
 /// A tree that has not ended when the grace is over is not swept then,
 /// which would leave its lock and never try again:
@@ -455,7 +475,7 @@ const HELD_UP_TEST_THREAD: Duration = Duration::from_millis(1500);
 #[test]
 fn a_tree_still_running_after_the_grace_is_swept_when_it_ends_and_its_lock_stays() {
     let root: std::path::PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("sweep-lingering-member");
+        crate::testing::disposable_test_folders::fixture("sweep-lingering-member");
     let heads: std::path::PathBuf = root.join(".git").join("refs").join("heads");
     std::fs::create_dir_all(heads.as_path()).expect("ref directory");
     let lock: std::path::PathBuf = heads.join("lingering.lock");
@@ -463,10 +483,18 @@ fn a_tree_still_running_after_the_grace_is_swept_when_it_ends_and_its_lock_stays
     command.current_dir(root.as_path());
     let locks: LockLedger = LockLedger::before_start(&command)
         .with_judge(crate::lock::stale_ref_lock_killed_git::judge());
-    let mut ended: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command)
+    // What: `test_process_owner::spawn_owned` starts the process in a group of its own and hands it to the test
+    //       thread's fixtures, and the child is bound without `mut` because the bounded wait below takes it by value.
+    // Why: `wait_within` owns the child, so nothing here changes it after the start.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ended = spawnOwned(command);
+    // ```
+    let ended: Child = crate::testing::test_process_owner::spawn_owned(&mut command)
         .expect("start the collected child");
     // `cat` lives until its input is closed, which the control does when it wants the member to end.
-    let mut lingering: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
+    let mut lingering: Child = crate::testing::test_process_owner::spawn_owned(
         Command::new("cat")
             .stdin(std::process::Stdio::piped())
             .stdout(std::process::Stdio::null()),
@@ -480,7 +508,19 @@ fn a_tree_still_running_after_the_grace_is_swept_when_it_ends_and_its_lock_stays
         format!("pid {}\n", member.pid),
     )
     .expect("the pid file of the member");
-    ended.wait().expect("the child is collected");
+    // What: `wait_within` reaps the child on this thread, and at its bound it kills the child and names the program it
+    //       left running.
+    // Why: `Child::wait` waits with no end, and a child the kernel held would hold the whole run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const collected = waitWithin(ended, SWEEP_CONTROL_CHILD_DEADLINE);
+    // ```
+    crate::process::child_waited_for_within_a_ceiling::wait_within(
+        ended,
+        SWEEP_CONTROL_CHILD_DEADLINE,
+    )
+    .expect("the child is collected");
     std::thread::sleep(HELD_UP_TEST_THREAD);
     let started = crate::foundation::lazy_runtime::run_on_runtime(settle_locks(
         None,
@@ -492,7 +532,19 @@ fn a_tree_still_running_after_the_grace_is_swept_when_it_ends_and_its_lock_stays
     assert!(lock.exists(), "a tree that still runs is not swept");
     let sweeper = started.expect("the sweep waits for the tree in a task of its own");
     drop(lingering.stdin.take());
-    lingering.wait().expect("the member ends");
+    // What: `wait_within` reaps the member on this thread, and at its bound it kills the member and names the program it
+    //       left running.
+    // Why: `Child::wait` waits with no end, and a member the kernel held would hold the whole run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const memberEnding = waitWithin(lingering, SWEEP_CONTROL_CHILD_DEADLINE);
+    // ```
+    crate::process::child_waited_for_within_a_ceiling::wait_within(
+        lingering,
+        SWEEP_CONTROL_CHILD_DEADLINE,
+    )
+    .expect("the member ends");
     crate::foundation::lazy_runtime::run_on_runtime(sweeper)
         .expect("the runtime runs the wait")
         .expect("the sweeping task ends");
@@ -514,7 +566,7 @@ fn a_tree_still_running_after_the_grace_is_swept_when_it_ends_and_its_lock_stays
         "the notice names the file and the command: {}",
         judged.notice()
     );
-    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:
@@ -571,7 +623,7 @@ fn a_push_that_keeps_printing_past_the_cap_is_stopped_by_the_flood_look() {
 fn an_ended_push_over_the_cap_keeps_its_status_and_says_its_output_was_cut() {
     use std::os::unix::process::ExitStatusExt;
     let root: std::path::PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("bounded-push-ended-over-cap");
+        crate::testing::disposable_test_folders::fixture("bounded-push-ended-over-cap");
     let path: std::path::PathBuf = root.join("output.txt");
     let cap: usize = usize::try_from(MAX_PUSH_OUTPUT).expect("a cap");
     let line: String = format!("{}\n", "x".repeat(4095));
@@ -618,7 +670,7 @@ fn an_ended_push_over_the_cap_keeps_its_status_and_says_its_output_was_cut() {
             .contains("only the whole lines that fit"),
         "a stop keeps the stop's own words"
     );
-    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 //region The words of a stop name the window that fired
@@ -991,7 +1043,7 @@ fn the_words_of_a_wait_name_the_program_once() {
 /// ```
 #[test]
 fn a_capped_output_keeps_whole_lines_and_says_it_was_cut() {
-    let root = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("bounded-push-capped-output");
+    let root = crate::testing::disposable_test_folders::fixture("bounded-push-capped-output");
     let path: std::path::PathBuf = root.join("output.txt");
     let secret: &str = "plantedsecretpassword";
     let url: String = format!("https://user:{secret}@lfs.example.invalid/objects/batch");
@@ -1012,5 +1064,5 @@ fn a_capped_output_keeps_whole_lines_and_says_it_was_cut() {
         !shown.contains("planted"),
         "no part of the password survives: {shown}"
     );
-    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }

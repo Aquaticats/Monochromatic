@@ -21,6 +21,9 @@
 
 /// Import the one diagnostic log this crate writes.
 use crate::foundation::diagnostic_log::debug;
+/// Import what the commit service is asked to fill,
+/// and the entry one workspace hands it.
+use crate::landing::work_item_names_a_writer_writes::PrewarmEntry;
 /// Import the plan of what a workspace's build state needs and the facts it is made from.
 use crate::repair::package_repair_cargo_build_state_plan::{
     BuildStatePlan,
@@ -32,11 +35,14 @@ use crate::repair::package_repair_cargo_clean_arguments::{
     clean_arguments,
     manual_command,
 };
-/// Import the reading of `Cargo.lock` and the restore of its checked-out bytes.
+/// Import the reading of `Cargo.lock` and the restore of its checked-out bytes,
+/// and the write the program handed the repair,
+/// which that restore makes its copies with.
 use crate::repair::package_repair_cargo_lock::{
     read_lock,
     restore_lock,
 };
+use crate::repair::package_repair_cargo_lock_keeping_the_bytes::ExclusiveWrite;
 /// Import a Cargo workspace and the reading of one.
 use crate::repair::package_repair_cargo_workspaces::{
     MANIFEST,
@@ -52,9 +58,6 @@ use crate::repair::package_repair_command_answers::{
     ToolLimits,
     ToolRun,
 };
-/// Import what the commit service is asked to fill,
-/// and the entry one workspace hands it.
-use crate::repair::package_repair_prewarm::PrewarmEntry;
 /// Import the add's own move of the worktree's copied build state.
 use crate::repair::package_repair_prewarm_job::staged_state::stage_the_worktrees_own_state;
 /// Import what a repair reports and the words of a ceiling it reached.
@@ -139,7 +142,7 @@ pub(super) enum Done {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function repairWorkspace(tool: CargoTool, workspace: Workspace, destinationRoot: string, source: string): Promise<Done>;
+/// async function repairWorkspace(tool: CargoTool, workspace: Workspace, destinationRoot: string, source: string, keptIn: string | undefined, write: ExclusiveWrite): Promise<Done>;
 /// ```
 pub(super) async fn repair_workspace_awaiting(
     tool: &CargoTool,
@@ -148,6 +151,7 @@ pub(super) async fn repair_workspace_awaiting(
     source: &Path,
     kept_in: Option<&Path>,
     steps: &StepTimesMeasured,
+    write: ExclusiveWrite,
 ) -> Done {
     let manual: String = manual_command(workspace.root.as_path(), workspace.members.as_slice());
     // The repository's Git directory, whose own exclude file names the staging patterns: the staging sits beside the build
@@ -284,8 +288,12 @@ pub(super) async fn repair_workspace_awaiting(
     let run: ToolRun = timed_clean_awaiting(tool, &command, steps).await;
     // The bytes the clean displaced are kept before the checked-out lock comes back, and the line says where they are
     //  (`package_repair_cargo_lock.rs`).
-    let displaced: Option<String> =
-        restore_lock(workspace.root.as_path(), lock_before.as_deref(), kept_in);
+    let displaced: Option<String> = restore_lock(
+        workspace.root.as_path(),
+        lock_before.as_deref(),
+        kept_in,
+        write,
+    );
     return match run.end {
         ToolEnd::Succeeded => Done::Cleaned(displaced),
         ToolEnd::Failed(reason) => workspace_failed(manual.as_str(), reason),

@@ -31,11 +31,25 @@ use crate::landing::service_index_reclaim::unjudged_words;
 use crate::landing::the_names_of_the_index_lock::Announce;
 use crate::landing::the_names_of_the_index_lock::lock_path_of;
 use crate::landing::the_names_of_the_index_lock::notice_every;
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::service::service_fault::hooks;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+
+/// How long the child this control started is waited for once it has been started.
+/// Why:
+///  `FIXTURE_GIT_BOUND`,
+///  the bound the crate gives one child a control waits on,
+///  and the measurement that sizes it is the same one:
+///  the longest disk stall one `fsync` of a trivial command showed on this host is 4.74 s
+///  (`doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md`),
+///  so sixty seconds is more than ten times it.
+///  `true` is reaped at once,
+///  so only a hang reaches this bound.
+const A_CHILD_ENDS_WITHIN: std::time::Duration = FIXTURE_GIT_BOUND;
 
 /// A rename that does not replace,
 /// which refuses the names of claims and nothing else.
@@ -63,11 +77,11 @@ pub(super) fn link_unless_claim(
 /// A killed process's marker for batch `seq`:
 /// a holder that is not any running process.
 pub(super) fn gone_marker(seq: u64) -> String {
-    let mut child =
+    let child =
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut std::process::Command::new("true"))
             .expect("a short process");
     let pid: i64 = i64::from(child.id());
-    child.wait().expect("reaped");
+    wait_within(child, A_CHILD_ENDS_WITHIN).expect("reaped");
     // The format of this release: the claim chain reclaims no other.
     return format!(
         "{LOCK_MARKER}{}{seq} {pid} gone\n",

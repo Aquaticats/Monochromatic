@@ -8,10 +8,14 @@
 //! and a restore never runs in the source.
 
 use super::*;
+/// The wait that runs one command of a control under a ceiling of the crate's own,
+/// so a Git that never answers fails this control instead of holding the run.
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
@@ -155,15 +159,34 @@ fn real_steps(root: &Path) -> impl FnMut(&GitStep<'_>) -> Result<GitStatus, Work
         else {
             panic!("only the ladder's own steps are expected")
         };
-        let status: std::process::ExitStatus = std::process::Command::new(REAL_GIT)
-            .args(*arguments)
-            .envs(environment.iter().cloned())
-            .env("PATH", "/usr/bin:/bin")
-            .env("HOME", home.as_path())
-            .env("GIT_CONFIG_NOSYSTEM", "1")
-            .env("GIT_CONFIG_GLOBAL", home.join("no-global-config").as_path())
-            .status()
-            .expect("real Git starts");
+        let status: std::process::ExitStatus = {
+            // What: `std::process::Command::new` builds the step the ladder asked for in the fixture's own environment.
+            // Why:  the restore is Git's own reset and clean, so the step has to be run by the real Git.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const command = commandOf(REAL_GIT).args(arguments).envs(environment).env('PATH', '/usr/bin:/bin').env('HOME', home).env('GIT_CONFIG_NOSYSTEM', '1').env('GIT_CONFIG_GLOBAL', join(home, 'no-global-config'));
+            // ```
+            let mut command: std::process::Command = std::process::Command::new(REAL_GIT);
+            command
+                .args(*arguments)
+                .envs(environment.iter().cloned())
+                .env("PATH", "/usr/bin:/bin")
+                .env("HOME", home.as_path())
+                .env("GIT_CONFIG_NOSYSTEM", "1")
+                .env("GIT_CONFIG_GLOBAL", home.join("no-global-config").as_path());
+            // What: `output_of_within_bound` runs the step and ends it at `FIXTURE_GIT_BOUND`.
+            // Why:  the status it answered is what the runner reports, and a Git that never answers must fail here
+            //  instead of holding the run.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const done = outputOfWithinBound(command, FIXTURE_GIT_BOUND);   // throws at the ceiling
+            // ```
+            let done: std::process::Output =
+                output_of_within_bound(&mut command, FIXTURE_GIT_BOUND).expect("real Git starts");
+            done.status
+        };
         return Ok(GitStatus {
             code: status.code(),
         });

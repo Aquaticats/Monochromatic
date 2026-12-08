@@ -20,6 +20,7 @@
 
 use crate::support_pipes_and_pseudo_terminals::close_on_exec_pipe;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use std::os::fd::{
     AsRawFd,
     FromRawFd,
@@ -210,7 +211,7 @@ pub fn a_full_pipe() -> (PipeNobodyDrains, OwnedFd) {
 /// const waitBounded = (child, within, what) => { const ended = waitInAThread(child); try { return ended.recv(within) } catch { kill(-child.pid, SIGKILL); throw new Error(`${what} waited ${within}`) } };
 /// ```
 pub fn wait_bounded(
-    mut child: Child,
+    child: Child,
     within: Duration,
     what: &str,
 ) -> ExitStatus {
@@ -222,7 +223,11 @@ pub fn wait_bounded(
     let waited: std::thread::JoinHandle<()> = std::thread::Builder::new()
         .name(String::from("stalled-standard-error-wait"))
         .spawn(move || {
-            let _sent = told.send(child.wait());
+            // What: `wait_within` is this crate's wait for a child with a ceiling of its own.
+            // Why:  the wait runs on this thread so the control's own clock can end it; `within` is the caller's
+            //       bound, and `REAPING` is the window this file gives a command it ended, so this thread is
+            //       released even if only the helper's own ceiling is reached.
+            let _sent = told.send(wait_within(child, within + REAPING));
         })
         .expect("the waiter of the command starts");
     let first: std::io::Result<ExitStatus> = match ended.recv_timeout(within) {

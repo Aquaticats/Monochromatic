@@ -16,6 +16,8 @@ use crate::landing::service_land_finish::Handled;
 use crate::landing::service_land_finish::RecoveryReport;
 use crate::landing::service_land_finish::recover;
 use crate::landing::service_land_outcomes::Outcome;
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::service::service_journal_file_names::{
     OPEN_EXTENSION,
     batch_path,
@@ -25,11 +27,28 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::git_text;
 /// The trait that gives a child's input and this process's standard error their `write_all`.
 use std::io::Write as _;
 use std::path::Path;
+
+/// How long a child of this control that is not a query of real Git is waited for:
+/// a program as short as `true`,
+/// a `sleep` this control killed,
+/// and a shell script that lets go the moment its release file appears.
+/// Why:
+///  `FIXTURE_GIT_BOUND`,
+///  the bound the crate gives one child a control waits on,
+///  and the measurement that sizes it is the same one:
+///  the longest disk stall one `fsync` of a trivial command showed on this host is 4.74 s
+///  (`doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md`),
+///  so sixty seconds is more than ten times it.
+///  Every child here ends at once once it is killed or let go,
+///  so only a hang reaches this bound.
+const A_CHILD_ENDS_WITHIN: std::time::Duration = FIXTURE_GIT_BOUND;
 
 /// The path of the owed record of batch `seq` in the world's worktree.
 fn owed_of(
@@ -68,13 +87,14 @@ fn index_text(
     index: &Path,
     arguments: &[&str],
 ) -> String {
+    let mut command: std::process::Command =
+        std::process::Command::new(crate::testing::test_support::REAL_GIT);
+    command
+        .current_dir(world.repo.as_path())
+        .env("GIT_INDEX_FILE", index)
+        .args(arguments);
     let output: std::process::Output =
-        std::process::Command::new(crate::testing::test_support::REAL_GIT)
-            .current_dir(world.repo.as_path())
-            .env("GIT_INDEX_FILE", index)
-            .args(arguments)
-            .output()
-            .expect("Git runs");
+        output_of_within_bound(&mut command, FIXTURE_GIT_BOUND).expect("Git runs");
     let text: String = String::from_utf8(output.stdout).expect("text");
     return String::from(text.trim_end());
 }
@@ -408,16 +428,21 @@ fn a_path_with_conflict_stages_is_left_alone() {
         .stdin(std::process::Stdio::piped());
     let mut child =
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("git starts");
-    {
-        child
-            .stdin
-            .as_mut()
-            .expect("stdin")
-            .write_all(listing.as_bytes())
-            .expect("the stages are fed");
-    }
+    // The handle is taken and dropped, so the query reads the end of its input: `Child::wait` closed it, and
+    //  `wait_within` does not.
+    child
+        .stdin
+        .take()
+        .expect("stdin")
+        .write_all(listing.as_bytes())
+        .expect("the stages are fed");
+    // What: the child is this control's own, so it is waited for by `wait_within` under a ceiling, while the queries of
+    //       `index_text` and `index_run` above build a `Command` each and are handed whole to `output_of_within_bound`.
+    // Why: a child waited on with no end would hold the control.
     assert!(
-        child.wait().expect("git ends").success(),
+        wait_within(child, FIXTURE_GIT_BOUND)
+            .expect("git ends")
+            .success(),
         "the unmerged stages are made"
     );
     assert!(
@@ -944,13 +969,14 @@ fn index_run(
     index: &Path,
     arguments: &[&str],
 ) {
+    let mut command: std::process::Command =
+        std::process::Command::new(crate::testing::test_support::REAL_GIT);
+    command
+        .current_dir(world.repo.as_path())
+        .env("GIT_INDEX_FILE", index)
+        .args(arguments);
     let output: std::process::Output =
-        std::process::Command::new(crate::testing::test_support::REAL_GIT)
-            .current_dir(world.repo.as_path())
-            .env("GIT_INDEX_FILE", index)
-            .args(arguments)
-            .output()
-            .expect("Git runs");
+        output_of_within_bound(&mut command, FIXTURE_GIT_BOUND).expect("Git runs");
     assert!(
         output.status.success(),
         "git {arguments:?} failed: {}",
@@ -1368,16 +1394,18 @@ fn a_check_that_cannot_be_made_still_leaves_the_moved_paths_out() {
         .stdin(std::process::Stdio::piped());
     let mut child =
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("git starts");
-    {
-        child
-            .stdin
-            .as_mut()
-            .expect("stdin")
-            .write_all(listing.as_bytes())
-            .expect("the stages are fed");
-    }
+    // The handle is taken and dropped, so the query reads the end of its input: `Child::wait` closed it, and
+    //  `wait_within` does not.
+    child
+        .stdin
+        .take()
+        .expect("stdin")
+        .write_all(listing.as_bytes())
+        .expect("the stages are fed");
     assert!(
-        child.wait().expect("git ends").success(),
+        wait_within(child, FIXTURE_GIT_BOUND)
+            .expect("git ends")
+            .success(),
         "the conflict stages are made"
     );
     let left: Vec<String> = exclude_after_the_index_moved(
@@ -1601,13 +1629,14 @@ fn index_run_in(
     index: &Path,
     arguments: &[&str],
 ) {
+    let mut command: std::process::Command =
+        std::process::Command::new(crate::testing::test_support::REAL_GIT);
+    command
+        .current_dir(repository)
+        .env("GIT_INDEX_FILE", index)
+        .args(arguments);
     let output: std::process::Output =
-        std::process::Command::new(crate::testing::test_support::REAL_GIT)
-            .current_dir(repository)
-            .env("GIT_INDEX_FILE", index)
-            .args(arguments)
-            .output()
-            .expect("Git runs");
+        output_of_within_bound(&mut command, FIXTURE_GIT_BOUND).expect("Git runs");
     assert!(
         output.status.success(),
         "git {arguments:?} failed: {}",
@@ -1621,13 +1650,14 @@ fn index_run_text(
     index: &Path,
     arguments: &[&str],
 ) -> String {
+    let mut command: std::process::Command =
+        std::process::Command::new(crate::testing::test_support::REAL_GIT);
+    command
+        .current_dir(repository)
+        .env("GIT_INDEX_FILE", index)
+        .args(arguments);
     let output: std::process::Output =
-        std::process::Command::new(crate::testing::test_support::REAL_GIT)
-            .current_dir(repository)
-            .env("GIT_INDEX_FILE", index)
-            .args(arguments)
-            .output()
-            .expect("Git runs");
+        output_of_within_bound(&mut command, FIXTURE_GIT_BOUND).expect("Git runs");
     return String::from_utf8_lossy(output.stdout.as_slice())
         .trim_end()
         .to_string();
@@ -1925,27 +1955,39 @@ fn a_staged_symlink_restoration_is_compared_by_its_target_text() {
     );
     let _ = &landed;
     // Land the link's target text as a blob of its own: the change is the link, not its referent.
-    let blob: String = {
-        let mut command: std::process::Command =
-            std::process::Command::new(crate::testing::test_support::REAL_GIT);
-        command
-            .current_dir(world.repo.as_path())
-            .args(["hash-object", "-w", "--stdin"])
-            .stdin(std::process::Stdio::piped())
-            .stdout(std::process::Stdio::piped());
-        let mut child =
-            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("git starts");
-        child
-            .stdin
-            .as_mut()
-            .expect("stdin")
-            .write_all(b"missing-new")
-            .expect("the target text");
-        let output: std::process::Output = child.wait_with_output().expect("git ends");
-        String::from_utf8_lossy(output.stdout.as_slice())
-            .trim()
-            .to_string()
-    };
+    // What: `real_git_within` starts the query, feeds it the target text on its standard input and answers the bytes its
+    //       pipes gave, under the crate's bound for one query of a control.
+    // Why: this is the shape the brief's `.wait_with_output()` reading asks for where the control reads the answer: the
+    //      command is rebuilt and given to a bounded helper, rather than a `wait_with_output` that waits with no end.  It
+    //      is `real_git_within` and not `output_of_within_bound` because the query is fed on its standard input, which
+    //      `output_of_within_bound` leaves inherited (`process/captured_child_run_to_its_end.rs`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answer = realGitWithin(REAL_GIT, repo, isolatedOverlay(), ['hash-object', '-w', '--stdin'], Buffer.from('missing-new'), FIXTURE_GIT_BOUND);
+    // const blob = answer.output.stdout.toString().trim();
+    // ```
+    let words: [std::ffi::OsString; 3] = [
+        std::ffi::OsString::from("hash-object"),
+        std::ffi::OsString::from("-w"),
+        std::ffi::OsString::from("--stdin"),
+    ];
+    let answer = real_git_within(
+        Path::new(crate::testing::test_support::REAL_GIT),
+        Some(world.repo.as_path()),
+        crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay().as_slice(),
+        &words,
+        Some(b"missing-new".as_slice()),
+        FIXTURE_GIT_BOUND,
+    );
+    assert!(
+        answer.output.status.success(),
+        "Git writes the link's target text: {}",
+        String::from_utf8_lossy(answer.output.stderr.as_slice())
+    );
+    let blob: String = String::from_utf8_lossy(answer.output.stdout.as_slice())
+        .trim()
+        .to_string();
     landed.changes = vec![
         crate::service::service_protocol_messages_and_name_checks::Change {
             path: std::path::PathBuf::from("link"),
@@ -2561,8 +2603,8 @@ fn a_batch_withdrawn_at_the_index_lock_ceiling_owes_nothing() {
         "a batch that never landed held no push"
     );
     // The holder is still there: what it holds is left where it is, as another program's lock is.
-    let _ended = holder.kill();
-    let _waited = holder.wait();
+    let _killed = holder.kill();
+    let _waited = wait_within(holder, A_CHILD_ENDS_WITHIN);
     remove(world.root.as_path());
 }
 
@@ -2576,8 +2618,7 @@ fn a_batch_that_waits_for_the_index_lock_owes_nothing_yet() {
     let base: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
     let waited: CommitRequest = request(&world, "waited", "one.txt", "one\n");
     let release: PathBuf = world.root.join("release-the-index");
-    let (_lock, mut holder): (PathBuf, std::process::Child) =
-        hold_the_index(&world, release.as_path());
+    let (_lock, holder): (PathBuf, std::process::Child) = hold_the_index(&world, release.as_path());
     let (told, heard): (
         std::sync::mpsc::Sender<crate::landing::the_names_of_the_index_lock::Announce>,
         std::sync::mpsc::Receiver<crate::landing::the_names_of_the_index_lock::Announce>,
@@ -2633,7 +2674,7 @@ fn a_batch_that_waits_for_the_index_lock_owes_nothing_yet() {
         "",
         "the worktree's index agrees with the branch"
     );
-    let _ended = holder.wait();
+    let _waited = wait_within(holder, A_CHILD_ENDS_WITHIN);
     remove(world.root.as_path());
 }
 
@@ -2653,7 +2694,7 @@ fn an_owed_record_that_is_a_named_pipe_is_answered_at_once() {
         .expect("a named pipe where an owed record goes");
     let inside: PathBuf = git_dir.clone();
     let answered =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
             return crate::landing::the_record_of_an_owed_index_update::records_and_unreadable(
                 inside.as_path(),
             );

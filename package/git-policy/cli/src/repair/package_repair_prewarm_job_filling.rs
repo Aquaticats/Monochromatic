@@ -39,6 +39,7 @@ use crate::foundation::diagnostic_log::debug;
 /// and the test for a filesystem that cannot do it.
 use crate::foundation::private_storage::rename_noreplace;
 use crate::foundation::rename_that_never_replaces::rename_unsupported;
+use crate::landing::work_item_names_a_writer_writes::PrewarmEntry;
 /// Import the clean arguments and the command a person runs instead.
 use crate::repair::package_repair_cargo_clean_arguments::{
     locked_clean_arguments,
@@ -47,6 +48,9 @@ use crate::repair::package_repair_cargo_clean_arguments::{
 use crate::repair::package_repair_cargo_lock::read_lock;
 /// Import the restore of only the clean's own bytes over the checked-out lock.
 use crate::repair::package_repair_cargo_lock::restore_only_the_cleans_own;
+/// Import the type of the one exclusive,
+/// synced write the program handed the repair.
+use crate::repair::package_repair_cargo_lock_keeping_the_bytes::ExclusiveWrite;
 /// Import the lock file's name and the read of it.
 use crate::repair::package_repair_cargo_lock_names::LOCK_FILE;
 use crate::repair::package_repair_command::run_tool_awaiting;
@@ -60,10 +64,9 @@ use crate::repair::package_repair_command_answers::{
     ToolEnd,
     ToolRun,
 };
-/// Import the two variables a clean is given and the record's entry.
+/// Import the two variables a clean is given.
 use crate::repair::package_repair_prewarm::{
     BUILD_DIRECTORY_VARIABLE,
-    PrewarmEntry,
     TARGET_DIRECTORY_VARIABLE,
 };
 use crate::repair::package_repair_tree_clone::clone_tree_awaiting;
@@ -85,7 +88,7 @@ use std::path::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Fill = { cargo: string; limits: ToolLimits };
+/// type Fill = { cargo: string; limits: ToolLimits; keptIn?: string; write: ExclusiveWrite };
 /// ```
 pub(crate) struct Fill {
     /// The Cargo that cleans the staging copy.
@@ -96,6 +99,10 @@ pub(crate) struct Fill {
     /// or nothing when no Git directory is known,
     /// in which case a lock the clean changed is left as it is found.
     pub(crate) kept_in: Option<PathBuf>,
+    /// The one exclusive,
+    /// synced write the program handed this repair,
+    /// which the lock's copies are made with.
+    pub(crate) write: ExclusiveWrite,
 }
 
 /// What the clean is told about the worktree's lock,
@@ -372,6 +379,7 @@ async fn fill_the_staging(
                     lock_before.as_deref(),
                     fill.kept_in.as_deref(),
                     written,
+                    fill.write,
                 ) {
                     None => {}
                     Some(said) => debug(TAG, format!("{}: {said}", entry.root.display()).as_str()),

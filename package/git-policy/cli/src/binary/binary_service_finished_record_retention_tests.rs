@@ -36,6 +36,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use git_policy_cli::landing::claim_time::ClaimTime;
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::service::service_client_send_and_wait::submit;
 use git_policy_cli::service::service_client_settings_and_watches::{
     Activation,
@@ -83,6 +84,9 @@ const COMMITTER: &str = "T <t@example.invalid> 1793535889 +0000";
 
 /// The longest a control waits for anything but a landing,
 /// far beyond a healthy run.
+/// It bounds the reap of a service this control killed too:
+/// a `SIGKILL`ed service is reaped at once,
+/// so only one the kernel never lets go reaches this bound.
 const PATIENCE: Duration = Duration::from_secs(60);
 
 /// The boot a control writes a record of when it needs one no client of this boot may read:
@@ -669,9 +673,16 @@ fn two_services_pruning_at_once_lose_no_record_that_should_stay() {
             "batch {seq} is younger than the age, so no pruner may take it"
         );
     }
-    for child in &mut services {
+    // What: `drain` gives each service to the loop by value, which the reap below needs.
+    // Why:  `wait_within` ends a service at `PATIENCE` and reaps it, and a borrow cannot be reaped.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const child of services.splice(0)) { child.kill(); waitWithin(child, PATIENCE); }
+    // ```
+    for mut child in services.drain(..) {
         let _killed = child.kill();
-        let _waited = child.wait();
+        let _waited: std::io::Result<std::process::ExitStatus> = wait_within(child, PATIENCE);
     }
     remove_settled(&scene.fixture);
 }

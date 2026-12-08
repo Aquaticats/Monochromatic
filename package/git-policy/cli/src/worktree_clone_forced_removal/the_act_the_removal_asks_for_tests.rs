@@ -47,6 +47,7 @@ use crate::lock::single_owner_claim_record::{
     ClaimRecord,
     decode,
 };
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use crate::worktree_clone_forced_removal::caller_property::CallerIdentity;
@@ -330,7 +331,17 @@ fn a_holder_that_left_on_its_own_is_named_as_having_left_and_the_ended_one_keeps
     // ```
     let (mut gone, gone_proved) = a_holder_of_this_control();
     gone.kill().expect("the control ends its own child");
-    let _reaped: std::process::ExitStatus = gone.wait().expect("the control reaps its own child");
+    // What: the child the control ended, reaped under the deadline this file gives a child of the act's own.
+    // Why:  a bare `wait` with no bound is the wait the guard refuses (`every_test_wait_is_bounded_tests.rs`), and
+    //       this bound is the one the file already keeps for a child it waits for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(gone, seconds(THE_CHILDS_DEADLINE_SECONDS));
+    // ```
+    let _reaped: std::process::ExitStatus =
+        wait_within(gone, Duration::from_secs(THE_CHILDS_DEADLINE_SECONDS))
+            .expect("the control reaps its own child");
     let made: WhereTheActWasMade = end_here(
         &the_act(common.as_path()),
         &[

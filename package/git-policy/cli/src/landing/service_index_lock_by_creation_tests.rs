@@ -12,11 +12,13 @@ use crate::landing::service_index_placement::Platform;
 use crate::landing::service_index_placement::SYSTEM;
 use crate::landing::the_names_of_the_index_lock::Announce;
 use crate::landing::the_names_of_the_index_lock::lock_path_of;
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::service::service_protocol_messages_and_name_checks::FailureCode;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use std::cell::{
     Cell,
     RefCell,
@@ -31,6 +33,19 @@ use std::time::Duration;
 /// short,
 /// because only the ceiling ends that wait.
 const SHORT_CEILING: Duration = Duration::from_millis(400);
+
+/// How long the child this control started is waited for,
+/// so its number names no running process.
+/// Why:
+///  `FIXTURE_GIT_BOUND`,
+///  the bound the crate gives one child a control waits on,
+///  and the measurement that sizes it is the same one:
+///  the longest disk stall one `fsync` of a trivial command showed on this host is 4.74 s
+///  (`doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md`),
+///  so sixty seconds is more than ten times it.
+///  `true` is reaped at once,
+///  so only a hang reaches this bound.
+const A_CHILD_ENDS_WITHIN: Duration = FIXTURE_GIT_BOUND;
 
 fn index_in(name: &str) -> (PathBuf, PathBuf) {
     let root: PathBuf = fixture(name);
@@ -201,12 +216,12 @@ fn a_stale_marked_lock_stays_where_no_claim_can_be_placed() {
     let (root, index) = index_in("lock-creation-stale-marked");
     let lock: PathBuf = lock_path_of(&index);
     let dead: i64 = {
-        let mut child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
+        let child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
             &mut std::process::Command::new("true"),
         )
         .expect("a short process");
         let pid: i64 = i64::from(child.id());
-        child.wait().expect("reaped");
+        wait_within(child, A_CHILD_ENDS_WITHIN).expect("reaped");
         pid
     };
     let own: String = marker_text(9, &own_identity).expect("identity");

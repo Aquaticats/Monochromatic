@@ -24,7 +24,11 @@
 
 use super::{
     Reading,
+    forget,
+    forget_every,
+    held,
     programs_from_in,
+    remember,
     the_look_left_them_waiting,
     this_process,
     waiting_lines,
@@ -47,22 +51,35 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,
 };
-use crate::service::service_push_programs_held_in_memory::{
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use crate::service::service_protocol_programs_of_a_request::{
     PushPrograms,
-    forget,
-    held,
-    remember,
+    of,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use std::ffi::OsString;
 use std::path::{
     Path,
     PathBuf,
 };
 use std::time::Duration;
+
+/// How long the child this control started is waited for once it has been killed.
+/// Why:
+///  `FIXTURE_GIT_BOUND`,
+///  the bound the crate gives one child a control waits on,
+///  and the measurement that sizes it is the same one:
+///  the longest disk stall one `fsync` of a trivial command showed on this host is 4.74 s
+///  (`doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md`),
+///  so sixty seconds is more than ten times it.
+///  A `sleep` a `SIGKILL` ended is reaped at once,
+///  so only a hang reaches this bound.
+const A_CHILD_ENDS_WITHIN: Duration = FIXTURE_GIT_BOUND;
 
 /// A push record of `git_dir` for one commit of `refs/heads/main`.
 fn item(
@@ -241,12 +258,14 @@ fn a_record_whose_command_ended_is_claimed() {
         crate::process::process_identity::process_birth_identity(i64::from(child.id()))
             .expect("the table is readable")
             .expect("the child runs");
+    // The number is read before the child is reaped, because reaping it takes the handle the number comes from.
+    let gone_number: u32 = child.id();
     let _ended = child.kill();
-    let _reaped = child.wait();
+    let _waited = wait_within(child, A_CHILD_ENDS_WITHIN);
     let gone: String = format!(
         "{}/{}/{birth}",
         crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id(),
-        child.id()
+        gone_number
     );
     let item: WorkItem = item(
         git_dir.as_path(),
@@ -430,7 +449,7 @@ fn the_journal_line_names_the_record_and_the_next_look() {
 ///   The values a push runs with are the memory of the service process that will run it,
 ///  and the list a command reads is that of whatever process calls it,
 ///  which holds nothing for its whole life
-///  (`service_push_programs_held_in_memory`).
+///  (`push_record_waiting_for_its_programs`).
 ///  So the service's claim below is this control's positive arm:
 ///  it proves the values were in the memory a look reads,
 ///  and the command's reading of the same record still waits,
@@ -543,4 +562,110 @@ fn the_line_a_command_says_claims_nothing_about_what_the_service_holds() {
     );
     forget(git_dir.as_path(), item.id().as_str());
     remove(root.as_path());
+}
+
+/// An environment of the variables a shell sets.
+fn environment(pairs: &[(&str, &str)]) -> Vec<(OsString, OsString)> {
+    return pairs
+        .iter()
+        .map(|(name, value)| {
+            return (OsString::from(name), OsString::from(value));
+        })
+        .collect();
+}
+
+/// What:
+///  A value belongs to the push record it was held for,
+///  and no other record of the same worktree takes it.
+/// Why:
+///   Two commands of one worktree may queue pushes a moment apart,
+/// and a push must run with the values of the command that asked for it,
+/// never with those of a later one (`AGENTS.md` rule `NLK`:
+/// one owner per item).
+#[test]
+fn a_value_is_taken_by_its_own_record_only() {
+    let git_dir: PathBuf = crate::testing::disposable_test_folders::fixture_with_prefix(
+        "native-push-programs",
+        "one-record",
+    );
+    let first: PushPrograms = of(environment(&[("PATH", "/first/bin")]).as_slice());
+    let second: PushPrograms = of(environment(&[("PATH", "/second/bin")]).as_slice());
+    remember(git_dir.as_path(), "push-aaa-b", first.clone());
+    remember(git_dir.as_path(), "push-bbb-b", second.clone());
+    assert_eq!(
+        held(git_dir.as_path(), "push-aaa-b"),
+        Some(first),
+        "the first record keeps the first command's list"
+    );
+    assert_eq!(
+        held(git_dir.as_path(), "push-bbb-b"),
+        Some(second),
+        "the second record keeps the second command's list"
+    );
+    assert_eq!(
+        held(git_dir.as_path(), "push-ccc-b"),
+        None,
+        "a record nobody held values for has none"
+    );
+}
+
+/// What:
+///  The same record held again takes the newer values,
+///  and the values of a record that can no longer run are given up.
+/// Why:
+///   A record could be held twice by one service (a landing replayed before its branch moved),
+/// and a finished push must not keep a credential in the service's memory.
+#[test]
+fn a_record_held_again_takes_the_newer_values_and_forgetting_removes_them() {
+    let git_dir: PathBuf = crate::testing::disposable_test_folders::fixture_with_prefix(
+        "native-push-programs",
+        "held-again",
+    );
+    let older: PushPrograms = of(environment(&[("PATH", "/older/bin")]).as_slice());
+    let newer: PushPrograms = of(environment(&[("PATH", "/newer/bin")]).as_slice());
+    remember(git_dir.as_path(), "push-aaa-b", older);
+    remember(git_dir.as_path(), "push-aaa-b", newer.clone());
+    assert_eq!(
+        held(git_dir.as_path(), "push-aaa-b"),
+        Some(newer),
+        "the landing that holds the record last is the one that asked for its push"
+    );
+    forget(git_dir.as_path(), "push-aaa-b");
+    assert_eq!(
+        held(git_dir.as_path(), "push-aaa-b"),
+        None,
+        "a settled record keeps nothing"
+    );
+}
+
+/// What:
+///  Giving up a worktree's values gives up every record of it and no other worktree's.
+/// Why:
+///   A repository whose directory is gone has no push that can run,
+/// and a worktree of the same repository keeps its own.
+#[test]
+fn giving_up_a_worktree_gives_up_its_own_values_only() {
+    let gone: PathBuf = crate::testing::disposable_test_folders::fixture_with_prefix(
+        "native-push-programs",
+        "gone",
+    );
+    let kept: PathBuf = crate::testing::disposable_test_folders::fixture_with_prefix(
+        "native-push-programs",
+        "kept",
+    );
+    let programs: PushPrograms = of(environment(&[("PATH", "/usr/bin")]).as_slice());
+    remember(gone.as_path(), "push-aaa-b", programs.clone());
+    remember(kept.as_path(), "push-aaa-b", programs.clone());
+    forget_every(gone.as_path());
+    assert_eq!(
+        held(gone.as_path(), "push-aaa-b"),
+        None,
+        "the worktree that is gone keeps nothing"
+    );
+    assert_eq!(
+        held(kept.as_path(), "push-aaa-b"),
+        Some(programs),
+        "the worktree beside it keeps its own list"
+    );
+    forget_every(kept.as_path());
 }

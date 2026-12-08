@@ -35,6 +35,40 @@ use std::path::{
     PathBuf,
 };
 
+/// What:
+///  The bound after which a tool of these controls would be announced,
+///  which none of them is about:
+///  an hour,
+///  so no tool a control here waits for is announced while it waits.
+/// Why:
+///  A notice inside a control would put a line on the process's standard error and make a run's own output say
+///  something no control asked for;
+///  one name per value keeps a control that is about something else from carrying a figure of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NO_NOTICE_INSIDE_A_CONTROL = 3_600_000;
+/// ```
+const NO_NOTICE_INSIDE_A_CONTROL: std::time::Duration = std::time::Duration::from_secs(3600);
+
+/// What:
+///  The longest a tool's start is given in these controls,
+///  which none of them is about.
+/// Why:
+///  The fixture programs a control starts answer their start at once,
+///  so a bound no control reaches keeps a start's bound out of what a control measures.
+const A_START_NO_CONTROL_REACHES: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// What:
+///  The longest a notice's write is given in these controls,
+///  which none of them is about.
+/// Why:
+///  No control here stops draining a descriptor,
+///  so a write a reader could hold is a state only the notice's own control in
+///  `package_repair_command_tests.rs` builds.
+const A_NOTICE_WRITE_NO_CONTROL_REACHES: std::time::Duration =
+    std::time::Duration::from_millis(250);
+
 /// The `cargo metadata --no-deps` text of a workspace,
 /// built from the fields the repair reads (the paths are plain text).
 fn metadata(
@@ -394,10 +428,13 @@ fn a_worktree_with_no_build_directory_of_its_own_runs_no_clean() {
     let tool: CargoTool = CargoTool {
         program: cargo,
         limits: ToolLimits {
-            window: std::time::Duration::from_secs(60),
+            window: A_START_NO_CONTROL_REACHES,
             // The program's own window for a tool whose connection is open.
             connected_window: std::time::Duration::from_millis(150_000),
-            ceiling: std::time::Duration::from_secs(60),
+            ceiling: A_START_NO_CONTROL_REACHES,
+            notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+            start: A_START_NO_CONTROL_REACHES,
+            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
     };
     let workspace: Workspace = Workspace {
@@ -414,6 +451,7 @@ fn a_worktree_with_no_build_directory_of_its_own_runs_no_clean() {
         source.as_path(),
         None,
         &steps,
+        crate::foundation::private_storage::write_exclusive_synced,
     ))
     .expect("this process's runtime starts");
     let recorded: String = std::fs::read_to_string(calls.as_path()).unwrap_or_default();
@@ -479,10 +517,13 @@ fn a_build_directory_the_copy_carried_is_moved_aside_before_the_add_answers() {
     let tool: CargoTool = CargoTool {
         program: cargo,
         limits: ToolLimits {
-            window: std::time::Duration::from_secs(60),
+            window: A_START_NO_CONTROL_REACHES,
             // The program's own window for a tool whose connection is open.
             connected_window: std::time::Duration::from_millis(150_000),
-            ceiling: std::time::Duration::from_secs(60),
+            ceiling: A_START_NO_CONTROL_REACHES,
+            notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+            start: A_START_NO_CONTROL_REACHES,
+            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
     };
     let workspace: Workspace = Workspace {
@@ -502,6 +543,7 @@ fn a_build_directory_the_copy_carried_is_moved_aside_before_the_add_answers() {
         source.as_path(),
         Some(git_directory.as_path()),
         &steps,
+        crate::foundation::private_storage::write_exclusive_synced,
     ))
     .expect("this process's runtime starts");
     let recorded: String = std::fs::read_to_string(calls.as_path()).unwrap_or_default();
@@ -627,10 +669,13 @@ fn metadata_that_was_cut_is_not_parsed() {
         format!("#!/bin/sh\nhead --bytes={too_much} /dev/zero | tr '\\0' 'x'\n").as_bytes(),
     );
     let limits: ToolLimits = ToolLimits {
-        window: std::time::Duration::from_secs(60),
+        window: A_START_NO_CONTROL_REACHES,
         // The program's own window for a tool whose connection is open.
         connected_window: std::time::Duration::from_millis(150_000),
-        ceiling: std::time::Duration::from_secs(60),
+        ceiling: A_START_NO_CONTROL_REACHES,
+        notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+        start: A_START_NO_CONTROL_REACHES,
+        notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
     };
     let refused: String =
         read_workspace(cargo.as_path(), root.as_path(), limits).expect_err("cut output is refused");

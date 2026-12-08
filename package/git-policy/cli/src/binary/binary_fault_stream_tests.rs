@@ -25,12 +25,14 @@
 //! ```
 
 use super::commit::{
+    packs_a_directory_holds_complete,
     remove_settled,
+    run_commit,
     wrapped_commit,
 };
 use super::fault::{
     staged_repository,
-    verify_recovery,
+    verify_recovery_with_the_packs_before,
 };
 use super::support::{
     bounded,
@@ -44,6 +46,9 @@ use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
 };
+use crate::test_process_owner::spawn_owned;
+/// The crate's one way to wait for a child within a ceiling of its own.
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use std::os::fd::{
     FromRawFd,
     OwnedFd,
@@ -57,10 +62,62 @@ use std::path::{
     PathBuf,
 };
 use std::process::{
+    Child,
     Command,
     ExitStatus,
     Stdio,
 };
+/// A span of time,
+/// which is what bounds every wait of this file.
+use std::time::Duration;
+
+/// What:
+///  The bound one commit this file starts runs under,
+///  read as a span from the text its own command line states.
+/// Why:
+///  `COMMIT_BOUND_SECONDS` is this target's own bound for one commit under host load (`binary_commit_tests.rs`),
+///  and the command line `wrapped_commit` builds carries exactly that `timeout`,
+///  so the control's wait names that same bound rather than a number of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aCommitCeiling(): Duration { return seconds(Number(COMMIT_BOUND_SECONDS)); }   // throws when it is no number
+/// ```
+fn a_commit_ceiling() -> Duration {
+    // What: the bound as a count of seconds, parsed from the text the command line takes.
+    // Why:  a text and a span are not one type, and this is the one place the conversion happens.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const seconds = Number(COMMIT_BOUND_SECONDS);
+    // ```
+    let seconds: u64 = super::commit::COMMIT_BOUND_SECONDS
+        .parse()
+        .expect("the commit bound is a count of seconds");
+    // What: the span those seconds name.
+    // Why:  the waits below take a span.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return seconds * 1000;
+    // ```
+    return Duration::from_secs(seconds);
+}
+
+/// How long one command started without a `timeout` in front may run before the control ends it.
+/// Why this value:
+///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick Git command (`git_policy_cli::service::wait_ceilings`),
+///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
+///  and `git show HEAD:big.txt` is one such command.
+///  The two controls that start Git directly take no `timeout`,
+///  because they compare Git's own ending signal with the wrapper's,
+///  so the bound on that wait is this control's own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_COMMAND_CEILING = PLUMBING_STEP_CEILING;
+/// ```
+const A_COMMAND_CEILING: Duration = git_policy_cli::service::wait_ceilings::PLUMBING_STEP_CEILING;
 
 /// What is wrong with a stream.
 #[derive(Clone, Copy, Debug)]
@@ -161,9 +218,30 @@ fn commit_with_faulty_streams(
 ) {
     let fixture: Fixture = fixture(name);
     let repo: PathBuf = staged_repository(&fixture, "repo");
+    // The packs the pack directory holds complete before the faulted command starts.
+    let packs_before: Vec<String> =
+        packs_a_directory_holds_complete(repo.join(".git/objects/pack").as_path());
     let mut command: Command = wrapped_commit(&fixture, repo.as_path(), SUMMARY_COMMIT);
     apply(&mut command, fault);
-    let finished: ExitStatus = command.status().expect("the commit starts");
+    // What: the commit is started as a child of this control so its wait can carry a bound of its own.
+    // Why:  `.status()` waits with no end, and `output_of_within_bound` would replace the faulty streams this control
+    //  plants, so the child is started here and `wait_within` ends it at the bound.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const child = spawnOwned(command);
+    // ```
+    let child: Child = spawn_owned(&mut command).expect("the commit starts");
+    // What: `wait_within` reaps the child and answers its status, or fails once the ceiling is spent.
+    // Why:  a commit that never answers must fail this control by name instead of holding the run,
+    //  and the ceiling is the bound the command line itself already carries.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const finished = waitWithin(child, a_commit_ceiling());   // throws at the ceiling
+    // ```
+    let finished: ExitStatus = wait_within(child, a_commit_ceiling())
+        .expect("the commit ends within the bound its own command line carries");
     assert_ne!(
         finished.signal(),
         Some(9),
@@ -174,11 +252,13 @@ fn commit_with_faulty_streams(
         Some(101),
         "{fault:?}: the wrapper panicked"
     );
-    let verdict: Result<(), String> = verify_recovery(
+    let verdict: Result<(), String> = verify_recovery_with_the_packs_before(
         &fixture,
         repo.as_path(),
         name,
         format!("{finished:?}").as_str(),
+        run_commit,
+        packs_before.as_slice(),
     );
     assert_eq!(verdict, Ok(()), "{fault:?}");
     remove_settled(&fixture);
@@ -218,7 +298,17 @@ fn a_commit_with_faulty_streams_ends_as_git_does() {
         let mut through_wrapper: Command =
             wrapped_commit(&fixture, wrapped_repo.as_path(), SUMMARY_COMMIT);
         apply(&mut through_wrapper, fault);
-        let wrapped: ExitStatus = through_wrapper.status().expect("the wrapped commit starts");
+        // What: the wrapped commit as a child of this control, so its wait can carry a bound.
+        // Why:  each start below plants a fault on the streams, which a helper that captures output would replace.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const wrappedChild = spawnOwned(throughWrapper);
+        // ```
+        let wrapped_child: Child =
+            spawn_owned(&mut through_wrapper).expect("the wrapped commit starts");
+        let wrapped: ExitStatus = wait_within(wrapped_child, a_commit_ceiling())
+            .expect("the wrapped commit ends within the bound its own command line carries");
         let direct_repo: PathBuf = staged_repository(&fixture, &format!("direct-{fault:?}"));
         // No `timeout` in front: this control compares the ending signal of the Git it starts with the wrapper's.
         let mut straight: Command = direct_held(&fixture);
@@ -226,7 +316,17 @@ fn a_commit_with_faulty_streams_ends_as_git_does() {
             .current_dir(direct_repo.as_path())
             .args(SUMMARY_COMMIT);
         apply(&mut straight, fault);
-        let oracle: ExitStatus = straight.status().expect("the direct commit starts");
+        // What: Git started directly, as a child whose wait this control bounds.
+        // Why:  no `timeout` stands in front of it, because the control compares the ending signal,
+        //  so the ceiling here is the control's own.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const directChild = spawnOwned(straight);
+        // ```
+        let direct_child: Child = spawn_owned(&mut straight).expect("the direct commit starts");
+        let oracle: ExitStatus = wait_within(direct_child, A_COMMAND_CEILING)
+            .expect("the direct commit ends within the crate's ceiling for one command");
         assert_eq!(
             shell_status(wrapped),
             shell_status(oracle),
@@ -281,10 +381,30 @@ fn show_both_ways(
     straight.current_dir(repo).args(["show", "HEAD:big.txt"]);
     apply(&mut straight, fault);
     return (
-        through_wrapper
-            .status()
-            .expect("the wrapped command starts"),
-        straight.status().expect("the direct command starts"),
+        // What: the wrapped command as a child whose wait carries this file's command ceiling.
+        // Why:  the fault this control plants is on the streams, so no helper that captures output can wait for it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // waitWithin(spawnOwned(throughWrapper), A_COMMAND_CEILING)
+        // ```
+        wait_within(
+            spawn_owned(&mut through_wrapper).expect("the wrapped command starts"),
+            A_COMMAND_CEILING,
+        )
+        .expect("the wrapped command ends within the crate's ceiling for one command"),
+        // What: Git started directly, waited for under the same ceiling.
+        // Why:  the two endings are compared, so both waits must end the same way.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // waitWithin(spawnOwned(straight), A_COMMAND_CEILING)
+        // ```
+        wait_within(
+            spawn_owned(&mut straight).expect("the direct command starts"),
+            A_COMMAND_CEILING,
+        )
+        .expect("the direct command ends within the crate's ceiling for one command"),
     );
 }
 

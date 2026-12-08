@@ -177,20 +177,6 @@ pub(crate) mod fixture_zfs_binding_record;
 #[cfg(target_os = "linux")]
 pub(crate) mod standing_slot_mounts;
 
-/// The destruction plan's writer,
-/// named once here for the plan helper both test targets include by `#[path]`:
-/// that helper reaches these names through `super::`,
-/// and the `native_binary` crate declares the same module over its own paths to them;
-/// never part of the release executable,
-/// which holds no test-only module to mark this one against.
-pub(crate) mod the_destruction_plans_writer {
-    pub(crate) use crate::worktree_clone_removal_proof_and_plan::plan_record::{
-        PlanAttempt,
-        PlanSnapshot,
-    };
-    pub(crate) use crate::worktree_clone_removal_proof_and_plan::plan_words::SnapshotOutcome;
-}
-
 /// The destruction plan a control plants,
 /// published by the removal's own writer;
 /// never part of the release executable,

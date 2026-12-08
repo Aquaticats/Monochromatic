@@ -144,7 +144,19 @@ pub fn kill_with_everything_it_started(child: &mut Child) {
     // SAFETY: as above.
     unsafe { libc::kill(group, libc::SIGKILL) };
     let _killed = child.kill();
-    let _waited = child.wait();
+    // What: the reap is bounded by `REAPING`, the window a command this harness ended is given to be reaped.
+    // Why:  `Child::wait` has no bound of its own, and a reap that never comes must fail this stop by name.
+    let began: std::time::Instant = std::time::Instant::now();
+    while child
+        .try_wait()
+        .expect("a service's child can be asked whether it ended")
+        .is_none()
+    {
+        if began.elapsed() >= crate::support_observation_bound::REAPING {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
 }
 
 impl FixtureService {

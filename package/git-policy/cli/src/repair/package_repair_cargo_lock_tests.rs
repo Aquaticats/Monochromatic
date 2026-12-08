@@ -4,6 +4,8 @@
 //! and a lock no clean touched must not be written again.
 
 use super::*;
+#[cfg(test)]
+use crate::repair::package_repair_cargo_lock_names::DISPLACED_DIRECTORY;
 use crate::repair::package_repair_cargo_lock_names::LOCK_FILE;
 #[cfg(test)]
 use crate::repair::package_repair_cargo_lock_names::STAGING_SUFFIX;
@@ -17,6 +19,10 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     fixture,
     remove,
 };
+/// The extension trait that adds a mode to a path's permissions,
+/// which the two controls below set.
+#[cfg(test)]
+use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 
 /// The bytes the checkout left,
@@ -25,6 +31,107 @@ const CHECKED_OUT: &[u8] = b"# the checked-out lock\n";
 
 /// The bytes a command that is not the clean wrote while the clean ran.
 const ANOTHER_COMMAND: &[u8] = b"# a lock another command wrote\n";
+
+// What:
+//  The paths this thread's control write was handed,
+//  in the order it was handed them.
+// Why:
+//   A control proves that each copy the repair makes is made by the write it was handed,
+//  and the record is per thread so controls running beside each other never read one another's.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const written: string[] = []; // per thread
+// ```
+thread_local! {
+    /// The paths the control write of this thread was handed.
+    static WRITTEN_PATHS: std::cell::RefCell<Vec<PathBuf>> = const {
+        std::cell::RefCell::new(Vec::new())
+    };
+}
+
+/// What:
+///  The exclusive,
+///  synced write a control hands the repair:
+///  the path and the bytes go in,
+///  the name is made once and never replaced,
+///  the bytes are synced,
+///  and the path is recorded so a control can read which copies were made.
+/// Why:
+///   The program hands `foundation/private_storage::write_exclusive_synced` in a release,
+///  which this crate may not reach from the library's own test,
+///  and this write has the two properties the repair reads:
+///  a taken name answers `AlreadyExists`,
+///  and the bytes are on the disk before the caller goes on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const writeExclusivelyInAControl = (path: string, bytes: Uint8Array) => { written.push(path); const file = openSync(path, 'wx'); writeSync(file, bytes); fsyncSync(file); };
+/// ```
+fn write_exclusively_in_a_control(
+    path: &Path,
+    bytes: &[u8],
+) -> std::io::Result<()> {
+    WRITTEN_PATHS.with(|paths| return paths.borrow_mut().push(path.to_path_buf()));
+    let mut file: std::fs::File = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)?;
+    std::io::Write::write_all(&mut file, bytes)?;
+    return file.sync_all();
+}
+
+/// What:
+///  A write that answers the refusal of a disk that has neither a rename that refuses to replace nor hard links,
+///  which no fixture root on this host holds.
+/// Why:
+///   It is the state the owner kept the program's fallback for,
+///  so the repair's answer to it is a control's to read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const refuseTheWrite = () => { throw Object.assign(new Error('not supported'), { code: 'ENOTSUP' }); };
+/// ```
+fn refuse_the_write(
+    _path: &Path,
+    _bytes: &[u8],
+) -> std::io::Result<()> {
+    return Err(std::io::Error::from_raw_os_error(libc::ENOTSUP));
+}
+
+/// What:
+///  The paths the control write of this thread was handed since the last call,
+///  taken and forgotten.
+/// Why:
+///   Each control asks what one restore wrote,
+///  so the list starts empty at the question rather than at the start of a test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pathsWrittenHere = () => written.splice(0);
+/// ```
+fn paths_written_here() -> Vec<PathBuf> {
+    return WRITTEN_PATHS.with(|paths| return std::mem::take(&mut *paths.borrow_mut()));
+}
+
+/// What:
+///  `restore_lock` with this control's own write handed in,
+///  as the program hands its own in a release.
+/// Why:
+///   Every control but the two about the write itself reads the restore's answer,
+///  and one name for the writer keeps them read as the release's call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const restoreWithTheControlsWrite = (root, before, keptIn) => restoreLock(root, before, keptIn, writeExclusivelyInAControl);
+/// ```
+fn restore_with_the_controls_write(
+    root: &Path,
+    before: Option<&[u8]>,
+    kept_in: Option<&Path>,
+) -> Option<String> {
+    return restore_lock(root, before, kept_in, write_exclusively_in_a_control);
+}
 
 /// What:
 ///  The Git directory these controls keep displaced bytes in.
@@ -94,7 +201,7 @@ fn a_lock_another_command_wrote_is_kept_before_the_checked_out_one_comes_back() 
     // A command that is not this clean writes the lock while the clean runs.
     std::fs::write(lock.as_path(), ANOTHER_COMMAND).expect("a newer lock");
     let said: Option<String> =
-        restore_lock(root.as_path(), before.as_deref(), Some(git_dir.as_path()));
+        restore_with_the_controls_write(root.as_path(), before.as_deref(), Some(git_dir.as_path()));
     assert_eq!(
         std::fs::read(lock.as_path()).expect("the lock"),
         CHECKED_OUT,
@@ -131,7 +238,7 @@ fn a_lock_no_clean_touched_is_not_written_again() {
         .modified()
         .expect("a change time");
     assert_eq!(
-        restore_lock(
+        restore_with_the_controls_write(
             root.as_path(),
             before.as_deref(),
             Some(git_directory(root.as_path()).as_path())
@@ -164,7 +271,7 @@ fn a_lock_the_clean_removed_is_put_back_as_checked_out() {
     std::fs::write(lock.as_path(), CHECKED_OUT).expect("the checked-out lock");
     let before: Option<Vec<u8>> = read_lock(root.as_path());
     std::fs::remove_file(lock.as_path()).expect("a clean that removed the lock");
-    let said: Option<String> = restore_lock(
+    let said: Option<String> = restore_with_the_controls_write(
         root.as_path(),
         before.as_deref(),
         Some(git_directory(root.as_path()).as_path()),
@@ -231,7 +338,7 @@ fn a_lock_whose_displaced_directory_is_on_another_filesystem_is_written_over() {
         flag.set(true);
     });
     let said: Option<String> =
-        restore_lock(root.as_path(), before.as_deref(), Some(git_dir.as_path()));
+        restore_with_the_controls_write(root.as_path(), before.as_deref(), Some(git_dir.as_path()));
     assert_eq!(
         std::fs::read(lock.as_path()).expect("the lock"),
         CHECKED_OUT,
@@ -280,7 +387,7 @@ fn a_lock_whose_bytes_cannot_be_kept_is_left_as_it_was_found() {
     std::fs::write(git_dir.as_path(), b"not a directory\n")
         .expect("a Git directory that cannot be written in");
     let said: Option<String> =
-        restore_lock(root.as_path(), before.as_deref(), Some(git_dir.as_path()));
+        restore_with_the_controls_write(root.as_path(), before.as_deref(), Some(git_dir.as_path()));
     assert_eq!(
         std::fs::read(lock.as_path()).expect("the lock"),
         ANOTHER_COMMAND,
@@ -307,7 +414,8 @@ fn a_lock_displaced_with_no_place_to_keep_it_is_left_as_it_was_found() {
     std::fs::write(lock.as_path(), CHECKED_OUT).expect("the checked-out lock");
     let before: Option<Vec<u8>> = read_lock(root.as_path());
     std::fs::write(lock.as_path(), ANOTHER_COMMAND).expect("a newer lock");
-    let said: Option<String> = restore_lock(root.as_path(), before.as_deref(), None);
+    let said: Option<String> =
+        restore_with_the_controls_write(root.as_path(), before.as_deref(), None);
     assert_eq!(
         std::fs::read(lock.as_path()).expect("the lock"),
         ANOTHER_COMMAND,
@@ -316,6 +424,112 @@ fn a_lock_displaced_with_no_place_to_keep_it_is_left_as_it_was_found() {
     assert!(
         said.is_some(),
         "the person is told why the worktree shows a difference"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  The write the program hands the repair is what makes both copies:
+///  the one the displaced bytes are kept in,
+///  and the one the checked-out bytes are staged in.
+/// Why:
+///   The program decides how a private file is written
+///  (`foundation/private_storage.rs`, whose publisher keeps the owner's fallback for a disk with neither a rename that
+///  refuses to replace nor hard links),
+///  and the library names no file of the program,
+///  so every copy the lock repair makes must go through the write the program handed in.
+///  A copy made any other way would lose that fallback without saying so.
+///  One restore makes both: the bytes that stood there are kept first, and the checked-out bytes are then staged
+///  before they are exchanged with the lock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// restoreLock(root, before, gitDir, write);
+/// expect(written).toEqual(expect.arrayContaining([theKeptCopy, theStagedCopy]));
+/// ```
+#[test]
+fn both_copies_are_written_by_the_write_the_repair_was_handed() {
+    let root: PathBuf = fixture("cargo-lock-the-write-handed-in");
+    let lock: PathBuf = root.join(LOCK_FILE);
+    let git_dir: PathBuf = git_directory(root.as_path());
+    std::fs::write(lock.as_path(), CHECKED_OUT).expect("the checked-out lock");
+    let before: Option<Vec<u8>> = read_lock(root.as_path());
+    // The clean's own write stands there, so the bytes it displaced are kept before the checked-out ones come back.
+    std::fs::write(lock.as_path(), ANOTHER_COMMAND).expect("a newer lock");
+    let _empty: Vec<PathBuf> = paths_written_here();
+    let said: Option<String> = restore_lock(
+        root.as_path(),
+        before.as_deref(),
+        Some(git_dir.as_path()),
+        write_exclusively_in_a_control,
+    );
+    let written: Vec<PathBuf> = paths_written_here();
+    let names: Vec<String> = written
+        .iter()
+        .map(|path| {
+            return path
+                .file_name()
+                .map(|name| return name.to_string_lossy().into_owned())
+                .unwrap_or_default();
+        })
+        .collect();
+    assert!(said.is_some(), "the person is told where the bytes are");
+    assert!(
+        names.iter().any(|name| return name == LOCK_FILE),
+        "the copy of the displaced bytes is made by the write handed in: {names:?}"
+    );
+    assert!(
+        names
+            .iter()
+            .any(|name| return name.ends_with(STAGING_SUFFIX)),
+        "the checked-out bytes are staged by the same write: {names:?}"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A write the repair was handed that refuses is a line naming the file it left alone,
+///  and the bytes that stood in the lock are still there.
+/// Why:
+///  A disk with neither `renameat2` with `RENAME_NOREPLACE` nor hard links is the state the program's own publisher
+///  falls back on a checked rename for,
+///  and the repair is handed whichever write the program made,
+///  so what the repair does when that write refuses is its own to answer:
+///  the checked-out bytes are in the branch and the bytes standing there are nowhere else,
+///  so a copy that could not be kept leaves the lock exactly as the clean left it,
+///  and the line names it.
+#[test]
+fn a_lock_whose_publish_the_filesystem_refuses_is_left_as_it_was_found() {
+    let root: PathBuf = fixture("cargo-lock-publish-refused");
+    let lock: PathBuf = root.join(LOCK_FILE);
+    let git_dir: PathBuf = git_directory(root.as_path());
+    std::fs::write(lock.as_path(), CHECKED_OUT).expect("the checked-out lock");
+    let before: Option<Vec<u8>> = read_lock(root.as_path());
+    std::fs::write(lock.as_path(), ANOTHER_COMMAND).expect("a newer lock");
+    let _empty: Vec<PathBuf> = paths_written_here();
+    let said: Option<String> = restore_lock(
+        root.as_path(),
+        before.as_deref(),
+        Some(git_dir.as_path()),
+        refuse_the_write,
+    );
+    assert!(
+        paths_written_here().is_empty(),
+        "the refusing write is the one asked, and it writes nothing"
+    );
+    assert_eq!(
+        std::fs::read(lock.as_path()).expect("the lock"),
+        ANOTHER_COMMAND,
+        "the bytes that could not be kept are still there"
+    );
+    let words: String = said.expect("the person is told what happened");
+    assert!(
+        words.contains(lock.display().to_string().as_str()),
+        "{words}: the line names the file it left alone"
+    );
+    assert!(
+        names_beside_the_lock(git_dir.as_path(), lock.as_path()).is_empty(),
+        "a refused write leaves no copy beside the lock"
     );
     remove(root.as_path());
 }
@@ -336,11 +550,11 @@ fn a_second_displacement_of_one_lock_keeps_its_own_copy() {
     let before: Option<Vec<u8>> = read_lock(root.as_path());
     std::fs::write(lock.as_path(), ANOTHER_COMMAND).expect("a newer lock");
     let _first: Option<String> =
-        restore_lock(root.as_path(), before.as_deref(), Some(git_dir.as_path()));
+        restore_with_the_controls_write(root.as_path(), before.as_deref(), Some(git_dir.as_path()));
     // A later clean of the same workspace finds the checked-out lock and a command's newer write again.
     std::fs::write(lock.as_path(), b"# a third lock\n").expect("another newer lock");
     let _second: Option<String> =
-        restore_lock(root.as_path(), before.as_deref(), Some(git_dir.as_path()));
+        restore_with_the_controls_write(root.as_path(), before.as_deref(), Some(git_dir.as_path()));
     let directory: PathBuf = copies_directory(git_dir.as_path(), lock.as_path());
     let mut written: Vec<Vec<u8>> = std::fs::read_dir(directory.as_path())
         .expect("the copies directory")
@@ -380,7 +594,7 @@ fn a_lock_the_clean_created_is_kept_and_removed_again() {
     assert!(before.is_none(), "the checkout has no lock");
     std::fs::write(lock.as_path(), ANOTHER_COMMAND).expect("the lock the clean created");
     let said: Option<String> =
-        restore_lock(root.as_path(), before.as_deref(), Some(git_dir.as_path()));
+        restore_with_the_controls_write(root.as_path(), before.as_deref(), Some(git_dir.as_path()));
     assert!(
         !lock.exists(),
         "the worktree no longer holds a file the checkout does not"
@@ -467,6 +681,7 @@ fn a_lock_written_after_the_reading_stays_as_the_person_wrote_it() {
         before.as_deref(),
         Some(git_dir.as_path()),
         THE_CLEANS_OWN,
+        write_exclusively_in_a_control,
     );
     BETWEEN_THE_READING_AND_THE_RESTORE.with(|hook| {
         *hook.borrow_mut() = None;
@@ -482,5 +697,201 @@ fn a_lock_written_after_the_reading_stays_as_the_person_wrote_it() {
         words.contains(kept.display().to_string().as_str()),
         "{words}: the line names where the checked-out lock is kept"
     );
+    remove(root.as_path());
+}
+
+/// The mode the wrapper's policy gives every private folder it creates:
+/// the account that made it may read,
+/// write and search it,
+/// and nobody else may do any of the three (`0700` written in octal).
+/// Why:
+///  A control reads the folder a copy makes against the policy itself,
+///  which is a number of its own here rather than the constant the copy is written with,
+///  so a mode that drifted on both sides at once is still a finding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_WRAPPERS_PRIVATE_FOLDER_MODE = 0o700;
+/// ```
+const THE_WRAPPERS_PRIVATE_FOLDER_MODE: u32 = 0o700;
+
+/// The mode this control gives the Git directory before it asks for a copy:
+/// the account may do all three,
+/// the account's group may read and search it,
+/// and everyone else may do nothing (the `0751` of a folder made for a service to read).
+/// Why:
+///  It is deliberately not the private mode,
+///  so the control can tell a copy that leaves a folder it did not make alone from one that changes every folder on its way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_GIT_DIRECTORYS_OWN_MODE = 0o751;
+/// ```
+const THE_GIT_DIRECTORYS_OWN_MODE: u32 = 0o751;
+
+/// The mask of the nine permission bits a mode is read through:
+/// three for the account,
+/// three for the account's group and three for everyone else (`0777` in octal).
+/// Why:
+///  The number the system keeps for a mode also says what kind of entry the path is,
+///  so a control that compares modes has to cut it to these nine bits first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_NINE_PERMISSION_BITS = 0o777;
+/// ```
+const THE_NINE_PERMISSION_BITS: u32 = 0o777;
+
+/// The mode of a folder that no read permission stands on:
+/// the account may write into it and search it,
+/// and may not read it (`0300` in octal).
+/// Why:
+///  A handle can be got on a folder only with read permission,
+///  so this is the one state a host of a single filesystem can put the copy's flush step in at will,
+///  and a file can still be written into such a folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_FOLDER_NO_READ_PERMISSION_STANDS_ON = 0o300;
+/// ```
+const A_FOLDER_NO_READ_PERMISSION_STANDS_ON: u32 = 0o300;
+
+/// What:
+///  The permission bits of the folder at `path`,
+///  with the bits that say what kind of entry it is left out.
+/// Why:
+///  A folder's mode is what a control can read after the fact,
+///  and the standard library hands it with the entry's kind in the same number.
+///  `THE_NINE_PERMISSION_BITS` is the mask of the nine permission bits,
+///  the three of the account and the three each of the group and everyone else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const modeOf = (path: string) => statSync(path).mode & 0o777;
+/// ```
+fn mode_of(path: &Path) -> u32 {
+    // What: `metadata` reads what is on the disk now; `permissions().mode()` is the number the system keeps, and
+    //  `& THE_NINE_PERMISSION_BITS` cuts it to the nine permission bits.
+    // Why: a control compares a mode, so the file-kind bits in the same number would make every comparison fail.
+    // In TS: `return statSync(path).mode & 0o777;`
+    return std::fs::metadata(path)
+        .expect("the folder the copy made")
+        .permissions()
+        .mode()
+        & THE_NINE_PERMISSION_BITS;
+}
+
+/// What:
+///  A copy's folder is created with the wrapper's private mode,
+///  at every level the copy creates,
+/// and a folder the copy did not create keeps the mode its own maker gave it.
+/// Why:
+///  The bytes a clean displaced are a record of what that clean found,
+///  so the folder they are kept in must be the account's own,
+///  and the call that makes it hands the mode to the system's own creation rather than changing a mode afterwards.
+///  The Git directory stands under the worktree and is made before any copy is,
+///  so its mode is the one this control sets and reads back,
+///  which is what proves the copy's call changed no mode it did not create.
+#[test]
+fn a_kept_copy_makes_its_folder_private_and_leaves_a_folder_it_did_not_make_alone() {
+    let root: PathBuf = fixture("cargo-lock-the-copys-folder-mode");
+    let lock: PathBuf = root.join(LOCK_FILE);
+    let git_dir: PathBuf = git_directory(root.as_path());
+    std::fs::create_dir(git_dir.as_path()).expect("the Git directory");
+    // The Git directory is the control's own, so it carries a mode nothing but the control could have set.
+    std::fs::set_permissions(
+        git_dir.as_path(),
+        std::fs::Permissions::from_mode(THE_GIT_DIRECTORYS_OWN_MODE),
+    )
+    .expect("a mode of the control's own on the Git directory");
+    let parent_mode: u32 = mode_of(git_dir.as_path());
+    std::fs::write(lock.as_path(), CHECKED_OUT).expect("the checked-out lock");
+    let kept: PathBuf = keep_the_bytes(
+        git_dir.as_path(),
+        lock.as_path(),
+        ANOTHER_COMMAND,
+        write_exclusively_in_a_control,
+    )
+    .expect("the bytes that stood there are kept");
+    let copies: PathBuf = copies_directory(git_dir.as_path(), lock.as_path());
+    assert_eq!(
+        mode_of(copies.as_path()),
+        THE_WRAPPERS_PRIVATE_FOLDER_MODE,
+        "the folder the copy's own bytes stand in is private to the account"
+    );
+    assert_eq!(
+        mode_of(git_dir.join(DISPLACED_DIRECTORY).as_path()),
+        THE_WRAPPERS_PRIVATE_FOLDER_MODE,
+        "the repair's folder under the Git directory is private to the account too, and the copy made it as well"
+    );
+    assert_eq!(
+        mode_of(git_dir.as_path()),
+        parent_mode,
+        "the Git directory stood there before the copy, and a folder the copy did not make keeps its own mode"
+    );
+    assert_eq!(
+        std::fs::read(kept.as_path()).expect("the kept bytes"),
+        ANOTHER_COMMAND,
+        "the whole copy is there once the call answers"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A copy whose folder cannot be flushed is refused,
+///  and the bytes it wrote into it are there when the refusal is read.
+/// Why:
+///  Making the folder's entries durable is the step that runs after a copy's bytes are written and before the
+///  caller is told the copy is there,
+///  so a refusal of that step is answered with the folder's name and the file it wrote is already on the disk;
+///  a copy that answered without that step would leave the bytes in a file whose name a power cut may lose.
+///  A folder no read permission stands on cannot be opened for a handle,
+///  which is the flush's own first step,
+///  while a file can still be written into it;
+///  that reaches the step under test on a host of one filesystem,
+///  where no fault of the disk reaches it at will.
+///  A copy whose bytes were written and whose folder flush failed keeps its file,
+///  because the bytes are what no other place holds.
+#[test]
+fn a_copy_whose_folder_cannot_be_flushed_is_refused_after_its_bytes_are_written() {
+    let root: PathBuf = fixture("cargo-lock-the-folder-flush-refused");
+    let lock: PathBuf = root.join(LOCK_FILE);
+    let git_dir: PathBuf = git_directory(root.as_path());
+    let copies: PathBuf = copies_directory(git_dir.as_path(), lock.as_path());
+    std::fs::create_dir_all(copies.as_path()).expect("the folder a copy of this lock goes in");
+    // No read permission for the account is a folder that no handle can be got on, and one a file can still go into.
+    std::fs::set_permissions(
+        copies.as_path(),
+        std::fs::Permissions::from_mode(A_FOLDER_NO_READ_PERMISSION_STANDS_ON),
+    )
+    .expect("a folder no read permission stands on");
+    std::fs::write(lock.as_path(), CHECKED_OUT).expect("the checked-out lock");
+    let said: Result<PathBuf, String> = keep_the_bytes(
+        git_dir.as_path(),
+        lock.as_path(),
+        ANOTHER_COMMAND,
+        write_exclusively_in_a_control,
+    );
+    let reason: String =
+        said.expect_err("a folder that cannot be opened for its flush is a refusal");
+    assert!(
+        reason.contains(copies.display().to_string().as_str()),
+        "the line names the folder that could not be made durable: {reason}"
+    );
+    assert!(
+        reason.contains("could not be made durable"),
+        "the line says which step refused: {reason}"
+    );
+    assert_eq!(
+        std::fs::read(copies.join(LOCK_FILE)).expect("the copy written before the flush"),
+        ANOTHER_COMMAND,
+        "the bytes were written before the folder's flush was asked, so the copy that was refused is on the disk"
+    );
+    // The control puts the mode back so this folder can be read and the fixture removed.
+    std::fs::set_permissions(
+        copies.as_path(),
+        std::fs::Permissions::from_mode(THE_WRAPPERS_PRIVATE_FOLDER_MODE),
+    )
+    .expect("the mode the control can remove the fixture through");
     remove(root.as_path());
 }

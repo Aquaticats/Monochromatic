@@ -52,7 +52,7 @@ fn record_of(
         common_dir,
         worktree,
         &entry,
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &Ok(std::path::PathBuf::from(std::path::Path::new("/"))),
     )
     .expect("the record");
 }
@@ -278,7 +278,7 @@ fn a_relink_record_names_the_tools_it_asked_for() {
         root.as_path(),
         worktree.as_path(),
         &entry,
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &Ok(std::path::PathBuf::from(std::path::Path::new("/"))),
     )
     .expect("the record");
     let notice: String = notice_for_given_up(&item, 3).expect("the notice");
@@ -376,7 +376,7 @@ fn record_queued_at(
         common,
         worktree,
         &entry,
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &Ok(std::path::PathBuf::from(std::path::Path::new("/"))),
     )
     .expect("the record");
     item.created = String::from(queued_at);

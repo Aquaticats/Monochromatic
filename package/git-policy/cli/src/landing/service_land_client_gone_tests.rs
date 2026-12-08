@@ -19,14 +19,28 @@ use crate::landing::the_names_of_the_index_lock::{
     Announce,
     Announcer,
 };
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::service::service_journal_file_names::OPEN_EXTENSION;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::testing::test_support::git_text;
 use std::path::Path;
 use std::sync::atomic::{
     AtomicUsize,
     Ordering,
 };
+
+/// How long the holder this control started is waited for once it has been told to let go.
+/// Why:
+///  `FIXTURE_GIT_BOUND`,
+///  the bound the crate gives one child a control waits on,
+///  and the measurement that sizes it is the same one:
+///  the longest disk stall one `fsync` of a trivial command showed on this host is 4.74 s
+///  (`doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md`),
+///  so sixty seconds is more than ten times it.
+///  The holder is a shell script that lets go the moment its release file appears,
+///  so only a hang reaches this bound.
+const A_CHILD_ENDS_WITHIN: std::time::Duration = FIXTURE_GIT_BOUND;
 
 /// What:
 ///  An announcer whose client is gone from the first ask on.
@@ -200,8 +214,7 @@ fn a_commit_whose_client_goes_away_while_the_index_lock_is_waited_for_is_not_mad
     let base: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
     let asked: CommitRequest = request(&world, "interrupted", "interrupted.txt", "interrupted\n");
     let release: PathBuf = world.root.join("release-the-index");
-    let (_lock, mut holder): (PathBuf, std::process::Child) =
-        hold_the_index(&world, release.as_path());
+    let (_lock, holder): (PathBuf, std::process::Child) = hold_the_index(&world, release.as_path());
     let announce: GoingAwayAfterTheFirstAsk = GoingAwayAfterTheFirstAsk {
         asked: AtomicUsize::new(0),
         release,
@@ -241,7 +254,7 @@ fn a_commit_whose_client_goes_away_while_the_index_lock_is_waited_for_is_not_mad
         .exists(),
         "a batch that did not land owes nothing"
     );
-    let _ended = holder.wait();
+    let _waited = wait_within(holder, A_CHILD_ENDS_WITHIN);
     remove(world.root.as_path());
 }
 

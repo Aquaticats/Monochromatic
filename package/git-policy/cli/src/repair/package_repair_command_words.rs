@@ -32,8 +32,6 @@ use crate::repair::package_repair_command_answers::{
     ToolCommand,
     ToolLimits,
 };
-/// Import the bound of the notice's write.
-use crate::service::wait_ceilings::REPAIR_NOTICE_WRITE_CEILING;
 /// Import the owned,
 /// platform-native string one argument of a command line is.
 use std::ffi::OsString;
@@ -188,8 +186,8 @@ pub(super) fn describe_status(status: std::process::ExitStatus) -> String {
 /// its process group would keep running,
 /// and an add ended with a signal would leave it behind.
 /// The line is advisory beside the tool's own result,
-/// so it is given up at `REPAIR_NOTICE_WRITE_CEILING`
-/// (`wait_ceilings.rs`),
+/// so it is given up at `ToolLimits::notice_write_ceiling`,
+/// which the program hands in,
 /// and the loop goes on reading the bounds that end the tool.
 ///
 /// In TS you'd write (pseudocode):
@@ -207,7 +205,7 @@ pub(super) fn say_what_it_waits_for(
     // Terminal output: this line is the person's, not a log record, and there is nowhere to report a closed standard error.
     //  The descriptor is written directly, so a write this run abandons holds no lock the run's next line would wait for.
     let _written: Option<std::io::Result<()>> = write_within(
-        REPAIR_NOTICE_WRITE_CEILING,
+        limits.notice_write_ceiling,
         StandardErrorDescriptor,
         format!("{words}\n"),
     );
