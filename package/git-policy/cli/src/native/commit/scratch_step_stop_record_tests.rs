@@ -1,12 +1,12 @@
 //! Controls for the record of one stop of the scratch `git commit`.
 
 use super::*;
-use crate::commit::scratch_step_stall_decided_once::{
-    HeldProgram,
+use crate::commit::scratch_step_stop_words::stop_words;
+use crate::push::child_watch_step_bounds_and_errors::{
+    TheProgramTheKernelHolds,
     TheStallItWaitsThrough,
     WhyTheStepWasWaitedFor,
 };
-use crate::commit::scratch_step_stop_words::stop_words;
 
 /// The usual ceiling a control gives a commit.
 const THE_USUAL_CEILING: Duration = Duration::from_secs(60);
@@ -18,7 +18,7 @@ fn stood_aside() -> TheStallItWaitsThrough {
     return TheStallItWaitsThrough {
         stood_aside_after: THE_USUAL_CEILING,
         bound: A_STALL_BOUND,
-        why: WhyTheStepWasWaitedFor::TheKernelHeldIt(HeldProgram {
+        why: WhyTheStepWasWaitedFor::TheKernelHeldIt(TheProgramTheKernelHolds {
             number: 4242,
             name: String::from("gpg"),
         }),
