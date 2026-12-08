@@ -702,7 +702,7 @@ const A_NONCE: &str = "0123456789abcdef0123456789abcdef";
 /// The boot identifier the fixture's boot file holds,
 /// built from its parts because no control reads this machine's boot identifier
 /// and a made-up one is assembled here rather than written as one run of digits a scan reads as a machine's own.
-const A_FIXTURES_BOOT: [&str; 5] = ["6f0f1a2b", "3c4d", "4e5f", "8a9b", "0c1d2e3f4a5b"];
+const A_FIXTURES_BOOT: &[&str] = &["6f0f1a2b", "3c4d", "4e5f", "8a9b", "0c1d2e3f4a5b"];
 
 /// The same identifier as the text the kernel prints,
 /// which is the five parts joined by dashes.
