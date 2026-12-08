@@ -739,7 +739,8 @@ fn chosen(
 /// `caddy` and `opentofu` are Go programs,
 /// and a Go build without cgo is statically linked and starts on a musl machine,
 /// while `cmake` is built against glibc and does not.
-/// The rule the owner chose on 2026-12-07
+/// The rule the coordinating session chose on 2026-12-07T11:20:03-05:00,
+/// with the owner's veto open
 /// (`doc/handover/questions-for-the-owner.md`,
 /// section "Four choices from the read-only rounds of 2026-12-07 on open tasks",
 /// "`mpm-shadow`'s toolchain plan refuses a `musl` platform when no asset names `musl`")

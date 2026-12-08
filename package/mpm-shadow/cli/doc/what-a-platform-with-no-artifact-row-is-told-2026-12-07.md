@@ -114,7 +114,9 @@ Whether the program inside a name that says no C library starts on a `musl` mach
 `cmake` is built against glibc and does not;
 the name says neither.
 The rule refuses the platform rather than guess,
-which is the owner's answer of 2026-12-07
+which the coordinating session chose on 2026-12-07T11:20:03-05:00 with the owner's veto open;
+it is not an answer of the owner,
+as this page first said
 (`doc/handover/questions-for-the-owner.md`,
 section "Four choices from the read-only rounds of 2026-12-07 on open tasks").
 The control `a_release_that_names_only_the_other_libraries_assets_leaves_both_musl_keys_empty`
