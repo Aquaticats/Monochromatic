@@ -689,7 +689,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use std::path::Path;
 use std::process::Command;
 
-
 /// What:
 ///  A sleeping process that stands in for a live wrapper or Git process,
 ///  stopped and reaped when the test ends.

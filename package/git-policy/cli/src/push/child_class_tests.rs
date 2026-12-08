@@ -250,5 +250,4 @@ fn a_short_bound_pulls_the_first_notice_inside_it() {
     }
 }
 
-
 //endregion

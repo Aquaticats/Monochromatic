@@ -738,8 +738,9 @@ fn the_body_of_a_control_that_needs_a_process_of_its_own() {
     let Some(mode) = std::env::var_os(MODE_VAR) else {
         return;
     };
-    let directory: PathBuf =
-        PathBuf::from(std::env::var_os(DIR_VAR).expect("the helper directory is set with the mode"));
+    let directory: PathBuf = PathBuf::from(
+        std::env::var_os(DIR_VAR).expect("the helper directory is set with the mode"),
+    );
     let helper_mode: String = mode.to_string_lossy().into_owned();
     let mut failures: Vec<String> = Vec::new();
     if helper_mode == "relayed-stop" {

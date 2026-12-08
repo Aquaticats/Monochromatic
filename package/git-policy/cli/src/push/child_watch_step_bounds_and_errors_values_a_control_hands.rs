@@ -42,18 +42,18 @@ use crate::push::child_watch_step_bounds_and_errors::{
     TheStepTheKernelHolds,
     WhatTheLookSays,
 };
+/// The count of looks a control made,
+/// which shows the watcher asked the look it was handed.
+use std::sync::atomic::{
+    AtomicU32,
+    Ordering,
+};
 /// The last process a control's words were told about,
 /// kept where a control reads it once the wait has said its line,
 /// and the buffer a sink shares with the control that reads the notices.
 use std::sync::{
     Arc,
     Mutex,
-};
-/// The count of looks a control made,
-/// which shows the watcher asked the look it was handed.
-use std::sync::atomic::{
-    AtomicU32,
-    Ordering,
 };
 
 /// What:

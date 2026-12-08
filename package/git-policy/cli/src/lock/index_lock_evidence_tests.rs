@@ -988,7 +988,6 @@ fn descriptor_is_lock(
     };
 }
 
-
 /// A real child holding the lock open is found by the host scan with its command name,
 ///  and the
 /// test's own open descriptor never counts as a holder.

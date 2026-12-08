@@ -1252,15 +1252,15 @@ use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::{
     WhatTheCeilingIsTold,
     wait_until_it_exits_the_stop_or_the_ceiling,
 };
-use crate::push::child_watch_step_bounds_and_errors::{
-    ALookAtTheStep,
-    TheLinesAboutAStep,
-};
 use crate::push::child_watch_step_bounds_and_errors::values_a_control_hands::{
     ADecisionNothingIsDecidedAbout,
     ALookAControlStates,
     ALookWhoseFirstLookFails,
     TheWordsAControlWrites,
+};
+use crate::push::child_watch_step_bounds_and_errors::{
+    ALookAtTheStep,
+    TheLinesAboutAStep,
 };
 use crate::push::wait_progress::Cadence;
 use crate::testing::test_support::fixture_notice_sinks::SharedSink;
@@ -1268,8 +1268,6 @@ use std::sync::atomic::{
     AtomicBool,
     Ordering,
 };
-
-
 
 /// The number of a child.
 #[cfg(target_os = "linux")]

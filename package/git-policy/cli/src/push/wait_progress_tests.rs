@@ -29,19 +29,13 @@ const STANDARD: Cadence = Cadence {
 #[test]
 fn the_cadence_follows_the_variable_or_the_standard() {
     assert_eq!(
-        Cadence::from_value(
-            None,
-            THE_INTERVAL_VARIABLE
-        ),
+        Cadence::from_value(None, THE_INTERVAL_VARIABLE),
         Cadence::standard()
     );
     // The default interval only has to be a positive wait: a zero one would print at every poll.
     assert!(DEFAULT_NOTICE_INTERVAL > Duration::ZERO);
     assert_eq!(
-        Cadence::from_value(
-            Some(OsStr::new("30")),
-            THE_INTERVAL_VARIABLE
-        ),
+        Cadence::from_value(Some(OsStr::new("30")), THE_INTERVAL_VARIABLE),
         Cadence {
             grace: NOTICE_GRACE,
             interval: Duration::from_secs(30)
@@ -49,10 +43,7 @@ fn the_cadence_follows_the_variable_or_the_standard() {
     );
     for value in ["0", "", "-1", "1.5", "soon"] {
         assert_eq!(
-            Cadence::from_value(
-                Some(OsStr::new(value)),
-                THE_INTERVAL_VARIABLE
-            ),
+            Cadence::from_value(Some(OsStr::new(value)), THE_INTERVAL_VARIABLE),
             Cadence::standard(),
             "{value:?}"
         );

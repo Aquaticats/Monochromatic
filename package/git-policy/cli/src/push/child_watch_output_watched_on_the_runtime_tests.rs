@@ -176,8 +176,7 @@ fn a_step_awaited_on_the_runtime_leaves_no_descriptor_open() {
         module_path!(),
         "a_step_awaited_on_the_runtime_leaves_no_descriptor_open",
         || {
-            let bound: StepBound =
-                StepBound::EndAt(A_CEILING);
+            let bound: StepBound = StepBound::EndAt(A_CEILING);
             // The first run builds the runtime and its reactor, whose own descriptors stay for the life of the process.
             crate::foundation::lazy_runtime::run_on_runtime(async {
                 return output_watched_within_for_a_stop_awaiting(

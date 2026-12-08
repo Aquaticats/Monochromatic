@@ -15,16 +15,16 @@ use crate::push::child_watch_one_shot_run::{
 };
 use crate::push::child_watch_step_bounds_and_errors::is_ceiling;
 use crate::push::child_watch_step_bounds_and_errors::is_not_known;
+use crate::push::child_watch_step_bounds_and_errors::values_a_control_hands::{
+    ASharedSink,
+    AnActionSink,
+};
 use crate::push::child_watch_step_bounds_and_errors::watched_timeout_text;
 use crate::push::child_watch_step_bounds_and_errors::{
     StepBound,
     output_of,
 };
 use crate::push::wait_progress::Cadence;
-use crate::push::child_watch_step_bounds_and_errors::values_a_control_hands::{
-    ASharedSink,
-    AnActionSink,
-};
 use std::io::Write;
 use std::os::fd::AsFd as _;
 use std::os::unix::process::ExitStatusExt;
