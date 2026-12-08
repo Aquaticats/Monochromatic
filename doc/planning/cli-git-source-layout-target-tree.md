@@ -8524,6 +8524,23 @@ dated 2026-12-08.
   and get their rows in a second round;
   the four files wanted by several folders need a change of code;
   and a loop of three or more folders in which no two use each other breaks no rule of the package and stays.
+  Corrected by the coordinating session at 2026-12-08T17:46:40-05:00,
+  with the owner's veto open:
+  the clause on a loop of three or more folders is wrong,
+  and it stays here as it was written.
+  The repository linter's folder rule reports folders that use each other "directly or through others";
+  those words stand in `package/linter/monochromatic-lint/README.md`.
+  On `main` at `870e83180c`,
+  328 of the 514 `uses` lines of the folder rule's allow list have no line in the other direction:
+  each is a use inside a loop of folders in which the two folders are no pair.
+  The list is `package/git-policy/cli/layout-allow-list/folder-rule.txt`.
+  So a loop of any length is a finding,
+  and round 9's measure,
+  an empty allow list,
+  is met only when no loop between folders is left.
+  Ending every pair does not end the loop:
+  the pairs on `main` went from 73 to 69 on 2026-12-08,
+  and the loop held 109 of 125 target folders before and after.
 
 ### Where each step stands today (2026-11-26)
 

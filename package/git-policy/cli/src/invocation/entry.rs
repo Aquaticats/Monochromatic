@@ -703,6 +703,8 @@ impl Driving {
 ///  and this is the one place that says what that answer means to the loop:
 ///  the merge push keeps the wrapper alive,
 ///  and a finish's commands are the command path a person's own command takes.
+///   The coordinated step is handed this module's own ending for the command nothing had to be coordinated around,
+///  because the file that decides that ending may not name this folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -729,7 +731,13 @@ pub(crate) fn ask(
             }
         }
         Pending::Coordinated(state) => {
-            match coordinated_step(state, answered, &mut driving.finishes, forced_arm) {
+            match coordinated_step(
+                state,
+                answered,
+                &mut driving.finishes,
+                forced_arm,
+                become_the_persons_command,
+            ) {
                 CoordinatedStep::Done(code) => Answer::Done(code),
                 CoordinatedStep::RunThis {
                     command,

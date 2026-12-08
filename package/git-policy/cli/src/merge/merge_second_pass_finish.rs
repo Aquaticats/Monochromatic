@@ -61,10 +61,6 @@
 
 use crate::invocation::child_environment::environment_value;
 use crate::invocation::forwarded_command::ResolvedCommand;
-use crate::merge::merge_isolation_git_reads::{
-    editor_would_open,
-    stdin_and_stdout_are_one_terminal,
-};
 use crate::merge::merge_second_pass_finish_stops::{
     Operation,
     Stops,
@@ -79,6 +75,87 @@ use std::path::Path;
 /// How deep one finish may start the next,
 /// and the figures that bound it.
 use crate::merge::merge_second_pass_finish_nesting::FinishingDepth;
+
+/// What:
+///  Read Git's boolean spellings.
+/// Why:
+///   Settings accept `true`,
+/// `yes`,
+/// `on`,
+/// `1` and their opposites in any letter case.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function parseMaybeBool(text: string): boolean | undefined;
+/// ```
+pub fn parse_maybe_bool(text: &str) -> Option<bool> {
+    match text.to_ascii_lowercase().as_str() {
+        "true" | "yes" | "on" | "1" => return Some(true),
+        "false" | "no" | "off" | "0" | "" => return Some(false),
+        _ => return None,
+    }
+}
+
+/// What:
+///  Whether `git merge` would open an editor for the message.
+/// Why:
+///   `GIT_MERGE_AUTOEDIT` decides when it is set;
+/// otherwise the editor opens when standard input and output are one terminal.
+///  A merge that would open one over a checkout that holds nothing of the person's own work is still native Git's,
+///  which opens the editor itself;
+/// over that work the wrapper opens it (`merge_isolation_editor.rs`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function editorWouldOpen({ autoEdit, sameTerminal }): boolean | undefined;
+/// ```
+pub fn editor_would_open(
+    auto_edit: Option<&str>,
+    same_terminal: bool,
+) -> Option<bool> {
+    match auto_edit {
+        Some(text) => return parse_maybe_bool(text),
+        None => return Some(same_terminal),
+    }
+}
+
+/// The device and inode a descriptor names,
+/// to tell whether two descriptors are the same file;
+/// nothing when it cannot be read.
+#[cfg(unix)]
+fn device_and_inode(descriptor: std::os::fd::BorrowedFd<'_>) -> Option<(u64, u64)> {
+    use std::os::unix::fs::MetadataExt;
+    let file = std::fs::File::from(descriptor.try_clone_to_owned().ok()?);
+    let metadata = file.metadata().ok()?;
+    return Some((metadata.dev(), metadata.ino()));
+}
+
+/// What:
+///  Whether standard input and standard output are the same terminal.
+/// Why:
+///   Git's `default_edit_option` asks exactly this.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.stdin.isTTY && process.stdout.isTTY && sameDevice(0, 1)
+/// ```
+pub fn stdin_and_stdout_are_one_terminal() -> bool {
+    use std::io::IsTerminal;
+    if !std::io::stdin().is_terminal() || !std::io::stdout().is_terminal() {
+        return false;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::fd::AsFd;
+        return device_and_inode(std::io::stdin().as_fd())
+            == device_and_inode(std::io::stdout().as_fd());
+    }
+    // UNTESTED ON WINDOWS: no gate compiles or runs this branch (the crate does not build for Windows; README, Requirements).
+    #[cfg(not(unix))]
+    {
+        return true;
+    }
+}
 
 /// What:
 ///  Whether Git's default is to open the editor for a merge that was not told:

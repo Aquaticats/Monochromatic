@@ -50,10 +50,17 @@ use crate::push::push_trigger_log::{
 use crate::worktree::worktree_identity::WorktreeIdentity;
 /// A settled or plain run of the forwarded command.
 use crate::worktree_copying::worktree_copy_forward::run_forwarded_git;
-/// Standard error as a writable stream,
-/// and native paths.
+/// An argument or an environment value as the operating system spells it.
+use std::ffi::OsString;
+/// Standard error as a writable stream.
 use std::io::Write;
-use std::path::PathBuf;
+/// Native paths:
+/// a borrowed `Path` where a function only reads one,
+/// and an owned `PathBuf` where this file keeps one.
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// A watch of a branch where no file system reader can start one.
 #[cfg(not(unix))]
@@ -232,6 +239,21 @@ pub(crate) fn after_the_run(
 }
 
 /// What:
+///  The ending a command takes when nothing of it needed the wrapper around it:
+///  the person's own ending,
+///  which relays a typed network command and otherwise replaces this process with their Git.
+/// Why:
+///   The file that knows how to become Git stands in the invocation folder,
+///  and this file may not name that folder,
+///  so the caller that holds the ending hands it in as a value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ThePersonsEnding = (git: string, argv: ReadonlyArray<string>, env: ReadonlyArray<[string, string]>) => number;
+/// ```
+pub(crate) type ThePersonsEnding = fn(&Path, &[OsString], &[(OsString, OsString)]) -> i32;
+
+/// What:
 ///  The status a coordinated run ends with when nothing more follows:
 ///  a status passes through,
 ///  a signal ends this process the way it ended Git,
@@ -243,7 +265,7 @@ pub(crate) fn after_the_run(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theEndOfTheRun(run, forward, watch, rulesMark): number
+/// function theEndOfTheRun(run, forward, watch, rulesMark, ending): number
 /// ```
 pub(crate) fn the_end_of_the_run(
     run: CoordinatedRun,
@@ -251,6 +273,7 @@ pub(crate) fn the_end_of_the_run(
     watch: Option<&TipWatch>,
     rules_mark: Option<&RulesTextMark>,
     forced_arm: &dyn crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
+    ending: ThePersonsEnding,
 ) -> i32 {
     let code: i32 = match run {
         CoordinatedRun::Ran(code) => code,
@@ -282,17 +305,17 @@ pub(crate) fn the_end_of_the_run(
         CoordinatedRun::NotCoordinated => {
             // What: nothing of this command needed the wrapper around it, so the person's own ending is asked for it.
             // Why:  The relay a typed network command gets and the process replacement are the program's one ending,
-            //       and this file may not name the folder that holds them.
+            //       which the caller hands in because this file may not name the folder that holds it.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // return afterTheRun(forward, watch, rulesMark, becomeThePersonsCommand(forward.realGit, forward.arguments, forward.overlay));
+            // return afterTheRun(forward, watch, rulesMark, ending(forward.realGit, forward.arguments, forward.overlay));
             // ```
             return after_the_run(
                 forward,
                 watch,
                 rules_mark,
-                crate::invocation::entry::become_the_persons_command(
+                ending(
                     forward.real_git.as_path(),
                     forward.arguments.as_slice(),
                     forward.overlay.as_slice(),
