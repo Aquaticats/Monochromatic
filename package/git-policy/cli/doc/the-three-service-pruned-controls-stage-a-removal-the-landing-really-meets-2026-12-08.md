@@ -712,52 +712,96 @@ is mended by the session in `81782cdcf0` (2026-12-08T06:34:19-05:00),
 which this tip holds through `116715f77b`;
 §8 records both texts.
 
-### The runs at `08b8452558`, the resume's last commit that changes Rust
+### The second resume: the re-export removal
+
+The session's second note of 2026-12-08 says `main`'s `c1d16c93bf` removes every `use` that went through a re-export standing outside an index file,
+and that a round meets it twice:
+as a textual conflict where its own lines touch the removed `use` lines,
+and as a build that fails where a file of its own still names an item through a facade.
+This round met the first of the two and not the second:
+
+- the merge `339ae86f15` met one conflict,
+  on the `use` lines of `binary_service_pruned_tests.rs`,
+  where this round still named `Observed`,
+  `observe`,
+  `git`,
+  `fixture`,
+  `Fixture`,
+  `FixtureService` and `start_fixture_service` through the old `binary/support.rs` facade.
+  It is resolved with `main`'s spelling,
+  the module that defines each item (`crate::support_observation`,
+  `crate::support_running_a_command_and_reading_the_answer`,
+  `crate::support_fixture_directories`,
+  `crate::support_fixture_service`,
+  `crate::support_fixture_service_start`,
+  `crate::support_native_git_command`),
+  and the sibling file's imports are re-pointed the same way;
+- `super::commit` stays as it stands,
+  because that module is `binary_commit_tests.rs` and it defines `remove_settled`,
+  `wrapped_commit`,
+  `git_text` and `EDITOR_WRITES_A_MESSAGE` itself;
+- no `pub use` was added anywhere,
+  so `source_guard::no_file_outside_an_index_re_exports_a_name_tests` has nothing of this round's to report,
+  and its whole module is green below.
+
+`cargo check` for every target,
+run first as the note asks,
+printed no `E0432`,
+`E0425` or `E0433` at all:
+no path of this round,
+and none of the tree,
+still goes through a removed re-export.
+`clippy` with warnings denied then named four imports this round's controls file no longer reads (they moved to the sibling),
+and `1391c89d1d` drops them.
+
+### The runs at `1391c89d1d`, the round's last commit that changes Rust
 
 Each line is the log's own,
 and every log is in the round's `keep/` folder with `git rev-parse HEAD` first and the exit status last.
 
 - `cargo check` for every target,
   `native:rented:check`:
-  the log is `keep/resume-01-check-all-targets-08b84525580efa0db8c64acc58855d771c828a72.log`,
-  it ends `Finished dev profile [unoptimized + partial debuginfo] target(s) in 51.95s` after checking the fuzz sidecar,
-  holds no rustc warning (its nine `warning` lines are the preparation's own Git and OpenSSH builds),
+  the log is `keep/resume2-01-check-all-targets-1391c89d1dc774ae81ff2be6ee23b1fe81219ee8.log`,
+  it ends `Finished dev profile [unoptimized + partial debuginfo] target(s) in 2.42s` after checking the fuzz sidecar,
+  holds no rustc warning (its `warning` lines are the preparation's own Git and OpenSSH builds),
   exit 0.
 - `clippy` for every target with warnings denied,
   `native:rented:clippy`:
-  `keep/resume-03-clippy-all-targets-08b84525580efa0db8c64acc58855d771c828a72.log`,
-  ends `Finished dev profile [unoptimized + partial debuginfo] target(s) in 1m 39s`,
+  `keep/resume2-02-clippy-all-targets-1391c89d1dc774ae81ff2be6ee23b1fe81219ee8.log`,
+  ends `Finished dev profile [unoptimized + partial debuginfo] target(s) in 56.74s`,
   not one `warning` line,
   exit 0.
 - the format check,
   `format:rust -- --check`:
-  `keep/resume-02-format-check-08b84525580efa0db8c64acc58855d771c828a72.log`,
+  `keep/resume2-03-format-check-1391c89d1dc774ae81ff2be6ee23b1fe81219ee8.log`,
   `cargo fmt --check` printed nothing,
   exit 0.
 - the whole library target,
   `native:rented:test` with no filter:
-  `keep/resume-04-whole-library-target-08b84525580efa0db8c64acc58855d771c828a72.log`,
-  `Summary [ 274.377s] 12585 tests run: 12585 passed (1 slow), 61 skipped`,
+  `keep/resume2-04-whole-library-target-1391c89d1dc774ae81ff2be6ee23b1fe81219ee8.log`,
+  `Summary [ 267.927s] 12587 tests run: 12587 passed (1 slow), 61 skipped`,
   no FAIL line,
   exit 0.
 - the whole `source_guard` module,
   `native:rented:test -- '<the round's label>' 'source_guard::'`:
-  `keep/resume-05-source-guard-module-08b84525580efa0db8c64acc58855d771c828a72.log`,
-  `Summary [ 23.387s] 290 tests run: 290 passed, 12356 skipped`,
-  290 PASS lines,
+  `keep/resume2-05-source-guard-module-1391c89d1dc774ae81ff2be6ee23b1fe81219ee8.log`,
+  `Summary [ 23.884s] 292 tests run: 292 passed, 12356 skipped`,
+  292 PASS lines,
   exit 0.
 - the executable's test target,
   whole,
   `native:rented:test:binary` with no filter:
-  `keep/resume-06-whole-binary-target-08b84525580efa0db8c64acc58855d771c828a72.log`,
-  `Summary [ 334.653s] 1557 tests run: 1555 passed (5 slow), 2 failed, 4 skipped`,
+  `keep/resume2-06-whole-binary-target-1391c89d1dc774ae81ff2be6ee23b1fe81219ee8.log`,
+  `Summary [ 323.823s] 1557 tests run: 1556 passed (5 slow), 1 failed, 4 skipped`,
   exit 100.
-  Its two FAIL lines by name,
-  both of the family the note classes as `main`'s own:
+  Its one FAIL line by name,
+  of the family the note classes as `main`'s own:
   - `fault_trace::a_service_killed_at_each_rename_leaves_a_recoverable_repository`,
-    panicking at `src/binary/binary_fault_trace_tests.rs:702:5` with `2 of 12 kills left the repository unrecovered (rename count 12)` and `size-garbage: 1` over Git's own `.tmp-…-pack-…` files;
-  - `fault_trace::a_service_killed_at_each_unlink_leaves_a_recoverable_repository`,
-    the same verdict.
+    panicking at `src/binary/binary_fault_trace_tests.rs:702:5` with `1 of 12 kills left the repository unrecovered (rename count 12)` and `size-garbage: 1` over Git's own `.tmp-…-pack-…` files.
+    The `unlink` member of the same family,
+    red at `08b8452558`,
+    passed this time:
+    the pair alternates.
 
   The six `service_pruned::` PASS lines by name:
   - `service_pruned::a_blob_removed_below_an_amended_tree_fails_plainly_where_the_reader_declines` (1138 of 1557);
@@ -775,15 +819,13 @@ and every log is in the round's `keep/` folder with `git rev-parse HEAD` first a
 
 ### `split:left` and `split:loops`, once on each arm, each alone in its own capped scope
 
-The tip is `6033f56a66`;
-the other arm is `origin/main`'s `8f97f65042` read in a worktree of its own at `.claude/worktrees/pi-three-service-pruned-main-arm-891e22984d`,
+The tip is `1391c89d1d`;
+the other arm is `origin/main`'s `c1d16c93bf` read in a worktree of its own at `.claude/worktrees/pi-three-service-pruned-main-arm-891e22984d`,
 each command run in its own checkout so that both print their paths the same way.
-Each command ran once more against the earlier `origin/main`,
-`7c71cbd5b0`,
-and the tip that held it,
-and the two readings agree line for line:
-`main`'s three placement-data files that arrived after it (`8f97f65042`) move no line of either command,
-so the numbers below stand on both readings.
+Each command also ran once more against each earlier `origin/main` this round merged (`7c71cbd5b0` and `8f97f65042`) and the tips that held them,
+and all four readings agree apart from the read counts and round 6's re-export count,
+which `main`'s own re-export removal lowered on both arms of the last reading.
+The numbers below are the last reading's.
 
 `split:left` exits 1 on both arms ("thirteen rounds:
 3 read done,
@@ -799,8 +841,8 @@ tip   round 2 split-oversized-files: not done (read 4574 source files; 19 files 
 main  round 2 split-oversized-files: not done (read 4573 source files; 19 files are over the code-line budget, and the linter exited 2 with 1 processing failure: src/health/doctor.rs, src/health/doctor_filesystem.rs, src/health/doctor_zfs_route/mod.rs, ...)
 tip   round 4 split-call-changes: done (read 4574 source files; 4 call shapes are declared; the after-stop action is a parameter shape this reading cannot name)
 main  round 4 split-call-changes: done (read 4573 source files; 4 call shapes are declared; the after-stop action is a parameter shape this reading cannot name)
-tip   round 6 split-flat-re-exports: not done (read 4574 source files; 319 re-export lines in 138 files stand outside an index file)
-main  round 6 split-flat-re-exports: not done (read 4573 source files; 319 re-export lines in 138 files stand outside an index file)
+tip   round 6 split-flat-re-exports: not done (read 4574 source files; 11 re-export lines in 4 files stand outside an index file)
+main  round 6 split-flat-re-exports: not done (read 4573 source files; 11 re-export lines in 4 files stand outside an index file)
 tip   round 7 split-group-into-folders: not done (read 2702 files; 2642 of 2702 release files stand at another path ... 1792 sidecars were read ...)
 main  round 7 split-group-into-folders: not done (read 2702 files; 2642 of 2702 release files stand at another path ... 1791 sidecars were read ...)
 tip   round 8 split-byte-tests: not done (read 4574 source files; 104 declarations of a byte test stand in 81 files; ...)
@@ -820,15 +862,16 @@ and one more file under `src` for round 12.
 Every count that is a finding is equal on the two arms,
 and none rises:
 19 files over the code-line budget,
-319 re-export lines in 138 files,
+11 re-export lines in 4 files (that count fell from 319 in 138 files with `main`'s own re-export removal,
+on both arms alike),
 2642 of 2702 release files,
 771 unbounded waits,
 5 and 6 entries read,
 3 read done and 10 not done.
-The whole outputs are `split-left-tip-6033f56a66.out` and `split-left-main-arm-8f97f65042.out` in the round's scratch folder,
-with the earlier pair `split-left-tip-08bebd4ee9.out` and `split-left-main-arm-7c71cbd5b0.out` beside them.
+The whole outputs are `split-left-tip-1391c89d1d.out` and `split-left-main-arm-c1d16c93bf.out` in the round's scratch folder,
+with the two earlier pairs beside them.
 
-`split:loops` exits 1 on both arms and its two outputs are 2830 lines each,
+`split:loops` exits 1 on both arms and its two outputs are 2826 lines each,
 of which exactly one differs:
 
 ```text
@@ -846,8 +889,8 @@ one group loop of 34 groups,
 29881 paths and 24723 followed uses,
 and the same 8 uses it cannot follow.
 The round's file adds itself and no use.
-The whole outputs are `split-loops-tip-6033f56a66.out` and `split-loops-main-arm-8f97f65042.out`,
-with the earlier pair beside them.
+The whole outputs are `split-loops-tip-1391c89d1d.out` and `split-loops-main-arm-c1d16c93bf.out`,
+with the two earlier pairs beside them.
 
 ### What this resume did not verify
 
