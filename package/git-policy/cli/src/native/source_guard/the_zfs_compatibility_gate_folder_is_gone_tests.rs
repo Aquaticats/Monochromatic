@@ -64,20 +64,20 @@ const THE_NEW_FOLDER: &str = "the_zfs_kernel_gate";
 fn folder_names_below(folder: &Path) -> Vec<String> {
     // An owned reader over the folder's entries, which ends when it is dropped.
     let entries: std::fs::ReadDir = std::fs::read_dir(folder).unwrap_or_else(|error| {
-        return panic!("{} has no entries to read: {error}", folder.display());
+        panic!("{} has no entries to read: {error}", folder.display());
     });
     let mut names: Vec<String> = Vec::new();
     for entry in entries {
         // One entry of the folder, or the error the filesystem answered for it.
         let entry: std::fs::DirEntry = entry.unwrap_or_else(|error| {
-            return panic!(
+            panic!(
                 "an entry of {} could not be read: {error}",
                 folder.display()
             );
         });
         // The entry's own type, read without following a symbolic link.
         let kind: std::fs::FileType = entry.file_type().unwrap_or_else(|error| {
-            return panic!(
+            panic!(
                 "the type of {} could not be read: {error}",
                 entry.path().display()
             );
@@ -194,7 +194,7 @@ fn no_line_of_the_layout_allow_list_names_zfs_compatibility_gate() {
     let list: std::path::PathBuf =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("layout-allow-list/folder-rule.txt");
     let text: String = std::fs::read_to_string(list.as_path()).unwrap_or_else(|error| {
-        return panic!("{} could not be read: {error}", list.display());
+        panic!("{} could not be read: {error}", list.display());
     });
     let lines: Vec<&str> = text.lines().collect();
     assert!(
