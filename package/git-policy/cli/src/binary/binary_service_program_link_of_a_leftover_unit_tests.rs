@@ -385,6 +385,136 @@ fn record_a_line(
 }
 
 /// What:
+///  What one commit's answer came to,
+///  in the two states the product itself tells apart:
+///  the commit landed,
+///  or the product waited its whole start wait at an address that greeted nothing.
+///  A third arm holds every other answer,
+///  which is neither of those two.
+/// Why:
+///  The product answers the second state in its own words and adds its own advice to run the commit again,
+///  so a control that reads which state it met reads the product's answer and not a failure of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WhatTheFirstAttemptAnswered =
+///   | { kind: 'landed' }
+///   | { kind: 'nothing-answered'; address: string }
+///   | { kind: 'something-else' };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+enum WhatTheFirstAttemptAnswered {
+    /// What:
+    ///  The commit landed,
+    ///  which the product answers with exit status zero.
+    /// Why:
+    ///  this is the answer the control wants,
+    ///  and it is read as nothing else.
+    Landed,
+    /// What:
+    ///  The product waited its whole start wait at an address that took the connection and greeted nothing,
+    ///  and the sentence it printed names the address it waited at.
+    /// Why:
+    ///  the control reads that answer as the product's own words and not as a failed assertion,
+    ///  and keeps the address so it can compare the one the sentence named with the one its fixture holds.
+    NothingAnswered {
+        /// What:
+        ///  The address the product's sentence names,
+        ///  copied out of that sentence.
+        /// Why:
+        ///  a control compares the address it read with the one its fixture holds,
+        ///  which proves the sentence was read.
+        address: String,
+    },
+    /// What:
+    ///  Any other answer of the product.
+    /// Why:
+    ///  a control that meets one fails and names it,
+    ///  and never reads it as either of the two states above.
+    SomethingElse,
+}
+
+/// What:
+///  The sentence the product printed when its start wait ran out,
+///  copied from the red run of 2026-12-08 at commit `81945fcb44`
+///  (a whole run of the executable's target,
+///  1,562 tests,
+///  this one 10.622 s),
+///  with that run's own worktree address in it.
+/// Why:
+///  The reader below must read the sentence a real run met and not one written to fit it:
+///  `nothing_answered` builds that sentence
+///  (`src/landing/service_messages_of_a_service_that_stopped.rs:65`),
+///  whose format holds these words exactly,
+///  and the seconds in it are the bound that run's product held.
+///  Nothing here makes the reader depend on that number:
+///  any number of whole seconds reads the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_START_WAITS_SENTENCE_A_REAL_RUN_MET: string = "Nothing has answered at the commit service's address ...";
+/// ```
+const THE_START_WAITS_SENTENCE_A_REAL_RUN_MET: &str = "Nothing has answered at the commit service's address for this worktree (/home/ubuntu/temp/agent/rn-3157690-0/monochromatic-git-policy-cli/06816f42d6f7f94720597dc83782ff07.sock) for 10 seconds, so this commit was not made: the request was never sent, and nothing of it can land later by itself. Your staged changes and your working files are as they were. Nothing in the repository changed.";
+
+/// What:
+///  The address the sentence a real run met names,
+///  which is that run's socket path for its worktree.
+/// Why:
+///  The first unit control reads that very sentence and compares the address it read with this one,
+///  so a reader that answered without reading the sentence fails there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_ADDRESS_A_REAL_RUN_NAMED: string = "/home/ubuntu/temp/agent/rn-3157690-0/monochromatic-git-policy-cli/06816f42d6f7f94720597dc83782ff07.sock";
+/// ```
+const THE_ADDRESS_A_REAL_RUN_NAMED: &str = "/home/ubuntu/temp/agent/rn-3157690-0/monochromatic-git-policy-cli/06816f42d6f7f94720597dc83782ff07.sock";
+
+/// What:
+///  The socket path another worktree of another red run of that day held,
+///  which is the address the second unit control puts into the same sentence.
+/// Why:
+///  The control's decision is the sentence's shape and never one worktree's address,
+///  and this is the address that proves it:
+///  the sentence is read the same way with another one in it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_ADDRESS_OF_ANOTHER_WORKTREE: string = "/home/ubuntu/temp/agent/rn-1388013-0/monochromatic-git-policy-cli/f1df7d575e2cf4aed2af4fe64475a0d3.sock";
+/// ```
+const THE_ADDRESS_OF_ANOTHER_WORKTREE: &str = "/home/ubuntu/temp/agent/rn-1388013-0/monochromatic-git-policy-cli/f1df7d575e2cf4aed2af4fe64475a0d3.sock";
+
+/// What:
+///  Which of the product's own answers one commit gave.
+/// Why:
+///  A whole run under load can meet the product's own answer that its start wait ended with nothing answering,
+///  and an answer read as the state it is keeps that run from failing on the product's true words.
+///  This step reads success alone;
+///  the sentence of the spent start wait is read in the step after it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function whatTheFirstAttemptAnswered(answered: Observed): WhatTheFirstAttemptAnswered
+/// ```
+fn what_the_first_attempt_answered(answered: &Observed) -> WhatTheFirstAttemptAnswered {
+    // What: `answered.code == Some(0)` asks whether the command's exit status is zero.
+    //       `Some(0)` is the present arm of `Option`, holding `0`, and `Option<number>` is TS's `number | undefined`.
+    // Why:  a commit the product landed ends with status zero, which is the first of the two states this control reads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (answered.code === 0) return { kind: 'landed' };
+    // ```
+    if answered.code == Some(0) {
+        // What: `return ...::Landed` hands back the success arm of the enum, which TS writes as a tagged union's member.
+        // Why:  a landed commit is read as nothing else, whatever its output holds.
+        return WhatTheFirstAttemptAnswered::Landed;
+    }
+    // What: every other answer, as the enum's third arm.
+    // Why:  this step reads success alone, and a control that meets another answer names it rather than passing.
+    return WhatTheFirstAttemptAnswered::SomethingElse;
+}
+
+/// What:
 ///  The state between two releases a toolchain update leaves,
 ///  and one commit made in it.
 /// Why:
@@ -495,4 +625,110 @@ fn a_commit_lands_when_the_unit_an_earlier_release_left_names_a_program_link_tha
         "the link names the program this fixture runs, which is what a unit's ExecStart= starts"
     );
     finish(&fixture, runtime.as_path());
+}
+
+/// What:
+///  The sentence the product prints when its start wait ran out is read as that wait's end,
+///  with the address that sentence names.
+/// Why:
+///  A whole run of the executable meets that sentence under load,
+///  and the control above must read it as the product's answer rather than as a failed assertion.
+///  This control is that decision without a run:
+///  it feeds the reader the sentence a real run met.
+#[test]
+fn the_sentence_a_real_run_met_is_read_as_the_start_waits_end() {
+    // What: one observed command, built by hand: the exit status the red runs answered with,
+    //       no standard output, and the product's sentence on standard error.
+    //       `Some(1)` is the present arm of `Option` holding `1`; `Vec::new()` is an empty growable byte array;
+    //       `.as_bytes()` lends the sentence's bytes and `.to_vec()` copies them into an owned `Vec<u8>`.
+    // Why:  the reader takes the answer it is given, so the control states the answer a real run gave.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answered = { code: 1, stdout: new Uint8Array(), stderr: new TextEncoder().encode(THE_START_WAITS_SENTENCE_A_REAL_RUN_MET) };
+    // ```
+    let answered: Observed = Observed {
+        code: Some(1),
+        stdout: Vec::new(),
+        stderr: THE_START_WAITS_SENTENCE_A_REAL_RUN_MET.as_bytes().to_vec(),
+    };
+    // What: what the reader answered, and the state this control expects of that sentence.
+    // Why:  naming the expected arm is what makes a reader that forgot the sentence fail here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(whatTheFirstAttemptAnswered(answered)).toEqual({ kind: 'nothing-answered', address: THE_ADDRESS_A_REAL_RUN_NAMED });
+    // ```
+    let read: WhatTheFirstAttemptAnswered = what_the_first_attempt_answered(&answered);
+    assert_eq!(
+        read,
+        WhatTheFirstAttemptAnswered::NothingAnswered {
+            address: THE_ADDRESS_A_REAL_RUN_NAMED.to_owned(),
+        },
+        "the sentence a real run met is the product's start wait ending, and it names the address it waited at: {read:?}"
+    );
+}
+
+/// What:
+///  The same sentence with another worktree's address in it is read the same way,
+///  and the control reads that address out of the sentence.
+/// Why:
+///  The reader decides on the sentence's shape and never on one worktree's path,
+///  so a run in another worktree meets the same reading.
+#[test]
+fn the_same_sentence_with_another_worktrees_address_is_read_the_same_way() {
+    // What: the captured sentence with the other worktree's address in place of the captured one,
+    //       built by `.replace`, which returns a new owned `String`.
+    // Why:  the two sentences differ in nothing but that path, which is what this control is about.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const anotherWorktree = THE_START_WAITS_SENTENCE_A_REAL_RUN_MET.replace(THE_ADDRESS_A_REAL_RUN_NAMED, THE_ADDRESS_OF_ANOTHER_WORKTREE);
+    // ```
+    let another_worktree: String = THE_START_WAITS_SENTENCE_A_REAL_RUN_MET.replace(
+        THE_ADDRESS_A_REAL_RUN_NAMED,
+        THE_ADDRESS_OF_ANOTHER_WORKTREE,
+    );
+    // What: the same observed command as the first control, holding that sentence instead.
+    // Why:  nothing but the address moved, so the answer is the same state.
+    let answered: Observed = Observed {
+        code: Some(1),
+        stdout: Vec::new(),
+        stderr: another_worktree.as_bytes().to_vec(),
+    };
+    // What: what the reader answered for that sentence.
+    // Why:  the address it names must be the one this sentence holds, or the reader matched something else.
+    let read: WhatTheFirstAttemptAnswered = what_the_first_attempt_answered(&answered);
+    assert_eq!(
+        read,
+        WhatTheFirstAttemptAnswered::NothingAnswered {
+            address: THE_ADDRESS_OF_ANOTHER_WORKTREE.to_owned(),
+        },
+        "the state is the sentence's and not one worktree's address: {another_worktree}"
+    );
+}
+
+/// What:
+///  A commit that landed is not read as the start wait's end.
+/// Why:
+///  The reader must not treat every answer as the rare one:
+///  the ordinary answer of every whole run is success,
+///  and it stays success.
+#[test]
+fn a_commit_that_landed_is_not_read_as_the_start_waits_end() {
+    // What: one observed command whose exit status is zero and whose two streams are empty.
+    // Why:  that is the answer of a commit that landed, and it is the answer this control expects to stay success.
+    let answered: Observed = Observed {
+        code: Some(0),
+        stdout: Vec::new(),
+        stderr: Vec::new(),
+    };
+    // What: what the reader answered for a commit that landed.
+    // Why:  reading this as the start wait's end would make the control above run a second commit for nothing.
+    let read: WhatTheFirstAttemptAnswered = what_the_first_attempt_answered(&answered);
+    assert_eq!(
+        read,
+        WhatTheFirstAttemptAnswered::Landed,
+        "a commit that landed is the first of the two states"
+    );
 }
