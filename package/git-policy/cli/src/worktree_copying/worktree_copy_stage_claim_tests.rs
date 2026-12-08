@@ -4042,6 +4042,51 @@ fn when_it_was_born(path: &Path) -> String {
 }
 
 /// What:
+///  The instant the record of this stage's creation holds,
+///  as the record writes it,
+///  or the reason no record of it could be found.
+/// Why:
+///  The proof keeps a folder that holds no entry born after that instant
+///  (`worktree_copy_stage_entries_the_record_accounts_for.rs`),
+///  so the two birth times a failure prints are only decidable beside it.
+///  The record is the one in the journal folder whose text names this container,
+///  and the line it writes is the record's own `written=` line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const instant = recordedInstantOf(common, container); // 'written=1796766846.42118146'
+/// ```
+fn recorded_instant_of(
+    common_dir: &Path,
+    container: &Path,
+) -> String {
+    // What: the hex of the container's path, which is how the record spells the container it names.
+    // Why:  the record is one file per stage among the journal's others, and this is what identifies it.
+    let spelled: String = crate::foundation::path_bytes_in_records::hex_of_path(container);
+    // The journal folder this repository keeps its stage records in.
+    let journal: PathBuf = crate::worktree_copying::worktree_copy_journal::journal_root(common_dir);
+    let listing: std::fs::ReadDir = match std::fs::read_dir(journal.as_path()) {
+        Ok(listing) => listing,
+        Err(error) => return format!("no record could be listed ({error})"),
+    };
+    for found in listing.flatten() {
+        let Ok(text) = std::fs::read_to_string(found.path()) else {
+            continue;
+        };
+        if !text.contains(spelled.as_str()) {
+            continue;
+        }
+        // The record's own line that names the instant after which nothing of the wrapper's is written there.
+        for line in text.lines() {
+            if line.starts_with("written=") {
+                return line.to_owned();
+            }
+        }
+    }
+    return String::from("no record names an instant for this stage");
+}
+
+/// What:
 ///  A plain directory at the stage name of a record that names no object is kept and named:
 ///  neither its shape nor anything else proves the wrapper made the folder.
 #[test]
@@ -4057,16 +4102,18 @@ fn a_plain_directory_is_not_taken_for_the_snapshot_a_kill_left() {
     crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory(container.as_path())
         .expect("a person's directory");
     std::fs::write(container.join("notes.txt"), b"a person's only copy").expect("a person's file");
-    // What: what kind of folder the fixture root and the stage's name each are, as this program reads them, and the
-    //       birth times the kernel reports for the stage and for the person's file.
+    // What: what kind of folder the fixture root and the stage's name each are, as this program reads them, the birth
+    //       times the kernel reports for the stage and for the person's file, and the instant the record holds.
     // Why:  the proof asks the stage's kind before it asks whether the folder holds an entry born after the recorded
-    //       instant, so a red that met the kind's reason needs both answers besides the words it printed.
+    //       instant, so a red that met the kind's reason needs every one of those answers beside the words it printed.
     let state: String = format!(
-        "the fixture root is {}, the stage name is {}, the stage was born {}, and the person's file was born {}",
+        "the fixture root is {}, the stage name is {}, the stage was born {}, the person's file was born {}, and the \
+         record of its creation holds {}",
         a_folder_of_a_kind(root.as_path()),
         a_folder_of_a_kind(container.as_path()),
         when_it_was_born(container.as_path()),
         when_it_was_born(container.join("notes.txt").as_path()),
+        recorded_instant_of(common.as_path(), container.as_path()),
     );
     let notices: Vec<String> = reap_abandoned_stages(common.as_path()).expect("reap");
     assert!(
