@@ -287,9 +287,11 @@ fn remote_has(
     // const command = direct(fixture).cwd(remote).args(['cat-file', '-e', `${commit}^{commit}`]);
     // ```
     let mut command: Command = crate::support_native_git_command::direct(&setup.fixture);
-    command
-        .current_dir(setup.remote.as_path())
-        .args(["cat-file", "-e", format!("{commit}^{{commit}}").as_str()]);
+    command.current_dir(setup.remote.as_path()).args([
+        "cat-file",
+        "-e",
+        format!("{commit}^{{commit}}").as_str(),
+    ]);
     // What: `output_of_within_bound` waits for real Git and ends it at `A_QUERY_CEILING`.
     // Why:  `Command::output` waits with no end, and a Git that never answers would hold the whole control.
     //

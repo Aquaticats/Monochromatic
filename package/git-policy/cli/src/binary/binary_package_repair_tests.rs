@@ -37,8 +37,6 @@ use super::worktree_snapshot::{
     commit_all,
     subvolume_repository,
 };
-/// The crate's command wait that keeps a ceiling.
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::support_btrfs_controls::on_btrfs_or_acknowledged;
 use crate::support_fixture_directories::fixture_executable::executable;
 use crate::support_fixture_directories::{
@@ -64,6 +62,8 @@ use crate::support_running_a_command_and_reading_the_answer::{
     run_wrapped,
     stderr_of,
 };
+/// The crate's command wait that keeps a ceiling.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::{
     OsStr,
     OsString,

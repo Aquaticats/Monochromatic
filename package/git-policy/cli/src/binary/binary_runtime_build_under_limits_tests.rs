@@ -32,8 +32,6 @@ use super::support::{
     wrapper_first_path,
 };
 use super::support_resource_limits::LimitKind;
-/// The crate's one way to wait for a child within a ceiling of its own.
-use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::support_fixture_directories::{
     fixture,
     remove,
@@ -45,6 +43,8 @@ use crate::support_observation::{
     observe,
 };
 use crate::test_process_owner::spawn_owned;
+/// The crate's one way to wait for a child within a ceiling of its own.
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use std::os::unix::process::CommandExt as _;
 use std::process::{
     Child,

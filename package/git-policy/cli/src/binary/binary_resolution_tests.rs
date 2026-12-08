@@ -38,8 +38,6 @@ use crate::supervisor_limits::{
     Limits,
     SHARED,
 };
-/// The crate's command wait that keeps a ceiling.
-use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::support_fixture_directories::fixture_executable::executable;
 use crate::support_fixture_directories::{
     copy_executable,
@@ -59,6 +57,8 @@ use crate::support_program_names_and_time_bound::{
     REAL_GIT,
     TIME_BOUND_SECONDS,
 };
+/// The crate's command wait that keeps a ceiling.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::{
     OsStr,
     OsString,
