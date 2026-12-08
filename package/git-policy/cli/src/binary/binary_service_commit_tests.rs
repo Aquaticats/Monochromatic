@@ -151,24 +151,6 @@ impl Running {
         }
         return result;
     }
-
-    pub(super) fn wait(&mut self) -> std::io::Result<std::process::ExitStatus> {
-        let mut last: Option<std::io::Result<std::process::ExitStatus>> = None;
-        // What: `drain` gives each child to the loop by value, which the reap below needs.
-        // Why:  `wait_within` ends a service at `PATIENCE` and reaps it, and a borrow cannot be reaped.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // for (const child of this.children.splice(0)) { last = waitWithin(child, PATIENCE); }
-        // ```
-        for child in self.children.drain(..) {
-            last = Some(wait_within(child, PATIENCE));
-        }
-        // No service was started: nothing ended badly.
-        return last.unwrap_or_else(|| {
-            return Ok(std::os::unix::process::ExitStatusExt::from_raw(0));
-        });
-    }
 }
 
 /// What:

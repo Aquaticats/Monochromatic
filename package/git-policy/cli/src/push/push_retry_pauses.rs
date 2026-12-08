@@ -1,7 +1,6 @@
 //! What:
 //!  The pause before each new try of a push the service stopped or that failed:
 //!  the variable that sets the first pause,
-//!  the directory the plan is kept in,
 //!  and the pause that doubles with every try.
 //! Why:
 //!  A push stopped by the stall window,
@@ -24,13 +23,6 @@ use std::time::Duration;
 /// in whole seconds,
 /// the pause before the first new try of a stopped push.
 pub const RETRY_VARIABLE: &str = "CLI_GIT_PUSH_RETRY_SECONDS";
-
-/// Directory,
-/// under the service instance's journal,
-/// that holds the plan of the pushes waiting for a new try,
-/// so that a restarted
-/// service keeps trying them.
-pub const PLAN_DIRECTORY: &str = "push-retries";
 
 /// The pause before the first new try when nothing configures it.
 pub const FIRST_PAUSE: Duration = Duration::from_secs(10);

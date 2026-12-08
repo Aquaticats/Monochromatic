@@ -1357,11 +1357,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "monochromatic-disposable-test-folders"
-version = "0.1.0-alpha.1"
+name = "monochromatic-dependent-version-bump-check"
+version = "0.1.0"
 dependencies = [
- "libc",
- "tokio",
+ "monochromatic-jsonc-edit",
 ]
 
 [[package]]
@@ -1380,7 +1379,7 @@ dependencies = [
  "libc",
  "miniz_oxide",
  "monochromatic-catalog-specifier",
- "monochromatic-disposable-test-folders",
+ "monochromatic-dependent-version-bump-check",
  "monochromatic-jsonc-edit",
  "monochromatic-lint",
  "monochromatic-zfs-request-to-openzfs-kernel-device",

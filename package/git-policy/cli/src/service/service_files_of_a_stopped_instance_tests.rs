@@ -17,7 +17,7 @@ use crate::landing::service_commit_looking_for_what_landed::{
     LookForWhatLanded,
     looking_for_what_landed,
 };
-use crate::push::push_retry_pauses::PLAN_DIRECTORY;
+use crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY;
 use crate::service::service_files_of_a_stopped_instance_journal_entries::JournalAfterStop;
 use crate::service::service_files_of_a_stopped_instance_journal_entries::KeptJournal;
 use crate::service::service_files_of_a_stopped_instance_journal_entries::{

@@ -16,7 +16,7 @@ use crate::foundation::a_finished_command::Finished;
 /// which the upload plan of the same push reads.
 use crate::lfs::lfs_destination_confirms_tracking_refs::DestinationHeads;
 /// `PathBuf` is an owned filesystem path of raw OS bytes.
-use crate::lock::index_writer_forward::CoordinatedForward;
+use crate::lock::index_writer_forward_run_types::CoordinatedForward;
 use crate::worktree::worktree_command_facts::CopyFacts;
 /// What:
 ///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`

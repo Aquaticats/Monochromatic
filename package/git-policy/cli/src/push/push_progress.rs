@@ -250,7 +250,22 @@ pub struct Clock {
 }
 
 impl Clock {
-    /// Start the clock of a child that has just been started.
+    /// What:
+    ///  Start the clock of a child that has just been started,
+    ///  with the window its tree may show no sign of work for while a connection to a remote is open.
+    ///  That window is the caller's figure and not this file's:
+    ///  it is a bound of the program's own settings,
+    ///  which a person may change,
+    ///  so a library that watched a started program names no file of the program for it.
+    /// Why:
+    ///  The window is read only while a connection is open,
+    ///  so a caller that measures no connection passes any figure
+    ///  and the clock never consults it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// Clock.start(pid, { kind: 'progress', stallMs }, connectedWindowMs)
+    /// ```
     pub fn start(
         pid: u32,
         patience: Patience,
@@ -301,19 +316,19 @@ impl Clock {
         return self;
     }
 
-    /// The same clock for a run that must never end by wall time:
-    /// where nothing is counted it is never judged stalled.
-    pub fn without_wall_fallback(mut self) -> Self {
-        self.wall_fallback = false;
-        return self;
-    }
-
     /// The same clock with another window for a tree whose connection is open and silent.
     pub fn with_connected_window(
         mut self,
         window: Duration,
     ) -> Self {
         self.connected_window = window;
+        return self;
+    }
+
+    /// The same clock for a run that must never end by wall time:
+    /// where nothing is counted it is never judged stalled.
+    pub fn without_wall_fallback(mut self) -> Self {
+        self.wall_fallback = false;
         return self;
     }
 

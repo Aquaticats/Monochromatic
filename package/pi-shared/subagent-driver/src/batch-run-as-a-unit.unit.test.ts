@@ -248,9 +248,11 @@ await describe({
               '--expand-environment=no',
               `--property=RuntimeMaxSec=${String(BATCH_UNIT_SECONDS,)}`,
               `--property=MemoryMax=${BATCH_UNIT_MEMORY}`,
+              `--property=MemorySwapMax=${BATCH_UNIT_MEMORY}`,
               `--property=CPUQuota=${String(BATCH_UNIT_CPU_PERCENT,)}%`,
               `--property=TasksMax=${String(BATCH_UNIT_TASK_COUNT,)}`,
               `--property=IOWeight=${String(BATCH_UNIT_IO_WEIGHT,)}`,
+              '--property=OOMPolicy=continue',
               '--property=StandardOutput=append:/runs/agents-batch-round-231.out',
               '--property=StandardError=append:/runs/agents-batch-round-231.out',
               '--setenv=PATH=/bin',
@@ -261,6 +263,28 @@ await describe({
               '--batch-file=/runs/agents-batch-round-231.json',
               '--deadline-seconds=7200',
             ],);
+          },
+        },),
+        it({
+          name: 'caps the batch unit\'s swap at its own memory value and keeps it running when one launcher it started is killed',
+          fn: async () => {
+            /**
+             What the unit runs.
+             */
+            const command = batchUnitCommandOf({
+              batchFile: '/runs/agents-batch-round-231.json',
+              deadlineSeconds: 7_200,
+              outputFile: '/runs/agents-batch-round-231.out',
+              pathOfMiseEnvironment: '/bin',
+              home: '/home/a',
+              node: '/bin/node',
+              batchEntry: '/pkg/src/start-pi-runs-from-a-batch-list.ts',
+              checkoutFolder: '/repo',
+            },);
+            // The swap cap follows the memory value the unit is given, so no second number exists for a caller to keep in step.
+            expect(command.words,).toContain(`--property=MemorySwapMax=${BATCH_UNIT_MEMORY}`,);
+            // A killed launcher is that entry's failure and is reported as one: the rest of the batch still starts.
+            expect(command.words,).toContain('--property=OOMPolicy=continue',);
           },
         },),
         it({
