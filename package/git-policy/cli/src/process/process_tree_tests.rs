@@ -311,7 +311,7 @@ fn the_read_of_the_kernels_own_text_refuses_a_link_a_pipe_and_bytes_that_are_not
     let made: libc::c_int = unsafe { libc::mkfifo(name.as_ptr(), 0o600) };
     assert_eq!(made, 0, "mkfifo {}", stalled.display());
     let answered: Option<std::io::Result<String>> =
-        finished_within_at(std::time::Duration::from_secs(10), || {
+        finished_within_at(std::time::Duration::from_secs(10), move || {
             return read_proc_text_at(stalled.as_path(), 4096);
         });
     assert!(

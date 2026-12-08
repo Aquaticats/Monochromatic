@@ -4,7 +4,6 @@
 //! and a lock no clean touched must not be written again.
 
 use super::*;
-use crate::repair::package_repair_cargo_lock_keeping_the_bytes::ExclusiveWrite;
 use crate::repair::package_repair_cargo_lock_names::LOCK_FILE;
 #[cfg(test)]
 use crate::repair::package_repair_cargo_lock_names::STAGING_SUFFIX;
@@ -27,17 +26,17 @@ const CHECKED_OUT: &[u8] = b"# the checked-out lock\n";
 /// The bytes a command that is not the clean wrote while the clean ran.
 const ANOTHER_COMMAND: &[u8] = b"# a lock another command wrote\n";
 
-/// What:
-///  The paths this thread's control write was handed,
-///  in the order it was handed them.
-/// Why:
-///   A control proves that each copy the repair makes is made by the write it was handed,
-///  and the record is per thread so controls running beside each other never read one another's.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const written: string[] = []; // per thread
-/// ```
+// What:
+//  The paths this thread's control write was handed,
+//  in the order it was handed them.
+// Why:
+//   A control proves that each copy the repair makes is made by the write it was handed,
+//  and the record is per thread so controls running beside each other never read one another's.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const written: string[] = []; // per thread
+// ```
 thread_local! {
     /// The paths the control write of this thread was handed.
     static WRITTEN_PATHS: std::cell::RefCell<Vec<PathBuf>> = const {
