@@ -198,7 +198,7 @@ which is why the count fell from 53 to 49 when the subject of a sidecar came fro
 
 ## How it was proved able to fail
 
-`bin/the-crate-split-rounds-left-round-five-path-beginnings.unit.test.ts` holds fourteen cases,
+`bin/the-crate-split-rounds-left-round-five-path-beginnings.unit.test.ts` holds twenty-four cases,
 each reading a fixture tree of its own:
 a path that stays in its own crate,
 one that reaches the program through `super::`,
@@ -214,12 +214,22 @@ one inside a macro call,
 one into a library the order puts below its own,
 one into a library above it,
 one whose module the plan places nowhere,
-and one whose first name is a module the tree holds and no row places.
+and one whose first name is a module the tree holds and no row places,
+two of a list inside a list,
+one of them three deep under a folder module no row places and one of them laid out over lines
+with an inner list that ends in a trailing comma,
+one of an entry written `self` inside a list,
+one of a glob entry of a list,
+one of a list written in two comment lines,
+whose real use after the comment reads as itself,
+and one of a list a comment never closes,
+which takes nothing from the code after it.
 
 The eleven cases this page first listed read red by name against the three files `main` holds,
 each from a failed assertion;
-the two this page's last change added read red by name from a failed assertion against the reading this branch held
-before their mend;
-and all fourteen read PASS on this branch.
+the two the run after that added read red by name against the reading this branch held before their mend;
+the ten of a list inside a list and of a list a comment opens read red by name against the reading this branch held before
+their mend;
+and all twenty-four read PASS on this branch.
 The case that read a list of lifted libraries the reading cannot read is `main`'s own case,
 in the merged round's file.
