@@ -16,7 +16,7 @@ use super::commit::{
     remove_settled,
     wrapped_commit,
 };
-use super::pid_namespace_controls_that_ran_elsewhere::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::pid_namespace_controls_that_ran_elsewhere::{
     THE_COMMIT_CONTROL,
     the_run_states_this_control_ran_elsewhere,
 };
@@ -761,7 +761,7 @@ const NAMESPACE_SWITCHES: &[&str] = &[
 ///  which is what every gate did with this one until 2026-11-29;
 ///  the repository's other namespace controls fail unless the run acknowledges the missing capability,
 ///  and this is the same rule for the kernel's namespaces
-///  (`testing/root_namespace_test_support.rs`,
+///  (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/root_namespace_test_support.rs`,
 ///  which holds the same variable name for the same refusal).
 const NO_USER_NAMESPACES_ACKNOWLEDGED_VARIABLE: &str = "CLI_GIT_TEST_NO_USER_NAMESPACES";
 
@@ -916,14 +916,14 @@ fn entered_a_pid_namespace(work: &Path) -> bool {
         (IN_THE_NAMESPACE_VARIABLE, OsStr::new("1")),
         (THE_WORK_VARIABLE, work.as_os_str()),
     ];
-    let done: Output = crate::child_test_process::passed(crate::child_test_process::ChildTest {
+    let done: Output = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
         exact_test: "service_commit::a_commit_from_a_pid_namespace_lands",
         environment: environment.as_slice(),
-        running_program: Some(crate::child_test_process::ProgramRunningTheTest {
+        running_program: Some(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ProgramRunningTheTest {
             program: "unshare",
             arguments_before_the_test_binary: NAMESPACE_SWITCHES,
         }),
-        ..crate::child_test_process::ChildTest::default()
+        ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
     });
     // What: the inner half's own error lines, printed here once it passed.
     // Why: a line written inside the namespace would otherwise die in this child's captured output,

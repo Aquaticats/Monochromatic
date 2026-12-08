@@ -213,7 +213,7 @@ fn a_table(
     parents_line: &str,
 ) -> std::path::PathBuf {
     let root: std::path::PathBuf =
-        crate::testing::disposable_test_folders::fixture(name).join("proc");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(name).join("proc");
     for (pid, parent, started, command) in [(4100, 4101, 90, "git"), (4101, 1, 80, parents_command)]
     {
         let entry: std::path::PathBuf = root.join(pid.to_string());

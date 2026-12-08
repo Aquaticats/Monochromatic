@@ -60,7 +60,7 @@ use crate::support_program_names_and_time_bound::{
 /// ```ts
 /// import { spawnOwned } from './binary_support_fixture_directories.ts';
 /// ```
-use crate::test_process_owner::spawn_owned;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use std::ffi::{
     OsStr,
     OsString,

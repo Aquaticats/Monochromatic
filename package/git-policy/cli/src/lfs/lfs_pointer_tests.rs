@@ -208,7 +208,7 @@ fn the_port_agrees_with_the_real_decoder() {
     let Some(program) = real_git_lfs() else {
         return;
     };
-    let root = crate::testing::disposable_test_folders::fixture("lfs-pointer-oracle");
+    let root = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("lfs-pointer-oracle");
     let canonical: String = pointer("9");
     let big_padding: String = format!("{}{}", "\n".repeat(BLOB_SIZE_CUTOFF), canonical);
     let cases: Vec<Vec<u8>> = vec![
@@ -263,7 +263,7 @@ fn the_port_agrees_with_the_real_decoder() {
             Verdict::Decline => {}
         }
     }
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:

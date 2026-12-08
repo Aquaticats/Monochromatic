@@ -35,7 +35,7 @@ use super::{
     adopt_at,
     recorded_slots,
 };
-use crate::testing::disposable_test_folders::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
 use crate::worktree_clone_mount::clone_folder_identity::{
     CloneFolderField,
     CloneFolderIdentity,
@@ -367,7 +367,7 @@ const ROOT_SIDE_LISTINGS_VARIABLE: &str = "ADOPT_ROOT_SIDE_TWO_LISTINGS";
 #[cfg(target_os = "linux")]
 #[test]
 fn a_slot_file_that_appears_between_the_two_listings_refuses_the_adoption() {
-    if !crate::testing::root_namespace_test_support::in_a_root_namespace(
+    if !monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::root_namespace_test_support::in_a_root_namespace(
         ROOT_SIDE_LISTINGS_VARIABLE,
         "worktree_clone_mount_handler::adopt_worktree_parent_mode::tests::a_slot_file_that_appears_between_the_two_listings_refuses_the_adoption",
     ) {

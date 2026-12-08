@@ -16,7 +16,7 @@
 //! a run without it fails them,
 //! or names each one and passes only when the run states that the
 //! absence is known (`CLI_GIT_STRACE_ABSENT_ACKNOWLEDGED`,
-//! `src/testing/strace_the_controls_run_under.rs`).
+//! `package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/strace_the_controls_run_under.rs`).
 
 use super::budget_trace::{
     Counts,
@@ -226,14 +226,19 @@ const AMEND: Budget = Budget {
 /// `a.txt` holds bytes with no final newline when the commit runs,
 /// so the pass proposes its correction before anything is staged.
 /// The three starts the count is about are `add`,
-/// `hash-object`, `update-index`:
-/// `main` measures 1, 1, 1 for this scenario,
+/// `hash-object`,
+/// `update-index`:
+/// `main` measures 1,
+/// 1,
+/// 1 for this scenario,
 /// which the round's own report keeps;
 /// a commit that knows its correction before it stages anything names no path to `git add` at all,
 /// so `add` is 0;
-/// the pass's corrected bytes join the commit's own pack, so no `git hash-object` start runs for it,
+/// the pass's corrected bytes join the commit's own pack,
+/// so no `git hash-object` start runs for it,
 /// and its entries go in the one `git update-index` start
-/// (`SPEC.md`, "A commit transaction stores a pass's corrections in at most two Git starts").
+/// (`SPEC.md`,
+/// "A commit transaction stores a pass's corrections in at most two Git starts").
 /// Every other figure is `main`'s:
 /// the listing that answers the changed paths,
 /// the attribute question,

@@ -392,7 +392,7 @@ fn a_job_that_keeps_working_is_abandoned_at_its_ceiling() {
     let stopped: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
     let stopping: Arc<AtomicBool> = Arc::clone(&stopped);
     let scratch: std::path::PathBuf =
-        crate::testing::disposable_test_folders::fixture("guard-ceiling");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("guard-ceiling");
     let progress: std::path::PathBuf = scratch.join("progress");
     let began: std::time::Instant = std::time::Instant::now();
     let outcome: Result<(), GuardFailure> = run_guarded(
@@ -426,12 +426,12 @@ fn a_job_that_keeps_working_is_abandoned_at_its_ceiling() {
     //  so the fixture is removed only after the job stopped writing:
     // a removal that raced that write failed with "Directory not empty".
     assert!(
-        crate::testing::test_support::test_support_wait_bounds::wait_until(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until(
             &|| return stopped.load(Ordering::SeqCst)
         ),
         "the released job stopped writing"
     );
-    crate::testing::disposable_test_folders::remove(scratch.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(scratch.as_path());
 }
 
 /// What:
@@ -448,7 +448,7 @@ fn a_job_that_keeps_working_is_abandoned_at_its_ceiling() {
 /// ```
 #[test]
 fn where_no_thread_can_start_the_guard_names_the_limit() {
-    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "where_no_thread_can_start_the_guard_names_the_limit",
         || {

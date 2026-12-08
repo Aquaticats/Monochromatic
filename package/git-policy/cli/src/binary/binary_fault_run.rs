@@ -44,7 +44,7 @@ use crate::support_fixture_service::Fixture;
 use crate::support_fixture_service_start::service_runtime;
 use crate::support_native_git_command::read_from_start;
 use crate::support_resource_limits::ServiceLaunch;
-use crate::test_process_owner::spawn_owned;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use std::path::Path;
 use std::process::{
     Child,

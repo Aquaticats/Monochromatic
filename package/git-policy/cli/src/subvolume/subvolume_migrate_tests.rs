@@ -37,7 +37,7 @@ use crate::subvolume::subvolume_test_support_fixtures::{
 };
 use crate::subvolume::subvolume_test_support_hooked_platform::Hooked;
 use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -562,7 +562,7 @@ fn the_nested_worktree_switch_keeps_worktrees_ordinary() {
 #[test]
 fn a_process_inside_the_checkout_is_named_in_the_warning() {
     let (parent, root) = checkout_with_worktree("migrate-process-warning");
-    let mut child: std::process::Child = crate::testing::test_process_owner::spawn_owned(
+    let mut child: std::process::Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         std::process::Command::new("sleep")
             .arg("60")
             .current_dir(root.as_path()),
@@ -895,7 +895,7 @@ fn a_named_pipe_where_the_unreadable_list_belongs_ends_the_run_at_once() {
     let root: PathBuf = make_checkout(parent.as_path(), "checkout");
     let layout: Layout = layout_of(root.as_path()).expect("layout");
     make_fifo(layout.unreadable_path.as_path(), 0o600).expect("named pipe");
-    let read = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+    let read = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
         let inside: Layout = layout_of(root.as_path()).expect("layout");
         let platform: PlainPlatform = PlainPlatform::new();
         let mut say = |_text: &str| {};

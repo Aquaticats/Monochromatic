@@ -23,7 +23,7 @@ use crate::shadow::shadow_init_attempts::{
     note_init_attempt,
     reset_init_attempts,
 };
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -791,7 +791,7 @@ fn reftable_with_hanging_init(
     );
     let capture: InvocationCapture = capture_of(reftable.as_path());
     let shim: PathBuf = root.join("hanging-init-git");
-    crate::testing::test_support::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         shim.as_path(),
         format!(
             "#!/bin/sh\nfor argument in \"$@\"; do last=\"$argument\"; if [ \"$argument\" = init ]; then is_init=1; fi; done\nif [ -n \"$is_init\" ]; then\n  if [ \"${variable}\" -le {hang} ]; then mkdir -p \"$last\"; : > \"$last/PARTIAL\"; exec sleep 600; fi\n  if [ \"${variable}\" -gt {hang} ]; then sleep {second_start_seconds}; fi\nfi\nexec /usr/bin/git \"$@\"\n",

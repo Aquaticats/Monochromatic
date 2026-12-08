@@ -23,16 +23,16 @@ use super::{
     run_real_git_until,
 };
 use crate::invocation::hooks_off::StartOwner;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
 use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
-use crate::testing::signal_disposition_of_the_process::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::signal_disposition_of_the_process::{
     the_disposition_of,
     the_word_for,
 };
-use crate::testing::test_support::fixture_executable::executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use std::ffi::{
     OsStr,
     OsString,
@@ -340,11 +340,11 @@ fn a_wrapper_that_could_not_start_git_ends_by_the_status_it_means() {
     let environment: [(&str, &OsStr); 1] = [(FAILED_REPLACEMENT_CHILD_VARIABLE, OsStr::new("1"))];
     // The ending by a signal is a case of its own, so this asks for the raw ending and judges it here.
     let ended: std::process::Output =
-        crate::testing::child_test_process::finished(crate::testing::child_test_process::ChildTest {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::finished(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: "invocation::forwarding::tests::a_wrapper_that_could_not_start_git_ends_by_the_status_it_means",
             environment: environment.as_slice(),
             standard_error: Stdio::from(OwnedFd::from(writer)),
-            ..crate::testing::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         })
         .expect("the child ends within the deadline");
     let said: String = String::from_utf8_lossy(ended.stdout.as_slice()).into_owned();
@@ -704,10 +704,10 @@ fn a_blocked_terminating_signal_still_ends_by_it() {
     }
     // The death by signal is the assertion, so this asks for the raw ending rather than for a passing test.
     let environment: [(&str, &OsStr); 1] = [(BLOCKED_SIGNAL_CHILD_VARIABLE, OsStr::new("1"))];
-    let output: std::process::Output = crate::testing::child_test_process::finished(crate::testing::child_test_process::ChildTest {
+    let output: std::process::Output = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::finished(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
         exact_test: "invocation::forwarding::tests::a_blocked_terminating_signal_still_ends_by_it",
         environment: environment.as_slice(),
-        ..crate::testing::child_test_process::ChildTest::default()
+        ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
     })
     .expect("the child ends within the deadline");
     assert_eq!(

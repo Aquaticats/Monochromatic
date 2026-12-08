@@ -37,7 +37,7 @@ use crate::repo_read::the_facts_a_repository_reads::{
     HiddenChanges,
     WorkNoStatusNames,
 };
-use crate::testing::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 /// A disposable repository,
 /// its real Git and its removal.
 use crate::testing::test_support::REAL_GIT;

@@ -8,7 +8,7 @@
 //!  so the third control is the arm that must not change.
 
 use super::a_worktree_inside_keeps_the_outer_one;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     age,
     fixture,
     remove,

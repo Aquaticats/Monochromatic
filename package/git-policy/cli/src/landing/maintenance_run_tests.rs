@@ -7,15 +7,11 @@
 use super::*;
 /// Where the landing a run serves writes the step it is inside.
 use crate::foundation::current_step_record::CurrentStepRecord;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
-use crate::testing::test_support::fixture_executable::executable;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::testing::test_support::git_context;
-use crate::testing::ticker_beside_a_wait::with_a_ticker_beside;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::ticker_beside_a_wait::with_a_ticker_beside;
 use std::path::PathBuf;
 
 /// Stand-in Git behavior for one test.
@@ -457,7 +453,7 @@ fn what_maintenance_says_is_kept_in_the_journal() {
 /// and a wait that held its thread would stop the round's other
 ///  directories;
 /// the count is zero for a wait that slept the thread
-/// (`testing/ticker_beside_a_wait.rs`).
+/// (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/ticker_beside_a_wait.rs`).
 #[cfg(unix)]
 #[test]
 fn the_wait_for_maintenance_lets_other_tasks_run() {
@@ -511,3 +507,7 @@ fn the_awaited_face_answers_what_the_synchronous_face_answers() {
     );
     remove(root.as_path());
 }
+use crate::testing::test_support::git_context;
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;

@@ -6,7 +6,7 @@
 //! and the ceiling that ends a wait on a holder proven to run.
 
 use super::*;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -690,7 +690,7 @@ fn a_lock_that_is_not_a_plain_file_is_foreign_at_once() {
         .expect("named pipe");
     let named_pipe: PathBuf = lock.clone();
     let named_pipe_look: Option<Holder> =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
             return holder_of(named_pipe.as_path());
         });
     let Some(named_pipe_holder) = named_pipe_look else {
@@ -704,7 +704,7 @@ fn a_lock_that_is_not_a_plain_file_is_foreign_at_once() {
     std::os::unix::fs::symlink(pipe.as_path(), lock.as_path()).expect("a link to the pipe");
     let linked: PathBuf = lock.clone();
     let linked_look: Option<Holder> =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
             return holder_of(linked.as_path());
         });
     let Some(linked_holder) = linked_look else {
@@ -735,7 +735,7 @@ fn a_command_waits_for_no_hold_of_a_named_pipe() {
         .expect("named pipe");
     let bounded: PathBuf = index.clone();
     let waited: Option<(Waited, Vec<u8>)> =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
             let mut out: Vec<u8> = Vec::new();
             let waited: Waited = wait_for_service_hold(bounded.as_path(), "add", QUICK, &mut out);
             return (waited, out);

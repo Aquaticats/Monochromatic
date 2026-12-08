@@ -198,7 +198,7 @@ fn an_unknown_required_extension_is_left_to_git() {
 #[test]
 fn a_post_index_change_hook_is_left_to_git() {
     let scene: Scene = changed_a("index-fallback-hook");
-    crate::testing::test_support::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         scene.repo.join(".git/hooks/post-index-change").as_path(),
         b"#!/bin/sh\nexit 0\n",
     );

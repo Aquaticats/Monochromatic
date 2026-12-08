@@ -522,7 +522,7 @@ fn record(
 fn reader() -> Option<u32> {
     // `--propagation slave` keeps the new namespace a receiver of the shared `~/.cache` tree; the default `private`
     // would receive nothing and make the control print an empty row.
-    let child = crate::test_process_owner::spawn_owned(Command::new("unshare").args([
+    let child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(Command::new("unshare").args([
         "--mount",
         "--propagation",
         "slave",
@@ -814,7 +814,7 @@ fn m4_unbind_and_rmdir() {
         .move_clone(&clone2, &bind2b)
         .expect("the clone moves");
     drop(clone2);
-    let mut holder = crate::test_process_owner::spawn_owned(Command::new("sh").args([
+    let mut holder = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(Command::new("sh").args([
         "-c",
         format!("cd {} && exec sleep 60", second.folder.display()).as_str(),
     ]))

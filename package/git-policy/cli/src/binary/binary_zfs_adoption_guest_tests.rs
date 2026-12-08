@@ -606,10 +606,10 @@ fn a_killed_writer_between_its_bytes_and_its_link_leaves_no_record() {
     let environment: [(&str, &std::ffi::OsStr); 1] =
         [(KILLED_CHILD_VARIABLE, store_path.as_os_str())];
     let child: std::process::ExitStatus =
-        super::child_test_process::finished(super::child_test_process::ChildTest {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::finished(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: "zfs_adoption_guest::the_staging_writer_that_is_killed_before_its_link",
             environment: environment.as_slice(),
-            ..super::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         })
         .expect("the killed writer ends within the deadline")
         .status;

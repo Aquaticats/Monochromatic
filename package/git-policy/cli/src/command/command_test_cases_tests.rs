@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::command::command_test_support::fixture;
-use crate::testing::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 
 /// A copy holds every nested file with the same bytes and shares nothing with the source.
 #[test]

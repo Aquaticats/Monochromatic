@@ -8,7 +8,7 @@
 use super::*;
 use crate::config::config_snapshot::ConfigEntry;
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -739,10 +739,10 @@ fn the_target_reads_its_own_objects_under_each_variable_a_command_names() {
         // `passed` is the whole assertion: the child reads the target under the variable this arm names.
         let environment: [(&str, &std::ffi::OsStr); 1] =
             [(THE_VARIABLE_CHILD, std::ffi::OsStr::new(variable))];
-        crate::testing::child_test_process::passed(crate::testing::child_test_process::ChildTest {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: "worktree::worktree_ladder_target::tests::the_target_reads_its_own_objects_under_each_variable_a_command_names",
             environment: environment.as_slice(),
-            ..crate::testing::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         });
     }
 }

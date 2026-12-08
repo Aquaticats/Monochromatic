@@ -15,7 +15,7 @@ use crate::push::manual_push_porcelain::{
 use crate::push::manual_push_probe_confirmation::confirm_group;
 use crate::push::manual_push_update_and_query_limits::MEASURED_WHOLE_HISTORY_QUERY;
 use crate::push::manual_push_update_and_query_limits::PushUpdate;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -696,7 +696,7 @@ fn only_a_remote_name_needs_the_push_url_query() {
     let root = repo.parent().expect("root").to_path_buf();
     let log = root.join("starts.log");
     let wrapper = root.join("counting-git");
-    crate::testing::test_support::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         &wrapper,
         format!(
             "#!/bin/sh\necho \"$@\" >> '{}'\nexec /usr/bin/git \"$@\"\n",

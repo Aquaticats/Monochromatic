@@ -17,17 +17,17 @@ use crate::process::member_signalled_through_its_pidfd::{
     PinnedMember,
 };
 use crate::process::process_tree::TreeMember;
-use crate::testing::a_task_of_a_number_the_control_asks_for::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::a_task_of_a_number_the_control_asks_for::{
     ATaskOfANumber,
     PAUSE_BEFORE_ANOTHER_TRY,
 };
-use crate::testing::mounting_the_proc_of_this_pid_namespace::mount_the_proc_of_this_pid_namespace;
-use crate::testing::pid_namespace_controls_that_ran_elsewhere::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::mounting_the_proc_of_this_pid_namespace::mount_the_proc_of_this_pid_namespace;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::pid_namespace_controls_that_ran_elsewhere::{
     THE_PIN_CONTROL,
     THE_SIGNAL_CONTROL,
     the_run_states_this_control_ran_elsewhere,
 };
-use crate::testing::test_process_owner::spawn_owned;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use crate::worktree_clone_forced_removal::blocker_end::*;
 use crate::worktree_clone_forced_removal::forced_arm_numbers::TimeoutWindow;
 use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
@@ -91,7 +91,7 @@ fn start_child(body: &str) -> (Blocker, std::process::Child) {
     command.arg("-c").arg(body);
     // Quiet, because nothing reads this child's output: the sleep it starts gives the run's output pipe back by holding none.
     let child: std::process::Child =
-        crate::testing::disposable_test_folders::spawn_owned_quiet(&mut command)
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::spawn_owned_quiet(&mut command)
             .expect("a child starts");
     let pid: i32 = i32::try_from(child.id()).expect("a child's number fits");
     let blocker: Blocker = Blocker::read(pid).expect("the new child has a record");
@@ -418,7 +418,7 @@ fn start_a_child_in_a_user_namespace_of_its_own() -> (Blocker, Child) {
         .arg("--")
         .arg(PROGRAM_A_LOCKED_HOLDERS_TASK_RUNS)
         .arg(THE_HOLD_A_LOCKED_HOLDERS_TASK_KEEPS);
-    let child: Child = crate::testing::disposable_test_folders::spawn_owned_quiet(&mut command)
+    let child: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::spawn_owned_quiet(&mut command)
         .expect("a child starts");
     let pid: i32 = i32::try_from(child.id()).expect("a child's number fits");
     // What: the number and the start time of the task that holds the numbers, read from the one record that has both.
@@ -552,7 +552,7 @@ fn a_request_kills_a_locked_namespaces_task_that_ignores_the_ask() {
         .arg("sh")
         .arg("-c")
         .arg("trap '' TERM; /bin/sleep 30; :");
-    let mut child: Child = crate::testing::disposable_test_folders::spawn_owned_quiet(&mut command)
+    let mut child: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::spawn_owned_quiet(&mut command)
         .expect("a child starts");
     let pid: i32 = i32::try_from(child.id()).expect("a child's number fits");
     wait_for_the_holders_own_user_namespace(pid);
@@ -728,11 +728,11 @@ fn the_pin_names_the_process_and_not_its_number() {
     if the_run_states_this_control_ran_elsewhere(THE_PIN_CONTROL) {
         return;
     }
-    let output: std::process::Output = crate::testing::child_test_process::passed(
-        crate::testing::child_test_process::ChildTest {
+    let output: std::process::Output = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: "worktree_clone_forced_removal::blocker_end::tests::a_pinned_childs_number_is_taken",
             ignored: true,
-            running_program: Some(crate::testing::child_test_process::ProgramRunningTheTest {
+            running_program: Some(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ProgramRunningTheTest {
                 program: "unshare",
                 arguments_before_the_test_binary: &[
                     "--user",
@@ -744,7 +744,7 @@ fn the_pin_names_the_process_and_not_its_number() {
                     "private",
                 ],
             }),
-            ..crate::testing::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         },
     );
     let said: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
@@ -895,11 +895,11 @@ fn a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number() 
     if the_run_states_this_control_ran_elsewhere(THE_SIGNAL_CONTROL) {
         return;
     }
-    let output: std::process::Output = crate::testing::child_test_process::passed(
-        crate::testing::child_test_process::ChildTest {
+    let output: std::process::Output = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: "worktree_clone_forced_removal::blocker_end::tests::the_stage_ends_nothing_whose_number_another_task_took",
             ignored: true,
-            running_program: Some(crate::testing::child_test_process::ProgramRunningTheTest {
+            running_program: Some(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ProgramRunningTheTest {
                 program: "unshare",
                 arguments_before_the_test_binary: &[
                     "--user",
@@ -911,7 +911,7 @@ fn a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number() 
                     "private",
                 ],
             }),
-            ..crate::testing::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         },
     );
     let said: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();

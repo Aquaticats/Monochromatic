@@ -32,7 +32,7 @@ use crate::landing::the_names_of_the_index_lock::Announce;
 use crate::landing::the_names_of_the_index_lock::lock_path_of;
 use crate::landing::the_names_of_the_index_lock::notice_every;
 use crate::service::service_fault::hooks;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -64,7 +64,7 @@ pub(super) fn link_unless_claim(
 /// a holder that is not any running process.
 pub(super) fn gone_marker(seq: u64) -> String {
     let mut child =
-        crate::testing::test_process_owner::spawn_owned(&mut std::process::Command::new("true"))
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut std::process::Command::new("true"))
             .expect("a short process");
     let pid: i64 = i64::from(child.id());
     child.wait().expect("reaped");

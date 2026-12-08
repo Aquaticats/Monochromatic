@@ -46,7 +46,7 @@ use crate::supervisor_registry::{
     hold_idle_judgment,
 };
 use crate::support_fixture_directories::fixture;
-use crate::support_fixture_directories::fixture_executable::executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::support_fixture_service::{
     Fixture,
     FixtureService,
@@ -1165,7 +1165,7 @@ fn a_merges_push_is_not_run_with_the_services_own_list_while_its_programs_travel
         ));
     // The merge is the control's child however the control ends, as every helper of this target is.
     let mut child: std::process::Child =
-        crate::test_process_owner::spawn_owned(&mut merging).expect("the wrapped merge starts");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut merging).expect("the wrapped merge starts");
     // The merge waits for a file this control writes, which the supervisor's idle rule cannot tell from an endless wait.
     let idle: IdleHold = hold_idle_judgment(child.id());
     held_at_the_marker(&mut child, markers.as_path(), phase, said_path.as_path());

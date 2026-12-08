@@ -46,7 +46,7 @@ use super::fault_run::{
 };
 use super::support::stalling_editor;
 use crate::support_fixture_directories::fixture;
-use crate::support_fixture_directories::fixture_executable::executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::support_fixture_service::Fixture;
 use std::os::unix::process::CommandExt;
 use std::path::{
@@ -117,7 +117,7 @@ exec /usr/bin/git \"$@\"
     // Last, because the condition holds a path that no other name may be looked for in.
     .replace(
         "LIVES",
-        &crate::support_fixture_service::test_alive::while_test_lives(fixture.root.as_path()),
+        &monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_alive::while_test_lives(fixture.root.as_path()),
     );
     executable(directory.join("git").as_path(), script.as_bytes());
     return directory;

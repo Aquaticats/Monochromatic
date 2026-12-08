@@ -204,6 +204,15 @@ ignore = { workspace = true }
 # it is already locked through the scanner's `gix-tempfile`.
 tempfile = { workspace = true }
 
+[dev-dependencies]
+# The test-only half of this crate's fixtures: the disposable folder of one test, the helper child processes
+# that die with it, the output sinks it throws away, the watchdog that ends a run showing no work, and the
+# waits a control gives up under. It is the crate split's ninth library and stands below every other one, so
+# it is a `path` dependency pinned exactly like every other crate of this repository's own; no release file
+# names it, which is why it is a dev-dependency (doc/planning/cli-git-source-layout-target-tree.md, section
+# "disposable-test-folders", and round 10 of the split).
+monochromatic-disposable-test-folders = { path = "../../disposable-test-folders/core-rust", version = "=0.1.0-alpha.1" }
+
 [lints.clippy]
 complexity = { level = "allow", priority = -1 }
 disallowed_methods = "deny"

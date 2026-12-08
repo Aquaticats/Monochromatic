@@ -11,7 +11,7 @@ use crate::subvolume::subvolume_test_support_fixtures::{
     checkout_with_worktree,
 };
 use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
-use crate::testing::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::worktree::worktree_convert_candidate::inspect;
@@ -354,7 +354,7 @@ fn a_dead_owners_claim_is_replaced_and_a_live_owners_claim_stops_the_conversion(
     let platform: PlainPlatform = PlainPlatform::new();
     let admin: PathBuf = admin_of(worktree.as_path());
     let prefix: &std::ffi::OsStr = std::ffi::OsStr::new(CLAIM_PREFIX);
-    let mut other: std::process::Child = crate::testing::test_process_owner::spawn_owned(
+    let mut other: std::process::Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         std::process::Command::new("sleep").arg("30"),
     )
     .expect("sleep");
@@ -477,7 +477,7 @@ fn a_conversion_is_refused_while_the_main_checkout_is_being_migrated() {
     // The stand-in must outlive this test however slow the host is: the conversion reads the claim's owner when it looks
     // at it, and a stand-in that has ended by then makes the claim stale, so the conversion is not refused. Five minutes is
     // six times the longest run seen on a loaded host, and the process group is ended with the test thread anyway.
-    let mut migration: std::process::Child = crate::testing::test_process_owner::spawn_owned(
+    let mut migration: std::process::Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         std::process::Command::new("sleep").arg("300"),
     )
     .expect("sleep");

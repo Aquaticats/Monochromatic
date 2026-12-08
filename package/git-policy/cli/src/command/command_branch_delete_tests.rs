@@ -20,8 +20,8 @@ use crate::command::command_test_support::{
     git_status,
     os_arguments,
 };
-use crate::testing::disposable_test_folders::fixture;
-use crate::testing::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use std::ffi::OsString;
 use std::path::PathBuf;

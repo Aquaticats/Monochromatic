@@ -13,7 +13,7 @@ use std::process::{
 /// so the tree is empty elsewhere.
 #[test]
 fn no_descendant_is_found_without_proc() {
-    let mut sleeper: Child = crate::testing::test_process_owner::spawn_owned(
+    let mut sleeper: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         Command::new("sleep").arg("30").stdin(Stdio::null()),
     )
     .expect("sleep starts");

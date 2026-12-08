@@ -100,7 +100,7 @@ fn world(
     name: &str,
     files: &[Filed],
 ) -> World {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture(name);
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(name);
     let mut sorted: Vec<&Filed> = files.iter().collect();
     sorted.sort_by_key(|filed| {
         return filed.path;
@@ -108,7 +108,7 @@ fn world(
     for filed in &sorted {
         if filed.mode == 0o120_000 {
             std::os::unix::fs::symlink("plain.txt", root.join(filed.path)).expect("link");
-            crate::testing::disposable_test_folders::age(root.join(filed.path).as_path());
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::age(root.join(filed.path).as_path());
             continue;
         }
         tracked(root.as_path(), filed.path, filed.path.as_bytes());
@@ -153,7 +153,7 @@ fn world(
 impl World {
     /// Remove the fixture at the end of a control.
     fn remove(&self) {
-        crate::testing::disposable_test_folders::remove(self.root.as_path());
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(self.root.as_path());
     }
 
     /// The split of this world.

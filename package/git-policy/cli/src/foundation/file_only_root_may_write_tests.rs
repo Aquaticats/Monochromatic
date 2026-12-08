@@ -23,7 +23,7 @@ use super::{
     read_file_only_root_may_write,
     read_file_only_root_may_write_owned_by,
 };
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };

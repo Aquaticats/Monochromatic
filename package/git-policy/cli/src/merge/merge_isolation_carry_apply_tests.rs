@@ -14,7 +14,7 @@ use crate::merge::merge_isolation_carry_reads::changes_between;
 /// The ref of its own that keeps the capture's objects from `git gc`.
 use crate::merge::merge_isolation_carry_ref::keep_capture;
 use crate::merge::merge_isolation_carry_writes::LockWait;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -485,7 +485,7 @@ fn a_path_changed_after_the_capture_is_left_alone() {
 /// const holder = spawnOwned(['sh', '-c', 'exec 3<>"$0"; exec sleep 30', location]);
 /// ```
 fn a_holder_of(location: &Path) -> std::process::Child {
-    let child: std::process::Child = crate::testing::test_process_owner::spawn_owned(
+    let child: std::process::Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         std::process::Command::new("sh")
             .args([
                 "-c",
@@ -552,7 +552,7 @@ fn a_holder_nobody_can_read(
     marker: &Path,
 ) -> std::process::Child {
     let program: &str = "import ctypes, os, sys, time\nfd = os.open(sys.argv[1], os.O_RDWR)\nctypes.CDLL(None, use_errno=True).prctl(4, 0, 0, 0, 0)\nopen(sys.argv[2], 'w').close()\ntime.sleep(30)\n";
-    return crate::testing::test_process_owner::spawn_owned(
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         std::process::Command::new("python3")
             .args([
                 "-c",

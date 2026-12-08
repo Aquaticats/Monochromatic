@@ -88,7 +88,7 @@ fn the_add_s_own_steps_are_what_the_notice_names() {
         "the_add_s_own_steps_are_what_the_notice_names",
         || {
             let root: PathBuf =
-                crate::testing::disposable_test_folders::fixture("add-standing-published");
+                monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("add-standing-published");
             crate::worktree::add_timing_steps::begin(root.join("common"), false);
             the_add_ended();
             assert_eq!(
@@ -123,7 +123,7 @@ fn the_add_s_own_steps_are_what_the_notice_names() {
             );
             add_timing::finish(0);
             assert_eq!(published(), None, "an add that answered publishes no step");
-            crate::testing::disposable_test_folders::remove(root.as_path());
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
         },
     );
 }
@@ -150,7 +150,7 @@ fn a_notice_is_printed_once_the_wait_is_over_and_stops_with_its_value() {
         "a_notice_is_printed_once_the_wait_is_over_and_stops_with_its_value",
         || {
             let root: PathBuf =
-                crate::testing::disposable_test_folders::fixture("add-standing-printed");
+                monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("add-standing-printed");
             crate::worktree::add_timing_steps::begin(root.join("common"), false);
             let standing: bool = crate::worktree::add_timing_steps::begin_step("gitAdd");
             let (announced, heard): (std::sync::mpsc::Sender<String>, Receiver<String>) = channel();
@@ -177,7 +177,7 @@ fn a_notice_is_printed_once_the_wait_is_over_and_stops_with_its_value() {
             drop(notice);
             crate::worktree::add_timing_steps::end_step(standing);
             add_timing::finish(0);
-            crate::testing::disposable_test_folders::remove(root.as_path());
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
         },
     );
 }
@@ -269,7 +269,7 @@ fn a_quiet_add_prints_no_line_and_a_loud_one_does() {
         "a_quiet_add_prints_no_line_and_a_loud_one_does",
         || {
             let root: PathBuf =
-                crate::testing::disposable_test_folders::fixture("add-standing-quiet");
+                monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("add-standing-quiet");
             crate::worktree::add_timing_steps::begin(root.join("common"), false);
             let standing: bool = crate::worktree::add_timing_steps::begin_step("gitAdd");
             let (quiet_lines, quiet_heard): (std::sync::mpsc::Sender<String>, Receiver<String>) =
@@ -305,7 +305,7 @@ fn a_quiet_add_prints_no_line_and_a_loud_one_does() {
             drop(loud);
             crate::worktree::add_timing_steps::end_step(standing);
             add_timing::finish(0);
-            crate::testing::disposable_test_folders::remove(root.as_path());
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
         },
     );
 }
@@ -704,7 +704,7 @@ fn a_plain_add_s_line_names_git_s_own_add_and_the_missing_folder() {
         "a_plain_add_s_line_names_git_s_own_add_and_the_missing_folder",
         || {
             let root: PathBuf =
-                crate::testing::disposable_test_folders::fixture("add-standing-plain-route");
+                monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("add-standing-plain-route");
             // A destination inside a folder that was never made: the ladder's reading of the destination
             // refuses it, and the wrapper runs Git plainly.
             let destination: PathBuf = root.join("missing-parent").join("topic");
@@ -758,7 +758,7 @@ fn a_plain_add_s_line_names_git_s_own_add_and_the_missing_folder() {
                 "and still says why it is plain: {later}"
             );
             the_add_ended();
-            crate::testing::disposable_test_folders::remove(root.as_path());
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
         },
     );
 }

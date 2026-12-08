@@ -8,7 +8,7 @@ use super::*;
 /// Why:
 ///  The action belongs to the whole process,
 ///  and reading it changes nothing.
-use crate::testing::signal_disposition_of_the_process::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::signal_disposition_of_the_process::{
     the_disposition_of,
     the_word_for,
 };

@@ -43,7 +43,7 @@ const STILL_RUNNING_BOUND: Duration = Duration::from_millis(500);
 
 /// A step that would outlive every ceiling a control gives it.
 fn a_step_that_never_answers() -> Child {
-    return crate::testing::test_process_owner::spawn_owned(
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         Command::new("sleep").arg("600").stdin(Stdio::null()),
     )
     .expect("a long-running child");
@@ -115,7 +115,7 @@ fn went_within(
 fn a_step_that_ends_by_itself_is_reported_with_no_ceiling_stop() {
     let mut command: Command = Command::new("true");
     let step: Child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("a child that ends");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("a child that ends");
     let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
         crate::foundation::lazy_runtime::run_on_runtime(
             wait_until_it_exits_the_stop_or_the_ceiling(
@@ -221,7 +221,7 @@ fn a_step_that_ended_before_the_signal_is_reported_by_its_own_status() {
                 .arg("-c")
                 .arg("sleep 0.2; exit 0")
                 .stdin(Stdio::null());
-            let step: Child = crate::testing::test_process_owner::spawn_owned(&mut command)
+            let step: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command)
                 .expect("a step that ends by itself");
             a_control_ends_the_step_here();
             return wait_until_it_exits_the_stop_or_the_ceiling(
@@ -274,7 +274,7 @@ fn a_program_the_kernel_refused_to_signal_is_recorded_in_the_stop() {
         .arg("sleep 600 & echo $!; wait")
         .stdout(Stdio::piped())
         .stdin(Stdio::null());
-    let mut step: Child = crate::testing::test_process_owner::spawn_owned(&mut command)
+    let mut step: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command)
         .expect("a step with a helper");
     let helper: i32 = number_below(&mut step);
     // The step's own descriptor is opened first, so the refusal falls on the helper's.
@@ -340,7 +340,7 @@ fn the_ceiling_asks_the_look_its_caller_handed_it() {
             .arg("-c")
             .arg("sleep 0.4; exit 0")
             .stdin(Stdio::null());
-        let step: Child = crate::testing::test_process_owner::spawn_owned(&mut command)
+        let step: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command)
             .expect("a step that ends by itself");
         let (outcome, a_stop): (ChildOutcome, Option<CeilingStop>) =
             crate::foundation::lazy_runtime::run_on_runtime(
@@ -507,7 +507,7 @@ fn a_program_the_step_started_is_ended_with_it() {
         .arg("sleep 600 & echo $!; wait")
         .stdout(Stdio::piped())
         .stdin(Stdio::null());
-    let mut step: Child = crate::testing::test_process_owner::spawn_owned(&mut command)
+    let mut step: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command)
         .expect("a step with a helper");
     let ceiling: Duration = Duration::from_millis(400);
     let helper: i32 = {
@@ -649,7 +649,7 @@ fn a_step_the_kernel_holds_past_its_ceiling_lands_when_it_ends() {
         .arg("-c")
         .arg("sleep 0.6; exit 0")
         .stdin(Stdio::null());
-    let step: Child = crate::testing::test_process_owner::spawn_owned(&mut command)
+    let step: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command)
         .expect("a step that ends by itself");
     let number: i32 = i32::try_from(step.id()).expect("a process number");
     let ceilings: Ceilings = Ceilings {
@@ -778,7 +778,7 @@ fn a_step_the_kernel_holds_that_ends_after_the_bound_is_reported_by_its_own_stat
                 .arg("-c")
                 .arg("sleep 0.6; exit 0")
                 .stdin(Stdio::null());
-            let step: Child = crate::testing::test_process_owner::spawn_owned(&mut command)
+            let step: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command)
                 .expect("a step that ends by itself");
             let number: i32 = i32::try_from(step.id()).expect("a process number");
             let held: ALookAControlStates = ALookAControlStates::holding(number, "git");
@@ -838,7 +838,7 @@ fn a_step_the_kernel_holds_whose_look_failed_is_waited_for() {
         .arg("-c")
         .arg("sleep 0.6; exit 0")
         .stdin(Stdio::null());
-    let step: Child = crate::testing::test_process_owner::spawn_owned(&mut command)
+    let step: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command)
         .expect("a step that ends by itself");
     let number: i32 = i32::try_from(step.id()).expect("a process number");
     let ceilings: Ceilings = Ceilings {

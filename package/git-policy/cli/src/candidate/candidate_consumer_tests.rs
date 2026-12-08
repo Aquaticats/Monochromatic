@@ -18,19 +18,6 @@
 //! ```
 #![cfg(unix)]
 
-/// The owner a helper process is started with;
-/// this crate keeps no fixtures of its own,
-/// so it takes the one file every target takes.
-#[path = "../testing/test_process_owner.rs"]
-mod test_process_owner;
-
-/// The one place a test-binary child is started,
-/// waited for with a deadline and checked for its one passing test;
-/// the same file the library's own tests use,
-/// which this target cannot reach.
-#[path = "../testing/child_test_process.rs"]
-mod child_test_process;
-
 /// The public interface under control,
 ///  imported the way another crate would.
 use forbidden_strings::{
@@ -70,6 +57,13 @@ use std::process::{
     Output,
 };
 use std::rc::Rc;
+
+/// What:
+///  The one file this target names by its old place under `src/native/testing`,
+///  which the crate split's round 10 lifted into the test-folders library.
+/// Why:
+///  This target reaches it as another crate does,
+///  so it holds no copy of its own.
 
 /// The real Git 2.56.0 executable installed in the verification image.
 const REAL_GIT: &str = "/usr/bin/git";
@@ -258,11 +252,11 @@ fn public_interface_runs_a_policy_pass() {
         ("FORBIDDEN_STRINGS_CACHE_DIR", cache.as_os_str()),
     ];
     // The child's pass is this control's assertion, and its two cache variables must not come in from this process.
-    crate::child_test_process::passed(crate::child_test_process::ChildTest {
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
         exact_test: "public_interface_runs_a_policy_pass",
         environment: environment.as_slice(),
         cleared_environment: &["XDG_CACHE_HOME", "FORBIDDEN_STRINGS_RULES"],
-        ..crate::child_test_process::ChildTest::default()
+        ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
     });
     std::fs::remove_dir_all(&root).expect("remove only the fixture");
 }

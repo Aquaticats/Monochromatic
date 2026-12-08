@@ -647,7 +647,7 @@ fn a_filter_that_creates_a_worktree_through_the_wrapper_settles_it_itself() {
     let fixture: Fixture = fixture("copy-filter-nested");
     let repo: PathBuf = repository_with_rules(&fixture, true);
     let filter: PathBuf = fixture.root.join("smudge-filter");
-    crate::support_fixture_directories::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         filter.as_path(),
         b"#!/bin/sh\ncat\nif [ ! -e ../nested ]; then\n  printf 'ran' > ../filter-ran\n  \"$CLI_GIT_TEST_WRAPPER\" worktree add --quiet -b nested ../nested >&2 || exit 1\nfi\n",
     );

@@ -7,7 +7,7 @@ use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_pr
 /// The object format a repository hashes its blobs under.
 use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::testing::test_support::REAL_GIT;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{fixture, remove};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use std::ffi::OsString;
@@ -27,9 +27,7 @@ fn context() -> GitContext {
         ],
         global_prefix: Vec::new(),
         // The context names no repository, so input files are made in the scratch directory beside the fixtures.
-        common_dir: Some(
-            crate::testing::fixture_support_shared_by_both_test_targets::fixture_root(),
-        ),
+        common_dir: Some(crate::testing::test_support::fixture_root()),
         step_record: CurrentStepRecord::nothing(),
     };
 }
@@ -56,7 +54,7 @@ fn selected_corrections_are_recorded_only_while_the_worktree_holds_the_original(
                 .stdin(std::process::Stdio::piped())
                 .stdout(std::process::Stdio::piped());
             let mut child: std::process::Child =
-                crate::testing::test_process_owner::spawn_owned(&mut command).expect("hash-object");
+                monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("hash-object");
             std::io::Write::write_all(&mut child.stdin.take().expect("stdin"), bytes)
                 .expect("write");
             String::from_utf8_lossy(child.wait_with_output().expect("output").stdout.as_slice())
@@ -122,7 +120,7 @@ fn a_correction_below_the_top_is_recorded_by_its_repository_relative_name() {
             .stdin(std::process::Stdio::piped())
             .stdout(std::process::Stdio::piped());
         let mut child: std::process::Child =
-            crate::testing::test_process_owner::spawn_owned(&mut command).expect("hash-object");
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("hash-object");
         std::io::Write::write_all(&mut child.stdin.take().expect("stdin"), b"old\n")
             .expect("write");
         String::from_utf8_lossy(child.wait_with_output().expect("output").stdout.as_slice())
@@ -184,7 +182,7 @@ fn a_completion_record_reads_its_entry_under_the_callers_conflicting_glob_modes(
             .stdin(std::process::Stdio::piped())
             .stdout(std::process::Stdio::piped());
         let mut child: std::process::Child =
-            crate::testing::test_process_owner::spawn_owned(&mut command).expect("hash-object");
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("hash-object");
         std::io::Write::write_all(&mut child.stdin.take().expect("stdin"), b"old\n")
             .expect("write");
         String::from_utf8_lossy(child.wait_with_output().expect("output").stdout.as_slice())
@@ -255,7 +253,7 @@ fn a_changed_mode_or_an_unchanged_blob_gets_no_completion() {
             .stdin(std::process::Stdio::piped())
             .stdout(std::process::Stdio::piped());
         let mut child: std::process::Child =
-            crate::testing::test_process_owner::spawn_owned(&mut command).expect("hash-object");
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("hash-object");
         std::io::Write::write_all(&mut child.stdin.take().expect("stdin"), bytes).expect("write");
         return String::from_utf8_lossy(
             child.wait_with_output().expect("output").stdout.as_slice(),
@@ -316,7 +314,7 @@ fn a_case_insensitive_lookup_records_the_path_it_asked_about() {
             .stdin(std::process::Stdio::piped())
             .stdout(std::process::Stdio::piped());
         let mut child: std::process::Child =
-            crate::testing::test_process_owner::spawn_owned(&mut command).expect("hash-object");
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("hash-object");
         std::io::Write::write_all(&mut child.stdin.take().expect("stdin"), b"old\n")
             .expect("write");
         String::from_utf8_lossy(child.wait_with_output().expect("output").stdout.as_slice())
@@ -414,7 +412,7 @@ fn only_a_stage_zero_entry_is_settled() {
         .args(["update-index", "--index-info"])
         .stdin(std::process::Stdio::piped());
     let mut child: std::process::Child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("update-index");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("update-index");
     std::io::Write::write_all(&mut child.stdin.take().expect("stdin"), entries.as_bytes())
         .expect("write");
     assert!(child.wait().expect("wait").success());

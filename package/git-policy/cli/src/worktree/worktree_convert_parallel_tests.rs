@@ -13,7 +13,7 @@ use crate::subvolume::subvolume_test_support_fixtures::{
     make_checkout,
 };
 use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -25,7 +25,7 @@ use crate::testing::parallel_test_support::{
     room_for,
 };
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::test_support_wait_bounds::wait_until;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until;
 use crate::worktree::worktree_convert_arguments::RISK_NOTICE;
 use crate::worktree::worktree_convert_budget::CONVERSION_MEMORY;
 use crate::worktree::worktree_convert_budget::CONVERSION_STORAGE_CEILING;

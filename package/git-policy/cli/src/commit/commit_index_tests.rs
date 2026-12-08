@@ -28,7 +28,7 @@ use crate::commit::commit_index_selection::prepare_interactive_selection;
 use crate::commit::private_index_request::indexed_request;
 /// The object-name length a SHA-256 repository's entries hold.
 use crate::repo_read::repo_read_object_format::ObjectFormat;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -1434,7 +1434,7 @@ fn a_pathspec_file_that_is_a_named_pipe_is_not_waited_for() {
     };
     let inside: PathBuf = root.clone();
     let asked =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
             let pathspecs: [OsString; 0] = [];
             let choice: IndexSelection = IndexSelection {
                 mode: TransactionMode::ExplicitPath,

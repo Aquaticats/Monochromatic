@@ -44,7 +44,7 @@ use crate::invocation::forwarded_command::{
 };
 use crate::lock::index_writer_forward::CoordinatedForward;
 use crate::lock::index_writer_forward_step::a_coordinated_run_started;
-use crate::testing::child_test_process::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::{
     ChildTest,
     finished,
 };
@@ -63,13 +63,13 @@ use crate::invocation::start_marker::{
     StartMode,
     marker_value,
 };
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
 use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::testing::test_support::REAL_GIT;
-use crate::testing::test_support::fixture_executable::executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::worktree::worktree_identity::resolve_worktree_identity;
 use std::ffi::{

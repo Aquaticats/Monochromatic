@@ -24,7 +24,7 @@ use crate::command::command_test_support::{
     repository_with_tracked_file,
 };
 use crate::command::rule_argument_rewrite::ArgumentRewrite;
-use crate::testing::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::process::Output;

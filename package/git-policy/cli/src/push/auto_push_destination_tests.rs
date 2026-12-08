@@ -4,7 +4,7 @@
 use super::*;
 use crate::push::auto_push_destination_settings::Destination;
 use crate::push::auto_push_destination_settings::NamedPush;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -251,7 +251,7 @@ fn the_awaited_reads_answer_what_the_synchronous_reads_answer() {
         }
         let named = named_push(&context, "refs/heads/main");
         let (awaited, _ticks): (Result<NamedPush, SingleFlightError>, u32) =
-            crate::testing::ticker_beside_a_wait::with_a_ticker_beside(named_push_awaiting(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::ticker_beside_a_wait::with_a_ticker_beside(named_push_awaiting(
                 &context,
                 "refs/heads/main",
             ));
@@ -264,7 +264,7 @@ fn the_awaited_reads_answer_what_the_synchronous_reads_answer() {
         let (awaited_destination, _destination_ticks): (
             Result<Option<Destination>, SingleFlightError>,
             u32,
-        ) = crate::testing::ticker_beside_a_wait::with_a_ticker_beside(read_destination_awaiting(
+        ) = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::ticker_beside_a_wait::with_a_ticker_beside(read_destination_awaiting(
             &context,
             "refs/heads/main",
         ));
