@@ -235,7 +235,7 @@ export function roundEight({
 
  @example
  ```ts
- const folder = folderOf({ source: '/repo/package/git-policy/cli/src/native/lock/mod.rs', sourceRoot: '/repo/package/git-policy/cli/src' });
+ const folder = folderOf({ source: '/repo/package/git-policy/cli/src/lock/mod.rs', sourceRoot: '/repo/package/git-policy/cli/src' });
  ```
  */
 export function folderOf({
@@ -271,7 +271,7 @@ export function folderOf({
 
  @example
  ```ts
- const module = moduleOf({ source: '/repo/package/git-policy/cli/src/native/foundation/shared.rs' });
+ const module = moduleOf({ source: '/repo/package/git-policy/cli/src/foundation/shared.rs' });
  ```
  */
 export function moduleOf({ source, }: {

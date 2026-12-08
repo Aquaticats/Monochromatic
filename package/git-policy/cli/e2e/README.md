@@ -5,7 +5,7 @@ It is the "Container end-to-end verification" part of
 [`doc/decision/cli-git-concurrent-commits.md`](../../../../doc/decision/cli-git-concurrent-commits.md)
 and slice 8 of
 [`doc/concurrent-commits-implementation-plan.md`](../doc/concurrent-commits-implementation-plan.md).
-Fresh dummy repositories replay realistic concurrent-agent workloads through the native `git` wrapper (`src/native/`),
+Fresh dummy repositories replay realistic concurrent-agent workloads through the native `git` wrapper (`src/`),
 and an invariant checker judges every run.
 
 ## How to run
@@ -52,7 +52,7 @@ The TypeScript wrapper that this suite first verified is retired;
 - `test:e2e:concurrent:native:image` compiles the release `monochromatic-git-policy-cli` in the gate's base image
   (CachyOS with Rust,
   `native-test-base.Containerfile`)
-  and links it as `/opt/native/bin/git` in a copy of the `cli-git-concurrent-e2e` base image,
+  and links it as `/opt/bin/git` in a copy of the `cli-git-concurrent-e2e` base image,
   which starts from the same CachyOS image.
   `GIT_POLICY_NATIVE_IMAGE_TAG` names the native image's tag,
   so concurrent worktrees never share one.
@@ -76,7 +76,7 @@ mise run //package/git-policy/cli:e2e:concurrent:trace
 ## Commit service
 
 Every commit the scenarios make lands through the resident commit service,
-the wrapper's own `/opt/native/monochromatic-git-policy-cli`
+the wrapper's own `/opt/monochromatic-git-policy-cli`
 started with the words `monochromatic-git-policy-cli service run` (`SERVICE_MODE_WORDS` in `service-launch-fixture.ts`).
 Each scenario starts its own service (`service-fixture.ts`) with its own runtime directory (`XDG_RUNTIME_DIR`)
 and journal under `<scenario root>/service/`,
@@ -133,7 +133,7 @@ The instruments that replace them add nothing to the release executables:
   or of the service,
   at a seeded offset or at an observable instant.
 - The fault points of the release service (`CLI_GIT_TEST_ONLY_SERVICE_FAULT`,
-  `src/native/service/service_fault.rs`):
+  `src/service/service_fault.rs`):
   `after-objects`,
   `after-intent`,
   `after-ref`,
@@ -144,7 +144,7 @@ The instruments that replace them add nothing to the release executables:
 A declared `postCommit` action in `monochromatic-git-policy-cli.config.jsonc` is not an instrument:
 that facility was built and deleted on the owner's instruction,
 and the key is a configuration error
-(`src/native/config/config_parse.rs`,
+(`src/config/config_parse.rs`,
 `SPEC.md` "External hooks").
 
 ### Scenarios whose instrument no longer runs
@@ -208,7 +208,7 @@ so the wrapper finds the packaged Git behind
 itself.
 Pacman checks package signatures (`SigLevel = Required DatabaseOptional`).
 
-The native image adds `/opt/native/bin/git`,
+The native image adds `/opt/bin/git`,
  a link to the release executable,
  on top of this image.
 
@@ -386,7 +386,7 @@ Design scenarios exercise the accepted concurrent-commit design:
   The first lands,
   and the second,
   which prepared against the branch before that,
-  has the bytes it captured merged onto the branch (`src/native/landing/service_replay.rs`);
+  has the bytes it captured merged onto the branch (`src/landing/service_replay.rs`);
   a write the harness makes after the second command started never appears in its commit.
 - `shared-file-adjacent-edits`:
   the first agent edits one line and is queued at a frozen service,
@@ -507,11 +507,11 @@ Design scenarios exercise the accepted concurrent-commit design:
   and a follow-up commit is made.
   The dead service's claims stay out of reach until their lease (`CLAIM_LEASE`,
   120 s,
-  `src/native/landing/service_work.rs`) runs out,
+  `src/landing/service_work.rs`) runs out,
   because a service that is still running renews its claims
   and a claim's holder is never told by process ID.
   The restarted service looks at the repository again when the lease is over (`work_loop`,
-  `src/native/service/service_server.rs`),
+  `src/service/service_server.rs`),
   requeues the claims and runs them.
   The scenario therefore waits the lease plus a margin (`CLAIM_RECOVERY_BUDGET_MS`,
   counted from the kill)
@@ -540,7 +540,7 @@ Design scenarios exercise the accepted concurrent-commit design:
   the same kill and restart with nobody committing afterwards:
   no wrapper command runs and no wake reaches the restarted service,
   so the claims can be run only by the service's own look at the repositories it was woken for
-  (`src/native/landing/service_claim_watch.rs`).
+  (`src/landing/service_claim_watch.rs`).
   It answers the objection that the recovery of `sigkill-service-during-work` might depend on the follow-up commit's wake,
   and it fails with the claims left in `claimed` on a service without that look (2026-11-04).
   It runs just over the lease,
@@ -605,7 +605,7 @@ it silences only traditional hooks and leaves config hooks running
 ### Phase markers
 
 No scenario arms a phase marker.
-The wrapper's `CLI_GIT_TEST_ONLY_PHASE_SIGNAL` (`src/native/transaction/transaction_phase.rs`) names only the phases of an isolated
+The wrapper's `CLI_GIT_TEST_ONLY_PHASE_SIGNAL` (`src/transaction/transaction_phase.rs`) names only the phases of an isolated
 merge and of a commit headed for the service,
 which the binary tests of the crate use;
 the phases of the retired landing are gone.
@@ -1243,7 +1243,7 @@ three guest tests at `test result: ok. 1 passed` each,
 with every `DOCTOR-GUEST-REMOVAL` and `CLONE-FACTS-GUEST` line they print.
 The third test,
 `zfs_doctor_route_guest_three_groups_and_each_finding`,
-fails at `src/native/binary/binary_zfs_doctor_route_guest_tests.rs:1583` on a product answer:
+fails at `src/binary/binary_zfs_doctor_route_guest_tests.rs:1583` on a product answer:
 with the step-19 and step-20 facts unread,
 it expects the `cancel-command` check to be
 `unknown` and the product answers `pass`.
@@ -1365,7 +1365,7 @@ and a run killed part-way leaves the same mounts for the next run's first lines.
 ## The ZFS sweep arms
 
 The same driver runs plan step 8's arms in the same guest,
-under `src/native/binary/binary_zfs_sweep_guest_tests.rs` and the `sweep-arm.log` it pulls back
+under `src/binary/binary_zfs_sweep_guest_tests.rs` and the `sweep-arm.log` it pulls back
 (`doc/planning/cli-git-zfs-worktree-implementation-plan.md`,
 step 8,
 "Acceptance tests" and "VM measurements").
@@ -1447,7 +1447,7 @@ The arms:
   one sweep over one more child than the bound visits stops at the bound,
   says so,
   and prints the milliseconds it took beside the constant in
-  `src/native/worktree_clone_mount_handler/sweep_dataset_reader.rs`;
+  `src/worktree_clone_mount_handler/sweep_dataset_reader.rs`;
 - the four shapes that name no checkout,
   each on its own sweep run:
   no file at all,
@@ -1542,7 +1542,7 @@ step 8,
 ## The checkout-propagation step's arm and the trigger measurement
 
 `propagation-step-guest.ts` runs plan step 19's private-propagation step
-(`package/git-policy/cli/src/native/checkout_propagation/`,
+(`package/git-policy/cli/src/checkout_propagation/`,
 and `SPEC.md`'s passage of the same name)
 in a guest of the adoption driver's recipe:
 one file-backed pool,
@@ -1624,8 +1624,8 @@ MVM_BACKEND=ovh node e2e/propagation-step-guest.ts all --name zfs-r6-propagation
 which is the work the gate unit's `ExecStopPost` does now that `zfs-root shutdown-unmount` runs the pass.
 The arm calls the pass itself as root,
 so what it proves is the pass and not the mode above it.
-The pass is `src/native/worktree_clone_shutdown_unmount_pass/`,
-the arm is `src/native/binary/binary_zfs_shutdown_unmount_guest_tests.rs` under the `native_binary` target,
+The pass is `src/worktree_clone_shutdown_unmount_pass/`,
+the arm is `src/binary/binary_zfs_shutdown_unmount_guest_tests.rs` under the `native_binary` target,
 and the two scripts it runs are `e2e/shutdown-unmount-guest-scripts.ts`:
 the build unpacks this worktree and compiles the crate's test targets,
 and the arm runs one `nextest` filterset.
@@ -1661,7 +1661,7 @@ one `SHUTDOWN-UNMOUNT` marker each:
 - this boot's readiness record is withdrawn,
   so the wrapper's own add preflight finds no report standing for this boot
   and admits no attach
-  (`src/native/worktree_clone_add_route/add_preflight.rs`,
+  (`src/worktree_clone_add_route/add_preflight.rs`,
   `admit_the_handler`);
 - both clones' `org.mochromatic:git-worktree-clone-mount-desired-state` property is exactly what it was;
 - a second pass,
@@ -2045,7 +2045,7 @@ and the foundation pick")
 against a real pool in a guest of the same recipe,
 where every one of these steps is a mount,
 a destroy or a `/dev/zfs` request
-(arms in `src/native/binary/binary_zfs_removal_force_guest_*`,
+(arms in `src/binary/binary_zfs_removal_force_guest_*`,
 fixture in `binary_zfs_removal_force_guest_fixture.rs`).
 Each arm makes its own pool from a file,
 its own checkout with one real registration,
@@ -2130,11 +2130,11 @@ which a checkout outside this repository meets first:
   the fixture's own `.gitignore` holds `.claude/`,
   and the add's trash needs nothing there
   because the wrapper writes `/.claude/cli-git-trash/` into the repository's `info/exclude`
-  (`src/native/worktree/worktree_trash_exclude_line.rs`);
+  (`src/worktree/worktree_trash_exclude_line.rs`);
 - the cleanliness refusal is said before the removal's proof,
   so a person at a clone the wrapper
   cannot prove whose slot holds a change reads only about the change
-  (`src/native/worktree_copying/worktree_removal_of_a_bound_clone.rs`,
+  (`src/worktree_copying/worktree_removal_of_a_bound_clone.rs`,
   where the proof's reading
   returns before the removal's own report is built).
 
@@ -2276,14 +2276,14 @@ and the arm is red for that:
 
 ```text
 DESTRUCTION step=arm-5-enter
-thread 'worktree_clone_removal_proof_and_plan::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms' (161148) panicked at src/native/worktree_clone_removal_proof_and_plan/removal_destruction_guest_arm_tests.rs:588:18:
+thread 'worktree_clone_removal_proof_and_plan::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms' (161148) panicked at src/worktree_clone_removal_proof_and_plan/removal_destruction_guest_arm_tests.rs:588:18:
 the entry's proof refuses a replacement clone, and this run stopped with TheCloneCannotBeProved { slot: "fix-flaky-test", cause: "the pool answers `11561997717967571473` for `zfsstep15destruction/clones/fix-flaky-test`'s `cloneGuid`, where the add recorded `7891697508498603711`", recorded_guid: "7891697508498603711", answered_guid: Some("11561997717967571473") }
 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11511 filtered out; finished in 1.45s
      Summary [   3.906s] 4/5 tests run: 3 passed, 1 failed, 11507 skipped
 ```
 
 The line it names is the arm's `panic!` at
-`src/native/worktree_clone_removal_proof_and_plan/removal_destruction_guest_arm_tests.rs:659:18`
+`src/worktree_clone_removal_proof_and_plan/removal_destruction_guest_arm_tests.rs:659:18`
 since `fcbb41f64f` on 2026-11-29T06:45:06-05:00,
 where it says the same sentence with `as one the wrapper cannot prove` inserted.
 
@@ -2299,13 +2299,13 @@ which `b5fda7dced` says before the removal's proof,
 merged at `75f2a0e009` on 2026-11-28T19:18:49-05:00:
 
 ```text
-thread 'zfs_removal_refusal_guest::zfs_removal_refusal_guest' (161516) panicked at src/native/binary/binary_zfs_removal_refusal_guest_tests.rs:620:5:
+thread 'zfs_removal_refusal_guest::zfs_removal_refusal_guest' (161516) panicked at src/binary/binary_zfs_removal_refusal_guest_tests.rs:620:5:
 `git worktree remove` is refused: the clone bound to the slot `fix-flaky-test` is unmounted from its slot, so nothing reads whether its worktree holds modified or untracked files, and this removal destroys the clone and every file in it. Nothing was removed and Git did not run. Ways forward: mount the clone at its slot and run the removal again, which then reads the worktree Git's own removal reads, or run `git worktree remove --force fix-flaky-test`, which destroys the clone with whatever its dataset holds: one force passes this refusal.
 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1396 filtered out; finished in 0.48s
 ```
 
 The line it names is the arm's unmounted-clone assertion at
-`src/native/binary/binary_zfs_removal_refusal_guest_tests.rs:675:5`
+`src/binary/binary_zfs_removal_refusal_guest_tests.rs:675:5`
 since `e02a5842f8` on 2026-11-29T06:03:22-05:00,
 which reads the refusal's own sentence rather than the whole refusal.
 
@@ -2412,7 +2412,7 @@ and the address is written `<address>` here,
 because no committed file may hold one;
 that push passed on the attempt after it.
 The same run built a push of this branch at merge commit `2871abe2b2`,
-whose `package/git-policy/cli/src/native` matched this branch's tree byte for byte,
+whose `package/git-policy/cli/src` matched this branch's tree byte for byte,
 which `diff -r` over that folder proved by answering nothing.
 Then it laid the pool and ran the arms.
 The run step ended 0 on its first attempt and the arm's own result line is:
@@ -2649,7 +2649,7 @@ Its line is the panic the driver's own nextest run printed:
 
 ```text
 DESTRUCTION step=arm-5-enter
-thread 'worktree_clone_removal_proof_and_plan::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms' (150929) panicked at src/native/worktree_clone_removal_proof_and_plan/removal_destruction_guest_arm_tests.rs:588:18:
+thread 'worktree_clone_removal_proof_and_plan::removal_destruction_guest_arm_tests::the_removal_destruction_guest_arms' (150929) panicked at src/worktree_clone_removal_proof_and_plan/removal_destruction_guest_arm_tests.rs:588:18:
 the entry's proof refuses a replacement clone, and this run stopped with TheCloneCannotBeProved { slot: "fix-flaky-test", cause: "the pool answers `16044311636830445294` for `zfsstep15destruction/clones/fix-flaky-test`'s `cloneGuid`, where the add recorded `18103453430312760743`", recorded_guid: "18103453430312760743", answered_guid: Some("16044311636830445294") }
 ```
 
@@ -2679,15 +2679,15 @@ This run was the first to reach that arm.
 and the scene it stops at was added on 2026-11-28 by `42656b1848`:
 
 ```text
-thread 'worktree_clone_removal_proof_and_plan::removal_guest_arm_tests::the_removal_lineage_guest_arms' (162473) panicked at src/native/worktree_clone_removal_proof_and_plan/removal_guest_arm_tests.rs:325:18:
+thread 'worktree_clone_removal_proof_and_plan::removal_guest_arm_tests::the_removal_lineage_guest_arms' (162473) panicked at src/worktree_clone_removal_proof_and_plan/removal_guest_arm_tests.rs:325:18:
 one force refuses at the bookmark rule, not APlanStands { slot: "fix-flaky-test", path: "/home/zfs-step-14-fixture/repo/.git/monochromatic-git-policy-cli/clone-destruction-plans/6990944645625972490" }
 ```
 
 The scene this names was rewritten by `10855b1e34` on 2026-11-29T13:26:43-05:00:
-`src/native/worktree_clone_removal_proof_and_plan/removal_guest_arm_tests.rs:325`
+`src/worktree_clone_removal_proof_and_plan/removal_guest_arm_tests.rs:325`
 now holds a blank line between two arms,
 and `one force refuses at the bookmark rule` stands at
-`src/native/worktree_clone_removal_proof_and_plan/removal_guest_arm_tests.rs:347`.
+`src/worktree_clone_removal_proof_and_plan/removal_guest_arm_tests.rs:347`.
 
 That arm's first scene enters the removal and writes a destruction plan.
 The scene that expects one force to refuse at a bookmark nothing explains then enters the same fixture with one force,
@@ -3205,7 +3205,7 @@ where a step's duration is its whole step:
   it printed its 25 claims and passed.
 - The same step runs the gatherer's arm,
   `zfs_doctor_clone_facts_guest` in
-  `src/native/health/doctor_zfs_route/clone_facts_guest_arm_tests.rs`,
+  `src/health/doctor_zfs_route/clone_facts_guest_arm_tests.rs`,
   in the same bound and the same guest:
   it builds six managed clones in one repository
   (mounted,
@@ -3303,7 +3303,7 @@ so the arms run only in a guest of the round's own,
 and each one starts the built wrapper through a `git` link in a fixture search
 path with an environment that names no session bus.
 
-The arms live in `src/native/binary/binary_zfs_grammar_commands_guest_tests.rs`
+The arms live in `src/binary/binary_zfs_grammar_commands_guest_tests.rs`
 and run one at a time,
 one `native_binary` nextest run each,
 because each builds the design's checkout and its clone over the same pool:
@@ -3337,7 +3337,7 @@ a slot whose records hold no plan,
 no staged record and no `unmount` request is refused with exit `2` as not being
 removed,
 and a slot name no folder answers is a damaged `.git` pointer at exit `1`
-(`src/native/worktree_clone_removal_cancel/the_proof_reads.rs`,
+(`src/worktree_clone_removal_cancel/the_proof_reads.rs`,
 `read_the_records`),
 so an arm about a slot no removal has touched names a slot the fixture built.
 
@@ -3390,7 +3390,7 @@ its measurement arm
 and the holder scan beside it are in `e2e/step-22-arms/`,
 and two more arms live beside the measurement arm as files of the `native_binary` test target,
 which the same test calls in the order the record reads:
-`src/native/binary/binary_zfs_step_22_large_parent_guest_tests.rs`
+`src/binary/binary_zfs_step_22_large_parent_guest_tests.rs`
 sweeps a parent at 16,
 64,
 128,
@@ -3565,7 +3565,7 @@ while every phase before it held:
 
 ```text
 FORCEDACT phase=system-unit-task-ended manager=system unit=forced-act-system-holder control=refused end=exited-after-the-ask unit-after=gone unmount=errno 2 destroy=refused caller-job=alive ms=10120
-thread 'worktree_clone_forced_removal::the_test_modules_of_the_forced_removals_arm::the_forced_act_guest_arms::the_forced_act_guest_arm_tests' (149838) panicked at src/native/worktree_clone_forced_removal/the_forced_act_guest_arms_tests.rs:890:5:
+thread 'worktree_clone_forced_removal::the_test_modules_of_the_forced_removals_arm::the_forced_act_guest_arms::the_forced_act_guest_arm_tests' (149838) panicked at src/worktree_clone_forced_removal/the_forced_act_guest_arms_tests.rs:890:5:
 the host's unmount and the head destroy follow: FORCEDACT phase=system-unit-task-ended manager=system unit=forced-act-system-holder control=refused end=exited-after-the-ask unit-after=gone unmount=errno 2 destroy=refused caller-job=alive ms=10120
 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11731 filtered out; finished in 79.23s
 ```
@@ -3597,7 +3597,7 @@ so `accepted` and every other errno are the phase's failure,
 and an unrelated error reads as its own number and never as `refused`.
 The count in that closing line is the arm's on the day of this run;
 the arm states `13` since the stop's journal phase was added beside the unit's own
-(`src/native/worktree_clone_forced_removal/the_forced_act_guest_arms_tests.rs`,
+(`src/worktree_clone_forced_removal/the_forced_act_guest_arms_tests.rs`,
 where the count and the phase names are).
 
 ### The control shown red: the holder taken out
@@ -3610,7 +3610,7 @@ which is what a control that names no refusal must do:
 
 ```text
 FORCEDACT phase=system-unit-task-ended copy-in=the-namespace-the-units-see unmount-asked-in=the-namespace-the-units-see manager=system unit=forced-act-system-holder hold=working-directory control=accepted end=exited-after-the-ask unit-after=gone unmount=errno 22 destroy=gone caller-job=alive ms=10127
-thread '...the_forced_act_guest_arms::the_forced_act_guest_arm_tests' (168739) panicked at src/native/worktree_clone_forced_removal/the_forced_act_guest_arms_tests.rs:885:5:
+thread '...the_forced_act_guest_arms::the_forced_act_guest_arm_tests' (168739) panicked at src/worktree_clone_forced_removal/the_forced_act_guest_arms_tests.rs:885:5:
 the unmount is refused with `EBUSY` while that unit's task holds the copy, which is the refusal the phase is about and not another error: FORCEDACT phase=system-unit-task-ended ... control=accepted ...
 ```
 
@@ -3758,7 +3758,7 @@ and the tree this round's branch leaves changes what a person typing those lines
 The arm now reads the path holders of the command's own mount namespace before it
 asks for the clone's unmount,
 and ends the ones force may end there
-(`src/native/worktree_clone_forced_removal/the_holders_the_arm_ends_before_the_plan.rs`),
+(`src/worktree_clone_forced_removal/the_holders_the_arm_ends_before_the_plan.rs`),
 so arm `7a`'s holder is the process that is asked out before the plan rather than a process two forces never list.
 A holder of that namespace that this command may not end,
 which is the command's own process,
@@ -3802,7 +3802,7 @@ The run's own lines about that arm,
 whole:
 
 ```text
-thread 'zfs_removal_force_guest_holders::zfs_removal_force_guest_a_holders_namespaces_arm' (147714) panicked at src/native/binary/binary_zfs_removal_force_guest_holders_tests.rs:660:5:
+thread 'zfs_removal_force_guest_holders::zfs_removal_force_guest_a_holders_namespaces_arm' (147714) panicked at src/binary/binary_zfs_removal_force_guest_holders_tests.rs:660:5:
 the act ended the one task of the namespace that held the copy, so the clone's destroy could finish: REMOVAL-FORCE arm=15 ...
 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1452 filtered out; finished in 1.79s
 ```

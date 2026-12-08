@@ -111,7 +111,7 @@ type FixtureShape = {
 
  @example
  ```ts
- const fixture = await makeCrate({ files: ['src/native/alpha/alpha.rs'], entries: ['missing-link src/native/alpha -> src/native/beta'] });
+ const fixture = await makeCrate({ files: ['src/alpha/alpha.rs'], entries: ['missing-link src/alpha -> src/beta'] });
  ```
  */
 async function makeCrate(shape: FixtureShape,): Promise<Fixture> {
@@ -238,7 +238,7 @@ async function listTextOf({ fixture }: { readonly fixture: Fixture; }): Promise<
 
  @example
  ```ts
- const text = await linkTextAt({ root, entryPath: 'src/native/a/uses/b' });
+ const text = await linkTextAt({ root, entryPath: 'src/a/uses/b' });
  ```
  */
 async function linkTextAt({ root, entryPath }: {
@@ -260,7 +260,7 @@ async function linkTextAt({ root, entryPath }: {
 
  @example
  ```ts
- standsAt({ root, path: 'src/native/a/uses' }); // => false
+ standsAt({ root, path: 'src/a/uses' }); // => false
  ```
  */
 function standsAt({ root, path }: {
@@ -285,12 +285,12 @@ await describe({
          The crate this control runs over, which holds a pair of folders that use each other.
          */
         const fixture = await makeCrate({
-          files: ['src/native/alpha/alpha.rs', 'src/native/beta/beta.rs',],
+          files: ['src/alpha/alpha.rs', 'src/beta/beta.rs',],
           entries: [
             '# a fixture list',
-            'uses src/native/alpha -> src/native/beta',
-            'uses src/native/beta -> src/native/alpha',
-            'missing-link src/native/alpha -> src/native/beta',
+            'uses src/alpha -> src/beta',
+            'uses src/beta -> src/alpha',
+            'missing-link src/alpha -> src/beta',
           ],
         },);
         /**
@@ -312,18 +312,18 @@ await describe({
           answer,
           dryRun: false,
         },),).toBe(
-          'line 4: REFUSED missing-link src/native/alpha -> src/native/beta, '
-            + 'decided by line 2: the list holds uses src/native/alpha -> src/native/beta, '
+          'line 4: REFUSED missing-link src/alpha -> src/beta, '
+            + 'decided by line 2: the list holds uses src/alpha -> src/beta, '
             + 'a use inside a loop it tolerates',
         );
         expect(standsAt({
           root: fixture.root,
-          path: 'src/native/alpha/uses',
+          path: 'src/alpha/uses',
         },),).toBe(false,);
         expect(dataLines({ text: await listTextOf({ fixture, },), },),).toEqual([
-          'uses src/native/alpha -> src/native/beta',
-          'uses src/native/beta -> src/native/alpha',
-          'missing-link src/native/alpha -> src/native/beta',
+          'uses src/alpha -> src/beta',
+          'uses src/beta -> src/alpha',
+          'missing-link src/alpha -> src/beta',
         ],);
         expect(report.exitCode,).toBe(0,);
       },
@@ -336,8 +336,8 @@ await describe({
          The crate this control runs over, whose one entry points at a folder above its own.
          */
         const fixture = await makeCrate({
-          files: ['src/native/team/one/one.rs',],
-          entries: ['missing-link src/native/team/one -> src/native/team',],
+          files: ['src/team/one/one.rs',],
+          entries: ['missing-link src/team/one -> src/team',],
         },);
         /**
          What the run answered.
@@ -358,13 +358,13 @@ await describe({
           answer,
           dryRun: false,
         },),).toBe(
-          'line 1: REFUSED missing-link src/native/team/one -> src/native/team, '
-            + 'decided by line 1: src/native/team is an ancestor of src/native/team/one, '
+          'line 1: REFUSED missing-link src/team/one -> src/team, '
+            + 'decided by line 1: src/team is an ancestor of src/team/one, '
             + 'so the link would point up its own tree',
         );
         expect(standsAt({
           root: fixture.root,
-          path: 'src/native/team/one/uses',
+          path: 'src/team/one/uses',
         },),).toBe(false,);
         expect(report.exitCode,).toBe(0,);
       },
@@ -378,15 +378,15 @@ await describe({
          */
         const fixture = await makeCrate({
           files: [
-            'src/native/chain_one/chain_one.rs',
-            'src/native/chain_two/chain_two.rs',
-            'src/native/chain_three/chain_three.rs',
+            'src/chain_one/chain_one.rs',
+            'src/chain_two/chain_two.rs',
+            'src/chain_three/chain_three.rs',
           ],
           entries: [
-            'uses src/native/chain_one -> src/native/chain_two',
-            'uses src/native/chain_two -> src/native/chain_three',
-            'uses src/native/chain_three -> src/native/chain_one',
-            'missing-link src/native/chain_one -> src/native/chain_three',
+            'uses src/chain_one -> src/chain_two',
+            'uses src/chain_two -> src/chain_three',
+            'uses src/chain_three -> src/chain_one',
+            'missing-link src/chain_one -> src/chain_three',
           ],
         },);
         /**
@@ -408,13 +408,13 @@ await describe({
           answer,
           dryRun: false,
         },),).toBe(
-          'line 4: REFUSED missing-link src/native/chain_one -> src/native/chain_three, '
-            + 'decided by line 1: src/native/chain_one and src/native/chain_three sit in one loop, '
+          'line 4: REFUSED missing-link src/chain_one -> src/chain_three, '
+            + 'decided by line 1: src/chain_one and src/chain_three sit in one loop, '
             + 'and none of the uses lines 1, 2, 3 names the pair',
         );
         expect(standsAt({
           root: fixture.root,
-          path: 'src/native/chain_one/uses',
+          path: 'src/chain_one/uses',
         },),).toBe(false,);
       },
     },),
@@ -427,13 +427,13 @@ await describe({
          */
         const fixture = await makeCrate({
           files: [
-            'src/native/household/mod.rs',
-            'src/native/household/one/mod.rs',
-            'src/native/neighbour/mod.rs',
+            'src/household/mod.rs',
+            'src/household/one/mod.rs',
+            'src/neighbour/mod.rs',
           ],
           entries: [
-            'uses src/native/neighbour -> src/native/household',
-            'summary-missing src/native/household src/native/neighbour',
+            'uses src/neighbour -> src/household',
+            'summary-missing src/household src/neighbour',
           ],
         },);
         /**
@@ -455,13 +455,13 @@ await describe({
           answer,
           dryRun: false,
         },),).toBe(
-          'line 2: REFUSED summary-missing src/native/household src/native/neighbour, '
-            + 'decided by line 1: the list holds uses src/native/neighbour -> src/native/household, '
-            + 'so the group src/native/household sits on one side of a loop it tolerates',
+          'line 2: REFUSED summary-missing src/household src/neighbour, '
+            + 'decided by line 1: the list holds uses src/neighbour -> src/household, '
+            + 'so the group src/household sits on one side of a loop it tolerates',
         );
         expect(standsAt({
           root: fixture.root,
-          path: 'src/native/household/uses',
+          path: 'src/household/uses',
         },),).toBe(false,);
       },
     },),
@@ -477,10 +477,10 @@ await describe({
          The crate this control runs over, whose one entry joins two folders no use names.
          */
         const fixture = await makeCrate({
-          files: ['src/native/gamma/gamma.rs', 'src/native/delta/delta.rs',],
+          files: ['src/gamma/gamma.rs', 'src/delta/delta.rs',],
           entries: [
             '# a fixture list',
-            'missing-link src/native/gamma -> src/native/delta',
+            'missing-link src/gamma -> src/delta',
           ],
         },);
         /**
@@ -502,11 +502,11 @@ await describe({
           answer,
           dryRun: false,
         },),).toBe(
-          'line 2: wrote src/native/gamma/uses/delta -> ../../delta, and deleted the line',
+          'line 2: wrote src/gamma/uses/delta -> ../../delta, and deleted the line',
         );
         expect(await linkTextAt({
           root: fixture.root,
-          entryPath: 'src/native/gamma/uses/delta',
+          entryPath: 'src/gamma/uses/delta',
         },),).toBe('../../delta',);
         expect(dataLines({ text: await listTextOf({ fixture, },), },),).toEqual([],);
         expect(report.exitCode,).toBe(0,);
@@ -521,11 +521,11 @@ await describe({
          */
         const fixture = await makeCrate({
           files: [
-            'src/native/household/mod.rs',
-            'src/native/household/one/mod.rs',
-            'src/native/neighbour/mod.rs',
+            'src/household/mod.rs',
+            'src/household/one/mod.rs',
+            'src/neighbour/mod.rs',
           ],
-          entries: ['summary-missing src/native/household src/native/neighbour',],
+          entries: ['summary-missing src/household src/neighbour',],
         },);
         /**
          What the run answered.
@@ -546,11 +546,11 @@ await describe({
           answer,
           dryRun: false,
         },),).toBe(
-          'line 1: wrote src/native/household/uses/neighbour -> ../../neighbour, and deleted the line',
+          'line 1: wrote src/household/uses/neighbour -> ../../neighbour, and deleted the line',
         );
         expect(await linkTextAt({
           root: fixture.root,
-          entryPath: 'src/native/household/uses/neighbour',
+          entryPath: 'src/household/uses/neighbour',
         },),).toBe('../../neighbour',);
         expect(dataLines({ text: await listTextOf({ fixture, },), },),).toEqual([],);
       },
@@ -568,12 +568,12 @@ await describe({
          */
         const fixture = await makeCrate({
           files: [
-            'src/native/iota/iota.rs',
-            'src/native/kappa/kappa.rs',
-            'src/native/lambda/lambda.rs',
+            'src/iota/iota.rs',
+            'src/kappa/kappa.rs',
+            'src/lambda/lambda.rs',
           ],
-          entries: ['missing-link src/native/iota -> src/native/kappa',],
-          links: [{ at: 'src/native/iota/uses/kappa', to: '../../lambda', },],
+          entries: ['missing-link src/iota -> src/kappa',],
+          links: [{ at: 'src/iota/uses/kappa', to: '../../lambda', },],
         },);
         /**
          What the run answered.
@@ -594,15 +594,15 @@ await describe({
           answer,
           dryRun: false,
         },),).toBe(
-          'line 1: FAULT missing-link src/native/iota -> src/native/kappa, '
-            + 'src/native/iota/uses/kappa already stands as a link to ../../lambda',
+          'line 1: FAULT missing-link src/iota -> src/kappa, '
+            + 'src/iota/uses/kappa already stands as a link to ../../lambda',
         );
         expect(await linkTextAt({
           root: fixture.root,
-          entryPath: 'src/native/iota/uses/kappa',
+          entryPath: 'src/iota/uses/kappa',
         },),).toBe('../../lambda',);
         expect(dataLines({ text: await listTextOf({ fixture, },), },),).toEqual([
-          'missing-link src/native/iota -> src/native/kappa',
+          'missing-link src/iota -> src/kappa',
         ],);
         expect(report.exitCode,).toBe(1,);
       },
@@ -615,8 +615,8 @@ await describe({
          The crate this control runs over, which holds no folder whose index is a `mod.rs`.
          */
         const fixture = await makeCrate({
-          files: ['src/native/flat/flat.rs', 'src/native/other/other.rs',],
-          entries: ['summary-missing src/native/flat src/native/other',],
+          files: ['src/flat/flat.rs', 'src/other/other.rs',],
+          entries: ['summary-missing src/flat src/other',],
         },);
         /**
          What the run answered.
@@ -634,10 +634,10 @@ await describe({
         ],);
         expect(standsAt({
           root: fixture.root,
-          path: 'src/native/flat/uses',
+          path: 'src/flat/uses',
         },),).toBe(false,);
         expect(dataLines({ text: await listTextOf({ fixture, },), },),).toEqual([
-          'summary-missing src/native/flat src/native/other',
+          'summary-missing src/flat src/other',
         ],);
         expect(report.exitCode,).toBe(0,);
       },
@@ -650,8 +650,8 @@ await describe({
          The crate this control runs over, whose one entry holds no target.
          */
         const fixture = await makeCrate({
-          files: ['src/native/alpha/alpha.rs', 'src/native/beta/beta.rs',],
-          entries: ['missing-link src/native/alpha',],
+          files: ['src/alpha/alpha.rs', 'src/beta/beta.rs',],
+          entries: ['missing-link src/alpha',],
         },);
         /**
          The failure the run raised, which is the list it could not read.
@@ -668,11 +668,11 @@ await describe({
         }
         expect(caught,).toBeInstanceOf(FolderRuleListError,);
         expect((caught as Error).message,).toContain(
-          'line 1 holds `missing-link src/native/alpha`, which is not the shape a line of this list takes',
+          'line 1 holds `missing-link src/alpha`, which is not the shape a line of this list takes',
         );
         expect(standsAt({
           root: fixture.root,
-          path: 'src/native/alpha/uses',
+          path: 'src/alpha/uses',
         },),).toBe(false,);
       },
     },),
@@ -684,13 +684,13 @@ await describe({
          The crate this control runs over, which holds the very link one line records as owed.
          */
         const fixture = await makeCrate({
-          files: ['src/native/mu/mu.rs', 'src/native/nu/nu.rs',],
+          files: ['src/mu/mu.rs', 'src/nu/nu.rs',],
           entries: [
             '# a list whose one line a link already closes',
-            'missing-link src/native/mu -> src/native/nu',
-            'group-file src/native/mu mu.rs',
+            'missing-link src/mu -> src/nu',
+            'group-file src/mu mu.rs',
           ],
-          links: [{ at: 'src/native/mu/uses/nu', to: '../../nu', },],
+          links: [{ at: 'src/mu/uses/nu', to: '../../nu', },],
         },);
         /**
          What the run answered.
@@ -711,15 +711,15 @@ await describe({
           answer,
           dryRun: false,
         },),).toBe(
-          'line 2: wrote src/native/mu/uses/nu -> ../../nu, and deleted the line',
+          'line 2: wrote src/mu/uses/nu -> ../../nu, and deleted the line',
         );
         expect(await linkTextAt({
           root: fixture.root,
-          entryPath: 'src/native/mu/uses/nu',
+          entryPath: 'src/mu/uses/nu',
         },),).toBe('../../nu',);
         expect(await listTextOf({ fixture, }),).toBe(
           `# a list whose one line a link already closes${lineBreak}`
-            + `group-file src/native/mu mu.rs${lineBreak}`,
+            + `group-file src/mu mu.rs${lineBreak}`,
         );
         expect(report.exitCode,).toBe(0,);
       },
@@ -733,12 +733,12 @@ await describe({
          */
         const fixture = await makeCrate({
           files: [
-            'src/native/household/mod.rs',
-            'src/native/household/one/mod.rs',
-            'src/native/neighbour/mod.rs',
-            'src/native/plain/plain.rs',
+            'src/household/mod.rs',
+            'src/household/one/mod.rs',
+            'src/neighbour/mod.rs',
+            'src/plain/plain.rs',
           ],
-          entries: ['summary-missing src/native/plain src/native/neighbour',],
+          entries: ['summary-missing src/plain src/neighbour',],
         },);
         /**
          What the run answered.
@@ -759,13 +759,13 @@ await describe({
           answer,
           dryRun: false,
         },),).toBe(
-          'line 1: REFUSED summary-missing src/native/plain src/native/neighbour, '
-            + 'decided by line 1: src/native/plain is not a group folder of this tree, '
+          'line 1: REFUSED summary-missing src/plain src/neighbour, '
+            + 'decided by line 1: src/plain is not a group folder of this tree, '
             + 'so its summary link is not this tool\'s to write',
         );
         expect(standsAt({
           root: fixture.root,
-          path: 'src/native/plain/uses',
+          path: 'src/plain/uses',
         },),).toBe(false,);
         expect(report.groupFolders,).toBe(1,);
       },
@@ -779,11 +779,11 @@ await describe({
          */
         const fixture = await makeCrate({
           files: [
-            'src/native/xi/xi.rs',
-            'src/native/omicron/omicron.rs',
-            'src/native/xi/uses/omicron/held.rs',
+            'src/xi/xi.rs',
+            'src/omicron/omicron.rs',
+            'src/xi/uses/omicron/held.rs',
           ],
-          entries: ['missing-link src/native/xi -> src/native/omicron',],
+          entries: ['missing-link src/xi -> src/omicron',],
         },);
         /**
          What the run answered.
@@ -804,15 +804,15 @@ await describe({
           answer,
           dryRun: false,
         },),).toBe(
-          'line 1: FAULT missing-link src/native/xi -> src/native/omicron, '
-            + 'src/native/xi/uses/omicron already stands, and it is not a link',
+          'line 1: FAULT missing-link src/xi -> src/omicron, '
+            + 'src/xi/uses/omicron already stands, and it is not a link',
         );
         expect(standsAt({
           root: fixture.root,
-          path: 'src/native/xi/uses/omicron/held.rs',
+          path: 'src/xi/uses/omicron/held.rs',
         },),).toBe(true,);
         expect(dataLines({ text: await listTextOf({ fixture, },), },),).toEqual([
-          'missing-link src/native/xi -> src/native/omicron',
+          'missing-link src/xi -> src/omicron',
         ],);
         expect(report.exitCode,).toBe(1,);
       },
@@ -826,16 +826,16 @@ await describe({
          */
         const fixture = await makeCrate({
           files: [
-            'src/native/household/mod.rs',
-            'src/native/household/one/mod.rs',
-            'src/native/visitor/visitor.rs',
+            'src/household/mod.rs',
+            'src/household/one/mod.rs',
+            'src/visitor/visitor.rs',
           ],
           entries: [
             '# a fixture list, whose header stays',
-            'names-group src/native/household',
-            'group-file src/native/household mod.rs',
-            'missing-link src/native/visitor -> src/native/household/one',
-            'unused-link src/native/visitor/uses/household',
+            'names-group src/household',
+            'group-file src/household mod.rs',
+            'missing-link src/visitor -> src/household/one',
+            'unused-link src/visitor/uses/household',
           ],
         },);
         /**
@@ -855,19 +855,19 @@ await describe({
         expect(answer.kind,).toBe('write',);
         expect(await linkTextAt({
           root: fixture.root,
-          entryPath: 'src/native/visitor/uses/one',
+          entryPath: 'src/visitor/uses/one',
         },),).toBe('../../household/one',);
         expect(
           existsSync(join(
             fixture.root,
-            'src/native/visitor/uses/one',
+            'src/visitor/uses/one',
           ),),
         ).toBe(true,);
         expect(await listTextOf({ fixture, }),).toBe(
           `# a fixture list, whose header stays${lineBreak}`
-            + `names-group src/native/household${lineBreak}`
-            + `group-file src/native/household mod.rs${lineBreak}`
-            + `unused-link src/native/visitor/uses/household${lineBreak}`,
+            + `names-group src/household${lineBreak}`
+            + `group-file src/household mod.rs${lineBreak}`
+            + `unused-link src/visitor/uses/household${lineBreak}`,
         );
       },
     },),
@@ -884,30 +884,30 @@ await describe({
          */
         const fixture = await makeCrate({
           files: [
-            'src/native/alpha/alpha.rs',
-            'src/native/beta/beta.rs',
-            'src/native/gamma/gamma.rs',
-            'src/native/delta/delta.rs',
-            'src/native/team/one/one.rs',
-            'src/native/iota/iota.rs',
-            'src/native/kappa/kappa.rs',
-            'src/native/lambda/lambda.rs',
-            'src/native/household/mod.rs',
-            'src/native/household/one/mod.rs',
-            'src/native/neighbour/mod.rs',
+            'src/alpha/alpha.rs',
+            'src/beta/beta.rs',
+            'src/gamma/gamma.rs',
+            'src/delta/delta.rs',
+            'src/team/one/one.rs',
+            'src/iota/iota.rs',
+            'src/kappa/kappa.rs',
+            'src/lambda/lambda.rs',
+            'src/household/mod.rs',
+            'src/household/one/mod.rs',
+            'src/neighbour/mod.rs',
           ],
           entries: [
             '# a fixture list for a dry run',
-            'uses src/native/alpha -> src/native/beta',
-            'uses src/native/beta -> src/native/alpha',
-            'missing-link src/native/alpha -> src/native/beta',
-            'missing-link src/native/gamma -> src/native/delta',
-            'missing-link src/native/team/one -> src/native/team',
-            'missing-link src/native/iota -> src/native/kappa',
-            'missing-link src/native/lambda -> src/native/lambda',
-            'summary-missing src/native/household src/native/neighbour',
+            'uses src/alpha -> src/beta',
+            'uses src/beta -> src/alpha',
+            'missing-link src/alpha -> src/beta',
+            'missing-link src/gamma -> src/delta',
+            'missing-link src/team/one -> src/team',
+            'missing-link src/iota -> src/kappa',
+            'missing-link src/lambda -> src/lambda',
+            'summary-missing src/household src/neighbour',
           ],
-          links: [{ at: 'src/native/iota/uses/kappa', to: '../../lambda', },],
+          links: [{ at: 'src/iota/uses/kappa', to: '../../lambda', },],
         },);
         /**
          The list's text before the run, which the run must leave as it stands.
@@ -925,33 +925,33 @@ await describe({
         },),).toEqual(['refused', 'write', 'refused', 'fault', 'refused', 'write',],);
         expect(reportLines(report,),).toEqual([
           'native-write-uses-links: dry run of layout-allow-list/folder-rule.txt',
-          'line 4: REFUSED missing-link src/native/alpha -> src/native/beta, '
-            + 'decided by line 2: the list holds uses src/native/alpha -> src/native/beta, '
+          'line 4: REFUSED missing-link src/alpha -> src/beta, '
+            + 'decided by line 2: the list holds uses src/alpha -> src/beta, '
             + 'a use inside a loop it tolerates',
-          'line 5: would write src/native/gamma/uses/delta -> ../../delta, and delete the line',
-          'line 6: REFUSED missing-link src/native/team/one -> src/native/team, '
-            + 'decided by line 6: src/native/team is an ancestor of src/native/team/one, '
+          'line 5: would write src/gamma/uses/delta -> ../../delta, and delete the line',
+          'line 6: REFUSED missing-link src/team/one -> src/team, '
+            + 'decided by line 6: src/team is an ancestor of src/team/one, '
             + 'so the link would point up its own tree',
-          'line 7: FAULT missing-link src/native/iota -> src/native/kappa, '
-            + 'src/native/iota/uses/kappa already stands as a link to ../../lambda',
-          'line 8: REFUSED missing-link src/native/lambda -> src/native/lambda, '
-            + 'decided by line 8: src/native/lambda is the folder itself, '
+          'line 7: FAULT missing-link src/iota -> src/kappa, '
+            + 'src/iota/uses/kappa already stands as a link to ../../lambda',
+          'line 8: REFUSED missing-link src/lambda -> src/lambda, '
+            + 'decided by line 8: src/lambda is the folder itself, '
             + 'so a link would point at the folder it sits in',
-          'line 9: would write src/native/household/uses/neighbour -> ../../neighbour, and delete the line',
+          'line 9: would write src/household/uses/neighbour -> ../../neighbour, and delete the line',
           'totals: entries read: 8, this tool\'s: 6, writes: 2, refusals: 3, faults: 1',
         ],);
         expect(await listTextOf({ fixture, },),).toBe(before,);
         expect(standsAt({
           root: fixture.root,
-          path: 'src/native/gamma/uses',
+          path: 'src/gamma/uses',
         },),).toBe(false,);
         expect(standsAt({
           root: fixture.root,
-          path: 'src/native/household/uses',
+          path: 'src/household/uses',
         },),).toBe(false,);
         expect(await linkTextAt({
           root: fixture.root,
-          entryPath: 'src/native/iota/uses/kappa',
+          entryPath: 'src/iota/uses/kappa',
         },),).toBe('../../lambda',);
         expect(report.exitCode,).toBe(0,);
       },
@@ -964,10 +964,10 @@ await describe({
          The crate this control runs over, which holds a summary line and no group folder.
          */
         const fixture = await makeCrate({
-          files: ['src/native/flat/flat.rs', 'src/native/other/other.rs',],
+          files: ['src/flat/flat.rs', 'src/other/other.rs',],
           entries: [
             '# a fixture list for a dry run',
-            'summary-missing src/native/flat src/native/other',
+            'summary-missing src/flat src/other',
           ],
         },);
         /**
@@ -990,7 +990,7 @@ await describe({
         expect(await listTextOf({ fixture, },),).toBe(before,);
         expect(standsAt({
           root: fixture.root,
-          path: 'src/native/flat/uses',
+          path: 'src/flat/uses',
         },),).toBe(false,);
         expect(report.exitCode,).toBe(0,);
       },

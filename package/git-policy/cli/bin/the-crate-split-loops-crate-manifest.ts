@@ -64,7 +64,7 @@ export type CrateRoot = {
 
  @example
  ```ts
- const written = valueOf({ line: 'path = "src/native/lib.rs"', name: 'path' });
+ const written = valueOf({ line: 'path = "src/lib.rs"', name: 'path' });
  ```
  */
 function valueOf({
@@ -100,7 +100,7 @@ function valueOf({
 
  @example
  ```ts
- const roots = crateRootsOf({ manifestText: '[lib]\npath = "src/native/lib.rs"\n' });
+ const roots = crateRootsOf({ manifestText: '[lib]\npath = "src/lib.rs"\n' });
  ```
  */
 export function crateRootsOf({ manifestText, }: {

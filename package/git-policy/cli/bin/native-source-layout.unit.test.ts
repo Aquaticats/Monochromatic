@@ -38,11 +38,11 @@ version = "0.0.0"
 edition = "2024"
 
 [lib]
-path = "src/native/lib.rs"
+path = "src/lib.rs"
 
 [[bin]]
 name = "fixture"
-path = "src/native/main.rs"
+path = "src/main.rs"
 
 [profile.release]
 lto = true
@@ -58,7 +58,7 @@ const FIXTURE_DATA = {
       a_library_module: ['a_library', 'the_library_folder', 'a_library_module',],
     },
     folder_placement: {
-      'native/a_source_folder': [{ target: 'the_program/the_target', files: 1, },],
+      'a_source_folder': [{ target: 'the_program/the_target', files: 1, },],
     },
     new_target_folders: {},
     rows_whose_file_is_gone: [],
@@ -152,7 +152,7 @@ await describe({
       fn: async () => {
         const names: readonly string[] = dataCrateNames({
           placements: new Map([['a_module', { crate: 'the_program', folder: 'a_folder', file: 'a_module', },],],),
-          folderPlacement: new Map([['native/a_folder', [{ target: 'another_crate/a_target', files: 1, },],],],),
+          folderPlacement: new Map([['a_folder', [{ target: 'another_crate/a_target', files: 1, },],],],),
         },);
         expect(names,).toEqual(['another_crate', 'the_program',],);
       },
@@ -187,7 +187,7 @@ await describe({
       name: 'reads the source root the manifest\'s [lib] and [[bin]] paths share',
       fn: async () => {
         const paths = manifestPaths({ text: FIXTURE_MANIFEST, },);
-        expect(paths.paths,).toEqual(['src/native/lib.rs', 'src/native/main.rs',],);
+        expect(paths.paths,).toEqual(['src/lib.rs', 'src/main.rs',],);
         expect(paths.edition,).toBe('2024',);
         expect(sourceFolder({ paths: paths.paths, },),).toBe('native',);
       },
@@ -198,7 +198,7 @@ await describe({
       fn: async () => {
         let refused: unknown;
         try {
-          sourceFolder({ paths: ['src/native/lib.rs', 'src/program/main.rs',], },);
+          sourceFolder({ paths: ['src/lib.rs', 'src/program/main.rs',], },);
         }
         catch (error) {
           refused = error;

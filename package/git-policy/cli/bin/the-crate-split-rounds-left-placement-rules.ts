@@ -111,7 +111,7 @@ export function standingKeyOf({
 
  @example
  ```ts
- const place = placeOf({ pathUnderSource: 'native/lock/index_lock_evidence.rs' });
+ const place = placeOf({ pathUnderSource: 'lock/index_lock_evidence.rs' });
  ```
  */
 export function placeOf({ pathUnderSource, }: {
@@ -269,7 +269,7 @@ function hold({
 
  @example
  ```ts
- const from = splitFrom({ data, index, module: 'candidate_store_lifecycle', folder: 'native/candidate', standing });
+ const from = splitFrom({ data, index, module: 'candidate_store_lifecycle', folder: 'candidate', standing });
  ```
  */
 function splitFrom({
@@ -338,7 +338,7 @@ function splitFrom({
 
  @example
  ```ts
- const target = oneTargetOf({ data, folder: 'native/lock' });
+ const target = oneTargetOf({ data, folder: 'lock' });
  ```
  */
 function oneTargetOf({
@@ -414,7 +414,7 @@ function oneTargetOf({
 
  @example
  ```ts
- const { row } = placementIn({ data, index, pathUnderSource: 'native/lock/index_lock_evidence.rs' });
+ const { row } = placementIn({ data, index, pathUnderSource: 'lock/index_lock_evidence.rs' });
  ```
  */
 export function placementIn({

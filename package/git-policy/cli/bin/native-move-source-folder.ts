@@ -9,7 +9,7 @@
  stop after its first write puts every path it wrote back to the commit it started from and says which paths those were.
 
  The commit message is `--message <text>` or `--message-file <path>`, and a good one is
- `refactor(cli): the source folder '<path under native/>' moves into the folders the placement data names`.
+ `refactor(cli): the source folder '<path under >' moves into the folders the placement data names`.
  The other words are `--source-folder <path under src/>`, `--dry-run`, `--check-command <words>` for the check that must
  pass before it, and the paths a fixture names: `--crate-root`, `--repository-root`, `--data`, `--decided`,
  `--target-tree-files` and `--lifts`. `--beside-the-crate <path>` names a folder beside the crate whose TypeScript and

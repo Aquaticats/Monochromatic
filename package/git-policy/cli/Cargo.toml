@@ -8,25 +8,25 @@ readme = "README.md"
 repository = "https://github.com/Aquaticats/Monochromatic.git"
 # `include` patterns are gitignore-style, so an unanchored `README.md` would also package `e2e/README.md`.
 include = [
-  "src/native/**/*.rs",
+  "src/**/*.rs",
   # A `uses/` link is a folder-tree aid; cargo follows symlinks, so without this negation the package
   # would hold a second copy of every source below the folders the links name (the links in
   # `worktree_clone_mount/uses` alone double that folder's sources, which `cargo package --list` shows).
   "!src/**/uses/**",
   # The child-start ledger the source guard reads: `include_str!` embeds it, so a `cargo test` of the
   # packaged crate needs it in the archive as much as the sidecar that reads it.
-  "src/native/source_guard/test_children_not_yet_owned.txt",
+  "src/source_guard/test_children_not_yet_owned.txt",
   # The published-surface list the same guard reads, for the same reason: the packaged crate's own tests need it.
-  "src/native/source_guard/items_nameable_from_outside_release.txt",
+  "src/source_guard/items_nameable_from_outside_release.txt",
   # The ledger of the states the folder the layout plan's step 7 replaces still holds, read the same way by the
   # control that guards it.
-  "src/native/source_guard/the_policy_folder_stands_no_more.txt",
+  "src/source_guard/the_policy_folder_stands_no_more.txt",
   # The table the name policy's agreement control reads: `include_str!` embeds it, so a `cargo test` of the packaged
   # crate needs it in the archive as much as the control that reads it, and the oxlint package's own unit test reads
   # the same file to hold the lint rule's classifier to the same verdicts.
-  "src/native/running_every_check_in_order/the_built_in_policies/name_description_agreement/verdict-per-name.tsv",
-  "src/native/dependent_version/dependent_version_fixtures/*.json",
-  "src/native/lock/index_lock_restart_manager.ps1",
+  "src/running_every_check_in_order/the_built_in_policies/name_description_agreement/verdict-per-name.tsv",
+  "src/dependent_version/dependent_version_fixtures/*.json",
+  "src/lock/index_lock_restart_manager.ps1",
   "/Cargo.toml",
   "/Cargo.lock",
   "/README.md",
@@ -41,7 +41,7 @@ homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/git-po
 
 [lib]
 name = "git_policy_cli"
-path = "src/native/lib.rs"
+path = "src/lib.rs"
 
 # The release holds this one executable (the owner, 2026-11-23: "One program only, ever"), and the ZFS route's root
 # modes are modes of it: plan step 19's setup installs one root-owned regular file under the ZED history event's own
@@ -57,7 +57,7 @@ path = "src/native/lib.rs"
 # through socket activation and the wrapper never starts.
 [[bin]]
 name = "monochromatic-git-policy-cli"
-path = "src/native/main.rs"
+path = "src/main.rs"
 
 # cargo-binstall's default URL is {repo}/releases/download/v{version}/{name}-{target}-v{version},
 # but this repository tags each crate's release monochromatic-git-policy-cli-v<version> and names the archive
@@ -73,12 +73,12 @@ pkg-fmt = "tgz"
 # Consumer-level controls that start the built executable against real Git.
 [[test]]
 name = "native_binary"
-path = "src/native/binary/binary_tests.rs"
+path = "src/binary/binary_tests.rs"
 
 # A consumer of the candidate and scanner layers that can reach only the library's public interface.
 [[test]]
 name = "native_candidates"
-path = "src/native/candidate/candidate_consumer_tests.rs"
+path = "src/candidate/candidate_consumer_tests.rs"
 
 # Off by default and never enabled by a shipped build: the clone conversion fence's measurement-only routes (options C
 # and D of doc/planning/cli-git-clone-rung-conversion-fence.md) are compiled only for a report that times the options, so
@@ -116,11 +116,11 @@ monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.
 # The pure catalog specifier rule behind the `mono/catalog-specifiers` policy: manifest bytes in, findings out.
 # The pnpm wrapper shares it, so the policy never re-implements the grammar (doc/handover/catalog-specifier-policy.md).
 monochromatic-catalog-specifier = { path = "../../catalog-specifier/core-rust", version = "=0.1.1" }
-# The repository's own scanner, linked in-process instead of spawned: `src/native/candidate/scanner_adapter.rs`
+# The repository's own scanner, linked in-process instead of spawned: `src/candidate/scanner_adapter.rs`
 # loads its rules once per invocation and scans candidate bytes through `Scanner::scan`.
 # Its catch boundaries need this crate's effective profile to unwind; `scanner_adapter.rs` refuses to build otherwise.
 forbidden-strings = { path = "../../forbidden-strings/cli", version = "=0.6.2" }
-# The Markdown policy's linter, linked in-process instead of spawned: `src/native/markdown/markdown_linter.rs` calls
+# The Markdown policy's linter, linked in-process instead of spawned: `src/markdown/markdown_linter.rs` calls
 # `monochromatic_lint::run_embedded::fix_source`, the executable's own `--stdin --fix` code, on a guarded thread.
 # Without its default `semantic` feature: the rust-analyzer backend is not used by Markdown, and linking it made
 # every start of this executable slower (doc/planning/cli-git-rust-implementation.md, "Markdown policy in process").
@@ -147,11 +147,11 @@ rustls = { workspace = true, default-features = false, features = ["ring", "std"
 # and I suppose the lack of a blocking api can be worked around."). Its own `tokio` feature picks the runtime that is current.
 zbus = { workspace = true, default-features = false, features = ["tokio"] }
 # Git stores every loose object and every packed entry as a zlib stream; the in-process repository reads
-# (`src/native/repo_read_*`) inflate them with this pure Rust decoder instead of starting `git cat-file`.
+# (`src/repo_read_*`) inflate them with this pure Rust decoder instead of starting `git cat-file`.
 # It adds two packages (itself and `adler2`) to the lockfile; the measurement is in
 # doc/planning/cli-git-in-process-reads.md.
 miniz_oxide = { workspace = true, default-features = false, features = ["with-alloc"] }
-# The diff behind the word-level second merge pass (`src/native/merge/word_merge.rs`): `capture_diff_slices` with the Myers
+# The diff behind the word-level second merge pass (`src/merge/word_merge.rs`): `capture_diff_slices` with the Myers
 # algorithm, nothing else of the crate. Apache-2.0, no dependencies of its own, one package added to the lockfile.
 # The owner chose a merge of the wrapper's own on this crate over a port of Jujutsu's code and over linking `jj-lib`
 # (doc/planning/cli-git-merge-auto-resolution.md, "merge-code options measured"); the tests keep it equal to Jujutsu's results.

@@ -128,7 +128,7 @@ export type LinkPlan = {
  @example
  ```ts
  const groups = await groupFoldersOf('/repo/package/git-policy/cli');
- groups.has('src/native/health'); // => true
+ groups.has('src/health'); // => true
  ```
  */
 export async function groupFoldersOf(crateRoot: string,): Promise<ReadonlySet<string>> {
@@ -220,8 +220,8 @@ async function sourceFilesBelow(root: string,): Promise<readonly string[]> {
 
  @example
  ```ts
- isAncestorOf('src/native', 'src/native/a'); // => true
- isAncestorOf('src/native/a', 'src/native/a'); // => false
+ isAncestorOf('src', 'src/a'); // => true
+ isAncestorOf('src/a', 'src/a'); // => false
  ```
  */
 export function isAncestorOf({
@@ -247,7 +247,7 @@ export function isAncestorOf({
 
  @example
  ```ts
- await isFolderOfTheTree('/repo/package/git-policy/cli', 'src/native/a');
+ await isFolderOfTheTree('/repo/package/git-policy/cli', 'src/a');
  ```
  */
 export async function isFolderOfTheTree({
@@ -288,7 +288,7 @@ export async function isFolderOfTheTree({
 
  @example
  ```ts
- const standing = await standingAt('/repo/package/git-policy/cli/src/native/a/uses/b');
+ const standing = await standingAt('/repo/package/git-policy/cli/src/a/uses/b');
  ```
  */
 export async function standingAt(path: string,): Promise<Standing> {
@@ -401,7 +401,7 @@ function finishingOrder(edges: readonly (readonly number[])[],): readonly number
  @example
  ```ts
  const loopOf = loopsOf(uses);
- loopOf.get('src/native/a'); // a number when a uses b and b uses a
+ loopOf.get('src/a'); // a number when a uses b and b uses a
  ```
  */
 export function loopsOf(uses: readonly UseLine[],): ReadonlyMap<string, number> {
@@ -523,8 +523,8 @@ export function loopsOf(uses: readonly UseLine[],): ReadonlyMap<string, number> 
 
  @example
  ```ts
- const link = linkOf('/c', 'src/native/a', 'src/native/b');
- link.entryPath; // => 'src/native/a/uses/b'
+ const link = linkOf('/c', 'src/a', 'src/b');
+ link.entryPath; // => 'src/a/uses/b'
  link.linkTarget; // => '../../b'
  ```
  */

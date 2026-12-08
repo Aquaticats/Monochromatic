@@ -134,7 +134,7 @@ const options = parseArgs({
  One folder this run attempts, with where its files go.
  */
 interface AttemptedFolder {
-  /** The folder's path under `src/`, as in `native/lock`. */
+  /** The folder's path under `src/`, as in `lock`. */
   readonly folder: string;
   /** What the move answered. */
   readonly report: MoveReport;
@@ -471,7 +471,7 @@ function printSweep({
 /**
  The folders each source folder's `uses/` links name, as the graph the move order is read from.
 
- A link is a folder's own name, and the tree holds it under the source root: `src/native/<folder>/uses/<name>`. A name
+ A link is a folder's own name, and the tree holds it under the source root: `src/<folder>/uses/<name>`. A name
  that matches no folder of the data is left out, and a name two folders share takes the one that stands at the source
  root. A folder under a group folder also names that group, because the group's own move rewrites the paths its children
  stand under.
@@ -609,7 +609,7 @@ export function namedFolders({ data, group, sourceRoot, }: {
 
  @example
  ```ts
- foldersNamed({ queued: ['native/a'], targets: [], rows: [] }); // ['native/a']
+ foldersNamed({ queued: ['a'], targets: [], rows: [] }); // ['a']
  ```
  */
 export function foldersNamed({
@@ -641,7 +641,7 @@ export function foldersNamed({
 
  @example
  ```ts
- unnamedFolders({ standing: ['native/a', 'native/b'], named: ['native/a'] }); // ['native/b']
+ unnamedFolders({ standing: ['a', 'b'], named: ['a'] }); // ['b']
  ```
  */
 export function unnamedFolders({ standing, named, }: {
@@ -759,7 +759,7 @@ function holdsRust({ entries, }: {
 
  @example
  ```ts
- foldersPlaced({ folders: ['native/a'], sourceFolders: ['native/a', 'native/testing'], targetFolders: ['native/a_target'] });
+ foldersPlaced({ folders: ['a'], sourceFolders: ['a', 'testing'], targetFolders: ['a_target'] });
  ```
  */
 export function foldersPlaced({ folders, sourceFolders, targetFolders = [], }: {
@@ -903,7 +903,7 @@ export async function foldersHoldingPlacedRust({ crateRoot, sourceRoot, placemen
 
  @example
  ```ts
- foldersBottomFirst({ folders: ['native/a', 'native/b'], uses: new Map([['native/a', ['native/b']]]) });
+ foldersBottomFirst({ folders: ['a', 'b'], uses: new Map([['a', ['b']]]) });
  ```
  */
 export function foldersBottomFirst({ folders, uses, }: {

@@ -48,9 +48,9 @@ const FIXTURE_DATA = {
       a_module_of_a_folded_crate: ['a_folded_crate', 'a_folded_folder', 'a_module_of_a_folded_crate',],
     },
     folder_placement: {
-      'native/first_folder': [{ target: 'cli/first_target', files: 1, },],
-      'native/second_folder': [{ target: 'cli/second_target', files: 1, },],
-      'native/kept_folder': [{ target: 'cli/kept_folder', files: 1, },],
+      'first_folder': [{ target: 'cli/first_target', files: 1, },],
+      'second_folder': [{ target: 'cli/second_target', files: 1, },],
+      'kept_folder': [{ target: 'cli/kept_folder', files: 1, },],
     },
     new_target_folders: {},
     rows_whose_file_is_gone: [],
@@ -65,10 +65,10 @@ const FIXTURE_TARGET_TREE = `# Target tree of the fixture
 \`\`\`text
 package/fixture/src/
   first_target/
-    first_module.rs  <- src/native/first_folder/first_module.rs
+    first_module.rs  <- src/first_folder/first_module.rs
       The first module of the fixture.
   second_target/
-    second_module.rs  <- src/native/second_folder/second_module.rs
+    second_module.rs  <- src/second_folder/second_module.rs
       The second module of the fixture.
 \`\`\`
 `;
@@ -82,7 +82,7 @@ version = "0.0.0"
 edition = "2024"
 
 [lib]
-path = "src/native/lib.rs"
+path = "src/lib.rs"
 `;
 
 /**
@@ -435,14 +435,14 @@ await describe({
       name: 'orders the folders bottom first, each folder after the folders it uses',
       fn: async () => {
         const order: readonly string[] = foldersBottomFirst({
-          folders: ['native/uses_both', 'native/bottom', 'native/uses_bottom',],
+          folders: ['uses_both', 'bottom', 'uses_bottom',],
           uses: new Map([
-            ['native/uses_both', ['native/uses_bottom', 'native/bottom',],],
-            ['native/uses_bottom', ['native/bottom',],],
-            ['native/bottom', [],],
+            ['uses_both', ['uses_bottom', 'bottom',],],
+            ['uses_bottom', ['bottom',],],
+            ['bottom', [],],
           ],),
         },);
-        expect(order,).toEqual(['native/bottom', 'native/uses_bottom', 'native/uses_both',],);
+        expect(order,).toEqual(['bottom', 'uses_bottom', 'uses_both',],);
       },
     },),
 
@@ -453,10 +453,10 @@ await describe({
         const uses = await folderUses({
           crateRoot: fixture.root,
           sourceRoot: 'native',
-          folders: ['native/first_folder', 'native/first_folder/a_child', 'native/second_folder',],
+          folders: ['first_folder', 'first_folder/a_child', 'second_folder',],
         },);
-        expect(uses.get('native/first_folder/a_child',),).toEqual(['native/first_folder',],);
-        expect(uses.get('native/first_folder',),).toEqual([],);
+        expect(uses.get('first_folder/a_child',),).toEqual(['first_folder',],);
+        expect(uses.get('first_folder',),).toEqual([],);
       },
     },),
 
@@ -464,10 +464,10 @@ await describe({
       name: 'takes every folder the data names and every folder of the source root that holds Rust files',
       fn: async () => {
         expect(foldersPlaced({
-          folders: ['native/a_folder_of_the_data',],
-          sourceFolders: ['native/a_folder_of_the_source_root',],
-          targetFolders: ['native/a_folder_of_the_data', 'native/a_target_folder',],
-        },),).toEqual(['native/a_folder_of_the_data', 'native/a_folder_of_the_source_root',],);
+          folders: ['a_folder_of_the_data',],
+          sourceFolders: ['a_folder_of_the_source_root',],
+          targetFolders: ['a_folder_of_the_data', 'a_target_folder',],
+        },),).toEqual(['a_folder_of_the_data', 'a_folder_of_the_source_root',],);
       },
     },),
 
@@ -485,10 +485,10 @@ await describe({
           words: ['--dry-run',],
         },);
         expect(result.status,).toBe(0,);
-        expect(result.output,).toContain('first_target/first_module.rs <- native/first_folder/first_module.rs',);
-        expect(result.output,).toContain('second_target/second_module.rs <- native/second_folder/second_module.rs',);
+        expect(result.output,).toContain('first_target/first_module.rs <- first_folder/first_module.rs',);
+        expect(result.output,).toContain('second_target/second_module.rs <- second_folder/second_module.rs',);
         expect(result.output,).toContain('dry run of every folder the data places',);
-        expect(result.output,).toContain('already at its target: native/kept_folder (1 files)',);
+        expect(result.output,).toContain('already at its target: kept_folder (1 files)',);
         expect(result.output,).toContain('folders: 2 read, 0 refused, 1 already at their target, 0 not in this crate, 0 left, 0 unnamed',);
         expect([...await treeOf({ root: fixture.root, },),],).toEqual([...before,],);
       },
@@ -518,9 +518,9 @@ await describe({
           words: [],
         },);
         expect(result.status,).toBe(1,);
-        expect(result.output,).toContain('stopped at \'native/first_folder\'',);
+        expect(result.output,).toContain('stopped at \'first_folder\'',);
         expect(result.output,).toContain('put back',);
-        expect(result.output,).toContain('folders: 0 moved, 0 refused, 0 already at their target, 0 not in this crate, 3 left (native/first_folder, native/kept_folder, native/second_folder), 0 unnamed',);
+        expect(result.output,).toContain('folders: 0 moved, 0 refused, 0 already at their target, 0 not in this crate, 3 left (first_folder, kept_folder, second_folder), 0 unnamed',);
         expect([...await treeOf({ root: fixture.root, },),],).toEqual([...before,],);
         for (const [path, text] of bytes) {
           expect(await readFile(
@@ -550,7 +550,7 @@ await describe({
          The tree as a kill between a move's renames and its commit would leave it: a path of the source root that differs
          from HEAD, and the target folder the move had written.
          */
-        const dirty: string = ' M src/native/first_folder/first_module.rs\n?? src/native/first_target/first_module.rs\n';
+        const dirty: string = ' M src/first_folder/first_module.rs\n?? src/first_target/first_module.rs\n';
         const before: ReadonlyMap<string, string | undefined> = await treeOf({ root: fixture.root, },);
         const result = await runCommand({
           fixture,
@@ -564,7 +564,7 @@ await describe({
          */
         expect(result.status,).toBe(1,);
         expect(result.output,).toContain('the tree holds 2 paths with changes against HEAD',);
-        expect(result.output,).toContain('src/native/first_folder/first_module.rs',);
+        expect(result.output,).toContain('src/first_folder/first_module.rs',);
         expect(result.output,).toContain('git restore --source=HEAD --staged --worktree --',);
         expect(result.output,).toContain('git clean --force --',);
         /**
@@ -575,7 +575,7 @@ await describe({
           'utf8',
         );
         expect(calls,).not.toContain('[\"commit\"',);
-        expect(calls,).not.toContain('native/first_target',);
+        expect(calls,).not.toContain('first_target',);
         expect([...await treeOf({ root: fixture.root, },),],).toEqual([...before,],);
       },
     },),
@@ -614,14 +614,14 @@ await describe({
           fixture,
           words: ['--dry-run',],
         },);
-        expect(dry.output,).toContain('UNNAMED native/a_folder_no_round_named: the order does not name this folder, and no move visits it',);
+        expect(dry.output,).toContain('UNNAMED a_folder_no_round_named: the order does not name this folder, and no move visits it',);
         expect(dry.output,).toContain('1 unnamed',);
         expect(dry.status,).toBe(1,);
         const real: { readonly output: string; readonly status: number; } = await runCommand({
           fixture,
           words: [],
         },);
-        expect(real.output,).toContain('UNNAMED native/a_folder_no_round_named',);
+        expect(real.output,).toContain('UNNAMED a_folder_no_round_named',);
         expect(real.status,).toBe(1,);
         /**
          The folder, which no move touched.
@@ -666,9 +666,9 @@ await describe({
             after_the_reformat: {
               ...FIXTURE_DATA.after_the_reformat,
               folder_placement: {
-                'native/first_folder': [{ target: 'cli/first_target', files: 1, }, { target: 'cli/other_target', files: 0, },],
-                'native/second_folder': [{ target: 'cli/second_target', files: 1, },],
-                'native/kept_folder': [{ target: 'cli/kept_folder', files: 1, },],
+                'first_folder': [{ target: 'cli/first_target', files: 1, }, { target: 'cli/other_target', files: 0, },],
+                'second_folder': [{ target: 'cli/second_target', files: 1, },],
+                'kept_folder': [{ target: 'cli/kept_folder', files: 1, },],
               },
             },
           }, null, 2,)}\n`,
@@ -680,20 +680,20 @@ await describe({
         /**
          The stop, which names the folder that refused.
          */
-        expect(result.output,).toContain('stopped at \'native/first_folder\':',);
+        expect(result.output,).toContain('stopped at \'first_folder\':',);
         expect(result.status,).toBe(1,);
         /**
          The folder after it, which no walk may move or commit once the one before it refused: no line of the output,
          and no call of the stand-in, names it.
          */
-        expect(result.output,).not.toContain('moved native/second_folder:',);
-        expect(result.output,).not.toContain('native/second_target',);
+        expect(result.output,).not.toContain('moved second_folder:',);
+        expect(result.output,).not.toContain('second_target',);
         const calls: string = await readFile(
           fixture.gitLog,
           'utf8',
         );
-        expect(calls,).not.toContain('native/second_folder',);
-        expect(calls,).not.toContain('native/second_target',);
+        expect(calls,).not.toContain('second_folder',);
+        expect(calls,).not.toContain('second_target',);
         expect(calls,).not.toContain('[\"commit\"',);
         /**
          The tree: the folder that refused stands as it stood, and no target folder of the one after it exists.
@@ -744,9 +744,9 @@ await describe({
             after_the_reformat: {
               ...FIXTURE_DATA.after_the_reformat,
               folder_placement: {
-                'native/first_folder': [{ target: 'cli/first_target', files: 1, },],
-                'native/second_folder': [{ target: 'cli/second_target', files: 1, }, { target: 'cli/other_target', files: 0, },],
-                'native/kept_folder': [{ target: 'cli/kept_folder', files: 1, },],
+                'first_folder': [{ target: 'cli/first_target', files: 1, },],
+                'second_folder': [{ target: 'cli/second_target', files: 1, }, { target: 'cli/other_target', files: 0, },],
+                'kept_folder': [{ target: 'cli/kept_folder', files: 1, },],
               },
             },
           }, null, 2,)}\n`,
@@ -755,9 +755,9 @@ await describe({
           fixture,
           words: [],
         },);
-        expect(result.output,).toContain('moved native/first_folder:',);
-        expect(result.output,).toContain('stopped at \'native/second_folder\':',);
-        expect(result.output,).toContain('folders: 1 moved, 0 refused, 1 already at their target, 0 not in this crate, 1 left (native/second_folder), 0 unnamed',);
+        expect(result.output,).toContain('moved first_folder:',);
+        expect(result.output,).toContain('stopped at \'second_folder\':',);
+        expect(result.output,).toContain('folders: 1 moved, 0 refused, 1 already at their target, 0 not in this crate, 1 left (second_folder), 0 unnamed',);
         expect(result.status,).toBe(1,);
         /**
          The commit the first folder made, which the sweep leaves standing, and the second folder's own tree, which no
@@ -808,8 +808,8 @@ await describe({
           words: [],
         },);
         expect(second.status,).toBe(0,);
-        expect(second.output,).toContain('not in this crate: \'native/first_folder\'',);
-        expect(second.output,).toContain('already at its target: native/kept_folder (1 files)',);
+        expect(second.output,).toContain('not in this crate: \'first_folder\'',);
+        expect(second.output,).toContain('already at its target: kept_folder (1 files)',);
         expect(second.output,).toContain('folders: 0 moved, 0 refused, 1 already at their target, 2 not in this crate, 0 left, 0 unnamed',);
         const calls = await readFile(
           fixture.gitLog,

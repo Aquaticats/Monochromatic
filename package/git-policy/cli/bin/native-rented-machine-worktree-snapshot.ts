@@ -46,7 +46,7 @@ const SNAPSHOT_LIST = 'snapshot-files.txt';
 /**
  The files the crate list does not hold, which its tests still read from the repository root.
 
- `src/native/config/config_repository_tests.rs` reads the repository's own settings file, and the container gate's
+ `src/config/config_repository_tests.rs` reads the repository's own settings file, and the container gate's
  snapshot copies it for that reason (`bin/native-test-snapshot.ts`); the root `clippy.toml` is copied beside it there.
 
  @param root - the worktree's own folder

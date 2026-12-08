@@ -44,7 +44,7 @@ import { type TheGroupOfEachTargetFolder, } from './the-group-of-each-target-fol
 export interface PlacementRow {
   /** The plan's name for the crate the file goes to, and `cli` for the program. */
   readonly crate: string;
-  /** The target folder, as a name under `src/native` for the program crate. */
+  /** The target folder, as a name under `src` for the program crate. */
   readonly folder: string;
   /** The new file name, without `.rs`. */
   readonly file: string;
@@ -66,7 +66,7 @@ export interface FolderTarget {
 export interface PlacementData {
   /** The row for each module the data knows, keyed by module name. */
   readonly placements: ReadonlyMap<string, PlacementRow>;
-  /** The targets each source folder has, keyed by the folder's path under `src/`, as in `native/lock`. */
+  /** The targets each source folder has, keyed by the folder's path under `src/`, as in `lock`. */
   readonly folderPlacement: ReadonlyMap<string, readonly FolderTarget[]>;
   /** The folder's own job sentence, keyed by the crate and the target folder, as in `cli/the_zfs_kernel_gate`. */
   readonly newTargetFolders: ReadonlyMap<string, string>;
@@ -78,7 +78,7 @@ export interface PlacementData {
  One Rust source file of a source folder.
  */
 export interface SourceFile {
-  /** The file's path under `src/`, as in `native/lock/index_lock.rs`. */
+  /** The file's path under `src/`, as in `lock/index_lock.rs`. */
   readonly path: string;
   /** The module name, which is the file name without `.rs`. */
   readonly module: string;
@@ -100,7 +100,7 @@ export interface FilePlacement {
   readonly target: string;
   /** The module name after the move, which differs from today's only where a row renames the file. */
   readonly targetModule: string;
-  /** The target folder's name under `src/native`. */
+  /** The target folder's name under `src`. */
   readonly targetFolder: string;
   /**
    The segments that name the file's folder after the move, as a `crate::` path writes them.
@@ -168,7 +168,7 @@ export class PlacementDataError extends Error {
 
  @example
  ```ts
- moduleOfFile({ file: 'src/native/lock/index_lock.rs' }); // 'index_lock'
+ moduleOfFile({ file: 'src/lock/index_lock.rs' }); // 'index_lock'
  ```
  */
 export function moduleOfFile({ file, }: {
@@ -191,7 +191,7 @@ export function moduleOfFile({ file, }: {
 
  @example
  ```ts
- isSidecar({ file: 'native/lock/index_lock_evidence_tests.rs' }); // true
+ isSidecar({ file: 'lock/index_lock_evidence_tests.rs' }); // true
  ```
  */
 export function isSidecar({ file, }: {
@@ -396,7 +396,7 @@ export async function readPlacementData({ path, }: {
 
  @param path - the folder of rows, which is `layout-placement/decided`
 
- @param folder - the source folder's path under `src/`, as in `native/lock`
+ @param folder - the source folder's path under `src/`, as in `lock`
 
  @returns the row of each source file the data decides, keyed by the file's path under `src/`
 
@@ -404,7 +404,7 @@ export async function readPlacementData({ path, }: {
 
  @example
  ```ts
- const rows = await readDecidedRows({ path: 'layout-placement/decided', folder: 'native/lock' });
+ const rows = await readDecidedRows({ path: 'layout-placement/decided', folder: 'lock' });
  ```
  */
 export async function readDecidedRows({ path, folder, }: {
@@ -525,7 +525,7 @@ export async function readEveryDecidedRow({ path, }: {
 
  @example
  ```ts
- const read = await readSourceFiles({ crateRoot: '/repo/package/git-policy/cli', folder: 'native/lock' });
+ const read = await readSourceFiles({ crateRoot: '/repo/package/git-policy/cli', folder: 'lock' });
  ```
  */
 export async function readSourceFiles({ crateRoot, folder, }: {
@@ -680,7 +680,7 @@ function subjectOf({ sidecar, files, declarations, }: {
 
  @example
  ```ts
- refusalSentence({ source: 'native/lock/unknown.rs' });
+ refusalSentence({ source: 'lock/unknown.rs' });
  ```
  */
 function refusalSentence({ source, }: {
@@ -704,7 +704,7 @@ function refusalSentence({ source, }: {
 
  @example
  ```ts
- const answer = placeSourceFiles({ data, decided, folder: 'native/lock', files, declarations, programCrate: 'cli', sourceFolder: 'native' });
+ const answer = placeSourceFiles({ data, decided, folder: 'lock', files, declarations, programCrate: 'cli', sourceFolder: 'native' });
  ```
  */
 export function placeSourceFiles({ data, decided, folder, files, declarations, group, programCrate, sourceFolder, }: {
@@ -1119,8 +1119,8 @@ function placeSidecar({ data, decided, folder, files, declarations, file, oneTar
 
  @example
  ```ts
- targetPath({ sourceFolder: 'native', shelf: undefined, folder: 'the_lock', file: 'index_lock' }); // 'native/the_lock/index_lock.rs'
- targetPath({ sourceFolder: 'native', shelf: 'a_group', folder: 'the_lock', file: 'index_lock' }); // 'native/a_group/the_lock/index_lock.rs'
+ targetPath({ sourceFolder: 'native', shelf: undefined, folder: 'the_lock', file: 'index_lock' }); // 'the_lock/index_lock.rs'
+ targetPath({ sourceFolder: 'native', shelf: 'a_group', folder: 'the_lock', file: 'index_lock' }); // 'a_group/the_lock/index_lock.rs'
  ```
  */
 export function targetPath({ sourceFolder, shelf, folder, file, }: {
@@ -1153,7 +1153,7 @@ type WholePath = { readonly path: string; readonly shelf: string | undefined; } 
 
  @example
  ```ts
- wholePathOfRow({ row: { crate: 'cli', folder: 'the_lock', file: 'index_lock' }, group, programCrate: 'cli', sourceFolder: 'native', source: 'native/lock/index_lock.rs' });
+ wholePathOfRow({ row: { crate: 'cli', folder: 'the_lock', file: 'index_lock' }, group, programCrate: 'cli', sourceFolder: 'native', source: 'lock/index_lock.rs' });
  ```
  */
 function wholePathOfRow({ row, group, programCrate, sourceFolder, source, }: {

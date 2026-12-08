@@ -163,7 +163,7 @@ export async function exists({ path, }: {
 
  @example
  ```ts
- const stands = await isDirectory({ path: '/repo/package/git-policy/cli/src/native/lock' });
+ const stands = await isDirectory({ path: '/repo/package/git-policy/cli/src/lock' });
  ```
  */
 export async function isDirectory({ path, }: {

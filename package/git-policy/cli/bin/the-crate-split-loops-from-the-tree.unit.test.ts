@@ -69,7 +69,7 @@ version = "0.0.0"
 
 [lib]
 name = "git_policy_cli"
-path = "src/native/lib.rs"
+path = "src/lib.rs"
 `;
 
 /**
@@ -140,7 +140,7 @@ const ONE_FOLDER_PLACEMENTS: Readonly<Record<string, readonly [string, string, s
  */
 const CUT_FIXTURE_SOURCES: readonly FixtureFile[] = [
   {
-    path: 'native/lib.rs',
+    path: 'lib.rs',
     text: `//! The fixture's crate root.
 
 pub mod aitch;
@@ -148,7 +148,7 @@ pub mod bee;
 `,
   },
   {
-    path: 'native/aitch/mod.rs',
+    path: 'aitch/mod.rs',
     text: `//! The first folder of the pair.
 
 pub mod aitch_one;
@@ -157,7 +157,7 @@ pub mod aitch_two;
 `,
   },
   {
-    path: 'native/aitch/aitch_one.rs',
+    path: 'aitch/aitch_one.rs',
     text: `//! A file of the first folder that uses a file of its own folder and one of the other.
 
 /// The number this file defines.
@@ -175,7 +175,7 @@ pub fn reads_bee_two() -> u8 {
 `,
   },
   {
-    path: 'native/aitch/aitch_three.rs',
+    path: 'aitch/aitch_three.rs',
     text: `//! The file of the first folder the moved file leaves behind.
 
 /// The number this file defines.
@@ -183,7 +183,7 @@ pub const THREE: u8 = 3;
 `,
   },
   {
-    path: 'native/aitch/aitch_two.rs',
+    path: 'aitch/aitch_two.rs',
     text: `//! The file of the first folder that uses its first file.
 
 /// A call of the first file of this folder.
@@ -193,7 +193,7 @@ pub fn reads_one() -> u8 {
 `,
   },
   {
-    path: 'native/bee/mod.rs',
+    path: 'bee/mod.rs',
     text: `//! The second folder of the pair.
 
 pub mod bee_one;
@@ -201,7 +201,7 @@ pub mod bee_two;
 `,
   },
   {
-    path: 'native/bee/bee_one.rs',
+    path: 'bee/bee_one.rs',
     text: `//! The file of the second folder that uses the first folder's first file.
 
 /// A call of the other folder's first file.
@@ -211,7 +211,7 @@ pub fn reads_aitch_one() -> u8 {
 `,
   },
   {
-    path: 'native/bee/bee_two.rs',
+    path: 'bee/bee_two.rs',
     text: `//! The file of the second folder the first folder's first file uses.
 
 /// The number this file defines.
@@ -240,11 +240,11 @@ const CUT_FIXTURE_PLACEMENTS: Readonly<Record<string, readonly [string, string, 
  The folder each file of the cut fixture stands in, which the case moves the named set against.
  */
 const CUT_FIXTURE_FOLDERS: ReadonlyMap<string, string> = new Map([
-  ['native/aitch/aitch_one.rs', 'cli/aitch',],
-  ['native/aitch/aitch_two.rs', 'cli/aitch',],
-  ['native/aitch/aitch_three.rs', 'cli/aitch',],
-  ['native/bee/bee_one.rs', 'cli/bee',],
-  ['native/bee/bee_two.rs', 'cli/bee',],
+  ['aitch/aitch_one.rs', 'cli/aitch',],
+  ['aitch/aitch_two.rs', 'cli/aitch',],
+  ['aitch/aitch_three.rs', 'cli/aitch',],
+  ['bee/bee_one.rs', 'cli/bee',],
+  ['bee/bee_two.rs', 'cli/bee',],
 ],);
 
 /**
@@ -294,7 +294,7 @@ type FixtureFile = {
  */
 const BASELINE_SOURCES: readonly FixtureFile[] = [
   {
-    path: 'native/lib.rs',
+    path: 'lib.rs',
     text: `//! The fixture's crate root.
 
 pub mod a;
@@ -310,7 +310,7 @@ pub mod y;
 `,
   },
   {
-    path: 'native/a.rs',
+    path: 'a.rs',
     text: `//! The fixture's definitions.
 
 pub fn item() {}
@@ -321,21 +321,21 @@ pub const SPARE: u8 = 1;
 `,
   },
   {
-    path: 'native/b.rs',
+    path: 'b.rs',
     text: `//! One re-export of an item another file defines.
 
 pub use crate::a::item;
 `,
   },
   {
-    path: 'native/c.rs',
+    path: 'c.rs',
     text: `//! A second re-export, which reaches the item through the first.
 
 pub use crate::b::item;
 `,
   },
   {
-    path: 'native/d.rs',
+    path: 'd.rs',
     text: `//! The fixture's uses: one re-export, a chain of two, and a brace list.
 
 use crate::b::item;
@@ -349,14 +349,14 @@ pub fn through_the_re_exports() {
 `,
   },
   {
-    path: 'native/e.rs',
+    path: 'e.rs',
     text: `//! One more definition, which a brace-list entry of \`d\` names.
 
 pub const THING: u8 = 2;
 `,
   },
   {
-    path: 'native/m/mod.rs',
+    path: 'm/mod.rs',
     text: `//! The folder whose files reach each other through \`super::\`.
 
 pub mod em_one;
@@ -364,7 +364,7 @@ pub mod em_two;
 `,
   },
   {
-    path: 'native/m/em_one.rs',
+    path: 'm/em_one.rs',
     text: `//! A file that reaches its sibling through \`super::\`.
 
 use super::em_two::thing;
@@ -376,21 +376,21 @@ pub fn reaches_the_sibling() {
 `,
   },
   {
-    path: 'native/m/em_two.rs',
+    path: 'm/em_two.rs',
     text: `//! The sibling a \`super::\` path names.
 
 pub fn thing() {}
 `,
   },
   {
-    path: 'native/x/mod.rs',
+    path: 'x/mod.rs',
     text: `//! The first folder of the pair a change of code ends.
 
 pub mod ex_one;
 `,
   },
   {
-    path: 'native/x/ex_one.rs',
+    path: 'x/ex_one.rs',
     text: `//! A file that names the other folder's file, which names this one back.
 
 /// The number this file defines.
@@ -403,14 +403,14 @@ pub fn reads_the_other_folder() -> u8 {
 `,
   },
   {
-    path: 'native/y/mod.rs',
+    path: 'y/mod.rs',
     text: `//! The second folder of the pair a change of code ends.
 
 pub mod why_two;
 `,
   },
   {
-    path: 'native/y/why_two.rs',
+    path: 'y/why_two.rs',
     text: `//! A file that names the first folder's file, which names this one back.
 
 /// The number this file defines.
@@ -423,7 +423,7 @@ pub fn reads_the_other_folder() -> u8 {
 `,
   },
   {
-    path: 'native/p/mod.rs',
+    path: 'p/mod.rs',
     text: `//! The first folder of the pair a row ends.
 
 pub mod pee_one;
@@ -431,7 +431,7 @@ pub mod pee_three;
 `,
   },
   {
-    path: 'native/p/pee_one.rs',
+    path: 'p/pee_one.rs',
     text: `//! A file that names the second folder's file.
 
 /// The number this file defines.
@@ -444,7 +444,7 @@ pub fn reads_the_other_folder() -> u8 {
 `,
   },
   {
-    path: 'native/p/pee_three.rs',
+    path: 'p/pee_three.rs',
     text: `//! The file a placement row moves, which shares no loop with the other folder's file.
 
 /// The number this file defines, which the other folder's file names back.
@@ -452,14 +452,14 @@ pub const THREE: u8 = 3;
 `,
   },
   {
-    path: 'native/q/mod.rs',
+    path: 'q/mod.rs',
     text: `//! The second folder of the pair a row ends.
 
 pub mod queue_two;
 `,
   },
   {
-    path: 'native/q/queue_two.rs',
+    path: 'q/queue_two.rs',
     text: `//! A file that names the first folder's third file, which names this one back.
 
 /// The number this file defines.
@@ -481,14 +481,14 @@ pub fn reads_the_other_folder() -> u8 {
  */
 const ONE_FOLDER_SOURCES: readonly FixtureFile[] = [
   {
-    path: 'native/lib.rs',
+    path: 'lib.rs',
     text: `//! The fixture's crate root.
 
 pub mod only;
 `,
   },
   {
-    path: 'native/only/mod.rs',
+    path: 'only/mod.rs',
     text: `//! The one folder of the tree.
 
 pub mod only_one;
@@ -496,7 +496,7 @@ pub mod only_two;
 `,
   },
   {
-    path: 'native/only/only_one.rs',
+    path: 'only/only_one.rs',
     text: `//! A file that names its sibling, which names nothing back.
 
 /// A call of the sibling's definition.
@@ -506,7 +506,7 @@ pub fn reads_the_sibling() -> u8 {
 `,
   },
   {
-    path: 'native/only/only_two.rs',
+    path: 'only/only_two.rs',
     text: `//! The sibling no file names a use back into.
 
 /// The number this file defines.
@@ -526,7 +526,7 @@ pub const TWO: u8 = 2;
 
  @example
  ```ts
- await writeFixtureFile({ root, path: 'package/git-policy/cli/src/native/lib.rs', text: '' });
+ await writeFixtureFile({ root, path: 'package/git-policy/cli/src/lib.rs', text: '' });
  ```
  */
 async function writeFixtureFile({
@@ -647,7 +647,7 @@ async function makeFixture({
 
  @example
  ```ts
- const named = usesOfFile({ reading, from: 'native/d.rs' });
+ const named = usesOfFile({ reading, from: 'd.rs' });
  ```
  */
 function usesOfFile({
@@ -757,10 +757,10 @@ await describe({
          */
         const named = usesOfFile({
           reading,
-          from: 'native/d.rs',
+          from: 'd.rs',
         },);
-        expect(named,).toContain('native/a.rs item',);
-        expect(named,).toContain('native/a.rs other',);
+        expect(named,).toContain('a.rs item',);
+        expect(named,).toContain('a.rs other',);
       },
     },),
 
@@ -782,7 +782,7 @@ await describe({
          */
         const braceList = reading.uses
           .filter(function writtenBy(use) {
-            return (use.from === 'native/d.rs')
+            return (use.from === 'd.rs')
               && ((use.written === 'crate::a::other') || (use.written === 'crate::a::SPARE'));
           },);
         expect(braceList.map(function defined(use) {
@@ -809,9 +809,9 @@ await describe({
          */
         const named = usesOfFile({
           reading,
-          from: 'native/m/em_one.rs',
+          from: 'm/em_one.rs',
         },);
-        expect(named,).toContain('native/m/em_two.rs thing',);
+        expect(named,).toContain('m/em_two.rs thing',);
         expect(reading.unfollowed,).toEqual([],);
       },
     },),
@@ -843,7 +843,7 @@ await describe({
         },);
         expect(pair,).toBeDefined();
         expect(pair?.ends,).toBe('CODE',);
-        expect(pair?.fileLoop,).toEqual(['native/x/ex_one.rs', 'native/y/why_two.rs',],);
+        expect(pair?.fileLoop,).toEqual(['x/ex_one.rs', 'y/why_two.rs',],);
         expect(pair?.firstToSecond.length,).toBeGreaterThan(0,);
         expect(pair?.secondToFirst.length,).toBeGreaterThan(0,);
       },
@@ -872,7 +872,7 @@ await describe({
         },);
         expect(pair,).toBeDefined();
         expect(pair?.ends,).toBe('ROW',);
-        expect(pair?.moved,).toEqual(['native/p/pee_three.rs',],);
+        expect(pair?.moved,).toEqual(['p/pee_three.rs',],);
         expect(pair?.firstToSecond.length,).toBeGreaterThan(0,);
         expect(pair?.secondToFirst.length,).toBeGreaterThan(0,);
       },

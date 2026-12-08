@@ -1,16 +1,16 @@
 /**
  Move one source folder of this crate into the target folders the placement data names, and bring every path with it.
 
- Round 7 of the crate split moves every source file of `src/native` into a target folder, and the project decided on
+ Round 7 of the crate split moves every source file of `src` into a target folder, and the project decided on
  2026-12-07T19:51:43-05:00 that a tool makes each move rather than a person
  (`doc/planning/cli-git-source-layout-target-tree.md`, section "How round 7 runs: one placement table and one mover").
  This module is that tool's writing half: `bin/native-source-folder-placement.ts` decides where each file goes, and this
  one moves the files, rewrites every path that names the folder, writes the target folders' indexes, rewrites the two
  lists the layout rules and the published surface read, and makes the folder's one commit.
 
- The ten kinds of change a move makes are the ten the hand move of `src/native/zfs_compatibility_gate/` into
- `src/native/the_zfs_kernel_gate/` measured (`1a3fe5a33e` against `0ee04cbb5a`): the moved files and their sidecars, the
- folder's index, `src/native/lib.rs`, every `crate::<folder>::<module>` path in `use` trees and bodies, the `super::`
+ The ten kinds of change a move makes are the ten the hand move of `src/zfs_compatibility_gate/` into
+ `src/the_zfs_kernel_gate/` measured (`1a3fe5a33e` against `0ee04cbb5a`): the moved files and their sidecars, the
+ folder's index, `src/lib.rs`, every `crate::<folder>::<module>` path in `use` trees and bodies, the `super::`
  paths between files that end in different folders, the `uses/` links, the two lists under `layout-allow-list/`, the
  published-name list, the planted-control tables and the paths in `mise.toml` and `e2e/`, and the two release documents.
 
@@ -91,7 +91,7 @@ import { sourceTreeFiles, } from './source-tree-files.ts';
  The two ends of one moved path, each relative to the crate's root.
  */
 export interface MovedPath {
-  /** The path the file stood at, as in `src/native/lock/mod.rs`. */
+  /** The path the file stood at, as in `src/lock/mod.rs`. */
   readonly from: string;
   /** The path the file stands at now. */
   readonly to: string;
@@ -225,7 +225,7 @@ export interface MoveOptions {
   readonly crateRoot: string;
   /** The repository's root, which is the folder `git` runs in and the commit's paths are relative to. */
   readonly repositoryRoot: string;
-  /** The source folder's path under `src/`, as in `native/lock`. */
+  /** The source folder's path under `src/`, as in `lock`. */
   readonly sourceFolder: string;
   /** The planning data's file. */
   readonly dataPath: string;
@@ -306,7 +306,7 @@ export interface WritePlan {
 
  @example
  ```ts
- const answer = await readPlacement({ crateRoot: '/repo/package/git-policy/cli', sourceFolder: 'native/lock', dataPath, decidedPath });
+ const answer = await readPlacement({ crateRoot: '/repo/package/git-policy/cli', sourceFolder: 'lock', dataPath, decidedPath });
  ```
  */
 export async function readPlacement({ crateRoot, sourceFolder, dataPath, decidedPath, liftsPath, groupPath, }: {
@@ -367,7 +367,7 @@ export async function readGroup({ crateRoot, groupPath, }: {
 
  @example
  ```ts
- const answer = await readPlacementWith({ crateRoot, sourceFolder: 'native/lock', dataPath, decidedPath, layout });
+ const answer = await readPlacementWith({ crateRoot, sourceFolder: 'lock', dataPath, decidedPath, layout });
  ```
  */
 async function readPlacementWith({ crateRoot, sourceFolder, dataPath, decidedPath, layout, group, }: {
@@ -508,7 +508,7 @@ const PATHS_NAMED_IN_A_REFUSAL = 5;
 
  @example
  ```ts
- porcelainPaths({ status: ' M src/native/lib.rs\n' }); // ['src/native/lib.rs']
+ porcelainPaths({ status: ' M src/lib.rs\n' }); // ['src/lib.rs']
  ```
  */
 function porcelainPaths({ status, }: {
@@ -997,7 +997,7 @@ function placementOf({ placements, position, }: {
 
  @param path - the page, which is `doc/planning/cli-git-source-layout-target-tree-files.md`
 
- @returns each folder's block, keyed by the folder's name under `src/native`
+ @returns each folder's block, keyed by the folder's name under `src`
 
  @example
  ```ts
@@ -1042,7 +1042,7 @@ export async function readTargetBlocks({ path, }: {
 
  @example
  ```ts
- blockOf({ rows: ['    mod.rs  (index: ...)', '    a.rs  <- src/native/x/a.rs'] });
+ blockOf({ rows: ['    mod.rs  (index: ...)', '    a.rs  <- src/x/a.rs'] });
  ```
  */
 function blockOf({ rows, }: {
@@ -1426,7 +1426,7 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
 
  @example
  ```ts
- manifestText({ text: 'path = "src/native/lib.rs"', sourceRoot: 'native' }); // 'path = "src/lib.rs"'
+ manifestText({ text: 'path = "src/lib.rs"', sourceRoot: 'native' }); // 'path = "src/lib.rs"'
  ```
  */
 function manifestText({ text, sourceRoot, }: {
@@ -1445,7 +1445,7 @@ function manifestText({ text, sourceRoot, }: {
 
  @example
  ```ts
- withoutLevel({ path: 'native/a_group/a_folder/x.rs', sourceRoot: 'native' }); // 'a_group/a_folder/x.rs'
+ withoutLevel({ path: 'a_group/a_folder/x.rs', sourceRoot: 'native' }); // 'a_group/a_folder/x.rs'
  ```
  */
 function withoutLevel({ path, sourceRoot, }: {
@@ -1573,7 +1573,7 @@ async function levelMoves({ crateRoot, sourceRoot, taken, }: {
 
  @example
  ```ts
- await everyEntryUnder({ folder: '/repo/package/git-policy/cli/src/native' });
+ await everyEntryUnder({ folder: '/repo/package/git-policy/cli/src' });
  ```
  */
 async function everyEntryUnder({ folder, below = '', }: {
@@ -1705,7 +1705,7 @@ async function filesToRewrite({ options, levelTake = false, }: {
 
  @example
  ```ts
- lastSegment({ path: 'native/lock' }); // 'lock'
+ lastSegment({ path: 'lock' }); // 'lock'
  ```
  */
 function lastSegment({ path, }: {
@@ -1833,7 +1833,7 @@ function escapeForRegExp({ text, }: {
 /**
  The source paths a moved file's old path stands under, longest old path first.
 
- A line may name a file with the package's `src/` in front of it, with the source root's `native/` in front of it, or
+ A line may name a file with the package's `src/` in front of it, with the source root's `` in front of it, or
  with neither, as a ledger under `source_guard/` writes it, so each placement's old path is written with both prefixes.
  The folder's own path is rewritten whole when its files go to one target folder, and the source root's own level is
  rewritten whole when this move takes it.
@@ -1845,7 +1845,7 @@ function escapeForRegExp({ text, }: {
 
  @example
  ```ts
- const paths = rewritePaths({ placements, oldFolder: 'lock', sourceFolder: 'native/lock', sourceRoot: 'native', levelTake: false });
+ const paths = rewritePaths({ placements, oldFolder: 'lock', sourceFolder: 'lock', sourceRoot: 'native', levelTake: false });
  ```
  */
 function rewritePaths({ placements, oldFolder, sourceFolder, sourceRoot, levelTake, }: {
@@ -1930,7 +1930,7 @@ function rewritePaths({ placements, oldFolder, sourceFolder, sourceRoot, levelTa
 
  @example
  ```ts
- const rewrites = superRewritesOf({ source: 'src/native/split_folder/alpha.rs', answer });
+ const rewrites = superRewritesOf({ source: 'src/split_folder/alpha.rs', answer });
  ```
  */
 function superRewritesOf({ source, placements, }: {
@@ -2045,7 +2045,7 @@ async function foldersUnder({ crateRoot, sourceRoot, }: {
 
  @example
  ```ts
- const names = await entryNamesOf({ folder: '/repo/package/git-policy/cli/src/native/lock/uses' });
+ const names = await entryNamesOf({ folder: '/repo/package/git-policy/cli/src/lock/uses' });
  ```
  */
 async function entryNamesOf({ folder, }: {
@@ -2104,7 +2104,7 @@ function foldersUsed({ placements, newSourceText, oldFolder, }: {
 
  @example
  ```ts
- usesFolder({ newSourceText, folder: 'native/health', target: 'the_lock', folderPaths });
+ usesFolder({ newSourceText, folder: 'health', target: 'the_lock', folderPaths });
  ```
  */
 function usesFolder({ newSourceText, folder, target, modulePaths, }: {
@@ -3712,7 +3712,7 @@ async function applyPlan({ options, plan, undo, }: {
 
  @example
  ```ts
- await textOrNothing({ path: '/repo/package/git-policy/cli/src/native/lib.rs' });
+ await textOrNothing({ path: '/repo/package/git-policy/cli/src/lib.rs' });
  ```
  */
 async function textOrNothing({ path, }: {
@@ -3735,7 +3735,7 @@ async function textOrNothing({ path, }: {
 
  @example
  ```ts
- await foldersToMake({ crateRoot, path: 'src/native/the_lock/uses/testing' });
+ await foldersToMake({ crateRoot, path: 'src/the_lock/uses/testing' });
  ```
  */
 async function foldersToMake({ crateRoot, path }: {
@@ -3897,7 +3897,7 @@ async function unstagePaths({ options, startCommit, written, }: {
 
  @example
  ```ts
- emptiedFolders({ sourceFolder: 'native/lock', moved });
+ emptiedFolders({ sourceFolder: 'lock', moved });
  ```
  */
 function emptiedFolders({ sourceFolder, moved, }: {
@@ -3971,7 +3971,7 @@ async function stageEveryPath({ options, plan, }: {
 
  @example
  ```ts
- repositoryPath({ crateRoot: '/repo/package/git-policy/cli', repositoryRoot: '/repo', path: 'src/native/mod.rs' });
+ repositoryPath({ crateRoot: '/repo/package/git-policy/cli', repositoryRoot: '/repo', path: 'src/mod.rs' });
  ```
  */
 function repositoryPath({ crateRoot, repositoryRoot, path, }: {

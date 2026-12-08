@@ -56,7 +56,7 @@ const containerArguments = [
 const controls: readonly PlantedControl[] = [
   {
     name: 'first guard',
-    file: 'src/native/a.rs',
+    file: 'src/a.rs',
     from: 'if guard {',
     to: 'if false {',
     failing: 'a::tests::first',

@@ -31,7 +31,7 @@ import type { OneFileScan, } from './the-crate-split-loops-written-in-one-file.t
 
  @example
  ```ts
- const defined = definingFilesOf({ reached: { kind: 'item', file: 'native/lock/mod.rs', item: 'Lock' }, context });
+ const defined = definingFilesOf({ reached: { kind: 'item', file: 'lock/mod.rs', item: 'Lock' }, context });
  ```
  */
 export function definingFilesOf({

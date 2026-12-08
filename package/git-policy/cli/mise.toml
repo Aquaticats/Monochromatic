@@ -27,8 +27,8 @@ description = "Plant guard removals and run cargo-mutants for `-- --file <glob>`
 run = ["cargo-shadow lean records target/verification", "node bin/mutate-native-container.ts"]
 
 [tasks."native:mutation:parallel"]
-description = "Start one capped systemd unit per file for `-- [options] <label> <file.rs>...` (files relative to src/native, with their folder: command/command_add.rs), each running native:mutation:scoped through the shared slot limiter, after making each unit's image tag with `podman tag` from the last native:test:container image (`--from-tag <tag>` names another gate image; nothing starts when a tag cannot be made); the shared launcher's options such as --timeout, --build-timeout, --examine <regex> (repeatable, for every file), --memory, --cpus, --unit-memory-max, --unit-cpu-quota and --unit-tasks-max follow the same --. Where no campaign evidence proves the planted controls for an image, one more unit runs only the controls beside the file units, which skip them and name that unit; `--setenv NATIVE_MUTATION_SKIP_PLANTED=1` skips them without proof"
-run = "node bin/native-mutation-parallel.ts --task //package/git-policy/cli:native:mutation:scoped --tag-env GIT_POLICY_NATIVE_IMAGE_TAG --scope-prefix src/native/ --unit-prefix cli-git-mutpar"
+description = "Start one capped systemd unit per file for `-- [options] <label> <file.rs>...` (files relative to src, with their folder: command/command_add.rs), each running native:mutation:scoped through the shared slot limiter, after making each unit's image tag with `podman tag` from the last native:test:container image (`--from-tag <tag>` names another gate image; nothing starts when a tag cannot be made); the shared launcher's options such as --timeout, --build-timeout, --examine <regex> (repeatable, for every file), --memory, --cpus, --unit-memory-max, --unit-cpu-quota and --unit-tasks-max follow the same --. Where no campaign evidence proves the planted controls for an image, one more unit runs only the controls beside the file units, which skip them and name that unit; `--setenv NATIVE_MUTATION_SKIP_PLANTED=1` skips them without proof"
+run = "node bin/native-mutation-parallel.ts --task //package/git-policy/cli:native:mutation:scoped --tag-env GIT_POLICY_NATIVE_IMAGE_TAG --scope-prefix src/ --unit-prefix cli-git-mutpar"
 
 [tasks."native:mutation:planted"]
 description = "Run only the planted controls over the last gate image and record their pass in target/verification/native-mutation-planted-*; `-- --memory <size> --cpus <count> --pids-limit <count>` override the defaults. native:mutation:parallel starts this as its own unit"
@@ -354,7 +354,7 @@ description = "Build the base image of the concurrent-commit e2e suite: the newe
 run = "node bin/e2e-native-container.ts base"
 
 [tasks."test:e2e:concurrent:native:image"]
-description = "Build the native end-to-end image: the release native executable linked as /opt/native/bin/git into the concurrent-commit e2e base image (built first when it does not exist); `-- --memory <size> --cpus <count>` override the 2g and 2 CPU defaults of the build"
+description = "Build the native end-to-end image: the release native executable linked as /opt/bin/git into the concurrent-commit e2e base image (built first when it does not exist); `-- --memory <size> --cpus <count>` override the 2g and 2 CPU defaults of the build"
 # Mount-free build in the gate's base image (CachyOS with Rust, the e2e image's own CachyOS image); GIT_POLICY_NATIVE_IMAGE_TAG names the image tag.
 run = "node bin/e2e-native-container.ts image"
 
@@ -440,7 +440,7 @@ run = [
 # path it wrote back to the commit it started from when it stops, formats the Rust files it rewrote, and makes the
 # folder's one commit. `-- --dry-run` reads everything and writes nothing.
 [tasks."native:move:source-folder"]
-description = "Move one source folder of the wrapper into the target folders the placement data names, whole or undone: `-- [--dry-run] [--check-command <words>] (--message <text> | --message-file <path>) --source-folder <path under src/native>`; the move refuses a path that holds an uncommitted change before its first write, puts every path it wrote back to the starting commit when it stops, formats every Rust file it rewrote, and makes the folder's one commit"
+description = "Move one source folder of the wrapper into the target folders the placement data names, whole or undone: `-- [--dry-run] [--check-command <words>] (--message <text> | --message-file <path>) --source-folder <path under src>`; the move refuses a path that holds an uncommitted change before its first write, puts every path it wrote back to the starting commit when it stops, formats every Rust file it rewrote, and makes the folder's one commit"
 run = "node bin/native-move-source-folder.ts"
 
 [tasks."native:move:every-source-folder"]

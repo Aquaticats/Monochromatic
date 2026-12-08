@@ -70,7 +70,7 @@ export type PlacementFaults = {
 
  @example
  ```ts
- const ends = endsIn({ pathsUnderSource: ['native/lock/index_lock_evidence.rs'] });
+ const ends = endsIn({ pathsUnderSource: ['lock/index_lock_evidence.rs'] });
  ```
  */
 function endsIn({ pathsUnderSource, }: {
