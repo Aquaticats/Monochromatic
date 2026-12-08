@@ -11,4 +11,3 @@
 # deleting its line.  A site whose bound is the harness's own five minutes is not here: it is one line of
 # `BOUNDED_BY_THE_HARNESS` in that guard.  The folder `worktree/` pays this file, by one round that
 # deletes it once it is empty; its name tells the rounds apart and is nothing the guard reads.
-worktree/shell_quote_tests.rs | a_real_shell_reads_each_hostile_value_back_unchanged | .output( | this folder's controls wait on a fixture child with no bound of their own; a later round takes the folder file by file
