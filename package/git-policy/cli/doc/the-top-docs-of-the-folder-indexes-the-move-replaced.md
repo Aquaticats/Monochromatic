@@ -155,3 +155,17 @@ The commit `refactor(cli): the source folder process moves into the folders the 
 //! Why:
 //!  The facts about processes are shared by locks and pushes.
 ````
+
+### `merge/mod.rs`
+
+The commit `refactor(cli): the source folder merge moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  Merges:
+//!  the word-level second pass,
+//!  isolated merges and pull handling.
+//! Why:
+//!  Merge code shares fixtures and a journal,
+//!  so it is kept together.
+````

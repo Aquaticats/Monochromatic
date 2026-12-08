@@ -166,7 +166,7 @@ use crate::lock::stale_ref_lock_names::{
 };
 /// The proof that no program can write into a file,
 /// from the kernel where it offers leases and from the scan elsewhere.
-use crate::merge::merge_isolation_take_asides_proof::{
+use crate::merging_without_touching_your_files::merge_isolation_take_asides_proof::{
     ProofNothingCanWrite,
     the_proof_that_nothing_can_write_into,
 };

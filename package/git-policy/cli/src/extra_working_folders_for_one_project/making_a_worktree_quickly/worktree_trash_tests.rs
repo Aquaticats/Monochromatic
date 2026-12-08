@@ -879,7 +879,7 @@ fn the_two_faces_of_the_trash_handler_empty_what_a_task_and_a_thread_ask_about()
             handlers.trash(&item)
         } else {
             // The task of the runtime a drain runs in, which cannot enter it.
-            crate::merge::merge_second_pass::tests::await_it(handlers.trash_awaiting(&item))
+            crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(handlers.trash_awaiting(&item))
         };
         assert_eq!(
             answered,

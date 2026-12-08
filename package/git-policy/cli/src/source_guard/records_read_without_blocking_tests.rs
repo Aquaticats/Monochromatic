@@ -251,13 +251,13 @@ fn a_waiting_read_of_the_merge_records_or_the_identity_file_is_a_finding() {
             (
                 "listed.rs",
                 "pub fn read(git_dir: &std::path::Path) -> Option<Vec<u8>> {\n    let record = \
-                 crate::merge::merge_isolation_journal::list_merge_intents(git_dir).ok()?.pop()?;\n    return \
+                 crate::combining_two_versions_of_the_same_file::recovering_a_merge_that_was_cut_short::merge_isolation_journal::list_merge_intents(git_dir).ok()?.pop()?;\n    return \
                  std::fs::read(record).ok();\n}\n",
             ),
             (
                 "landed.rs",
                 "pub fn read(git_dir: &std::path::Path, id: &str) -> Option<String> {\n    let path = \
-                 crate::merge::merge_isolation_journal::intent_directory(git_dir).join(id);\n    return \
+                 crate::combining_two_versions_of_the_same_file::recovering_a_merge_that_was_cut_short::merge_isolation_journal::intent_directory(git_dir).join(id);\n    return \
                  std::fs::read_to_string(path).ok();\n}\n",
             ),
             (

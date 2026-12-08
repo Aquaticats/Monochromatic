@@ -32,7 +32,7 @@
 //!  A sentence written in another document of this package is not read,
 //!  and neither is the word-merge corpus:
 //!  its files are stored source text whose merge results are held to this crate's own answer
-//!  (`merge/word_merge.rs`),
+//!  (`combining_two_versions_of_the_same_file/merging_text_by_line_and_by_word/word_merge.rs`),
 //!  so correcting a sentence inside one changes what that control proves.
 //!
 //! In TS you'd write (pseudocode):

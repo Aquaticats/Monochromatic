@@ -453,7 +453,7 @@ fn killed_after_the_checkout(
     old_oid: &str,
     merged: &str,
 ) -> PathBuf {
-    use git_policy_cli::merge::merge_isolation_journal::{
+    use git_policy_cli::combining_two_versions_of_the_same_file::recovering_a_merge_that_was_cut_short::merge_isolation_journal::{
         MergeIntent,
         write_merge_intent,
     };
@@ -2498,7 +2498,7 @@ fn a_record_that_names_no_typed_branch_stays_on_its_ref() {
         created_at: String::from("2026-12-04T00:00:00.000Z"),
         owner_pid_namespace: None,
     };
-    let intent = git_policy_cli::merge::merge_isolation_journal::MergeIntent {
+    let intent = git_policy_cli::combining_two_versions_of_the_same_file::recovering_a_merge_that_was_cut_short::merge_isolation_journal::MergeIntent {
         owner,
         repository_root: repo.clone(),
         target_ref: Some(String::from("refs/heads/main")),
@@ -2508,7 +2508,7 @@ fn a_record_that_names_no_typed_branch_stays_on_its_ref() {
         carried: None,
         typed_ref: None,
     };
-    git_policy_cli::merge::merge_isolation_journal::write_merge_intent(
+    git_policy_cli::combining_two_versions_of_the_same_file::recovering_a_merge_that_was_cut_short::merge_isolation_journal::write_merge_intent(
         repo.join(".git").as_path(),
         &intent,
     )

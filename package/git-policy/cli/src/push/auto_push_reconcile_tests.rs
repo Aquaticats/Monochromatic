@@ -5,8 +5,8 @@
 //! both histories reach the remote and the active worktree stays byte-identical.
 
 use super::*;
-use crate::merge::merge_second_pass::tests::await_it;
-use crate::merge::merge_second_pass_git_runner::GitRunner;
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it;
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_git_runner::GitRunner;
 use crate::push::auto_push::{
     AutoPushOutcome,
     AutoPushResult,
@@ -1175,7 +1175,7 @@ fn a_merge_driver_that_never_returns_stops_the_reconcile_merge() {
 ///  let the file be word-merged and published.
 #[test]
 fn a_rule_the_remote_introduces_keeps_the_reconcile_merge_from_merging_the_file() {
-    use crate::merge::merge_second_pass::tests::corpus;
+    use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::corpus;
     let s = scenario("ar-introduced-rule");
     std::fs::write(s.local.join("data.txt"), corpus("md1b", "base")).expect("the base file");
     git(&s.local, &["add", "--", "data.txt"]);
@@ -1420,7 +1420,7 @@ fn the_fast_forward_record_is_written_in_the_git_directory_of_a_path_that_is_not
     ) {
         return;
     }
-    use crate::merge::merge_isolation_journal::{
+    use crate::combining_two_versions_of_the_same_file::recovering_a_merge_that_was_cut_short::merge_isolation_journal::{
         MERGE_INTENT_DIRECTORY,
         list_merge_intents,
     };
@@ -2474,7 +2474,7 @@ fn a_word_merged_answer_bigger_than_the_push_output_cap_is_published() {
     base.push_str(tail);
     assert!(
         u64::try_from(base.len()).expect("the fixture's size")
-            < crate::merge::merge_second_pass_verdicts::LARGEST_STAGE_BYTES,
+            < crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_verdicts::LARGEST_STAGE_BYTES,
         "the fixture is a stage the pass takes"
     );
     let both: &str = base.strip_suffix(tail).expect("the tail is there");

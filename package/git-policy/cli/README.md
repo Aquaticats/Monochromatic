@@ -5656,7 +5656,7 @@ when all of these hold:
   `--no-verify`,
   `--no-signoff`,
   `--no-autostash` and `--no-verify-signatures`
-  (`is_ignorable` in `src/merge/merge_options.rs`;
+  (`is_ignorable` in `src/merging_without_touching_your_files/merge_options.rs`;
   `--log` or `--no-log` together with `-m` is native Git's);
 - `HEAD` is not already ahead of or equal to the merged commit
    (native Git fast-forwards and answers "Already up to date" by itself);
@@ -5740,7 +5740,7 @@ Now the merge runs and the person's work is carried across it:
   A path whose index entry carries the `assume-unchanged` or `skip-worktree` mark counts here too:
   Git's status does not list an edit at such a path,
   so the wrapper compares the worktree copy with the index entry itself
-  (`src/merge/merge_isolation_marks_the_status_hides.rs`).
+  (`src/merging_without_touching_your_files/merge_isolation_marks_the_status_hides.rs`).
   A marked path with no worktree file is no edit of yours and stays Git's own answer.
   The mark is not carried:
   after the merge,
@@ -5964,8 +5964,8 @@ asked at 04:28:23-05:00 while another session's stopped merge was open,
 came back in status 128 with Git's words,
 and the same command at 04:29:29 landed.
 So the wrapper reads the state before it reads anything else,
-in `src/merge/merge_isolation_a_merge_that_is_open.rs`,
-and waits for it in `src/merge/merge_isolation_open_merge.rs`:
+in `src/merging_without_touching_your_files/merge_isolation_a_merge_that_is_open.rs`,
+and waits for it in `src/merging_without_touching_your_files/merge_isolation_open_merge.rs`:
 
 - `MERGE_HEAD` standing with no other operation's marker beside it is a merge that has not concluded.
   `rebase-merge`,
@@ -6032,7 +6032,7 @@ and waits for it in `src/merge/merge_isolation_open_merge.rs`:
   which merges the branch's upstream,
   a commit word that is not UTF-8 text,
   after which Git says the word is not something it can merge,
-  and every other option `src/merge/merge_options.rs` does not read.
+  and every other option `src/merging_without_touching_your_files/merge_options.rs` does not read.
   That is the owner's answer of 2026-12-04
   (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
   "A merge typed with an option the wrapper passes to Git waits for the open merge first"):

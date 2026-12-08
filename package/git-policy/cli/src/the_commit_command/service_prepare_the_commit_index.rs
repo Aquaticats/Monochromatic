@@ -46,7 +46,7 @@ use crate::the_commit_command::service_replay_the_captured_change::{MergeSite, M
 use crate::the_commit_command::service_replay_the_merge_onto_the_branch::{first_landed, merge_captured};
 use crate::the_commit_command::service_replay_the_word_pass::word_merge_notice;
 use crate::the_commit_command::service_replay_conclusion::the_same_conclusion;
-use crate::merge::merge_second_pass_verdicts::Merged as MergedFile;
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_verdicts::Merged as MergedFile;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::path::Path;
