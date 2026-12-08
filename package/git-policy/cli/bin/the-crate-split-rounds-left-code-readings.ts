@@ -4,7 +4,12 @@
  */
 import { basename, } from 'node:path';
 
-import { reExportsAName, } from './the-crate-split-rounds-left-code-scans.ts';
+import {
+  reExportedPathOf,
+  textOutsideItsCommentsAndLiterals,
+} from './the-crate-split-rounds-left-code-scans.ts';
+import { moduleShapeOf, } from './the-crate-split-rounds-left-inline-modules-in-a-text.ts';
+import { reExportsANameOfAnInlineModule, } from './the-crate-split-rounds-left-whether-a-path-stays-inside-a-body.ts';
 import { linesOf, } from './the-crate-split-rounds-left-lines.ts';
 import {
   type CrateSources,
@@ -74,6 +79,11 @@ export function roundOne({
 /**
  Round 6, `refactor/git-policy-cli-split-flat-re-exports`: step 6's deletion of the flat re-exports.
 
+ Two lines are no re-export of another file's name and are not counted: a line inside a string, raw string, character
+ literal or comment, which is the text a fixture is given or a note about it rather than a statement, and a path that
+ stays inside the module bodies this file declares around the line, which names no other file and cannot go. The rule
+ for the second is in `reExportsANameOfAnInlineModule`'s own doc.
+
  @param sources - the crate's sources, read once for every predicate
 
  @returns the reading, done when no file but an index file re-exports a name
@@ -99,11 +109,35 @@ export function roundSix({
     if (INDEX_FILE_NAMES.includes(basename(path,),))
       continue;
     /**
-     How many re-export lines this file holds.
+     The file's text with its comments and its literals blanked, which is the code the round reads.
      */
-    const here = linesOf({ text, },)
-      .filter(function reExports(line) {
-        return reExportsAName(line,);
+    const code = textOutsideItsCommentsAndLiterals({ text, },);
+    /**
+     The `mod` declarations this file's code writes, with the body each stands in and the body it opens, the body each
+     of its lines starts in, and the `macro_rules!` bodies its bodies hold.
+     */
+    const shape = moduleShapeOf({ text: code, },);
+    /**
+     How many re-export lines this file writes of another file's names.
+     */
+    const here = linesOf({ text: code, },)
+      .filter(function reExports(
+        line,
+        index,
+      ) {
+        /**
+         The path the line re-exports, with the place in the code it begins at, because a brace list may run past the
+         line's own end.
+         */
+        const written = reExportedPathOf(line,);
+        if (written.at === undefined)
+          return false;
+        return !reExportsANameOfAnInlineModule({
+          code,
+          at: (shape.offsetOfLine[index] ?? 0) + written.at,
+          enclosing: shape.enclosingOfLine[index] ?? (-1),
+          shape,
+        },);
       },)
       .length;
     if (here === 0)

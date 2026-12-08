@@ -604,6 +604,51 @@ under the section named.
   two inline modules of one name and a glob over a module body that declares a file module among them.
   The round was sent back a fourth time for such a shape,
   which no file of the tree has.
+- Round 6's count round was merged as it stood after its sixth run
+  (`b54cae0045` at 2026-12-08T07:55:51-05:00),
+  and with it round 6 reads done on `main`.
+  Each of six readers had held it for one more shape that no file of the tree has.
+  The sixth read every line `main` still counted in the source and found each left out rightly:
+  two re-exports of an inline module of their own file,
+  each under the gate of its body,
+  and nine lines inside text literals of two test files.
+  The last shape is a name an inline body declares twice.
+  The session mended it by hand after the merge,
+  each case committed first and red by name:
+  `eee23d81d0` and `01b5ad3805`,
+  then `cee5e3ea3a` and `4c371313aa` for a `const fn` that the first mend read as two declarations,
+  which the session's own rerun of the readers' probes found.
+  At `4c371313aa` the earlier readers' probes read as in the sixth reader's logs except the two mended,
+  and every line of the split's command equals the one before the mend.
+- From that merge on,
+  a reader of a round of the split's command or of its tools holds for three things only:
+  a difference on the real tree,
+  a test the round turns red,
+  and an item of its note that is not done.
+  A shape no file of the tree has that reads wrongly is named with its fixture,
+  and the session mends it by hand.
+  This replaces the ruling that such a round is run again,
+  because each of the six runs met one more such shape and none met a difference on the real tree.
+- One thing round 6's reading does not read is a gate:
+  a body declared under one `cfg` and a statement that names it under another are read as if both stood on one build.
+  The function's doc and the round's page say so,
+  and nothing is built for it:
+  the tree's two statements of this kind each stand under the gate of their body.
+- A round of Rust is merged only when its tip holds the removal of the re-exports outside index files,
+  which is `c1d16c93bf` of 2026-12-08T07:24:25-05:00,
+  and when its builds and tests were made after that merge.
+  A round built before it can merge with no conflict and still not compile,
+  because a `use` of its own that went through a removed re-export no longer resolves,
+  and nothing builds `main`'s tip.
+  Three rounds at their merge reads were read without merging and run once more for it:
+  the byte tests,
+  the cut of the ledger of test waits,
+  and the forty-seven-file loop.
+- Two test files that `main` places and the round on the tool that moves source files refuses stay refused:
+  `push/push_minimum_rate_socket_tests.rs` and `testing/fixture_root_taking_any_name_of_unit_tests.rs`.
+  Each is declared by its folder's index with a plain `mod` line,
+  the name rule had given it a subject that does not declare it,
+  and the index itself is refused until the round that splits an index has merged.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
