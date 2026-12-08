@@ -32,6 +32,7 @@ use crate::support_program_names_and_time_bound::{
     NATIVE_GIT_BOUND_SECONDS,
     REAL_GIT,
 };
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use std::ffi::OsStr;
 use std::io::{
     Read,
@@ -156,7 +157,12 @@ pub fn native_git_output(
     // Why:  the monitor aborts the process over a kill nobody claims, and this thread is the one that
     //       claims it, however long this host takes to schedule the thread.
     let _waiting: Occupied = waiting_for(id);
-    let status: ExitStatus = child.wait().expect("native Git is reaped");
+    // What: `wait_within` waits for this read of native Git under the bound its own command line states,
+    //       which `line_bound_of` reads from the `/usr/bin/timeout --signal=KILL <seconds>` the assert above requires.
+    // Why:  `Child::wait` has no bound of its own, and a Git that never answers must fail the control by name.
+    let ceiling: std::time::Duration =
+        crate::support_observation_bound::line_bound_of(command).kept;
+    let status: ExitStatus = wait_within(child, ceiling).expect("native Git is reaped");
     // The supervisor ended it: a loop or a tree that showed nothing, with the reason and the tasks of the tree.
     if let Some(message) = take_kill(id) {
         panic!("{message}");

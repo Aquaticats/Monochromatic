@@ -36,8 +36,18 @@ use super::zfs_step_21_repair_readings::{
     report,
     the_time_of,
 };
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::path::PathBuf;
-use std::time::Instant;
+use std::time::{
+    Duration,
+    Instant,
+};
+
+/// How long one stand-in start this arm runs may take before the wait ends it:
+/// the supervisor's own wall-clock backstop, the bound `TIME_BOUND_SECONDS` states
+/// (`binary_supervisor_limits.rs`, `SHARED.backstop`), which only a command that is both
+/// not idle and not burning the processor ever reaches.
+const COMMAND_CEILING: Duration = super::supervisor_limits::SHARED.backstop;
 
 /// What:
 ///  Run the stand-in the way the repair runs it,
@@ -74,12 +84,16 @@ fn launcher_in_a_control_folder(
         .join("toolchain-bin")
         .join("mpm-shadow");
     let started: Instant = Instant::now();
-    let status: std::process::ExitStatus = std::process::Command::new(stand_in)
+    let mut command: std::process::Command = std::process::Command::new(stand_in);
+    command
         .args(["install", "--frozen-lockfile"])
         .current_dir(control.as_path())
-        .env("MONOCHROMATIC_WORKTREE_ROOT", control.as_path())
-        .status()
-        .expect("the stand-in starts");
+        .env("MONOCHROMATIC_WORKTREE_ROOT", control.as_path());
+    // What: `output_of_within_bound` runs the stand-in under `COMMAND_CEILING`, and its status is this arm's answer.
+    // Why:  a stand-in that never answers fails this arm by name instead of holding the suite.
+    let status: std::process::ExitStatus = output_of_within_bound(&mut command, COMMAND_CEILING)
+        .expect("the stand-in starts")
+        .status;
     let elapsed: u128 = started.elapsed().as_millis();
     assert!(status.success(), "the control's stand-in refused");
     std::fs::remove_dir_all(control.as_path()).expect("the control folder goes");

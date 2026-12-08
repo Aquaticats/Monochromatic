@@ -39,6 +39,12 @@ use super::zfs_sweep_guest::{
     write_configuration,
     write_passing_probe_record,
 };
+use crate::support_observation_bound::{
+    LineBound,
+    exited_without_reaping,
+    wait_under_bound,
+};
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::service::service_instance::{
     instance_of,
     socket_path,
@@ -57,6 +63,12 @@ use std::time::{
     Duration,
     Instant,
 };
+
+/// How long one command this fixture starts may take before the wait ends it:
+/// the supervisor's own wall-clock backstop, the bound `TIME_BOUND_SECONDS` states
+/// (`binary_supervisor_limits.rs`, `SHARED.backstop`), which only a command that is both
+/// not idle and not burning the processor ever reaches.
+const COMMAND_CEILING: Duration = super::supervisor_limits::SHARED.backstop;
 
 /// What one add came to.
 pub(super) struct AddRound {
@@ -290,8 +302,7 @@ impl Fixture {
         for (key, value) in self.environment(Path::new("/usr/bin")) {
             command_line.env(key, value);
         }
-        let output: Output = command_line
-            .output()
+        let output: Output = output_of_within_bound(&mut command_line, COMMAND_CEILING)
             .unwrap_or_else(|error| panic!("{program:?} could not start: {error}"));
         assert!(
             output.status.success(),
@@ -334,9 +345,13 @@ impl Fixture {
         }
         command_line.stdout(Stdio::piped()).stderr(Stdio::piped());
         let mut child: Child = command_line.spawn().expect("the wrapper starts");
+        let pid: libc::pid_t =
+            libc::pid_t::try_from(child.id()).expect("a process ID fits the pid type");
         let mut attach_made: bool = false;
         while started.elapsed() < ADD_WAIT {
-            if let Ok(Some(_status)) = child.try_wait() {
+            // What: `exited_without_reaping` answers whether the add ended and leaves it unreaped.
+            // Why:  `wait_under_bound` below reaps it under `ADD_WAIT`, and a `try_wait` here would reap it first.
+            if exited_without_reaping(pid) {
                 break;
             }
             if !attach_made
@@ -347,17 +362,19 @@ impl Fixture {
                 if let Some(call) = hook.take() {
                     call(slot.as_path());
                 }
-                let output: Output = Command::new("/usr/bin/mount")
-                    .args([
-                        "-t",
-                        "zfs",
-                        "-o",
-                        "nosuid,nodev",
-                        clone.as_str(),
-                        slot.to_str().expect("a text path"),
-                    ])
-                    .output()
-                    .expect("mount starts");
+                let mut mount: Command = Command::new("/usr/bin/mount");
+                mount.args([
+                    "-t",
+                    "zfs",
+                    "-o",
+                    "nosuid,nodev",
+                    clone.as_str(),
+                    slot.to_str().expect("a text path"),
+                ]);
+                // What: `output_of_within_bound` runs the mount under `COMMAND_CEILING`.
+                // Why:  a mount that never answers fails this arm by name instead of holding it.
+                let output: Output =
+                    output_of_within_bound(&mut mount, COMMAND_CEILING).expect("mount starts");
                 assert!(
                     output.status.success(),
                     "the mount of {clone} at the slot was refused: {}",
@@ -367,7 +384,22 @@ impl Fixture {
             }
             std::thread::sleep(POLL);
         }
-        let output: Output = child.wait_with_output().expect("the add ends");
+        // What: `wait_under_bound` waits for the add under `ADD_WAIT` and drains both its pipes.
+        // Why:  the add's output is what this arm reports, and `wait_with_output` waits with no bound of its own.
+        let answer = wait_under_bound(
+            child,
+            None,
+            LineBound {
+                kept: ADD_WAIT,
+                stated: None,
+            },
+            &[],
+        );
+        let output: Output = Output {
+            status: answer.status,
+            stdout: answer.stdout,
+            stderr: answer.stderr,
+        };
         return AddRound {
             elapsed: started.elapsed(),
             status: output.status.code(),

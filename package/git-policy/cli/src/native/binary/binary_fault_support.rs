@@ -52,6 +52,7 @@ use super::support::{
     repository,
     wrapper_first_path,
 };
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::OsStr;
 use std::path::{
     Path,
@@ -209,12 +210,16 @@ fn traced(
 /// Run a prepared command to its end with no input,
 /// keeping every byte it printed.
 pub(super) fn run_to_end(command: &mut Command) -> Output {
-    return command
+    command
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .output()
-        .expect("the traced command starts");
+        .stderr(Stdio::piped());
+    // What: the traced command's own line states its bound (`/usr/bin/timeout --signal=KILL <seconds>`),
+    //       and `line_bound_of` reads that bound so the wait ends when the line's own timer does.
+    // Why:  `Command::output` waits with no bound; a traced command that never answers must fail this control by name.
+    let ceiling: std::time::Duration =
+        crate::support_observation_bound::line_bound_of(command).kept;
+    return output_of_within_bound(command, ceiling).expect("the traced command starts");
 }
 
 /// The commit every sweep runs:

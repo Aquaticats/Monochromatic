@@ -43,6 +43,7 @@ use super::support::{
     spawn_owned,
     without_hint_fields,
 };
+use crate::support_observation::supervised_wait;
 use std::ffi::{
     OsStr,
     OsString,
@@ -243,13 +244,19 @@ impl PassGate {
             drop(idle);
             return wrote.is_ok();
         });
-        let output: Output = child.wait_with_output().expect("the wrapper finishes");
-        // A control still waiting for a word means the pass never reached the query, so the command's own end is that word.
-        let mut ended: std::fs::File = both_ends(self.reached.as_path());
-        ended
-            .write_all(format!("{ENDED_WORD}\n").as_bytes())
-            .expect("the waiting control hears that the command ended");
-        drop(release_held);
+        // What: `supervised_wait` waits for the wrapper under the shared wall-clock backstop and drains both its pipes.
+        // Why:  it claims the supervisor's kill and ends a command that never answers, where `wait_with_output` had no
+        //       bound of its own; the ENDED word and the release handle are this control's cleanup on either ending.
+        let reached_for_the_end: PathBuf = self.reached.clone();
+        let output: Output = supervised_wait(child, &[], move || {
+            // A control still waiting for a word means the pass never reached the query, so the command's own end is
+            //  that word.
+            let mut ended: std::fs::File = both_ends(reached_for_the_end.as_path());
+            ended
+                .write_all(format!("{ENDED_WORD}\n").as_bytes())
+                .expect("the waiting control hears that the command ended");
+            drop(release_held);
+        });
         let observed: Observed = Observed {
             code: output.status.code(),
             stdout: without_hint_fields(output.stdout.as_slice()),

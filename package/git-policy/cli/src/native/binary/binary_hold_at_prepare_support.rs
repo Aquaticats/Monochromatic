@@ -66,7 +66,11 @@ const PATIENCE_SECONDS: u64 = 300;
 ///   A commit prepared again builds itself twice and replays a tree between the builds,
 /// and a host under a load average above a hundred took more than the commit bound of every other control,
 /// which ended the command with `SIGKILL` and hid what the commit came to.
-const HELD_BOUND_SECONDS: &str = "600";
+const HELD_BOUND_SECONDS: u64 = 600;
+
+/// The held commit's bound in the type a wait takes, read from `HELD_BOUND_SECONDS`,
+/// whose doc above gives the measurement it rests on.
+const HELD_BOUND: Duration = Duration::from_secs(HELD_BOUND_SECONDS);
 
 /// How many arrivals at the phase marker the control releases in advance:
 /// the bound on how often a commit is prepared again.
@@ -156,7 +160,7 @@ pub(super) fn held_commit(
         fixture,
         fixture.root.join("bin/git").as_path(),
         wrapper_first_path(fixture).as_os_str(),
-        HELD_BOUND_SECONDS,
+        HELD_BOUND_SECONDS.to_string().as_str(),
     );
     command.current_dir(repo).args(hold.arguments);
     for (variable, value) in hold.environment {
@@ -229,7 +233,7 @@ pub(super) fn held_commit_whose_standard_error_is_a_full_pipe(
         fixture,
         fixture.root.join("bin/git").as_path(),
         wrapper_first_path(fixture).as_os_str(),
-        HELD_BOUND_SECONDS,
+        HELD_BOUND_SECONDS.to_string().as_str(),
     );
     command.current_dir(repo).args(hold.arguments);
     for (variable, value) in hold.environment {
@@ -306,10 +310,20 @@ pub(super) fn wait_held(held: &mut Held) {
 /// Lets the held commit go on to the service and returns what it came to.
 pub(super) fn release(mut held: Held) -> Ended {
     std::fs::write(held.markers.join("service-prepared-1.release"), "").expect("release");
-    let status = held.child.wait().expect("the commit ends");
+    let stderr_reader: Option<std::thread::JoinHandle<String>> = held.stderr.take();
+    // What: `wait_bounded` waits for the held commit under `HELD_BOUND`, the bound its own command line states.
+    // Why:  `Child::wait` has no bound of its own, and a commit that never returns must fail this control by name.
+    let status = super::support_a_full_standard_error::wait_bounded(
+        held.child,
+        HELD_BOUND,
+        "the held commit",
+    );
     // The guard judges the commit again once this control is no longer holding it.
     let _held_again: Option<IdleHold> = held.hold.take();
-    let stderr: String = held.ended();
+    let stderr: String = match stderr_reader {
+        Some(reader) => reader.join().expect("the reader of standard error"),
+        None => String::new(),
+    };
     return Ended {
         code: status.code(),
         stderr,

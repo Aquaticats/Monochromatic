@@ -29,12 +29,19 @@ use super::zfs_sweep_guest::{
     zfs_ignored,
     zfs_ok,
 };
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::path::Path;
 use std::process::{
     Command,
     Output,
 };
 use std::time::Duration;
+
+/// How long one command this layout runs may take before the wait ends it:
+/// the supervisor's own wall-clock backstop, the bound `TIME_BOUND_SECONDS` states
+/// (`binary_supervisor_limits.rs`, `SHARED.backstop`), which only a command that is both
+/// not idle and not burning the processor ever reaches.
+const COMMAND_CEILING: Duration = super::supervisor_limits::SHARED.backstop;
 
 /// The variable the guest driver sets,
 /// so a host run skips instead of touching a pool.
@@ -130,10 +137,12 @@ pub(super) fn make_the_layout(
     );
     std::fs::create_dir_all(checkout).expect("the checkout's mount point");
     // The design requires a not-shared immediate parent, which its boot unit sets; this arm sets it for the checkout alone.
-    let _private: Output = Command::new("/usr/bin/mount")
-        .args(["--make-private", checkout.to_str().expect("a text path")])
-        .output()
-        .expect("the private mount starts");
+    let mut mount: Command = Command::new("/usr/bin/mount");
+    mount.args(["--make-private", checkout.to_str().expect("a text path")]);
+    // What: `output_of_within_bound` runs the mount under `COMMAND_CEILING`.
+    // Why:  a mount that never answers fails this layout by name instead of holding the suite.
+    let _private: Output =
+        output_of_within_bound(&mut mount, COMMAND_CEILING).expect("the private mount starts");
     zfs_ok(
         sbin,
         &[

@@ -20,6 +20,7 @@ use super::support::{
     spawn_owned,
     without_hint_fields,
 };
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use std::io::{
     BufRead,
     Read,
@@ -80,7 +81,9 @@ pub(super) fn run_acting_on_line(
             act();
         }
     }
-    let status = child.wait().expect("process finishes");
+    // What: `wait_within` waits for the command this control started under `PATIENCE`, this file's own bound.
+    // Why:  a wrapper that never answers fails the control at the bound instead of holding it.
+    let status = wait_within(child, PATIENCE).expect("process finishes");
     assert_ne!(
         status.signal(),
         Some(TIMED_OUT_SIGNAL),

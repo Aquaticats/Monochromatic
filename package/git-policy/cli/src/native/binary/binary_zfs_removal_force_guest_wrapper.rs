@@ -16,6 +16,7 @@ use super::zfs_removal_force_guest_fixture::{
     Arm,
     WRAPPER,
 };
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::path::{
     Path,
     PathBuf,
@@ -24,6 +25,13 @@ use std::process::{
     Command,
     Output,
 };
+use std::time::Duration;
+
+/// How long one wrapper command of these arms may take before the wait ends it:
+/// the supervisor's own wall-clock backstop, the bound `TIME_BOUND_SECONDS` states
+/// (`binary_supervisor_limits.rs`, `SHARED.backstop`), which only a command that is both
+/// not idle and not burning the processor ever reaches.
+const COMMAND_CEILING: Duration = super::supervisor_limits::SHARED.backstop;
 
 impl Arm {
     /// What:
@@ -153,7 +161,9 @@ impl Arm {
         let mut command: Command =
             self.a_command_of_the_persons(self.checkout.as_path(), link.as_path());
         command.args(arguments);
-        return command.output().unwrap_or_else(|error| {
+        // What: `output_of_within_bound` runs the wrapper under `COMMAND_CEILING`.
+        // Why:  a wrapper that never answers fails this arm by name instead of holding the suite.
+        return output_of_within_bound(&mut command, COMMAND_CEILING).unwrap_or_else(|error| {
             panic!("the wrapper `git {arguments:?}` could not start: {error}")
         });
     }

@@ -24,6 +24,7 @@ use super::zfs_sweep_guest::{
     ORIGIN_PREFIX,
     zfs,
 };
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::the_zfs_kernel_gate::gate_verdict::LiveGate;
 use git_policy_cli::worktree_clone_binding_record::binding_encoding::{
     FolderIdentity,
@@ -59,6 +60,12 @@ use std::process::{
     Command,
     Output,
 };
+use std::time::Duration;
+
+/// How long one query of real Git this fixture runs may take before the wait ends it:
+/// the seconds `NATIVE_GIT_BOUND_SECONDS` states (`binary_support_program_names_and_time_bound.rs`),
+/// which are the supervisor's own wall-clock backstop (`binary_supervisor_limits.rs`, `SHARED.backstop`).
+const GIT_CEILING: Duration = super::supervisor_limits::SHARED.backstop;
 
 /// Where one arm's slot and clone stand.
 pub(super) struct Place {
@@ -262,10 +269,10 @@ pub(super) fn git(
     checkout: &Path,
     arguments: &[&str],
 ) -> Output {
-    return Command::new("git")
-        .arg("-C")
-        .arg(checkout)
-        .args(arguments)
-        .output()
+    let mut command: Command = Command::new("git");
+    command.arg("-C").arg(checkout).args(arguments);
+    // What: `output_of_within_bound` runs the query under `GIT_CEILING`.
+    // Why:  a Git that never answers fails this arm by name instead of holding the suite.
+    return output_of_within_bound(&mut command, GIT_CEILING)
         .unwrap_or_else(|error| panic!("git {arguments:?} could not start: {error}"));
 }
