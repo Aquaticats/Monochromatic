@@ -66,6 +66,20 @@ const NO_NOTICE_INSIDE_A_CONTROL: Duration = Duration::from_secs(3600);
 const A_START_NO_CONTROL_REACHES: Duration = Duration::from_secs(60);
 
 /// What:
+///  The bound after which a tool is announced in the two controls that read a notice,
+///  which is short enough for a control to wait out.
+/// Why:
+///  A control that never sees the notice cannot prove what the notice does,
+///  so the two that do name this one,
+///  and every other control names the hour above so nothing is announced while it measures.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // 2_000 ms, which is two seconds and the shortest a notice here is given.
+/// ```
+const THE_NOTICE_BOUND_A_CONTROL_WAITS_OUT: Duration = Duration::from_secs(2);
+
+/// What:
 ///  The longest a notice's write is given in these controls,
 ///  which none of them is about.
 /// Why:
@@ -1041,9 +1055,6 @@ fn the_reaping_of_a_leader_that_does_not_end_lets_other_tasks_run() {
 fn a_tool_that_outlasts_the_notice_bound_says_once_what_it_waits_for() {
     let root: PathBuf = fixture("says-what-it-waits-for");
     let program: PathBuf = root.join("pnpm");
-    // The bound this control waits out, which is the shortest a notice can be asked for and still be a wait:
-    // the tool sleeps past it and ends itself before the quiet window.
-    const NOTICE_WAITED_OUT: Duration = Duration::from_secs(2);
     // Long past the notice bound, and short of the quiet window so the tool ends by itself.
     executable(program.as_path(), b"#!/bin/sh\necho working\nsleep 3\n");
     let command: ToolCommand = ToolCommand {
@@ -1057,7 +1068,7 @@ fn a_tool_that_outlasts_the_notice_bound_says_once_what_it_waits_for() {
         ToolLimits {
             window: GENEROUS,
             ceiling: ROOMY,
-            notice_after: NOTICE_WAITED_OUT,
+            notice_after: THE_NOTICE_BOUND_A_CONTROL_WAITS_OUT,
             start: A_START_NO_CONTROL_REACHES,
             notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
@@ -1735,7 +1746,7 @@ fn a_standard_error_whose_reader_stopped_draining_does_not_hold_the_tool_past_it
             ToolLimits {
                 window: GENEROUS,
                 ceiling: NOTICE_CONTROL_CEILING,
-                notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+                notice_after: THE_NOTICE_BOUND_A_CONTROL_WAITS_OUT,
                 start: A_START_NO_CONTROL_REACHES,
                 notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
             },
