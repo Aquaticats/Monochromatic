@@ -61,8 +61,12 @@ export const RUN_DEADLINE_SECONDS = 86_400;
  How long a running round's feed may stay unwritten before the loop names the round, in seconds: forty-five minutes, which is the
  session's own mark and the one its record states.
 
- The record (`doc/handover/cli-git-rust-implementation.md`, the entry that describes this loop): the loop wrote `one line, to
- silent-rounds.txt in the watches' folder, for a running round whose feed has been silent for 45 minutes`.
+ The record (`doc/handover/cli-git-rust-implementation.md`, section "How the work is run now", where the loop's own paragraphs
+ say what it does), its three lines joined:
+
+ > It also writes one line,
+ > to `silent-rounds.txt` in the watches' folder,
+ > for a running round whose feed has been silent for 45 minutes.
  */
 export const SILENT_ROUND_SECONDS = 2_700;
 

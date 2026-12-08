@@ -3601,9 +3601,11 @@ and never a count of nothing that reads as a count of rounds waiting.
   which is 20,
   and the two units then hold different ceilings.
 - `SILENT_ROUND_SECONDS` is 2,700,
-  which is the forty-five minutes the session's own record of this loop states
-  (`doc/handover/cli-git-rust-implementation.md`,
-  the entry of 2026-12-02 that describes it).
+  which is the forty-five minutes the session's own record of this loop states.
+  It stands in `doc/handover/cli-git-rust-implementation.md`,
+  section "How the work is run now",
+  where the loop's own paragraphs say it writes one line to `silent-rounds.txt`
+  "for a running round whose feed has been silent for 45 minutes".
 - `--launcher-seconds` is `LAUNCHER_SECONDS`,
   the launcher's own wait for its rounds and a share beside it,
   which is the bound the starter of held batches gives the same launcher.
