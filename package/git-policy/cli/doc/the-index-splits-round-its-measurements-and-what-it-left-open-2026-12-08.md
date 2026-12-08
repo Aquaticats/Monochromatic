@@ -404,6 +404,23 @@ refused before writing anything).
 drops a line whose link the move wrote,
 and its control is `red-5-a-missing-link-line-at-either-end-is-not-rewritten.log`.
 
+## The lines the round wrote
+
+`git diff --numstat 486d75fa38 HEAD` over the round's own nine files:
+
+- 2098 lines added and 92 removed outside test files;
+- of those,
+  1443 added and 92 removed are TypeScript that is not a test file;
+- the two unit test files gained 603 and lost 20;
+- the four pages hold 655 lines.
+
+What the round cut,
+sized to its state:
+the two refusal sentences and their second copy are gone,
+the branch a `missing-link` line of the three-word shape took is dead code and still stands unread,
+because it names a shape the list no longer writes and another round may restore it;
+and the placement's index branch lost its union-of-shape returns to the named fields of `IndexTargetChoice`.
+
 ## The two questions the module reports, carried unchanged
 
 The module's page reports the round's two questions,
