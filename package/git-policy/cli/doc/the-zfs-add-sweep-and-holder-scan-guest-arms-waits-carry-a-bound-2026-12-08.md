@@ -423,7 +423,7 @@ and neither is the ceiling of one command.
 
 ## What the guard and the modules said once the last site was paid
 
-Every run below stands at `3514633669`,
+Every run below stands at `f7ca2c6890`,
 the tip this round's last merge of `origin/main` produced,
 in its own `systemd-run --user --scope` with the limits this machine's rules fix.
 Each log names the commit as its first line and its exit status as its last,
@@ -431,31 +431,31 @@ and each lives in the run's `keep/` folder under the name this page gives.
 
 The check,
 `native:rented:check`,
-log `check-at-3514633669c526ad4051680b76d240afe85f0f49.log`:
+log `check-at-f7ca2c6890504d3e53d99958742c62590d34c34c.log`:
 `EXIT=0`,
 its two cargo lines reading ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 18.14s``
 and the same line in `0.13s`.
 
 The clippy,
 `native:rented:clippy`,
-log `clippy-at-3514633669c526ad4051680b76d240afe85f0f49.log`:
+log `clippy-at-f7ca2c6890504d3e53d99958742c62590d34c34c.log`:
 `EXIT=0`,
 ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 57.05s``,
 with no warning and no error of its own in between.
 
 The whole `source_guard` module,
 filter `source_guard::`,
-log `source-guard-module-at-3514633669c526ad4051680b76d240afe85f0f49.log`:
+log `source-guard-module-at-f7ca2c6890504d3e53d99958742c62590d34c34c.log`:
 
 ```text
-Summary [  23.447s] 290 tests run: 290 passed, 12356 skipped
+Summary [  23.628s] 290 tests run: 290 passed, 12356 skipped
 EXIT=0
 ```
 
 The guard itself is green there by name:
 
 ```text
-PASS [   4.930s] ( 84/290) monochromatic-git-policy-cli source_guard::every_test_wait_is_bounded_tests::every_test_wait_is_bounded
+PASS [   4.964s] ( 81/290) monochromatic-git-policy-cli source_guard::every_test_wait_is_bounded_tests::every_test_wait_is_bounded
 ```
 
 Its own 17 tests all passed,
@@ -464,7 +464,7 @@ one child-start ledger line this round's holder-scan change owed.
 
 The executable's target,
 one filter per module this round changed,
-each log named `binary-module-<module>-at-3514633669c526ad4051680b76d240afe85f0f49.log`:
+each log named `binary-module-<module>-at-f7ca2c6890504d3e53d99958742c62590d34c34c.log`:
 
 - `zfs_add_guest::`:
   `Summary [   0.014s] 10 tests run: 10 passed, 1551 skipped`,
@@ -500,13 +500,13 @@ because no guest variable is set on a rented machine.
 
 The format check,
 `mise run //package/git-policy/cli:format:rust -- --check`,
-log `format-check-at-3514633669.log`:
+log `format-check-at-f7ca2c6890504d3e53d99958742c62590d34c34c.log`:
 `EXIT=0`,
 `cargo fmt --check` printing nothing.
 
 The split's own line for round 12 at this tip,
 printed by `mise run //package/git-policy/cli:split:left`
-(log `split-left-at-3514633669.log`),
+(log `split-left-at-f7ca2c6890504d3e53d99958742c62590d34c34c.log`),
 reads whole:
 
 ```text
@@ -544,8 +544,10 @@ which for these six files is the same `binary/…` it read before.
 `git ls-files package/git-policy/cli/src/native` prints nothing after it.
 Nothing else of the merge touched a path this round writes.
 
-The third merge is `3514633669`,
-the round that makes the split's command read round 7's whole path from the group file.
+The third merge is `f7ca2c6890`,
+which brings `doc/handover/questions-for-the-owner.md`,
+two files of the cargo-shadow crate
+and fifteen lines of `package/git-policy/cli/SPEC.md`.
 `git diff --stat` between this round's tip before it and after it,
 over `src/binary` and `src/source_guard`,
 prints nothing:
@@ -693,17 +695,27 @@ container or guest of this round's is left standing.
 
 ## The tip, and the last look at `origin/main`
 
-This round's tip is the merge `3514633669` of `origin/main` at `891e22984d`,
-followed by the commit of this page.
-Every run this page quotes stands at `3514633669`,
-and the merge that commit made brought no line into any file this round changed,
-which `git diff --stat` over `src/binary` and `src/source_guard` between the tip before it and the tip after it shows by printing nothing.
+This round's last merge is `f7ca2c6890`,
+of `origin/main` at `069fe760d8`.
+Every run this page quotes stands at that merge,
+which is the tree the runs read:
+the commit that carries this page changes no Rust,
+so the tree a reader checks out at this page's own commit holds the same crate sources.
+The merge brought no line into any file this round changed:
+`git diff --stat` over `src/binary` and `src/source_guard`,
+between the tip before it and the tip after it,
+prints nothing.
 
 ## The machine, and that nothing of this round is left
 
-One machine was rented,
-whose name begins the round's prefix `he-`.
-The listing before it was destroyed read,
+Two machines were rented,
+one at a time,
+each name beginning the round's prefix `he-`.
+The first ran the checks of this round's Rust,
+and the second ran them again after the last merge of `origin/main`,
+because that merge moved fifteen lines of `package/git-policy/cli/SPEC.md`,
+which controls of the `source_guard` module read.
+The listing before each was destroyed read,
 with the labels of other rounds' machines left out by the tool:
 
 ```text
@@ -711,13 +723,20 @@ he-r1                    active  (8 vCPUs, 16 GiB)  in EU-SOUTH-MIL
 other rounds' machines are not shown: their names do not begin this round's prefix (21 left out)
 ```
 
-`native:rented:destroy` answered done for it:
+```text
+he-r2                    active  (8 vCPUs, 16 GiB)  in EU-SOUTH-MIL
+other rounds' machines are not shown: their names do not begin this round's prefix (21 left out)
+```
+
+`native:rented:destroy` answered done for each,
+in logs `rented-destroy-he-r1.log` and `rented-destroy-he-r2.log`:
 
 ```text
 git-policy rented machine: 'he-r1' is destroyed and nothing of it is left
+git-policy rented machine: 'he-r2' is destroyed and nothing of it is left
 ```
 
-and the listing after it answers,
+and the listing after the last one answers,
 whole:
 
 ```text
