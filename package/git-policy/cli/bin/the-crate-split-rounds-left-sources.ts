@@ -81,6 +81,14 @@ export async function readCrateSources(context: ReadingContext,): Promise<CrateS
 }
 
 /**
+ The folder a crate's sources stand in, under the package folder it holds.
+
+ Every path the command names inside a crate starts with it, and the reading of a lifted library's packages spells it the
+ same way, so it is exported once here rather than written inline by each reading.
+ */
+export const SOURCE_FOLDER = 'src';
+
+/**
  The folder the program crate's sources sit in.
 
  @param context - repository root whose crate is read
@@ -96,7 +104,7 @@ export function sourceRootOf(context: ReadingContext,): string {
   return join(
     context.root,
     PACKAGE_FOLDER,
-    'src',
+    SOURCE_FOLDER,
   );
 }
 

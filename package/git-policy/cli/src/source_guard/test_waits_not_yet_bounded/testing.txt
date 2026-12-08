@@ -1,0 +1,20 @@
+# The child waits of this crate's test sources under `testing/` that are given no bound yet.
+#
+# One line per site, four fields cut at the `|`: the file's path relative to `src`, the function the
+# wait stands in, the call that waits as `WAIT_CALLS` spells it, and why the site is not moved onto the
+# bounded helper yet.  A line that begins with `#`, and a blank line, is a note.
+# The three names are what an edit does not move: a line's number is not read, because an edit above a wait
+# moves it.  A line is counted for the place it names, so a wait written into a function this file already
+# counts is a finding; a count of this whole ledger would cover it with a line naming another function.
+# `source_guard/every_test_wait_is_bounded_tests.rs` reads every file of this folder at run time, and fails on
+# a wait none of them names and on a line whose site the tree no longer holds, so moving a site means
+# deleting its line.  A site whose bound is the harness's own five minutes is not here: it is one line of
+# `BOUNDED_BY_THE_HARNESS` in that guard.  The folder `testing/` pays this file, by one round that
+# deletes it once it is empty; its name tells the rounds apart and is nothing the guard reads.
+testing/fixture_git_commands_with_no_account_setting.rs | git_output | .output( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
+testing/fixture_root_taking_any_name_of_unit_tests_tests.rs | capabilities_of_a_started_program | .output( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
+testing/smart_http_support.rs | serve | .wait_with_output( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
+testing/test_support_dead_copy_owner.rs | dead_copy_owner | .wait( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
+testing/test_support_tests.rs | a_process_a_test_starts_may_not_write_a_core_dump | .output( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
+testing/test_support_tests.rs | a_child_dies_with_the_test_process_that_started_it | .wait( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
+testing/test_support_tests.rs | take_one_pdeath_arm | .wait( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`

@@ -6,6 +6,9 @@
 //!  and the limits derived from the environment.
 
 use super::*;
+/// The push that clears a stale reference lock before it runs,
+/// which this module's own run no longer reaches.
+use crate::lock::push_lock_clearing::run_bounded_push;
 use crate::process::process_tree::{
     TreeMember,
     member_of,

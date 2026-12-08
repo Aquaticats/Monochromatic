@@ -62,7 +62,6 @@
 use super::{
     APublishAControlHolds,
     ProgressFile,
-    ProgressReading,
     ProgressRefusal,
     parse_progress,
     progress_text,
@@ -70,6 +69,12 @@ use super::{
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
 use crate::worktree_clone_forced_removal::forced_arm_numbers::GIVE_UP_HEARTBEATS;
 use crate::worktree_clone_forced_removal::forced_removal_words::Stage;
+// What: `ProgressReading` is what one read of the progress file answers, and this
+//       import names the file that defines it rather than this module.
+// Why:  a use that names the defining file leaves the two files not using each
+//       other, which is what this folder's order of files rests on
+//       (`AGENTS.md` rules `LYF` and `LYD`).
+use crate::worktree_clone_forced_removal::the_progress_file_reads::ProgressReading;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 // What: the four descriptors a control's own pipes are held in, which close themselves, beside the plain

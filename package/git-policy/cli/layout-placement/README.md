@@ -54,6 +54,32 @@ A sidecar,
 a file whose name ends in `_tests.rs`,
 has no row:
 it follows its subject.
+The tree names a sidecar's subject in three places,
+read in this order:
+a `#[path = "..."]` line of a file of the sidecar's own folder,
+a plain `mod` line of that folder's own index file,
+and the crate's `Cargo.toml`,
+whose `[[test]]` sections name the root of a test target.
+The command that counts the split reads the same three places,
+in `bin/the-crate-split-rounds-left-subjects-of-sidecars.ts`,
+and `bin/native-source-folder-placement.ts` is the tool that places a file by them.
+A file a `#[path]` line names follows the file that holds the line,
+wherever the sidecar's own name would have sent it.
+A file the folder's index declares with a `mod` line follows that index like any other sidecar,
+so it stands where the index's placement puts it and keeps its own name;
+an index no row and no rule places leaves that file nowhere to follow,
+so the move refuses the file too,
+naming the index's own refusal,
+and a file the index declares whose name also begins a module beside it follows the index and never that module,
+which is why `push/push_minimum_rate_socket_tests.rs` and
+`testing/fixture_root_taking_any_name_of_unit_tests.rs` are refused with their index's refusal
+until the round that splits an index has merged.
+The root of a test target is no sidecar and follows no subject:
+the crate's manifest names where it stands,
+and a row of its own in `decided/` plans it,
+while the `#[path]` lines of its own text declare the modules of its folder,
+which follow it as they follow any other subject.
+A `_tests.rs` file no place finds is refused by name.
 It follows its subject however the subject is placed:
 by a row of the planning data,
 by the split rule,

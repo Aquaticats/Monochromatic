@@ -52,14 +52,14 @@ fn fixture(name: &str) -> PathBuf {
 ///  Settle a fixture's names with surroundings of its own.
 /// Why:
 ///   The fold defers while an earlier release's service may be running,
-/// and the look reads a process table and a state folder.
+/// and the look reads a process table and the folder an earlier release kept its journals in.
 /// Reading the host's made four of these controls defer a fold
 /// whenever this machine's own services were met (2026-11-08),
-/// so the control gives an empty process table and no state folder instead.
+/// so the control gives an empty process table and no earlier journals folder instead.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// settleWithin(fixture, fixture, { procRoot: emptyDir, stateDir: null });
+/// settleWithin(fixture, fixture, { procRoot: emptyDir, earlierJournalsFolder: null });
 /// ```
 fn settle_within(
     git_dir: &Path,
@@ -68,7 +68,7 @@ fn settle_within(
     // The fixture root holds only directories named after tests, so it is a process table that lists no process.
     let proc_root: PathBuf = crate::testing::test_support::fixture_root();
     let surroundings: FoldSurroundings = FoldSurroundings {
-        state_dir: None,
+        earlier_journals_folder: None,
         proc_root,
     };
     settle_kept_names_within(git_dir, common_dir, &surroundings, &mut NeverStopped);

@@ -23,13 +23,13 @@
 use super::{
     Platform,
     RealGitNotFound,
+    RecordedGit,
     ResolutionInputs,
     SearchedCandidate,
     process_resolution_inputs,
 };
 use crate::invocation::real_git_candidate::CandidateKind;
 use crate::invocation::real_git_resolution::{
-    RecordedGit,
     ResolvedGit,
     resolve_real_git,
 };
