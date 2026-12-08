@@ -1379,7 +1379,7 @@ mod shared_by_a_run {
     };
     use crate::root_namespace_test_support::in_a_root_namespace;
         use crate::fixture_support_shared_by_both_test_targets::{FIXTURE_ROOT_VARIABLE, fixture_root};
-                use crate::support_fixture_service::Fixture;
+                                use crate::support_fixture_service::Fixture;
     use crate::support_program_names_and_time_bound::WRAPPER;
     use crate::support_fixture_directories::fixture;
     use crate::wrapper_store::{
