@@ -101,15 +101,34 @@ the parts after it depend on the arm the platform is in.
   and that row's own install is refused here.
   It is printed the `cargo:` request with `cargo-binstall`,
   each manager form as a step that is not one and the row it needs,
-  and the two edits that end it:
-  the entry's `os` set to a family list the platform is not in,
-  or the entry deleted.
+  and the ends its state has,
+  which depend on the host's family.
+  On a host of a family the lock's rows are not for,
+  the ends are the entry's `os` set to a family list that host is not in,
+  after which the install writes the lock with the entry still in it and its new `os`,
+  or the entry deleted,
+  after which the next install writes the lock without it.
+  On a Linux host whose CPU the lock never records,
+  the plan has no field that leaves out one CPU of a family,
+  so the sentence prints no `os` value at all,
+  and the two ends are the entry deleted,
+  after which the next install writes the lock without it,
+  or a build of the program for that CPU,
+  which gives the machine the program and leaves the entry refused.
 
-The `os` example that arm prints takes the platform's own family,
-not its platform id:
-for a Linux host whose CPU the lock never records it shows `"os": ["macos"]`,
-so the entry leaves every Linux machine that reads that plan
-and stays only for the hosts whose family that list names.
+The `os` example that arm prints takes the family from the platform id's first segment,
+never from a fallback:
+a macOS host is left out by `"os": ["linux"]`,
+and so is a Windows host,
+and so is a host whose family the plan cannot name (`freebsd`),
+because an entry that carries an `os` list applies only to the families that list names.
+A Linux host is printed no `os` example at all:
+a list without `linux` leaves every Linux machine that reads the plan out of the entry,
+so no value of the field leaves out one CPU of that family.
+
+This arm's account is restated on 2026-12-08T04:44:38-05:00 from the same function,
+and from the control that now runs on `linux-riscv64`
+(`the_arm_no_lock_records_on_a_linux_cpu_says_the_plan_cannot_leave_out_one_cpu_and_names_the_two_ends_the_state_has`).
 
 ## The repetition a host the lock never records meets
 
