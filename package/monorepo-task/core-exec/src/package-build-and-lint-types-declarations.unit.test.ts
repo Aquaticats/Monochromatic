@@ -9,8 +9,11 @@
  rules out.
 
  A build reaches a type check by two spellings, and these scans read both: the `run` body of a `lint:types`, where a
- `mise run` word names a build, and its `depends`, whose entries mise runs before the task. A `depends` on a build makes the
- combined task the only caller that can tell a build failure from a type error, which is what the answer above rules out.
+ `mise run` word names a build, and its `depends`, whose entries mise runs before the task. A step whose name begins
+ `generate` is read as a build here: it writes a source file the package's sources import, so a type check that reaches one
+ builds and a checkout without the file fails it, which is the same state a build in the type check makes. A `depends` on a
+ build makes the combined task the only caller that can tell a build failure from a type error, which is what the answer
+ above rules out.
 
  Twenty-nine package task files built through `depends` at b14b0896a1, the main this round started on: from the repository
  root,
@@ -20,8 +23,10 @@
  own combined task now runs first.
 
  What these scans still do not cover: a build reached through a task whose own name is not a build's, such as a `depends` on a
- task that itself depends on a build, a `run` that calls a program which builds, and a `lint:types` that inherits another
- package's task through `extends` rather than the root template, which no package task file does today.
+ task that itself depends on a build, a `run` that calls a program which builds, a step that writes a source file declared
+ as the `depends` of a task other than a type check, which no scan here reads and
+ `package/pi-plugin/rate-limit-fallback` does at its `lint:oxlint`, and a `lint:types` that inherits another package's task
+ through `extends` rather than the root template, which no package task file does today.
  */
 
 import {
@@ -38,6 +43,7 @@ import { fileURLToPath } from 'node:url';
 import {
   BUILD_TASK_NAME,
   COMBINED_TASK_NAME,
+  GENERATING_TASK_NAME,
   TYPE_CHECK_TASK_NAME,
 } from './build-and-lint-types-fixture.ts';
 
@@ -281,20 +287,22 @@ function packageOfPath(path: string,): string {
 }
 
 /**
- Whether a task name is a build task, by the prefix mise task names here give builds.
+ Whether a task name is a build: a step mise names `build` or `generate` writes a file before a check and so reaches the
+ check as a build does.
 
  @param name - a task name without its package
 
- @returns true when the name begins with the build prefix
+ @returns true when the name begins with either prefix
 
  @example
  ```ts
  isBuildTask('build:generate'); // true
+ isBuildTask('generate:pi-fallback-limits'); // true
  isBuildTask('lint:types'); // false
  ```
  */
 function isBuildTask(name: string,): boolean {
-  return name.startsWith(BUILD_TASK_NAME,);
+  return name.startsWith(BUILD_TASK_NAME,) || name.startsWith(GENERATING_TASK_NAME,);
 }
 
 /**
