@@ -918,21 +918,24 @@ fn the_judged_lock_is_removed_when_taken() {
 ///  is the file there now the one that was judged?
 /// Why:
 ///  The answer decides what the control does next.
-///  A part of the two readings that differs is the fact a removal refuses a file on,
-///  and a reading that differs in no part is one the removal would take for the judged file.
+///  A part of the two readings that differs is a fact a removal refuses a file on,
+///  and a reading that differs in no part is one the removal would take for the judged file,
+///  which a control that has itself deleted the path and written a new file may never accept:
+///  it has to make a part differ before it asks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheSecondFile = 'the same file' | 'another file';
+/// type TheSecondFile = 'another file' | 'make it differ';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum TheSecondFile {
-    /// Every part of the two readings is equal,
-    /// which the removal's own comparison takes as proof that the file is the judged one.
-    TheSameFile,
     /// A part of the two readings differs,
     /// so the removal refuses the file at that path.
     Another,
+    /// Every part of the two readings is equal,
+    /// so the removal would take the second file for the judged one,
+    /// and the control must give it a reading that differs before it asks.
+    MakeItDiffer,
 }
 
 /// What:
@@ -951,22 +954,52 @@ fn the_second_reading_of_the_judged_path(
     judged: &Identity,
     now: &Identity,
 ) -> TheSecondFile {
-    // What: The old comparison: equality of the five parts taken as proof that the file is the one that was judged.
+    // What: `judged == now` compares every part of the two identities, because `Identity` derives `PartialEq` over its
+    //       five fields.
     // Why: Four whole runs of this library on 2026-12-08 met five equal parts after a delete and a write at one path,
-    //      so that comparison answers "the same file" for a pair of two files, and a control that read the answer as
-    //      the judged file asked the removal for a refusal it did not give.
+    //      so equality of the five parts is no proof that the file is the judged one,
+    //      and the answer below says what the control must do about it instead.
     if judged == now {
-        // What: `return` ends the question with the present variant of `TheSecondFile`,
-        //       which is the answer the file is the judged one.
-        // Why: The caller must know these two readings are no fact it can ask a removal on.
-        return TheSecondFile::TheSameFile;
+        // What: `TheSecondFile::MakeItDiffer` is the variant that says the two readings are one reading.
+        // Why: The caller writes the file again with a part that differs, or fails with both readings named.
+        return TheSecondFile::MakeItDiffer;
     }
     // What: `TheSecondFile::Another` is the variant that stands for a real difference in a part the removal compares.
     // Why: The caller may ask the removal now and expect the refusal.
     return TheSecondFile::Another;
 }
 
+/// The most writes the pid-file control makes before it says a reading will not differ.
+/// Why:
+///  Its second write's line is one byte longer than its first,
+///  so a size that still matched after it would mean this machine's file system reports a size this control cannot move,
+///  and a loop there would never end.
+const THE_PID_FILE_CONTROLS_WRITES: usize = 2;
+
+/// What:
+///  `fn a_pid_line_one_digit_wider_than` builds the text of a pid file for a number one digit wider than the one given:
+///  `pid `, the number times ten, and a newline.
+/// Why:
+///  The control has to make the second pid file's size differ from the judged one by a fact,
+///  and one more digit is one more byte, which no clock and no allocator can undo.
+/// Gotcha:
+///  The number that results names some process or none;
+///  the removal reads no number (its identity is the file's, not the text's),
+///  and what the control needs from this write is the byte of size alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aPidLineOneDigitWiderThan = (number: number) => `pid ${number * 10}\n`;
+/// ```
+fn a_pid_line_one_digit_wider_than(number: u32) -> String {
+    // What: `format!` builds an owned `String` from a template, and `{}` writes the number in decimal.
+    // Why: The file gets the bytes a writer would write, not a number kept in memory.
+    return format!("pid {}\n", number * 10);
+}
+
 /// The pid file that goes with a removed lock is removed only if it is the file that was there when the lock was judged.
+///  A delete and a write inside one tick of the file system's clock can leave all five parts of the identity equal,
+///  so the control makes a part of the second file's reading differ as a fact before it asks.
 #[test]
 fn a_pid_file_that_a_live_writer_made_after_the_judgement_is_not_removed_with_the_lock() {
     let stage: Stage =
@@ -978,6 +1011,35 @@ fn a_pid_file_that_a_live_writer_made_after_the_judgement_is_not_removed_with_th
     std::fs::remove_file(pid_file.as_path())
         .expect("the dead holder's pid file is removed by another wrapper");
     killed::write_file(pid_file.as_path(), &format!("pid {}\n", std::process::id()));
+    // What: The reading of the file the control has just written, which is the second half of the pair the removal
+    //       compares.
+    // Why: A delete followed by a write can leave every part equal, and the control must know whether it did before it
+    //      asks the removal for a refusal that would then not come.
+    let mut now: Identity = crate::lock::stale_ref_lock_identity::identity_of(pid_file.as_path())
+        .expect("the live writer's pid file");
+    // What: One write more for each reading that is the judged one, each with a line one byte longer than the last.
+    // Why: The size is the part no clock can undo, so this loop ends;
+    //      the bound is there so a file system that reports a size the control cannot move fails the control with both
+    //      readings named instead of holding the run.
+    let mut writes: usize = 1;
+    while the_second_reading_of_the_judged_path(&judged, &now) == TheSecondFile::MakeItDiffer {
+        assert!(
+            writes < THE_PID_FILE_CONTROLS_WRITES,
+            "the pid file reads {now:?} after {writes} writes, which is still the judged file's reading ({judged:?}), so the removal would remove a live writer's pid file: no write this control made gave the file a part that differs"
+        );
+        writes += 1;
+        killed::write_file(
+            pid_file.as_path(),
+            &a_pid_line_one_digit_wider_than(std::process::id()),
+        );
+        now = crate::lock::stale_ref_lock_identity::identity_of(pid_file.as_path())
+            .expect("the live writer's pid file");
+    }
+    assert_eq!(
+        the_second_reading_of_the_judged_path(&judged, &now),
+        TheSecondFile::Another,
+        "the pid file the control wrote differs from the judged one in a part the removal compares: {now:?} against {judged:?}"
+    );
     let mut outcome: Outcome = Outcome::default();
     let removed = crate::lock::stale_ref_lock_retire::remove_if_unchanged(
         stage.git_dir.as_path(),
@@ -991,18 +1053,19 @@ fn a_pid_file_that_a_live_writer_made_after_the_judgement_is_not_removed_with_th
 }
 
 /// What:
-///  A second reading of one path that agrees with the first in all five parts is never the judged file,
+///  A second reading of one path that agrees with the first in all five parts is answered "make it differ",
 ///  and a pair that differs in the size alone or in the modification time alone is another file to the removal.
 /// Why:
 ///  A removal refuses a file only when a part of its identity differs,
 ///  and a delete followed by a write can leave every part equal:
-///  the allocator hands a freed inode to the next file at once and both timestamps come from a clock that ticks coarsely,
-///  so a control that read such a pair as the judged file asked the removal for a refusal it would not give
+///  the inode comes back by reuse, the two files are the same size when their numbers hold the same digits,
+///  and both timestamps come from a clock that ticks coarsely,
+///  so a control that read such a pair as the judged file asked the removal for a refusal it did not give
 ///  (four whole runs of this library on 2026-12-08).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(theSecondReadingOfTheJudgedPath(one, one)).not.toBe('the same file');
+/// expect(theSecondReadingOfTheJudgedPath(one, one)).toBe('make it differ');
 /// expect(theSecondReadingOfTheJudgedPath(one, wider)).toBe('another file');
 /// expect(theSecondReadingOfTheJudgedPath(one, later)).toBe('another file');
 /// ```
@@ -1020,9 +1083,9 @@ fn a_second_reading_of_the_judged_path_is_told_apart_only_by_a_part_that_differs
         born_ns: Some(3),
         modified_ns: 4,
     };
-    assert_ne!(
+    assert_eq!(
         the_second_reading_of_the_judged_path(&one, &one),
-        TheSecondFile::TheSameFile,
+        TheSecondFile::MakeItDiffer,
         "one reading twice is no proof that the file is the judged one, because a delete and a write inside one clock tick leaves every part equal ({one:?}), so the control must make a part differ"
     );
     // What: The same identity with a size one byte larger, which is a fact no clock can undo.
