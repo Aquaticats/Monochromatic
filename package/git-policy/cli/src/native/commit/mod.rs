@@ -157,6 +157,14 @@
 //! - `commit_objects_pack.rs`:
 //!   the one pack file a commit's staged worktree bytes are written into, and its index,
 //!   so the entries naming them are ones `git write-tree` accepts.
+//! - `commit_index_named_worktree_entries_plain_files.rs`:
+//!   the named worktree files this route stages as plain files:
+//!   one file's bytes and the stat data the index records,
+//!   the modes and the bound that read follows,
+//!   and the index entry the file is written as.
+//! - `commit_index_named_worktree_entries_paths_git_would_rewrite.rs`:
+//!   the named paths Git itself would store as other bytes than the worktree holds,
+//!   asked of Git in one start.
 //! - `commit_index_named_worktree_entries.rs`:
 //!   the named worktree files an explicit-path commit writes into its private index in process,
 //!   each with the object name and the bytes the policies then read,
@@ -358,6 +366,14 @@ pub mod commit_staged_deletions;
 /// read in process,
 /// so the staged-deletion question and the staged-additions question start no Git over a long list of names.
 pub mod commit_index_entries_at_named_paths;
+
+/// The named worktree files this route stages as plain files,
+/// with the stat data and the index entry each one is written as.
+pub mod commit_index_named_worktree_entries_plain_files;
+
+/// The named paths Git itself would store as other bytes than the worktree holds,
+/// asked of Git in one start.
+pub mod commit_index_named_worktree_entries_paths_git_would_rewrite;
 
 /// The named worktree files an explicit-path commit writes into its private index in process,
 /// so the policies know which of the paths it names they correct before `git add` stages any of them.
