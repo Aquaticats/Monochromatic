@@ -108,8 +108,13 @@ so a caller keeps every line an item wrote even when the item is not carried.
 ## The two records a target folder's sentence is read from
 
 The first line of a new index's top doc is one plain sentence that says what the target folder holds.
-The caller reads it from one of two records and hands it to the module,
-so neither record decides anything for the module itself.
+The caller reads it and hands it to the module,
+so nothing the module itself reads decides that sentence.
+
+Both records now stand in one key of the group file,
+`what_it_holds` in `package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json`,
+and all 128 target folders hold it at the tip this round merged.
+A caller reads the key's sentence there and hands it in as `//!` lines.
 
 - The section "Inside each crate" of `doc/planning/cli-git-source-layout-target-tree.md` holds one bullet for each folder,
   its name in backticks with a trailing slash and an indented sentence under it,
@@ -124,13 +129,16 @@ so neither record decides anything for the module itself.
   the user-namespace check the add runs before its first write,
   with its deadline and its printed skip and refusals."
 
-## The 9 folders with neither sentence
+## The 9 folders the two older records leave without a sentence
 
 Measured on `main` at `03f62639ba`,
 the tip this round merged before its last checks:
 the 79 old index files of `src/native` name files that reach 121 target folders,
 80 of which the page's section holds and 32 of which the data's `new_target_folders` holds,
 so 9 have neither.
+The group file's `what_it_holds` key holds a sentence for all nine,
+as it does for the other 112 target folders the old indexes' files reach,
+so no target folder the move meets today is left without one.
 The round's brief counted 125 target folders and 13 with neither on `35fad8f3e9`,
 before the placement data's row for the five decided folders merged.
 Four of its 13 are reached by no placement row today,
@@ -140,7 +148,8 @@ which is why they are not counted now:
 `the_facts_of_this_machine_the_zfs_route_report_reads`,
 and `the_real_git_and_the_stand_ins_a_control_starts`.
 
-The 9 target folders with neither sentence today:
+The 9 target folders the two older records leave without a sentence,
+each now holding one under `what_it_holds`:
 
 - `finishing_what_an_earlier_commit_service_left_open`;
 - `moving_kept_files_to_the_new_names`;
