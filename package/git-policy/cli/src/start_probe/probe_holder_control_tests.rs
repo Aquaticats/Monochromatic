@@ -22,10 +22,8 @@ use super::{
     Arrival,
     Holder,
 };
-use crate::testing::test_support::{
-    fixture,
-    wait_until,
-};
+use crate::testing::disposable_test_folders::fixture;
+use crate::testing::test_support::test_support_wait_bounds::wait_until;
 use std::cell::{
     Cell,
     RefCell,

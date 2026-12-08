@@ -15,10 +15,8 @@
 
 /// The removal under control.
 use super::start;
-use crate::command::command_test_support::{
-    fixture,
-    remove,
-};
+use crate::command::command_test_support::fixture;
+use crate::testing::disposable_test_folders::remove;
 use std::path::{
     Path,
     PathBuf,

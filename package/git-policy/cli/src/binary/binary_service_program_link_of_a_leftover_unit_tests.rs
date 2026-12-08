@@ -40,14 +40,16 @@ use super::binary_support_an_edited_repository_with_a_short_runtime_directory::{
     subject,
 };
 use super::commit::wrapped_commit;
-use super::support::{
-    Fixture,
-    Observed,
+use crate::support_fixture_service::Fixture;
+use crate::support_fixture_service_start::{
     journal_nobody_listens_at,
-    observe,
-    spawn_owned,
     the_stream_a_fixture_service_writes_to,
 };
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::test_process_owner::spawn_owned;
 use git_policy_cli::foundation::wrapper_names_old_and_new::SERVICE_UNIT;
 use git_policy_cli::service::service_instance::{
     SOCKET_DIRECTORY,

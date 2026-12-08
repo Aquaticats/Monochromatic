@@ -5,11 +5,11 @@
 //!  the registration the record names is read from the filesystem,
 //!  and a refused intent read is the unreadable arm rather than an absence.
 
+use crate::testing::disposable_test_folders::fixture;
 use crate::testing::mounted_dataset_table::{
     ScriptedMountTable,
     row,
 };
-use crate::testing::test_support::fixture;
 use crate::worktree_clone_binding_record::binding_words::Phase;
 use crate::worktree_clone_mount_protocol::RequestNonce;
 use crate::worktree_clone_mount_protocol::clone_mount_intent::{

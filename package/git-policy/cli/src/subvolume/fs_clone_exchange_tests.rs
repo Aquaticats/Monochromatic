@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

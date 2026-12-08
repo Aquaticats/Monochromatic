@@ -33,9 +33,20 @@
 /// ```ts
 /// import { Limits, watchWhileRunning } from './binary_supervisor.ts';
 /// ```
-use crate::supervisor::{
-    Limits,
-    watch_while_running,
+use crate::supervisor_limits::Limits;
+use crate::supervisor_monitor::watch_while_running;
+use crate::support_observation_bound::{
+    line_bound_of,
+    spelled_command,
+    wait_under_bound,
+};
+use crate::support_observation_bound_what_the_wait_answers_with::{
+    Answer,
+    LineBound,
+};
+use crate::support_program_names_and_time_bound::{
+    REAL_GIT,
+    TIME_BOUND_SECONDS,
 };
 /// What:
 ///  `spawn_owned` starts this file's command in a process group of its own,
@@ -49,18 +60,7 @@ use crate::supervisor::{
 /// ```ts
 /// import { spawnOwned } from './binary_support_fixture_directories.ts';
 /// ```
-use crate::support_fixture_directories::spawn_owned;
-use crate::support_observation_bound::{
-    Answer,
-    LineBound,
-    line_bound_of,
-    spelled_command,
-    wait_under_bound,
-};
-use crate::support_program_names_and_time_bound::{
-    REAL_GIT,
-    TIME_BOUND_SECONDS,
-};
+use crate::test_process_owner::spawn_owned;
 use std::ffi::{
     OsStr,
     OsString,
@@ -513,19 +513,7 @@ fn observe_with(
         stderr: answer.stderr,
     };
 }
-
-/// What:
-///  The wait for the after-commit work a landed commit leaves to the commit service,
-///  in a file of its own because this one is over the per-file line budget.
-/// Why:
-///  A caller that named one of them through this module goes on working,
-///  and the file that holds them describes the queue rather than the faces a control calls.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * from './binary_support_observation_waiting_for_the_after_commit_work.rs';
-/// ```
-pub use crate::support_observation_waiting_for_the_after_commit_work::*;
+use crate::support_observation_waiting_for_the_after_commit_work::settle_service_work;
 
 /// The controls of the wait above:
 /// the endings a command can come back with,

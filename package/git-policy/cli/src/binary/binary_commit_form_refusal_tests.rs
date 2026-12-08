@@ -40,12 +40,7 @@ use super::service_commit::{
     through_service_with,
 };
 use super::support::{
-    Fixture,
     bounded_for,
-    direct,
-    fixture,
-    git,
-    repository,
     wrapper_first_path,
 };
 /// The full pipe nobody drains,
@@ -57,6 +52,13 @@ use super::support_a_full_standard_error::{
     wait_bounded,
 };
 use super::support_program_names_and_time_bound::REAL_GIT;
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::Fixture;
+use crate::support_native_git_command::direct;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+};
 use std::ffi::OsStr;
 /// The descriptor whose waiting bytes a control counts.
 use std::os::fd::AsRawFd;

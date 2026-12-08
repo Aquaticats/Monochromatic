@@ -3,7 +3,7 @@
 use super::*;
 use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -143,41 +143,42 @@ fn a_file_that_keeps_growing_does_not_hold_the_comparison_open() {
     let spawned: Arc<std::sync::Mutex<Option<std::thread::JoinHandle<()>>>> = Arc::clone(&writer);
     let (extended, first_extension) = std::sync::mpsc::channel::<()>();
     // The callback is installed on the thread that compares, because `finished_within` runs the work on a thread of its own.
-    let comparison = crate::testing::test_support::finished_within(move || {
-        watch_contents_opened(Some(Box::new(move |_path: &Path| {
-            if once.swap(true, Ordering::SeqCst) {
-                return;
-            }
-            let stopping: Arc<AtomicBool> = Arc::clone(&stop);
-            let telling: std::sync::mpsc::Sender<()> = extended.clone();
-            let first_extended: PathBuf = first_watched.clone();
-            let second_extended: PathBuf = second_watched.clone();
-            let handle: std::thread::JoinHandle<()> = std::thread::spawn(move || {
-                let first: std::fs::File = std::fs::OpenOptions::new()
-                    .write(true)
-                    .open(first_extended.as_path())
-                    .expect("the old file");
-                let second: std::fs::File = std::fs::OpenOptions::new()
-                    .write(true)
-                    .open(second_extended.as_path())
-                    .expect("the installed file");
-                let mut length: u64 = first.metadata().expect("metadata").len();
-                while stopping.load(Ordering::SeqCst) {
-                    length += GROWTH_BYTES;
-                    // A sparse extension: the bytes a reader passes afterwards are zeros the kernel supplies without storing them.
-                    first.set_len(length).expect("extend the old file");
-                    second.set_len(length).expect("extend the installed file");
-                    let _ = telling.send(());
+    let comparison =
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            watch_contents_opened(Some(Box::new(move |_path: &Path| {
+                if once.swap(true, Ordering::SeqCst) {
+                    return;
                 }
-            });
-            *spawned.lock().expect("the slot of the writer") = Some(handle);
-            // The control waits for that first extension, so the growth the read reports is there before its first byte.
-            let _ = first_extension.recv_timeout(std::time::Duration::from_secs(2));
-        })));
-        let decided = first_difference(first_compared.as_path(), second_compared.as_path());
-        watch_contents_opened(None);
-        return decided;
-    });
+                let stopping: Arc<AtomicBool> = Arc::clone(&stop);
+                let telling: std::sync::mpsc::Sender<()> = extended.clone();
+                let first_extended: PathBuf = first_watched.clone();
+                let second_extended: PathBuf = second_watched.clone();
+                let handle: std::thread::JoinHandle<()> = std::thread::spawn(move || {
+                    let first: std::fs::File = std::fs::OpenOptions::new()
+                        .write(true)
+                        .open(first_extended.as_path())
+                        .expect("the old file");
+                    let second: std::fs::File = std::fs::OpenOptions::new()
+                        .write(true)
+                        .open(second_extended.as_path())
+                        .expect("the installed file");
+                    let mut length: u64 = first.metadata().expect("metadata").len();
+                    while stopping.load(Ordering::SeqCst) {
+                        length += GROWTH_BYTES;
+                        // A sparse extension: the bytes a reader passes afterwards are zeros the kernel supplies without storing them.
+                        first.set_len(length).expect("extend the old file");
+                        second.set_len(length).expect("extend the installed file");
+                        let _ = telling.send(());
+                    }
+                });
+                *spawned.lock().expect("the slot of the writer") = Some(handle);
+                // The control waits for that first extension, so the growth the read reports is there before its first byte.
+                let _ = first_extension.recv_timeout(std::time::Duration::from_secs(2));
+            })));
+            let decided = first_difference(first_compared.as_path(), second_compared.as_path());
+            watch_contents_opened(None);
+            return decided;
+        });
     growing.store(false, Ordering::SeqCst);
     let stopped: Option<std::thread::JoinHandle<()>> =
         writer.lock().expect("the slot of the writer").take();
@@ -447,19 +448,21 @@ fn a_named_pipe_planted_before_the_contents_are_read_does_not_block_the_comparis
     let old_tree: PathBuf = old.clone();
     let installed_tree: PathBuf = installed.clone();
     // The callback is installed on the thread that compares, because `finished_within` runs the work on a thread of its own.
-    let comparison = crate::testing::test_support::finished_within(move || {
-        watch_contents_open(Some(Box::new(move |path: &Path| {
-            if path != planted {
-                return;
-            }
-            std::fs::remove_file(planted.as_path()).expect("replace the file");
-            crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(planted.as_path(), 0o600)
-                .expect("a named pipe");
-        })));
-        let decided = first_difference_after(old_tree.as_path(), installed_tree.as_path(), Some(0));
-        watch_contents_open(None);
-        return decided;
-    });
+    let comparison =
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            watch_contents_open(Some(Box::new(move |path: &Path| {
+                if path != planted {
+                    return;
+                }
+                std::fs::remove_file(planted.as_path()).expect("replace the file");
+                crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(planted.as_path(), 0o600)
+                    .expect("a named pipe");
+            })));
+            let decided =
+                first_difference_after(old_tree.as_path(), installed_tree.as_path(), Some(0));
+            watch_contents_open(None);
+            return decided;
+        });
     let Some(outcome) = comparison else {
         panic!("the comparison did not finish within five seconds")
     };

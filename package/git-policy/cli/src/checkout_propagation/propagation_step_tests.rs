@@ -39,7 +39,7 @@ use crate::checkout_propagation::propagation_words::{
     PropagationStep,
 };
 use crate::subvolume::fs_mount_options::MountFacts;
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use std::cell::RefCell;
 use std::path::{
     Path,

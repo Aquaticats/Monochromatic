@@ -28,8 +28,8 @@ use super::release_sources_in;
 /// the crate root record,
 /// the roots `Cargo.toml` lists,
 /// the source root and a fixture writer.
+use crate::source_guard::source_scan_tests::tree::CrateRoot;
 use crate::source_guard::source_scan_tests::{
-    CrateRoot,
     real_roots,
     source_root,
     write_tree,
@@ -593,7 +593,7 @@ fn every_listed_file_is_a_release_source() {
 #[test]
 fn the_scan_finds_a_planted_read_and_passes_a_plain_one() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("source-guard-raw-file-reads");
+        crate::testing::disposable_test_folders::fixture("source-guard-raw-file-reads");
     write_tree(
         root.as_path(),
         &[
@@ -631,7 +631,7 @@ fn the_scan_finds_a_planted_read_and_passes_a_plain_one() {
         )],
         "one read is planted and one reads a plain file"
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// A file that makes one more call than the list gives it is a finding,
@@ -639,7 +639,7 @@ fn the_scan_finds_a_planted_read_and_passes_a_plain_one() {
 #[test]
 fn a_file_that_makes_more_calls_than_the_list_gives_is_a_finding() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("source-guard-raw-file-reads-count");
+        crate::testing::disposable_test_folders::fixture("source-guard-raw-file-reads-count");
     write_tree(
         root.as_path(),
         &[(
@@ -664,7 +664,7 @@ fn a_file_that_makes_more_calls_than_the_list_gives_is_a_finding() {
         )],
         "both calls of one file are counted"
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// A listed file that makes no call any more is a finding,
@@ -672,7 +672,7 @@ fn a_file_that_makes_more_calls_than_the_list_gives_is_a_finding() {
 #[test]
 fn a_listed_site_that_is_gone_is_a_finding() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("source-guard-raw-file-reads-gone");
+        crate::testing::disposable_test_folders::fixture("source-guard-raw-file-reads-gone");
     write_tree(
         root.as_path(),
         &[(
@@ -697,5 +697,5 @@ fn a_listed_site_that_is_gone_is_a_finding() {
         )],
         "a moved site lowers the list"
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }

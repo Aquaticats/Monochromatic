@@ -24,7 +24,7 @@ use crate::commit::commit_transaction::{
     CommitInvocation,
     TransactionStop,
 };
-use crate::landing::service_amend_replayed::AmendedCommit;
+use crate::landing::service_amend_replayed_the_commit_made_again::AmendedCommit;
 use crate::landing::service_commit_input_notes_and_embedded_commit::Embedded;
 use crate::landing::service_commit_looking_for_what_landed::journal_of_request;
 use crate::landing::service_landed_aftermath::ServiceCommit;

@@ -11,13 +11,16 @@ use super::*;
 use crate::foundation::current_step_record::CurrentStepRecord;
 use crate::invocation::alias_value::lookup_alias;
 use crate::invocation::alias_value::split_alias_command;
-use crate::testing::test_support::{
-    executable,
+use crate::invocation::forwarded_command_without_autocorrection::without_autocorrection;
+use crate::testing::disposable_test_folders::{
     fixture,
+    remove,
+};
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
+use crate::testing::test_support::fixture_executable::executable;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
-    isolated_overlay,
-    remove,
 };
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// `OsStr` is borrowed operating-system text of raw bytes.

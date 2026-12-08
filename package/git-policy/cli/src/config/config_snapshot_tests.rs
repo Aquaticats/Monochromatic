@@ -11,14 +11,14 @@ use crate::config::config_snapshot_value_conversions::plain_path;
 /// Where the landing a run serves writes the step it is inside.
 use crate::foundation::current_step_record::CurrentStepRecord;
 use crate::landing::maintenance_decision::parse_config_records;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
-    git_context,
-    isolated_overlay,
     remove,
-    repository,
 };
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_context;
 use std::ffi::OsString;
 use std::path::PathBuf;
 
@@ -192,10 +192,11 @@ fn every_boolean_spelling_agrees_with_real_git() {
         "maybe",
     ] {
         git(repo.as_path(), &["config", "core.fsmonitor", written]);
-        let pressed = crate::testing::test_support::git_output(
-            repo.as_path(),
-            &["config", "--type=bool", "--get", "core.fsmonitor"],
-        );
+        let pressed =
+            crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+                repo.as_path(),
+                &["config", "--type=bool", "--get", "core.fsmonitor"],
+            );
         let ours: Option<bool> = canonical_bool(Some(written.as_bytes()));
         if pressed.status.success() {
             let git_reads_it_as: bool =

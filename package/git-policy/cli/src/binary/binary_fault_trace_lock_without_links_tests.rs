@@ -33,22 +33,20 @@ use super::super::fault::{
 };
 use super::super::fault_run::{
     end_the_pressure,
-    in_batches,
     run_unsettled,
     run_watched,
     unbounded_wrapper,
 };
 use super::super::strace::strace_available_or_acknowledged;
-use super::super::support::{
-    Fixture,
-    ServiceLaunch,
-    fixture,
-};
 use super::{
     recovers_after_service_death,
     took_effect,
     tracer,
 };
+use crate::fault_run_a_sweep_of_fault_cases::in_batches;
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::Fixture;
+use crate::support_resource_limits::ServiceLaunch;
 use git_policy_cli::service::service_fault::{
     FAULT_POINTS,
     FAULT_VARIABLE,

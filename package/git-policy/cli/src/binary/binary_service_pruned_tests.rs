@@ -57,11 +57,19 @@ use super::commit::{
     remove_settled,
     wrapped_commit,
 };
-use super::support::{
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::{
+    Fixture,
+    FixtureService,
+};
+use crate::support_fixture_service_start::start_fixture_service;
+use crate::support_observation::{
     Observed,
-    git,
     observe,
 };
+use crate::support_running_a_command_and_reading_the_answer::git;
+use git_policy_cli::landing::service_messages::render;
+use git_policy_cli::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use git_policy_cli::transaction::transaction_phase::PHASE_SIGNAL_VARIABLE;
 use std::path::PathBuf;
 use std::process::Command;

@@ -47,19 +47,6 @@
 //! the permission bits and the times,
 //! and `subvolume_sync_attrs_fifo` the named pipes.
 
-// The pieces the module's own controls reach, at the visibility this module gave them.
-#[cfg(test)]
-pub(super) use crate::subvolume::subvolume_sync_attrs_extended::{
-    Handle,
-    already_carries,
-};
-#[cfg(test)]
-pub(super) use crate::subvolume::subvolume_sync_attrs_owner_and_times::{
-    same_owner,
-    set_owner,
-    settle,
-};
-
 /// Attribute controls stay out of the release executable.
 #[cfg(test)]
 #[path = "subvolume_sync_attrs_tests.rs"]

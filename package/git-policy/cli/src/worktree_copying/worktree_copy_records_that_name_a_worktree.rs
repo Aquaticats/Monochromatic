@@ -30,11 +30,11 @@ use crate::worktree_copying::worktree_copy_journal::journal_root;
 use crate::worktree_copying::worktree_copy_journal_encoding_and_validation::parse_journal_reading;
 use crate::worktree_copying::worktree_copy_journal_removal::remove_file_if_present;
 use crate::worktree_copying::worktree_copy_stage_claim::DESTINATION_SUFFIX;
-use crate::worktree_copying::worktree_copy_unfilled_record::{
+use crate::worktree_copying::worktree_copy_unfilled_record_reading::UnfilledFile;
+use crate::worktree_copying::worktree_copy_unfilled_record_reading::{
     unfilled_file_reading,
     unfilled_names,
 };
-use crate::worktree_copying::worktree_copy_unfilled_record_reading::UnfilledFile;
 use crate::worktree_copying::worktree_copy_unreadable_record_aside::move_aside;
 use crate::worktree_copying::worktree_copy_unreadable_record_words::settled_notice;
 use std::ffi::OsStr;
@@ -221,7 +221,7 @@ pub fn settle_records_without_a_claim(root: &Path) -> Result<Vec<String>, Worktr
         let (identifier, marker): (&str, bool) = match name.strip_suffix(DESTINATION_SUFFIX) {
             Some(stem) => (stem, false),
             None => match name
-                .strip_suffix(crate::worktree_copying::worktree_copy_stage_claim::COMPLETE_SUFFIX)
+                .strip_suffix(crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::COMPLETE_SUFFIX)
             {
                 Some(stem) => (stem, true),
                 None => continue,
@@ -263,7 +263,7 @@ pub fn settle_records_without_a_claim(root: &Path) -> Result<Vec<String>, Worktr
         remove_file_if_present(
             record
                 .with_extension(
-                    &crate::worktree_copying::worktree_copy_stage_claim::COMPLETE_SUFFIX[1..],
+                    &crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::COMPLETE_SUFFIX[1..],
                 )
                 .as_path(),
         )?;

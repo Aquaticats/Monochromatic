@@ -96,23 +96,6 @@ mod fixture_support_shared_by_both_test_targets;
 #[path = "../testing/fixture_repository_copy.rs"]
 mod fixture_repository_copy;
 
-/// The destruction plan's writer,
-/// named once here for the plan helper both test targets include by `#[path]`:
-/// that helper reaches these names through `super::`,
-/// and the library's unit tests declare the same module over their own paths to them.
-mod the_destruction_plans_writer {
-    pub(crate) use git_policy_cli::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
-    pub(crate) use git_policy_cli::worktree_clone_mount_protocol::request_nonce::RequestNonce;
-    pub(crate) use git_policy_cli::worktree_clone_removal_proof_and_plan::plan_publication::PlanFolder;
-    pub(crate) use git_policy_cli::worktree_clone_removal_proof_and_plan::plan_record::{
-        DestructionPlan,
-        PlanAttempt,
-        PlanFacts,
-    };
-    pub(crate) use git_policy_cli::worktree_clone_removal_proof_and_plan::plan_words::HeadWord;
-    pub(crate) use git_policy_cli::worktree_clone_removal_proof_and_plan::started_moment::now_with_offset;
-}
-
 /// The destruction plan a control plants,
 /// published by the removal's own writer;
 /// the same file the unit tests use,
@@ -175,7 +158,7 @@ mod support_resource_limits;
 
 /// The fixture of a control and the resident service process it may start.
 #[path = "binary_support_fixture_service.rs"]
-mod support_fixture_service;
+pub(crate) mod support_fixture_service;
 
 /// The services that fixture holds,
 /// one for each worktree under it,
@@ -201,7 +184,7 @@ mod support_fixture_service_log;
 
 /// Making and removing the disposable directory of a fixture and the wrapper link inside it.
 #[path = "binary_support_fixture_directories.rs"]
-mod support_fixture_directories;
+pub(crate) mod support_fixture_directories;
 
 /// The wait for the after-commit work a landed commit leaves to the commit service:
 /// the folders a record of its queue is in flight in,

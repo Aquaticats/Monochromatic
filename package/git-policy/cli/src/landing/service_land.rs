@@ -200,7 +200,7 @@ pub fn land_batch_timed(
     // A batch whose own side reference did not keep the commit Git built is answered as not made, and the commit is on no branch: it is
     //  kept where a commit that did not land is kept, and the person is told where, because a commit no reference names is one
     //  `git gc --prune=now` takes (`keep_what_a_side_reference_write_left`).
-    crate::landing::service_land_side_reference_write::keep_what_a_side_reference_write_left(
+    crate::landing::the_commit_a_side_reference_did_not_keep::keep_what_a_side_reference_write_left(
         landing, announce, requests, seq,
     );
     // A batch whose own reference the write did not prove is landed as real Git would land it, and the person is told once what the

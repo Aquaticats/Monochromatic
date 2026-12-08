@@ -31,8 +31,12 @@ and the line that names its crate root names it.
   Only the printed text carries the slash:
   the path the journal opens is built from the root and the crate folder,
   which is the root's own lockfile.
-- The install step skips a crate at the catalog root,
-  with a sentence that says the workspace is not below the catalog repository.
+- The install step skips a crate at the catalog root and runs the command with no policy check,
+  and the sentence it carries for that skip is not printed
+  (`relative_crate_dir` in `install_step.rs` answers nothing for an empty path,
+  and `preflight_of` in `shadow_step.rs` turns the skip into running the command).
+  This is read from the code and not run.
+  A change that prints the sentence is briefed.
 - The copy of the crate-root sentence in `install_stale_roots.rs` has no control of its own;
   the copy in `verify.rs` has one,
   and both call the one helper `crate_root_spelled_for_a_person`.
@@ -43,12 +47,13 @@ The first two belong with a question that waits for the owner,
 on whether the repository-wide commands serve a crate at the catalog root
 (`doc/handover/questions-for-the-owner.md`).
 If the owner widens them,
-one change gives every such line the helper.
+the change that widens them gives those printed lines the helper.
 
 ## A read of the base lockfile that is stopped at its bound
 
-The reader of the base lockfile asks Git twice,
-each call under one bound of 60 seconds (`GIT_CALL_SECONDS`).
+The reader of the base lockfile asks Git once,
+and a second time when the first call fails;
+each call has the one bound of 60 seconds (`GIT_CALL_SECONDS`).
 
 - A `git show` stopped at its bound answers that the lockfile is absent at the base,
   with a warning,
@@ -74,8 +79,49 @@ and each control was shown red by a planted fault.
 
 ## What nobody did
 
-- Nobody builds `main`'s own tip after either merge;
-  each merge read ran the crate's test task,
-  its clippy task and its format check on the merged tree.
+- The publish run of 0.1.5-alpha.41 built the tagged tree for both Linux targets.
+  The crate's test task,
+  its clippy task and its format check were run by each merge read on its merged tree,
+  and not again on the tag.
+- The repository linter's rule `rust/avoidable-closure` does not build on this machine,
+  so no merge read ran it on the changed files.
 - Three passages of the crate's planning page still describe the tree before `fcd7e68c1c`;
   the round that found them left them by its brief.
+
+## The ten findings of the read of 0.1.5-alpha.40 that stand
+
+Added by the coordinating session at 2026-12-08T07:22:24-05:00,
+after the read of 0.1.5-alpha.41 found that these sentences had been promised and not written.
+Each is a state nobody has met and in which nothing is lost.
+The read's own page gives the files and lines:
+`second-pass-read-of-0.1.5-alpha.41-of-2026-12-08.md`.
+
+- No control holds the lead `cargo-shadow: ` of the line that says the base lockfile could not be read.
+- The control of the local route reaches no restore that has anything to put back.
+- That line says no version new since the base was checked;
+  on one local state a pass had already checked some before the base was read.
+- The docs of what an unreadable base leads to leave out `cargo update` under the shim and the local install.
+- The README and one doc comment call the base check a check for trust;
+  it checks release age and trust.
+- Four test docs under the heading of issue 6555 say a read that does not answer stops the command;
+  a `git show` stopped at its bound has every version checked.
+- The README does not say that the wider check on the local route may write `Cargo.lock`.
+- The `git show` a warning quotes is right only from the catalog root,
+  and the warning names no folder;
+  the planning page still lists the older form of it.
+- The control that the four shadow READMEs state the C library of their Linux archive stands in another crate's suite,
+  and it reads the release workflow by its text,
+  so the two can drift apart.
+- The TLS library of the registry client changed with the dependencies of 0.1.5-alpha.40,
+  and no test reaches that client.
+
+## What the release note of 0.1.5-alpha.41 says and what changed
+
+The note says no answer changed.
+That is true of a read stopped at its bound.
+One answer did change,
+as the note's first sentence says in other words:
+for a crate at the catalog root whose base holds no lockfile,
+0.1.5-alpha.40 answered that the lockfile could not be read,
+and 0.1.5-alpha.41 answers that it is absent,
+so every version in it is checked.

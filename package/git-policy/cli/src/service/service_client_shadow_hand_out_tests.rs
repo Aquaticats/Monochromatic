@@ -14,13 +14,13 @@ use crate::commit::capture_invocation::{
 use crate::service::service_protocol_encode_service_messages::encode_service;
 use crate::service::service_protocol_messages_and_name_checks::ServiceMessage;
 use crate::shadow::shadow_drawn::drawn_root;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
-    git_context,
     remove,
-    repository,
 };
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_context;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::io::{
     BufRead,
@@ -72,7 +72,7 @@ fn a_stand_in(
         .join(format!("ask{}", std::process::id()))
         .join(name);
     std::fs::create_dir_all(folder.as_path()).expect("the short folder");
-    crate::testing::test_support::track_for_this_thread(
+    crate::testing::disposable_test_folders::track_for_this_thread(
         folder
             .parent()
             .expect("the folder's parent")

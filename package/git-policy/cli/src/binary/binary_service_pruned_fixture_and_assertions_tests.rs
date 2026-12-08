@@ -16,16 +16,18 @@ use super::super::commit::{
     git_text,
     wrapped_commit,
 };
-use super::super::support::{
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::{
     Fixture,
     FixtureService,
-    Observed,
-    fixture,
-    git,
-    native_git,
-    observe,
-    start_fixture_service,
 };
+use crate::support_fixture_service_start::start_fixture_service;
+use crate::support_native_git_command::native_git;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_running_a_command_and_reading_the_answer::git;
 use git_policy_cli::landing::service_messages::render;
 use git_policy_cli::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use git_policy_cli::transaction::transaction_phase::PHASE_SIGNAL_VARIABLE;
