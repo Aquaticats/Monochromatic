@@ -201,12 +201,12 @@ type StandingPackage = {
  whose package stands.
 
  The plan's decision is `layout-placement/the-libraries-the-split-lifts.json`, read as an answer rather than as a throw. A
- decision that cannot be read leaves the crate as the only folder: the command's other lines are red while that list
- cannot be read, so no lift is read done past it, and a command whose thirteen lines all read done has read the list.
+ decision that cannot be read leaves the crate as the only folder, and rounds 5, 10, 11 and 13 are red while that list
+ cannot be read, so a command that exits 0 has read it.
 
  A library's package stands when a manifest at `package/<job>/core-rust/Cargo.toml` declares a package, which is the test
  every round of this command asks. A package that is not there adds no path, so a tree no lift has reached hands the
- linter the one folder it was handed for so long.
+ linter the one folder it was handed before and nothing more.
 
  @param context - repository root whose crate and lifted packages are read
 
