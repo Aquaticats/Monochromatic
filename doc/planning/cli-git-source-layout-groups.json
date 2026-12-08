@@ -8039,6 +8039,11 @@
         "who_owns_a_transaction_folder",
         "process_numbers_in_other_containers"
       ],
+    "pid_namespace_controls_that_ran_elsewhere": [
+      "disposable-test-folders",
+      "folders_child_processes_and_sinks_a_test_throws_away",
+      "pid_namespace_controls_that_ran_elsewhere"
+    ],
       "plain_file": [
         "safe-file-saving",
         "saving_files_so_a_crash_leaves_no_half_file",
@@ -8639,6 +8644,11 @@
         "finding_the_real_git_program",
         "deciding_if_a_path_is_real_git"
       ],
+    "real_git_lfs_the_run_requires": [
+      "cli",
+      "the_real_git_and_the_stand_ins_a_control_starts",
+      "real_git_lfs_the_run_requires"
+    ],
       "real_git_record": [
         "cli",
         "finding_the_real_git_program",
@@ -9599,6 +9609,11 @@
         "the_commit_command",
         "service_commit_saved_message"
       ],
+    "service_commit_starts_the_server": [
+      "cli",
+      "the_commit_command",
+      "service_commit_starts_the_server"
+    ],
       "service_commit_tree_ownership": [
         "cli",
         "the_commit_command",

@@ -3,7 +3,7 @@
  manager, the unit named in the line a person reads, the journal entry behind it, and the worktree gone afterwards.
 
  The arm is one phase of the forced act's guest arm
- (`src/native/worktree_clone_forced_removal/the_forced_act_guest_arms_the_stops_report_tests.rs`,
+ (`src/worktree_clone_forced_removal/the_forced_act_guest_arms_the_stops_report_tests.rs`,
  `the_stops_report_phase_alone`), which the machine runs as its own test. This step prepares that machine for it and
  nothing else: the ZFS userspace and module a file-backed pool needs, the account's own user manager, and the two
  environment names the fixture reads.

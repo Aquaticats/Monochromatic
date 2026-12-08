@@ -14,7 +14,6 @@ import { readCrateSources, } from './the-crate-split-rounds-left-sources.ts';
 import { roundTwo, } from './the-crate-split-rounds-left-linter-reading.ts';
 import {
   roundFour,
-  roundEight,
 } from './the-crate-split-rounds-left-call-and-byte-readings.ts';
 import {
   roundOne,
@@ -28,6 +27,7 @@ import {
 import { roundEleven, } from './the-crate-split-rounds-left-library-and-folder-readings.ts';
 import { roundFive, } from './the-crate-split-rounds-left-round-five.ts';
 import { roundSeven, } from './the-crate-split-rounds-left-round-seven.ts';
+import { roundEight, } from './the-crate-split-rounds-left-round-eight.ts';
 import { roundThirteen, } from './the-crate-split-rounds-left-round-thirteen.ts';
 import { roundTwelve, } from './the-crate-split-rounds-left-round-twelve.ts';
 
@@ -179,7 +179,10 @@ export async function readEveryRound(context: ReadingContext,): Promise<readonly
       number: 13,
       round: 'split-program-leftovers',
       read: async function thirteen() {
-        return await roundThirteen(context,);
+        return await roundThirteen({
+          ...context,
+          sources,
+        },);
       },
     },),
   ],);

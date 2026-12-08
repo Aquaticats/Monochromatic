@@ -65,6 +65,8 @@ The list of published names moved with the names:
 the nine lines that began `lock::index_writer_forward ` begin `lock::index_writer_forward_run_types `,
 and no other line of the list changed,
 which is `src/native/source_guard/items_nameable_from_outside_release.txt`,
+and which stands at `src/source_guard/items_nameable_from_outside_release.txt` since the level `native/` left
+the crate's sources on 2026-12-08 (`9741d0e94d`),
 so `source_guard::nothing_becomes_nameable_from_outside_tests` reads the surface and the list in agreement.
 Without those nine lines the control fails by name,
 once for each name published and not listed and once for each line listing nothing published,
@@ -76,5 +78,6 @@ beside the row of the file it was split from,
 so the tool that moves folders places it with the file it came out of.
 
 The folder `src/native/lock` lists its files in the order in which each may use the ones before it,
+and since the level `native/` left the crate's sources on 2026-12-08 (`9741d0e94d`) that folder is `src/lock`,
 and `mod.rs` names the new file before the file that uses it,
 which the repository linter reads (`rust/file-order-in-folder`).
