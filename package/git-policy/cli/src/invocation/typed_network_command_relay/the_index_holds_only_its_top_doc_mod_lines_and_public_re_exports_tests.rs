@@ -7,8 +7,7 @@
 //! Why:
 //!  `package/linter/monochromatic-lint/README.md` (section "Index files hold only the index")
 //!  decides what an index may hold,
-//!  and the tool that splits a folder's index into one index per target folder
-//!  refuses a line it cannot split
+//!  and the tool that splits a folder's index into one index per target folder refuses a line it cannot split
 //!  (`bin/native-one-index-per-target-folder-carrying-the-lines.ts`).
 //!  This control reads the two indexes the split must be able to split,
 //!  so a private `use` or an inline body written back into either is red here.
@@ -86,8 +85,7 @@ const THE_FIXTURE_PRIVATE_USE: &str = "use std::path::Path;";
 /// A fixture index that holds only what an index may hold.
 /// Why:
 ///  its own control shows the guard answers nothing for a legal index,
-/// so a green run of the two real
-///       indexes says the reading reached them.
+/// so a green run of the two real indexes says the reading reached them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -102,7 +100,7 @@ const AN_INDEX_THAT_IS_ONLY_ITS_DOOR: &str = "\
 //! - `a_file.rs`:
 //!   one file.
 #[cfg(test)]
-#[path = \"a_file_tests.rs\"]
+#[cfg(unix)]
 pub(crate) mod a_file;
 /// The second file.
 pub mod b_file;
