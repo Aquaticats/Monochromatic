@@ -37,7 +37,7 @@ use crate::landing::service_land_finish_replay_gate::Settled;
 use crate::landing::service_land_finish_replay_gate::settle;
 use crate::landing::service_scratch_ref_marker_of_a_batch::clear_recorded_scratch_refs;
 use crate::landing::service_scratch_ref_of_a_dropped_batch::clear_after_dropped_batch;
-use crate::service::service_instance::instance_of;
+use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use crate::service::service_journal::{
     Recovery,
     mark_done,

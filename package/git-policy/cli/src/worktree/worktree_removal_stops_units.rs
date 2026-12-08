@@ -46,7 +46,7 @@ use crate::service::service_files_of_a_stopped_instance::{
     remove_journal_of_a_stopped_instance,
 };
 use crate::service::service_files_of_a_stopped_instance_journal_entries::JournalAfterStop;
-use crate::service::service_instance::try_instance_of;
+use crate::service::the_name_a_worktrees_service_instance_answers_to::try_instance_of;
 use crate::service::service_instances_with_units_and_their_survey::has_units;
 use crate::service::service_unit_folders_and_the_worktree_of_an_instance::{
     UnitFolders,

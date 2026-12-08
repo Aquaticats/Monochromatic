@@ -24,6 +24,8 @@ use crate::service::service_address_of_a_worktree::socket_address_of;
 use crate::service::service_client_listen_and_ask_to_retire::Reached;
 use crate::service::service_instance::{
     SOCKET_DIRECTORY,
+};
+use crate::service::the_name_a_worktrees_service_instance_answers_to::{
     try_instance_of,
 };
 use crate::service::service_server_socket_binding::Bind;

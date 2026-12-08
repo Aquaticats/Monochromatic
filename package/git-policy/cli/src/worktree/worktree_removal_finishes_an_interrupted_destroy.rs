@@ -440,7 +440,7 @@ fn finish_one(
     let snapshot: PathBuf =
         common_dir
             .join(SNAPSHOT_DIRECTORY)
-            .join(crate::service::service_instance::instance_of(
+            .join(crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of(
                 admin.as_path(),
             ));
     if snapshot.is_dir() {

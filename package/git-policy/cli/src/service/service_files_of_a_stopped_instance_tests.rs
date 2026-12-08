@@ -29,8 +29,10 @@ use crate::service::service_files_of_a_stopped_instance_note_beside_socket::note
 use crate::service::service_files_of_a_stopped_instance_note_beside_socket::record_worktree;
 use crate::service::service_instance::{
     SOCKET_DIRECTORY,
-    instance_of,
     socket_path,
+};
+use crate::service::the_name_a_worktrees_service_instance_answers_to::{
+    instance_of,
 };
 use crate::service::service_instance_fixture_test_support::{
     Machine,

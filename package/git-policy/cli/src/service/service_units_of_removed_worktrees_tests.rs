@@ -12,10 +12,12 @@ use crate::service::service_files_of_a_stopped_instance_note_beside_socket::NOTE
 use crate::service::service_files_of_a_stopped_instance_note_beside_socket::note_path;
 use crate::service::service_files_of_a_stopped_instance_note_beside_socket::record_worktree;
 use crate::service::service_instance::{
-    digest_of_bytes,
-    instance_of,
     socket_path,
     socket_unit_instance,
+};
+use crate::service::the_name_a_worktrees_service_instance_answers_to::{
+    digest_of_bytes,
+    instance_of,
 };
 use crate::service::service_instance_fixture_test_support::{
     Machine,

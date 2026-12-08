@@ -31,7 +31,7 @@ use crate::landing::service_index_lock_without_a_wait::try_acquire;
 use crate::landing::service_land_context::LandContext;
 use crate::landing::service_land_finish::Handled;
 use crate::landing::service_land_finish::RecoveryReport;
-use crate::service::service_instance::instance_of;
+use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use crate::service::service_journal::{
     mark_indexed,
     write_intent,
@@ -1175,7 +1175,7 @@ fn an_earlier_socket_that_listens_keeps_the_adoption_away() {
 /// and a table with no socket at all.
 #[test]
 fn a_socket_that_cannot_start_the_earlier_helper_does_not_hold_the_adoption() {
-    let other_instance: String = "f".repeat(crate::service::service_instance::INSTANCE_LENGTH);
+    let other_instance: String = "f".repeat(crate::service::the_name_a_worktrees_service_instance_answers_to::INSTANCE_LENGTH);
     assert!(
         adoption_takes_the_batch_with_sockets("adopt-socket-other-instance", |_instance| {
             return Some(vec![unix_table_line(

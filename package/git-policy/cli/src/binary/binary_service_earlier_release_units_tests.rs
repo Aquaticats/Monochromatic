@@ -43,8 +43,10 @@ use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bou
 use git_policy_cli::service::service_instance::{
     LEGACY_SOCKET_RELATIVE,
     earlier_socket_unit_instance,
-    instance_of,
     socket_unit_instance,
+};
+use git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::{
+    instance_of,
 };
 use std::os::unix::net::UnixStream;
 use std::path::{

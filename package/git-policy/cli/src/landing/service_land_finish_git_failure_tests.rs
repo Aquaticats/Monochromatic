@@ -19,7 +19,7 @@ use crate::landing::service_land_context::LandContext;
 use crate::landing::service_land_finish::RecoveryReport;
 use crate::landing::service_land_finish::recover;
 use crate::landing::service_land_finish::recover_instance;
-use crate::service::service_instance::instance_of;
+use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use crate::service::service_journal::write_intent;
 use crate::service::service_journal_file_names::{
     OPEN_EXTENSION,

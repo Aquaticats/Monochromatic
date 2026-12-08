@@ -116,7 +116,7 @@ fn starts(counter: &Path) -> usize {
 ///  (`real_git_record.rs`,
 ///  `written_beside` and `write_recorded_git`),
 ///  and the instance is the one this worktree's Git directory gives
-///  (`service_instance::instance_of`),
+///  (`the_name_a_worktrees_service_instance_answers_to::instance_of`),
 ///  which is what the service names it by.
 ///  The bytes are written here and not through the product's writer
 ///  because that writer is the library's own and this crate is a different one:
@@ -135,7 +135,7 @@ fn write_record(
     git: &Path,
 ) {
     let instance: String =
-        git_policy_cli::service::service_instance::instance_of(repo.join(".git").as_path());
+        git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::instance_of(repo.join(".git").as_path());
     let folder: PathBuf = runtime.join(git_policy_cli::service::service_instance::SOCKET_DIRECTORY);
     std::fs::create_dir_all(&folder).expect("the instance's own folder");
     let record: PathBuf = folder.join(format!("{instance}.git"));
@@ -605,7 +605,7 @@ fn the_record_beside(
     repo: &Path,
 ) -> PathBuf {
     let instance: String =
-        git_policy_cli::service::service_instance::instance_of(repo.join(".git").as_path());
+        git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::instance_of(repo.join(".git").as_path());
     let folder: PathBuf = runtime.join(git_policy_cli::service::service_instance::SOCKET_DIRECTORY);
     let mut found: Vec<PathBuf> = std::fs::read_dir(folder.as_path())
         .expect("the folder this worktree's service files sit in")

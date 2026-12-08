@@ -568,7 +568,7 @@ fn a_runtime_directory_is_named_for_its_tag_or_for_a_digest_of_it() {
                 "a room of {room} bytes holds the tag, so the name is the tag's own bytes"
             );
         } else {
-            let digest: String = crate::service::service_instance::digest_of_bytes(tag.as_bytes());
+            let digest: String = crate::service::the_name_a_worktrees_service_instance_answers_to::digest_of_bytes(tag.as_bytes());
             assert_eq!(
                 name.to_string_lossy().into_owned(),
                 String::from(

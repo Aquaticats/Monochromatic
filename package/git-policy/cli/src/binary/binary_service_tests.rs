@@ -65,8 +65,10 @@ use git_policy_cli::service::service_fault::{
 };
 use git_policy_cli::service::service_files_of_a_stopped_instance_note_beside_socket::record_worktree;
 use git_policy_cli::service::service_instance::{
-    instance_of,
     socket_path,
+};
+use git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::{
+    instance_of,
 };
 use git_policy_cli::service::service_journal_file_names::DONE_EXTENSION;
 use git_policy_cli::service::service_journal_records_read_from_the_journal::{

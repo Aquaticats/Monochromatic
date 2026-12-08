@@ -766,7 +766,7 @@ fn the_fixture_hands_back_a_service_only_after_it_has_greeted() {
     let git_dir: PathBuf = held.root.join("repo").join(".git");
     let runtime: PathBuf = crate::support_fixture_service_start::short_runtime_directory(&held);
     let instance: String =
-        git_policy_cli::service::service_instance::instance_of(git_dir.as_path());
+        git_policy_cli::service::the_name_a_worktrees_service_instance_answers_to::instance_of(git_dir.as_path());
     let address: Bind = git_policy_cli::service::service_address_of_a_worktree::socket_address_of(
         runtime.as_path(),
         instance.as_str(),

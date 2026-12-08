@@ -134,7 +134,7 @@ fn write_the_record(
 /// ```
 fn the_record_of(root: &Path) -> PathBuf {
     let instance: String =
-        crate::service::service_instance::instance_of(root.join(".git").as_path());
+        crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of(root.join(".git").as_path());
     let folder: PathBuf = root.join(crate::service::service_instance::SOCKET_DIRECTORY);
     return crate::invocation::real_git_record::record_file(folder.as_path(), instance.as_str());
 }
@@ -190,7 +190,7 @@ fn the_record_beside_the_worktrees_socket_is_the_git_the_fallback_is_given() {
     std::fs::create_dir(root.join("beside")).expect("directory");
     executable(root.join("beside/git").as_path(), b"\x7fELF beside");
     let instance: String =
-        crate::service::service_instance::instance_of(worktree.join(".git").as_path());
+        crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of(worktree.join(".git").as_path());
     let folder: PathBuf = root.join(crate::service::service_instance::SOCKET_DIRECTORY);
     std::fs::create_dir_all(folder.as_path()).expect("the instance's folder");
     let record: PathBuf =

@@ -196,10 +196,12 @@
 //! - `systemd_dbus_the_calls_a_stop_asks.rs`:
 //!   the two calls a stop of a unit asks the session bus for,
 //!   and the manager that answers them.
+//! - `the_name_a_worktrees_service_instance_answers_to.rs`:
+//!   the name one worktree's commit service instance answers to,
+//!   and the error a Git directory that cannot be reached gives.
 //! - `service_instance.rs`:
 //!   which commit service instance belongs to a worktree:
-//!   its name,
-//!   socket and unit instances.
+//!   the socket and unit instances that its name gives.
 //! - `service_files_of_a_stopped_instance_note_beside_socket.rs`:
 //!   the note an instance's service leaves beside its address,
 //!   and the two functions that write it.
@@ -953,6 +955,11 @@ pub mod systemd_dbus;
 /// calls written,
 /// replies read.
 pub mod systemd_dbus_wire_format;
+
+/// The name one worktree's commit service instance answers to,
+/// made from that worktree's own Git directory,
+/// and the error a Git directory that cannot be reached gives.
+pub mod the_name_a_worktrees_service_instance_answers_to;
 
 /// Which commit service instance belongs to a worktree:
 /// its name,

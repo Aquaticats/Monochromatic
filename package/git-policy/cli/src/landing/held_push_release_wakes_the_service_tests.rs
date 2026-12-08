@@ -232,6 +232,8 @@ fn a_settled_records_values_reach_the_service_of_their_worktree() {
     use crate::service::service_address_of_a_worktree::socket_address_of;
     use crate::service::service_instance::{
         longest_runtime_directory,
+    };
+    use crate::service::the_name_a_worktrees_service_instance_answers_to::{
         try_instance_of,
     };
     use crate::service::service_protocol_decode_lines_to_messages::decode_client;

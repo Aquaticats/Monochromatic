@@ -936,7 +936,7 @@ fn doctor_tells_how_many_batches_the_earlier_release_left_open_and_names_the_com
     let journal: PathBuf =
         state
             .join("cli-git/service")
-            .join(crate::service::service_instance::instance_of(
+            .join(crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of(
                 git_dir.as_path(),
             ));
     std::fs::create_dir_all(&journal).expect("the earlier journal");

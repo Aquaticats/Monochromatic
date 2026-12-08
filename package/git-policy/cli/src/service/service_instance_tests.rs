@@ -1,5 +1,10 @@
 //! Controls for the name of a worktree's service instance.
 
+use crate::service::the_name_a_worktrees_service_instance_answers_to::{
+    GitDirUnreachable,
+    INSTANCE_LENGTH,
+    try_instance_of,
+};
 use super::*;
 use crate::testing::disposable_test_folders::{
     fixture,

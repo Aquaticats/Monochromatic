@@ -23,9 +23,11 @@ use crate::service::service_files_of_a_stopped_instance_note_beside_socket::{
     note_path,
 };
 use crate::service::service_instance::{
-    INSTANCE_LENGTH,
     SOCKET_DIRECTORY,
     socket_path,
+};
+use crate::service::the_name_a_worktrees_service_instance_answers_to::{
+    INSTANCE_LENGTH,
 };
 use crate::service::service_journal_folder_of_an_instance::JOURNAL_FOLDER;
 use crate::service::service_unit_folders_and_the_worktree_of_an_instance::{

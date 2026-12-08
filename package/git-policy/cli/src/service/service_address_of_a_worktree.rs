@@ -47,8 +47,10 @@ use crate::service::earlier_unix_sockets_that_listen::{
 use crate::service::service_instance::{
     LONGEST_SOCKET_PATH,
     SOCKET_DIRECTORY,
-    digest_of_bytes,
     socket_path,
+};
+use crate::service::the_name_a_worktrees_service_instance_answers_to::{
+    digest_of_bytes,
 };
 use crate::service::service_server_socket_binding::Bind;
 use std::os::unix::ffi::OsStrExt;

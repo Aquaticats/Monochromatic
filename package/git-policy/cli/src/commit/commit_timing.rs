@@ -45,7 +45,7 @@ use crate::foundation::common_directory_of_a_git_directory::common_directory_of;
 /// What the command paid outside its phases.
 use crate::foundation::time_spent_outside_the_phases::OutsideThePhases;
 use crate::foundation::wrapper_names_old_and_new::COMMIT_TIMING_LOG;
-use crate::service::service_instance::instance_of;
+use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use crate::service::service_timing_records::PreparePart;
 /// What the notice of the scratch `git commit` saw while the step ran,
 /// one entry per build.

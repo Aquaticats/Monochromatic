@@ -124,7 +124,7 @@ use crate::landing::service_land_finish::{
 };
 /// The log of the service.
 use crate::service::journald_native_the_words_of_one_entry::Priority;
-use crate::service::service_instance::instance_of;
+use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use crate::service::service_journal_file_names::{
     OPEN_EXTENSION,
     batch_path,

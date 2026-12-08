@@ -60,7 +60,7 @@ use crate::service::service_address_of_a_worktree::{
     the_address_is_there,
 };
 use crate::service::service_client_connect_within_a_bound::connect_within_for;
-use crate::service::service_instance::instance_of;
+use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use crate::service::service_protocol_encode_client_messages::encode_client;
 use crate::service::service_protocol_messages_and_name_checks::ClientMessage;
 use crate::service::service_server_socket_binding::Bind;

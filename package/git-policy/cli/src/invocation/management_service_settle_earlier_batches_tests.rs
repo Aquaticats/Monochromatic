@@ -14,7 +14,7 @@ use crate::landing::held_commit_record::{
 };
 use crate::landing::owed_index_update;
 use crate::landing::service_land_start::witness_of;
-use crate::service::service_instance::instance_of;
+use crate::service::the_name_a_worktrees_service_instance_answers_to::instance_of;
 use crate::service::service_journal::{
     write_intent,
     write_start,

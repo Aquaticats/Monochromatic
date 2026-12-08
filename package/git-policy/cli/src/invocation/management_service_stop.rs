@@ -53,6 +53,8 @@ use crate::service::service_ended_through_a_pinned_handle::{
 use crate::service::service_host_of_a_worktree::runtime_directory;
 use crate::service::service_instance::{
     socket_path,
+};
+use crate::service::the_name_a_worktrees_service_instance_answers_to::{
     try_instance_of,
 };
 use crate::service::service_server_pid_note_of_an_instance::{
