@@ -559,6 +559,21 @@ const FIXTURE_FOLDER_RULE = `# The folder, link and file-list findings the allow
 `;
 
 /**
+ The fixture's lifted package's file-loop allow list: the note a lift writes beside its crate, and no tolerated finding.
+
+ The plan gives each lifted package the two layout rules with allow lists of its own, written by the round that lifts it,
+ so a package that stands with no list of the rule is a tree short of the plan rather than a tidy one.
+ */
+const FIXTURE_LIFTED_FILE_RULE = `# The file loops this package's allow list tolerates.
+`;
+
+/**
+ The fixture's lifted package's folder-rule allow list: the same note, and no tolerated finding.
+ */
+const FIXTURE_LIFTED_FOLDER_RULE = `# The folder, link and file-list findings this package's allow list tolerates.
+`;
+
+/**
  The fixture's ledger of unbounded waits: notes and no entry, which is round 12 read done.
  */
 const FIXTURE_WAIT_LEDGER = `# The child waits of this crate's test sources that are given no bound yet.
@@ -672,6 +687,14 @@ function fixtureFiles(): readonly FixtureFile[] {
       text: '//! The module the library the decision lifts takes, standing in the library\'s package where its placement puts it.\n\npub const LINE: u8 = 1;\n',
     },
     {
+      path: `package/${FIXTURE_LIFTED_LIBRARY}/core-rust/layout-allow-list/file-rule.txt`,
+      text: FIXTURE_LIFTED_FILE_RULE,
+    },
+    {
+      path: `package/${FIXTURE_LIFTED_LIBRARY}/core-rust/layout-allow-list/folder-rule.txt`,
+      text: FIXTURE_LIFTED_FOLDER_RULE,
+    },
+    {
       path: `package/${TEST_FOLDERS_LIBRARY}/core-rust/Cargo.toml`,
       text: `[package]\nname = "${TEST_FOLDERS_LIBRARY}"\nversion = "0.0.0"\n`,
     },
@@ -711,6 +734,21 @@ const FIXTURE_OLD_INDEX_FILES: readonly string[] = fixtureFiles()
   .filter(function isOldIndex(path) {
     return path.endsWith('/mod.rs',);
   },);
+
+/**
+ Every file-loop allow list the fixture holds: the program's own, and the one each lifted package owes beside its crate.
+
+ Round 3 reads them all, so its count is the number of files this ending names rather than a number written beside the
+ fixture.
+ */
+const FIXTURE_FILE_RULE_LISTS: number = fixtureFiles()
+  .map(function pathOf(file) {
+    return file.path;
+  },)
+  .filter(function isAFileRuleList(path) {
+    return path.endsWith('layout-allow-list/file-rule.txt',);
+  },)
+  .length;
 
 /**
  A temporary folder of this test's own, under the place every agent run keeps its scratch.
@@ -1136,7 +1174,7 @@ const CLOSED_GAPS: readonly PlantedFault[] = [
   {
     round: 10,
     breaks: 'the list of lifted libraries names no lifted library',
-    red: [5, 10, 11, 13,],
+    red: [3, 5, 9, 10, 11, 13,],
     async plant(root) {
       await writeFixtureFile({
         root,
@@ -1155,7 +1193,7 @@ const CLOSED_GAPS: readonly PlantedFault[] = [
   {
     round: 11,
     breaks: 'the list of lifted libraries is not JSON',
-    red: [5, 10, 11, 13,],
+    red: [3, 5, 9, 10, 11, 13,],
     async plant(root) {
       await writeFixtureFile({
         root,
@@ -1167,7 +1205,7 @@ const CLOSED_GAPS: readonly PlantedFault[] = [
   {
     round: 13,
     breaks: 'the list of lifted libraries is missing',
-    red: [5, 10, 11, 13,],
+    red: [3, 5, 9, 10, 11, 13,],
     async plant(root) {
       await rm(join(
         root,
@@ -1422,7 +1460,7 @@ await describe({
         },);
         expect(notDone(readings,),).toEqual([],);
         expect(readings[2]?.done,).toBe(true,);
-        expect(readings[2]?.read.count,).toBe(1,);
+        expect(readings[2]?.read.count,).toBe(FIXTURE_FILE_RULE_LISTS,);
         expect(readings[2]?.reason,).toContain('holds 0 entries, none of them a file loop',);
       },
     },),
