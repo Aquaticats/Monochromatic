@@ -67,7 +67,7 @@ use super::child_test_process::{
     ChildTest,
     started,
 };
-use super::support::{
+use crate::support_process_cpu_counters::{
     cpu_ticks,
     thread_numbers,
     thread_ticks,

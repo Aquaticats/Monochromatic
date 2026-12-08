@@ -31,30 +31,16 @@ use crate::commit::commit_pathspec_matching_nothing::{
     WrittenPathspecs,
     pathspec_matching_nothing,
 };
-/// The words one pathspec element is read as,
-/// kept in a file of their own,
-/// re-exported where every reader already looks for them.
-pub(crate) use crate::commit::commit_selection_staging_element_words::{
-    excludes_paths,
-    names_one_file,
-    pattern_characters_are_literal,
-};
+use crate::commit::commit_selection_staging_element_words::names_one_file;
+use crate::commit::commit_selection_staging_element_words::pattern_characters_are_literal;
 use crate::commit::commit_selection_staging_element_words::{
     names_a_path,
     subtracts_paths,
 };
 use crate::commit::commit_selection_staging_failure::SelectionStagingFailure;
 use crate::commit::commit_selection_staging_failure::explain_a_git_failure;
-/// What one selection gives this staging step,
-/// kept in a file of its own,
-/// re-exported where every caller already looks for it.
-pub(crate) use crate::commit::commit_selection_staging_selection::{
-    ITEMS_BYTES_LIMIT,
-    PATHSPEC_FILE_LIMIT,
-    Selected,
-    selection_elements,
-    selection_items,
-};
+use crate::commit::commit_selection_staging_selection::Selected;
+use crate::commit::commit_selection_staging_selection::selection_items;
 /// The private index and object store a commit's preparation selects,
 ///  and the request builder of its Git starts.
 use crate::commit::private_index_request::{

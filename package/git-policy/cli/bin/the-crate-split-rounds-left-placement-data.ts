@@ -1,6 +1,7 @@
 /**
  The plan's placement data, read once for the rounds that need it: the rows of the planning data, the folder each source
- folder becomes, and the rows the coordinating session decided under `layout-placement/decided/`.
+ folder becomes, the rows the coordinating session decided under `layout-placement/decided/`, and the roots of the crate's
+ test targets, which the program's own manifest names.
 
  The data is a goal and never a status. It names the crate, the target folder and the file name a finished split has, and
  no row of it says whether a file has moved, so a reading compares the tree with it and never reads an answer out of it.
@@ -32,12 +33,17 @@ import {
   rowOf,
 } from './the-crate-split-rounds-left-data-shapes.ts';
 import { liftedLibrariesIn, } from './the-crate-split-rounds-left-lifted-libraries.ts';
+import { testTargetsOf, } from './the-crate-split-rounds-left-subjects-of-sidecars.ts';
 import { whereEachTargetFolderStandsOf, } from './the-crate-split-rounds-left-where-each-target-folder-stands.ts';
 import {
   PLACEMENT_DATA,
+  PROGRAM_MANIFEST,
   type ReadingContext,
 } from './the-crate-split-rounds-left-reading.ts';
-import { readText, } from './the-crate-split-rounds-left-sources.ts';
+import {
+  exists,
+  readText,
+} from './the-crate-split-rounds-left-sources.ts';
 
 /**
  One map of the plan's data, read into the rows it holds.
@@ -145,6 +151,34 @@ function folderTargetsIn(holder: object,): ReadonlyMap<string, readonly string[]
 }
 
 /**
+ The roots of the crate's test targets, as their paths under `src/`, and none when the tree holds no program manifest.
+
+ A reading is handed the repository root, and a fixture tree of a reading's own holds the placement data it needs and no
+ manifest of the program: such a tree has no test target either, so the reading goes on without one rather than refusing the
+ whole tree.
+
+ @param context - repository root whose program manifest is read
+
+ @returns the path under `src/` of each test target's root, and no path when the tree holds no manifest
+
+ @example
+ ```ts
+ const targets = await testTargetsIn({ root: '/repo' });
+ ```
+ */
+async function testTargetsIn(context: ReadingContext,): Promise<ReadonlySet<string>> {
+  /**
+   Whether the program's manifest stands in that tree.
+   */
+  const stands: boolean = await exists({ path: join(
+    context.root,
+    PROGRAM_MANIFEST,
+  ), },);
+  if (!stands) return new Set();
+  return testTargetsOf({ root: context.root, },);
+}
+
+/**
  Read the plan's placement data and the decided rows as the maps a reading of one file needs.
 
  @param context - repository root the data is read from
@@ -192,6 +226,7 @@ export async function placementDataOf(context: ReadingContext,): Promise<Placeme
     ...(stands.stands === undefined ? {} : { stands: stands.stands, }),
     ...(stands.problem === undefined ? {} : { standsProblem: stands.problem, }),
     decided: await decidedRowsOf(context,),
+    testTargets: await testTargetsIn(context,),
     ...await liftedLibrariesIn(context,),
   };
 }

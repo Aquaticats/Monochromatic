@@ -159,6 +159,11 @@ pub(crate) use slot_identity_store_reading::WHEN_THE_STORE_IS_LISTED;
 /// The file a publication fills before its record has a name.
 pub mod slot_identity_store_publication_staging_file;
 
+/// The five hooks a control sets on a publication,
+/// which only a test build compiles.
+#[cfg(test)]
+mod slot_identity_store_publication_hooks;
+
 /// The one call that gives a staging file its record's name.
 pub mod slot_identity_store_publication_one_winner;
 

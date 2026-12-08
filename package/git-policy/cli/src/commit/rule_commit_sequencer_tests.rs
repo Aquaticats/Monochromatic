@@ -31,11 +31,11 @@ use crate::command::command_test_support::{
     git,
     git_output,
     os_arguments,
-    remove,
-    repository,
     repository_with_tracked_file,
     start_conflicted_merge,
 };
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::path::{
     Path,
     PathBuf,

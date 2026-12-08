@@ -3,11 +3,13 @@
 
 use super::*;
 use crate::repo_read::repo_read_object::from_hex;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
+    remove,
+};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
-    remove,
 };
 use std::path::{
     Path,
@@ -241,7 +243,7 @@ fn a_merge_names_what_neither_parent_holds_and_each_object_once() {
 /// ```ts
 /// const LFS_FIXTURE_GIT_BOUND = FIXTURE_GIT_BOUND;
 /// ```
-const LFS_FIXTURE_GIT_BOUND: std::time::Duration = crate::testing::test_support::FIXTURE_GIT_BOUND;
+const LFS_FIXTURE_GIT_BOUND: std::time::Duration = crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 
 /// Run Git in `repo` with the author and committer dates fixed to `date` (a raw Unix time and zone).
 fn dated(

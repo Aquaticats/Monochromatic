@@ -28,7 +28,7 @@ use crate::testing::child_test_process::{
     ChildTest,
     finished,
 };
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

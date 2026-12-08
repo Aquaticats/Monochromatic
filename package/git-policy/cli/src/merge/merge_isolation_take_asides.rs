@@ -54,9 +54,6 @@ use crate::merge::merge_isolation_kept_copies_decisions_sweep::settle_the_asides
 use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
 /// The private name a take leaves.
 use crate::merge::merge_isolation_take_aside_names::aside_name;
-/// The proof that nothing can write into a file the take moved aside,
-/// asked the way a removal asks it.
-pub(crate) use crate::merge::merge_isolation_take_asides_finish::may_remove_the_aside_awaiting;
 use crate::merge::merge_isolation_take_asides_proof::are_the_file_form_of_awaiting;
 use crate::merge::merge_isolation_the_merges_paths_judged::Judged;
 use crate::transaction::recovery_error::{

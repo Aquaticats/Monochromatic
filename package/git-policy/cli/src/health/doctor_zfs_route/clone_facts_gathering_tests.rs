@@ -52,10 +52,10 @@ use super::removal_plan_checks::{
 /// The healthy clone every control starts from,
 /// and the facts one gather answers.
 use super::route_checks::CloneFacts;
-use super::route_test_facts::healthy_clone;
 /// What stands at one path,
 /// and the registration line.
 use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::PathState;
+use crate::health::doctor_zfs_route::route_test_facts_clone::healthy_clone;
 use crate::health::doctor_zfs_route::zfs_checks_reading::Reading;
 /// This process's mount rows.
 use crate::subvolume::fs_mount_options::MountFacts;

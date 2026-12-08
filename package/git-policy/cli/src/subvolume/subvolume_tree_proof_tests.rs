@@ -5,7 +5,7 @@
 
 use super::*;
 use crate::subvolume::subvolume_sync_attrs_fifo::make_fifo;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

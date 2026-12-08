@@ -59,8 +59,12 @@
 //!
 //! Excuses and the ledger:
 //!  a site whose bound is the harness's own is one line of `BOUNDED_BY_THE_HARNESS` with the record that decided it,
-//!  and a site not moved yet is one line of `test_waits_not_yet_bounded.txt` with its own reason,
+//!  and a site not moved yet is one line of a file of `test_waits_not_yet_bounded/` with its own reason,
 //!  the way `test_children_not_yet_owned.txt` holds its own.
+//!  The ledger is one file for each source folder under `src` that still holds a site,
+//!  so a round pays one folder's file and touches no file of another round;
+//!  this guard reads every file of the folder at run time,
+//!  and a file's name is nothing it reads.
 //!  Both name a site by the function it stands in and the call it makes,
 //!  never by the number of the line it happens to sit on,
 //!  because a line number moves with every line an edit writes above it,
@@ -69,7 +73,7 @@
 //!  a wait written into a function the ledger already counts is a finding,
 //!  where a count of the whole file would have covered it with a line naming another function.
 //!  An entry whose function holds no such wait is a finding,
-//!  and an entry that would excuse two waits at once is one too,
+//!  an entry that would excuse two waits at once is one too,
 //!  so an entry covers one site and the list can only shrink.
 //!
 //! What it does not cover:
@@ -88,6 +92,7 @@
 
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::path::PathBuf;
 
 use super::every_test_wait_is_bounded_scan_tests::{
     Site,
@@ -100,19 +105,89 @@ use super::test_children_owned_tests::{
     test_source_paths,
     test_sources_in,
 };
+use crate::source_guard::source_scan_tests::tree::CrateRoot;
 use crate::source_guard::source_scan_tests::{
-    CrateRoot,
     real_roots,
     source_root,
     write_tree,
 };
 
-/// The ledger of the child waits that are given no bound yet,
-/// one line per site with the file it is written in,
+/// The folder of ledger files beside this guard,
+/// `/`-separated and relative to the crate's source root.
+/// One file for each source folder under `src` that still holds a site,
+/// each named after that folder and holding one line per site with the file it is written in,
 /// the function it stands in,
 /// the call that waits,
 /// and why it is not moved yet.
-const LEDGER: &str = include_str!("test_waits_not_yet_bounded.txt");
+/// A file's name is how the rounds that pay the ledger stay out of one another's way,
+/// and it is nothing this guard reads:
+/// every `.txt` file of the folder is read,
+/// and only their lines are compared with the tree.
+/// The folder's `README.md` says what its files hold,
+/// and it is a file of the folder this guard passes over:
+/// its lines are prose and no entry.
+const LEDGER_FOLDER: &str = "source_guard/test_waits_not_yet_bounded";
+
+/// What:
+///  `fn ledger_texts(root) -> Result<Vec<(String, String)>, String>` is every ledger file this guard reads under `root`:
+///  the name the ledger gives it,
+///  and its own text.
+///  `Vec<(String, String)>` is a list of pairs,
+///  in the order of their file names (TS:
+///  `[string, string][]`).
+/// Why:
+///  The ledger is data beside the code and one file for each source folder,
+///  so it is read at run time rather than folded in by `include_str!`:
+///  a round that pays a site's line then changes one file of the tree and no source of this guard,
+///  and two rounds that pay two folders touch no file of one another.
+///  A line is compared with the tree by its three names and never by the file it was read from,
+///  so a file whose name no longer matches the folder its lines name costs nothing.
+///  A folder that holds no ledger file is no ledger rather than a failure,
+///  because the round that pays the last line of a file deletes the file it emptied.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function ledgerTexts(root: string): [string, string][]   // throws Error
+/// ```
+fn ledger_texts(root: &Path) -> Result<Vec<(String, String)>, String> {
+    let folder: PathBuf = root.join(LEDGER_FOLDER);
+    if !folder.is_dir() {
+        return Ok(Vec::new());
+    }
+    // What: `names` is every `.txt` entry of the folder that is a file, by its own name, in name order.
+    // Why:  a ledger file is a `.txt` file, so the folder's README is no ledger;
+    //       and a fixed order is what makes a message about two files of one folder read the same twice.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const names = (await readdir(folder)).filter((name) => name.endsWith('.txt')).sort();
+    // ```
+    let listing: std::fs::ReadDir = std::fs::read_dir(folder.as_path())
+        .map_err(|error| return format!("cannot read the folder {LEDGER_FOLDER}: {error}"))?;
+    let mut names: Vec<String> = Vec::new();
+    for entry in listing {
+        let found = entry
+            .map_err(|error| return format!("cannot read an entry of {LEDGER_FOLDER}: {error}"))?;
+        if !found.path().is_file() {
+            continue;
+        }
+        let name: String = found.file_name().to_string_lossy().into_owned();
+        if !name.ends_with(".txt") {
+            continue;
+        }
+        names.push(name);
+    }
+    names.sort();
+    let mut read: Vec<(String, String)> = Vec::new();
+    for name in names {
+        let path: PathBuf = folder.join(name.as_str());
+        let ledger: String = format!("{LEDGER_FOLDER}/{name}");
+        let text: String = std::fs::read_to_string(path.as_path())
+            .map_err(|error| return format!("cannot read {ledger}: {error}"))?;
+        read.push((ledger, text));
+    }
+    return Ok(read);
+}
 
 /// The repair every message names,
 /// so a reader who never saw this guard can act on it.
@@ -369,13 +444,18 @@ fn lines_of(
 ///  so a new wait written into a file the ledger already lists is a finding rather than a count that covers it.
 ///  `String` and not `&str` because the line outlives the ledger's text,
 ///  and its reason is read back in a failure message.
+///  The ledger file's own name stands beside it,
+///  so a message about a line sends its reader to the file of the ledger folder that holds it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Debt = { file: string; item: string; call: string; reason: string }
+/// type Debt = { ledger: string; file: string; item: string; call: string; reason: string }
 /// ```
 #[derive(Debug)]
 struct Debt {
+    /// The ledger file the line stands in,
+    /// `/`-separated and relative to the crate's source root.
+    ledger: String,
     /// The file that holds the site,
     /// `/`-separated and relative to `src`.
     file: String,
@@ -400,7 +480,7 @@ const SEPARATOR: char = '|';
 const FIELDS: usize = 4;
 
 /// What:
-///  `fn debts(ledger: &str) -> Result<Vec<Debt>, String>` reads the ledger text into its lines.
+///  `fn debts(ledger_file, ledger) -> Result<Vec<Debt>, String>` reads one ledger file's text into its lines.
 ///  A line that is blank or begins with `#` is a note and is skipped.
 ///  `Result<Vec<Debt>, String>` is "the lines or one text saying what is wrong" (sibling:
 ///  `Option<Vec<Debt>>`,
@@ -411,12 +491,17 @@ const FIELDS: usize = 4;
 ///  and a malformed line fails here rather than silently excusing nothing.
 ///  A call is read against `WAIT_CALLS` because the scan spells a site's call one way,
 ///  and a line that spells it another way names no site this guard can find.
+///  Every message names the file it read the line from,
+///  because the ledger is a folder of files and a line's number means nothing without its file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function debts(ledger: string): Debt[]   // throws Error
+/// function debts(ledgerFile: string, ledger: string): Debt[]   // throws Error
 /// ```
-fn debts(ledger: &str) -> Result<Vec<Debt>, String> {
+fn debts(
+    ledger_file: &str,
+    ledger: &str,
+) -> Result<Vec<Debt>, String> {
     let mut read: Vec<Debt> = Vec::new();
     for (index, line) in ledger.lines().enumerate() {
         let trimmed: &str = line.trim();
@@ -433,8 +518,8 @@ fn debts(ledger: &str) -> Result<Vec<Debt>, String> {
         let parts: Vec<&str> = trimmed.splitn(FIELDS, SEPARATOR).collect();
         if parts.len() != FIELDS {
             return Err(format!(
-                "ledger line {} names {} fields where a line names {FIELDS}, which are the file, the function, the call \
-                 and the reason: {trimmed}",
+                "{ledger_file}: ledger line {} names {} fields where a line names {FIELDS}, which are the file, the \
+                 function, the call and the reason: {trimmed}",
                 index + 1,
                 parts.len()
             ));
@@ -442,16 +527,16 @@ fn debts(ledger: &str) -> Result<Vec<Debt>, String> {
         let item: &str = parts[1].trim();
         if item.is_empty() {
             return Err(format!(
-                "ledger line {} names no function, and a line names the function its wait stands in so that a wait that \
-                 moved into another function is a finding: {trimmed}",
+                "{ledger_file}: ledger line {} names no function, and a line names the function its wait stands in so \
+                 that a wait that moved into another function is a finding: {trimmed}",
                 index + 1
             ));
         }
         let call: &str = parts[2].trim();
         if !WAIT_CALLS.iter().any(|each| return *each == call) {
             return Err(format!(
-                "ledger line {} names the call `{call}`, which is no call of `WAIT_CALLS` and so no site this guard \
-                 reads",
+                "{ledger_file}: ledger line {} names the call `{call}`, which is no call of `WAIT_CALLS` and so no \
+                 site this guard reads",
                 index + 1
             ));
         }
@@ -463,11 +548,32 @@ fn debts(ledger: &str) -> Result<Vec<Debt>, String> {
         // read.push({ file: parts[0], item: parts[1], call: parts[2], reason: parts[3] });
         // ```
         read.push(Debt {
+            ledger: String::from(ledger_file),
             file: String::from(parts[0].trim()),
             item: String::from(item),
             call: String::from(call),
             reason: String::from(parts[3].trim()),
         });
+    }
+    return Ok(read);
+}
+
+/// What:
+///  `fn debts_in(ledgers) -> Result<Vec<Debt>, String>` is every line of every ledger file this guard read.
+/// Why:
+///  The ledger is one file for each source folder,
+///  so the guard asks the same question of each of them and compares one list of lines with the one tree.
+///  A malformed line of any file fails the whole reading,
+///  because a file the guard skipped would excuse nothing while looking read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function debtsIn(ledgers: [string, string][]): Debt[]   // throws Error
+/// ```
+fn debts_in(ledgers: &[(String, String)]) -> Result<Vec<Debt>, String> {
+    let mut read: Vec<Debt> = Vec::new();
+    for (name, text) in ledgers {
+        read.extend(debts(name.as_str(), text.as_str())?);
     }
     return Ok(read);
 }
@@ -539,18 +645,21 @@ fn waits_by_where_they_stand(
 }
 
 /// What:
-///  `fn debts_by_where_they_stand(debts) -> BTreeMap<WhereAWaitStands, usize>` counts the ledger's lines per place.
+///  `fn debts_by_where_they_stand(debts) -> BTreeMap<WhereAWaitStands, Vec<String>>` is the ledger's lines per place,
+///  each with the ledger file that holds it.
 /// Why:
 ///  A place may hold more than one wait of one call,
 ///  so the ledger's answer for a place is how many lines it writes for that place,
 ///  and a count of one is what a place with one wait needs.
+///  The ledger file stands beside each line,
+///  because the ledger is a folder of files and the line to remove is one of them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function debtsByWhereTheyStand(debts: Debt[]): Map<WhereAWaitStands, number>
+/// function debtsByWhereTheyStand(debts: Debt[]): Map<WhereAWaitStands, string[]>
 /// ```
-fn debts_by_where_they_stand(debts: &[Debt]) -> BTreeMap<WhereAWaitStands, usize> {
-    let mut found: BTreeMap<WhereAWaitStands, usize> = BTreeMap::new();
+fn debts_by_where_they_stand(debts: &[Debt]) -> BTreeMap<WhereAWaitStands, Vec<String>> {
+    let mut found: BTreeMap<WhereAWaitStands, Vec<String>> = BTreeMap::new();
     for debt in debts {
         // What: the place this one ledger line names.
         // Why:  the line's file, function and call are the same three the scan answers for a site.
@@ -564,7 +673,28 @@ fn debts_by_where_they_stand(debts: &[Debt]) -> BTreeMap<WhereAWaitStands, usize
             item: debt.item.clone(),
             call: debt.call.clone(),
         };
-        *found.entry(place).or_default() += 1;
+        found.entry(place).or_default().push(debt.ledger.clone());
+    }
+    return found;
+}
+
+/// What:
+///  `fn ledger_files_of(ledgers) -> Vec<&str>` is the ledger files a place's lines stand in,
+///  each named once and in the order the reading met them.
+/// Why:
+///  A message that sends a reader to remove lines names the files those lines are in,
+///  and two lines of one file are one file to open.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function ledgerFilesOf(ledgers: string[]): string[]
+/// ```
+fn ledger_files_of(ledgers: &[String]) -> Vec<&str> {
+    let mut found: Vec<&str> = Vec::new();
+    for ledger in ledgers {
+        if !found.contains(&ledger.as_str()) {
+            found.push(ledger.as_str());
+        }
     }
     return found;
 }
@@ -574,13 +704,16 @@ fn debts_by_where_they_stand(debts: &[Debt]) -> BTreeMap<WhereAWaitStands, usize
 ///  and the ledger disagree.
 ///  `sites` maps a file to the waits in it,
 ///  `test_sources` holds the crate's test-only files,
-///  and `debts` is the ledger.
+///  `debts` is the ledger,
+///  each line with the ledger file it stands in.
 /// Why:
 ///  A finding here is either a wait no line names,
 ///  a line whose wait the file no longer holds,
 ///  a line whose reason is empty,
 ///  or a line naming a file that is no test source,
 ///  and each sentence says which of those it is so the way out is the repair written beside it.
+///  A sentence about a line names the ledger file that holds it,
+///  because the ledger is a folder of files and the line to remove is one of them.
 ///  Comparing one place at a time is what makes a wait added to a file the ledger already lists a finding:
 ///  a count of a whole file would cover it with a line that names another function.
 ///
@@ -598,25 +731,25 @@ fn unexplained_by_the_ledger(
     for debt in debts {
         if debt.reason.is_empty() {
             found.push(format!(
-                "{}: the ledger line for `{}` in `{}` gives no reason, and a line without one says nothing to the round \
-                 that takes the site",
-                debt.file, debt.call, debt.item
+                "{}: the ledger line for `{}` in `{}` of {} gives no reason, and a line without one says nothing to the \
+                 round that takes the site",
+                debt.ledger, debt.call, debt.item, debt.file
             ));
         }
         let is_a_source: bool = test_sources.iter().any(|path| return *path == debt.file);
         if !is_a_source && !reported_absent.contains(&debt.file) {
             reported_absent.push(debt.file.clone());
             found.push(format!(
-                "{}: the ledger names it as a test source, and no `mod` declaration makes it one, so its lines outlived \
-                 the file",
-                debt.file
+                "{}: {} names it as a test source, and no `mod` declaration makes it one, so its lines outlived the \
+                 file",
+                debt.file, debt.ledger
             ));
         }
     }
     let waits: BTreeMap<WhereAWaitStands, Vec<usize>> = waits_by_where_they_stand(sites);
-    let named: BTreeMap<WhereAWaitStands, usize> = debts_by_where_they_stand(debts);
+    let named: BTreeMap<WhereAWaitStands, Vec<String>> = debts_by_where_they_stand(debts);
     for (place, lines) in &waits {
-        let counted: usize = named.get(place).copied().unwrap_or(0);
+        let counted: usize = named.get(place).map_or(0, |ledgers| return ledgers.len());
         if lines.len() <= counted {
             continue;
         }
@@ -637,15 +770,24 @@ fn unexplained_by_the_ledger(
             lines.len()
         ));
     }
-    for (place, counted) in &named {
+    for (place, ledgers) in &named {
         if reported_absent.contains(&place.file) {
             continue;
         }
         let held: usize = waits.get(place).map_or(0, |lines| return lines.len());
-        if held < *counted {
+        let counted: usize = ledgers.len();
+        if held < counted {
+            // What: the ledger files the place's lines stand in, each once, as one text a message can name.
+            // Why:  a reader opens the file a line is in, and two lines of one file are one file to open.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const files = [...new Set(ledgers)].join('`, `');
+            // ```
+            let files: String = ledger_files_of(ledgers).join("`, `");
             found.push(format!(
                 "{}: the ledger still names {counted} `{}` wait(s) in `{}` and the function holds {held}, so remove {} \
-                 ledger line(s)",
+                 ledger line(s): `{files}`",
                 place.file,
                 place.call,
                 place.item,
@@ -657,10 +799,12 @@ fn unexplained_by_the_ledger(
 }
 
 /// What:
-///  `fn findings_in(root, roots, ledger, excused) -> Result<Vec<String>, String>` is every way the tree's unbounded waits,
-///  the excused entries and `ledger` disagree,
+///  `fn findings_in(root, roots, ledgers, excused) -> Result<Vec<String>, String>` is every way the tree's unbounded waits,
+///  the excused entries and `ledgers` disagree,
 ///  read from the sources under `root`.
-///  `ledger` is the ledger's own text and `excused` the sites the harness bounds,
+///  `ledgers` is every ledger file this guard read,
+///  each with its own text,
+///  and `excused` the sites the harness bounds,
 ///  so a control can hand in a planted pair.
 /// Why:
 ///  The control over the real tree and the control over a planted tree ask the same question,
@@ -668,18 +812,18 @@ fn unexplained_by_the_ledger(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function findingsIn(root: string, roots: CrateRoot[], ledger: string, excused: Harness[]): string[]  // throws Error
+/// function findingsIn(root: string, roots: CrateRoot[], ledgers: [string, string][], excused: Harness[]): string[]  // throws Error
 /// ```
 fn findings_in(
     root: &Path,
     roots: &[CrateRoot],
-    ledger: &str,
+    ledgers: &[(String, String)],
     excused: &[&Harness],
 ) -> Result<Vec<String>, String> {
     let sites: BTreeMap<String, Vec<Site>> = sites_in(root, roots)?;
     let mut found: Vec<String> = harness_findings(&sites, excused);
     let left: BTreeMap<String, Vec<Site>> = without_the_harness_bound(&sites, excused);
-    let read: Vec<Debt> = debts(ledger)?;
+    let read: Vec<Debt> = debts_in(ledgers)?;
     found.extend(unexplained_by_the_ledger(
         &left,
         test_source_paths(root, roots)?.as_slice(),
@@ -694,12 +838,16 @@ fn excused_by_the_harness() -> Vec<&'static Harness> {
     return BOUNDED_BY_THE_HARNESS.iter().collect();
 }
 
-/// The findings in this crate's own test sources.
+/// The findings in this crate's own test sources,
+/// read against every file of the crate's own ledger folder.
 fn findings() -> Vec<String> {
+    let root: PathBuf = source_root();
+    let ledgers: Vec<(String, String)> =
+        ledger_texts(root.as_path()).expect("the crate's own ledger folder");
     return findings_in(
-        source_root().as_path(),
+        root.as_path(),
         real_roots().as_slice(),
-        LEDGER,
+        ledgers.as_slice(),
         excused_by_the_harness().as_slice(),
     )
     .expect("the crate's own sources");
@@ -728,6 +876,20 @@ fn missing_helpers(
         })
         .map(|file| return String::from(*file))
         .collect());
+}
+
+/// What:
+///  `fn one_ledger(text) -> Vec<(String, String)>` is one planted ledger file holding `text`.
+/// Why:
+///  The controls that plant a ledger hand in lines rather than a folder of files,
+///  and the file's name is what a message about one of its lines names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const oneLedger = (text: string): [string, string][] => [['planted_wait_ledger.txt', text]];
+/// ```
+fn one_ledger(text: &str) -> Vec<(String, String)> {
+    return vec![(String::from("planted_wait_ledger.txt"), String::from(text))];
 }
 
 /// What:
@@ -802,14 +964,14 @@ fn every_excused_site_is_still_a_wait() {
 #[test]
 fn the_scan_finds_a_planted_wait_and_passes_a_bounded_one() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("source-guard-test-wait-bounds");
+        crate::testing::disposable_test_folders::fixture("source-guard-test-wait-bounds");
     let planted: String = PLANTED_WAITS.join("\n");
     write_tree(root.as_path(), &[("planted_tests.rs", planted.as_str())]);
     let roots: [CrateRoot; 1] = [test_root("planted_tests.rs")];
     let sites: BTreeMap<String, Vec<Site>> =
         sites_in(root.as_path(), roots.as_slice()).expect("the fixture sources");
     let found: Vec<usize> = lines_of(&sites, "planted_tests.rs");
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
     assert_eq!(
         found,
         vec![3, 24],
@@ -823,7 +985,7 @@ fn the_scan_finds_a_planted_wait_and_passes_a_bounded_one() {
 #[test]
 fn a_planted_start_through_the_bounded_helper_is_not_reported() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("source-guard-test-wait-helper");
+        crate::testing::disposable_test_folders::fixture("source-guard-test-wait-helper");
     let planted: &[&str] = &[
         "fn unbounded() -> std::process::Output {",
         "    return command.output().expect(\"the fixture Git runs\");",
@@ -839,7 +1001,7 @@ fn a_planted_start_through_the_bounded_helper_is_not_reported() {
     let sites: BTreeMap<String, Vec<Site>> =
         sites_in(root.as_path(), roots.as_slice()).expect("the fixture sources");
     let found: Vec<usize> = lines_of(&sites, "planted_tests.rs");
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
     assert_eq!(
         found,
         vec![2],
@@ -853,7 +1015,7 @@ fn a_planted_start_through_the_bounded_helper_is_not_reported() {
 #[test]
 fn a_planted_wait_with_a_duration_the_scan_sees_is_not_reported() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("source-guard-test-wait-duration");
+        crate::testing::disposable_test_folders::fixture("source-guard-test-wait-duration");
     let planted: &[&str] = &[
         "fn bounded_by_a_duration() -> std::process::Output {",
         "    return ended_within(child.wait().expect(\"the child ends\"), Duration::from_secs(5));",
@@ -869,7 +1031,7 @@ fn a_planted_wait_with_a_duration_the_scan_sees_is_not_reported() {
     let sites: BTreeMap<String, Vec<Site>> =
         sites_in(root.as_path(), roots.as_slice()).expect("the fixture sources");
     let found: Vec<usize> = lines_of(&sites, "planted_tests.rs");
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
     assert_eq!(
         found,
         vec![6],
@@ -919,18 +1081,115 @@ const PLANTED_WAITS_BESIDE_A_BOUND: &[&str] = &[
 #[test]
 fn a_planted_wait_with_a_duration_beside_it_that_it_is_not_given_is_reported() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("source-guard-test-wait-beside");
+        crate::testing::disposable_test_folders::fixture("source-guard-test-wait-beside");
     let planted: String = PLANTED_WAITS_BESIDE_A_BOUND.join("\n");
     write_tree(root.as_path(), &[("planted_tests.rs", planted.as_str())]);
     let roots: [CrateRoot; 1] = [test_root("planted_tests.rs")];
     let sites: BTreeMap<String, Vec<Site>> =
         sites_in(root.as_path(), roots.as_slice()).expect("the fixture sources");
     let found: Vec<usize> = lines_of(&sites, "planted_tests.rs");
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
     assert_eq!(
         found,
         vec![2, 9],
         "the wait with the `Duration` below it and the one below a ceiling it never writes are the sites: {sites:?}"
+    );
+}
+
+/// What:
+///  One planted test file's wait,
+///  written once and planted in two folders so each folder's ledger file has a site of its own.
+/// Why:
+///  The ledger is one file for each source folder,
+///  so a guard that read one file of it would report the other folder's wait as one nothing names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_WAIT_IN_EACH_OF_TWO_FOLDERS = ['fn its_wait() ...', '    return child.wait() ...', '}'];
+/// ```
+const A_WAIT_IN_EACH_OF_TWO_FOLDERS: &[&str] = &[
+    "fn its_wait() -> std::process::ExitStatus {",
+    "    return child.wait().expect(\"the child ends\");",
+    "}",
+];
+
+/// An entry of a second file of the ledger folder names its site,
+/// and a line of either file that the source no longer holds is reported with the file it stands in,
+/// so the ledger is every file of its folder and never one of them.
+#[test]
+fn a_ledger_entry_in_a_second_file_of_the_ledger_folder_is_read() {
+    let root: std::path::PathBuf =
+        crate::testing::disposable_test_folders::fixture("source-guard-test-wait-ledger-two-files");
+    let planted: String = A_WAIT_IN_EACH_OF_TWO_FOLDERS.join("\n");
+    write_tree(
+        root.as_path(),
+        &[
+            ("first/planted_tests.rs", planted.as_str()),
+            ("second/planted_tests.rs", planted.as_str()),
+            (
+                "source_guard/test_waits_not_yet_bounded/first.txt",
+                "first/planted_tests.rs | its_wait | .wait( | the first folder's line, not moved yet\n",
+            ),
+            (
+                "source_guard/test_waits_not_yet_bounded/second.txt",
+                "second/planted_tests.rs | its_wait | .wait( | the second folder's line, not moved yet\n",
+            ),
+        ],
+    );
+    let roots: [CrateRoot; 2] = [
+        test_root("first/planted_tests.rs"),
+        test_root("second/planted_tests.rs"),
+    ];
+    let ledgers: Vec<(String, String)> =
+        ledger_texts(root.as_path()).expect("the fixture ledger folder");
+    let found: Vec<String> = findings_in(root.as_path(), roots.as_slice(), ledgers.as_slice(), &[])
+        .expect("the fixture sources");
+    // What: the second reading leaves the second file naming a function its own source no longer holds.
+    // Why:  a sentence about a line sends its reader to the ledger file that holds it, which one file of the folder
+    //       cannot do.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // await writeFixtureFile({ root, path: 'source_guard/test_waits_not_yet_bounded/second.txt', text: STALE_LINE });
+    // ```
+    write_tree(
+        root.as_path(),
+        &[(
+            "source_guard/test_waits_not_yet_bounded/second.txt",
+            "second/planted_tests.rs | a_function_the_file_no_longer_holds | .wait( | the line an edit left behind\n",
+        )],
+    );
+    let stale_ledgers: Vec<(String, String)> =
+        ledger_texts(root.as_path()).expect("the fixture ledger folder");
+    let stale: Vec<String> = findings_in(
+        root.as_path(),
+        roots.as_slice(),
+        stale_ledgers.as_slice(),
+        &[],
+    )
+    .expect("the fixture sources");
+    crate::testing::disposable_test_folders::remove(root.as_path());
+    assert!(
+        found.is_empty(),
+        "an entry of either file of the ledger folder names its site, and a guard that reads one file of the folder \
+         reports the other folder's wait as one nothing names: {found:?}"
+    );
+    assert_eq!(
+        stale.len(),
+        2,
+        "the second folder's wait no line names, and the line the source no longer holds: {stale:?}"
+    );
+    assert!(
+        stale
+            .iter()
+            .any(|each| return each.contains("second/planted_tests.rs:2")),
+        "the wait no line names is reported at its own line: {stale:?}"
+    );
+    assert!(
+        stale.iter().any(|each| {
+            return each.contains("second.txt") && each.contains("so remove 1 ledger line(s)");
+        }),
+        "the line the source no longer holds is reported with the ledger file that holds it: {stale:?}"
     );
 }
 
@@ -940,7 +1199,7 @@ fn a_planted_wait_with_a_duration_beside_it_that_it_is_not_given_is_reported() {
 #[test]
 fn a_ledger_line_whose_site_is_gone_is_reported() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("source-guard-test-wait-ledger-stale");
+        crate::testing::disposable_test_folders::fixture("source-guard-test-wait-ledger-stale");
     let planted: &[&str] = &[
         "fn unbounded() -> std::process::ExitStatus {",
         "    return child.wait().expect(\"the child ends\");",
@@ -952,9 +1211,14 @@ fn a_ledger_line_whose_site_is_gone_is_reported() {
     let stale: &str = "planted_tests.rs | unbounded | .wait( | one site, not moved yet\nplanted_tests.rs | unbounded | \
                        .wait( | a second site the file no longer holds\nmoved_away_tests.rs | gone | .wait( | a site of a \
                        file that is gone\n";
-    let found: Vec<String> =
-        findings_in(root.as_path(), roots.as_slice(), stale, &[]).expect("the fixture sources");
-    crate::testing::test_support::remove(root.as_path());
+    let found: Vec<String> = findings_in(
+        root.as_path(),
+        roots.as_slice(),
+        one_ledger(stale).as_slice(),
+        &[],
+    )
+    .expect("the fixture sources");
+    crate::testing::disposable_test_folders::remove(root.as_path());
     assert!(
         found
             .iter()
@@ -980,7 +1244,7 @@ fn a_ledger_line_whose_site_is_gone_is_reported() {
 #[test]
 fn a_new_site_the_ledger_does_not_name_is_reported() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("source-guard-test-wait-ledger-new");
+        crate::testing::disposable_test_folders::fixture("source-guard-test-wait-ledger-new");
     let planted: &[&str] = &[
         "fn unbounded() -> std::process::ExitStatus {",
         "    return child.wait().expect(\"the child ends\");",
@@ -990,8 +1254,8 @@ fn a_new_site_the_ledger_does_not_name_is_reported() {
     write_tree(root.as_path(), &[("planted_tests.rs", text.as_str())]);
     let roots: [CrateRoot; 1] = [test_root("planted_tests.rs")];
     let found: Vec<String> =
-        findings_in(root.as_path(), roots.as_slice(), "", &[]).expect("the fixture sources");
-    crate::testing::test_support::remove(root.as_path());
+        findings_in(root.as_path(), roots.as_slice(), &[], &[]).expect("the fixture sources");
+    crate::testing::disposable_test_folders::remove(root.as_path());
     assert_eq!(
         found.len(),
         1,
@@ -1052,18 +1316,18 @@ const LEDGER_OF_ONE_FUNCTION: &str = "planted_tests.rs | first | .wait( | a wait
 #[test]
 fn a_wait_in_another_function_of_a_listed_file_is_reported() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("source-guard-test-wait-ledger-place");
+        crate::testing::disposable_test_folders::fixture("source-guard-test-wait-ledger-place");
     let planted: String = PLANTED_WAITS_IN_TWO_FUNCTIONS.join("\n");
     write_tree(root.as_path(), &[("planted_tests.rs", planted.as_str())]);
     let roots: [CrateRoot; 1] = [test_root("planted_tests.rs")];
     let found: Vec<String> = findings_in(
         root.as_path(),
         roots.as_slice(),
-        LEDGER_OF_ONE_FUNCTION,
+        one_ledger(LEDGER_OF_ONE_FUNCTION).as_slice(),
         &[],
     )
     .expect("the fixture sources");
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
     assert_eq!(
         found.len(),
         2,
@@ -1090,17 +1354,18 @@ fn a_wait_in_another_function_of_a_listed_file_is_reported() {
 #[test]
 fn a_ledger_line_that_names_no_wait_call_is_an_error() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("source-guard-test-wait-ledger-misspelt");
+        crate::testing::disposable_test_folders::fixture("source-guard-test-wait-ledger-misspelt");
     let planted: String = PLANTED_WAITS_IN_TWO_FUNCTIONS.join("\n");
     write_tree(root.as_path(), &[("planted_tests.rs", planted.as_str())]);
     let roots: [CrateRoot; 1] = [test_root("planted_tests.rs")];
     let outcome: Result<Vec<String>, String> = findings_in(
         root.as_path(),
         roots.as_slice(),
-        "planted_tests.rs | first | .waited( | a call the scan does not read\n",
+        one_ledger("planted_tests.rs | first | .waited( | a call the scan does not read\n")
+            .as_slice(),
         &[],
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
     let error: String = outcome.expect_err("a misspelt call is an error");
     assert!(error.contains(".waited("), "{error}");
 }
@@ -1198,12 +1463,12 @@ fn findings_of_a_planted_tree(
     text: &str,
     excused: &[&Harness],
 ) -> Vec<String> {
-    let root: std::path::PathBuf = crate::testing::test_support::fixture(name);
+    let root: std::path::PathBuf = crate::testing::disposable_test_folders::fixture(name);
     write_tree(root.as_path(), &[("planted_tests.rs", text)]);
     let roots: [CrateRoot; 1] = [test_root("planted_tests.rs")];
     let found: Vec<String> =
-        findings_in(root.as_path(), roots.as_slice(), "", excused).expect("the fixture sources");
-    crate::testing::test_support::remove(root.as_path());
+        findings_in(root.as_path(), roots.as_slice(), &[], excused).expect("the fixture sources");
+    crate::testing::disposable_test_folders::remove(root.as_path());
     return found;
 }
 

@@ -39,13 +39,17 @@ use crate::push::push_held_back_by_a_blocked_commit::{
     UNRECORDED_REASON,
     named_reason,
 };
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
-    git_context,
-    git_output,
-    git_text,
     remove,
+};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+    git,
+    git_output,
+};
+use crate::testing::test_support::{
+    git_context,
+    git_text,
 };
 use std::path::{
     Path,
@@ -65,7 +69,7 @@ use std::process::Command;
 /// const HELD_BACK_FIXTURE_GIT_BOUND = FIXTURE_GIT_BOUND;
 /// ```
 const HELD_BACK_FIXTURE_GIT_BOUND: std::time::Duration =
-    crate::testing::test_support::FIXTURE_GIT_BOUND;
+    crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 
 /// The longest a control here waits for a child it has killed to be reaped.
 /// Why:
@@ -721,9 +725,10 @@ fn push_item_of(
 ///  A recorded pass is released only once the command that wrote it is proven gone,
 ///  and a child this control starts and waits for is the one such proof it can make without a race.
 fn a_command_that_has_ended() -> String {
-    let mut child: std::process::Child =
-        crate::testing::test_support::spawn_owned(std::process::Command::new("sleep").arg("30"))
-            .expect("a child starts");
+    let mut child: std::process::Child = crate::testing::test_process_owner::spawn_owned(
+        std::process::Command::new("sleep").arg("30"),
+    )
+    .expect("a child starts");
     let pid: u32 = child.id();
     let birth: String = crate::process::process_identity::process_birth_identity(i64::from(pid))
         .expect("the table is readable")
@@ -743,7 +748,7 @@ fn a_command_that_has_ended() -> String {
     );
     return format!(
         "{}/{pid}/{birth}",
-        crate::landing::claim_time::current_boot_id()
+        crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id()
     );
 }
 
@@ -950,7 +955,10 @@ fn a_commit_that_lands_after_the_verdicts_were_read_is_not_published() {
         held = held.display(),
     );
     let stand_in: PathBuf = world.root.join("git-stand-in");
-    crate::testing::test_support::executable(stand_in.as_path(), script.as_bytes());
+    crate::testing::test_support::fixture_executable::executable(
+        stand_in.as_path(),
+        script.as_bytes(),
+    );
     let mut context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
         git_context();
     context.real_git = stand_in;

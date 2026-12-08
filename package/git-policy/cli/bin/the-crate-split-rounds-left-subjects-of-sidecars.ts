@@ -294,6 +294,95 @@ function modulesDeclaredIn({ text, }: {
 }
 
 /**
+ One file a file of a tree declares in another file: the name its `#[path]` line or its index file's `mod` line names,
+ and the module's own name when a `mod` line follows.
+
+ The name is the file's own, ending in `.rs`, because that is what the file must be called wherever the declaration is
+ read. A declaration whose file does not stand is still a declaration, which is what a reading that asks whether the file
+ stands needs; a reading that asks where a standing file's subject is looks only at those the tree holds.
+ */
+export type DeclaredFile = {
+  /**
+   The declared file's name, ending in the Rust ending.
+   */
+  readonly name: string;
+  /**
+   The module's own name, when a `mod` line names it, and absent when the declaration names no module.
+   */
+  readonly module?: string;
+  /**
+   Whether an index file's `mod` line declared it, rather than a `#[path]` line.
+   */
+  readonly ofIndexFile: boolean;
+};
+
+/**
+ Every file a tree's own files declare in another file, by the declaring file.
+
+ A `#[path = "..."]` line makes the file it names a module of the file that holds the line, and an index file's `mod` line
+ names a file of the index file's own folder. The names are read from the declaring file's text whether or not the declared
+ file stands, so a reading can ask for a file a lift lost.
+
+ @param sources - a tree's sources and their text, read once for every predicate
+
+ @returns the declared files of each declaring file, its `#[path]` declarations first and its index file's `mod`
+ declarations after them, and no entry for a file that declares nothing
+
+ @example
+ ```ts
+ const declared = declaredFilesOf({ sources });
+ ```
+ */
+export function declaredFilesOf({ sources, }: {
+  readonly sources: Pick<CrateSources, 'sources' | 'texts'>;
+},): ReadonlyMap<string, readonly DeclaredFile[]> {
+  /**
+   Each declaring file's declared files, in the order the file reads them.
+   */
+  const declarations = new Map<string, readonly DeclaredFile[]>();
+  for (const file of sources.sources) {
+    /**
+     This file's whole text.
+     */
+    const text = sources.texts
+      .get(file,)
+      ?? '';
+    /**
+     The files this one declares, its `#[path]` lines first.
+     */
+    const held: DeclaredFile[] = declaredModulesInText({ text, },)
+      .map(function pathDeclared(declared) {
+        return declared.module === undefined
+          ? {
+            name: declared.name,
+            ofIndexFile: false,
+          }
+          : {
+            name: declared.name,
+            module: declared.module,
+            ofIndexFile: false,
+          };
+      },);
+    if (INDEX_FILE_NAMES.includes(basename(file,),)) {
+      for (const name of modulesDeclaredIn({ text, },)) {
+        held.push({
+          name: `${name}.rs`,
+          module: name,
+          ofIndexFile: true,
+        },);
+      }
+    }
+    if (held.length > 0) {
+      declarations.set(
+        file,
+        held,
+      );
+    }
+  }
+  return declarations;
+}
+
+/**
  Every module of the crate another file declares, by the file that declares it.
 
  A `#[path = "..."]` line makes the file it names a module of the file that holds the line, so the reading answers every
@@ -347,35 +436,35 @@ export function subjectsOfSidecars({
    */
   const subjects = new Map<string, Declaration>();
   /**
+   Every file the tree's own files declare, read once.
+   */
+  const declarations = declaredFilesOf({ sources, },);
+  /**
    Record one declaration, keeping the first one found so a `#[path]` line wins over a `mod` line.
 
-   @param folder - the folder the name is read in
+   @param file - the absolute path of the file that declares it
 
    @param name - the file name the declaration spells
-
-   @param subject - the absolute path of the file that declares it
 
    @param module - the module's own name, which the declaration gives it, and an empty text when no `mod` line follows it
 
    @param sidecarsOnly - whether only a sidecar's entry is recorded, which an index file's `mod` line asks for
    */
   function declare({
-    folder,
+    file,
     name,
-    subject,
     module,
     sidecarsOnly,
   }: {
-    readonly folder: string;
+    readonly file: string;
     readonly name: string;
-    readonly subject: string;
     readonly module: string;
     readonly sidecarsOnly: boolean;
   },): void {
     /**
      The file the name finds in that folder, when the folder holds one.
      */
-    const found = byFolder.get(folder,)
+    const found = byFolder.get(dirname(file,),)
       ?.get(name,);
     if ((found === undefined) || subjects.has(found,))
       return;
@@ -385,46 +474,35 @@ export function subjectsOfSidecars({
     subjects.set(
       found,
       module === ''
-        ? { declaringFile: subject, }
+        ? { declaringFile: file, }
         : {
-          declaringFile: subject,
+          declaringFile: file,
           module,
         },
     );
   }
-  for (const file of sources.sources) {
-    /**
-     The folder this source stands in, which a name it declares is read in.
-     */
-    const folder = dirname(file,);
-    for (const declared of declaredModulesInText({ text: sources.texts
-      .get(file,)
-      ?? '', },)) {
+  for (const [file, declared,] of declarations) {
+    for (const one of declared) {
+      if (one.ofIndexFile)
+        continue;
       declare({
-        folder,
-        name: declared.name,
-        subject: file,
-        module: declared.module
+        file,
+        name: one.name,
+        module: one.module
           ?? '',
         sidecarsOnly: false,
       },);
     }
   }
-  for (const file of sources.sources) {
-    if (!INDEX_FILE_NAMES.includes(basename(file,),))
-      continue;
-    /**
-     The folder this index file stands in, whose declared modules are its siblings.
-     */
-    const folder = dirname(file,);
-    for (const name of modulesDeclaredIn({ text: sources.texts
-      .get(file,)
-      ?? '', },)) {
+  for (const [file, declared,] of declarations) {
+    for (const one of declared) {
+      if (!one.ofIndexFile)
+        continue;
       declare({
-        folder,
-        name: `${name}.rs`,
-        subject: file,
-        module: name,
+        file,
+        name: one.name,
+        module: one.module
+          ?? '',
         sidecarsOnly: true,
       },);
     }

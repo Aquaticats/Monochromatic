@@ -8,13 +8,14 @@
 //!  which is the whole answer to two sweeps meeting on one slot:
 //!  the loser removes its own staging name,
 //!  syncs the folder and reads the record that won.
-//!  A folder that refuses a hard link publishes with `renameat2` and
-//!  `RENAME_NOREPLACE`,
+//!  A folder that refuses a hard link publishes with `renameat2` and `RENAME_NOREPLACE`,
 //!  which answers `EEXIST` just the same,
 //!  and a folder that refuses both refuses the write rather than publish by a
 //!  rename that replaces another run's record.
 //!  The call is skipped rather than overridden afterwards,
-//!  because a link that ran would already have published the record
+//!  because a link that ran would already have published the record;
+//!  the three hooks this file fires stand in one file of their own:
+//!  `slot_identity_store_publication_hooks.rs`.
 //!  (`doc/planning/cli-git-zfs-slot-identity-store-per-slot-files-design.md`,
 //!  "Two writers with two intents").
 //!
@@ -44,18 +45,20 @@ use crate::foundation::rename_that_never_replaces::rename_unsupported;
 use std::ffi::OsStr;
 
 // What:     the three hooks the controls use on this file's calls, declared
-//           with the rest of the publication's hooks in the module the
-//           controls name; a test build only, because this file runs them only
-//           in a test build.
+//           with the publication's other hooks in the folder's hooks file,
+//           which only a test build compiles; a test build runs them, and this
+//           file reads no name of the publication file.
 // Why:      a test host's folders make hard links and the no-replace rename, so
-//           both refusals this file falls back from must be injectable.
+//           both refusals this file falls back from must be injectable, and a
+//           hook declared in the publication file would be a use of that file
+//           from this one.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { BETWEEN_THE_BYTES_AND_THE_LINK, THE_LINK_IS_ANSWERED_WITH, THE_RENAME_IS_ANSWERED_WITH } from './publication.js';
+// import { BETWEEN_THE_BYTES_AND_THE_LINK, THE_LINK_IS_ANSWERED_WITH, THE_RENAME_IS_ANSWERED_WITH } from './hooks.js';
 // ```
 #[cfg(test)]
-use super::slot_identity_store_publication::{
+use super::slot_identity_store_publication_hooks::{
     BETWEEN_THE_BYTES_AND_THE_LINK,
     THE_LINK_IS_ANSWERED_WITH,
     THE_RENAME_IS_ANSWERED_WITH,

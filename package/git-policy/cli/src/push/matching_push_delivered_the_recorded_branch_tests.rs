@@ -5,11 +5,11 @@
 //! and that a remote which cannot be asked proves nothing.
 
 use super::*;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
     remove,
 };
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use std::path::PathBuf;
 
 /// A branch of `refs/heads` is sent to the ref of its own name.

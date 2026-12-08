@@ -5,8 +5,6 @@
 # How: a line is `uses <folder> -> <folder>`, paths relative to package/git-policy/cli.
 #      A line matches only while the use is still made and its two folders are still in one loop.
 #      A line that matches nothing is a finding, so a round that untangles a use deletes its line.
-glob src/service/service_server_land_group.rs crate::service::service_server_land_group_owed_pushes
-glob src/worktree_copying/worktree_copy_stage_claim_reaping.rs crate::worktree_copying::worktree_copy_interrupted_add_settlement
 group-file src/health checkout_layout.rs
 group-file src/health doctor.rs
 group-file src/health doctor_config.rs
@@ -279,7 +277,6 @@ missing-link src/repo_read -> src/commit
 missing-link src/repo_read -> src/conflict
 missing-link src/repo_read -> src/foundation
 missing-link src/repo_read -> src/index
-missing-link src/repo_read -> src/landing
 missing-link src/repo_read -> src/process
 missing-link src/repo_read -> src/push
 missing-link src/repo_read -> src/service
@@ -712,7 +709,6 @@ uses src/repo_read -> src/foundation
 uses src/repo_read -> src/health
 uses src/repo_read -> src/index
 uses src/repo_read -> src/invocation
-uses src/repo_read -> src/landing
 uses src/repo_read -> src/process
 uses src/repo_read -> src/push
 uses src/repo_read -> src/service

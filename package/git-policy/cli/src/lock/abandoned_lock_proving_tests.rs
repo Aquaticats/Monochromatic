@@ -38,7 +38,7 @@ use crate::lock::lock_holder_records::{
     record_text,
 };
 use crate::lock::stale_ref_lock_names::pid_file_beside;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -185,8 +185,8 @@ fn dead_holder() -> (i64, String) {
 /// ```
 fn end_a_helper(mut program: Command) -> (i64, String) {
     // Quiet, because nothing reads this helper's output: it holds no stream of the run open.
-    let mut child: Child =
-        crate::testing::test_support::spawn_owned_quiet(&mut program).expect("a helper starts");
+    let mut child: Child = crate::testing::disposable_test_folders::spawn_owned_quiet(&mut program)
+        .expect("a helper starts");
     let pid: i64 = i64::from(child.id());
     let identity: String =
         identity_of_process(pid).expect("the helper's identity is readable while it waits");
@@ -221,8 +221,8 @@ fn live_holder() -> (i64, String, Helper) {
     let mut command: Command = Command::new("sleep");
     command.arg("600");
     // The control ends this helper through `Helper`, and the fixtures end the group it leads should an assertion unwind first.
-    let child: Child =
-        crate::testing::test_support::spawn_owned_quiet(&mut command).expect("a live helper");
+    let child: Child = crate::testing::disposable_test_folders::spawn_owned_quiet(&mut command)
+        .expect("a live helper");
     let pid: i64 = i64::from(child.id());
     let identity: String = identity_of_process(pid).expect("the live helper's identity");
     return (pid, identity, Helper(Some(child)));
@@ -941,7 +941,8 @@ fn a_lock_only_a_reader_holds_open_is_cleared_because_a_reader_cannot_write_into
         .arg(lock.as_path());
     // Owned, so the `sleep` behind this shell goes with the test whichever way the control ends.
     let mut reader: Child =
-        crate::testing::test_support::spawn_owned_quiet(&mut command).expect("a reader starts");
+        crate::testing::disposable_test_folders::spawn_owned_quiet(&mut command)
+            .expect("a reader starts");
     assert!(
         wait_until_open(lock.as_path(), i64::from(reader.id())),
         "the reader must hold the lock open before the proof is asked"

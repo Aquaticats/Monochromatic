@@ -40,7 +40,7 @@
 //! this file serves both.
 
 use crate::landing::claim_time::ClaimTime;
-use crate::landing::service_work_handlers_replanning_and_acceptance::SkipNotice;
+use crate::landing::service_work_given_up_notices::SkipNotice;
 use crate::landing::service_work_kinds_and_a_wake::MAX_TRIES;
 use crate::landing::service_work_storage_step_awaited::{
     a_storage_step_awaited_no_longer_than,
@@ -66,23 +66,6 @@ use std::path::{
     PathBuf,
 };
 use std::time::Duration;
-
-/// A control states the ceiling its own claim step takes.
-#[cfg(test)]
-pub(crate) use crate::landing::service_work_storage_claims_awaited::claim_all_within_awaiting;
-/// What:
-///  The steps that touch the queue's own records,
-/// declared beside this file and served by it,
-/// so the paths its callers name stay the ones they named.
-pub(crate) use crate::landing::service_work_storage_claims_awaited::{
-    acceptable_awaiting,
-    claim_all_awaiting,
-    settle_all_awaiting,
-    still_held_awaiting,
-};
-/// A control states the ceiling the claim steps of this process take.
-#[cfg(test)]
-pub(crate) use crate::landing::service_work_storage_step_awaited::hold_the_claim_steps_to;
 
 /// What:
 ///  Forget this branch's push failures written before `since`,

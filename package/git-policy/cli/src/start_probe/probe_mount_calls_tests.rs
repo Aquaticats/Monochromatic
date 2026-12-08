@@ -20,7 +20,7 @@ use super::{
     read_own_mount_table,
     unmount,
 };
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use std::path::PathBuf;
 
 /// A bind whose source is not there is refused,

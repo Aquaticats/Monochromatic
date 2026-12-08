@@ -10,7 +10,7 @@ use crate::subvolume::fs_beneath_mount_facts::{
     observed_path,
 };
 use crate::subvolume::fs_beneath_open::open_root;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

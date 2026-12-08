@@ -42,13 +42,10 @@ use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_pr
 /// The object name of a revision.
 use crate::repo_read::git_metadata::strip_git_line;
 /// Shared fixture directories and real Git.
-use crate::testing::test_support::{
-    REAL_GIT,
-    fixture,
-    git,
-    remove,
-    repository,
-};
+use crate::testing::test_support::REAL_GIT;
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 /// Corrected files by pathname.
 use std::collections::BTreeMap;
 /// Owned operating-system text.
@@ -272,7 +269,10 @@ fn refuses_listings_that_are_not_the_candidate_state() {
         repo.as_path(),
         &["commit", "--quiet", "--all", "--message=main"],
     );
-    let _ = crate::testing::test_support::git_output(repo.as_path(), &["merge", "--quiet", "side"]);
+    let _ = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+        repo.as_path(),
+        &["merge", "--quiet", "side"],
+    );
     let corrected: BTreeMap<Vec<u8>, InstallChange> = BTreeMap::new();
     let mut conflicted_store: CandidateStore = store(repo.as_path());
     let mut conflicted = lifecycle_workspace(&mut conflicted_store, &corrected, &[]);

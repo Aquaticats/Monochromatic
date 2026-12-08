@@ -16,7 +16,7 @@ use std::path::PathBuf;
 /// ```ts
 /// const PRINTED_COMMAND_BOUND = FIXTURE_GIT_BOUND;
 /// ```
-const PRINTED_COMMAND_BOUND: std::time::Duration = crate::testing::test_support::FIXTURE_GIT_BOUND;
+const PRINTED_COMMAND_BOUND: std::time::Duration = crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 
 /// What:
 ///  A repository on `main`,
@@ -40,9 +40,9 @@ struct World {
 
 /// Build the world of one control.
 fn world(name: &str) -> World {
-    let root: PathBuf = crate::testing::test_support::fixture(name);
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture(name);
     let origin: PathBuf = root.join("origin.git");
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         root.as_path(),
         &[
             "init",
@@ -52,8 +52,9 @@ fn world(name: &str) -> World {
             origin.to_str().expect("a root that is text"),
         ],
     );
-    let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
-    crate::testing::test_support::git(
+    let repo: PathBuf =
+        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &[
             "remote",
@@ -152,7 +153,7 @@ fn the_words_name_the_push_and_the_command_that_makes_it() {
         format!("git push --set-upstream origin refs/heads/main:refs/heads/main"),
         "the command is the one this push would have run: the branch, its remote and the upstream a branch without one takes"
     );
-    crate::testing::test_support::remove(world.root.as_path());
+    crate::testing::disposable_test_folders::remove(world.root.as_path());
 }
 
 /// What:
@@ -210,7 +211,7 @@ fn the_command_that_is_printed_pushes_the_branch() {
         String::from_utf8_lossy(run.stderr.as_slice())
     );
     let on_the_remote: std::process::Output =
-        crate::testing::test_support::fixture_git_commands::git_output(
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
             world.origin.as_path(),
             &["rev-parse", "refs/heads/main"],
         );
@@ -219,7 +220,7 @@ fn the_command_that_is_printed_pushes_the_branch() {
         world.commit,
         "the remote holds the commit the stopped push would have sent"
     );
-    crate::testing::test_support::remove(world.root.as_path());
+    crate::testing::disposable_test_folders::remove(world.root.as_path());
 }
 
 /// What:
@@ -231,14 +232,17 @@ fn the_command_that_is_printed_pushes_the_branch() {
 #[test]
 fn a_branch_with_nowhere_to_go_names_no_command() {
     let world: World = world("transport-gone-nowhere");
-    crate::testing::test_support::git(world.repo.as_path(), &["remote", "remove", "origin"]);
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        world.repo.as_path(),
+        &["remote", "remove", "origin"],
+    );
     let words: String = words_of(&world, TransportGone::TheServiceWasStartedAgain);
     assert!(words.contains("names no remote to push to"), "{words}");
     assert!(
         !words.contains("git push"),
         "no command is printed: {words}"
     );
-    crate::testing::test_support::remove(world.root.as_path());
+    crate::testing::disposable_test_folders::remove(world.root.as_path());
 }
 
 /// What:
@@ -271,7 +275,7 @@ fn the_words_name_a_value_that_could_not_travel_apart_from_a_restart() {
         last.starts_with(&format!("Run this in {}: ", world.repo.display())),
         "the command is printed: {last}"
     );
-    crate::testing::test_support::remove(world.root.as_path());
+    crate::testing::disposable_test_folders::remove(world.root.as_path());
 }
 
 /// What:

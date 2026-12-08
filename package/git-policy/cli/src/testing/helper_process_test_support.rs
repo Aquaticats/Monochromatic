@@ -44,7 +44,7 @@ use super::child_test_process::{
     ChildTest,
     started,
 };
-use super::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

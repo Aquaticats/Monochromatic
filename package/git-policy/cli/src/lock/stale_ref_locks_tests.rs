@@ -42,11 +42,11 @@ use crate::testing::a_writer_a_nested_namespace_gives_its_number::{
     AWriterInANamespaceOfItsOwn,
     THE_NUMBER_THE_WRITER_IS_GIVEN,
 };
+use crate::testing::disposable_test_folders::remove;
 use crate::testing::pid_namespace_controls_that_ran_elsewhere::{
     THE_WRITER_CONTROL,
     the_run_states_this_control_ran_elsewhere,
 };
-use crate::testing::test_support::remove;
 use std::path::{
     Path,
     PathBuf,
@@ -115,7 +115,16 @@ fn judge_seeing(pid: i64) -> Judge {
 fn ended_pid() -> i64 {
     let mut command: Command = Command::new("true");
     // Owned, so even this short-lived stand-in is the test thread's if an assertion unwinds before it is reaped.
-    let child: Child = crate::testing::test_support::spawn_owned(&mut command).expect("start true");
+    // What: `test_process_owner::spawn_owned` starts the process in a group of its own and hands it to the test
+    //       thread's fixtures, and the child is bound without `mut` because the bounded wait below takes it by value.
+    // Why: `wait_within` owns the child, so nothing here changes it after the start.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const child = spawnOwned(command);
+    // ```
+    let child: Child = crate::testing::test_process_owner::spawn_owned(&mut command)
+        .expect("start true");
     let pid: i64 = i64::from(child.id());
     // What: `wait_within` reaps the child on this thread at its bound, so a child the kernel held fails this control
     //       instead of holding the run.
@@ -138,7 +147,9 @@ fn sleeper() -> Helper {
     let mut command: Command = Command::new("sleep");
     command.arg("120").stdin(Stdio::null());
     // Owned: the stand-in leads a group of its own, which the test thread's fixtures kill when the thread ends.
-    return Helper(crate::testing::test_support::spawn_owned(&mut command).expect("start sleep"));
+    return Helper(
+        crate::testing::test_process_owner::spawn_owned(&mut command).expect("start sleep"),
+    );
 }
 
 /// Write an empty lock and,
@@ -327,8 +338,9 @@ fn a_lock_that_a_process_holds_open_stays_though_its_pid_file_names_a_gone_proce
         .args(["-c", "exec 3<>\"$1\"; exec sleep 120", "sh"])
         .arg(lock.as_os_str());
     // Owned, so the `sleep` behind this shell goes with the test whichever way the control ends.
-    let holder: Helper =
-        Helper(crate::testing::test_support::spawn_owned(&mut command).expect("start the holder"));
+    let holder: Helper = Helper(
+        crate::testing::test_process_owner::spawn_owned(&mut command).expect("start the holder"),
+    );
     let holder_pid: i64 = holder.pid();
     let descriptors: PathBuf = PathBuf::from(format!("/proc/{holder_pid}/fd"));
     let started: std::time::Instant = std::time::Instant::now();
@@ -478,8 +490,9 @@ fn a_process_named_like_this_program_is_not_git(program: &str) {
     let mut command: Command = Command::new(&named);
     command.arg("120").stdin(Stdio::null());
     // Owned, so this copy under the executable's name is ended with the test that started it.
-    let other: Helper =
-        Helper(crate::testing::test_support::spawn_owned(&mut command).expect("start the copy"));
+    let other: Helper = Helper(
+        crate::testing::test_process_owner::spawn_owned(&mut command).expect("start the copy"),
+    );
     let comm: String = std::fs::read_to_string(format!("/proc/{}/comm", other.pid()))
         .expect("comm")
         .trim()
@@ -1218,8 +1231,9 @@ fn a_staging_file_that_a_process_holds_open_stays() {
         .args(["-c", "exec 3<>\"$1\"; exec sleep 120", "sh"])
         .arg(stage.packed_staging().as_os_str());
     // Owned, so the `sleep` behind this shell goes with the test whichever way the control ends.
-    let holder: Helper =
-        Helper(crate::testing::test_support::spawn_owned(&mut command).expect("start the holder"));
+    let holder: Helper = Helper(
+        crate::testing::test_process_owner::spawn_owned(&mut command).expect("start the holder"),
+    );
     let descriptors: PathBuf = PathBuf::from(format!("/proc/{}/fd", holder.pid()));
     let staging: PathBuf = stage.packed_staging();
     let started: std::time::Instant = std::time::Instant::now();

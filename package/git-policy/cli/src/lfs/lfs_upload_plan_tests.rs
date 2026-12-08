@@ -10,11 +10,11 @@ use crate::lfs::lfs_upload_settings::GitQueryAwaiting;
 use crate::lfs::lfs_upload_settings::PlanError;
 use crate::lfs::lfs_upload_settings::Settings;
 use crate::lfs::lfs_upload_settings::read_settings;
-use crate::testing::test_support::{
-    REAL_GIT,
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
+use crate::testing::test_support::REAL_GIT;
 use std::path::PathBuf;
 
 /// An argument list from words.
@@ -1247,7 +1247,7 @@ fn submodule_pushes_are_marked_and_bypasses_plan_nothing() {
 /// const LFS_SETTINGS_QUERY_BOUND = FIXTURE_GIT_BOUND;
 /// ```
 const LFS_SETTINGS_QUERY_BOUND: std::time::Duration =
-    crate::testing::test_support::FIXTURE_GIT_BOUND;
+    crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 
 /// What:
 ///  The pattern the plan asks Git for selects every key the plan reads,
@@ -1262,7 +1262,8 @@ const LFS_SETTINGS_QUERY_BOUND: std::time::Duration =
 ///  The keys are written to a file and read back with `git config --get-regexp`.
 #[test]
 fn the_query_pattern_selects_every_key_the_plan_reads() {
-    let root: PathBuf = crate::testing::test_support::fixture("lfs-upload-settings-pattern");
+    let root: PathBuf =
+        crate::testing::disposable_test_folders::fixture("lfs-upload-settings-pattern");
     let file: PathBuf = root.join("settings.gitconfig");
     std::fs::write(
         file.as_path(),
@@ -1366,7 +1367,7 @@ fn the_query_pattern_selects_every_key_the_plan_reads() {
             "the snapshot filter takes {key}"
         );
     }
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// The snapshot's keys are filtered to the ones the plan reads,

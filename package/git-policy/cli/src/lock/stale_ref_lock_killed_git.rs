@@ -16,10 +16,8 @@
 #![cfg(unix)]
 
 use crate::lock::stale_ref_lock_stage::Stage;
-use crate::testing::test_support::{
-    executable,
-    git,
-};
+use crate::testing::test_support::fixture_executable::executable;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use std::io::{
     BufRead,
     BufReader,
@@ -196,7 +194,7 @@ pub fn hold_fetch(stage: &Stage) -> Held {
         .args(["fetch", "--prune", "--quiet", "origin"])
         .env("STALE_LOCK_READY", stage.ready.as_os_str());
     let child: Child =
-        crate::testing::test_support::spawn_owned(&mut command).expect("start git fetch");
+        crate::testing::test_process_owner::spawn_owned(&mut command).expect("start git fetch");
     let mut held: Held = Held {
         child: Some(child),
         _input: None,
@@ -226,8 +224,8 @@ pub fn hold_transaction(
         .args(["update-ref", "--stdin"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped());
-    let mut child: Child =
-        crate::testing::test_support::spawn_owned(&mut command).expect("start git update-ref");
+    let mut child: Child = crate::testing::test_process_owner::spawn_owned(&mut command)
+        .expect("start git update-ref");
     let mut input: ChildStdin = child.stdin.take().expect("the input");
     let output = child.stdout.take().expect("the output");
     let script: String = format!("start\n{}\nprepare\n", commands.join("\n"));
@@ -261,8 +259,8 @@ pub fn idle_git(stage: &Stage) -> Held {
     command
         .args(["update-ref", "--stdin"])
         .stdin(Stdio::piped());
-    let mut child: Child =
-        crate::testing::test_support::spawn_owned(&mut command).expect("start git update-ref");
+    let mut child: Child = crate::testing::test_process_owner::spawn_owned(&mut command)
+        .expect("start git update-ref");
     let input: ChildStdin = child.stdin.take().expect("the input");
     return Held {
         child: Some(child),
@@ -359,7 +357,7 @@ pub fn hold_push(stage: &Stage) -> Held {
         .args(["push", "--quiet", "origin", "main"])
         .env("STALE_LOCK_READY", stage.ready.as_os_str());
     let child: Child =
-        crate::testing::test_support::spawn_owned(&mut command).expect("start git push");
+        crate::testing::test_process_owner::spawn_owned(&mut command).expect("start git push");
     let mut held: Held = Held {
         child: Some(child),
         _input: None,

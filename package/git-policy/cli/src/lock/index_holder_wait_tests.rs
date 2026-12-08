@@ -26,11 +26,11 @@ use crate::lock::index_lock_holders::scan_platform_holders_bounded;
 use crate::lock::index_lock_looks::look_at_the_index_before_a_merge;
 use crate::lock::index_wait_outcome::IndexWait;
 use crate::lock::stale_ref_lock_killed_git::Helper;
-use crate::testing::test_support::{
-    SharedSink,
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
+use crate::testing::test_support::fixture_notice_sinks::SharedSink;
 use std::time::Duration;
 
 /// The longest a control here waits for its own child to end.
@@ -111,9 +111,10 @@ fn a_released_lock_ends_the_wait_after_a_notice() {
     let sink: SharedSink = SharedSink::default();
     // The lock goes when the first line has been written, so the control depends on the notice and not on a timer.
     let remover: lock_remover::Remover = lock_remover::Remover::new(lock.clone());
-    let mut writer = crate::testing::test_support::ActionSink::new(&sink, 1, move || {
-        remover.remove();
-    });
+    let mut writer =
+        crate::testing::test_support::fixture_notice_sinks::ActionSink::new(&sink, 1, move || {
+            remover.remove();
+        });
     let outcome: IndexWait = wait_for_index_release(index.as_path(), "merge", quick(), &mut writer);
     assert!(matches!(outcome, IndexWait::Released(_)), "{outcome:?}");
     let text: String = sink.text();
@@ -463,8 +464,16 @@ fn a_merge_does_not_wait_for_a_lock_nothing_proves_the_owner_of() {
 fn gone_process_id() -> u32 {
     let mut command: std::process::Command = std::process::Command::new("true");
     // Owned, so even this short-lived stand-in is the test thread's if an assertion unwinds before it is reaped.
-    let child =
-        crate::testing::test_support::spawn_owned(&mut command).expect("a short process starts");
+    // What: `test_process_owner::spawn_owned` starts the process in a group of its own and hands it to the test
+    //       thread's fixtures, and the child is bound without `mut` because the bounded wait below takes it by value.
+    // Why: `wait_within` owns the child, so nothing here changes it after the start.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const child = spawnOwned(command);
+    // ```
+    let child = crate::testing::test_process_owner::spawn_owned(&mut command)
+        .expect("a short process starts");
     let id: u32 = child.id();
     // What: `wait_within` reaps the child on this thread at its bound, so a child the kernel held fails this control
     //       instead of holding the run.
@@ -589,7 +598,8 @@ fn hold_open_until_the_scan_sees_it(lock: &std::path::Path) -> Helper {
     ]);
     // Quiet and owned: nothing reads this holder's output, and the `sleep` behind its shell goes with the test.
     let holder: Helper = Helper(
-        crate::testing::test_support::spawn_owned_quiet(&mut command).expect("a holder starts"),
+        crate::testing::disposable_test_folders::spawn_owned_quiet(&mut command)
+            .expect("a holder starts"),
     );
     let began: std::time::Instant = std::time::Instant::now();
     while !the_scan_sees(lock, holder.pid()) {

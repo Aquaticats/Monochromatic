@@ -1,13 +1,13 @@
 //! Tests of the registration scan that answers which administrative directory names a destination.
 
 use super::*;
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
     remove,
-    repository,
 };
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 
 /// A repository with one linked worktree at `root/topic`,
 /// and its canonical common directory.

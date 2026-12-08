@@ -28,14 +28,16 @@ use crate::commit::commit_index_selection::prepare_interactive_selection;
 use crate::commit::private_index_request::indexed_request;
 /// The object-name length a SHA-256 repository's entries hold.
 use crate::repo_read::repo_read_object_format::ObjectFormat;
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
+    remove,
+};
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{
     git_context,
     git_text,
-    remove,
-    repository,
 };
 use crate::transaction::transaction_git::run_git_checked;
 use crate::transaction::transaction_git_request_and_reply_types::GitFailure;
@@ -99,20 +101,20 @@ fn bounded_git_query(
     // ```ts
     // const answer = realGitWithin(REAL_GIT, { cwd: repo, env: environment, args: words, bound: FIXTURE_GIT_BOUND });
     // ```
-    let answer: crate::testing::test_support::QueryAnswer =
-        crate::testing::test_support::real_git_within(
+    let answer: crate::testing::test_support::fixture_git_commands::query_answer::QueryAnswer =
+        crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within(
             std::path::Path::new(crate::testing::test_support::REAL_GIT),
             Some(repo),
             environment.as_slice(),
             words,
             None,
-            crate::testing::test_support::FIXTURE_GIT_BOUND,
+            crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND,
         );
     // What:  the status that says the query ended on its own rather than at the bound.
     // Why:  a query the bound ended is this helper's answer and never a Git answer, so it is named here.
     assert_eq!(
         answer.ending,
-        crate::testing::test_support::QueryEnding::Itself,
+        crate::testing::test_support::fixture_git_commands::query_ending::QueryEnding::Itself,
         "the Git query {words:?} did not answer within its bound"
     );
     return answer.output;
@@ -1431,25 +1433,26 @@ fn a_pathspec_file_that_is_a_named_pipe_is_not_waited_for() {
         object_directory: root.join("objects"),
     };
     let inside: PathBuf = root.clone();
-    let asked = crate::testing::test_support::finished_within(move || {
-        let pathspecs: [OsString; 0] = [];
-        let choice: IndexSelection = IndexSelection {
-            mode: TransactionMode::ExplicitPath,
-            pathspecs: &pathspecs,
-            pathspec_file: Some(pipe.as_path()),
-            pathspec_file_nul: false,
-            stage_into_index: false,
-            stage_tracked_changes: false,
-            base_revision: "HEAD",
-        };
-        return carry_selected_staged_additions(
-            &git_context(),
-            inside.as_path(),
-            &indexes,
-            &choice,
-        )
-        .is_ok();
-    });
+    let asked =
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            let pathspecs: [OsString; 0] = [];
+            let choice: IndexSelection = IndexSelection {
+                mode: TransactionMode::ExplicitPath,
+                pathspecs: &pathspecs,
+                pathspec_file: Some(pipe.as_path()),
+                pathspec_file_nul: false,
+                stage_into_index: false,
+                stage_tracked_changes: false,
+                base_revision: "HEAD",
+            };
+            return carry_selected_staged_additions(
+                &git_context(),
+                inside.as_path(),
+                &indexes,
+                &choice,
+            )
+            .is_ok();
+        });
     let Some(answered) = asked else {
         panic!("a pathspec file that is a named pipe held the commit")
     };

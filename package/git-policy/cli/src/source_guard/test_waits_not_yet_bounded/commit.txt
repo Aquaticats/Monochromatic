@@ -1,0 +1,49 @@
+# The child waits of this crate's test sources under `commit/` that are given no bound yet.
+#
+# One line per site, four fields cut at the `|`: the file's path relative to `src`, the function the
+# wait stands in, the call that waits as `WAIT_CALLS` spells it, and why the site is not moved onto the
+# bounded helper yet.  A line that begins with `#`, and a blank line, is a note.
+# The three names are what an edit does not move: a line's number is not read, because an edit above a wait
+# moves it.  A line is counted for the place it names, so a wait written into a function this file already
+# counts is a finding; a count of this whole ledger would cover it with a line naming another function.
+# `source_guard/every_test_wait_is_bounded_tests.rs` reads every file of this folder at run time, and fails on
+# a wait none of them names and on a line whose site the tree no longer holds, so moving a site means
+# deleting its line.  A site whose bound is the harness's own five minutes is not here: it is one line of
+# `BOUNDED_BY_THE_HARNESS` in that guard.  The folder `commit/` pays this file, by one round that
+# deletes it once it is empty; its name tells the rounds apart and is nothing the guard reads.
+commit/commit_index_builds_tests.rs | debug_listing | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/commit_index_builds_tests.rs | git_on_private | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/commit_index_stat_tests.rs | debug_listing | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/commit_index_stat_tests.rs | a_plain_read_tree_leaves_no_stat_data | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/commit_index_stat_tests.rs | git_on_index | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/commit_index_tests.rs | stat_lines | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/commit_index_tests.rs | a_retry_index_keeps_the_stat_data_of_the_entries_the_tree_shares_with_the_real_index | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/commit_index_tests.rs | a_retry_index_is_exactly_the_tree_and_a_real_index_that_cannot_seed_it_is_not_copied | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/commit_index_tests.rs | a_retry_index_is_exactly_the_tree_and_a_real_index_that_cannot_seed_it_is_not_copied | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/commit_preparation_tests.rs | git_in_layers | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/commit_preparation_tests.rs | either_signature_header_marks_the_commit_signed | .wait_with_output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/commit_preparation_tests.rs | signing_included_by_exact_gitdir | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/commit_worktree_records_tests.rs | selected_corrections_are_recorded_only_while_the_worktree_holds_the_original | .wait_with_output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/commit_worktree_records_tests.rs | a_correction_below_the_top_is_recorded_by_its_repository_relative_name | .wait_with_output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/commit_worktree_records_tests.rs | a_completion_record_reads_its_entry_under_the_callers_conflicting_glob_modes | .wait_with_output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/commit_worktree_records_tests.rs | a_changed_mode_or_an_unchanged_blob_gets_no_completion | .wait_with_output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/commit_worktree_records_tests.rs | a_case_insensitive_lookup_records_the_path_it_asked_about | .wait_with_output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/commit_worktree_records_tests.rs | only_a_stage_zero_entry_is_settled | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/native_commit_waiting_notice_tests.rs | a_commit_that_may_open_an_editor_is_never_stopped | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/native_commit_waiting_notice_tests.rs | a_step_that_appeared_after_the_ceiling_look_is_still_stopped | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/native_commit_waiting_notice_tests.rs | the_notice_reports_the_programs_that_ran_below_the_step | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/native_commit_waiting_notice_tests.rs | a_step_is_still_stopped_after_a_look_that_could_not_be_made | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/native_commit_waiting_notice_tests.rs | a_ceiling_ends_the_step_and_not_a_process_beside_it | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/native_commit_waiting_notice_tests.rs | a_ceiling_reports_a_stop_only_when_the_step_was_signalled | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/native_commit_waiting_notice_tests.rs | a_ceiling_reports_a_stop_only_when_the_step_was_signalled | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/native_commit_waiting_notice_tests.rs | the_ceiling_stands_aside_for_a_step_the_kernel_holds | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/native_commit_waiting_notice_tests.rs | the_ceiling_that_stood_aside_prints_no_line_of_its_own | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/scratch_step_ceiling_stop_tests.rs | a_step_whose_record_could_not_be_read_keeps_the_ceiling_armed | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/scratch_step_ceiling_stop_tests.rs | a_step_that_can_be_read_is_stopped_at_the_ceiling | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/scratch_step_ceiling_stop_tests.rs | the_ceiling_takes_the_step_from_its_start_and_never_from_a_read_of_its_number | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/scratch_step_ceiling_stop_tests.rs | a_step_without_a_descriptor_is_never_signalled | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/scratch_step_ceiling_stop_tests.rs | a_step_without_a_descriptor_that_was_reaped_proves_nothing | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/scratch_step_ceiling_stop_tests.rs | a_walk_whose_step_ended_signals_nothing | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/scratch_step_ceiling_stop_tests.rs | a_walk_whose_step_ended_signals_nothing | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/scratch_step_ceiling_stop_tests.rs | a_refused_signal_that_is_not_no_such_process_keeps_the_ceiling_armed | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+commit/scratch_step_ceiling_stop_tests.rs | a_walk_that_cannot_be_made_does_not_keep_the_step_from_being_signalled | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`

@@ -4,16 +4,14 @@
 //! exit statuses and the lines printed.
 
 use super::*;
-use crate::subvolume::subvolume_test_support::{
-    PlainPlatform,
+use crate::subvolume::subvolume_test_support_fixtures::{
     backdate,
     checkout_moved_behind_a_link,
     checkout_with_worktree,
 };
-use crate::testing::test_support::{
-    git,
-    remove,
-};
+use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::worktree::worktree_convert_arguments::RISK_NOTICE;
 use crate::worktree::worktree_convert_run_awaiting::FAILED_EXIT_CODE;
 use crate::worktree::worktree_convert_run_awaiting::REFUSED_EXIT_CODE;

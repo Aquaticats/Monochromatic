@@ -12,7 +12,7 @@
  60 seconds of silence for a quick step,
  300 for a bulk one."
  So the figures are the wrapper's and not this package's:
- each is quoted from `package/git-policy/cli/src/native/push/child_class.rs`,
+ each is quoted from `package/git-policy/cli/src/push/child_class.rs`,
  and `quiet-windows-of-the-git-wrapper.unit.test.ts` reads that file and the wrapper's README and fails when either would differ
  from what this module holds.
  A launcher that guessed a window of its own would end an add the wrapper's own rule keeps.
@@ -37,7 +37,7 @@ export const QUIET_WINDOW_VARIABLE = 'CLI_GIT_CHILD_WAIT_SECONDS';
 
 /**
  How long a quick query step may show no sign of work before the wrapper ends it, in seconds:
- `PLUMBING_QUIET_WINDOW` of `package/git-policy/cli/src/native/push/child_class.rs`,
+ `PLUMBING_QUIET_WINDOW` of `package/git-policy/cli/src/push/child_class.rs`,
  which the wrapper's README states as "default `60` for a quick query step and `300` for a bulk step".
  */
 export const QUICK_STEP_QUIET_SECONDS = 60;
