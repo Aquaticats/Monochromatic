@@ -241,7 +241,7 @@ pub(crate) fn registration_directory(destination: &Path) -> Option<PathBuf> {
     //  its trailing newlines removed, so a path holding a newline is whole and the remedy never names another repository.
     let pointer: Vec<u8> = crate::foundation::plain_file::read_plain_file(
         destination.join(POINTER).as_path(),
-        crate::worktree::worktree_convert_candidate::GIT_FILE_LIMIT,
+        crate::foundation::plain_file::GIT_FILE_LIMIT,
     )
     .ok()?;
     let resolved: PathBuf =

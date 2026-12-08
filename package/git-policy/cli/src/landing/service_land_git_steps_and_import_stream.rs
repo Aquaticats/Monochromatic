@@ -356,7 +356,7 @@ pub(crate) fn holders_of(batch: &[&CommitRequest]) -> Vec<String> {
 ///  in the order of the commits.
 /// Why:
 ///   The values that chose it are held only in the memory of the service that received them
-/// (`service_push_programs_held_in_memory`),
+/// (`push_record_waiting_for_its_programs`),
 /// so the intent must say that one was chosen
 ///  even though it can never hold which:
 /// a restart re-holds these pushes,

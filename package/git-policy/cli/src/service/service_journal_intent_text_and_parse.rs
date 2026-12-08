@@ -78,7 +78,7 @@ pub struct Intent {
     ///  in the same order as the commits.
     /// Why:
     ///   Those settings live only in the memory of the service that received them
-    /// (`service_push_programs_held_in_memory`),
+    /// (`push_record_waiting_for_its_programs`),
     /// so this record says that one was chosen and never which:
     /// a restart re-holds these pushes,
     /// and one whose values are gone stops instead of speaking a transport nobody asked for.

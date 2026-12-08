@@ -9,7 +9,7 @@
 //!  which re-exports it so a caller names one module.
 //!   A push record is a file and outlives the command that wrote it,
 //!  so the programs of that command travel with this message and live only in the service's memory
-//!  (`service_push_programs_held_in_memory`).
+//!  (`push_record_waiting_for_its_programs`).
 //!   The message that gives those programs up asks nothing of a service that is not already running:
 //!  it is told to the one process that can hold the values,
 //!  and a command that settles a record must not start a service to tell it nothing.
@@ -94,7 +94,7 @@ pub fn wake(
     review_key: Option<&ReviewKey>,
     push_programs: &[(
         String,
-        crate::service::service_push_programs_held_in_memory::PushPrograms,
+        crate::service::service_protocol_programs_of_a_request::PushPrograms,
     )],
     notices: &mut dyn Write,
 ) -> Result<(), ClientFailure> {
@@ -118,7 +118,7 @@ pub fn wake(
 /// nothing is queued for it and no round looks at it,
 ///  while the values it was given live in the service's memory alone,
 /// and one of them can hold a password
-///  (`service_push_programs_held_in_memory`).
+///  (`push_record_waiting_for_its_programs`).
 /// The message is best effort,
 /// as the wake is:
 /// a service of an earlier release holds no values and refuses a message it does not know,
