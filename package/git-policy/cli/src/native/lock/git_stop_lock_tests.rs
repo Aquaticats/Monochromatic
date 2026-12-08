@@ -510,7 +510,7 @@ fn held_before_the_pid_file_goes(
 ) -> String {
     let microseconds: u128 = hold.as_micros();
     let quoted: String = crate::worktree::shell_quote::shell_quote(
-        crate::policy::path_bytes::argument_bytes(tracer.as_os_str()),
+        crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::argument_bytes(tracer.as_os_str()),
     );
     return format!(
         "{quoted} -f -o /dev/null --kill-on-exit -P \"$PID_FILE\" -e trace=unlink,unlinkat \

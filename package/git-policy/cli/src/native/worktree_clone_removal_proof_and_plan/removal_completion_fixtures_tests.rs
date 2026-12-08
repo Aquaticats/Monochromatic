@@ -41,6 +41,10 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_binding_record::registration_home::home_folder;
 use crate::worktree_clone_forced_removal::the_holders_a_force_ends::the_state_the_sentence_names;
+use crate::worktree_clone_forced_removal::the_holders_a_force_ends::{
+    the_callers_property,
+    the_force_property,
+};
 use crate::worktree_clone_forced_removal::the_refusals_before_the_clone_leaves_its_slot::the_refusal_before_the_unmount;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
     DatasetReader,
@@ -163,6 +167,9 @@ impl RemovalUnmount for ADoneUnmount {
     fn request_the_unmount(
         &self,
         intent: &MountIntent,
+        // What: the clone-local values a forced removal writes beside its intent, which this control states as none.
+        // Why:  a stand-in files nothing on a clone, and the one call's shape is the release's.
+        _the_values: &NvList,
         _the_pools_answer: DatasetGuid,
     ) -> Result<UnmountAnswer, RemovalStop> {
         return Ok(UnmountAnswer {
@@ -1094,6 +1101,43 @@ impl TheHoldersAForceEnds for ScriptedForcedArm {
             None => Ok(self.bounds),
         };
     }
+
+    /// What:
+    ///  The caller property one intent travels with,
+    ///  which this spy answers the release's own way,
+    ///  because no control of this spy is about it.
+    /// Why:
+    ///  A forced removal still writes its caller property,
+    ///  and a spy that answered none would make the removal under test a different one.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return theCallersProperty(nonce);   // the release's own places
+    /// ```
+    fn the_callers_property(
+        &self,
+        nonce: &str,
+    ) -> Result<NvList, String> {
+        return the_callers_property(nonce);
+    }
+
+    /// What:
+    ///  The force property one intent travels with,
+    ///  answered the release's own way for the same reason.
+    /// Why:
+    ///  A removal of two forces writes this word,
+    ///  and a spy of another subject must still reach its end.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return theForceProperty(nonce);
+    /// ```
+    fn the_force_property(
+        &self,
+        nonce: &str,
+    ) -> Result<NvList, String> {
+        return the_force_property(nonce);
+    }
 }
 
 /// What:
@@ -1240,6 +1284,42 @@ impl TheHoldersAForceEnds for AnArmThatRefusesOverTheStateItWasHanded {
 
     fn the_bounds_on_the_destroys_re_ask(&self) -> Result<TheBoundsOnTheDestroysReAsk, String> {
         return Ok(the_release_s_own_bounds());
+    }
+
+    /// What:
+    ///  The caller property one intent travels with,
+    ///  which this arm answers the release's own way,
+    ///  because its subject is a refusal and never a value.
+    /// Why:
+    ///  The removal under test still writes its caller property,
+    ///  and a refusal at a holder's read is what this arm is about.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return theCallersProperty(nonce);   // the release's own places
+    /// ```
+    fn the_callers_property(
+        &self,
+        nonce: &str,
+    ) -> Result<NvList, String> {
+        return the_callers_property(nonce);
+    }
+
+    /// What:
+    ///  The force property one intent travels with,
+    ///  answered the release's own way for the same reason.
+    /// Why:
+    ///  A removal of two forces writes this word before its holder read refuses.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return theForceProperty(nonce);
+    /// ```
+    fn the_force_property(
+        &self,
+        nonce: &str,
+    ) -> Result<NvList, String> {
+        return the_force_property(nonce);
     }
 }
 

@@ -3,7 +3,7 @@
 use super::*;
 /// Where the landing a run serves writes the step it is inside.
 use crate::foundation::current_step_record::CurrentStepRecord;
-use crate::policy::direct_fix_install_records::InstallChange;
+use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::putting_corrections_into_the_private_index::InstallChange;
 /// The object format a repository hashes its blobs under.
 use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::testing::test_support::{

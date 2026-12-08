@@ -22,9 +22,8 @@
 //! ```
 
 use crate::candidate::candidate_object::CandidateMode;
-use crate::policy::policy_content::Correction;
-use crate::transaction::transaction_git::run_git;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::Correction;
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
     GitRequest,
@@ -286,7 +285,7 @@ fn write_blobs_through_git(
 /// ```ts
 /// await git(['update-index', '--add', '-z', '--index-info'], { input: records, indexPath });
 /// ```
-fn update_entries_through_git(
+pub(crate) fn update_entries_through_git(
     stage: &PrivateStage<'_>,
     corrections: &[Correction],
     blobs: &[String],

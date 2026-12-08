@@ -29,8 +29,8 @@ use crate::foundation::scratch_entry_removal::{
 };
 use crate::foundation::scratch_location::prepare_commit_scratch;
 use crate::lfs::lfs_pre_push::uses_lfs;
-use crate::policy::policy_events_kinds::PolicyEvent;
-use crate::service::service_protocol_messages_and_name_checks::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::PolicyEvent;
+use crate::service::service_protocol::{
     Change,
     Cleanup,
 };

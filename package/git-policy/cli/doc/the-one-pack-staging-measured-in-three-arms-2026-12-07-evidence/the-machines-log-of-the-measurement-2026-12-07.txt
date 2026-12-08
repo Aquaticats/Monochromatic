@@ -1,0 +1,1025 @@
+MEASURE: 2026-12-07T14:19:32+00:00 the machine is 8 vCPUs; free space on /home/ubuntu:
+Avail
+  37G
+MEASURE: 2026-12-07T14:19:32+00:00 starts the release build of this branch
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.24
+   Compiling quote v1.0.47
+   Compiling memchr v2.8.3
+   Compiling libc v0.2.191
+   Compiling cfg-if v1.0.5
+   Compiling smallvec v1.16.6
+   Compiling regex-syntax v0.8.12
+   Compiling itoa v1.0.19
+   Compiling serde v1.0.229
+   Compiling once_cell v1.21.4
+   Compiling allocator-api2 v0.2.21
+   Compiling stable_deref_trait v1.2.1
+   Compiling pin-project-lite v0.2.19
+   Compiling serde_core v1.0.229
+   Compiling aho-corasick v1.1.5
+   Compiling writeable v0.6.4
+   Compiling find-msvc-tools v0.1.17
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling shlex v2.0.1
+   Compiling regex-automata v0.4.19
+   Compiling cc v1.13.0
+   Compiling scopeguard v1.2.0
+   Compiling litemap v0.8.3
+   Compiling parking_lot_core v0.9.12
+   Compiling bitflags v2.13.2
+   Compiling icu_locale_fallback_data v2.4.0
+   Compiling getrandom v0.4.3
+   Compiling thiserror v2.0.21
+   Compiling siphasher v1.0.4
+   Compiling utf_types v1.0.0
+   Compiling icu_segmenter_data v2.4.0
+   Compiling utf8_iter v1.1.0
+   Compiling phf_shared v0.13.1
+   Compiling lock_api v0.4.14
+   Compiling rustversion v1.0.23
+   Compiling autocfg v1.5.1
+   Compiling typenum v1.20.1
+   Compiling synstructure v0.14.0
+   Compiling bstr v1.14.0
+   Compiling rustc-hash v2.1.4
+   Compiling hybrid-array v0.4.15
+   Compiling parking_lot v0.12.5
+   Compiling gix-error v0.5.3
+   Compiling tinyvec v1.13.3
+   Compiling fastrand v2.5.0
+   Compiling prodash v31.0.1
+   Compiling unicode-normalization v0.1.26
+   Compiling smawk v0.3.3
+   Compiling crossbeam-utils v0.8.23
+   Compiling equivalent v1.0.3
+   Compiling unicode-width v0.2.3
+   Compiling foldhash v0.2.0
+   Compiling gix-utils v0.5.3
+   Compiling hashbrown v0.17.2
+   Compiling crypto-common v0.2.2
+   Compiling castaway v0.2.4
+   Compiling block-buffer v0.12.1
+   Compiling hashbrown v0.16.1
+   Compiling tracing-core v0.1.36
+   Compiling owo-colors v4.4.2
+   Compiling unicode-segmentation v1.13.3
+   Compiling ryu v1.0.23
+   Compiling const-oid v0.10.3
+   Compiling static_assertions v1.1.0
+   Compiling oxc_data_structures v0.121.0
+   Compiling phf_generator v0.13.1
+   Compiling digest v0.11.3
+   Compiling oxc_allocator v0.121.0
+   Compiling compact_str v0.9.1
+   Compiling phf v0.13.1
+   Compiling object v0.39.1
+   Compiling cpufeatures v0.3.1
+   Compiling oxc_estree v0.121.0
+   Compiling oxc_str v0.121.0
+   Compiling gix-validate v0.13.2
+   Compiling lock_api v0.5.0
+   Compiling parking_lot_core v0.10.0
+   Compiling cow-utils v0.1.3
+   Compiling dragonbox_ecma v0.1.12
+   Compiling bytes v1.12.2
+   Compiling futures-core v0.3.34
+   Compiling parking_lot v0.13.0
+   Compiling sha2 v0.11.3
+   Compiling num-traits v0.2.19
+   Compiling rustix v1.1.6
+   Compiling nonmax v0.5.5
+   Compiling faster-hex v2.1.0
+   Compiling jiff-core v1.1.0
+   Compiling crossbeam-epoch v0.9.21
+   Compiling percent-encoding v2.3.2
+   Compiling sha1dc v0.1.5
+   Compiling unicode-id-start v1.5.0
+   Compiling ring v0.17.14
+   Compiling jiff v1.1.0
+   Compiling memmap2 v0.9.12
+   Compiling ar_archive_writer v0.5.5
+   Compiling linux-raw-sys v0.12.1
+   Compiling crossbeam-deque v0.8.8
+   Compiling gix-trace v0.3.2
+   Compiling mio v1.2.5
+   Compiling socket2 v0.6.5
+   Compiling either v1.19.0
+   Compiling log v0.4.35
+   Compiling utf8parse v0.2.2
+   Compiling psm v0.1.32
+   Compiling zmij v1.0.23
+   Compiling zeroize v1.9.2
+   Compiling rustls-pki-types v1.16.0
+   Compiling anstyle-parse v1.0.1
+   Compiling num-integer v0.1.47
+   Compiling gix-path v0.14.2
+   Compiling gix-parallel v0.50.2
+   Compiling http v1.6.0
+   Compiling stacker v0.1.25
+   Compiling gix-chunk v0.10.2
+   Compiling memoffset v0.9.1
+   Compiling getrandom v0.2.17
+   Compiling httparse v1.10.1
+   Compiling untrusted v0.9.0
+   Compiling serde_json v1.0.154
+   Compiling anstyle-query v1.1.6
+   Compiling colorchoice v1.0.6
+   Compiling nonempty v0.12.0
+   Compiling anstyle v1.0.15
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling anstream v1.0.1
+   Compiling http-body v1.1.0
+   Compiling tempfile v3.27.0
+   Compiling num-bigint v0.4.8
+   Compiling indexmap v2.14.2
+   Compiling filetime v0.2.30
+   Compiling winnow v1.0.5
+   Compiling rayon-core v1.13.0
+   Compiling same-file v1.0.6
+   Compiling try-lock v0.2.5
+   Compiling tracing-attributes v0.1.31
+   Compiling oxc-miette-derive v2.7.1
+   Compiling phf_macros v0.13.1
+   Compiling oxc_ast_macros v0.121.0
+   Compiling rustls v0.23.48
+   Compiling unicode-properties v0.1.4
+   Compiling clap_lex v1.1.2
+   Compiling heck v0.5.0
+   Compiling strsim v0.11.1
+   Compiling clap_builder v4.6.10
+   Compiling ra-ap-rustc_lexer v0.165.0
+   Compiling want v0.3.2
+   Compiling walkdir v2.5.1
+   Compiling rustls-webpki v0.103.17
+   Compiling zerofrom-derive v0.1.8
+   Compiling serde_derive v1.0.229
+   Compiling yoke-derive v0.8.4
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling thiserror-impl v2.0.21
+   Compiling gix-macros v0.2.2
+   Compiling tokio-macros v2.7.2
+   Compiling clap_derive v4.6.9
+   Compiling tracing v0.1.44
+   Compiling globset v0.4.22
+   Compiling itertools v0.14.0
+   Compiling zerofrom v0.1.8
+   Compiling yoke v0.8.4
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_collections v2.4.0
+   Compiling icu_locale_core v2.4.0
+   Compiling oxc_index v4.1.0
+   Compiling gix-hash v0.29.0
+   Compiling gix-date v0.19.0
+   Compiling gix-hashtable v0.19.0
+   Compiling bincode v1.3.3
+   Compiling gix-commitgraph v0.43.0
+   Compiling tokio v1.54.1
+   Compiling gix-fs v1.0.0
+   Compiling forbidden-regex v0.1.2 (/home/ubuntu/git-policy-cli-rented/repository/package/forbidden-strings/core)
+   Compiling icu_provider v2.4.0
+   Compiling icu_locale_fallback v2.4.0
+   Compiling gix-actor v0.45.0
+   Compiling icu_segmenter v2.4.0
+   Compiling gix-object v0.67.0
+   Compiling gix-tempfile v27.0.0
+   Compiling textwrap v0.16.4
+   Compiling oxc-miette v2.7.1
+   Compiling gix-revwalk v0.39.0
+   Compiling crossbeam-channel v0.5.17
+   Compiling oxc_span v0.121.0
+   Compiling oxc_diagnostics v0.121.0
+   Compiling oxc_regular_expression v0.121.0
+   Compiling oxc_syntax v0.121.0
+   Compiling satteri-arena v0.3.1
+   Compiling rustc-literal-escaper v0.0.7
+   Compiling futures-task v0.3.34
+   Compiling seq-macro v0.3.6
+   Compiling lazy_static v1.5.1
+   Compiling hashbrown v0.14.5
+   Compiling oxc_ast v0.121.0
+   Compiling atomic-waker v1.1.2
+   Compiling drop_bomb v0.1.5
+   Compiling satteri-property-info v0.2.1
+   Compiling rustc-hash v1.1.0
+   Compiling jod-thread v1.0.0
+   Compiling text-size v1.1.1
+   Compiling anyhow v1.0.105
+   Compiling subtle v2.6.1
+   Compiling countme v3.0.1
+   Compiling satteri-pulldown-cmark v0.6.3
+   Compiling winnow v0.7.15
+   Compiling ra_ap_edition v0.0.336
+   Compiling rowan v0.15.18
+   Compiling ra_ap_stdx v0.0.336
+   Compiling forbidden-strings v0.6.2 (/home/ubuntu/git-policy-cli-rented/repository/package/forbidden-strings/cli)
+   Compiling satteri-ast v0.5.3
+   Compiling hyper v1.13.0
+   Compiling ra_ap_parser v0.0.336
+   Compiling clap v4.6.10
+   Compiling sharded-slab v0.1.7
+   Compiling futures-util v0.3.34
+   Compiling gix-traverse v0.65.0
+   Compiling oxc_ecmascript v0.121.0
+   Compiling oxc_ast_visit v0.121.0
+   Compiling gix-lock v27.0.0
+   Compiling oxc_parser v0.121.0
+   Compiling zbus_utils v6.2.0
+   Compiling ignore v0.4.35
+   Compiling btf-rs-derive v2.0.1
+   Compiling tracing-log v0.2.0
+   Compiling futures-channel v0.3.34
+   Compiling gix-bitmap v0.6.2
+   Compiling matchers v0.2.0
+   Compiling thread_local v1.1.10
+   Compiling monochromatic-jsonc-edit v0.1.3 (/home/ubuntu/git-policy-cli-rented/repository/package/jsonc-edit/core-rust)
+   Compiling triomphe v0.1.17
+   Compiling smol_str v0.3.7
+   Compiling fnv v1.0.7
+   Compiling byteorder v1.5.1
+   Compiling nu-ansi-term v0.50.3
+   Compiling futures-io v0.3.34
+   Compiling fallible-iterator v0.3.0
+   Compiling tower-service v0.3.3
+   Compiling unicase v2.10.0
+   Compiling hyper-util v0.1.21
+   Compiling btf-rs v2.0.1
+   Compiling zruntime v0.2.4
+   Compiling tracing-subscriber v0.3.23
+   Compiling gix-index v0.59.0
+   Compiling ra_ap_syntax v0.0.336
+   Compiling rayon v1.12.0
+   Compiling tokio-rustls v0.26.6
+   Compiling zbus_macros v6.6.0
+   Compiling zcheapstr v1.4.0
+   Compiling async-trait v0.1.92
+   Compiling serde_repr v0.1.21
+   Compiling webpki-roots v1.0.12
+   Compiling ordered-stream v0.2.0
+   Compiling uuid v1.29.3
+   Compiling endi v1.1.1
+   Compiling adler2 v2.0.1
+   Compiling hex v0.4.3
+   Compiling miniz_oxide v0.9.1
+   Compiling hyper-rustls v0.27.10
+   Compiling monochromatic-lint v0.5.2-alpha.31 (/home/ubuntu/git-policy-cli-rented/repository/package/linter/monochromatic-lint)
+   Compiling monochromatic-zfs-request-to-openzfs-kernel-device v0.1.0-alpha.1 (/home/ubuntu/git-policy-cli-rented/repository/package/zfs/request-to-openzfs-kernel-device)
+   Compiling monochromatic-catalog-specifier v0.1.1 (/home/ubuntu/git-policy-cli-rented/repository/package/catalog-specifier/core-rust)
+   Compiling http-body-util v0.1.5
+   Compiling sha1 v0.11.0
+   Compiling sysinfo v0.40.5
+   Compiling similar v3.2.1
+   Compiling zbus v6.6.0
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.66 (/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 2m 21s
+MEASURE: 2026-12-07T14:21:54+00:00 kept this branch's build
+df76a1955a577a7198208ed49200332b89dfb185ed9d5c6185580c20a289b9f7  /home/ubuntu/bins/branch
+git version 2.56.1
+monochromatic-git-policy-cli 0.6.1-alpha.66, shadowing git at /usr/bin/git
+MEASURE: 2026-12-07T14:21:54+00:00 starts the release build of main's tip
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.24
+   Compiling quote v1.0.47
+   Compiling memchr v2.8.3
+   Compiling libc v0.2.191
+   Compiling cfg-if v1.0.5
+   Compiling smallvec v1.16.6
+   Compiling regex-syntax v0.8.12
+   Compiling itoa v1.0.19
+   Compiling serde v1.0.229
+   Compiling once_cell v1.21.4
+   Compiling stable_deref_trait v1.2.1
+   Compiling allocator-api2 v0.2.21
+   Compiling pin-project-lite v0.2.19
+   Compiling serde_core v1.0.229
+   Compiling find-msvc-tools v0.1.17
+   Compiling aho-corasick v1.1.5
+   Compiling shlex v2.0.1
+   Compiling writeable v0.6.4
+   Compiling cc v1.13.0
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling regex-automata v0.4.19
+   Compiling scopeguard v1.2.0
+   Compiling bitflags v2.13.2
+   Compiling icu_locale_fallback_data v2.4.0
+   Compiling parking_lot_core v0.9.12
+   Compiling litemap v0.8.3
+   Compiling thiserror v2.0.21
+   Compiling siphasher v1.0.4
+   Compiling utf_types v1.0.0
+   Compiling icu_segmenter_data v2.4.0
+   Compiling getrandom v0.4.3
+   Compiling utf8_iter v1.1.0
+   Compiling phf_shared v0.13.1
+   Compiling lock_api v0.4.14
+   Compiling typenum v1.20.1
+   Compiling rustc-hash v2.1.4
+   Compiling rustversion v1.0.23
+   Compiling synstructure v0.14.0
+   Compiling bstr v1.14.0
+   Compiling gix-error v0.5.3
+   Compiling autocfg v1.5.1
+   Compiling hybrid-array v0.4.15
+   Compiling parking_lot v0.12.5
+   Compiling tinyvec v1.13.3
+   Compiling fastrand v2.5.0
+   Compiling prodash v31.0.1
+   Compiling unicode-normalization v0.1.26
+   Compiling unicode-width v0.2.3
+   Compiling equivalent v1.0.3
+   Compiling crossbeam-utils v0.8.23
+   Compiling foldhash v0.2.0
+   Compiling smawk v0.3.3
+   Compiling hashbrown v0.17.2
+   Compiling gix-utils v0.5.3
+   Compiling castaway v0.2.4
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling hashbrown v0.16.1
+   Compiling tracing-core v0.1.36
+   Compiling owo-colors v4.4.2
+   Compiling unicode-segmentation v1.13.3
+   Compiling ryu v1.0.23
+   Compiling static_assertions v1.1.0
+   Compiling oxc_data_structures v0.121.0
+   Compiling const-oid v0.10.3
+   Compiling oxc_allocator v0.121.0
+   Compiling digest v0.11.3
+   Compiling phf_generator v0.13.1
+   Compiling compact_str v0.9.1
+   Compiling phf v0.13.1
+   Compiling oxc_estree v0.121.0
+   Compiling cpufeatures v0.3.1
+   Compiling object v0.39.1
+   Compiling oxc_str v0.121.0
+   Compiling gix-validate v0.13.2
+   Compiling lock_api v0.5.0
+   Compiling parking_lot_core v0.10.0
+   Compiling cow-utils v0.1.3
+   Compiling bytes v1.12.2
+   Compiling dragonbox_ecma v0.1.12
+   Compiling futures-core v0.3.34
+   Compiling parking_lot v0.13.0
+   Compiling sha2 v0.11.3
+   Compiling num-traits v0.2.19
+   Compiling faster-hex v2.1.0
+   Compiling jiff-core v1.1.0
+   Compiling nonmax v0.5.5
+   Compiling crossbeam-epoch v0.9.21
+   Compiling percent-encoding v2.3.2
+   Compiling rustix v1.1.6
+   Compiling unicode-id-start v1.5.0
+   Compiling sha1dc v0.1.5
+   Compiling jiff v1.1.0
+   Compiling ring v0.17.14
+   Compiling memmap2 v0.9.12
+   Compiling linux-raw-sys v0.12.1
+   Compiling crossbeam-deque v0.8.8
+   Compiling ar_archive_writer v0.5.5
+   Compiling gix-trace v0.3.2
+   Compiling mio v1.2.5
+   Compiling socket2 v0.6.5
+   Compiling log v0.4.35
+   Compiling psm v0.1.32
+   Compiling zmij v1.0.23
+   Compiling either v1.19.0
+   Compiling zeroize v1.9.2
+   Compiling utf8parse v0.2.2
+   Compiling rustls-pki-types v1.16.0
+   Compiling anstyle-parse v1.0.1
+   Compiling num-integer v0.1.47
+   Compiling gix-path v0.14.2
+   Compiling gix-parallel v0.50.2
+   Compiling http v1.6.0
+   Compiling stacker v0.1.25
+   Compiling memoffset v0.9.1
+   Compiling gix-chunk v0.10.2
+   Compiling getrandom v0.2.17
+   Compiling nonempty v0.12.0
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling anstyle v1.0.15
+   Compiling anstyle-query v1.1.6
+   Compiling httparse v1.10.1
+   Compiling serde_json v1.0.154
+   Compiling untrusted v0.9.0
+   Compiling colorchoice v1.0.6
+   Compiling tempfile v3.27.0
+   Compiling anstream v1.0.1
+   Compiling http-body v1.1.0
+   Compiling num-bigint v0.4.8
+   Compiling indexmap v2.14.2
+   Compiling same-file v1.0.6
+   Compiling clap_lex v1.1.2
+   Compiling try-lock v0.2.5
+   Compiling heck v0.5.0
+   Compiling rustls v0.23.48
+   Compiling strsim v0.11.1
+   Compiling unicode-properties v0.1.4
+   Compiling filetime v0.2.30
+   Compiling rayon-core v1.13.0
+   Compiling winnow v1.0.5
+   Compiling clap_builder v4.6.10
+   Compiling ra-ap-rustc_lexer v0.165.0
+   Compiling rustls-webpki v0.103.17
+   Compiling tracing-attributes v0.1.31
+   Compiling oxc-miette-derive v2.7.1
+   Compiling phf_macros v0.13.1
+   Compiling oxc_ast_macros v0.121.0
+   Compiling want v0.3.2
+   Compiling walkdir v2.5.1
+   Compiling serde_derive v1.0.229
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling thiserror-impl v2.0.21
+   Compiling gix-macros v0.2.2
+   Compiling tokio-macros v2.7.2
+   Compiling tracing v0.1.44
+   Compiling clap_derive v4.6.9
+   Compiling itertools v0.14.0
+   Compiling globset v0.4.22
+   Compiling gix-hash v0.29.0
+   Compiling zerofrom v0.1.8
+   Compiling gix-date v0.19.0
+   Compiling yoke v0.8.4
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling tinystr v0.8.5
+   Compiling icu_locale_core v2.4.0
+   Compiling potential_utf v0.1.6
+   Compiling oxc_index v4.1.0
+   Compiling icu_collections v2.4.0
+   Compiling gix-actor v0.45.0
+   Compiling gix-hashtable v0.19.0
+   Compiling gix-object v0.67.0
+   Compiling bincode v1.3.3
+   Compiling icu_provider v2.4.0
+   Compiling gix-commitgraph v0.43.0
+   Compiling gix-fs v1.0.0
+   Compiling icu_locale_fallback v2.4.0
+   Compiling tokio v1.54.1
+   Compiling icu_segmenter v2.4.0
+   Compiling gix-revwalk v0.39.0
+   Compiling gix-tempfile v27.0.0
+   Compiling forbidden-regex v0.1.2 (/home/ubuntu/trees/main-tip/package/forbidden-strings/core)
+   Compiling crossbeam-channel v0.5.17
+   Compiling textwrap v0.16.4
+   Compiling satteri-arena v0.3.1
+   Compiling oxc-miette v2.7.1
+   Compiling seq-macro v0.3.6
+   Compiling satteri-property-info v0.2.1
+   Compiling oxc_span v0.121.0
+   Compiling oxc_diagnostics v0.121.0
+   Compiling oxc_syntax v0.121.0
+   Compiling oxc_regular_expression v0.121.0
+   Compiling anyhow v1.0.105
+   Compiling hashbrown v0.14.5
+   Compiling oxc_ast v0.121.0
+   Compiling atomic-waker v1.1.2
+   Compiling drop_bomb v0.1.5
+   Compiling rustc-hash v1.1.0
+   Compiling jod-thread v1.0.0
+   Compiling text-size v1.1.1
+   Compiling subtle v2.6.1
+   Compiling countme v3.0.1
+   Compiling satteri-pulldown-cmark v0.6.3
+   Compiling winnow v0.7.15
+   Compiling ra_ap_edition v0.0.336
+   Compiling rustc-literal-escaper v0.0.7
+   Compiling lazy_static v1.5.1
+   Compiling futures-task v0.3.34
+   Compiling clap v4.6.10
+   Compiling sharded-slab v0.1.7
+   Compiling futures-util v0.3.34
+   Compiling hyper v1.13.0
+   Compiling rowan v0.15.18
+   Compiling ra_ap_stdx v0.0.336
+   Compiling ra_ap_parser v0.0.336
+   Compiling forbidden-strings v0.6.2 (/home/ubuntu/trees/main-tip/package/forbidden-strings/cli)
+   Compiling satteri-ast v0.5.3
+   Compiling gix-lock v27.0.0
+   Compiling oxc_ecmascript v0.121.0
+   Compiling oxc_ast_visit v0.121.0
+   Compiling gix-traverse v0.65.0
+   Compiling oxc_parser v0.121.0
+   Compiling zbus_utils v6.2.0
+   Compiling ignore v0.4.35
+   Compiling btf-rs-derive v2.0.1
+   Compiling tracing-log v0.2.0
+   Compiling futures-channel v0.3.34
+   Compiling gix-bitmap v0.6.2
+   Compiling matchers v0.2.0
+   Compiling thread_local v1.1.10
+   Compiling monochromatic-jsonc-edit v0.1.3 (/home/ubuntu/trees/main-tip/package/jsonc-edit/core-rust)
+   Compiling fnv v1.0.7
+   Compiling smol_str v0.3.7
+   Compiling nu-ansi-term v0.50.3
+   Compiling byteorder v1.5.1
+   Compiling futures-io v0.3.34
+   Compiling fallible-iterator v0.3.0
+   Compiling tower-service v0.3.3
+   Compiling unicase v2.10.0
+   Compiling triomphe v0.1.17
+   Compiling btf-rs v2.0.1
+   Compiling ra_ap_syntax v0.0.336
+   Compiling hyper-util v0.1.21
+   Compiling zruntime v0.2.4
+   Compiling tracing-subscriber v0.3.23
+   Compiling gix-index v0.59.0
+   Compiling rayon v1.12.0
+   Compiling tokio-rustls v0.26.6
+   Compiling zbus_macros v6.6.0
+   Compiling zcheapstr v1.4.0
+   Compiling serde_repr v0.1.21
+   Compiling async-trait v0.1.92
+   Compiling webpki-roots v1.0.12
+   Compiling ordered-stream v0.2.0
+   Compiling uuid v1.29.3
+   Compiling adler2 v2.0.1
+   Compiling hex v0.4.3
+   Compiling endi v1.1.1
+   Compiling miniz_oxide v0.9.1
+   Compiling hyper-rustls v0.27.10
+   Compiling monochromatic-lint v0.5.2-alpha.31 (/home/ubuntu/trees/main-tip/package/linter/monochromatic-lint)
+   Compiling monochromatic-zfs-request-to-openzfs-kernel-device v0.1.0-alpha.1 (/home/ubuntu/trees/main-tip/package/zfs/request-to-openzfs-kernel-device)
+   Compiling monochromatic-catalog-specifier v0.1.1 (/home/ubuntu/trees/main-tip/package/catalog-specifier/core-rust)
+   Compiling http-body-util v0.1.5
+   Compiling sha1 v0.11.0
+   Compiling sysinfo v0.40.5
+   Compiling similar v3.2.1
+   Compiling zbus v6.6.0
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.66 (/home/ubuntu/trees/main-tip/package/git-policy/cli)
+    Finished `release` profile [optimized] target(s) in 2m 22s
+MEASURE: 2026-12-07T14:24:18+00:00 kept main's tip build
+ee8fa6f1ef18a6fedd5eaa67cb66fa0efc70ac995ebc4fafcfa37addf64bcb1b  /home/ubuntu/bins/main-tip
+git version 2.56.1
+monochromatic-git-policy-cli 0.6.1-alpha.66, shadowing git at /usr/bin/git
+MEASURE: 2026-12-07T14:24:18+00:00 starts the smoke run
+MEASURE binary=/home/ubuntu/bins/branch binary_before=/home/ubuntu/bins/main-tip shapes=corrections-10000,corrections-20000,edits-20000 spread_rounds=1 paired_rounds=2
+MEASURE shape=corrections-10000 phase=spread round=0 order=control-a,control-b
+MEASURE shape=corrections-10000 phase=spread round=0 arm=control-a ms=118.0 status=0 tree=ccb1fe885a0dc4733c505a04c07b712b2f30124b timing_totalMs=112 prepareMs=62 buildMs=3 submitMs=30 gateMs=7 handoffMs=0 landing=28
+MEASURE shape=corrections-10000 phase=spread round=0 arm=control-a fix-summary {"trigger": "pre-forward", "passes": 1, "changed_paths": 50}
+MEASURE shape=corrections-10000 phase=spread round=0 arm=control-b ms=105.0 status=0 tree=ccb1fe885a0dc4733c505a04c07b712b2f30124b timing_totalMs=99 prepareMs=60 buildMs=2 submitMs=20 gateMs=7 handoffMs=0 landing=18
+MEASURE shape=corrections-10000 phase=spread round=0 arm=control-b fix-summary {"trigger": "pre-forward", "passes": 1, "changed_paths": 50}
+MEASURE shape=corrections-10000 phase=paired round=0 order=direct,wrapped,before
+MEASURE shape=corrections-10000 phase=paired round=0 arm=direct ms=15.7 status=0 tree=abb526714680684b17e310f6ff6dc0b993133a0c timing_totalMs=None prepareMs=None buildMs=None submitMs=None gateMs=None handoffMs=None landing=None
+MEASURE shape=corrections-10000 phase=paired round=0 arm=wrapped ms=107.4 status=0 tree=abb526714680684b17e310f6ff6dc0b993133a0c timing_totalMs=100 prepareMs=60 buildMs=2 submitMs=21 gateMs=7 handoffMs=0 landing=18
+MEASURE shape=corrections-10000 phase=paired round=0 arm=wrapped fix-summary {"trigger": "pre-forward", "passes": 1, "changed_paths": 50}
+MEASURE shape=corrections-10000 phase=paired round=0 arm=before ms=117.1 status=0 tree=abb526714680684b17e310f6ff6dc0b993133a0c timing_totalMs=110 prepareMs=70 buildMs=2 submitMs=21 gateMs=7 handoffMs=0 landing=19
+MEASURE shape=corrections-10000 phase=paired round=0 arm=before fix-summary {"trigger": "pre-forward", "passes": 1, "changed_paths": 50}
+MEASURE shape=corrections-10000 phase=paired round=1 order=wrapped,before,direct
+MEASURE shape=corrections-10000 phase=paired round=1 arm=wrapped ms=103.8 status=0 tree=6282b407f8e9a31063f410d0b3a352b0d55eb058 timing_totalMs=97 prepareMs=55 buildMs=2 submitMs=23 gateMs=7 handoffMs=0 landing=22
+MEASURE shape=corrections-10000 phase=paired round=1 arm=wrapped fix-summary {"trigger": "pre-forward", "passes": 1, "changed_paths": 50}
+MEASURE shape=corrections-10000 phase=paired round=1 arm=before ms=113.2 status=0 tree=6282b407f8e9a31063f410d0b3a352b0d55eb058 timing_totalMs=106 prepareMs=69 buildMs=3 submitMs=18 gateMs=7 handoffMs=0 landing=17
+MEASURE shape=corrections-10000 phase=paired round=1 arm=before fix-summary {"trigger": "pre-forward", "passes": 1, "changed_paths": 50}
+MEASURE shape=corrections-10000 phase=paired round=1 arm=direct ms=14.6 status=0 tree=6282b407f8e9a31063f410d0b3a352b0d55eb058 timing_totalMs=None prepareMs=None buildMs=None submitMs=None gateMs=None handoffMs=None landing=None
+SUMMARY {"shape": "corrections-10000", "spread": {"control-a": {"ms": [118.0], "spread": null, "median_ms": 118.0}, "control-b": {"ms": [105.0], "spread": null, "median_ms": 105.0}}, "spread_ratios": [1.1238], "median_ratio": 6.9752, "ratio_range": [6.8408, 7.1096], "median_delta_ms": 90.5, "delta_range_ms": [89.2, 91.7], "median_ratio_main_over_before": 0.9171, "ratio_main_over_before_range": [0.917, 0.9172], "median_ratio_before_over_native": 7.606, "ratio_before_over_native_range": [7.4586, 7.7534], "rounds_inside": 2, "rounds_inside_before": 2, "rounds_total": 2, "rounds_with_one_tree": 2}
+MEASURE shape=corrections-20000 phase=spread round=0 order=control-a,control-b
+MEASURE shape=corrections-20000 phase=spread round=0 arm=control-a ms=147.2 status=0 tree=632a5d0a11db5d74da538ff67c140dece346cf84 timing_totalMs=140 prepareMs=83 buildMs=3 submitMs=30 gateMs=9 handoffMs=0 landing=28
+MEASURE shape=corrections-20000 phase=spread round=0 arm=control-a fix-summary {"trigger": "pre-forward", "passes": 1, "changed_paths": 100}
+MEASURE shape=corrections-20000 phase=spread round=0 arm=control-b ms=140.5 status=0 tree=632a5d0a11db5d74da538ff67c140dece346cf84 timing_totalMs=134 prepareMs=78 buildMs=2 submitMs=28 gateMs=9 handoffMs=0 landing=26
+MEASURE shape=corrections-20000 phase=spread round=0 arm=control-b fix-summary {"trigger": "pre-forward", "passes": 1, "changed_paths": 100}
+MEASURE shape=corrections-20000 phase=paired round=0 order=direct,wrapped,before
+MEASURE shape=corrections-20000 phase=paired round=0 arm=direct ms=23.8 status=0 tree=c376883b02a5aaede1b60fe10037bbaa738b9306 timing_totalMs=None prepareMs=None buildMs=None submitMs=None gateMs=None handoffMs=None landing=None
+MEASURE shape=corrections-20000 phase=paired round=0 arm=wrapped ms=141.4 status=0 tree=c376883b02a5aaede1b60fe10037bbaa738b9306 timing_totalMs=134 prepareMs=79 buildMs=3 submitMs=27 gateMs=10 handoffMs=0 landing=23
+MEASURE shape=corrections-20000 phase=paired round=0 arm=wrapped fix-summary {"trigger": "pre-forward", "passes": 1, "changed_paths": 100}
+MEASURE shape=corrections-20000 phase=paired round=0 arm=before ms=152.7 status=0 tree=c376883b02a5aaede1b60fe10037bbaa738b9306 timing_totalMs=146 prepareMs=91 buildMs=2 submitMs=28 gateMs=9 handoffMs=0 landing=26
+MEASURE shape=corrections-20000 phase=paired round=0 arm=before fix-summary {"trigger": "pre-forward", "passes": 1, "changed_paths": 100}
+MEASURE shape=corrections-20000 phase=paired round=1 order=wrapped,before,direct
+MEASURE shape=corrections-20000 phase=paired round=1 arm=wrapped ms=133.9 status=0 tree=b206f82e9045efbe0ffe56cad8117d5c257e9bbc timing_totalMs=127 prepareMs=77 buildMs=2 submitMs=24 gateMs=9 handoffMs=0 landing=22
+MEASURE shape=corrections-20000 phase=paired round=1 arm=wrapped fix-summary {"trigger": "pre-forward", "passes": 1, "changed_paths": 100}
+MEASURE shape=corrections-20000 phase=paired round=1 arm=before ms=159.9 status=0 tree=b206f82e9045efbe0ffe56cad8117d5c257e9bbc timing_totalMs=153 prepareMs=88 buildMs=2 submitMs=38 gateMs=9 handoffMs=0 landing=37
+MEASURE shape=corrections-20000 phase=paired round=1 arm=before fix-summary {"trigger": "pre-forward", "passes": 1, "changed_paths": 100}
+MEASURE shape=corrections-20000 phase=paired round=1 arm=direct ms=20.6 status=0 tree=b206f82e9045efbe0ffe56cad8117d5c257e9bbc timing_totalMs=None prepareMs=None buildMs=None submitMs=None gateMs=None handoffMs=None landing=None
+SUMMARY {"shape": "corrections-20000", "spread": {"control-a": {"ms": [147.2], "spread": null, "median_ms": 147.2}, "control-b": {"ms": [140.5], "spread": null, "median_ms": 140.5}}, "spread_ratios": [1.0477], "median_ratio": 6.2206, "ratio_range": [5.9412, 6.5], "median_delta_ms": 115.4, "delta_range_ms": [113.3, 117.6], "median_ratio_main_over_before": 0.8817, "ratio_main_over_before_range": [0.8374, 0.926], "median_ratio_before_over_native": 7.0891, "ratio_before_over_native_range": [6.416, 7.7621], "rounds_inside": 2, "rounds_inside_before": 2, "rounds_total": 2, "rounds_with_one_tree": 2}
+MEASURE shape=edits-20000 phase=spread round=0 order=control-a,control-b
+MEASURE shape=edits-20000 phase=spread round=0 arm=control-a ms=82.0 status=0 tree=9b4e0931cd755f443889a793d1790b352961314b timing_totalMs=75 prepareMs=40 buildMs=2 submitMs=26 gateMs=4 handoffMs=0 landing=23
+MEASURE shape=edits-20000 phase=spread round=0 arm=control-b ms=77.1 status=0 tree=9b4e0931cd755f443889a793d1790b352961314b timing_totalMs=70 prepareMs=39 buildMs=2 submitMs=21 gateMs=4 handoffMs=0 landing=19
+MEASURE shape=edits-20000 phase=paired round=0 order=direct,wrapped,before
+MEASURE shape=edits-20000 phase=paired round=0 arm=direct ms=22.0 status=0 tree=95e8f9006e9ef41a58be8d87716ace4838a01fd1 timing_totalMs=None prepareMs=None buildMs=None submitMs=None gateMs=None handoffMs=None landing=None
+MEASURE shape=edits-20000 phase=paired round=0 arm=wrapped ms=76.6 status=0 tree=95e8f9006e9ef41a58be8d87716ace4838a01fd1 timing_totalMs=70 prepareMs=36 buildMs=2 submitMs=22 gateMs=5 handoffMs=0 landing=20
+MEASURE shape=edits-20000 phase=paired round=0 arm=before ms=88.9 status=0 tree=95e8f9006e9ef41a58be8d87716ace4838a01fd1 timing_totalMs=81 prepareMs=49 buildMs=2 submitMs=21 gateMs=4 handoffMs=0 landing=19
+MEASURE shape=edits-20000 phase=paired round=1 order=wrapped,before,direct
+MEASURE shape=edits-20000 phase=paired round=1 arm=wrapped ms=81.4 status=0 tree=b5f3aef14aa9dd31ce25662481e31100893e9ce2 timing_totalMs=74 prepareMs=38 buildMs=2 submitMs=25 gateMs=4 handoffMs=0 landing=23
+MEASURE shape=edits-20000 phase=paired round=1 arm=before ms=88.3 status=0 tree=b5f3aef14aa9dd31ce25662481e31100893e9ce2 timing_totalMs=81 prepareMs=51 buildMs=2 submitMs=20 gateMs=4 handoffMs=0 landing=18
+MEASURE shape=edits-20000 phase=paired round=1 arm=direct ms=20.9 status=0 tree=b5f3aef14aa9dd31ce25662481e31100893e9ce2 timing_totalMs=None prepareMs=None buildMs=None submitMs=None gateMs=None handoffMs=None landing=None
+SUMMARY {"shape": "edits-20000", "spread": {"control-a": {"ms": [82.0], "spread": null, "median_ms": 82.0}, "control-b": {"ms": [77.1], "spread": null, "median_ms": 77.1}}, "spread_ratios": [1.0636], "median_ratio": 3.6883, "ratio_range": [3.4818, 3.8947], "median_delta_ms": 57.5, "delta_range_ms": [54.6, 60.5], "median_ratio_main_over_before": 0.8918, "ratio_main_over_before_range": [0.8616, 0.9219], "median_ratio_before_over_native": 4.1329, "ratio_before_over_native_range": [4.0409, 4.2249], "rounds_inside": 2, "rounds_inside_before": 2, "rounds_total": 2, "rounds_with_one_tree": 2}
+MEASURE wrote /mnt/shared/measured-2026-12-07-the-one-pack-staging-smoke.json
+JSON {"binary": "/home/ubuntu/bins/branch", "binary_before": "/home/ubuntu/bins/main-tip", "spread_rounds": 1, "paired_rounds": 2, "plant_milliseconds": 0.0, "shapes": [{"shape": "corrections-10000", "reason": "scaled by 0.005: the issue's 10,000 final-newline corrections, named in the commit", "spread": {"control-a": {"ms": [118.0], "spread": null, "median_ms": 118.0}, "control-b": {"ms": [105.0], "spread": null, "median_ms": 105.0}}, "spread_ratios": [1.1238], "failed_rounds": [], "median_ratio": 6.9752, "ratio_range": [6.8408, 7.1096], "median_delta_ms": 90.5, "delta_range_ms": [89.2, 91.7], "median_ratio_main_over_before": 0.9171, "ratio_main_over_before_range": [0.917, 0.9172], "median_ratio_before_over_native": 7.606, "ratio_before_over_native_range": [7.4586, 7.7534], "rounds_inside": 2, "rounds_inside_before": 2, "rounds_total": 2, "rounds_with_one_tree": 2, "rounds": [{"round": 0, "native_ms": 15.7, "main_ms": 107.4, "before_ms": 117.1, "delta_ms": 91.7, "limit_ms": 5000.0, "ratio": 6.8408, "inside": true, "inside_before": true, "ratio_main_over_before": 0.9172, "ratio_before_over_native": 7.4586, "same_tree": true, "corrected": true, "answered_by_the_service": true, "steps": [{"name": "git rev-parse", "offsetMs": 0, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 0, "durationMs": 1}, {"name": "git config", "offsetMs": 1, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 2, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 4, "durationMs": 1}, {"name": "git read-tree", "offsetMs": 6, "durationMs": 8}, {"name": "git check-attr", "offsetMs": 15, "durationMs": 1}, {"name": "git update-index", "offsetMs": 20, "durationMs": 3}, {"name": "git ls-files", "offsetMs": 23, "durationMs": 1}, {"name": "git diff", "offsetMs": 25, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 27, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 29, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 32, "durationMs": 1}, {"name": "git check-attr", "offsetMs": 33, "durationMs": 1}, {"name": "git hash-object", "offsetMs": 36, "durationMs": 6}, {"name": "git update-index", "offsetMs": 43, "durationMs": 2}, {"name": "git write-tree", "offsetMs": 48, "durationMs": 9}, {"name": "git rev-parse", "offsetMs": 57, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 59, "durationMs": 2}, {"name": "git var", "offsetMs": 62, "durationMs": 1}, {"name": "git var", "offsetMs": 63, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 92, "durationMs": 1}, {"name": "git diff-tree", "offsetMs": 94, "durationMs": 2}], "steps_before": [{"name": "git rev-parse", "offsetMs": 0, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 0, "durationMs": 1}, {"name": "git config", "offsetMs": 1, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 2, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 4, "durationMs": 1}, {"name": "git read-tree", "offsetMs": 6, "durationMs": 8}, {"name": "git add", "offsetMs": 15, "durationMs": 9}, {"name": "git update-index", "offsetMs": 25, "durationMs": 3}, {"name": "git ls-files", "offsetMs": 28, "durationMs": 1}, {"name": "git diff", "offsetMs": 30, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 32, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 34, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 39, "durationMs": 1}, {"name": "git check-attr", "offsetMs": 40, "durationMs": 1}, {"name": "git hash-object", "offsetMs": 43, "durationMs": 9}, {"name": "git update-index", "offsetMs": 53, "durationMs": 2}, {"name": "git write-tree", "offsetMs": 58, "durationMs": 9}, {"name": "git rev-parse", "offsetMs": 68, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 69, "durationMs": 2}, {"name": "git var", "offsetMs": 72, "durationMs": 1}, {"name": "git var", "offsetMs": 73, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 102, "durationMs": 1}, {"name": "git diff-tree", "offsetMs": 103, "durationMs": 3}]}, {"round": 1, "native_ms": 14.6, "main_ms": 103.8, "before_ms": 113.2, "delta_ms": 89.2, "limit_ms": 5000.0, "ratio": 7.1096, "inside": true, "inside_before": true, "ratio_main_over_before": 0.917, "ratio_before_over_native": 7.7534, "same_tree": true, "corrected": true, "answered_by_the_service": true, "steps": [{"name": "git rev-parse", "offsetMs": 0, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 0, "durationMs": 1}, {"name": "git config", "offsetMs": 1, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 2, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 4, "durationMs": 1}, {"name": "git read-tree", "offsetMs": 6, "durationMs": 6}, {"name": "git check-attr", "offsetMs": 13, "durationMs": 1}, {"name": "git update-index", "offsetMs": 17, "durationMs": 2}, {"name": "git ls-files", "offsetMs": 20, "durationMs": 1}, {"name": "git diff", "offsetMs": 22, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 24, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 26, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 29, "durationMs": 1}, {"name": "git check-attr", "offsetMs": 30, "durationMs": 1}, {"name": "git hash-object", "offsetMs": 32, "durationMs": 7}, {"name": "git update-index", "offsetMs": 40, "durationMs": 1}, {"name": "git write-tree", "offsetMs": 44, "durationMs": 7}, {"name": "git rev-parse", "offsetMs": 52, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 54, "durationMs": 2}, {"name": "git var", "offsetMs": 57, "durationMs": 1}, {"name": "git var", "offsetMs": 58, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 89, "durationMs": 1}, {"name": "git diff-tree", "offsetMs": 91, "durationMs": 2}], "steps_before": [{"name": "git rev-parse", "offsetMs": 0, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 0, "durationMs": 1}, {"name": "git config", "offsetMs": 1, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 2, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 4, "durationMs": 1}, {"name": "git read-tree", "offsetMs": 6, "durationMs": 9}, {"name": "git add", "offsetMs": 16, "durationMs": 9}, {"name": "git update-index", "offsetMs": 26, "durationMs": 3}, {"name": "git ls-files", "offsetMs": 29, "durationMs": 1}, {"name": "git diff", "offsetMs": 31, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 33, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 35, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 40, "durationMs": 1}, {"name": "git check-attr", "offsetMs": 41, "durationMs": 1}, {"name": "git hash-object", "offsetMs": 44, "durationMs": 7}, {"name": "git update-index", "offsetMs": 51, "durationMs": 2}, {"name": "git write-tree", "offsetMs": 57, "durationMs": 9}, {"name": "git rev-parse", "offsetMs": 66, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 67, "durationMs": 2}, {"name": "git var", "offsetMs": 70, "durationMs": 1}, {"name": "git var", "offsetMs": 72, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 98, "durationMs": 1}, {"name": "git diff-tree", "offsetMs": 100, "durationMs": 2}]}]}, {"shape": "corrections-20000", "reason": "scaled by 0.005: the corrections shape at twice the issue's size, a shape the issue measured outside the rule", "spread": {"control-a": {"ms": [147.2], "spread": null, "median_ms": 147.2}, "control-b": {"ms": [140.5], "spread": null, "median_ms": 140.5}}, "spread_ratios": [1.0477], "failed_rounds": [], "median_ratio": 6.2206, "ratio_range": [5.9412, 6.5], "median_delta_ms": 115.4, "delta_range_ms": [113.3, 117.6], "median_ratio_main_over_before": 0.8817, "ratio_main_over_before_range": [0.8374, 0.926], "median_ratio_before_over_native": 7.0891, "ratio_before_over_native_range": [6.416, 7.7621], "rounds_inside": 2, "rounds_inside_before": 2, "rounds_total": 2, "rounds_with_one_tree": 2, "rounds": [{"round": 0, "native_ms": 23.8, "main_ms": 141.4, "before_ms": 152.7, "delta_ms": 117.6, "limit_ms": 5000.0, "ratio": 5.9412, "inside": true, "inside_before": true, "ratio_main_over_before": 0.926, "ratio_before_over_native": 6.416, "same_tree": true, "corrected": true, "answered_by_the_service": true, "steps": [{"name": "git rev-parse", "offsetMs": 0, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 0, "durationMs": 1}, {"name": "git config", "offsetMs": 1, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 2, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 4, "durationMs": 1}, {"name": "git read-tree", "offsetMs": 7, "durationMs": 8}, {"name": "git check-attr", "offsetMs": 16, "durationMs": 1}, {"name": "git update-index", "offsetMs": 23, "durationMs": 3}, {"name": "git ls-files", "offsetMs": 27, "durationMs": 1}, {"name": "git diff", "offsetMs": 28, "durationMs": 3}, {"name": "git rev-parse", "offsetMs": 31, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 33, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 36, "durationMs": 1}, {"name": "git check-attr", "offsetMs": 38, "durationMs": 1}, {"name": "git hash-object", "offsetMs": 42, "durationMs": 12}, {"name": "git update-index", "offsetMs": 54, "durationMs": 2}, {"name": "git write-tree", "offsetMs": 62, "durationMs": 13}, {"name": "git rev-parse", "offsetMs": 75, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 77, "durationMs": 3}, {"name": "git var", "offsetMs": 80, "durationMs": 1}, {"name": "git var", "offsetMs": 82, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 123, "durationMs": 1}, {"name": "git diff-tree", "offsetMs": 125, "durationMs": 3}], "steps_before": [{"name": "git rev-parse", "offsetMs": 0, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 0, "durationMs": 1}, {"name": "git config", "offsetMs": 1, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 2, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 4, "durationMs": 1}, {"name": "git read-tree", "offsetMs": 6, "durationMs": 7}, {"name": "git add", "offsetMs": 15, "durationMs": 16}, {"name": "git update-index", "offsetMs": 31, "durationMs": 3}, {"name": "git ls-files", "offsetMs": 35, "durationMs": 1}, {"name": "git diff", "offsetMs": 36, "durationMs": 3}, {"name": "git rev-parse", "offsetMs": 39, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 41, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 48, "durationMs": 1}, {"name": "git check-attr", "offsetMs": 50, "durationMs": 1}, {"name": "git hash-object", "offsetMs": 54, "durationMs": 12}, {"name": "git update-index", "offsetMs": 67, "durationMs": 2}, {"name": "git write-tree", "offsetMs": 74, "durationMs": 13}, {"name": "git rev-parse", "offsetMs": 87, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 89, "durationMs": 2}, {"name": "git var", "offsetMs": 93, "durationMs": 1}, {"name": "git var", "offsetMs": 94, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 136, "durationMs": 1}, {"name": "git diff-tree", "offsetMs": 137, "durationMs": 3}]}, {"round": 1, "native_ms": 20.6, "main_ms": 133.9, "before_ms": 159.9, "delta_ms": 113.3, "limit_ms": 5000.0, "ratio": 6.5, "inside": true, "inside_before": true, "ratio_main_over_before": 0.8374, "ratio_before_over_native": 7.7621, "same_tree": true, "corrected": true, "answered_by_the_service": true, "steps": [{"name": "git rev-parse", "offsetMs": 0, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 0, "durationMs": 1}, {"name": "git config", "offsetMs": 1, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 2, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 4, "durationMs": 1}, {"name": "git read-tree", "offsetMs": 6, "durationMs": 7}, {"name": "git check-attr", "offsetMs": 15, "durationMs": 1}, {"name": "git update-index", "offsetMs": 21, "durationMs": 3}, {"name": "git ls-files", "offsetMs": 25, "durationMs": 1}, {"name": "git diff", "offsetMs": 26, "durationMs": 3}, {"name": "git rev-parse", "offsetMs": 30, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 31, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 35, "durationMs": 1}, {"name": "git check-attr", "offsetMs": 36, "durationMs": 1}, {"name": "git hash-object", "offsetMs": 40, "durationMs": 12}, {"name": "git update-index", "offsetMs": 53, "durationMs": 2}, {"name": "git write-tree", "offsetMs": 60, "durationMs": 13}, {"name": "git rev-parse", "offsetMs": 74, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 75, "durationMs": 2}, {"name": "git var", "offsetMs": 79, "durationMs": 1}, {"name": "git var", "offsetMs": 80, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 117, "durationMs": 1}, {"name": "git diff-tree", "offsetMs": 119, "durationMs": 3}], "steps_before": [{"name": "git rev-parse", "offsetMs": 0, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 0, "durationMs": 1}, {"name": "git config", "offsetMs": 1, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 2, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 4, "durationMs": 1}, {"name": "git read-tree", "offsetMs": 6, "durationMs": 7}, {"name": "git add", "offsetMs": 15, "durationMs": 15}, {"name": "git update-index", "offsetMs": 30, "durationMs": 3}, {"name": "git ls-files", "offsetMs": 34, "durationMs": 1}, {"name": "git diff", "offsetMs": 35, "durationMs": 3}, {"name": "git rev-parse", "offsetMs": 39, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 40, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 48, "durationMs": 1}, {"name": "git check-attr", "offsetMs": 50, "durationMs": 1}, {"name": "git hash-object", "offsetMs": 54, "durationMs": 12}, {"name": "git update-index", "offsetMs": 66, "durationMs": 1}, {"name": "git write-tree", "offsetMs": 72, "durationMs": 12}, {"name": "git rev-parse", "offsetMs": 85, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 86, "durationMs": 3}, {"name": "git var", "offsetMs": 90, "durationMs": 1}, {"name": "git var", "offsetMs": 91, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 143, "durationMs": 1}, {"name": "git diff-tree", "offsetMs": 145, "durationMs": 2}]}]}, {"shape": "edits-20000", "reason": "scaled by 0.005: the issue's 20,000 changed files, named in the commit (the issue's own shape)", "spread": {"control-a": {"ms": [82.0], "spread": null, "median_ms": 82.0}, "control-b": {"ms": [77.1], "spread": null, "median_ms": 77.1}}, "spread_ratios": [1.0636], "failed_rounds": [], "median_ratio": 3.6883, "ratio_range": [3.4818, 3.8947], "median_delta_ms": 57.5, "delta_range_ms": [54.6, 60.5], "median_ratio_main_over_before": 0.8918, "ratio_main_over_before_range": [0.8616, 0.9219], "median_ratio_before_over_native": 4.1329, "ratio_before_over_native_range": [4.0409, 4.2249], "rounds_inside": 2, "rounds_inside_before": 2, "rounds_total": 2, "rounds_with_one_tree": 2, "rounds": [{"round": 0, "native_ms": 22.0, "main_ms": 76.6, "before_ms": 88.9, "delta_ms": 54.6, "limit_ms": 5000.0, "ratio": 3.4818, "inside": true, "inside_before": true, "ratio_main_over_before": 0.8616, "ratio_before_over_native": 4.0409, "same_tree": true, "corrected": false, "answered_by_the_service": true, "steps": [{"name": "git rev-parse", "offsetMs": 0, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 0, "durationMs": 1}, {"name": "git config", "offsetMs": 1, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 3, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 4, "durationMs": 1}, {"name": "git read-tree", "offsetMs": 7, "durationMs": 7}, {"name": "git check-attr", "offsetMs": 15, "durationMs": 1}, {"name": "git update-index", "offsetMs": 21, "durationMs": 3}, {"name": "git ls-files", "offsetMs": 25, "durationMs": 1}, {"name": "git diff", "offsetMs": 26, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 30, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 31, "durationMs": 3}, {"name": "git diff-index", "offsetMs": 35, "durationMs": 2}, {"name": "git var", "offsetMs": 38, "durationMs": 1}, {"name": "git var", "offsetMs": 39, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 64, "durationMs": 1}, {"name": "git diff-tree", "offsetMs": 66, "durationMs": 2}], "steps_before": [{"name": "git rev-parse", "offsetMs": 0, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 0, "durationMs": 1}, {"name": "git config", "offsetMs": 1, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 2, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 3, "durationMs": 1}, {"name": "git read-tree", "offsetMs": 6, "durationMs": 7}, {"name": "git add", "offsetMs": 14, "durationMs": 15}, {"name": "git update-index", "offsetMs": 30, "durationMs": 3}, {"name": "git ls-files", "offsetMs": 34, "durationMs": 1}, {"name": "git diff", "offsetMs": 35, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 39, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 40, "durationMs": 2}, {"name": "git diff-index", "offsetMs": 47, "durationMs": 2}, {"name": "git var", "offsetMs": 50, "durationMs": 1}, {"name": "git var", "offsetMs": 52, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 75, "durationMs": 1}, {"name": "git diff-tree", "offsetMs": 77, "durationMs": 3}]}, {"round": 1, "native_ms": 20.9, "main_ms": 81.4, "before_ms": 88.3, "delta_ms": 60.5, "limit_ms": 5000.0, "ratio": 3.8947, "inside": true, "inside_before": true, "ratio_main_over_before": 0.9219, "ratio_before_over_native": 4.2249, "same_tree": true, "corrected": false, "answered_by_the_service": true, "steps": [{"name": "git rev-parse", "offsetMs": 0, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 0, "durationMs": 1}, {"name": "git config", "offsetMs": 1, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 2, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 4, "durationMs": 1}, {"name": "git read-tree", "offsetMs": 6, "durationMs": 8}, {"name": "git check-attr", "offsetMs": 16, "durationMs": 1}, {"name": "git update-index", "offsetMs": 22, "durationMs": 3}, {"name": "git ls-files", "offsetMs": 26, "durationMs": 1}, {"name": "git diff", "offsetMs": 27, "durationMs": 3}, {"name": "git rev-parse", "offsetMs": 31, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 32, "durationMs": 3}, {"name": "git diff-index", "offsetMs": 36, "durationMs": 2}, {"name": "git var", "offsetMs": 40, "durationMs": 1}, {"name": "git var", "offsetMs": 41, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 69, "durationMs": 1}, {"name": "git diff-tree", "offsetMs": 70, "durationMs": 2}], "steps_before": [{"name": "git rev-parse", "offsetMs": 0, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 0, "durationMs": 1}, {"name": "git config", "offsetMs": 1, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 3, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 4, "durationMs": 1}, {"name": "git read-tree", "offsetMs": 7, "durationMs": 7}, {"name": "git add", "offsetMs": 15, "durationMs": 16}, {"name": "git update-index", "offsetMs": 32, "durationMs": 3}, {"name": "git ls-files", "offsetMs": 36, "durationMs": 1}, {"name": "git diff", "offsetMs": 37, "durationMs": 3}, {"name": "git rev-parse", "offsetMs": 40, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 42, "durationMs": 2}, {"name": "git diff-index", "offsetMs": 50, "durationMs": 3}, {"name": "git var", "offsetMs": 53, "durationMs": 1}, {"name": "git var", "offsetMs": 54, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 76, "durationMs": 1}, {"name": "git diff-tree", "offsetMs": 78, "durationMs": 2}]}]}]}
+MEASURE: 2026-12-07T14:24:22+00:00 ends the smoke run
+MEASURE: 2026-12-07T14:24:22+00:00 starts the measurement of the three shapes
+MEASURE binary=/home/ubuntu/bins/branch binary_before=/home/ubuntu/bins/main-tip shapes=corrections-10000,corrections-20000,edits-20000 spread_rounds=2 paired_rounds=3
+MEASURE shape=corrections-10000 phase=spread round=0 order=control-a,control-b
+MEASURE shape=corrections-10000 phase=spread round=0 arm=control-a ms=6746.7 status=0 tree=30063299f5f8fdf3f34ed2dc8b30611b1ca29d80 timing_totalMs=6728 prepareMs=4395 buildMs=315 submitMs=420 gateMs=354 handoffMs=1 landing=417
+MEASURE shape=corrections-10000 phase=spread round=0 arm=control-a fix-summary {"trigger": "pre-forward", "passes": 1, "changed_paths": 10000}
+MEASURE shape=corrections-10000 phase=spread round=0 arm=control-b ms=6523.7 status=0 tree=30063299f5f8fdf3f34ed2dc8b30611b1ca29d80 timing_totalMs=6504 prepareMs=4233 buildMs=309 submitMs=402 gateMs=354 handoffMs=1 landing=400
+MEASURE shape=corrections-10000 phase=spread round=0 arm=control-b fix-summary {"trigger": "pre-forward", "passes": 1, "changed_paths": 10000}
+MEASURE shape=corrections-10000 phase=spread round=1 order=control-a,control-b
+MEASURE shape=corrections-10000 phase=spread round=1 arm=control-a ms=6424.1 status=0 tree=ae37edd213389ba4203cdfaade739d8aa80a97b9 timing_totalMs=6406 prepareMs=4199 buildMs=306 submitMs=395 gateMs=334 handoffMs=0 landing=378
+MEASURE shape=corrections-10000 phase=spread round=1 arm=control-a fix-summary {"trigger": "pre-forward", "passes": 1, "changed_paths": 10000}
+MEASURE shape=corrections-10000 phase=spread round=1 arm=control-b ms=6546.8 status=0 tree=ae37edd213389ba4203cdfaade739d8aa80a97b9 timing_totalMs=6529 prepareMs=4281 buildMs=307 submitMs=401 gateMs=356 handoffMs=0 landing=399
+MEASURE shape=corrections-10000 phase=spread round=1 arm=control-b fix-summary {"trigger": "pre-forward", "passes": 1, "changed_paths": 10000}
+MEASURE shape=corrections-10000 phase=paired round=0 order=direct,wrapped,before
+MEASURE shape=corrections-10000 phase=paired round=0 arm=direct ms=1887.3 status=0 tree=ad75ad746f83922e2c5d318f92f388e5e8f8dfc3 timing_totalMs=None prepareMs=None buildMs=None submitMs=None gateMs=None handoffMs=None landing=None
+MEASURE shape=corrections-10000 phase=paired round=0 arm=wrapped ms=6559.1 status=0 tree=ad75ad746f83922e2c5d318f92f388e5e8f8dfc3 timing_totalMs=6540 prepareMs=4292 buildMs=310 submitMs=410 gateMs=354 handoffMs=0 landing=408
+MEASURE shape=corrections-10000 phase=paired round=0 arm=wrapped fix-summary {"trigger": "pre-forward", "passes": 1, "changed_paths": 10000}
+MEASURE shape=corrections-10000 phase=paired round=0 arm=before ms=9426.1 status=0 tree=ad75ad746f83922e2c5d318f92f388e5e8f8dfc3 timing_totalMs=9406 prepareMs=7125 buildMs=344 submitMs=382 gateMs=349 handoffMs=1 landing=379
+MEASURE shape=corrections-10000 phase=paired round=0 arm=before fix-summary {"trigger": "pre-forward", "passes": 1, "changed_paths": 10000}
+MEASURE shape=corrections-10000 phase=paired round=1 order=wrapped,before,direct
+MEASURE shape=corrections-10000 phase=paired round=1 arm=wrapped ms=6692.7 status=0 tree=3a03437f62318cd96b7c7621c521a0c990be8511 timing_totalMs=6673 prepareMs=4330 buildMs=316 submitMs=395 gateMs=340 handoffMs=0 landing=394
+MEASURE shape=corrections-10000 phase=paired round=1 arm=wrapped fix-summary {"trigger": "pre-forward", "passes": 1, "changed_paths": 10000}
+MEASURE shape=corrections-10000 phase=paired round=1 arm=before ms=9418.7 status=0 tree=3a03437f62318cd96b7c7621c521a0c990be8511 timing_totalMs=9399 prepareMs=7117 buildMs=313 submitMs=405 gateMs=362 handoffMs=0 landing=403
+MEASURE shape=corrections-10000 phase=paired round=1 arm=before fix-summary {"trigger": "pre-forward", "passes": 1, "changed_paths": 10000}
+MEASURE shape=corrections-10000 phase=paired round=1 arm=direct ms=1804.5 status=0 tree=3a03437f62318cd96b7c7621c521a0c990be8511 timing_totalMs=None prepareMs=None buildMs=None submitMs=None gateMs=None handoffMs=None landing=None
+MEASURE shape=corrections-10000 phase=paired round=2 order=before,direct,wrapped
+MEASURE shape=corrections-10000 phase=paired round=2 arm=before ms=9408.2 status=0 tree=b8ba075b489fba2fa8e0fc291475d18fd1f8960d timing_totalMs=9390 prepareMs=7089 buildMs=312 submitMs=388 gateMs=354 handoffMs=0 landing=386
+MEASURE shape=corrections-10000 phase=paired round=2 arm=before fix-summary {"trigger": "pre-forward", "passes": 1, "changed_paths": 10000}
+MEASURE shape=corrections-10000 phase=paired round=2 arm=direct ms=1837.7 status=0 tree=b8ba075b489fba2fa8e0fc291475d18fd1f8960d timing_totalMs=None prepareMs=None buildMs=None submitMs=None gateMs=None handoffMs=None landing=None
+MEASURE shape=corrections-10000 phase=paired round=2 arm=wrapped ms=6520.9 status=0 tree=b8ba075b489fba2fa8e0fc291475d18fd1f8960d timing_totalMs=6502 prepareMs=4211 buildMs=322 submitMs=407 gateMs=356 handoffMs=1 landing=404
+MEASURE shape=corrections-10000 phase=paired round=2 arm=wrapped fix-summary {"trigger": "pre-forward", "passes": 1, "changed_paths": 10000}
+SUMMARY {"shape": "corrections-10000", "spread": {"control-a": {"ms": [6746.7, 6424.1], "spread": {"min_ms": 6424.1, "max_ms": 6746.7, "range_ms": 322.6, "range_of_median": 0.049}, "median_ms": 6585.4}, "control-b": {"ms": [6523.7, 6546.8], "spread": {"min_ms": 6523.7, "max_ms": 6546.8, "range_ms": 23.1, "range_of_median": 0.0035}, "median_ms": 6535.2}}, "spread_ratios": [1.0342, 0.9813], "median_ratio": 3.5484, "ratio_range": [3.4754, 3.7089], "median_delta_ms": 4683.2, "delta_range_ms": [4671.8, 4888.2], "median_ratio_main_over_before": 0.6958, "ratio_main_over_before_range": [0.6931, 0.7106], "median_ratio_before_over_native": 5.1196, "ratio_before_over_native_range": [4.9945, 5.2196], "rounds_inside": 3, "rounds_inside_before": 0, "rounds_total": 3, "rounds_with_one_tree": 3}
+MEASURE shape=corrections-20000 phase=spread round=0 order=control-a,control-b
+MEASURE shape=corrections-20000 phase=spread round=0 arm=control-a ms=13866.5 status=0 tree=13b84a39b725ae0f422c58c9cc647c656e24cbb0 timing_totalMs=13838 prepareMs=8949 buildMs=1118 submitMs=695 gateMs=699 handoffMs=1 landing=691
+MEASURE shape=corrections-20000 phase=spread round=0 arm=control-a fix-summary {"trigger": "pre-forward", "passes": 1, "changed_paths": 20000}
+MEASURE shape=corrections-20000 phase=spread round=0 arm=control-b ms=14178.3 status=0 tree=13b84a39b725ae0f422c58c9cc647c656e24cbb0 timing_totalMs=14150 prepareMs=8968 buildMs=1105 submitMs=716 gateMs=716 handoffMs=1 landing=714
+MEASURE shape=corrections-20000 phase=spread round=0 arm=control-b fix-summary {"trigger": "pre-forward", "passes": 1, "changed_paths": 20000}
+MEASURE shape=corrections-20000 phase=spread round=1 order=control-a,control-b
+MEASURE shape=corrections-20000 phase=spread round=1 arm=control-a ms=14037.5 status=0 tree=9bb9c7b65942a73d0db52474410c6f0f68e876c3 timing_totalMs=14009 prepareMs=9087 buildMs=1100 submitMs=685 gateMs=701 handoffMs=0 landing=682
+MEASURE shape=corrections-20000 phase=spread round=1 arm=control-a fix-summary {"trigger": "pre-forward", "passes": 1, "changed_paths": 20000}
+MEASURE shape=corrections-20000 phase=spread round=1 arm=control-b ms=13933.9 status=0 tree=9bb9c7b65942a73d0db52474410c6f0f68e876c3 timing_totalMs=13905 prepareMs=8961 buildMs=1126 submitMs=692 gateMs=697 handoffMs=1 landing=689
+MEASURE shape=corrections-20000 phase=spread round=1 arm=control-b fix-summary {"trigger": "pre-forward", "passes": 1, "changed_paths": 20000}
+MEASURE shape=corrections-20000 phase=paired round=0 order=direct,wrapped,before
+MEASURE shape=corrections-20000 phase=paired round=0 arm=direct ms=3436.2 status=0 tree=f8152cc1b833dcf6b61a1ece351f010fac289a1a timing_totalMs=None prepareMs=None buildMs=None submitMs=None gateMs=None handoffMs=None landing=None
+MEASURE shape=corrections-20000 phase=paired round=0 arm=wrapped ms=13946.7 status=0 tree=f8152cc1b833dcf6b61a1ece351f010fac289a1a timing_totalMs=13917 prepareMs=8941 buildMs=1135 submitMs=743 gateMs=705 handoffMs=0 landing=741
+MEASURE shape=corrections-20000 phase=paired round=0 arm=wrapped fix-summary {"trigger": "pre-forward", "passes": 1, "changed_paths": 20000}
+MEASURE shape=corrections-20000 phase=paired round=0 arm=before ms=18885.2 status=0 tree=f8152cc1b833dcf6b61a1ece351f010fac289a1a timing_totalMs=18856 prepareMs=13862 buildMs=1123 submitMs=678 gateMs=694 handoffMs=1 landing=676
+MEASURE shape=corrections-20000 phase=paired round=0 arm=before fix-summary {"trigger": "pre-forward", "passes": 1, "changed_paths": 20000}
+MEASURE shape=corrections-20000 phase=paired round=1 order=wrapped,before,direct
+MEASURE shape=corrections-20000 phase=paired round=1 arm=wrapped ms=13700.9 status=0 tree=93b84d6cdd6ddfb798688810859850a1daccf247 timing_totalMs=13671 prepareMs=8814 buildMs=1072 submitMs=704 gateMs=693 handoffMs=1 landing=701
+MEASURE shape=corrections-20000 phase=paired round=1 arm=wrapped fix-summary {"trigger": "pre-forward", "passes": 1, "changed_paths": 20000}
+MEASURE shape=corrections-20000 phase=paired round=1 arm=before ms=18635.1 status=0 tree=93b84d6cdd6ddfb798688810859850a1daccf247 timing_totalMs=18606 prepareMs=13665 buildMs=1131 submitMs=673 gateMs=708 handoffMs=1 landing=669
+MEASURE shape=corrections-20000 phase=paired round=1 arm=before fix-summary {"trigger": "pre-forward", "passes": 1, "changed_paths": 20000}
+MEASURE shape=corrections-20000 phase=paired round=1 arm=direct ms=3425.2 status=0 tree=93b84d6cdd6ddfb798688810859850a1daccf247 timing_totalMs=None prepareMs=None buildMs=None submitMs=None gateMs=None handoffMs=None landing=None
+MEASURE shape=corrections-20000 phase=paired round=2 order=before,direct,wrapped
+MEASURE shape=corrections-20000 phase=paired round=2 arm=before ms=18646.3 status=0 tree=1fe59d51fd0d37dd875e5b28b43e40286acf07b7 timing_totalMs=18618 prepareMs=13744 buildMs=1125 submitMs=659 gateMs=658 handoffMs=0 landing=657
+MEASURE shape=corrections-20000 phase=paired round=2 arm=before fix-summary {"trigger": "pre-forward", "passes": 1, "changed_paths": 20000}
+MEASURE shape=corrections-20000 phase=paired round=2 arm=direct ms=3494.8 status=0 tree=1fe59d51fd0d37dd875e5b28b43e40286acf07b7 timing_totalMs=None prepareMs=None buildMs=None submitMs=None gateMs=None handoffMs=None landing=None
+MEASURE shape=corrections-20000 phase=paired round=2 arm=wrapped ms=14071.2 status=0 tree=1fe59d51fd0d37dd875e5b28b43e40286acf07b7 timing_totalMs=14041 prepareMs=9054 buildMs=1103 submitMs=703 gateMs=704 handoffMs=0 landing=700
+MEASURE shape=corrections-20000 phase=paired round=2 arm=wrapped fix-summary {"trigger": "pre-forward", "passes": 1, "changed_paths": 20000}
+SUMMARY {"shape": "corrections-20000", "spread": {"control-a": {"ms": [13866.5, 14037.5], "spread": {"min_ms": 13866.5, "max_ms": 14037.5, "range_ms": 171.0, "range_of_median": 0.0123}, "median_ms": 13952.0}, "control-b": {"ms": [14178.3, 13933.9], "spread": {"min_ms": 13933.9, "max_ms": 14178.3, "range_ms": 244.4, "range_of_median": 0.0174}, "median_ms": 14056.1}}, "spread_ratios": [0.978, 1.0074], "median_ratio": 4.0263, "ratio_range": [4.0, 4.0588], "median_delta_ms": 10510.5, "delta_range_ms": [10275.7, 10576.4], "median_ratio_main_over_before": 0.7385, "ratio_main_over_before_range": [0.7352, 0.7546], "median_ratio_before_over_native": 5.4406, "ratio_before_over_native_range": [5.3354, 5.496], "rounds_inside": 0, "rounds_inside_before": 0, "rounds_total": 3, "rounds_with_one_tree": 3}
+MEASURE shape=edits-20000 phase=spread round=0 order=control-a,control-b
+MEASURE shape=edits-20000 phase=spread round=0 arm=control-a ms=3219.6 status=0 tree=b7492a3c5787101ecb41de8fd55a45d708eac0fe timing_totalMs=3194 prepareMs=1859 buildMs=920 submitMs=362 gateMs=46 handoffMs=0 landing=359
+MEASURE shape=edits-20000 phase=spread round=0 arm=control-b ms=3180.7 status=0 tree=b7492a3c5787101ecb41de8fd55a45d708eac0fe timing_totalMs=3154 prepareMs=1866 buildMs=892 submitMs=343 gateMs=46 handoffMs=0 landing=341
+MEASURE shape=edits-20000 phase=spread round=1 order=control-a,control-b
+MEASURE shape=edits-20000 phase=spread round=1 arm=control-a ms=3191.7 status=0 tree=eddab0d14d91e8bc6b9ba9494726af4a5ee6a608 timing_totalMs=3164 prepareMs=1830 buildMs=934 submitMs=345 gateMs=49 handoffMs=0 landing=343
+MEASURE shape=edits-20000 phase=spread round=1 arm=control-b ms=3155.6 status=0 tree=eddab0d14d91e8bc6b9ba9494726af4a5ee6a608 timing_totalMs=3128 prepareMs=1827 buildMs=900 submitMs=347 gateMs=46 handoffMs=0 landing=344
+MEASURE shape=edits-20000 phase=paired round=0 order=direct,wrapped,before
+MEASURE shape=edits-20000 phase=paired round=0 arm=direct ms=3475.7 status=0 tree=808ef67bededcef0a198ac555336a320196c7df0 timing_totalMs=None prepareMs=None buildMs=None submitMs=None gateMs=None handoffMs=None landing=None
+MEASURE shape=edits-20000 phase=paired round=0 arm=wrapped ms=3251.8 status=0 tree=808ef67bededcef0a198ac555336a320196c7df0 timing_totalMs=3224 prepareMs=1878 buildMs=952 submitMs=340 gateMs=48 handoffMs=0 landing=337
+MEASURE shape=edits-20000 phase=paired round=0 arm=before ms=8235.8 status=0 tree=808ef67bededcef0a198ac555336a320196c7df0 timing_totalMs=8209 prepareMs=6747 buildMs=1054 submitMs=354 gateMs=47 handoffMs=0 landing=351
+MEASURE shape=edits-20000 phase=paired round=1 order=wrapped,before,direct
+MEASURE shape=edits-20000 phase=paired round=1 arm=wrapped ms=3164.1 status=0 tree=c36f24eb1b79ff742cf6f78e8a6a6e2ec7c11615 timing_totalMs=3138 prepareMs=1816 buildMs=909 submitMs=359 gateMs=47 handoffMs=0 landing=355
+MEASURE shape=edits-20000 phase=paired round=1 arm=before ms=8006.4 status=0 tree=c36f24eb1b79ff742cf6f78e8a6a6e2ec7c11615 timing_totalMs=7980 prepareMs=6515 buildMs=1049 submitMs=364 gateMs=44 handoffMs=0 landing=361
+MEASURE shape=edits-20000 phase=paired round=1 arm=direct ms=3383.4 status=0 tree=c36f24eb1b79ff742cf6f78e8a6a6e2ec7c11615 timing_totalMs=None prepareMs=None buildMs=None submitMs=None gateMs=None handoffMs=None landing=None
+MEASURE shape=edits-20000 phase=paired round=2 order=before,direct,wrapped
+MEASURE shape=edits-20000 phase=paired round=2 arm=before ms=8189.2 status=0 tree=785a56d1b385e2c46ef7f82c6556c085873a6943 timing_totalMs=8162 prepareMs=6656 buildMs=1064 submitMs=387 gateMs=47 handoffMs=0 landing=385
+MEASURE shape=edits-20000 phase=paired round=2 arm=direct ms=3464.6 status=0 tree=785a56d1b385e2c46ef7f82c6556c085873a6943 timing_totalMs=None prepareMs=None buildMs=None submitMs=None gateMs=None handoffMs=None landing=None
+MEASURE shape=edits-20000 phase=paired round=2 arm=wrapped ms=3211.8 status=0 tree=785a56d1b385e2c46ef7f82c6556c085873a6943 timing_totalMs=3183 prepareMs=1856 buildMs=927 submitMs=347 gateMs=47 handoffMs=0 landing=345
+SUMMARY {"shape": "edits-20000", "spread": {"control-a": {"ms": [3219.6, 3191.7], "spread": {"min_ms": 3191.7, "max_ms": 3219.6, "range_ms": 27.9, "range_of_median": 0.0087}, "median_ms": 3205.6}, "control-b": {"ms": [3180.7, 3155.6], "spread": {"min_ms": 3155.6, "max_ms": 3180.7, "range_ms": 25.1, "range_of_median": 0.0079}, "median_ms": 3168.1}}, "spread_ratios": [1.0122, 1.0114], "median_ratio": 0.9352, "ratio_range": [0.927, 0.9356], "median_delta_ms": -223.9, "delta_range_ms": [-252.8, -219.3], "median_ratio_main_over_before": 0.3948, "ratio_main_over_before_range": [0.3922, 0.3952], "median_ratio_before_over_native": 2.3664, "ratio_before_over_native_range": [2.3637, 2.3695], "rounds_inside": 3, "rounds_inside_before": 3, "rounds_total": 3, "rounds_with_one_tree": 3}
+MEASURE wrote /mnt/shared/measured-2026-12-07-the-one-pack-staging.json
+JSON {"binary": "/home/ubuntu/bins/branch", "binary_before": "/home/ubuntu/bins/main-tip", "spread_rounds": 2, "paired_rounds": 3, "plant_milliseconds": 0.0, "shapes": [{"shape": "corrections-10000", "reason": "the issue's 10,000 final-newline corrections, named in the commit", "spread": {"control-a": {"ms": [6746.7, 6424.1], "spread": {"min_ms": 6424.1, "max_ms": 6746.7, "range_ms": 322.6, "range_of_median": 0.049}, "median_ms": 6585.4}, "control-b": {"ms": [6523.7, 6546.8], "spread": {"min_ms": 6523.7, "max_ms": 6546.8, "range_ms": 23.1, "range_of_median": 0.0035}, "median_ms": 6535.2}}, "spread_ratios": [1.0342, 0.9813], "failed_rounds": [], "median_ratio": 3.5484, "ratio_range": [3.4754, 3.7089], "median_delta_ms": 4683.2, "delta_range_ms": [4671.8, 4888.2], "median_ratio_main_over_before": 0.6958, "ratio_main_over_before_range": [0.6931, 0.7106], "median_ratio_before_over_native": 5.1196, "ratio_before_over_native_range": [4.9945, 5.2196], "rounds_inside": 3, "rounds_inside_before": 0, "rounds_total": 3, "rounds_with_one_tree": 3, "rounds": [{"round": 0, "native_ms": 1887.3, "main_ms": 6559.1, "before_ms": 9426.1, "delta_ms": 4671.8, "limit_ms": 5000.0, "ratio": 3.4754, "inside": true, "inside_before": false, "ratio_main_over_before": 0.6958, "ratio_before_over_native": 4.9945, "same_tree": true, "corrected": true, "answered_by_the_service": true, "steps": [{"name": "git rev-parse", "offsetMs": 0, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 0, "durationMs": 1}, {"name": "git config", "offsetMs": 2, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 3, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 4, "durationMs": 1}, {"name": "git read-tree", "offsetMs": 67, "durationMs": 53}, {"name": "git check-attr", "offsetMs": 189, "durationMs": 41}, {"name": "git update-index", "offsetMs": 683, "durationMs": 91}, {"name": "git ls-files", "offsetMs": 775, "durationMs": 4}, {"name": "git diff", "offsetMs": 779, "durationMs": 15}, {"name": "git rev-parse", "offsetMs": 796, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 798, "durationMs": 17}, {"name": "git rev-parse", "offsetMs": 827, "durationMs": 1}, {"name": "git check-attr", "offsetMs": 829, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 834, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 840, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 845, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 851, "durationMs": 4}, {"name": "git hash-object", "arguments": "hash-object -w --no-filters --stdin-paths", "offsetMs": 1214, "durationMs": 1186}, {"name": "git update-index", "offsetMs": 2404, "durationMs": 12}, {"name": "git write-tree", "offsetMs": 4171, "durationMs": 96}, {"name": "git rev-parse", "offsetMs": 4267, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 4270, "durationMs": 17}, {"name": "git commit", "offsetMs": 4530, "durationMs": 70}, {"name": "git rev-parse", "offsetMs": 4601, "durationMs": 1}, {"name": "git cat-file", "offsetMs": 4603, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 6185, "durationMs": 1}, {"name": "git diff-tree", "offsetMs": 6187, "durationMs": 21}], "steps_before": [{"name": "git rev-parse", "offsetMs": 0, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 0, "durationMs": 1}, {"name": "git config", "offsetMs": 3, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 4, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 5, "durationMs": 1}, {"name": "git read-tree", "offsetMs": 68, "durationMs": 71}, {"name": "git add", "arguments": "add --pathspec-from-file=- --pathspec-file-nul", "offsetMs": 208, "durationMs": 2968}, {"name": "git update-index", "offsetMs": 3178, "durationMs": 9}, {"name": "git ls-files", "offsetMs": 3187, "durationMs": 3}, {"name": "git diff", "offsetMs": 3191, "durationMs": 14}, {"name": "git rev-parse", "offsetMs": 3208, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 3209, "durationMs": 17}, {"name": "git rev-parse", "offsetMs": 3555, "durationMs": 1}, {"name": "git check-attr", "offsetMs": 3557, "durationMs": 5}, {"name": "git check-attr", "offsetMs": 3563, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 3569, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 3575, "durationMs": 5}, {"name": "git check-attr", "offsetMs": 3580, "durationMs": 4}, {"name": "git hash-object", "arguments": "hash-object -w --no-filters --stdin-paths", "offsetMs": 3952, "durationMs": 1227}, {"name": "git update-index", "offsetMs": 5184, "durationMs": 13}, {"name": "git write-tree", "offsetMs": 7004, "durationMs": 97}, {"name": "git rev-parse", "offsetMs": 7101, "durationMs": 2}, {"name": "git diff-index", "offsetMs": 7104, "durationMs": 17}, {"name": "git commit", "offsetMs": 7391, "durationMs": 76}, {"name": "git rev-parse", "offsetMs": 7469, "durationMs": 1}, {"name": "git cat-file", "offsetMs": 7471, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 9055, "durationMs": 1}, {"name": "git diff-tree", "offsetMs": 9057, "durationMs": 20}]}, {"round": 1, "native_ms": 1804.5, "main_ms": 6692.7, "before_ms": 9418.7, "delta_ms": 4888.2, "limit_ms": 5000.0, "ratio": 3.7089, "inside": true, "inside_before": false, "ratio_main_over_before": 0.7106, "ratio_before_over_native": 5.2196, "same_tree": true, "corrected": true, "answered_by_the_service": true, "steps": [{"name": "git rev-parse", "offsetMs": 0, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 0, "durationMs": 1}, {"name": "git config", "offsetMs": 2, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 3, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 5, "durationMs": 1}, {"name": "git read-tree", "offsetMs": 67, "durationMs": 30}, {"name": "git check-attr", "offsetMs": 165, "durationMs": 42}, {"name": "git update-index", "offsetMs": 673, "durationMs": 74}, {"name": "git ls-files", "offsetMs": 748, "durationMs": 3}, {"name": "git diff", "offsetMs": 751, "durationMs": 15}, {"name": "git rev-parse", "offsetMs": 769, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 771, "durationMs": 17}, {"name": "git rev-parse", "offsetMs": 800, "durationMs": 1}, {"name": "git check-attr", "offsetMs": 802, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 807, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 813, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 818, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 824, "durationMs": 4}, {"name": "git hash-object", "arguments": "hash-object -w --no-filters --stdin-paths", "offsetMs": 1195, "durationMs": 1174}, {"name": "git update-index", "offsetMs": 2373, "durationMs": 12}, {"name": "git write-tree", "offsetMs": 4204, "durationMs": 99}, {"name": "git rev-parse", "offsetMs": 4304, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 4307, "durationMs": 18}, {"name": "git commit", "offsetMs": 4571, "durationMs": 73}, {"name": "git rev-parse", "offsetMs": 4645, "durationMs": 1}, {"name": "git cat-file", "offsetMs": 4647, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 6333, "durationMs": 1}, {"name": "git diff-tree", "offsetMs": 6334, "durationMs": 21}], "steps_before": [{"name": "git rev-parse", "offsetMs": 0, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 0, "durationMs": 1}, {"name": "git config", "offsetMs": 2, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 3, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 5, "durationMs": 1}, {"name": "git read-tree", "offsetMs": 68, "durationMs": 25}, {"name": "git add", "arguments": "add --pathspec-from-file=- --pathspec-file-nul", "offsetMs": 165, "durationMs": 3051}, {"name": "git update-index", "offsetMs": 3217, "durationMs": 10}, {"name": "git ls-files", "offsetMs": 3227, "durationMs": 3}, {"name": "git diff", "offsetMs": 3231, "durationMs": 15}, {"name": "git rev-parse", "offsetMs": 3248, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 3250, "durationMs": 18}, {"name": "git rev-parse", "offsetMs": 3622, "durationMs": 1}, {"name": "git check-attr", "offsetMs": 3624, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 3630, "durationMs": 5}, {"name": "git check-attr", "offsetMs": 3636, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 3642, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 3648, "durationMs": 4}, {"name": "git hash-object", "arguments": "hash-object -w --no-filters --stdin-paths", "offsetMs": 4024, "durationMs": 1194}, {"name": "git update-index", "offsetMs": 5222, "durationMs": 12}, {"name": "git write-tree", "offsetMs": 6997, "durationMs": 95}, {"name": "git rev-parse", "offsetMs": 7092, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 7095, "durationMs": 18}, {"name": "git commit", "offsetMs": 7356, "durationMs": 72}, {"name": "git rev-parse", "offsetMs": 7429, "durationMs": 2}, {"name": "git cat-file", "offsetMs": 7431, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 9036, "durationMs": 1}, {"name": "git diff-tree", "offsetMs": 9038, "durationMs": 20}]}, {"round": 2, "native_ms": 1837.7, "main_ms": 6520.9, "before_ms": 9408.2, "delta_ms": 4683.2, "limit_ms": 5000.0, "ratio": 3.5484, "inside": true, "inside_before": false, "ratio_main_over_before": 0.6931, "ratio_before_over_native": 5.1196, "same_tree": true, "corrected": true, "answered_by_the_service": true, "steps": [{"name": "git rev-parse", "offsetMs": 0, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 0, "durationMs": 1}, {"name": "git config", "offsetMs": 2, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 3, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 4, "durationMs": 1}, {"name": "git read-tree", "offsetMs": 65, "durationMs": 25}, {"name": "git check-attr", "offsetMs": 159, "durationMs": 41}, {"name": "git update-index", "offsetMs": 659, "durationMs": 74}, {"name": "git ls-files", "offsetMs": 734, "durationMs": 5}, {"name": "git diff", "offsetMs": 740, "durationMs": 15}, {"name": "git rev-parse", "offsetMs": 758, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 760, "durationMs": 18}, {"name": "git rev-parse", "offsetMs": 789, "durationMs": 1}, {"name": "git check-attr", "offsetMs": 790, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 796, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 801, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 807, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 812, "durationMs": 4}, {"name": "git hash-object", "arguments": "hash-object -w --no-filters --stdin-paths", "offsetMs": 1180, "durationMs": 1227}, {"name": "git update-index", "offsetMs": 2411, "durationMs": 13}, {"name": "git write-tree", "offsetMs": 4078, "durationMs": 105}, {"name": "git rev-parse", "offsetMs": 4184, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 4187, "durationMs": 18}, {"name": "git commit", "offsetMs": 4458, "durationMs": 73}, {"name": "git rev-parse", "offsetMs": 4532, "durationMs": 2}, {"name": "git cat-file", "offsetMs": 4534, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 6144, "durationMs": 1}, {"name": "git diff-tree", "offsetMs": 6146, "durationMs": 20}], "steps_before": [{"name": "git rev-parse", "offsetMs": 0, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 0, "durationMs": 1}, {"name": "git config", "offsetMs": 2, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 3, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 4, "durationMs": 1}, {"name": "git read-tree", "offsetMs": 65, "durationMs": 38}, {"name": "git add", "arguments": "add --pathspec-from-file=- --pathspec-file-nul", "offsetMs": 170, "durationMs": 3025}, {"name": "git update-index", "offsetMs": 3197, "durationMs": 10}, {"name": "git ls-files", "offsetMs": 3207, "durationMs": 3}, {"name": "git diff", "offsetMs": 3211, "durationMs": 15}, {"name": "git rev-parse", "offsetMs": 3228, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 3230, "durationMs": 17}, {"name": "git rev-parse", "offsetMs": 3586, "durationMs": 1}, {"name": "git check-attr", "offsetMs": 3588, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 3593, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 3599, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 3604, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 3610, "durationMs": 4}, {"name": "git hash-object", "arguments": "hash-object -w --no-filters --stdin-paths", "offsetMs": 3976, "durationMs": 1228}, {"name": "git update-index", "offsetMs": 5208, "durationMs": 12}, {"name": "git write-tree", "offsetMs": 6970, "durationMs": 95}, {"name": "git rev-parse", "offsetMs": 7065, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 7068, "durationMs": 17}, {"name": "git commit", "offsetMs": 7327, "durationMs": 72}, {"name": "git rev-parse", "offsetMs": 7400, "durationMs": 1}, {"name": "git cat-file", "offsetMs": 7402, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 9035, "durationMs": 1}, {"name": "git diff-tree", "offsetMs": 9037, "durationMs": 20}]}]}, {"shape": "corrections-20000", "reason": "the corrections shape at twice the issue's size, a shape the issue measured outside the rule", "spread": {"control-a": {"ms": [13866.5, 14037.5], "spread": {"min_ms": 13866.5, "max_ms": 14037.5, "range_ms": 171.0, "range_of_median": 0.0123}, "median_ms": 13952.0}, "control-b": {"ms": [14178.3, 13933.9], "spread": {"min_ms": 13933.9, "max_ms": 14178.3, "range_ms": 244.4, "range_of_median": 0.0174}, "median_ms": 14056.1}}, "spread_ratios": [0.978, 1.0074], "failed_rounds": [], "median_ratio": 4.0263, "ratio_range": [4.0, 4.0588], "median_delta_ms": 10510.5, "delta_range_ms": [10275.7, 10576.4], "median_ratio_main_over_before": 0.7385, "ratio_main_over_before_range": [0.7352, 0.7546], "median_ratio_before_over_native": 5.4406, "ratio_before_over_native_range": [5.3354, 5.496], "rounds_inside": 0, "rounds_inside_before": 0, "rounds_total": 3, "rounds_with_one_tree": 3, "rounds": [{"round": 0, "native_ms": 3436.2, "main_ms": 13946.7, "before_ms": 18885.2, "delta_ms": 10510.5, "limit_ms": 6872.4, "ratio": 4.0588, "inside": false, "inside_before": false, "ratio_main_over_before": 0.7385, "ratio_before_over_native": 5.496, "same_tree": true, "corrected": true, "answered_by_the_service": true, "steps": [{"name": "git rev-parse", "offsetMs": 0, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 0, "durationMs": 1}, {"name": "git config", "offsetMs": 3, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 4, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 6, "durationMs": 1}, {"name": "git read-tree", "offsetMs": 117, "durationMs": 26}, {"name": "git check-attr", "offsetMs": 260, "durationMs": 79}, {"name": "git update-index", "offsetMs": 1584, "durationMs": 129}, {"name": "git ls-files", "offsetMs": 1714, "durationMs": 3}, {"name": "git diff", "offsetMs": 1718, "durationMs": 20}, {"name": "git rev-parse", "offsetMs": 1742, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 1744, "durationMs": 25}, {"name": "git rev-parse", "offsetMs": 1791, "durationMs": 1}, {"name": "git check-attr", "offsetMs": 1793, "durationMs": 6}, {"name": "git check-attr", "offsetMs": 1801, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 1806, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 1812, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 1818, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 1823, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 1828, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 1834, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 1839, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 1845, "durationMs": 4}, {"name": "git hash-object", "arguments": "hash-object -w --no-filters --stdin-paths", "offsetMs": 2565, "durationMs": 2410}, {"name": "git update-index", "offsetMs": 4980, "durationMs": 19}, {"name": "git write-tree", "offsetMs": 8801, "durationMs": 100}, {"name": "git rev-parse", "offsetMs": 8902, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 8906, "durationMs": 24}, {"name": "git commit", "offsetMs": 9942, "durationMs": 134}, {"name": "git rev-parse", "offsetMs": 10076, "durationMs": 1}, {"name": "git cat-file", "offsetMs": 10078, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 13211, "durationMs": 1}, {"name": "git diff-tree", "offsetMs": 13213, "durationMs": 27}], "steps_before": [{"name": "git rev-parse", "offsetMs": 0, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 0, "durationMs": 1}, {"name": "git config", "offsetMs": 3, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 4, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 5, "durationMs": 1}, {"name": "git read-tree", "offsetMs": 115, "durationMs": 30}, {"name": "git add", "arguments": "add --pathspec-from-file=- --pathspec-file-nul", "offsetMs": 259, "durationMs": 5561}, {"name": "git update-index", "offsetMs": 5822, "durationMs": 10}, {"name": "git ls-files", "offsetMs": 5834, "durationMs": 3}, {"name": "git diff", "offsetMs": 5838, "durationMs": 19}, {"name": "git rev-parse", "offsetMs": 5861, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 5862, "durationMs": 26}, {"name": "git rev-parse", "offsetMs": 6560, "durationMs": 1}, {"name": "git check-attr", "offsetMs": 6562, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 6568, "durationMs": 5}, {"name": "git check-attr", "offsetMs": 6574, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 6580, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 6585, "durationMs": 5}, {"name": "git check-attr", "offsetMs": 6591, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 6596, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 6602, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 6607, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 6612, "durationMs": 4}, {"name": "git hash-object", "arguments": "hash-object -w --no-filters --stdin-paths", "offsetMs": 7333, "durationMs": 2620}, {"name": "git update-index", "offsetMs": 9959, "durationMs": 16}, {"name": "git write-tree", "offsetMs": 13730, "durationMs": 96}, {"name": "git rev-parse", "offsetMs": 13826, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 13830, "durationMs": 24}, {"name": "git commit", "offsetMs": 14845, "durationMs": 138}, {"name": "git rev-parse", "offsetMs": 14984, "durationMs": 2}, {"name": "git cat-file", "offsetMs": 14987, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 18160, "durationMs": 1}, {"name": "git diff-tree", "offsetMs": 18162, "durationMs": 27}]}, {"round": 1, "native_ms": 3425.2, "main_ms": 13700.9, "before_ms": 18635.1, "delta_ms": 10275.7, "limit_ms": 6850.4, "ratio": 4.0, "inside": false, "inside_before": false, "ratio_main_over_before": 0.7352, "ratio_before_over_native": 5.4406, "same_tree": true, "corrected": true, "answered_by_the_service": true, "steps": [{"name": "git rev-parse", "offsetMs": 0, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 0, "durationMs": 1}, {"name": "git config", "offsetMs": 3, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 4, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 6, "durationMs": 1}, {"name": "git read-tree", "offsetMs": 114, "durationMs": 33}, {"name": "git check-attr", "offsetMs": 263, "durationMs": 88}, {"name": "git update-index", "offsetMs": 1625, "durationMs": 133}, {"name": "git ls-files", "offsetMs": 1759, "durationMs": 3}, {"name": "git diff", "offsetMs": 1763, "durationMs": 21}, {"name": "git rev-parse", "offsetMs": 1788, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 1790, "durationMs": 24}, {"name": "git rev-parse", "offsetMs": 1838, "durationMs": 1}, {"name": "git check-attr", "offsetMs": 1839, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 1845, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 1851, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 1856, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 1862, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 1867, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 1872, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 1878, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 1883, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 1888, "durationMs": 4}, {"name": "git hash-object", "arguments": "hash-object -w --no-filters --stdin-paths", "offsetMs": 2587, "durationMs": 2389}, {"name": "git update-index", "offsetMs": 4982, "durationMs": 23}, {"name": "git write-tree", "offsetMs": 8674, "durationMs": 99}, {"name": "git rev-parse", "offsetMs": 8774, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 8777, "durationMs": 26}, {"name": "git commit", "offsetMs": 9753, "durationMs": 132}, {"name": "git rev-parse", "offsetMs": 9886, "durationMs": 1}, {"name": "git cat-file", "offsetMs": 9888, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 12976, "durationMs": 1}, {"name": "git diff-tree", "offsetMs": 12978, "durationMs": 27}], "steps_before": [{"name": "git rev-parse", "offsetMs": 0, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 0, "durationMs": 1}, {"name": "git config", "offsetMs": 3, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 5, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 6, "durationMs": 1}, {"name": "git read-tree", "offsetMs": 114, "durationMs": 31}, {"name": "git add", "arguments": "add --pathspec-from-file=- --pathspec-file-nul", "offsetMs": 265, "durationMs": 5531}, {"name": "git update-index", "offsetMs": 5798, "durationMs": 10}, {"name": "git ls-files", "offsetMs": 5809, "durationMs": 3}, {"name": "git diff", "offsetMs": 5813, "durationMs": 19}, {"name": "git rev-parse", "offsetMs": 5836, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 5838, "durationMs": 26}, {"name": "git rev-parse", "offsetMs": 6532, "durationMs": 1}, {"name": "git check-attr", "offsetMs": 6534, "durationMs": 5}, {"name": "git check-attr", "offsetMs": 6540, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 6546, "durationMs": 5}, {"name": "git check-attr", "offsetMs": 6552, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 6558, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 6563, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 6569, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 6574, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 6580, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 6585, "durationMs": 4}, {"name": "git hash-object", "arguments": "hash-object -w --no-filters --stdin-paths", "offsetMs": 7306, "durationMs": 2434}, {"name": "git update-index", "offsetMs": 9746, "durationMs": 16}, {"name": "git write-tree", "offsetMs": 13532, "durationMs": 95}, {"name": "git rev-parse", "offsetMs": 13628, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 13632, "durationMs": 26}, {"name": "git commit", "offsetMs": 14662, "durationMs": 132}, {"name": "git rev-parse", "offsetMs": 14795, "durationMs": 1}, {"name": "git cat-file", "offsetMs": 14797, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 17896, "durationMs": 1}, {"name": "git diff-tree", "offsetMs": 17898, "durationMs": 27}]}, {"round": 2, "native_ms": 3494.8, "main_ms": 14071.2, "before_ms": 18646.3, "delta_ms": 10576.4, "limit_ms": 6989.6, "ratio": 4.0263, "inside": false, "inside_before": false, "ratio_main_over_before": 0.7546, "ratio_before_over_native": 5.3354, "same_tree": true, "corrected": true, "answered_by_the_service": true, "steps": [{"name": "git rev-parse", "offsetMs": 0, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 0, "durationMs": 1}, {"name": "git config", "offsetMs": 3, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 4, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 6, "durationMs": 1}, {"name": "git read-tree", "offsetMs": 119, "durationMs": 35}, {"name": "git check-attr", "offsetMs": 277, "durationMs": 73}, {"name": "git update-index", "offsetMs": 1661, "durationMs": 131}, {"name": "git ls-files", "offsetMs": 1794, "durationMs": 3}, {"name": "git diff", "offsetMs": 1798, "durationMs": 21}, {"name": "git rev-parse", "offsetMs": 1824, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 1826, "durationMs": 25}, {"name": "git rev-parse", "offsetMs": 1878, "durationMs": 1}, {"name": "git check-attr", "offsetMs": 1880, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 1886, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 1892, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 1897, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 1903, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 1909, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 1915, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 1920, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 1926, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 1932, "durationMs": 4}, {"name": "git hash-object", "arguments": "hash-object -w --no-filters --stdin-paths", "offsetMs": 2642, "durationMs": 2463}, {"name": "git update-index", "offsetMs": 5112, "durationMs": 16}, {"name": "git write-tree", "offsetMs": 8911, "durationMs": 102}, {"name": "git rev-parse", "offsetMs": 9014, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 9018, "durationMs": 26}, {"name": "git commit", "offsetMs": 10025, "durationMs": 131}, {"name": "git rev-parse", "offsetMs": 10157, "durationMs": 1}, {"name": "git cat-file", "offsetMs": 10159, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 13336, "durationMs": 1}, {"name": "git diff-tree", "offsetMs": 13338, "durationMs": 28}], "steps_before": [{"name": "git rev-parse", "offsetMs": 0, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 0, "durationMs": 1}, {"name": "git config", "offsetMs": 3, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 4, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 6, "durationMs": 1}, {"name": "git read-tree", "offsetMs": 115, "durationMs": 52}, {"name": "git add", "arguments": "add --pathspec-from-file=- --pathspec-file-nul", "offsetMs": 282, "durationMs": 5510}, {"name": "git update-index", "offsetMs": 5794, "durationMs": 11}, {"name": "git ls-files", "offsetMs": 5806, "durationMs": 3}, {"name": "git diff", "offsetMs": 5810, "durationMs": 19}, {"name": "git rev-parse", "offsetMs": 5832, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 5834, "durationMs": 27}, {"name": "git rev-parse", "offsetMs": 6529, "durationMs": 1}, {"name": "git check-attr", "offsetMs": 6531, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 6537, "durationMs": 5}, {"name": "git check-attr", "offsetMs": 6544, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 6549, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 6555, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 6560, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 6566, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 6571, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 6577, "durationMs": 4}, {"name": "git check-attr", "offsetMs": 6582, "durationMs": 4}, {"name": "git hash-object", "arguments": "hash-object -w --no-filters --stdin-paths", "offsetMs": 7348, "durationMs": 2541}, {"name": "git update-index", "offsetMs": 9896, "durationMs": 16}, {"name": "git write-tree", "offsetMs": 13614, "durationMs": 93}, {"name": "git rev-parse", "offsetMs": 13708, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 13711, "durationMs": 25}, {"name": "git commit", "offsetMs": 14738, "durationMs": 130}, {"name": "git rev-parse", "offsetMs": 14869, "durationMs": 1}, {"name": "git cat-file", "offsetMs": 14871, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 17959, "durationMs": 1}, {"name": "git diff-tree", "offsetMs": 17961, "durationMs": 31}]}]}, {"shape": "edits-20000", "reason": "the issue's 20,000 changed files, named in the commit (the issue's own shape)", "spread": {"control-a": {"ms": [3219.6, 3191.7], "spread": {"min_ms": 3191.7, "max_ms": 3219.6, "range_ms": 27.9, "range_of_median": 0.0087}, "median_ms": 3205.6}, "control-b": {"ms": [3180.7, 3155.6], "spread": {"min_ms": 3155.6, "max_ms": 3180.7, "range_ms": 25.1, "range_of_median": 0.0079}, "median_ms": 3168.1}}, "spread_ratios": [1.0122, 1.0114], "failed_rounds": [], "median_ratio": 0.9352, "ratio_range": [0.927, 0.9356], "median_delta_ms": -223.9, "delta_range_ms": [-252.8, -219.3], "median_ratio_main_over_before": 0.3948, "ratio_main_over_before_range": [0.3922, 0.3952], "median_ratio_before_over_native": 2.3664, "ratio_before_over_native_range": [2.3637, 2.3695], "rounds_inside": 3, "rounds_inside_before": 3, "rounds_total": 3, "rounds_with_one_tree": 3, "rounds": [{"round": 0, "native_ms": 3475.7, "main_ms": 3251.8, "before_ms": 8235.8, "delta_ms": -223.9, "limit_ms": 6951.4, "ratio": 0.9356, "inside": true, "inside_before": true, "ratio_main_over_before": 0.3948, "ratio_before_over_native": 2.3695, "same_tree": true, "corrected": false, "answered_by_the_service": true, "steps": [{"name": "git rev-parse", "offsetMs": 0, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 0, "durationMs": 1}, {"name": "git config", "offsetMs": 3, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 4, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 5, "durationMs": 1}, {"name": "git read-tree", "offsetMs": 115, "durationMs": 45}, {"name": "git check-attr", "offsetMs": 279, "durationMs": 78}, {"name": "git update-index", "offsetMs": 1624, "durationMs": 131}, {"name": "git ls-files", "offsetMs": 1757, "durationMs": 3}, {"name": "git diff", "offsetMs": 1761, "durationMs": 20}, {"name": "git rev-parse", "offsetMs": 1786, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 1788, "durationMs": 24}, {"name": "git diff-index", "offsetMs": 1842, "durationMs": 29}, {"name": "git commit", "offsetMs": 2767, "durationMs": 61}, {"name": "git rev-parse", "offsetMs": 2829, "durationMs": 1}, {"name": "git cat-file", "offsetMs": 2832, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 3176, "durationMs": 1}, {"name": "git diff-tree", "offsetMs": 3177, "durationMs": 27}], "steps_before": [{"name": "git rev-parse", "offsetMs": 0, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 0, "durationMs": 1}, {"name": "git config", "offsetMs": 3, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 5, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 7, "durationMs": 1}, {"name": "git read-tree", "offsetMs": 116, "durationMs": 34}, {"name": "git add", "arguments": "add --pathspec-from-file=- --pathspec-file-nul", "offsetMs": 263, "durationMs": 5731}, {"name": "git update-index", "offsetMs": 5995, "durationMs": 9}, {"name": "git ls-files", "offsetMs": 6005, "durationMs": 3}, {"name": "git diff", "offsetMs": 6009, "durationMs": 19}, {"name": "git rev-parse", "offsetMs": 6031, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 6033, "durationMs": 25}, {"name": "git diff-index", "offsetMs": 6715, "durationMs": 26}, {"name": "git commit", "offsetMs": 7696, "durationMs": 104}, {"name": "git rev-parse", "offsetMs": 7801, "durationMs": 2}, {"name": "git cat-file", "offsetMs": 7803, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 8161, "durationMs": 2}, {"name": "git diff-tree", "offsetMs": 8163, "durationMs": 27}]}, {"round": 1, "native_ms": 3383.4, "main_ms": 3164.1, "before_ms": 8006.4, "delta_ms": -219.3, "limit_ms": 6766.8, "ratio": 0.9352, "inside": true, "inside_before": true, "ratio_main_over_before": 0.3952, "ratio_before_over_native": 2.3664, "same_tree": true, "corrected": false, "answered_by_the_service": true, "steps": [{"name": "git rev-parse", "offsetMs": 0, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 0, "durationMs": 1}, {"name": "git config", "offsetMs": 3, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 4, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 5, "durationMs": 1}, {"name": "git read-tree", "offsetMs": 112, "durationMs": 47}, {"name": "git check-attr", "offsetMs": 272, "durationMs": 90}, {"name": "git update-index", "offsetMs": 1572, "durationMs": 130}, {"name": "git ls-files", "offsetMs": 1702, "durationMs": 3}, {"name": "git diff", "offsetMs": 1706, "durationMs": 20}, {"name": "git rev-parse", "offsetMs": 1731, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 1733, "durationMs": 24}, {"name": "git diff-index", "offsetMs": 1784, "durationMs": 25}, {"name": "git commit", "offsetMs": 2657, "durationMs": 68}, {"name": "git rev-parse", "offsetMs": 2725, "durationMs": 1}, {"name": "git cat-file", "offsetMs": 2727, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 3090, "durationMs": 1}, {"name": "git diff-tree", "offsetMs": 3092, "durationMs": 27}], "steps_before": [{"name": "git rev-parse", "offsetMs": 0, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 0, "durationMs": 1}, {"name": "git config", "offsetMs": 3, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 5, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 6, "durationMs": 1}, {"name": "git read-tree", "offsetMs": 113, "durationMs": 30}, {"name": "git add", "arguments": "add --pathspec-from-file=- --pathspec-file-nul", "offsetMs": 255, "durationMs": 5494}, {"name": "git update-index", "offsetMs": 5750, "durationMs": 11}, {"name": "git ls-files", "offsetMs": 5762, "durationMs": 3}, {"name": "git diff", "offsetMs": 5766, "durationMs": 20}, {"name": "git rev-parse", "offsetMs": 5790, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 5791, "durationMs": 25}, {"name": "git diff-index", "offsetMs": 6486, "durationMs": 25}, {"name": "git commit", "offsetMs": 7462, "durationMs": 102}, {"name": "git rev-parse", "offsetMs": 7565, "durationMs": 2}, {"name": "git cat-file", "offsetMs": 7567, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 7935, "durationMs": 1}, {"name": "git diff-tree", "offsetMs": 7936, "durationMs": 26}]}, {"round": 2, "native_ms": 3464.6, "main_ms": 3211.8, "before_ms": 8189.2, "delta_ms": -252.8, "limit_ms": 6929.2, "ratio": 0.927, "inside": true, "inside_before": true, "ratio_main_over_before": 0.3922, "ratio_before_over_native": 2.3637, "same_tree": true, "corrected": false, "answered_by_the_service": true, "steps": [{"name": "git rev-parse", "offsetMs": 0, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 0, "durationMs": 1}, {"name": "git config", "offsetMs": 3, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 4, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 5, "durationMs": 1}, {"name": "git read-tree", "offsetMs": 115, "durationMs": 51}, {"name": "git check-attr", "offsetMs": 289, "durationMs": 78}, {"name": "git update-index", "offsetMs": 1608, "durationMs": 131}, {"name": "git ls-files", "offsetMs": 1740, "durationMs": 3}, {"name": "git diff", "offsetMs": 1744, "durationMs": 20}, {"name": "git rev-parse", "offsetMs": 1769, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 1771, "durationMs": 25}, {"name": "git diff-index", "offsetMs": 1825, "durationMs": 24}, {"name": "git commit", "offsetMs": 2718, "durationMs": 64}, {"name": "git rev-parse", "offsetMs": 2782, "durationMs": 2}, {"name": "git cat-file", "offsetMs": 2785, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 3136, "durationMs": 1}, {"name": "git diff-tree", "offsetMs": 3137, "durationMs": 27}], "steps_before": [{"name": "git rev-parse", "offsetMs": 0, "durationMs": 2}, {"name": "git rev-parse", "offsetMs": 0, "durationMs": 1}, {"name": "git config", "offsetMs": 3, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 4, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 6, "durationMs": 1}, {"name": "git read-tree", "offsetMs": 114, "durationMs": 25}, {"name": "git add", "arguments": "add --pathspec-from-file=- --pathspec-file-nul", "offsetMs": 251, "durationMs": 5629}, {"name": "git update-index", "offsetMs": 5882, "durationMs": 10}, {"name": "git ls-files", "offsetMs": 5894, "durationMs": 3}, {"name": "git diff", "offsetMs": 5897, "durationMs": 19}, {"name": "git rev-parse", "offsetMs": 5921, "durationMs": 1}, {"name": "git diff-index", "offsetMs": 5923, "durationMs": 26}, {"name": "git diff-index", "offsetMs": 6625, "durationMs": 25}, {"name": "git commit", "offsetMs": 7615, "durationMs": 105}, {"name": "git rev-parse", "offsetMs": 7721, "durationMs": 2}, {"name": "git cat-file", "offsetMs": 7723, "durationMs": 1}, {"name": "git rev-parse", "offsetMs": 8114, "durationMs": 1}, {"name": "git diff-tree", "offsetMs": 8116, "durationMs": 27}]}]}]}
+MEASURE: 2026-12-07T14:31:31+00:00 ends the measurement
+MEASURE: 2026-12-07T14:31:31+00:00 the three shapes, compact
+wrote /mnt/shared/kept-samples-2026-12-07-the-one-pack-staging.json
+binary (main's tip): /home/ubuntu/bins/branch
+binary (tree before the three merges): /home/ubuntu/bins/main-tip
+spread rounds: 2 paired rounds: 3 planted: 0.0 ms
+
+=== corrections-10000 (the issue's 10,000 final-newline corrections, named in the commit)
+  spread arm control-a: ms [6746.7, 6424.1] median 6585.4 range {'min_ms': 6424.1, 'max_ms': 6746.7, 'range_ms': 322.6, 'range_of_median': 0.049}
+  spread arm control-b: ms [6523.7, 6546.8] median 6535.2 range {'min_ms': 6523.7, 'max_ms': 6546.8, 'range_ms': 23.1, 'range_of_median': 0.0035}
+  spread pair ratios: [1.0342, 0.9813]
+  spread ratio median 1.0077 range [0.9813, 1.0342]
+  round 0: native 1887.3 main 6559.1 before 9426.1 delta 4671.8 limit 5000.0 ratio 3.4754 inside True | before delta 7538.8 inside False | main/before 0.6958 | same_tree True corrected True
+  round 1: native 1804.5 main 6692.7 before 9418.7 delta 4888.2 limit 5000.0 ratio 3.7089 inside True | before delta 7614.2 inside False | main/before 0.7106 | same_tree True corrected True
+  round 2: native 1837.7 main 6520.9 before 9408.2 delta 4683.2 limit 5000.0 ratio 3.5484 inside True | before delta 7570.5 inside False | main/before 0.6931 | same_tree True corrected True
+  delta (main over native) median 4683.2 range [4671.8, 4888.2]
+  main over native: median 3.5484 range 3.4754 to 3.7089
+  main over before: median 0.6958 range 0.6931 to 0.7106
+  before over native: median 5.1196 range 4.9945 to 5.2196
+  spread of one arm against itself: median 1.0077 range 0.9813 to 1.0342
+  rounds inside the rule (main's tip) 3 of 3
+  rounds inside the rule (the tree before the three) 0 of 3
+  rounds all three arms landed one tree 3 of 3
+  --- main's tip, split by its own record
+  phase routeMs        median      2.0 range [2, 2]
+  phase prepareMs      median   4292.0 range [4211, 4330]
+  phase buildMs        median    316.0 range [310, 322]
+  phase provisionMs    median      0.0 range [0, 0]
+  phase submitMs       median    407.0 range [395, 410]
+  phase afterLandingMs median   1195.0 range [1162, 1281]
+  phase gateMs         median    354.0 range [340, 356]
+  phase handoffMs      median      0.0 range [0, 1]
+  phase closingMs      median      0.0 range [0, 0]
+  phase otherMs        median      5.0 range [4, 7]
+  phase totalMs        median   6540.0 range [6502, 6673]
+  step git hash-object                              median per round   1186.0 ms  in 3 of 3 rounds  total    3587.0 ms
+  step git write-tree                               median per round     99.0 ms  in 3 of 3 rounds  total     300.0 ms
+  step git update-index                             median per round     87.0 ms  in 3 of 3 rounds  total     276.0 ms
+  step git commit                                   median per round     73.0 ms  in 3 of 3 rounds  total     216.0 ms
+  step git check-attr                               median per round     61.0 ms  in 3 of 3 rounds  total     184.0 ms
+  step git diff-index                               median per round     35.0 ms  in 3 of 3 rounds  total     105.0 ms
+  step git read-tree                                median per round     30.0 ms  in 3 of 3 rounds  total     108.0 ms
+  step git diff-tree                                median per round     21.0 ms  in 3 of 3 rounds  total      62.0 ms
+  step git diff                                     median per round     15.0 ms  in 3 of 3 rounds  total      45.0 ms
+  step git rev-parse                                median per round     10.0 ms  in 3 of 3 rounds  total      31.0 ms
+  step git ls-files                                 median per round      4.0 ms  in 3 of 3 rounds  total      12.0 ms
+  step git config                                   median per round      1.0 ms  in 3 of 3 rounds  total       3.0 ms
+  step git cat-file                                 median per round      1.0 ms  in 3 of 3 rounds  total       3.0 ms
+  seam policy blob write                            median per round   1188.0 ms  in 3 of 3 rounds  total    3593.0 ms
+  seam policy final-newline at post-commit          median per round    351.0 ms  in 3 of 3 rounds  total    1041.0 ms
+  seam policy final-newline at pre-forward          median per round     64.0 ms  in 3 of 3 rounds  total     192.0 ms
+  seam candidates prepared                          median per round     58.0 ms  in 3 of 3 rounds  total     174.0 ms
+  seam policy entry write                           median per round     13.0 ms  in 3 of 3 rounds  total      39.0 ms
+  seam index copy                                   median per round      1.0 ms  in 3 of 3 rounds  total       3.0 ms
+  seam policy linked-worktree-only at pre-forward   median per round      1.0 ms  in 3 of 3 rounds  total       3.0 ms
+  seam index read                                   median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam index seed                                   median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam index equals base                            median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam index stat check                             median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam policy require-root at pre-forward           median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam policy branch-worktree-only at pre-forward   median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam policy add-explicit at pre-forward           median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  prepare part worktreeRecords                          median per round   1433.0 ms  in 3 of 3 rounds  total    4246.0 ms
+  prepare part policies                                 median per round    703.0 ms  in 3 of 3 rounds  total    2128.0 ms
+  prepare part index                                    median per round    552.0 ms  in 3 of 3 rounds  total    1659.0 ms
+  prepare part stagedDeletions                          median per round     33.0 ms  in 3 of 3 rounds  total     100.0 ms
+  prepare part changes                                  median per round      8.0 ms  in 3 of 3 rounds  total      24.0 ms
+  prepare part layout                                   median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  prepare part unmergedBefore                           median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  prepare part capture                                  median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  prepare part scratch                                  median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  prepare part interactive                              median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  prepare part conclusionState                          median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  prepare part unmergedFiles                            median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  prepare part changedPaths                             median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  prepare part treeCheck                                median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  --- the tree before the three, split by its own record
+  phase routeMs        median      2.0 range [2, 3]
+  phase prepareMs      median   7117.0 range [7089, 7125]
+  phase buildMs        median    313.0 range [312, 344]
+  phase provisionMs    median      0.0 range [0, 0]
+  phase submitMs       median    388.0 range [382, 405]
+  phase afterLandingMs median   1196.0 range [1193, 1237]
+  phase gateMs         median    354.0 range [349, 362]
+  phase handoffMs      median      0.0 range [0, 1]
+  phase closingMs      median      0.0 range [0, 0]
+  phase otherMs        median      3.0 range [3, 4]
+  phase totalMs        median   9399.0 range [9390, 9406]
+  step git add                                      median per round   3025.0 ms  in 3 of 3 rounds  total    9044.0 ms
+  step git hash-object                              median per round   1227.0 ms  in 3 of 3 rounds  total    3649.0 ms
+  step git write-tree                               median per round     95.0 ms  in 3 of 3 rounds  total     287.0 ms
+  step git commit                                   median per round     72.0 ms  in 3 of 3 rounds  total     220.0 ms
+  step git read-tree                                median per round     38.0 ms  in 3 of 3 rounds  total     134.0 ms
+  step git diff-index                               median per round     34.0 ms  in 3 of 3 rounds  total     104.0 ms
+  step git update-index                             median per round     22.0 ms  in 3 of 3 rounds  total      66.0 ms
+  step git check-attr                               median per round     21.0 ms  in 3 of 3 rounds  total      63.0 ms
+  step git diff-tree                                median per round     20.0 ms  in 3 of 3 rounds  total      60.0 ms
+  step git diff                                     median per round     15.0 ms  in 3 of 3 rounds  total      44.0 ms
+  step git rev-parse                                median per round     11.0 ms  in 3 of 3 rounds  total      32.0 ms
+  step git ls-files                                 median per round      3.0 ms  in 3 of 3 rounds  total       9.0 ms
+  step git config                                   median per round      1.0 ms  in 3 of 3 rounds  total       3.0 ms
+  step git cat-file                                 median per round      1.0 ms  in 3 of 3 rounds  total       3.0 ms
+  seam policy blob write                            median per round   1229.0 ms  in 3 of 3 rounds  total    3655.0 ms
+  seam policy final-newline at pre-forward          median per round    394.0 ms  in 3 of 3 rounds  total    1189.0 ms
+  seam policy final-newline at post-commit          median per round    350.0 ms  in 3 of 3 rounds  total    1055.0 ms
+  seam candidates prepared                          median per round     55.0 ms  in 3 of 3 rounds  total     166.0 ms
+  seam policy entry write                           median per round     13.0 ms  in 3 of 3 rounds  total      40.0 ms
+  seam index copy                                   median per round      1.0 ms  in 3 of 3 rounds  total       3.0 ms
+  seam policy linked-worktree-only at pre-forward   median per round      1.0 ms  in 3 of 3 rounds  total       3.0 ms
+  seam index read                                   median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam index seed                                   median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam index equals base                            median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam index stat check                             median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam policy require-root at pre-forward           median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam policy branch-worktree-only at pre-forward   median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam policy add-explicit at pre-forward           median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+
+=== corrections-20000 (the corrections shape at twice the issue's size, a shape the issue measured outside the rule)
+  spread arm control-a: ms [13866.5, 14037.5] median 13952.0 range {'min_ms': 13866.5, 'max_ms': 14037.5, 'range_ms': 171.0, 'range_of_median': 0.0123}
+  spread arm control-b: ms [14178.3, 13933.9] median 14056.1 range {'min_ms': 13933.9, 'max_ms': 14178.3, 'range_ms': 244.4, 'range_of_median': 0.0174}
+  spread pair ratios: [0.978, 1.0074]
+  spread ratio median 0.9927 range [0.978, 1.0074]
+  round 0: native 3436.2 main 13946.7 before 18885.2 delta 10510.5 limit 6872.4 ratio 4.0588 inside False | before delta 15449.0 inside False | main/before 0.7385 | same_tree True corrected True
+  round 1: native 3425.2 main 13700.9 before 18635.1 delta 10275.7 limit 6850.4 ratio 4.0000 inside False | before delta 15209.9 inside False | main/before 0.7352 | same_tree True corrected True
+  round 2: native 3494.8 main 14071.2 before 18646.3 delta 10576.4 limit 6989.6 ratio 4.0263 inside False | before delta 15151.5 inside False | main/before 0.7546 | same_tree True corrected True
+  delta (main over native) median 10510.5 range [10275.7, 10576.4]
+  main over native: median 4.0263 range 4.0000 to 4.0588
+  main over before: median 0.7385 range 0.7352 to 0.7546
+  before over native: median 5.4406 range 5.3354 to 5.4960
+  spread of one arm against itself: median 0.9927 range 0.9780 to 1.0074
+  rounds inside the rule (main's tip) 0 of 3
+  rounds inside the rule (the tree before the three) 0 of 3
+  rounds all three arms landed one tree 3 of 3
+  --- main's tip, split by its own record
+  phase routeMs        median      3.0 range [3, 3]
+  phase prepareMs      median   8941.0 range [8814, 9054]
+  phase buildMs        median   1103.0 range [1072, 1135]
+  phase provisionMs    median      0.0 range [0, 0]
+  phase submitMs       median    704.0 range [703, 743]
+  phase afterLandingMs median   2378.0 range [2372, 2460]
+  phase gateMs         median    704.0 range [693, 705]
+  phase handoffMs      median      0.0 range [0, 1]
+  phase closingMs      median      0.0 range [0, 0]
+  phase otherMs        median      8.0 range [7, 9]
+  phase totalMs        median  13917.0 range [13671, 14041]
+  step git hash-object                              median per round   2410.0 ms  in 3 of 3 rounds  total    7262.0 ms
+  step git update-index                             median per round    148.0 ms  in 3 of 3 rounds  total     451.0 ms
+  step git commit                                   median per round    132.0 ms  in 3 of 3 rounds  total     397.0 ms
+  step git check-attr                               median per round    121.0 ms  in 3 of 3 rounds  total     362.0 ms
+  step git write-tree                               median per round    100.0 ms  in 3 of 3 rounds  total     301.0 ms
+  step git diff-index                               median per round     50.0 ms  in 3 of 3 rounds  total     150.0 ms
+  step git read-tree                                median per round     33.0 ms  in 3 of 3 rounds  total      94.0 ms
+  step git diff-tree                                median per round     27.0 ms  in 3 of 3 rounds  total      82.0 ms
+  step git diff                                     median per round     21.0 ms  in 3 of 3 rounds  total      62.0 ms
+  step git rev-parse                                median per round     10.0 ms  in 3 of 3 rounds  total      30.0 ms
+  step git ls-files                                 median per round      3.0 ms  in 3 of 3 rounds  total       9.0 ms
+  step git config                                   median per round      1.0 ms  in 3 of 3 rounds  total       3.0 ms
+  step git cat-file                                 median per round      1.0 ms  in 3 of 3 rounds  total       4.0 ms
+  seam policy blob write                            median per round   2413.0 ms  in 3 of 3 rounds  total    7274.0 ms
+  seam policy final-newline at post-commit          median per round    699.0 ms  in 3 of 3 rounds  total    2088.0 ms
+  seam policy final-newline at pre-forward          median per round    118.0 ms  in 3 of 3 rounds  total     357.0 ms
+  seam candidates prepared                          median per round     87.0 ms  in 3 of 3 rounds  total     266.0 ms
+  seam policy entry write                           median per round     21.0 ms  in 3 of 3 rounds  total      63.0 ms
+  seam policy linked-worktree-only at pre-forward   median per round      3.0 ms  in 3 of 3 rounds  total       9.0 ms
+  seam index copy                                   median per round      1.0 ms  in 3 of 3 rounds  total       3.0 ms
+  seam index read                                   median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam index seed                                   median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam index equals base                            median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam index stat check                             median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam policy require-root at pre-forward           median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam policy branch-worktree-only at pre-forward   median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam policy add-explicit at pre-forward           median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  prepare part worktreeRecords                          median per round   2853.0 ms  in 3 of 3 rounds  total    8476.0 ms
+  prepare part policies                                 median per round   1681.0 ms  in 3 of 3 rounds  total    5017.0 ms
+  prepare part index                                    median per round   1438.0 ms  in 3 of 3 rounds  total    4335.0 ms
+  prepare part stagedDeletions                          median per round     57.0 ms  in 3 of 3 rounds  total     170.0 ms
+  prepare part changes                                  median per round     15.0 ms  in 3 of 3 rounds  total      45.0 ms
+  prepare part layout                                   median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  prepare part unmergedBefore                           median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  prepare part capture                                  median per round      0.0 ms  in 3 of 3 rounds  total       1.0 ms
+  prepare part scratch                                  median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  prepare part interactive                              median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  prepare part conclusionState                          median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  prepare part unmergedFiles                            median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  prepare part changedPaths                             median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  prepare part treeCheck                                median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  --- the tree before the three, split by its own record
+  phase routeMs        median      3.0 range [3, 3]
+  phase prepareMs      median  13744.0 range [13665, 13862]
+  phase buildMs        median   1125.0 range [1123, 1131]
+  phase provisionMs    median      0.0 range [0, 0]
+  phase submitMs       median    673.0 range [659, 678]
+  phase afterLandingMs median   2419.0 range [2415, 2484]
+  phase gateMs         median    694.0 range [658, 708]
+  phase handoffMs      median      1.0 range [0, 1]
+  phase closingMs      median      0.0 range [0, 0]
+  phase otherMs        median      7.0 range [6, 8]
+  phase totalMs        median  18618.0 range [18606, 18856]
+  step git add                                      median per round   5531.0 ms  in 3 of 3 rounds  total   16602.0 ms
+  step git hash-object                              median per round   2541.0 ms  in 3 of 3 rounds  total    7595.0 ms
+  step git commit                                   median per round    132.0 ms  in 3 of 3 rounds  total     400.0 ms
+  step git write-tree                               median per round     95.0 ms  in 3 of 3 rounds  total     284.0 ms
+  step git diff-index                               median per round     52.0 ms  in 3 of 3 rounds  total     154.0 ms
+  step git check-attr                               median per round     42.0 ms  in 3 of 3 rounds  total     125.0 ms
+  step git read-tree                                median per round     31.0 ms  in 3 of 3 rounds  total     113.0 ms
+  step git diff-tree                                median per round     27.0 ms  in 3 of 3 rounds  total      85.0 ms
+  step git update-index                             median per round     26.0 ms  in 3 of 3 rounds  total      79.0 ms
+  step git diff                                     median per round     19.0 ms  in 3 of 3 rounds  total      57.0 ms
+  step git rev-parse                                median per round     10.0 ms  in 3 of 3 rounds  total      31.0 ms
+  step git ls-files                                 median per round      3.0 ms  in 3 of 3 rounds  total       9.0 ms
+  step git config                                   median per round      1.0 ms  in 3 of 3 rounds  total       3.0 ms
+  step git cat-file                                 median per round      1.0 ms  in 3 of 3 rounds  total       3.0 ms
+  seam policy blob write                            median per round   2545.0 ms  in 3 of 3 rounds  total    7606.0 ms
+  seam policy final-newline at pre-forward          median per round    770.0 ms  in 3 of 3 rounds  total    2310.0 ms
+  seam policy final-newline at post-commit          median per round    689.0 ms  in 3 of 3 rounds  total    2045.0 ms
+  seam candidates prepared                          median per round     87.0 ms  in 3 of 3 rounds  total     265.0 ms
+  seam policy entry write                           median per round     17.0 ms  in 3 of 3 rounds  total      51.0 ms
+  seam policy linked-worktree-only at pre-forward   median per round      3.0 ms  in 3 of 3 rounds  total       9.0 ms
+  seam index copy                                   median per round      1.0 ms  in 3 of 3 rounds  total       3.0 ms
+  seam index read                                   median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam index seed                                   median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam index equals base                            median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam index stat check                             median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam policy require-root at pre-forward           median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam policy branch-worktree-only at pre-forward   median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam policy add-explicit at pre-forward           median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+
+=== edits-20000 (the issue's 20,000 changed files, named in the commit (the issue's own shape))
+  spread arm control-a: ms [3219.6, 3191.7] median 3205.6 range {'min_ms': 3191.7, 'max_ms': 3219.6, 'range_ms': 27.9, 'range_of_median': 0.0087}
+  spread arm control-b: ms [3180.7, 3155.6] median 3168.1 range {'min_ms': 3155.6, 'max_ms': 3180.7, 'range_ms': 25.1, 'range_of_median': 0.0079}
+  spread pair ratios: [1.0122, 1.0114]
+  spread ratio median 1.0118 range [1.0114, 1.0122]
+  round 0: native 3475.7 main 3251.8 before 8235.8 delta -223.9 limit 6951.4 ratio 0.9356 inside True | before delta 4760.1 inside True | main/before 0.3948 | same_tree True corrected False
+  round 1: native 3383.4 main 3164.1 before 8006.4 delta -219.3 limit 6766.8 ratio 0.9352 inside True | before delta 4623.0 inside True | main/before 0.3952 | same_tree True corrected False
+  round 2: native 3464.6 main 3211.8 before 8189.2 delta -252.8 limit 6929.2 ratio 0.9270 inside True | before delta 4724.6 inside True | main/before 0.3922 | same_tree True corrected False
+  delta (main over native) median -223.9 range [-252.8, -219.3]
+  main over native: median 0.9352 range 0.9270 to 0.9356
+  main over before: median 0.3948 range 0.3922 to 0.3952
+  before over native: median 2.3664 range 2.3637 to 2.3695
+  spread of one arm against itself: median 1.0118 range 1.0114 to 1.0122
+  rounds inside the rule (main's tip) 3 of 3
+  rounds inside the rule (the tree before the three) 3 of 3
+  rounds all three arms landed one tree 3 of 3
+  --- main's tip, split by its own record
+  phase routeMs        median      3.0 range [3, 3]
+  phase prepareMs      median   1856.0 range [1816, 1878]
+  phase buildMs        median    927.0 range [909, 952]
+  phase provisionMs    median      0.0 range [0, 0]
+  phase submitMs       median    347.0 range [340, 359]
+  phase afterLandingMs median      0.0 range [0, 0]
+  phase gateMs         median     47.0 range [47, 48]
+  phase handoffMs      median      0.0 range [0, 0]
+  phase closingMs      median      0.0 range [0, 0]
+  phase otherMs        median      1.0 range [1, 1]
+  phase totalMs        median   3183.0 range [3138, 3224]
+  step git update-index                             median per round    131.0 ms  in 3 of 3 rounds  total     392.0 ms
+  step git check-attr                               median per round     78.0 ms  in 3 of 3 rounds  total     246.0 ms
+  step git commit                                   median per round     64.0 ms  in 3 of 3 rounds  total     193.0 ms
+  step git diff-index                               median per round     49.0 ms  in 3 of 3 rounds  total     151.0 ms
+  step git read-tree                                median per round     47.0 ms  in 3 of 3 rounds  total     143.0 ms
+  step git diff-tree                                median per round     27.0 ms  in 3 of 3 rounds  total      81.0 ms
+  step git diff                                     median per round     20.0 ms  in 3 of 3 rounds  total      60.0 ms
+  step git rev-parse                                median per round      8.0 ms  in 3 of 3 rounds  total      25.0 ms
+  step git ls-files                                 median per round      3.0 ms  in 3 of 3 rounds  total       9.0 ms
+  step git config                                   median per round      1.0 ms  in 3 of 3 rounds  total       3.0 ms
+  step git cat-file                                 median per round      1.0 ms  in 3 of 3 rounds  total       3.0 ms
+  seam candidates prepared                          median per round     88.0 ms  in 3 of 3 rounds  total     264.0 ms
+  seam policy final-newline at pre-forward          median per round     51.0 ms  in 3 of 3 rounds  total     151.0 ms
+  seam policy final-newline at post-commit          median per round     45.0 ms  in 3 of 3 rounds  total     134.0 ms
+  seam policy linked-worktree-only at pre-forward   median per round      2.0 ms  in 3 of 3 rounds  total       6.0 ms
+  seam index copy                                   median per round      1.0 ms  in 3 of 3 rounds  total       3.0 ms
+  seam index read                                   median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam index seed                                   median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam index equals base                            median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam index stat check                             median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam policy require-root at pre-forward           median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam policy branch-worktree-only at pre-forward   median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam policy add-explicit at pre-forward           median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  prepare part index                                    median per round   1413.0 ms  in 3 of 3 rounds  total    4219.0 ms
+  prepare part stagedDeletions                          median per round     57.0 ms  in 3 of 3 rounds  total     169.0 ms
+  prepare part policies                                 median per round     32.0 ms  in 3 of 3 rounds  total      96.0 ms
+  prepare part changes                                  median per round     10.0 ms  in 3 of 3 rounds  total      29.0 ms
+  prepare part layout                                   median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  prepare part unmergedBefore                           median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  prepare part capture                                  median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  prepare part scratch                                  median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  prepare part interactive                              median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  prepare part conclusionState                          median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  prepare part unmergedFiles                            median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  prepare part changedPaths                             median per round      0.0 ms  in 3 of 3 rounds  total       1.0 ms
+  prepare part worktreeRecords                          median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  prepare part treeCheck                                median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  --- the tree before the three, split by its own record
+  phase routeMs        median      3.0 range [3, 3]
+  phase prepareMs      median   6656.0 range [6515, 6747]
+  phase buildMs        median   1054.0 range [1049, 1064]
+  phase provisionMs    median      0.0 range [0, 0]
+  phase submitMs       median    364.0 range [354, 387]
+  phase afterLandingMs median      0.0 range [0, 0]
+  phase gateMs         median     47.0 range [44, 47]
+  phase handoffMs      median      0.0 range [0, 0]
+  phase closingMs      median      0.0 range [0, 0]
+  phase otherMs        median      1.0 range [1, 1]
+  phase totalMs        median   8162.0 range [7980, 8209]
+  step git add                                      median per round   5629.0 ms  in 3 of 3 rounds  total   16854.0 ms
+  step git commit                                   median per round    104.0 ms  in 3 of 3 rounds  total     311.0 ms
+  step git diff-index                               median per round     51.0 ms  in 3 of 3 rounds  total     152.0 ms
+  step git read-tree                                median per round     30.0 ms  in 3 of 3 rounds  total      89.0 ms
+  step git diff-tree                                median per round     27.0 ms  in 3 of 3 rounds  total      80.0 ms
+  step git diff                                     median per round     19.0 ms  in 3 of 3 rounds  total      58.0 ms
+  step git update-index                             median per round     10.0 ms  in 3 of 3 rounds  total      30.0 ms
+  step git rev-parse                                median per round      9.0 ms  in 3 of 3 rounds  total      28.0 ms
+  step git ls-files                                 median per round      3.0 ms  in 3 of 3 rounds  total       9.0 ms
+  step git config                                   median per round      1.0 ms  in 3 of 3 rounds  total       3.0 ms
+  step git cat-file                                 median per round      1.0 ms  in 3 of 3 rounds  total       3.0 ms
+  seam policy final-newline at pre-forward          median per round    690.0 ms  in 3 of 3 rounds  total    2065.0 ms
+  seam candidates prepared                          median per round     85.0 ms  in 3 of 3 rounds  total     252.0 ms
+  seam policy final-newline at post-commit          median per round     44.0 ms  in 3 of 3 rounds  total     130.0 ms
+  seam policy linked-worktree-only at pre-forward   median per round      2.0 ms  in 3 of 3 rounds  total       5.0 ms
+  seam index copy                                   median per round      1.0 ms  in 3 of 3 rounds  total       3.0 ms
+  seam index read                                   median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam index seed                                   median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam index equals base                            median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam index stat check                             median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam policy require-root at pre-forward           median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam policy branch-worktree-only at pre-forward   median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+  seam policy add-explicit at pre-forward           median per round      0.0 ms  in 3 of 3 rounds  total       0.0 ms
+MEASURE: 2026-12-07T14:31:31+00:00 the whole run ended

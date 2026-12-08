@@ -425,12 +425,15 @@ and the complete bytes the file should hold.
 The retired TypeScript wrapper carried a textual unified Git diff and applied it with `git apply --cached --3way`;
 the native engine already holds the corrected bytes,
 so it writes them directly.
-A commit transaction stores a pass's corrections in two Git starts,
+A commit transaction stores a pass's corrections in at most two Git starts,
 never two for each correction:
-the corrected bytes of the pass are written beside the private index and stored by one
-`git hash-object -w --no-filters --stdin-paths`,
-and the entries then point at those blobs through one `git update-index --add -z --index-info`,
-whose NUL-terminated records carry a path of any bytes.
+an explicit-path commit's corrected bytes join the commit's own pack, which its staging wrote
+(`commit_objects_pack.rs`),
+and the entries then point at them through one `git update-index --add -z --index-info`,
+whose NUL-terminated records carry a path of any bytes;
+every other commit's corrected bytes are written beside the private index and stored by one
+`git hash-object -w --no-filters --stdin-paths` before that same entry write,
+which is also what an explicit-path commit falls back to when its pack cannot take them.
 A pass Git refuses is written one correction at a time,
 which is what names the path Git refused,
 and a correction the private index still cannot take is a failure of the pass.
@@ -10742,7 +10745,7 @@ and `zfs-root write-boot-units` is the one command that writes them:
   the owner's two time bounds,
   and one file of the install plan.
 - The immutable covered entry of the checkout underlay and its verdict,
-  in `src/native/checkout_underlay_entry/`,
+  in `src/native/the_dataset_the_checkout_sits_on/`,
   which an attach verifies before it serves a clone:
   a sweep's head reads it before its first attach,
   and refuses the answers that prove the entry unprotected,
@@ -13888,7 +13891,7 @@ A service killed between that look and the connection is replaced by the connect
 the client finds nothing answering at the address and starts a fresh service,
 and no check before a connection is one with it.
 The client keeps compiling on a cache miss.
-`src/native/policy/policy_forbidden_strings.rs` decides whether that miss writes the shared cache
+`src/native/running_every_check_in_order/the_built_in_policies/policy_forbidden_strings.rs` decides whether that miss writes the shared cache
 (`CachePublisher`,
 `cache_access`):
 when the cache holds no artifact for the rules text
@@ -17448,6 +17451,12 @@ and a folder a broken command filled shrinks by one window per command that take
 A record outside the window explains no lock of that pass,
 so such a lock keeps the bounded wait and the line it always had,
 which is the same answer a lock no record explains gets.
+The line is withheld in one case,
+for any lock no record explains:
+while the lock's PID file names a running process whose name begins with `git`,
+the pass prints nothing about the lock,
+because a running Git is the holder;
+the bounded wait and its own line about the holder are as they were.
 
 #### The proof
 
@@ -17598,7 +17607,10 @@ and what each does:
   an editor or an IDE,
   carries no record,
   so nothing proves its holder gone and it stays,
-  with the bounded wait and the report it always had.
+  with the bounded wait and the report it always had,
+  except that the pass prints no line about the lock while its PID file names a running process whose name begins with `git`:
+  a running Git is the holder,
+  and a line that calls its lock abandoned would be false.
   That covers the equal birth stamp too:
   a lock whose PID file carries the lock's own stamp is kept where no record names the number,
   which is every lock a program other than this wrapper left.
@@ -20350,8 +20362,8 @@ A name that is not UTF-8 text is left to Git,
 
 The verdict is the rule's,
  with the repetition test left out
- (`src/native/policy/name_description_verdict.rs`,
- whose thresholds are `src/native/policy/name_description_thresholds.rs`).
+ (`src/native/running_every_check_in_order/the_built_in_policies/name_description_verdict.rs`,
+ whose thresholds are `src/native/running_every_check_in_order/the_built_in_policies/name_description_thresholds.rs`).
 They are tried in the rule's own order,
  and each is the rule's own constant,
  named after it:
@@ -20379,12 +20391,12 @@ Words are split as the rule splits them:
 One source of the judgement.
 The wrapper's classifier is written in Rust and the rule's in TypeScript,
  so neither side answers alone:
- `src/native/policy/name_description_agreement/verdict-per-name.tsv` holds one verdict per name,
+ `src/native/running_every_check_in_order/the_built_in_policies/name_description_agreement/verdict-per-name.tsv` holds one verdict per name,
  written by the rule's classifier with its repetition test left out
  (`classifySymbolDescriptionWithoutRepetitionTest` in the rule's `classify.ts`).
 `src/no-low-information-symbol-description-without-repetition.unit.test.ts` in that package fails when the table and
  the rule disagree,
- and `src/native/policy/name_description_agreement_tests.rs` fails when the table and this crate disagree,
+ and `src/native/running_every_check_in_order/the_built_in_policies/name_description_agreement_tests.rs` fails when the table and this crate disagree,
  so a threshold that moves on either side stops the other.
 The table's names are the rule's three labeled data files
  (every passing,
@@ -20397,7 +20409,7 @@ naming the first refused name of the command,
  says in plain words which test refused it,
  shows a name that passes,
  and names `--no-enforce-name-description`
- (`src/native/policy/name_description_refusal.rs`).
+ (`src/native/running_every_check_in_order/the_built_in_policies/name_description_refusal.rs`).
 The sentence describes the name and never the person who typed it.
 
 Stated limits,
@@ -24567,6 +24579,29 @@ Only the replay of a caller's `git add` keeps the caller's own mode.
 Preparation constructs candidate facts from the private index,
 writes each policy's corrections into the private index,
 and restarts the whole ordered policy sequence after exact candidate changes.
+An explicit-path commit writes each selected path step 3 names into that index before the policies run,
+with the bytes the worktree holds, the object name those bytes hash to and the file's own stat data
+(`commit_index_named_worktree_entries.rs`),
+so a policy reads the bytes the worktree held at a path the command names,
+and not a blob any start wrote.
+Those blobs go into one pack file and its index in the commit's object directory,
+written and renamed into place in this process and deflated on as many threads as the machine reports it can run
+(`commit_objects_pack.rs`),
+so the index names no object Git cannot read before the first Git start of the commit writes one.
+A path this route does not take is staged by `git add` before the policies run, exactly as before:
+a link, an executable file, a submodule, a path the worktree no longer holds, a path no entry holds,
+a directory and a pattern.
+A commit whose named paths the policies all correct therefore starts no `git add` at all.
+The owner's answer of 2026-12-07 builds this shape
+(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"The 10,000-file commit is built inside the cost rule"),
+and keeps the bytes such a path is meant to hold by leaving it to Git: a path a clean filter rewrites, and a path whose
+`text` or `eol` attribute lets Git change its line endings while its bytes hold a carriage return,
+are asked of Git in one `git check-attr` start over the whole selection and staged by `git add`,
+which runs the filter and stores what Git stores.
+A path whose `filter` attribute names a clean filter is left to `git add` whatever its bytes hold,
+and a path whose `text` or `eol` attribute applies is left to it when its bytes hold a carriage return,
+so the staging stores no byte native Git would have transformed.
 Only the final unchanged pass emits findings.
 A commit prepared again after a moved branch runs every policy again
 (see "Policy re-run after a retried landing").
@@ -24665,8 +24700,33 @@ For injected commit-only semantics:
     and a file it cannot read is left to Git alone).
     Native Git tracks these paths through the real index and takes their worktree content without asking an ignore rule,
     so the private index must track them too (issue 1807).
-3.  Add selected worktree paths to that index using Git pathspec semantics,
+3.  Write each selected element that names one plain file into that index in process,
+    with the bytes the worktree holds, the object name those bytes hash to and the file's own stat data,
+    so the path is a candidate before anything is staged;
+    then add selected worktree paths to that index using Git pathspec semantics,
     and only the paths native Git takes for the same pathspecs.
+    What this writes, and what it leaves to `git add`, is exact
+    (`commit_index_named_worktree_entries.rs`):
+    an entry the index already holds at the path,
+    with the plain-file mode `100644`,
+    no mark of its own and no merge stage,
+    whose worktree file is a regular file that is not executable and no larger than a bound of its own.
+    Every other element is left to Git:
+    a path no entry holds may be one an ignore rule covers and its refusal must stand,
+    a path the worktree no longer holds is staged as its deletion,
+    a link, an executable file and a submodule are modes Git decides,
+    and an element that names a directory or a pattern is a pathspec only Git resolves,
+    and those are staged here, before the policies read the candidates,
+    with the start and the words below.
+    A path Git itself would store as other bytes than the worktree holds is left to Git,
+    which is what the owner's answer of 2026-12-07 asks for where it records the give-up such a shape could otherwise
+    take:
+    a path whose `filter` attribute names a clean filter,
+    and a path whose `text` or `eol` attribute lets Git change its line endings while its bytes hold a carriage return,
+    are asked of Git in one `git check-attr -z --stdin` start over the whole selection
+    and staged by the start below, so the filter runs and the stored bytes are Git's
+    (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+    "The 10,000-file commit is built inside the cost rule").
     A selected element that names one file of the worktree is an exact path:
     it carries no pathspec magic,
     no pattern character of the mode in effect (`*`,
@@ -24763,6 +24823,18 @@ For injected commit-only semantics:
     naming the path Git named;
     a pathspec file this wrapper cannot read is left to Git alone.
 4.  Apply policy patches to the commit index.
+    A corrected pass's bytes join the commit's own pack, which step 3 wrote and which holds the worktree's bytes at the
+    paths it took,
+    and the pass then writes the entries in one `git update-index --add -z --index-info` start,
+    so a correcting pass starts no `git hash-object` at all
+    (`commit_convergence.rs`,
+    `commit_objects_pack.rs`).
+    An entry step 3 wrote at a path no pass corrected already names an object the pack holds,
+    so nothing stages those paths again,
+    and a commit whose named paths the policies all correct stages nothing after the policies run.
+    A pack that cannot take a pass's bytes sends that pass back to the two starts that wrote them before,
+    which costs the time and never the commit.
+    The spawn budget of `binary_budget_tests.rs` counts what each shape starts.
 5.  Remove pathspecs and internal `--only` before invoking native Git
     because the private index is the complete intended tree.
     Only a token in option position is removed:
@@ -25026,7 +25098,7 @@ That followed merge `b971df44f5`,
 which carried a record two sides had written,
 and merge `ef43afe9f9`,
 which shipped `return return without_variable == *selected;`
-in `package/git-policy/cli/src/native/policy/policy_forbidden_strings.rs`.
+in `package/git-policy/cli/src/native/running_every_check_in_order/the_built_in_policies/policy_forbidden_strings.rs`.
 So the pass keeps the decision of 2026-11-03 and refuses a region whose word merge would write more than
 a resolution of two edits:
 a word written twice in a row that none of the three texts writes twice in a row,
@@ -29449,7 +29521,7 @@ changed to,
 with the same real-Git control writing the shared file through the same relative spelling.
 The decision is `src/native/command/rule_shared_remote.rs`,
 the path a `--file` region names is read by `src/native/command/command_config.rs`,
-and the comparison with `$GIT_COMMON_DIR/config` is `src/native/policy/policy_linked_worktree.rs`.
+and the comparison with `$GIT_COMMON_DIR/config` is `src/native/running_every_check_in_order/the_built_in_policies/policy_linked_worktree.rs`.
 
 ### Dependent version bump
 

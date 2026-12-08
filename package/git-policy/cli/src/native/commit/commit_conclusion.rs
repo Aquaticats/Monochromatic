@@ -15,7 +15,7 @@
 //! return withChangedFixSummary({ result: pass, trigger: 'pre-forward', passes, changedPaths });
 //! ```
 
-use crate::policy::policy_events_kinds::PolicyEvent;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::PolicyEvent;
 
 /// What:
 ///  The settled pass's events with the fix summary the corrections earned.
@@ -54,14 +54,14 @@ pub fn events_with_summary(
 ) -> Vec<PolicyEvent> {
     let mut sorted: Vec<Vec<u8>> = changed_paths.to_vec();
     sorted.sort();
-    let mut event_paths: Vec<crate::policy::event_path::EventPath> = Vec::new();
+    let mut event_paths: Vec<crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repository_path_in_an_event::EventPath> = Vec::new();
     for path in &sorted {
-        event_paths.push(crate::policy::event_path::EventPath::from_git_bytes(
+        event_paths.push(crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repository_path_in_an_event::EventPath::from_git_bytes(
             path.as_slice(),
         ));
     }
     events.push(PolicyEvent::FixSummary {
-        trigger: crate::policy::policy_trigger::Trigger::PreForward,
+        trigger: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger::PreForward,
         passes,
         changed_paths: event_paths,
     });

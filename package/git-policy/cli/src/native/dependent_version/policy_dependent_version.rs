@@ -68,7 +68,7 @@ use crate::dependent_version::policy_dependent_version_commit::{
 };
 /// What this check answers with,
 /// and the step that reads one bump.
-use crate::dependent_version::policy_dependent_version_outcomes::{
+use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::policy_dependent_version_outcomes::{
     candidate_path,
     clean,
     correction_of,
@@ -79,22 +79,24 @@ use crate::dependent_version::policy_dependent_version_outcomes::{
     policy_finding,
 };
 /// The engine's failure codes.
-use crate::policy::diagnostics::EngineFailureCode;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
 /// The lifecycle's candidates and the correction a fix applies.
-use crate::policy::policy_content::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::{
     ContentState,
     Correction,
     LifecycleContent,
 };
 /// The finding,
 ///  note and outcome types of a check.
-use crate::policy::policy_engine::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::{
     PolicyFinding,
     PolicyNote,
     PolicyOutcome,
 };
 /// The lifecycle points.
-use crate::policy::policy_trigger::Trigger;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
+/// The facts interface that prepares candidates and locates the worktree.
+use crate::repo_read::repository_facts::RepositoryFacts;
 /// The repository location the commit path names its Git reads with.
 use crate::repo_read::repository_location::RepositoryLocation;
 /// The facts interface that prepares candidates and locates the worktree.
@@ -260,7 +262,7 @@ pub fn check_dependent_version<F: RepositoryFacts>(
                 notes.push(note_of(
                     finding.message.as_str(),
                     finding.path.as_deref(),
-                    Some(crate::policy::policy_events_kinds::LEFT_ALONE_HINT),
+                    Some(crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::LEFT_ALONE_HINT),
                 ));
             } else {
                 kept.push(finding);

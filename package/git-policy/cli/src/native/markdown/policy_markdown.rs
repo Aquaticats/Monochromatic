@@ -60,23 +60,23 @@ use crate::markdown::markdown_linter_output::{
     RemainingFinding,
 };
 /// Import the engine-failure codes.
-use crate::policy::diagnostics::EngineFailureCode;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
 /// Import the event form of a pathname.
-use crate::policy::event_path::EventPath;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repository_path_in_an_event::EventPath;
 /// Import the lifecycle's candidates and the correction a fix applies.
-use crate::policy::policy_content::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::{
     ContentState,
     Correction,
     LifecycleContent,
 };
 /// Import the finding and outcome types of a check.
-use crate::policy::policy_engine::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::{
     PolicyFinding,
     PolicyOutcome,
 };
 /// Import the lifecycle points;
 ///  a direct fix and a commit's patch-enabled pass correct.
-use crate::policy::policy_trigger::Trigger;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
 /// Import the conversion of Git's pathname bytes to a path.
 use crate::repo_read::git_metadata::path_from_git_bytes;
 /// Import the repository location answer.

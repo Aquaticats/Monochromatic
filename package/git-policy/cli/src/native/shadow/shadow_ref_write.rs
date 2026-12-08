@@ -25,7 +25,7 @@ use crate::foundation::private_storage::write_private_file_unsynced;
 /// A reference name as the bytes Git printed it.
 use crate::foundation::ref_name::RefName;
 /// The operating-system name of a name given as bytes.
-use crate::policy::path_bytes::os_from_path_bytes;
+use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes;
 /// One shadow Git start,
 /// one real Git start,
 /// and their failure text.

@@ -24,7 +24,7 @@ use crate::foundation::path_bytes_in_records::{
     read_path_field,
     read_path_list,
 };
-use crate::policy::path_bytes::path_bytes_of;
+use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of;
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,

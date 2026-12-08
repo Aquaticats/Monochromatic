@@ -18,7 +18,10 @@ use crate::policy::policy_events::render_policy_events;
 /// a few names,
 /// then a count.
 /// The finding event and its rendering.
-use crate::policy::policy_events_kinds::PolicyEvent;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::{
+    PolicyEvent,
+    render_policy_events,
+};
 
 /// The finding family of every refusal here.
 pub const CORE_ID: &str = "merge-isolation";

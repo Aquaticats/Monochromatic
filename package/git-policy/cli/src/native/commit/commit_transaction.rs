@@ -35,17 +35,17 @@ use crate::invocation::effective_target::ToolCacheDirectory;
 use crate::invocation::wrapper_controls::Controls;
 use crate::markdown::markdown_linter::embedded_linter;
 use crate::markdown::policy_markdown::markdown_state;
-use crate::policy::diagnostics::EngineFailureCode;
-use crate::policy::policy_checks::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
+use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::{
     ShippedChecks,
     shipped_checks,
 };
-use crate::policy::policy_content::LifecycleContent;
-use crate::policy::policy_convergence::Convergence;
-use crate::policy::policy_events_kinds::PolicyEvent;
-use crate::policy::policy_forbidden_strings_scanner::default_scanner_settings;
-use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::LifecycleContent;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repeating_a_pass_until_it_settles::Convergence;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::PolicyEvent;
+use crate::running_every_check_in_order::the_built_in_policies::policy_forbidden_strings::default_scanner_settings;
+use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
 };
@@ -314,6 +314,10 @@ pub fn private_checks<'a, F: RepositoryFacts>(
     object_directory: &Path,
     real_index: &Path,
     candidates: CandidateRequest,
+    known: Vec<(
+        crate::candidate::candidate_object::ObjectId,
+        std::rc::Rc<[u8]>,
+    )>,
 ) -> ShippedChecks<PrivateIndexFacts<&'a mut F>> {
     // The scanner settings and the Markdown linter move to the rebuilt checks; the originals are placeholders that
     // nothing reads again, because the rebuilt checks run every policy of this transaction.
@@ -327,7 +331,7 @@ pub fn private_checks<'a, F: RepositoryFacts>(
     let allowed_worktree_dirs: Vec<ToolCacheDirectory> = checks.allowed_worktree_dirs.clone();
     let start: crate::foundation::start_directory::StartDirectory = checks.start_directory.clone();
     let mut rebuilt: ShippedChecks<PrivateIndexFacts<&'a mut F>> = shipped_checks(
-        PrivateIndexFacts::new(&mut checks.facts, index, object_directory),
+        PrivateIndexFacts::new_remembering(&mut checks.facts, index, object_directory, known),
         arguments,
         LifecycleContent::Requested(candidates),
         allowed_worktree_dirs,

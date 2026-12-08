@@ -50,14 +50,14 @@ use crate::invocation::guarded_forwarded_command::GuardedForwarded;
 use crate::landing::held_push_commit_on_the_remote::GitRemoteRecord;
 use crate::landing::landed_summary::short_name;
 /// The two forms that are recorded and never refused.
-use crate::policy::policy_audited::record_audited;
-use crate::policy::policy_checks::ShippedChecks;
+use crate::running_every_check_in_order::the_built_in_policies::policy_audited::record_audited;
+use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::ShippedChecks;
 /// The guarded decision about the command Git will run,
 ///  resolved once with the guard and the transforms.
-use crate::policy::policy_checks::guarded_forwarded;
+use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::guarded_forwarded;
 /// What the command offers its content policies.
-use crate::policy::policy_content::LifecycleContent;
-use crate::policy::policy_registry::PolicyId;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::LifecycleContent;
+use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::PolicyId;
 use crate::push::auto_push_single_flight::PushGit;
 /// The questions about a branch's history that decide whether a verdict holds it back,
 /// and the lines a command prints from the answers.

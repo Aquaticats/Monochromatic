@@ -459,8 +459,12 @@ or a Java major line such as `21`).
   an `options.asset` glob that matches a GPU build's name lets that build through,
   and is the only way to ask for one.
 - A `musl` platform takes only an asset whose name says `musl`,
-  so a release that names none leaves that platform with no row:
-  a glibc archive there would be a program that cannot start.
+  so a release that names none leaves that platform with no row.
+  The chooser reads a name that says no C library as a glibc build;
+  that a glibc build cannot start on a musl machine is the assumption the rule rests on,
+  and no release this plan names was measured for it
+  (a Go program built without cgo is statically linked and starts there,
+  and its name says neither shape).
 - A `gnu` platform prefers an asset whose name says no `musl`,
   and takes a static `musl` build when the release names nothing else.
 - Both then prefer `.tar.gz`,
@@ -472,7 +476,16 @@ or a Java major line such as `21`).
   `options.asset` (a glob with `*`) settles it,
   for example `"asset": "harper-cli-*"` for a release that ships two programs.
 - A platform with no matching asset is left out of the lock
-  and fails at `install` with a message naming it.
+  and fails at `install` with a refusal naming the platform and the steps that settle it:
+  name a version in the plan's request whose release carries a build that platform can take,
+  then run the `update` the refusal prints and install again;
+  or install the program there by a step that reads no artifact row
+  (its own installer,
+  the system package manager,
+  or a plan request that installs it from a package registry).
+  An `options.asset` glob cannot help here:
+  it narrows which asset names are considered,
+  and cannot give a platform a name the release does not carry.
 - The version is the tag without its `v` or `name-v` prefix.
 - `options.tagPrefix` picks one program's releases in a repository that tags several
   (this repository tags `monochromatic-mpm-shadow-v0.2.0`,
@@ -523,6 +536,18 @@ or a Java major line such as `21`).
 
 - A downloaded tool is recorded for the four Linux platforms only
   (the repository's Linux-only stopgap).
+  Every other platform has no row for it:
+  macOS,
+  Windows,
+  and a Linux CPU those four do not name.
+  `install` there prints the refusal that names the platform and one step:
+  an install that reads no artifact row.
+  It names no version step,
+  because no plan and no release can give that platform a row.
+  A platform the lock does record,
+  whose release carries nothing that platform can take,
+  is the other case:
+  there the refusal names the version step as well.
 - Zig,
   Go,
   Node,
@@ -587,7 +612,9 @@ Requests for today's downloaded tools,
 each checked by a live `update` in a disposable home against the current lock
 (the four Linux platforms resolve to the same files
 except that a `musl` platform gets a row only where the release names a `musl` build,
-so a release naming none leaves both `musl` keys out):
+so a release naming none leaves both `musl` keys out;
+the `musl` rows today's lock still holds for an asset whose name says no `musl` were resolved before that rule,
+and the next `update` leaves each of them out):
 
 - `bin`:
   `github:marcosnils/bin@0.29.4` (pinned;

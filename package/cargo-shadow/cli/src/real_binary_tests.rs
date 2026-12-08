@@ -740,7 +740,7 @@ fn a_chosen_path_that_names_the_running_image_at_the_start_is_refused() {
     let refused = crate::real_binary::refuse_if_ourselves(&chosen);
     assert!(
         refused.is_err_and(|reason| {
-            return reason.contains("names this program itself");
+            return reason.to_string().contains("names this program itself");
         }),
         "a path that names the running image was started"
     );
@@ -852,7 +852,7 @@ fn a_script_real_cargo_swapped_to_the_shadow_after_the_check_is_refused_at_the_s
 
     assert!(
         started.is_err_and(|reason| {
-            return reason.contains("names this program itself");
+            return reason.to_string().contains("names this program itself");
         }),
         "a script swapped to the shadow was started"
     );

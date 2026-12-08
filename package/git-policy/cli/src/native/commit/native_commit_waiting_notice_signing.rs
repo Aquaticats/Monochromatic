@@ -26,7 +26,7 @@ pub fn signs_commit(
     }
     let mut asked: bool = false;
     for argument in commit_arguments {
-        let bytes: &[u8] = crate::policy::path_bytes::argument_bytes(argument.as_os_str());
+        let bytes: &[u8] = crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::argument_bytes(argument.as_os_str());
         if bytes == b"--" {
             break;
         }

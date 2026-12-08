@@ -36,32 +36,31 @@ use crate::invocation::wrapper_invocation::{
     StrippedInvocation,
     strip_wrapper_controls,
 };
-use crate::policy::diagnostics::EngineFailureCode;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
 /// The event form of a pathname.
-use crate::policy::event_hints::CommitCorrection;
-use crate::policy::event_path::EventPath;
-use crate::policy::policy_checks::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::hints_after_a_finding::CommitCorrection;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repository_path_in_an_event::EventPath;
+use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::{
     ShippedChecks,
     shipped_checks,
 };
-use crate::policy::policy_content::LifecycleContent;
-use crate::policy::policy_events::render_policy_events;
-use crate::policy::policy_events_kinds::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::LifecycleContent;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::{
     FindingEvent,
     PolicyEvent,
 };
-use crate::policy::policy_registry::{
+use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
     PolicyId,
     Severity,
 };
-use crate::policy::policy_test_support::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_test_support::{
     ScriptedFacts,
     linked_worktree,
     main_worktree,
     outside_worktree,
     scripted_facts,
 };
-use crate::policy::policy_trigger::Trigger;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
 /// Whether a command's output is read by a program,
 /// which is what the record's silence is about.
 use crate::push::push_failure_notice_machine_output::is_machine_read;
@@ -201,7 +200,7 @@ fn not_at_root(
 fn unprepared_final_newline() -> PolicyEvent {
     return PolicyEvent::EngineFailure {
         code: EngineFailureCode::ContentUnavailable,
-        hint: crate::policy::policy_events_kinds::EngineFailureHint::OfCode,
+        hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::EngineFailureHint::OfCode,
         message: String::from("the scripted facts prepare no candidates"),
         trigger: Some(Trigger::PreForward),
         policy: Some(PolicyId::FinalNewline),
@@ -347,7 +346,7 @@ fn read_only_commands_skip_configuration_and_refusals() {
                     0,
                     &[PolicyEvent::EngineFailure {
                         code: EngineFailureCode::ContentUnavailable,
-                        hint: crate::policy::policy_events_kinds::EngineFailureHint::OfCode,
+                        hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::EngineFailureHint::OfCode,
                         message: String::from("no location answer"),
                         trigger: Some(Trigger::PreForward),
                         policy: Some(PolicyId::RequireRoot),
@@ -604,7 +603,7 @@ fn configuration_selects_the_policies_of_a_guarded_command() {
                     0,
                     &[PolicyEvent::EngineFailure {
                         code: EngineFailureCode::ContentUnavailable,
-                        hint: crate::policy::policy_events_kinds::EngineFailureHint::OfCode,
+                        hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::EngineFailureHint::OfCode,
                         message: String::from("the scripted facts prepare no candidates"),
                         trigger: Some(Trigger::PreForward),
                         policy: Some(PolicyId::MarkdownAutofix),

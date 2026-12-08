@@ -39,8 +39,11 @@ use crate::lock::index_writer_commands::is_index_writer;
 use crate::lock::index_writer_forward::CoordinatedForward;
 /// The linter the executable gives the Markdown policy.
 /// The shipped checks and their constructor.
-use crate::policy::policy_checks::ShippedChecks;
-use crate::repo_read::repository_facts_git_provider::GitFacts;
+use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::ShippedChecks;
+use crate::repo_read::repository_facts::{
+    GitFacts,
+    RepositoryFacts,
+};
 use crate::repo_read::repository_location::RepositoryLocation;
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;

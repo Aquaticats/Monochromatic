@@ -1688,6 +1688,10 @@ and ends a program that shows no sign of work."
   `repository`,
   `isolated_overlay`);
   those tests move to the program.
+  Note of 2026-12-07T22:32:50-05:00:
+  the tree of 2026-12-07 holds more than this count;
+  see `package/git-policy/cli/doc/the-test-folders-library-of-split-round-10-what-the-tree-holds-and-its-five-briefs-measured-2026-12-07.md`,
+  section "Where a decision is older than the code it speaks of".
 - Depends on:
   `text-time-and-log-line-formats` (nine uses).
 
@@ -1764,6 +1768,10 @@ so they work at the new location."
   and its awaiting face `repair_copied_folder_awaiting`.
 - Tests:
   one sidecar builds a Git context (`git_context`) and moves to the program.
+  Note of 2026-12-07T22:32:50-05:00:
+  the tree of 2026-12-07 holds more than this count;
+  see `package/git-policy/cli/doc/the-test-folders-library-of-split-round-10-what-the-tree-holds-and-its-five-briefs-measured-2026-12-07.md`,
+  section "Where a decision is older than the code it speaks of".
 - Depends on:
   `parallel-work-within-a-budget`,
   `safe-file-saving`,
@@ -1789,6 +1797,15 @@ first paragraph:
   nothing.
 
 #### disposable-test-folders
+
+Note of 2026-12-07T22:32:50-05:00:
+the helpers this section lists stand in files the placement rows put in three crates,
+and two of them,
+`SharedSink` and `ActionSink`,
+in a file of a name that folds into the program;
+the rows decide,
+not this list.
+See `package/git-policy/cli/doc/the-test-folders-library-of-split-round-10-what-the-tree-holds-and-its-five-briefs-measured-2026-12-07.md`.
 
 The test-only ninth library.
 README,
@@ -2532,6 +2549,11 @@ or nothing published fits so the library stays.
 ### What the verdicts do to the table
 
 The owner has not said how many libraries remain ("I'm not ready to answer this specific question yet.").
+Note of 2026-12-07T22:00:57-05:00:
+the owner answered the count on 2026-11-07T11:05:21-05:00,
+"Four libraries (Recommended)",
+after this sentence was written;
+see the section "Which libraries are lifted".
 These are readings,
 not a proposal to decide:
 
@@ -6581,6 +6603,10 @@ which is why the engine counts no use of the lock file by the watcher.
   `dependent_version_lifecycle`,
   `dependent_version_policy` and `policy_dependent_version` are program files;
   the eleven others take no program type.
+  Note of 2026-12-07T22:32:50-05:00:
+  the tree of 2026-12-07 holds more than this count;
+  see `package/git-policy/cli/doc/the-test-folders-library-of-split-round-10-what-the-tree-holds-and-its-five-briefs-measured-2026-12-07.md`,
+  section "Where a decision is older than the code it speaks of".
 - The test helpers split.
   The Git-free half of `test_support` and its neighbours go to `disposable-test-folders`;
   the Git half stays with the program's tests.
@@ -7050,6 +7076,554 @@ and how the hold is tied to it:
 `doc/planning/a-hold-placed-for-a-goal-lifts-only-when-a-command-reads-the-goal-as-reached.md`.
 Progress is told against the thirteen rounds of the section "Next" and against nothing else.
 
+### How round 7 runs: one placement table and one mover
+
+Decided by the coordinating session at 2026-12-07T19:51:43-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+What was measured on `main` that evening:
+
+- `src/native/` holds 67 source folders and no target folder of the plan's table.
+- 2696 Rust files under `src/` are neither a sidecar nor an index.
+  The placement rules of `doc/planning/cli-git-source-layout-groups.json` (`after_the_reformat.placement_rules`)
+  place 2339 of them with no judgement:
+  1565 by a row of their own,
+  621 by the rule for a module split from a placed one,
+  and 153 by a source folder that has one target.
+- 357 need a decision:
+  154 stand in a source folder that has several targets,
+  and 203 stand in folders the data does not know.
+- The session had cut round 7 into one round for each source folder,
+  and those rounds must run one after another,
+  because each writes `src/native/lib.rs`,
+  the layout allow-list and the list of published names.
+  The hand move of the ZFS kernel gate,
+  a bottom folder of five modules,
+  had changed 58 files on its branch by 19:46.
+- The measuring round's report is
+  `package/git-policy/cli/doc/where-each-step-of-the-crate-split-and-source-layout-stands-measured-2026-12-07.md`.
+
+What the session decided:
+
+- Round 7 is one branch with one commit for each source folder,
+  bottom first,
+  as the section "Next" writes it,
+  and a tool makes each commit.
+- The placement of every file is data before any file moves.
+  The files the rules place are placed by the tool's own reading of the rules.
+  Each of the 357 others gets a row in `package/git-policy/cli/layout-placement/decided/`,
+  one file of rows for each source folder,
+  with one sentence of reason,
+  written by rounds that change no Rust.
+  This table replaces the third rescan step 1 asks for before step 7.
+- The mover is a tool of the package.
+  It refuses a file that has no placement.
+  After each folder's commit the crate's check passes,
+  the source guards pass,
+  and the layout allow-list holds no use the tree did not hold before the move
+  (section "What the layout allow-list takes when a folder is split",
+  which replaced this bullet's first wording,
+  "has not grown",
+  on the day it was written).
+- The mover is built at once and applied after the removal of the re-exports outside index files has merged
+  and the wrapper rounds then running have merged,
+  since it rewrites the same `use` lines they do.
+- The two hand moves already running,
+  the `policy/` folder and the ZFS kernel gate,
+  finish and merge.
+  The other hand-move briefs are retired by name.
+
+Decided at the same time,
+on the questions the measuring round left:
+
+- `copy_file_exclusive` stays in `worktree_copying/` until its library is lifted,
+  because moving it now adds two allow-list lines.
+- `policy_added_path.rs` goes to the policy engine's folder,
+  as its placement row says,
+  and `policy_dependent_version_outcomes.rs` goes to `checking_version_bumps_in_a_commit/`,
+  beside the files it serves.
+- `environment_value` moves to `foundation/scratch_location.rs` with the change of that function's signature,
+  as a round of its own after the mover has run.
+- The group rule step 8 writes to is the checker's reading,
+  as the linter reports it today.
+- Which libraries are lifted was left for the round that needs it,
+  and is decided in the section "Which libraries are lifted",
+  from the owner's answers of 2026-11-07 and 2026-11-15.
+
+### What the layout allow-list takes when a folder is split
+
+Decided by the coordinating session at 2026-12-07T20:28:39-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+It reads the owner's "Everything now,
+untangle over time."
+(`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`) for a case that record did not meet.
+
+What was measured:
+
+- The round that moved `policy/` by hand applied the whole move and measured it before it kept anything.
+  95 files went into six target folders,
+  and 659 `crate::policy::` paths were rewritten in 241 files.
+- The folder rule's allow-list went from 952 lines to 982:
+  70 lines deleted and 100 written.
+  A loop between `commit` and the new folders became visible as well,
+  and recording all of its 26 edges needs 18 more lines.
+- The round reverted the move,
+  because a round may only shrink that list,
+  and asked whether the list takes the lines.
+  Its page is `doc/planning/cli-git-source-layout-step-7-the-policy-folder-split-grows-the-allow-list.md`,
+  on its branch until that branch merges.
+
+Why the count grows though no code changed:
+a line of the list is keyed by a pair of folders.
+When one source folder becomes several target folders,
+a use that one line recorded is recorded once for each new folder that makes it,
+and a use between two files of the old folder,
+which the rule never saw,
+becomes a use between two folders.
+No file uses anything it did not use before.
+
+What the session decided:
+
+- The list takes every line a move writes for a use that stood in the tree before the move.
+  The proof is by file:
+  for each line a move adds,
+  the files that make that use,
+  and the same use in the tree before the move.
+- A use the tree did not hold before the move is refused as before.
+  For code the list still only shrinks.
+- A loop between target folders that a move makes visible is recorded with every one of its edges.
+  Breaking it is the work of the rounds after the move,
+  which is what "untangle over time" says.
+- The two test helpers of `policy/` go with the policy engine's folder,
+  as their decided rows say,
+  until step 9 makes the test-folders library.
+
+### Round 8, the byte tests: three decisions taken ahead of its brief
+
+Decided by the coordinating session at 2026-12-07T21:16:43-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+A read-only round measured the item and wrote no brief
+(`package/git-policy/cli/doc/the-byte-tests-of-split-round-8-measured-and-what-their-brief-waits-for-2026-12-07.md`).
+What it measured on `main`:
+the ledger's eight names of a one-line byte test stand at 104 sites in 81 files,
+and none of them is in a file over the line budget.
+Nobody has met a failure from the copies,
+and nothing is lost while they stand.
+The round is work only because it is one of the thirteen of the section "Next".
+
+- When it runs:
+  after the mover's sweep,
+  as the order says.
+  Before the sweep its one new file would need a placement row written by a round that also writes Rust,
+  which the section "How round 7 runs:
+  one placement table and one mover" does not allow.
+  After the sweep the file is made in its target folder and needs no row.
+- Where the shared tests live:
+  in a file of their own in the folder that holds the text operations,
+  which the placement data names under `text-time-and-log-line-formats`.
+  That name folds into the program
+  (section "Which libraries are lifted"),
+  so the program's files call the shared tests,
+  and a site in a lifted library keeps its own line.
+- The two published names `is_slash` stay published,
+  each as one line that calls the shared test,
+  because taking a name out of the published list is a change of the release's surface that this item does not ask for.
+- The scope is the ledger's eight names,
+  with the one site that writes the NUL test another way.
+  The other one-line byte tests under other names are not this round's.
+
+A fourth decision,
+taken by the coordinating session at 2026-12-07T23:17:30-05:00 under the same words of the owner,
+with the owner's veto open:
+the round runs once the removal of re-exports outside index files has merged,
+and does not wait for the folder move.
+The plan's order put a change of a file's body after the move of its folder so that it is written once;
+the move is now made by a tool that renames a file with its body,
+so the rewrite is written once either way,
+and no recorded failure is left for the order to prevent.
+The shared file is created beside the text operations as they stand that day,
+with a decided row that sends it to the folder the plan names;
+when the move has reached `main` first,
+it is created at its placement path.
+The round's brief was written by a read-only round that followed the plan's order and waited for the move;
+the session changed its waits to this decision before queueing it.
+
+### Round 5's rest: the uses no change of the plan names, decided
+
+Decided by the coordinating session at 2026-12-07T21:21:56-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+A read-only round measured what keeps a library from standing alone:
+41 uses in 29 library files on `main`,
+39 of a file of the program and 2 of a library that stands above the user.
+It wrote two briefs for the twelve uses the plan's changes 1 and 3 close,
+named the uses that wait for the lift,
+the mover's sweep,
+the choice of libraries and the test-folders library,
+and asked one question for each of sixteen uses no change of the plan names.
+One rule answers most of them,
+and it is the rule changes 3 and 4 already follow:
+a library takes what it needs from the program as a value its caller hands it,
+and hands back what happened,
+and it takes no closure.
+
+- The expectation of a panic,
+  `while_panics_are_expected` of `invocation/panic_notice.rs`,
+  moves into `parallel-work-within-a-budget`,
+  where the panics are caught.
+  The program's panic hook calls it there.
+- The repair's request carries the start directory the program reads once.
+  The repair reads no directory itself.
+- The repair's three ceilings arrive on its request,
+  so each ceiling keeps one owner,
+  in the program.
+- A library that waits on a child stops the child with its own stop,
+  and takes the sweep of locks as the after-stop value round 4 built.
+- The rule that picks a stall ceiling stays in the program,
+  and the wait takes two durations.
+- The message shape for a failed step on a path,
+  `path_failure`,
+  stays in the program.
+  Its one user outside the program is a file of `linux-file-and-disk-calls`,
+  which folds into the program
+  (section "Which libraries are lifted",
+  which replaced this bullet's first wording on the day it was written).
+- `text-time-and-log-line-formats` and `safe-file-saving` named each other.
+  `log_lines_appended_without_a_lock` is the only file of the first that names the second,
+  it appends to a private file,
+  and only the program uses it,
+  so it is placed in `safe-file-saving`.
+  Its row in `doc/planning/cli-git-source-layout-groups.json` said `text-time-and-log-line-formats`,
+  folder `lines_printed_for_the_person`,
+  until this decision;
+  it says `safe-file-saving`,
+  folder `saving_files_so_a_crash_leaves_no_half_file`,
+  since.
+- `parallel-work-within-a-budget` stands at the bottom and uses no crate.
+  `text-time-and-log-line-formats` stands on it,
+  since its queue starts a thread through it.
+  So `work_awaited_within_a_ceiling` names no file of the text library:
+  it writes its line through `tracing`,
+  as the owner answered for every library
+  (section "Which libraries are lifted",
+  which replaced this bullet's first wording on the day it was written).
+
+### Which libraries are lifted
+
+Recorded by the coordinating session at 2026-12-07T21:26:45-05:00,
+and corrected at 2026-12-07T22:00:57-05:00.
+Which libraries are lifted is the owner's answer,
+not a decision of the session.
+
+What the records hold,
+all in this page's list of the owner's answers,
+in the order the page's history gives
+(`git log -S` for each quotation):
+
+- At 2026-11-07T03:32:11-05:00 the page first held the owner's words on the study of published crates,
+  among them,
+  of how many library crates of ours remain:
+  "I'm not ready to answer this specific question yet."
+- At 2026-11-07T10:44:10-05:00 the section "Open points for the owner" put two readings of the count,
+  D and E,
+  and said the count was not answered.
+- On 2026-11-07T11:05:21-05:00,
+  after those,
+  the owner picked "Four libraries (Recommended)",
+  which is reading D:
+  `starting-and-watching-programs`,
+  `parallel-work-within-a-budget`,
+  `fix-packages-after-copying-a-folder` and `dependent-version-bump-check`,
+  with the other four folding into the program.
+  In the same dialog the owner picked "tracing (Recommended)" for how a library writes log lines.
+  No later answer of the owner names a count.
+- On 2026-11-15 the owner answered that the test helpers become "A separate library (Recommended)",
+  that the libraries live under "package/<job>/core-rust (Recommended)",
+  and "Keep the names,
+  exempt them (Recommended)".
+
+Sentences of this page that say the count is not answered were true when written at 10:44 on 2026-11-07,
+or were written on 2026-11-26 by a round that had not read the answer of 11:05;
+each carries a note in place since this correction.
+The first wording of this section,
+of 2026-12-07T21:26:45-05:00,
+made the same mistake the other way round:
+it put the answer "I'm not ready" after "Four libraries",
+and called the count a decision of the session with the owner's veto open.
+The session had also written three sections of this page that evening before it had read the answers of 11:05,
+and corrected them in place.
+
+What the owner decided:
+
+- Four libraries are lifted,
+  the four named in the answer of 11:05:21.
+- `safe-file-saving`,
+  `linux-file-and-disk-calls`,
+  `text-time-and-log-line-formats` and `talking-to-the-systemd-user-manager` fold into the program.
+- A lifted library writes its log lines through `tracing`,
+  and the program installs the output.
+- The test helpers become a library of their own,
+  and the libraries live under `package/<job>/core-rust` with their names kept.
+
+What the session decided,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open:
+
+- The answers of 2026-11-15 govern the split.
+  The round of 2026-11-26 left that for the owner to say.
+- Round 10 lifts the test-folders library,
+  and round 11 lifts the four in this order:
+  `parallel-work-within-a-budget` and `dependent-version-bump-check`,
+  which use no crate of ours,
+  then `starting-and-watching-programs`,
+  then `fix-packages-after-copying-a-folder`.
+- Round 7 still moves the files of the four folded names to the folders the placement data names;
+  those four names are then folders of the program and no round lifts them.
+- The uses that keep a library from standing alone are counted for the four lifted libraries and the test-folders library only.
+  The owner's `tracing` closes a library's uses of `diagnostic_log` without a sink handed in.
+- The lifted libraries are listed,
+  in lift order,
+  in `package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json`,
+  which the command that says whether the split is finished reads for its rounds 10,
+  11 and 13.
+- Until its lift,
+  a library's folders stand together under one folder named for the library,
+  so the lift moves one folder.
+- One round after the last lift registers the four libraries for release together
+  (`package/crate-release/cli/releasable-crates.json` and the publish workflow),
+  as the round that wrote the lifts' briefs ranked first
+  (`package/git-policy/cli/doc/the-four-lifts-of-split-round-11-the-procedure-and-what-stands-in-their-way-measured-2026-12-07.md`).
+  Registering publishes nothing,
+  and every release until then is an alpha,
+  which stays off crates.io.
+  The first release that would put a new crate name on crates.io stays the owner's decision.
+
+### Round 5's rest: what the split's command counts, and what closes each part
+
+Recorded by the coordinating session at 2026-12-07T21:53:33-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+`mise run //package/git-policy/cli:split:left` reads round 5 as not done on `main`.
+After the one row this section changes,
+322 `crate::` paths in 262 files the plan places in a lifted library name a file of the program,
+and 3 paths cannot be placed.
+The whole list is kept beside
+`package/git-policy/cli/doc/the-uses-that-keep-the-wrappers-libraries-from-standing-alone-measured-2026-12-07.md`,
+whose last section says how it was printed and why it is larger than that page's 41 uses.
+
+Each part,
+and what closes it:
+
+- 218 paths stand in a test,
+  a fixture or a test-support file,
+  and 131 of all the paths name `test_support`.
+  Round 10 closes them:
+  the test-folders library takes the helpers that use no Git,
+  and a test that needs the program stays with the program
+  (this page's part on tests that name a higher crate).
+- 27 paths name `diagnostic_log`.
+  `tracing` closes them,
+  as the owner answered.
+  The two uses of the macro `service_error!` in a repair file are log lines too,
+  and are two of the 3 paths the command cannot place.
+- 10 paths name `js_text` or `json_record`.
+  The standard library's `str::trim` and `str::parse` and `serde_json` close them,
+  as the section "What the verdicts do to the table" names;
+  the wrapper already depends on `serde_json`,
+  and the owner said text identical to JavaScript output is not needed.
+- 12 paths name `plain_file`,
+  `rename_that_never_replaces`,
+  `private_storage` or `path_bytes_in_records`.
+  The published calls the verdict for `safe-file-saving` names close them
+  (`tempfile`,
+  `rustix` and `tokio::fs`,
+  which the wrapper already depends on),
+  on the owner's word that file saving is nothing this project owns.
+  A use that needs the fallback the owner kept is named to the session and not rewritten.
+- `shell_quote` is placed in `fix-packages-after-copying-a-folder`,
+  the lowest crate that uses it,
+  as this page's list of the owner's answers settled on 2026-11-07,
+  and the program uses it from there.
+  Its row in `doc/planning/cli-git-source-layout-groups.json` said `text-time-and-log-line-formats`,
+  folder `lines_printed_for_the_person`,
+  until this decision;
+  it says `fix-packages-after-copying-a-folder`,
+  folder `repairing_installed_packages`,
+  since.
+  The change took four paths off the list and put six of its own test's on it,
+  which round 10 closes.
+- The paths that name a file of the program proper outside a test are closed by the two briefs on the watcher's records
+  and on the ceilings and the program's name,
+  by the decisions of the section "Round 5's rest:
+  the uses no change of the plan names,
+  decided",
+  and,
+  for what those leave,
+  by briefs a brief-writing round writes from the list.
+
+A brief-writing round takes the list and writes one brief for each part that shares no file with another.
+
+### Round 5's rest: five questions of the round that wrote its briefs, decided, and the rows measured
+
+Decided by the coordinating session at 2026-12-07T22:57:02-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+A second read-only round wrote five briefs for 59 of the 104 paths that stand outside a test file,
+and asked five questions for 15 more.
+Of the 104,
+its own count:
+10 belong to the round on the watcher's records,
+4 to the round written for the ceilings and the program's name,
+5 to the round that removes re-exports outside index files,
+8 to a recorded decision,
+59 to the five briefs,
+2 to a placement the command's reading mis-places,
+1 to a row a written brief's file list omits,
+and 15 to a question.
+
+The questions.
+Where the round ranked a change of a placement row first,
+the session changed the row and measured the command's list before and after,
+because a file that moves into a library brings its own uses with it.
+
+- `lock_holder_records::note_child_started`,
+  2 paths:
+  the caller hands the watcher a value that takes the note,
+  beside the after-stop value the library already takes.
+  The note keeps its place before the child's id can reach a client that ends it,
+  which is the order issue 6535 fixed.
+- `proc_fd_holder_scan`,
+  1 path and two calls:
+  its row moves to `starting-and-watching-programs`,
+  folder `which_programs_are_running_and_since_when`,
+  and the row of `index_lock_holders_accounts` follows it,
+  a file that names nothing but the standard library.
+  Measured:
+  2 paths leave the list and 3 of the scan's own come onto it.
+  One of the 3 names `holder_scan_evidence`,
+  which a decided row already places in that folder and the command's reading mis-places;
+  the other two name `diagnostic_log` and `js_text`,
+  which the briefs on `tracing` and on the standard library take with the rest.
+- `path_bytes_in_records::hex_of_path`,
+  1 path:
+  the library takes the encoded name its caller builds.
+  The row is not moved.
+  Measured:
+  moving it took 1 path off the list and put 6 of its own on it,
+  so the row went back to `safe-file-saving`.
+  This replaces the clause of the section "Round 5's rest:
+  what the split's command counts,
+  and what closes each part" that gave `path_bytes_in_records` to the published calls:
+  no published call gives the hex of a path's bytes.
+- `standard_error_descriptor` and `shown_so_it_cannot_rewrite_the_line`,
+  1 path each:
+  each row moves to the one lifted library that reads it,
+  `fix-packages-after-copying-a-folder` and `starting-and-watching-programs`,
+  and the program uses it from there.
+  Measured:
+  each takes 1 path off the list and adds none.
+- The repair's files in the program folder `repairs_the_service_runs_for_a_new_worktree`,
+  9 paths:
+  the parts that do the repair's own work move into `fix-packages-after-copying-a-folder`
+  (the entries,
+  their encoding,
+  the staging job and the relink notice),
+  and the parts that speak to the service stay in the program.
+  A round splits the files and writes the new files' rows in the same commit.
+
+After the rows of this section the command's list holds 321 paths,
+104 of them outside a test file,
+in 267 library files.
+The reading that mis-places `holder_scan_evidence` takes the longest placed module name a file's name begins with over every module of the plan,
+not over the file's own source folder;
+a round on the command's reading mends it,
+and the mover's next round checks that its own placing does not do the same.
+
+### Round 9's real size: the folder loop, and the group level the move must create
+
+Decided by the coordinating session at 2026-12-07T22:39:43-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+What the owner decided is named as the owner's.
+
+A read-only round read round 9 on `main`
+(`package/git-policy/cli/doc/the-folder-loop-that-split-round-9-must-break-and-the-missing-group-level-measured-2026-12-07.md`).
+It found two things this page did not hold.
+
+- The folder loop.
+  Round 9 reads done when the folder rule's allow list is empty,
+  and 490 of its 945 lines are uses between two folders of one loop.
+  The placement data gives the tree after the move 109 program folders,
+  and one loop holds 83 of them.
+  The move does not lower the loop.
+  Two sentences of this page expected steps 3 and 6 to end it,
+  and both are older than the tree.
+- The group level.
+  The owner answered "One level of groups",
+  and the group map of 2026-11-07 is loop free over the 78 folders of that day
+  (section "One level of groups in the program").
+  The rows the move follows,
+  of the rescan of 2026-11-26,
+  place 110 program folders one level under the crate and name no group.
+
+What the session measured on `main`,
+with scripts kept beside that page,
+approximately:
+with each use followed to the file that defines the item,
+the largest loop between files outside tests holds at most 281 files,
+and 49 of 63 pairs of folders that use each other hold no two files of one file loop.
+So most of the folder loop comes from how files are put into folders,
+and a part of it is a loop in the code.
+
+What the session decided:
+
+- The loop is untangled,
+  and round 9's measure stays an empty allow list.
+  A measure that let the command read done over a tree that is one loop is not taken:
+  the rule that two source folders never use each other is the project's,
+  and the owner's words on issue 6261 ask for a tree where one can tell what depends on what.
+- The untangling has two parts.
+  A pair of folders whose files share no file loop is ended by a placement row,
+  which costs a move of that file and no change of code.
+  A loop between files is ended by a change of code,
+  one commit per loop edge,
+  as step 3 ended the file loops.
+- The owner's "One level of groups" governs the move:
+  round 7's sweep puts each program folder under its group.
+  A flat sweep followed by a move into groups would rewrite every path of the crate twice,
+  and each crate-wide rewrite collides with every open branch,
+  as three folder moves did on 2026-12-07.
+- So the sweep waits for two things,
+  and for nothing else of this section:
+  a group for each program folder of the rescan,
+  written as data beside the placement rows,
+  with no loop between groups;
+  and a mover that places a folder under its group.
+  The untangling of the folder loop does not hold the sweep:
+  it goes on after it,
+  file by file.
+- A command prints the loops:
+  between files,
+  between target folders and between groups,
+  each use followed to the file that defines the item,
+  and for each pair of folders that use each other whether a row or a change of code ends it.
+  The untangling is planned from its output and its rounds are counted against it.
+- The tool the read-only round briefed,
+  which writes the `uses/` link a finding names and deletes the line it closes,
+  is built now and applied as pairs leave the loop.
+
+Where round 9 stands is therefore:
+its briefs for the group data,
+the command and the link tool are written or queued,
+and its untangling is not sized until the command has printed the loops.
+
 ### Where each step stands today (2026-11-26)
 
 Measured on `aba76005c3` against the steps above,
@@ -7228,6 +7802,10 @@ it says which branch a step still needs.
 - Step 11,
   the program crate as what is left:
   nothing to do until step 10 lifts something.
+
+Read from the tree at 2026-12-07T21:36:40-05:00 for the section "Next":
+3 of the 13 rounds read done,
+and the whole of the command's output is in `doc/planning/cli-git-source-layout-the-splits-rounds-read-from-the-tree.md`.
 
 ### How the tests and scripts follow
 
@@ -7460,6 +8038,11 @@ the recommendation is the first option.
   and a fold from D to E later costs one folder move per job.
   The owner has not answered the count ("I'm not ready to answer this specific question yet."),
   so neither reading is taken.
+  Note of 2026-12-07T22:00:57-05:00:
+  the owner answered the count on 2026-11-07T11:05:21-05:00,
+  "Four libraries (Recommended)",
+  reading D;
+  see the section "Which libraries are lifted".
 - The test helpers.
   Options:
   - A,
@@ -8016,6 +8599,14 @@ The order keeps four rules:
 - a change that only rewrites a file's body goes after the move of its folder,
   so it is written once,
   on the file's final path;
+  Note of 2026-12-07T23:17:30-05:00:
+  this order named a move made by hand.
+  The move is now made by a tool that carries a file's body with it,
+  so a body rewritten before the move is still written once.
+  The byte tests of round 8 therefore do not wait for the move
+  (section "Round 8,
+  the byte tests:
+  three decisions taken ahead of its brief").
 - nothing that writes a folder's file list or its `uses/` links runs before the content changes of that folder,
   or the lists go stale;
 - a test-side change runs after the move,
@@ -8386,11 +8977,20 @@ and is not decided in this section:
   ("I'm not ready to answer this specific question yet."),
   so readings D and E of "Open points for the owner" stand,
   and steps 9 to 11 of the order move whichever reading the answer picks.
+  Note of 2026-12-07T22:00:57-05:00:
+  the owner answered the count on 2026-11-07T11:05:21-05:00,
+  "Four libraries (Recommended)",
+  reading D;
+  see the section "Which libraries are lifted".
 - The 32 new folder names of the ZFS route,
   which are this round's wording and need the veto round MKY asks for.
 - Whether `repairs_the_service_runs_for_a_new_worktree` stays a program folder:
   its 11 modules run inside the commit service and belong to the repair library's subject,
   and the owner's reading D or E decides which crate owns them.
+  Note of 2026-12-07T22:00:57-05:00:
+  the owner's reading is D,
+  so the repair library is kept;
+  which crate owns these modules is read by the round on round 5's rest.
 - Whether the ZFS route's folders become a group of their own under "One level of groups",
   or stand as one-folder entries beside the existing ones.
 - The wording of the group rule LYL now checks,

@@ -2923,13 +2923,13 @@ fn a_changed_path_that_is_not_text_lands_as_itself() {
     .stdout;
     assert_eq!(
         names_in(listed.as_slice()),
-        vec![crate::policy::path_bytes::path_bytes_of(name.as_path())],
+        vec![crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of(name.as_path())],
         "the commit holds the name Git wrote"
     );
     let index: Vec<u8> = git_output(world.repo.as_path(), &["ls-files", "-z"]).stdout;
     assert_eq!(
         names_in(index.as_slice()),
-        vec![crate::policy::path_bytes::path_bytes_of(name.as_path())],
+        vec![crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of(name.as_path())],
         "the index holds the same name"
     );
     remove(world.root.as_path());
@@ -2961,7 +2961,7 @@ fn a_restart_finishes_the_index_of_a_path_that_is_not_text() {
     let index: Vec<u8> = git_output(world.repo.as_path(), &["ls-files", "-z"]).stdout;
     assert_eq!(
         names_in(index.as_slice()),
-        vec![crate::policy::path_bytes::path_bytes_of(name.as_path())],
+        vec![crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of(name.as_path())],
         "the index holds the name the intent recorded"
     );
     assert_eq!(

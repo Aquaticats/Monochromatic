@@ -3746,7 +3746,7 @@ and names the pool's answer for the clone's name as the read that failed.
 #### The boot and shutdown units, and the one root mode that writes them
 
 Plan step 19's unit and drop-in texts are built in `src/native/checkout_boot_units/`,
-with the immutable underlay entry's verdict beside them in `src/native/checkout_underlay_entry/`,
+with the immutable underlay entry's verdict beside them in `src/native/the_dataset_the_checkout_sits_on/`,
 and one command writes them where systemd reads them:
 `monochromatic-git-policy-cli zfs-root write-boot-units --checkout <path>`.
 It reads the checkout the route's record proved,
@@ -4759,7 +4759,7 @@ not the index the pass read before it:
 the staged-lifecycle sentence is dropped once the commit lands,
 and the landed sentence follows from the post-commit gate,
 so the person reads one sentence about the file and it is still true.
-`src/native/policy/event_hints.rs` holds the texts,
+`src/native/running_every_check_in_order/running_policies_and_settling_their_corrections/hints_after_a_finding.rs` holds the texts,
 and its tests fail when a finding code or an engine failure code has no hint.
 The hint never says that a commit which may correct the bytes corrects them,
 because a lifecycle that corrects applies its correction in a pass of its own and reports no finding at all:

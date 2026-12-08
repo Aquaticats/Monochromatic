@@ -41,8 +41,9 @@
 
 use super::service_pruned_tree_closures::tree_closures_missing;
 use crate::candidate::candidate_reader::OBJECT_MISSING_PREFIX;
-use crate::policy::diagnostics::EngineFailureCode;
-use crate::policy::policy_events_kinds::PolicyEvent;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::PolicyEvent;
+use crate::repo_read::repo_read_layout::ObjectFormat;
 use crate::repo_read::repo_read_object::from_hex;
 use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::repo_read::repo_read_odb::ObjectDatabase;

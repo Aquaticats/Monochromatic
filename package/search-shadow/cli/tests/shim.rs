@@ -102,13 +102,71 @@ use std::os::unix::fs::PermissionsExt;
 /// `PathBuf` is the owned path (`&Path` is the borrowed sibling and `Path` alone the unsized one).
 use std::path::PathBuf;
 
-/// Imports `Command` (start a program) and `Output` (its result)
-/// and `Stdio` (what its standard input is attached to).
+/// Imports `Command` (start a program),
+/// `ExitStatus` (how it ended),
+/// `Output` (its collected result),
+/// and `Stdio` (what each of its streams is attached to).
 use std::process::{
     Command,
+    ExitStatus,
     Output,
     Stdio,
 };
+
+/// What:
+/// `use std::ffi::CStr;` imports C's own text type,
+/// which is what the C library writes a terminal's name into.
+/// Why:
+/// The pseudo-terminal this file opens is named by the C library,
+/// and its name is a NUL-terminated buffer rather than Rust's `&str`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No equivalent: a Node string is already text.
+/// ```
+use std::ffi::CStr;
+/// What:
+/// `use std::io::Read;` imports the trait that adds `read` to a file,
+/// which is how the master end of a terminal is read.
+/// Why:
+/// Everything the shadow writes at a terminal is read from the master end,
+/// one chunk at a time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readSync } from 'node:fs';
+/// ```
+use std::io::Read;
+/// What:
+/// `use std::os::fd::{AsRawFd, FromRawFd};` imports the trait that adds `File::from_raw_fd`,
+/// which takes ownership of a descriptor the C library opened,
+/// and the trait that adds `File::as_raw_fd`,
+/// which lends that descriptor's number to a C function again.
+/// Why:
+/// `posix_openpt` answers a bare descriptor number,
+/// and a `File` is what closes it when the test is done with it,
+/// while the flag that makes the read non-blocking is set through that same number.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No equivalent: Node hands back a stream.
+/// ```
+use std::os::fd::{
+    AsRawFd,
+    FromRawFd,
+};
+/// What:
+/// `use std::os::unix::fs::OpenOptionsExt;` imports the trait that adds `custom_flags`
+/// to the options that open a file.
+/// Why:
+/// The terminal's slave is opened with `O_NOCTTY`,
+/// so it never becomes the controlling terminal of the process that runs the tests.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { openSync } from 'node:fs';
+/// ```
+use std::os::unix::fs::OpenOptionsExt;
 
 /// Imports the exit code for a real tool that was found but could not be started.
 use search_shadow::constants::EXEC_FAILED_EXIT_CODE;
@@ -127,6 +185,50 @@ use search_shadow::constants::NOT_FOUND_EXIT_CODE;
 /// ```
 use search_shadow::constants::SHADOWED_NAMES;
 use search_shadow::priority::LOWEST_BEST_EFFORT_LEVEL;
+
+/// What:
+/// `use search_shadow::announce::{Announcement, run_announced};` imports the child run of the announcement
+/// (`--version` and `--help`) and the two requests it answers.
+/// Why:
+/// The control of the start check's refusal must reach the announced path,
+/// which is the path a `--version` run takes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Announcement, runAnnounced } from 'search-shadow/announce';
+/// ```
+use search_shadow::announce::{
+    Announcement,
+    run_announced,
+};
+/// What:
+/// `use search_shadow::output_cap::{CappedStreams, run_capped};` imports the capped run of the real tool
+/// and the pair of answers the cap turns on.
+/// Why:
+/// The control of the start check's refusal must reach the capped path,
+/// which is the path every stream that is not a terminal takes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CappedStreams, runCapped } from 'search-shadow/output-cap';
+/// ```
+use search_shadow::output_cap::{
+    CappedStreams,
+    run_capped,
+};
+/// What:
+/// `use search_shadow::shadow_identity::ARRIVAL_VARIABLE;` imports the name of the variable a shadow puts in the
+/// environment of the program it starts.
+/// Why:
+/// A start that replaces the shadow's process writes `exec`,
+/// and a start that runs a child writes `spawn`,
+/// so the value is what tells the two paths apart in a real run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ARRIVAL_VARIABLE } from 'search-shadow/shadow-identity';
+/// ```
+use search_shadow::shadow_identity::ARRIVAL_VARIABLE;
 
 /// What:
 /// `use search_shadow::refused_start::exit_status_part;` imports the sentence a refused start ends with,
@@ -1496,12 +1598,237 @@ fn run_in_its_own_world(
     return command.output().expect("run the shadow");
 }
 
+/// What one run wired to a terminal gave back.
+struct AtATerminal {
+    /// How the shadow ended.
+    status: ExitStatus,
+    /// Everything the terminal carried,
+    /// which is both of the run's streams.
+    carried: String,
+    /// The process number the kernel gave the shadow,
+    /// which the start that replaces the shadow keeps and a start that runs a child does not.
+    process_number: u32,
+}
+
+/// What:
+/// `fn a_pseudo_terminal_pair() -> (fs::File, fs::File)` opens one pseudo-terminal and answers its two ends:
+/// the master,
+/// which is where everything written to the terminal is read,
+/// and the slave,
+/// which is what a run's streams are attached to so that `isatty` answers yes.
+/// Why:
+/// `streams_to_cap` leaves a stream alone only when a person is watching it,
+/// so a terminal on both streams is the only wiring that reaches the start replacing the shadow's process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aPseudoTerminalPair(): [number, number] { /* posix_openpt, grantpt, unlockpt, then open the slave */ }
+/// ```
+fn a_pseudo_terminal_pair() -> (fs::File, fs::File) {
+    // What:     `libc::posix_openpt` asks the kernel for an unused terminal and answers its master descriptor;
+    //           `O_RDWR` is both directions, and `O_NOCTTY` keeps it from becoming this process's controlling
+    //           terminal.
+    // Why:      The master is the end the test reads, and a controlling terminal would change how this process's own
+    //           writes behave.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const masterNumber = posixOpenpt(O_RDWR | O_NOCTTY);
+    // ```
+    let master_number: libc::c_int = unsafe { libc::posix_openpt(libc::O_RDWR | libc::O_NOCTTY) };
+    assert!(master_number >= 0, "a pseudo-terminal is opened");
+    // What:     `fs::File::from_raw_fd` takes the descriptor over, so the `File` closes it when it goes out of scope.
+    // Why:      A leaked descriptor would keep the terminal alive after the test.
+    let master: fs::File = unsafe { fs::File::from_raw_fd(master_number) };
+    // What:     `grantpt` gives the slave the owner's own rights and `unlockpt` lets it be opened.
+    // Why:      Without both, opening the slave by name fails with a permission error.
+    assert_eq!(
+        unsafe { libc::grantpt(master_number) },
+        0,
+        "the terminal's slave is granted"
+    );
+    assert_eq!(
+        unsafe { libc::unlockpt(master_number) },
+        0,
+        "the terminal's slave is unlocked"
+    );
+    // What:     `name` is a C buffer the slave's path is written into, and `libc::ptsname_r` fills it.
+    // Why:      The slave is opened by its path, and this call names it without a shared static buffer.
+    let mut name: [libc::c_char; 128] = [0; 128];
+    let naming: libc::c_int =
+        unsafe { libc::ptsname_r(master_number, name.as_mut_ptr(), name.len()) };
+    assert_eq!(naming, 0, "the terminal's slave is named");
+    // What:     `CStr::from_ptr(...).to_string_lossy().into_owned()` reads the NUL-terminated path as owned text.
+    // Why:      The path a pseudo-terminal is given is ASCII, so the lossy form names the same file.
+    let slave_path: PathBuf = unsafe { CStr::from_ptr(name.as_ptr()) }
+        .to_string_lossy()
+        .into_owned()
+        .into();
+    // What:     `fs::OpenOptions::new().read(true).write(true).custom_flags(O_NOCTTY).open(...)` opens the slave end,
+    //           in both directions and without taking it as this process's controlling terminal.
+    // Why:      This handle is what a run's standard output and standard error are attached to.
+    let slave: fs::File = fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .custom_flags(libc::O_NOCTTY)
+        .open(&slave_path)
+        .expect("the terminal's slave opens");
+    // What:     The pair is the tail expression, so it is this function's answer.
+    // Why:      The caller reads the master and hands the slave to the run.
+    return (master, slave);
+}
+
+/// What:
+/// `fn run_at_a_terminal_on_both_streams(...) -> AtATerminal` runs the `rg` shadow link with both of its streams
+/// attached to one pseudo-terminal,
+/// and answers its status,
+/// everything the terminal carried,
+/// and the shadow's process number.
+/// Why:
+/// This is the wiring a person at a terminal gives the shadow,
+/// and the only one that reaches the start which replaces the shadow's process (`src/shim.rs`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runAtATerminalOnBothStreams(root, args, pathVariable, home, runtime): AtATerminal { ... }
+/// ```
+fn run_at_a_terminal_on_both_streams(
+    root: &Path,
+    arguments: &[OsString],
+    path_variable: &str,
+    home: &Path,
+    runtime: &Path,
+) -> AtATerminal {
+    let (mut master, slave) = a_pseudo_terminal_pair();
+    let mut command = Command::new(root.join("shadow").join("rg"));
+    command.args(arguments);
+    command.current_dir(root);
+    command.env_clear();
+    command.env("PATH", path_variable);
+    command.env("HOME", home);
+    command.env("XDG_RUNTIME_DIR", runtime);
+    command.stdin(Stdio::null());
+    // What:     `Stdio::from(file)` hands that file's descriptor to the run as the stream, and the clone is a second
+    //           descriptor for the second stream.
+    // Why:      Both streams have to be the terminal, and each needs its own descriptor to hand over.
+    let second_handle: fs::File = slave.try_clone().expect("a second handle on the terminal");
+    command.stdout(Stdio::from(second_handle));
+    command.stderr(Stdio::from(slave));
+    let mut child = command.spawn().expect("start the shadow at a terminal");
+    let process_number: u32 = child.id();
+    // What:     `drop(command)` gives up the caller's own two handles on the terminal's slave, which `Command` keeps
+    //           from the spawn until it is dropped.
+    // Why:      While any handle on the slave is open, the terminal never reports its end, so the read below would wait
+    //           for a run that has already ended.
+    drop(command);
+    // What:     `libc::fcntl(master, F_GETFL)` reads the master's own flags and `F_SETFL` writes them back with
+    //           `O_NONBLOCK` added.
+    // Why:      A blocking read waits until the run closes its end of the terminal, and the deadline below could never be
+    //           seen while it waits.
+    let master_number: libc::c_int = master.as_raw_fd();
+    let flags: libc::c_int = unsafe { libc::fcntl(master_number, libc::F_GETFL) };
+    assert!(flags >= 0, "the terminal's master has flags to read");
+    assert_eq!(
+        unsafe { libc::fcntl(master_number, libc::F_SETFL, flags | libc::O_NONBLOCK) },
+        0,
+        "the terminal's master is made non-blocking"
+    );
+    // What:     `readable_until` is the moment this helper stops waiting for the run, one minute after the run started.
+    // Why:      A read of a terminal waits for the run to close its end, so a run that never ends would wait forever, and
+    //           no control may wait without a bound.
+    let readable_until: std::time::Instant =
+        std::time::Instant::now() + std::time::Duration::from_secs(60);
+    // What:     `carried` collects everything the terminal shows, and each `read` takes the next chunk of it.
+    // Why:      Nothing of this run is collected by the process API: its streams are the terminal.
+    let mut carried: Vec<u8> = Vec::new();
+    let mut chunk: [u8; 4096] = [0; 4096];
+    loop {
+        match master.read(&mut chunk) {
+            // What:     `Ok(0)` is the end of the terminal's data.
+            // Why:      That is how this loop learns the run is done writing.
+            Ok(0) => break,
+            // What:     `Ok(read)` is that many bytes, which are appended to `carried`.
+            // Why:      The run's answer arrives in as many chunks as the terminal hands over.
+            Ok(read) => carried.extend_from_slice(&chunk[..read]),
+            // What:     `ErrorKind::Interrupted` is a read a signal ended, which is not a failure.
+            // Why:      A signal sent to the test runner must not lose the rest of the run's output.
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+            // What:     `ErrorKind::WouldBlock` is a non-blocking read that found nothing written yet.
+            // Why:      The loop waits a moment and asks again, which is how the deadline above is reached.
+            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                if std::time::Instant::now() >= readable_until {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+            // What:     Any other error is the terminal reporting that its slave end is gone, which is how Linux ends
+            //           the read of a master whose last slave closed.
+            // Why:      The status below is the run's answer; the error only says nothing more was written.
+            Err(_) => break,
+        }
+    }
+    // What:     `child.kill()` ends a run this helper gave up waiting for, and its own answer is not needed.
+    // Why:      Waiting for a run that never ended would leave the test without an answer.
+    if std::time::Instant::now() >= readable_until {
+        let _killed: std::io::Result<()> = child.kill();
+    }
+    let status: ExitStatus = child.wait().expect("wait for the shadow at a terminal");
+    // What:     The three answers are the tail expression, and the terminal's own line ends are kept as the terminal
+    //           wrote them.
+    // Why:      A pseudo-terminal translates every line end it is given into a carriage return and a line feed, and the
+    //           caller reads past that carriage return.
+    return AtATerminal {
+        status,
+        carried: String::from_utf8_lossy(&carried).to_string(),
+        process_number,
+    };
+}
+
+/// What:
+///     `fn the_status_part_holds_its_own_words(part, tool)` checks that one printed part is the sentence about the
+///     status,
+///     by what that part itself holds:
+///     the label `search-shadow: exit status:`,
+///     the status number,
+///     and the tool's name.
+/// Why:
+///     A control that only compares a part with `exit_status_part` says the print and the builder agree,
+///     and says nothing about the words:
+///     a builder that answered an empty string would keep such a control green.
+///     The label is typed here rather than read from the builder for that reason.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theStatusPartHoldsItsOwnWords(part: string, tool: string): void {
+///   assert(part.startsWith('search-shadow: exit status: '));
+///   assert(part.includes(`exits with ${EXEC_FAILED_EXIT_CODE}`));
+///   assert(part.includes(`\`${tool}\``));
+/// }
+/// ```
+fn the_status_part_holds_its_own_words(
+    part: &str,
+    tool: &str,
+) {
+    assert!(
+        part.starts_with("search-shadow: exit status: "),
+        "the status part must carry the label a person reads it by: {part}"
+    );
+    assert!(
+        part.contains(&format!("exits with {EXEC_FAILED_EXIT_CODE}")),
+        "the status part must name the status number {EXEC_FAILED_EXIT_CODE}: {part}"
+    );
+    assert!(
+        part.contains(&format!("`{tool}`")),
+        "the status part must name the tool whose status it is not: {part}"
+    );
+}
+
 /// The incident of issue 6773:
 /// a file the kernel refuses (the ELF magic followed by bytes no ELF header defines) must end with the
-/// shadow's own line and status 126,
+/// shadow's own parts and status 126,
 /// and no shell may take the start over and report a program nobody typed.
 #[test]
-fn a_program_the_kernel_refuses_ends_with_the_shadow_line_and_126() {
+fn a_program_the_kernel_refuses_ends_with_the_shadow_parts_and_126() {
     let (root, path_variable) = make_world();
     let (home, runtime) = make_own_home(root.path());
     // The first four bytes are the ELF magic; the rest is bytes no ELF header defines.
@@ -1509,18 +1836,21 @@ fn a_program_the_kernel_refuses_ends_with_the_shadow_line_and_126() {
     corrupt.resize(512, 0x41);
     crate::through_a_child_process::write_program(&root.path().join("real").join("rg"), &corrupt);
 
-    // The exec path: a search, so the shadow is replaced by the program.
-    let exec_mode = run_in_its_own_world(
+    // The capped path: both streams are pipes here, so the cap takes them and the shadow starts the program as a
+    // child of its own (`src/output_cap/what_the_cap_applies_to.rs`, `cap_applies`).
+    // The start that replaces the shadow's process has its own control, at a terminal on both streams
+    // (`a_refused_start_at_a_terminal_prints_the_three_parts_the_replacing_start_writes`).
+    let capped = run_in_its_own_world(
         root.path(),
         &texts(&["needle"]),
         &path_variable,
         &home,
         &runtime,
     );
-    let line: String = String::from_utf8_lossy(&exec_mode.stderr).to_string();
+    let line: String = String::from_utf8_lossy(&capped.stderr).to_string();
 
     assert_eq!(
-        exec_mode.status.code(),
+        capped.status.code(),
         Some(EXEC_FAILED_EXIT_CODE),
         "the status of a refused start: {line}"
     );
@@ -1542,9 +1872,9 @@ fn a_program_the_kernel_refuses_ends_with_the_shadow_line_and_126() {
         "a shell took the start over: {line}"
     );
     assert!(
-        exec_mode.stdout.is_empty(),
+        capped.stdout.is_empty(),
         "the program must not have run: {}",
-        String::from_utf8_lossy(&exec_mode.stdout)
+        String::from_utf8_lossy(&capped.stdout)
     );
 
     // What:     `parts` is the text the shadow printed, split at each line end, so the control reads what a person
@@ -1565,25 +1895,30 @@ fn a_program_the_kernel_refuses_ends_with_the_shadow_line_and_126() {
         parts[1].starts_with("search-shadow: what to do: "),
         "the second part names the repair: {line}"
     );
+    // What:     `the_status_part_holds_its_own_words(parts[2], "rg")` reads the printed part's own words: the label,
+    //           the number and the tool's name.
+    // Why:      The equality below says the print and the builder agree; this says what a person reads.
+    the_status_part_holds_its_own_words(parts[2], "rg");
     assert_eq!(
         parts[2],
         exit_status_part("rg"),
         "the third part says what the status 126 means, in the words the crate builds: {line}"
     );
 
-    // The spawn path of the same crate starts the same file, and must print the same line for the same fault.
-    let spawn_mode = run_in_its_own_world(
+    // The announced path runs the same file as a child for a `--version` request, and must print the same parts for the
+    // same fault.
+    let announced = run_in_its_own_world(
         root.path(),
         &texts(&["--version"]),
         &path_variable,
         &home,
         &runtime,
     );
-    assert_eq!(spawn_mode.status.code(), Some(EXEC_FAILED_EXIT_CODE));
+    assert_eq!(announced.status.code(), Some(EXEC_FAILED_EXIT_CODE));
     assert_eq!(
-        String::from_utf8_lossy(&spawn_mode.stderr),
+        String::from_utf8_lossy(&announced.stderr),
         line,
-        "the exec path and the spawn path must print the same parts for one fault"
+        "the capped path and the announced path must print the same parts for one fault"
     );
 }
 
@@ -1600,20 +1935,17 @@ fn a_program_whose_interpreter_is_missing_says_the_file_is_still_there() {
         b"#!/nonexistent/interpreter\nprintf 'unreachable\\n'\n",
     );
 
-    let exec_mode = run_in_its_own_world(
+    // The capped path: both streams are pipes, so the shadow runs the program as a child and passes its output on.
+    let capped = run_in_its_own_world(
         root.path(),
         &texts(&["needle"]),
         &path_variable,
         &home,
         &runtime,
     );
-    let line: String = String::from_utf8_lossy(&exec_mode.stderr).to_string();
+    let line: String = String::from_utf8_lossy(&capped.stderr).to_string();
 
-    assert_eq!(
-        exec_mode.status.code(),
-        Some(EXEC_FAILED_EXIT_CODE),
-        "{line}"
-    );
+    assert_eq!(capped.status.code(), Some(EXEC_FAILED_EXIT_CODE), "{line}");
     assert!(
         line.starts_with("search-shadow: could not start `rg` at "),
         "the line must name the tool a person typed and the program the lookup chose: {line}"
@@ -1647,25 +1979,319 @@ fn a_program_whose_interpreter_is_missing_says_the_file_is_still_there() {
         parts[1].starts_with("search-shadow: what to do: "),
         "the second part names the repair: {line}"
     );
+    // What:     `the_status_part_holds_its_own_words(parts[2], "rg")` reads the printed part's own words.
+    // Why:      The equality below says the print and the builder agree; this says what a person reads.
+    the_status_part_holds_its_own_words(parts[2], "rg");
     assert_eq!(
         parts[2],
         exit_status_part("rg"),
         "the third part says what the status 126 means, in the words the crate builds: {line}"
     );
 
-    let spawn_mode = run_in_its_own_world(
+    // The announced path runs the same file as a child for a `--version` request, and prints the same parts.
+    let announced = run_in_its_own_world(
         root.path(),
         &texts(&["--version"]),
         &path_variable,
         &home,
         &runtime,
     );
-    assert_eq!(spawn_mode.status.code(), Some(EXEC_FAILED_EXIT_CODE));
+    assert_eq!(announced.status.code(), Some(EXEC_FAILED_EXIT_CODE));
     assert_eq!(
-        String::from_utf8_lossy(&spawn_mode.stderr),
+        String::from_utf8_lossy(&announced.stderr),
         line,
-        "the exec path and the spawn path must print the same parts for one fault"
+        "the capped path and the announced path must print the same parts for one fault"
     );
+}
+
+/// What:
+///     `const THE_ARM_TO_RUN: &str = "SEARCH_SHADOW_START_CHECK_ARM";` names the variable that tells this file's own
+///     child process which of the two child paths to run.
+/// Why:
+///     `run_capped` and `run_announced` print to the standard error of the process that calls them,
+///     so the control runs each of them in a child of its own and reads what that child printed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_ARM_TO_RUN = 'SEARCH_SHADOW_START_CHECK_ARM';
+/// ```
+const THE_ARM_TO_RUN: &str = "SEARCH_SHADOW_START_CHECK_ARM";
+
+/// What:
+///     `const THIS_CONTROL_IS_A_CHILD: &str = "SEARCH_SHADOW_START_CHECK_CHILD";` is the variable that says a process
+///     is the child this control started.
+/// Why:
+///     The child's role is read before the parent's,
+///     so a child never starts another child:
+///     this variable is the guard against a run that spawns itself without end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THIS_CONTROL_IS_A_CHILD = 'SEARCH_SHADOW_START_CHECK_CHILD';
+/// ```
+const THIS_CONTROL_IS_A_CHILD: &str = "SEARCH_SHADOW_START_CHECK_CHILD";
+
+/// What:
+///     `fn a_terminal_on_both_streams_reaches_the_start_that_replaces_the_shadow()` is the guard of the control after
+///     it:
+///     with a terminal on both streams the shadow replaces its own process with the real tool,
+///     and the real tool here reports the arrival marker it was handed.
+/// Why:
+///     A run whose streams are pipes takes the capped path,
+///     so a control of the replacing start has to be shown to reach it rather than assumed to.
+///     The marker is written by that start alone
+///     (`src/launch.rs`,
+///     `arrival_for_exec`),
+///     and its first word says which start wrote it:
+///     `exec` here,
+///     and `spawn` on the child paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('a terminal on both streams reaches the start that replaces the shadow', () => { ... });
+/// ```
+#[test]
+fn a_terminal_on_both_streams_reaches_the_start_that_replaces_the_shadow() {
+    let (root, path_variable) = make_world();
+    let (home, runtime) = make_own_home(root.path());
+    // What:     The stand-in real `rg` reports the marker it was started with, which says how it was started.
+    // Why:      The mode and the process number in that marker are the only evidence of which start reached it.
+    write_script(
+        &root.path().join("real"),
+        "rg",
+        &format!("printf '%s\\n' \"${{{ARRIVAL_VARIABLE}}}\""),
+    );
+
+    let at_a_terminal: AtATerminal = run_at_a_terminal_on_both_streams(
+        root.path(),
+        &texts(&["needle"]),
+        &path_variable,
+        &home,
+        &runtime,
+    );
+    // What:     `marker` is what the real tool wrote, which is the marker value and nothing else.
+    // Why:      A terminal's own line end is trimmed, so the marker's words are read as they were written.
+    let marker: String = at_a_terminal.carried.trim().to_string();
+
+    assert_eq!(
+        at_a_terminal.status.code(),
+        Some(0),
+        "the real tool ran at the terminal: {marker}"
+    );
+    // What:     `replacing_start` is the beginning of the marker only the start that replaces the shadow writes.
+    // Why:      It names the mode and the process number, and that number stays the shadow's own only when no child
+    //           was forked in between.
+    let replacing_start: String = format!("exec {} ", at_a_terminal.process_number);
+    assert!(
+        marker.starts_with(&replacing_start),
+        "a terminal on both streams must reach the start that replaces the shadow, whose marker begins {replacing_start:?}: {marker}"
+    );
+}
+
+/// What:
+///     `fn a_refused_start_at_a_terminal_prints_the_three_parts_the_replacing_start_writes()` is the control the
+///     second-pass read of `0.2.3-alpha.7` asked for:
+///     the start a person at a terminal meets,
+///     which replaces the shadow's process,
+///     must print the three parts for a program the kernel refuses.
+/// Why:
+///     Both end-to-end controls of a refused start give the shadow pipes on both streams,
+///     and a piped stream takes the capped path,
+///     so no control read the parts of the arm `run_shim` reaches at a terminal (`src/shim.rs`).
+///     The control above shows this wiring reaches that arm.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('a refused start at a terminal prints the three parts the replacing start writes', () => { ... });
+/// ```
+#[test]
+fn a_refused_start_at_a_terminal_prints_the_three_parts_the_replacing_start_writes() {
+    let (root, path_variable) = make_world();
+    let (home, runtime) = make_own_home(root.path());
+    // The first four bytes are the ELF magic; the rest is bytes no ELF header defines.
+    let mut corrupt: Vec<u8> = Vec::from(*b"\x7fELF");
+    corrupt.resize(512, 0x41);
+    crate::through_a_child_process::write_program(&root.path().join("real").join("rg"), &corrupt);
+
+    let at_a_terminal: AtATerminal = run_at_a_terminal_on_both_streams(
+        root.path(),
+        &texts(&["needle"]),
+        &path_variable,
+        &home,
+        &runtime,
+    );
+    // What:     `line` is the text the terminal carried, with the pair a terminal writes for a line end turned back
+    //           into the line end the shadow gave it.
+    // Why:      The parts are read by splitting lines, and that carriage return belongs to the terminal.
+    let line: String = at_a_terminal.carried.replace("\r\n", "\n");
+
+    assert_eq!(
+        at_a_terminal.status.code(),
+        Some(EXEC_FAILED_EXIT_CODE),
+        "the status of a refused start at a terminal: {line}"
+    );
+    assert!(
+        line.starts_with("search-shadow: could not start `rg` at "),
+        "the first part must name the tool a person typed and the program the lookup chose: {line}"
+    );
+    assert!(
+        line.contains(&root.path().join("real").join("rg").display().to_string()),
+        "the parts must name the program the lookup chose: {line}"
+    );
+    assert!(line.contains("Exec format error (os error 8)"), "{line}");
+    assert!(
+        !line.contains("/bin/sh"),
+        "a shell took the start over: {line}"
+    );
+
+    // What:     `parts` is the printed text split at each line end, which is what a person reads at a terminal.
+    // Why:      The part that says what status `126` is stands last, after the cause and the repair.
+    let parts: Vec<&str> = line.lines().collect();
+    assert_eq!(
+        parts.len(),
+        3,
+        "a refused start prints three parts at a terminal too: {line}"
+    );
+    assert!(
+        parts[1].starts_with("search-shadow: what to do: "),
+        "the second part names the repair: {line}"
+    );
+    the_status_part_holds_its_own_words(parts[2], "rg");
+    assert_eq!(
+        parts[2],
+        exit_status_part("rg"),
+        "the third part says what the status 126 means, in the words the crate builds: {line}"
+    );
+}
+
+/// What:
+///     `fn run_the_arm_this_child_was_given()` runs `run_capped` or `run_announced` with a program the start check
+///     refuses,
+///     in the child process this file started for it,
+///     and holds the status each answered.
+/// Why:
+///     Those two functions write the refused start's parts to standard error,
+///     so what this child printed is what the parent control reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runTheArmThisChildWasGiven(): void { /* runCapped or runAnnounced, then assert the status */ }
+/// ```
+fn run_the_arm_this_child_was_given() {
+    // What:     `std::env::var(THE_ARM_TO_RUN)` reads the arm's name out of this child's own environment.
+    // Why:      The parent names the arm, and the child has no other way to be told which one to run.
+    let arm: String = std::env::var(THE_ARM_TO_RUN).expect("the arm this child was given");
+    // What:     `SHADOW_EXECUTABLE` is the built shadow itself, whose own file carries the identity text every shadow
+    //           carries.
+    // Why:      That text is what the start check refuses, so this refusal needs no fixture written by hand.
+    let program: PathBuf = PathBuf::from(SHADOW_EXECUTABLE);
+    // What:     `run_capped` is the path every stream that is not a terminal takes, and `run_announced` is the path a
+    //           `--version` request takes; each answers the status it ended with.
+    // Why:      The refusal happens before either starts anything, so the two arms differ only in which function
+    //           reached the check.
+    let answered: i32 = match arm.as_str() {
+        "capped" => run_capped(
+            "rg",
+            &program,
+            &[],
+            CappedStreams {
+                standard_output: true,
+                standard_error: false,
+            },
+        ),
+        "announced" => run_announced(
+            "rg",
+            &program,
+            &texts(&["--version"]),
+            Announcement::Version,
+        ),
+        other => panic!("this control has no arm named {other}"),
+    };
+    assert_eq!(
+        answered, EXEC_FAILED_EXIT_CODE,
+        "the status the printed parts explain"
+    );
+}
+
+/// What:
+///     `fn a_start_check_refusal_prints_the_three_parts_through_both_child_paths()` runs this control's own program
+///     once per child path,
+///     with a shadow as the program the lookup chose,
+///     and reads the parts the start check's refusal printed.
+/// Why:
+///     The check's refusal arms of `run_capped` and `run_announced` had no run of their own:
+///     only the unit control of `parts()` held their words.
+///     A program the lookup would skip cannot stand on a fixture's `PATH`,
+///     so the two functions are called here rather than reached through the shadow,
+///     and each call is a child process because both print to their caller's standard error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('a start check refusal prints the three parts through both child paths', () => { ... });
+/// ```
+#[test]
+fn a_start_check_refusal_prints_the_three_parts_through_both_child_paths() {
+    // What:     `std::env::var_os(THIS_CONTROL_IS_A_CHILD)` answers `Some` in the process this control started.
+    // Why:      That process runs one arm and returns, so it can never start another child.
+    if std::env::var_os(THIS_CONTROL_IS_A_CHILD).is_some() {
+        run_the_arm_this_child_was_given();
+        return;
+    }
+    let program: PathBuf = PathBuf::from(SHADOW_EXECUTABLE);
+    for arm in ["capped", "announced"] {
+        // What:     `std::env::current_exe()` is this test binary, started again with `--exact` for this one test and
+        //           `--nocapture`, so the child's standard error reaches this process.
+        // Why:      The child has to be this program, because the two functions under control are the crate's own.
+        let output: Output =
+            Command::new(std::env::current_exe().expect("this test's own program"))
+                .args([
+                    "--exact",
+                    "a_start_check_refusal_prints_the_three_parts_through_both_child_paths",
+                    "--nocapture",
+                ])
+                .env(THIS_CONTROL_IS_A_CHILD, "1")
+                .env(THE_ARM_TO_RUN, arm)
+                .stdin(Stdio::null())
+                .output()
+                .expect("start this control's own child");
+        let said: String = String::from_utf8_lossy(&output.stderr).to_string();
+        assert_eq!(
+            output.status.code(),
+            Some(0),
+            "the child of the {arm} arm must pass, and its own message is above: {said}"
+        );
+        // What:     `parts` collects the lines this crate wrote, which are the ones carrying its own name.
+        // Why:      The child also writes the test harness's lines, and they are not parts of a refused start.
+        let mut parts: Vec<&str> = Vec::new();
+        for written in said.lines() {
+            if written.starts_with("search-shadow:") {
+                parts.push(written);
+            }
+        }
+        assert_eq!(
+            parts.len(),
+            3,
+            "the {arm} arm's refusal prints three parts, and its own text is above: {said}"
+        );
+        assert!(
+            parts[0].contains(&program.display().to_string()),
+            "the first part must name the program the check refused: {said}"
+        );
+        assert!(
+            parts[0].contains("a shadow"),
+            "the first part must say the program is a shadow: {said}"
+        );
+        assert!(
+            parts[1].starts_with("search-shadow: what to do: "),
+            "the second part names the repair: {said}"
+        );
+        the_status_part_holds_its_own_words(parts[2], "rg");
+        assert_eq!(
+            parts[2],
+            exit_status_part("rg"),
+            "the third part says what the status 126 means, in the words the crate builds: {said}"
+        );
+    }
 }
 
 ///     `const TOOL_ID_DIRECTORY: &str = "cargo-monochromatic-search-shadow";` is the folder the installed toolchain
@@ -2085,6 +2711,131 @@ fn a_dangling_link_from_an_older_release_is_repaired_and_then_survives_an_upgrad
         stdout.contains("shadowing rg at"),
         "the search after the repair did not run the shadow: {stdout}"
     );
+    drop(fixture.root);
+}
+
+/// What:
+///     `fn every_link_of_two_installs_resolves_after_the_older_folder_goes()` is the check issue 6772 asks for:
+///     one tool folder holding two installed versions,
+///     `link` run through the newer version's `current` link,
+///     then the older version's folder removed,
+///     as the next install of any checkout removes it.
+/// Why:
+///     The owner's documented step rests on links written from then on surviving later upgrades
+///     (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+///     "The owner confirms the two picks"),
+///     and two versions in one folder are what makes the removal real rather than described.
+///     One link resolving proves less than every link the run wrote resolving,
+///     which is the state 128 of 416 links in 52 worktrees met.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('every link of two installs resolves after the older folder goes', () => { ... });
+/// ```
+#[test]
+fn every_link_of_two_installs_resolves_after_the_older_folder_goes() {
+    let fixture = installed_with(OLDER_VERSION);
+    // What:     The upgrade's install: the newer version is unpacked beside the older one and `current` moves to it.
+    // Why:      `link` must be run by the newer version while the older folder is still there,
+    //           or there is no removal for the link to survive.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const newerProgram = installOneVersion(toolDirectory, NEWER_VERSION);
+    // pointCurrentAt(toolDirectory, NEWER_VERSION);
+    // ```
+    let newer_program: PathBuf = install_one_version(&fixture.tool_directory, NEWER_VERSION);
+    point_current_at(&fixture.tool_directory, NEWER_VERSION);
+
+    // The README's documented step, run by the program the newer install exposed.
+    let linked = link_from_current(
+        &fixture.tool_directory,
+        &fixture.real_directory,
+        &fixture.link_directory,
+    );
+    assert!(
+        linked.status.success(),
+        "the link run failed: {}",
+        String::from_utf8_lossy(&linked.stderr)
+    );
+
+    // What:     Every entry of the link directory that is a symbolic link, by its own name.
+    // Why:      Directories are none of this check's business, and a link is what the run wrote.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const linkNames = fs.readdirSync(linkDirectory).filter((name) => fs.lstatSync(path.join(linkDirectory, name)).isSymbolicLink());
+    // ```
+    let mut link_names: Vec<OsString> = Vec::new();
+    for name in entry_names(&fixture.link_directory) {
+        let entry = fixture.link_directory.join(&name);
+        if entry
+            .symlink_metadata()
+            .expect("read the entry's own record")
+            .file_type()
+            .is_symlink()
+        {
+            link_names.push(name);
+        }
+    }
+    // Only the fixture's stand-in `rg` is on PATH, so the run wrote exactly that one link.
+    assert_eq!(link_names, vec![OsString::from("rg")]);
+
+    // What:     The target each link spells, read before the older folder goes.
+    // Why:      The claim is about the path in place when the link is written,
+    //           not about how a link that names a removed folder would read afterwards.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const name of linkNames) expect(fs.readlinkSync(path.join(linkDirectory, name))).toBe(path.join(toolDirectory, 'current', 'search-shadow'));
+    // ```
+    for name in &link_names {
+        let written = fs::read_link(fixture.link_directory.join(name)).expect("read the link");
+        assert_eq!(
+            written,
+            fixture
+                .tool_directory
+                .join(CURRENT_LINK_NAME)
+                .join(PROGRAM_NAME),
+            "a link must name the path an upgrade leaves in place"
+        );
+    }
+
+    // The next install of any checkout removes the older version's folder.
+    remove_one_version(&fixture.tool_directory, OLDER_VERSION);
+    // The folder that went must be the older one, and the installed newer program must still be there.
+    assert!(
+        !fixture.tool_directory.join(OLDER_VERSION).exists(),
+        "the older version's folder must be the one that was removed"
+    );
+    let newer_resolved = fs::canonicalize(&newer_program)
+        .expect("the newer install's program is still there after the older folder goes");
+
+    // What:     Every link the run wrote, resolved and started.
+    // Why:      A link that dangles starts nothing,
+    //           and a start that reaches the shadow is the whole point of the link.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const name of linkNames) { const link = path.join(linkDirectory, name); expect(fs.realpathSync(link)).toBe(newerResolved); ... }
+    // ```
+    for name in &link_names {
+        let link: PathBuf = fixture.link_directory.join(name);
+        assert_eq!(
+            fs::canonicalize(&link).expect(
+                "every link must still resolve after the older version's folder is removed"
+            ),
+            newer_resolved,
+            "a link must lead to the program the newer install placed"
+        );
+        let searched =
+            run_through_the_link(&link, &fixture.link_directory, &fixture.real_directory);
+        let stdout = String::from_utf8_lossy(&searched.stdout).to_string();
+        assert!(
+            stdout.contains("shadowing rg at"),
+            "the start through the link did not reach this shadow: {stdout}"
+        );
+    }
     drop(fixture.root);
 }
 

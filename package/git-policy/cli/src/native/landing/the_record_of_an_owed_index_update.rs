@@ -183,7 +183,7 @@ fn decode(text: &str) -> Result<Owed, String> {
                 "the record holds a path whose bytes do not decode",
             ));
         };
-        paths.push(crate::policy::path_bytes::path_bytes_of(path.as_path()).to_vec());
+        paths.push(crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of(path.as_path()).to_vec());
     }
     return Ok(Owed {
         seq,

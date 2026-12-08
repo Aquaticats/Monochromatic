@@ -26,12 +26,16 @@ use super::service_prepare_selection_refusals::{
     pathspec_matching_nothing_ending,
 };
 use super::service_prepare_what_it_reads::Preparation;
-use crate::commit::commit_index::initialize_commit_index;
-use crate::commit::commit_index_retry::initialize_retry_index;
-use crate::commit::commit_index_selection::IndexSelection;
-use crate::commit::commit_selection_staging_failure::SelectionStagingFailure;
+use crate::commit::commit_index::{
+    IndexSelection,
+    initialize_commit_index,
+    initialize_retry_index,
+};
+use crate::commit::commit_index_named_worktree_entries::StagedNamedFiles;
+use crate::commit::commit_selection_staging::SelectionStagingFailure;
 use crate::commit::commit_transaction::{
     CommitInvocation,
+    TransactionResult,
     TransactionStop,
     failed,
 };
@@ -50,10 +54,10 @@ use crate::landing::service_replay_the_merge_onto_the_branch::{
     first_landed,
     merge_captured,
 };
-use crate::landing::service_replay_the_word_pass::word_merge_notice;
-use crate::merge::merge_second_pass_verdicts::Merged as MergedFile;
-use crate::policy::policy_events_kinds::PolicyEvent;
-use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::landing::service_replay_conclusion::the_same_conclusion;
+use crate::merge::merge_second_pass::Merged as MergedFile;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::PolicyEvent;
+use crate::transaction::transaction_git::GitContext;
 use std::path::Path;
 
 /// What:
@@ -74,6 +78,9 @@ pub(crate) enum IndexBuilt {
         /// What the word passes merged,
         /// told with the commit and sent to the journal.
         word_merge_events: Option<PolicyEvent>,
+        /// The named worktree files the staging wrote into the private index in process,
+        /// with the elements it took and the bytes each entry names.
+        staged: StagedNamedFiles,
     },
     /// The commit ends here,
     /// with the ending the index build found.
@@ -111,6 +118,9 @@ pub(crate) fn the_commit_index(
     let worktree_root: &Path = capture.layout.repository_root.as_path();
     // The parts the word-level second pass merged when a retry combined the change with the branch, told with the commit.
     let mut word_merge_events: Option<PolicyEvent> = None;
+    // The named files this staging wrote in process. A retry rebuilds the index from the change it already captured
+    // and stages nothing from the worktree, so it answers with nothing here.
+    let mut staged: StagedNamedFiles = StagedNamedFiles::none();
     // The file the commit copies its index from, as it was before the copy: a live index that is another file later has entries
     //  the copy does not, and those are what the commit must not record.
     let index_witness: crate::landing::service_land_start::IndexWitness =
@@ -198,7 +208,14 @@ pub(crate) fn the_commit_index(
             // ```
             return Ok(IndexBuilt::Ended(Prepared::Ended(ending)));
         }
-        if let Err(stop) = initialize_commit_index(
+        // Git refused a pathspec the caller wrote for matching nothing: that is the caller's input, not the engine's, so it
+        // ends as the finding that names the token. Every other failure of the staging stays an engine failure (issue 6283).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const staged = await initializeCommitIndex({...}); // or the ending the refusal comes to
+        // ```
+        staged = match initialize_commit_index(
             context,
             cwd,
             worktree_root,
@@ -206,20 +223,12 @@ pub(crate) fn the_commit_index(
             indexes,
             index_selection,
         ) {
-            // Git refused a pathspec the caller wrote for matching nothing: that is the caller's input, not the engine's, so it
-            // ends as the finding that names the token. Every other failure of the staging stays an engine failure (issue 6283).
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return { ended: pathspecMatchingNothing(refused) } // or throw the staging failure
-            // ```
-            return match stop {
-                SelectionStagingFailure::Git(git) => Err(failed(git.0)),
-                SelectionStagingFailure::PathspecMatchesNothing(refused) => Ok(IndexBuilt::Ended(
-                    Prepared::Ended(pathspec_matching_nothing_ending(refused.as_slice())),
-                )),
-            };
-        }
+            Ok(written) => written,
+            Err(stop) => {
+                return staging_ending(stop)
+                    .map(|ended| return IndexBuilt::Ended(Prepared::Ended(ended)));
+            }
+        };
     }
     // A commit that landed but did not finish its index update leaves this worktree's index describing the branch before that
     //  landing, so a plain commit of this index would record the landed commit's own paths as their old content, and a path it added
@@ -254,5 +263,31 @@ pub(crate) fn the_commit_index(
     // ```
     return Ok(IndexBuilt::Ready {
         word_merge_events,
+        staged,
     });
+}
+
+/// What:
+///  The ending a refusal of the selection's staging comes to.
+/// Why:
+///   Git refused a pathspec the caller wrote for matching nothing,
+///  which is the caller's input and not the engine's,
+///  so it ends as the finding that names the token;
+///  every other failure of the staging stays an engine failure (issue 6283).
+///  The staging has two seams, one before the policies read the named files and one after,
+///  and both must end exactly as Git answered.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ending = (stop) => stop.kind === 'git' ? fail(stop) : pathspecMatchingNothing(stop.refused);
+/// ```
+pub(crate) fn staging_ending(
+    stop: SelectionStagingFailure
+) -> Result<TransactionResult, TransactionStop> {
+    return match stop {
+        SelectionStagingFailure::Git(git) => Err(failed(git.0)),
+        SelectionStagingFailure::PathspecMatchesNothing(refused) => {
+            Ok(pathspec_matching_nothing_ending(refused.as_slice()))
+        }
+    };
 }

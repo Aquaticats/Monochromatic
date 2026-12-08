@@ -7,7 +7,7 @@ use crate::candidate::candidate_object::CandidateMode;
 /// The reading that makes the completion records of a pass.
 use crate::commit::commit_worktree_records::selected_worktree_records;
 /// The correction a fix hands its install.
-use crate::policy::direct_fix_install_records::InstallChange;
+use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::putting_corrections_into_the_private_index::InstallChange;
 /// The object format a repository names its blobs under.
 use crate::repo_read::repo_read_object_format::ObjectFormat;
 /// The child that runs a control's body in a process of its own,

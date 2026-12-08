@@ -512,12 +512,13 @@ pub(super) fn release_sources_in(
 #[path = "the_removals_moment_comes_through_its_own_reader_tests.rs"]
 mod the_removals_moment_comes_through_its_own_reader_tests;
 
-/// The ban on a file of the library target outside an index file re-exporting a name by name,
-/// with the two statements it still excuses;
+/// The ban on a source folder named `policy` under `src/native`
+/// and on an allow-list line that still names it,
+/// which is the pair step 7 of the layout plan leaves behind as it moves the folder's files;
 /// never in the release build.
 #[cfg(test)]
-#[path = "no_file_outside_an_index_re_exports_a_name_tests.rs"]
-pub(crate) mod no_file_outside_an_index_re_exports_a_name_tests;
+#[path = "the_policy_folder_stands_no_more_tests.rs"]
+pub(crate) mod the_policy_folder_stands_no_more_tests;
 
 /// The scan a ban over part of the release tree reads:
 /// which sources it covers,

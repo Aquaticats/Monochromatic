@@ -25,7 +25,7 @@ fn entry_of(
     relative_path: &[u8],
 ) -> WorktreeCopyEntry {
     let metadata: std::fs::Metadata = std::fs::symlink_metadata(
-        root.join(crate::policy::path_bytes::os_from_path_bytes(relative_path)),
+        root.join(crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes(relative_path)),
     )
     .expect("metadata");
     return WorktreeCopyEntry {

@@ -53,15 +53,9 @@
 //!   the dependent-version plan with exact manifest bytes before and after.
 //! - `dependent_version_policy.rs`:
 //!   the decision and findings of `mono/dependent-version-bump`.
-//! - `policy_added_path.rs`:
-//!   whether a commit or a direct fix may change a tracked file it did not select.
 //! - `policy_dependent_version_commit.rs`:
 //!   the commit path's notes,
 //!   real-index listing and corrections.
-//! - `policy_dependent_version_outcomes.rs`:
-//!   what the check answers with:
-//!   its outcomes,
-//!   findings and corrections.
 //! - `policy_dependent_version.rs`:
 //!   the `mono/dependent-version-bump` check over a lifecycle's candidate state.
 //!
@@ -130,17 +124,9 @@ pub mod dependent_version_policy;
 /// The dependent-version planner's view of a prepared candidate state.
 pub mod dependent_version_lifecycle;
 
-/// Whether a commit or a direct fix may change a tracked file it did not select.
-pub mod policy_added_path;
-
 /// The commit path's notes,
 ///  real-index listing and corrections.
 pub mod policy_dependent_version_commit;
-
-/// What the `mono/dependent-version-bump` check answers with:
-/// its outcomes,
-/// findings and corrections.
-pub mod policy_dependent_version_outcomes;
 
 /// The `mono/dependent-version-bump` check over a lifecycle's candidate state.
 pub mod policy_dependent_version;

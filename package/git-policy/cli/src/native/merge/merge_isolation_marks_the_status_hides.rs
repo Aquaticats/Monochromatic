@@ -53,8 +53,8 @@ use crate::merge::merge_isolation_carry_reads::run_bytes_awaiting;
 use crate::merge::merge_isolation_changes::worktree_path;
 /// One path's exact bytes,
 /// as the system reads them.
-use crate::policy::path_bytes::os_from_path_bytes;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes;
+use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,
 };

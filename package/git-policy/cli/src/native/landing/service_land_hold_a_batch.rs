@@ -129,7 +129,7 @@ pub(crate) fn hold_the_batch(refused: ARefusedBatch<'_>) -> Result<Vec<Outcome>,
         seq: refused.seq,
         intent: refused.intent,
         locks: refused.locks,
-        reflog: crate::policy::path_bytes::path_bytes_of(Path::new(refused.reflog.as_os_str())),
+        reflog: crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of(Path::new(refused.reflog.as_os_str())),
     };
     match hold(holding) {
         Ok(held_batch) => {

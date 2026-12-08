@@ -9,8 +9,7 @@ use crate::commit::capture_invocation::{
     capture_invocation_base,
     capture_invocation_layout,
 };
-use crate::policy::path_bytes::path_bytes_of;
-use crate::shadow::shadow_create_private_storage::ensure_private_directory;
+use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of;
 use crate::shadow::shadow_git::shadow_request;
 use crate::shadow::shadow_init_attempts::{
     clear_the_planted_cut,
@@ -977,7 +976,7 @@ fn a_ref_name_that_is_not_text_does_not_stop_the_shadow() {
     let repo: PathBuf = repository(root.as_path(), "repo");
     let head: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
     let tag: std::ffi::OsString =
-        crate::policy::path_bytes::os_from_path_bytes(b"refs/tags/nonutf-\xff");
+        crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes(b"refs/tags/nonutf-\xff");
     git(
         repo.as_path(),
         &[

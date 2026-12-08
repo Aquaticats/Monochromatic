@@ -106,13 +106,13 @@ use crate::lock::index_writer_forward_step::{
 use crate::merge::merge_second_pass_finish_nesting::FinishingDepth;
 /// The linter the executable gives the Markdown policy.
 /// The shipped checks and their constructor.
-use crate::policy::policy_checks::{
+use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::{
     ShippedChecks,
     guarded_forwarded,
     shipped_checks,
 };
 /// A forwarded command starts with no candidate content.
-use crate::policy::policy_content::LifecycleContent;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::LifecycleContent;
 use crate::push::push_stacking::STACKED_PUSH_MARKER;
 use crate::repo_read::repository_facts_git_provider::{
     GitFacts,

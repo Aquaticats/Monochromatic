@@ -109,12 +109,6 @@ use super::the_store_and_the_identities::{
 };
 /// The unknown a failed read answers.
 use super::the_unknown_a_failed_read_answers::the_unknown_of;
-/// The kernel's read of the checkout's covered entry and of its parent,
-/// which the release makes and a control states.
-use crate::checkout_underlay_entry::underlay_entry_read::{
-    EntryReader,
-    LiveEntryReader,
-};
 /// What the covered entry answered,
 /// and the account it must belong to.
 use crate::health::doctor_zfs_route::boot_protection_checks::BootProtectionFacts;
@@ -135,6 +129,12 @@ use crate::health::doctor_zfs_route::staging_folder_checks::StagingBind;
 /// The staging binds the caller's rows hold,
 /// read from the cache's own name.
 use crate::health::doctor_zfs_route::staging_folder_checks::staging_binds;
+/// The kernel's read of the checkout's covered entry and of its parent,
+/// which the release makes and a control states.
+use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::{
+    EntryReader,
+    LiveEntryReader,
+};
 /// The account this report is about,
 /// which is the one the kernel judges a delegation against.
 use crate::worktree_clone_add_route::add_grants::this_account;

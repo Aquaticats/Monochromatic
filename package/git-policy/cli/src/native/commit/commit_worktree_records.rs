@@ -19,11 +19,10 @@
 use crate::candidate::candidate_object::CandidateMode;
 /// The byte bound one Git command line's pathspecs stay under.
 use crate::commit::commit_selection_staging::ITEMS_BYTES_LIMIT;
-use crate::policy::direct_fix_install_records::InstallChange;
-use crate::policy::path_bytes::os_from_path_bytes;
-use crate::repo_read::repo_read_object_format::ObjectFormat;
-use crate::transaction::transaction_git::run_git_checked;
-use crate::transaction::transaction_git_request_and_reply_types::{
+use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::putting_corrections_into_the_private_index::InstallChange;
+use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes;
+use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::transaction::transaction_git::{
     GitContext,
     GitFailure,
     GitOutput,

@@ -69,7 +69,7 @@ use crate::merge::pull_isolation::{
     pull_step,
 };
 /// The failure event rendered for standard error.
-use crate::policy::diagnostics::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::{
     EngineFailureCode,
     render_engine_failure,
 };

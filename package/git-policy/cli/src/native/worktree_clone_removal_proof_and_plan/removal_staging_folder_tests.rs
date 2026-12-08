@@ -144,6 +144,9 @@ impl RemovalUnmount for AnUnmountThatReadsTheFolder {
     fn request_the_unmount(
         &self,
         intent: &MountIntent,
+        // What: the clone-local values a forced removal writes beside its intent, which this control states as none.
+        // Why:  this value files no property on a clone and reads the staging folder instead.
+        _the_values: &NvList,
         the_pools_answer: DatasetGuid,
     ) -> Result<UnmountAnswer, RemovalStop> {
         let folder: PathBuf = self

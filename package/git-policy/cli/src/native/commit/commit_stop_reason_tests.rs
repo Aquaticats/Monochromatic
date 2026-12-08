@@ -19,16 +19,16 @@ use crate::landing::service_messages_the_failures_a_person_can_meet::{
     WhatTheBranchShows,
 };
 /// The engine failure the wrapper reports.
-use crate::policy::diagnostics::EngineFailureCode;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
 /// The finding a policy reports.
-use crate::policy::policy_events_kinds::FindingEvent;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::FindingEvent;
 /// The registry entry and the severity a finding carries.
-use crate::policy::policy_registry::{
+use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
     PolicyId,
     Severity,
 };
 /// The lifecycle point that ran a policy.
-use crate::policy::policy_trigger::Trigger;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
 /// A duration the wait a failure states.
 use std::time::Duration;
 
@@ -89,7 +89,7 @@ fn core_finding() -> PolicyEvent {
 fn engine_failure() -> PolicyEvent {
     return PolicyEvent::EngineFailure {
         code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
-        hint: crate::policy::policy_events_kinds::EngineFailureHint::OfCode,
+        hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::EngineFailureHint::OfCode,
         message: String::from("the policy could not finish"),
         trigger: Some(Trigger::PreForward),
         policy: None,

@@ -49,34 +49,37 @@ use crate::invocation::startup_gate::{
 };
 use crate::invocation::wrapper_controls::Controls;
 /// A scope that cannot be projected is a `transaction-failed` engine failure.
-use crate::policy::diagnostics::EngineFailureCode;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
 /// The direct fix:
 ///  converge corrections in memory,
 ///  then install them.
-use crate::policy::direct_fix::run_direct_fix;
+use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::fixing_files_in_place_command::run_direct_fix;
 /// The linter the executable gives the Markdown policy.
 /// The shipped checks and their constructor.
-use crate::policy::policy_checks::{
+use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::{
     ShippedChecks,
     shipped_checks,
 };
 /// What the direct command offers its content policies.
-use crate::policy::policy_content::LifecycleContent;
-use crate::policy::policy_engine::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::LifecycleContent;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::{
     StageEnd,
     StageRequest,
     pass_exit_code,
 };
 use crate::policy::policy_events::render_policy_events;
 /// The events of a direct command and their rendering.
-use crate::policy::policy_events_kinds::PolicyEvent;
-use crate::policy::policy_pass::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::{
+    PolicyEvent,
+    render_policy_events,
+};
+use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::one_complete_policy_pass::{
     PassResult,
     run_policy_pass,
 };
-use crate::policy::policy_registry::PolicyId;
-use crate::policy::policy_trigger::Trigger;
-use crate::policy::unported::{
+use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::PolicyId;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::work_not_ported_yet::{
     unported_from_unavailable,
     unported_notice,
 };
@@ -248,7 +251,7 @@ fn run_direct_command(
                 first_sequence,
                 &[PolicyEvent::EngineFailure {
                     code: EngineFailureCode::TransactionFailed,
-                    hint: crate::policy::policy_events_kinds::EngineFailureHint::OfCode,
+                    hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::EngineFailureHint::OfCode,
                     message: error.message,
                     // `Some(x)` is the "present" case of `Option`.
                     trigger: Some(trigger),

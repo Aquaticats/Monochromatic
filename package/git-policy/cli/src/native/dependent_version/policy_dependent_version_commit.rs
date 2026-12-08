@@ -40,7 +40,7 @@ use crate::dependent_version::dependent_version_plan::ManifestBump;
 use crate::dependent_version::dependent_version_policy::DependentFinding;
 /// The precondition for a path a lifecycle did not select,
 ///  its reasons and its messages.
-use crate::dependent_version::policy_added_path::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::may_a_fix_change_an_unselected_file::{
     ADDED_PATH_STAGED_REASON,
     ADDED_PATH_UNSTAGED_REASON,
     CommitAddedPath,
@@ -50,12 +50,12 @@ use crate::dependent_version::policy_added_path::{
     real_index_entries,
 };
 /// The event pathname type a note carries.
-use crate::policy::event_path::EventPath;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repository_path_in_an_event::EventPath;
 /// The lifecycle's correction.
-use crate::policy::policy_content::Correction;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::Correction;
 /// The finding,
 ///  note and outcome types of a check.
-use crate::policy::policy_engine::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::{
     PolicyNote,
     PolicyOutcome,
 };
@@ -89,7 +89,7 @@ pub fn noted(message: &str) -> PolicyOutcome {
         notes: vec![note_of(
             message,
             None,
-            Some(crate::policy::policy_events_kinds::LEFT_ALONE_HINT),
+            Some(crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::LEFT_ALONE_HINT),
         )],
     };
 }
@@ -189,9 +189,9 @@ pub fn left_behind(
         ),
     };
     let hint: Option<&'static str> = match left {
-        LeftBehind::Unlisted(_) => Some(crate::policy::policy_events_kinds::UNPROVEN_RIPPLE_HINT),
+        LeftBehind::Unlisted(_) => Some(crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::UNPROVEN_RIPPLE_HINT),
         LeftBehind::Holds(_) | LeftBehind::Unreadable(_) => {
-            Some(crate::policy::policy_events_kinds::LEFT_ALONE_HINT)
+            Some(crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::LEFT_ALONE_HINT)
         }
     };
     return note_of(message.as_str(), Some(bump.path.as_slice()), hint);

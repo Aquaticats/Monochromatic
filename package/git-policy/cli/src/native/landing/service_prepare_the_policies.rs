@@ -22,6 +22,7 @@ use crate::commit::commit_convergence::{
     converge_commit_policies,
 };
 use crate::commit::commit_facts::PrivateIndexFacts;
+use crate::commit::commit_index_named_worktree_entries::StagedNamedFiles;
 use crate::commit::commit_transaction::{
     CommitInvocation,
     TransactionStop,
@@ -31,9 +32,9 @@ use crate::commit::commit_transaction::{
     staged_at_base,
 };
 use crate::commit::private_index_stage::PrivateStage;
-use crate::policy::policy_checks::ShippedChecks;
-use crate::policy::policy_engine::StageRequest;
-use crate::policy::policy_pass::{
+use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::ShippedChecks;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::StageRequest;
+use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::one_complete_policy_pass::{
     PassResult,
     run_policy_pass,
 };
@@ -62,6 +63,7 @@ pub(crate) fn the_policies<'a, F: RepositoryFacts>(
     request: &StageRequest,
     setup: &Preparation,
     candidate_paths: &[Vec<u8>],
+    staged: &mut StagedNamedFiles,
 ) -> Result<
     (
         ShippedChecks<PrivateIndexFacts<&'a mut F>>,
@@ -73,12 +75,22 @@ pub(crate) fn the_policies<'a, F: RepositoryFacts>(
 > {
     let context: &GitContext = invocation.context;
     let cwd: &Path = invocation.cwd;
+    // What: the named files the preparation read in process are the candidates' own bytes, so no policy starts Git for
+    //  one of them.
+    // Why:  the entry written in process names an object no start has written yet, and the bytes this command holds are
+    //  the bytes the entry names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const private = privateChecks({..., candidates: stagedAtBase(base, candidatePaths), known: staged.bytes });
+    // ```
     let mut private: ShippedChecks<PrivateIndexFacts<&mut F>> = private_checks(
         checks,
         setup.indexes.commit_index.as_path(),
         setup.indexes.object_directory.as_path(),
         setup.capture.layout.real_index_path.as_path(),
         staged_at_base(base_object(&setup.capture)?, candidate_paths),
+        staged.bytes.clone(),
     );
     // A selection the person made leaves the policies read-only: they report, and the commit is exactly what was chosen.
     //
@@ -100,6 +112,15 @@ pub(crate) fn the_policies<'a, F: RepositoryFacts>(
                     index: setup.indexes.commit_index.as_path(),
                     object_directory: Some(setup.indexes.object_directory.as_path()),
                 },
+                // What: the commit's own pack, so a corrected pass's bytes join it.
+                // Why:  the pack already holds the worktree's bytes, and adding them here is what removes a pass's
+                //  `git hash-object` start.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // pack: staged.pack ?? undefined
+                // ```
+                pack: staged.pack.as_mut(),
             });
             let passes: u64 = settled_passes(&outcome.convergence);
             (outcome.pass, passes, outcome.changed_paths)

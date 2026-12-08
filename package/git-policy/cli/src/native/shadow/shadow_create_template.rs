@@ -17,7 +17,7 @@
 use crate::commit::capture_invocation::InvocationLayout;
 /// The bytes of a path,
 /// for a file that names one.
-use crate::policy::path_bytes::path_bytes_of;
+use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of;
 /// Format copy and the config bytes.
 use crate::shadow::shadow_config::{
     RepositoryFormat,

@@ -191,8 +191,9 @@ pub struct EnteringTheRemoval<'a> {
     /// and nothing for a way in of one force or none,
     /// whose holders are met after the plan instead.
     pub(crate) holders: Option<&'a dyn FreshHolderScan>,
-    /// The arm a two-force removal makes the refusals from its reads through,
-    /// and nothing for a way in of one force or none.
+    /// The arm a removal meets the holders of a force through,
+    /// and the one that names the caller property and the force property its intent travels with,
+    /// and nothing for a way in that hands none.
     pub(crate) forced_arm: Option<&'a dyn TheHoldersAForceEnds>,
 }
 
@@ -423,6 +424,8 @@ fn enter_the_removal_over(
             unmount: request.unmount,
             clock: request.clock,
             prepared: &prepared,
+            force: request.force,
+            values: request.forced_arm,
         })?;
     return Ok(EnteredRemoval {
         pool: prepared.recorded.pool,

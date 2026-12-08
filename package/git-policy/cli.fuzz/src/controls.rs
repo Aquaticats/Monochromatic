@@ -43,6 +43,40 @@ use git_policy_cli::candidate::candidate_prediction::{
     PreparedCandidates,
 };
 use git_policy_cli::command::command_commit::parse_commit_region;
+/// The record of the step a run is inside,
+///  which no fixture of this package is,
+///  so it names no folder.
+use git_policy_cli::foundation::current_step_record::CurrentStepRecord;
+/// The record of one tool cache directory the policy may exempt,
+///  which the shipped checks take as their allowed worktree directories.
+use git_policy_cli::invocation::effective_target::ToolCacheDirectory;
+use git_policy_cli::invocation::global_arguments::{
+    GlobalOutcome,
+    global_layout,
+};
+/// The production conversion of raw bytes to an argument,
+/// so the generators feed the code under test the same way.
+use git_policy_cli::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes as argument;
+use git_policy_cli::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::{
+    ShippedChecks,
+    shipped_checks,
+};
+use git_policy_cli::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::LifecycleContent;
+use git_policy_cli::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
+    POLICY_REGISTRY,
+    PolicyId,
+};
+use git_policy_cli::repo_read::repository_facts::RepositoryFacts;
+/// Which index marks a form writes over,
+///  which the question about the work no status names is asked with,
+///  re-exported by the module that publishes that question so a provider outside the crate can name it.
+use git_policy_cli::repo_read::repository_facts::MarksTheFormWritesOver;
+/// What one abort form would discard besides the operation's own state.
+use git_policy_cli::repo_read::repository_facts_abort_discard::{
+    AbortDiscard,
+    DiscardBaseline,
+};
+use git_policy_cli::repo_read::repository_location::RepositoryLocation;
 /// The operation a guarded form ends,
 /// and the commit a skip writes back.
 use git_policy_cli::command::rule_abort_operation::{

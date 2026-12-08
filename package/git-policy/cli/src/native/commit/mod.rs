@@ -150,6 +150,10 @@
 //!   the entries two index files hold at the paths a named selection spells,
 //!   read in process,
 //!   so the staged-deletion question and the staged-additions question start no Git over a long list of names.
+//! - `commit_index_named_worktree_entries.rs`:
+//!   the named worktree files an explicit-path commit writes into its private index in process,
+//!   each with the object name and the bytes the policies then read,
+//!   so a correction is known before `git add` stages anything.
 //! - `commit_worktree_records.rs`:
 //!   the worktree completion records of selected corrections and of hook changes,
 //!   read from one listing of the settled entries and with their original blob names computed in process.
@@ -351,6 +355,14 @@ pub mod commit_staged_deletions;
 /// read in process,
 /// so the staged-deletion question and the staged-additions question start no Git over a long list of names.
 pub mod commit_index_entries_at_named_paths;
+
+/// The named worktree files an explicit-path commit writes into its private index in process,
+/// so the policies know which of the paths it names they correct before `git add` stages any of them.
+pub mod commit_index_named_worktree_entries;
+
+/// The one pack file a commit's staged worktree bytes are written into, and its index,
+/// so that the entries naming them are ones `git write-tree` accepts.
+pub mod commit_objects_pack;
 
 /// The `git commit` command:
 /// the transaction,

@@ -1,0 +1,74 @@
+{
+  "native/repo_read/applying_a_git_delta.rs": {
+    "crate": "cli",
+    "folder": "reading_saved_commits_and_files",
+    "file": "applying_a_git_delta",
+    "why": "It reads one delta of a pack into the bytes it stands for, which is reading the objects Git saved on disk."
+  },
+  "native/repo_read/repo_read_config_key_kinds_table.rs": {
+    "crate": "cli",
+    "folder": "reading_git_settings_from_files",
+    "file": "repo_read_config_key_kinds_table",
+    "why": "It is the table of configuration keys and the value kind each one has, the data behind the reading of Git's settings files."
+  },
+  "native/repo_read/repo_read_config_value_words.rs": {
+    "crate": "cli",
+    "folder": "reading_git_settings_from_files",
+    "file": "repo_read_config_value_words",
+    "why": "It lists the words a configuration value may be spelled with, which the proof of a typed setting needs."
+  },
+  "native/repo_read/the_answers_about_commits_trees_and_objects.rs": {
+    "crate": "cli",
+    "folder": "answering_questions_without_starting_git",
+    "file": "the_answers_about_commits_trees_and_objects",
+    "why": "It answers the wrapper's own object questions from the files Git saved, and the dispatch that hands them out stands in this folder."
+  },
+  "native/repo_read/the_answers_about_the_index_and_the_working_tree.rs": {
+    "crate": "cli",
+    "folder": "answering_questions_without_starting_git",
+    "file": "the_answers_about_the_index_and_the_working_tree",
+    "why": "It answers the wrapper's own index and working-tree questions from the files Git saved, which this folder answers without starting Git."
+  },
+  "native/repo_read/the_configuration_listing_and_a_remote_address.rs": {
+    "crate": "cli",
+    "folder": "answering_questions_without_starting_git",
+    "file": "the_configuration_listing_and_a_remote_address",
+    "why": "It answers the merged configuration listing and a remote's address, the two answers that read settings and no ref or object."
+  },
+  "native/repo_read/the_entries_of_one_pack.rs": {
+    "crate": "cli",
+    "folder": "reading_saved_commits_and_files",
+    "file": "the_entries_of_one_pack",
+    "why": "It reads the entries of one pack file and follows the base each delta names, which is reading the objects Git saved on disk."
+  },
+  "native/repo_read/the_environment_and_config_a_content_answer_needs.rs": {
+    "crate": "cli",
+    "folder": "answering_questions_without_starting_git",
+    "file": "the_environment_and_config_a_content_answer_needs",
+    "why": "It proves that no setting could change a content answer, which the dispatch of the wrapper's own answers asks before it answers."
+  },
+  "native/repo_read/the_facts_a_repository_reads.rs": {
+    "crate": "cli",
+    "folder": "running_policies_and_settling_their_corrections",
+    "file": "the_facts_a_repository_reads",
+    "why": "It is the interface a policy asks its repository questions through, and the engine that runs a policy stands in this folder."
+  },
+  "native/repo_read/the_fields_and_subject_of_a_commit.rs": {
+    "crate": "cli",
+    "folder": "reading_saved_commits_and_files",
+    "file": "the_fields_and_subject_of_a_commit",
+    "why": "It reads a commit object's header and the subject its message prints, which is reading the objects Git saved on disk."
+  },
+  "native/repo_read/the_output_a_captured_query_gives.rs": {
+    "crate": "cli",
+    "folder": "running_git_for_a_transaction",
+    "file": "the_output_a_captured_query_gives",
+    "why": "It is the status and the two streams one captured Git query hands back, which the runner that starts Git for a transaction answers with."
+  },
+  "native/repo_read/the_switch_that_turns_the_answers_off.rs": {
+    "crate": "cli",
+    "folder": "answering_questions_without_starting_git",
+    "file": "the_switch_that_turns_the_answers_off",
+    "why": "It is the environment switch that turns the in-process answers off, which this folder's hook and layout reader both read."
+  }
+}

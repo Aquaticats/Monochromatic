@@ -31,15 +31,32 @@
 /// The capture route asks the presence itself,
 /// from the file that holds it.
 pub(crate) use crate::commit::commit_index_listings::the_private_index_or_refuse;
+/// The tree and the two path listings of the private index,
+/// with the question of whether that index is still there,
+/// kept in a file of their own,
+/// re-exported where every caller of them already looks.
+pub use crate::commit::commit_index_listings::{
+    list_changed_index_paths,
+    list_unmerged_index_paths,
+    write_private_tree,
+};
+use crate::commit::commit_index_named_worktree_entries::StagedNamedFiles;
+/// The staging of one selection into the private commit index,
+/// kept in a file of its own.
 /// The one start every private-index step makes,
 /// and the empty index a repository with no index file starts from.
 use crate::commit::commit_index_private_git::{
     EMPTY_INDEX,
     private_git,
 };
-use crate::commit::commit_index_selection::IndexSelection;
-/// The staging of one selection into the private commit index,
-/// kept in a file of its own.
+/// The retry that rebuilds the private index to hold one tree,
+/// kept in a file of its own,
+/// re-exported where every caller of it already looks.
+pub use crate::commit::commit_index_retry::initialize_retry_index;
+pub use crate::commit::commit_index_selection::{
+    IndexSelection,
+    prepare_interactive_selection,
+};
 use crate::commit::commit_index_staging::stage_into_the_private_index;
 /// The stat-data refresh that keeps the scratch commit inside its ceiling,
 /// and when it is asked for.
@@ -118,7 +135,7 @@ pub fn initialize_commit_index(
     real_index: &Path,
     indexes: &CaptureIndexes,
     selection: &IndexSelection,
-) -> Result<(), SelectionStagingFailure> {
+) -> Result<StagedNamedFiles, SelectionStagingFailure> {
     // What:
     //  The index this preparation's copies are written from.
     // Why:
@@ -162,7 +179,7 @@ pub fn initialize_commit_index(
         TransactionMode::ExplicitPath => WorktreeStaging::Named(selection.pathspecs),
         TransactionMode::Index => WorktreeStaging::None,
     };
-    stage_into_the_private_index(
+    let staged: StagedNamedFiles = stage_into_the_private_index(
         context,
         cwd,
         worktree_root,
@@ -189,9 +206,18 @@ pub fn initialize_commit_index(
     // ```ts
     // const refresh = statRefreshIfStale({ context, cwd, index: commitIndex, staging });
     // ```
+    // What: the entries of the named files are the worktree's own stat data, so a path this staged in process needs no
+    //  refresh: the question above skips every path the commit stages from the worktree, and Git would hash only the
+    //  files whose bytes moved after they were read.
+    // Why: a refresh here would read and hash every corrected file again, which is the wait this step removes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const outcome = statRefreshIfStale({...}); return staged;
+    // ```
     let _outcome: StatRefresh =
         refresh_stat_data_when_stale(context, cwd, indexes.commit_index.as_path(), staging);
-    return Ok(());
+    return Ok(staged);
 }
 
 /// Private index controls stay out of the release executable.

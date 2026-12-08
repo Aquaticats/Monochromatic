@@ -216,7 +216,7 @@ async fn place_bytes_awaiting(
     else {
         return Err(CarryFailure::Failed(format!(
             "{} was planned as bytes and is not",
-            crate::policy::path_bytes::path_message_text(path)
+            crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_message_text(path)
         )));
     };
     let location: PathBuf = worktree_path(root, path);

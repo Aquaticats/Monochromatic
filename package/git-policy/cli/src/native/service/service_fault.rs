@@ -117,6 +117,121 @@ pub fn reach(point: &str) {
     }
 }
 
+/// Environment variable arming one stall point,
+/// whose value names the point.
+/// Why:
+///  A fault ends the service at a point,
+/// and a hand-over that is merely slow is a state the wrapper's waits have a bound for:
+///  only a stall at a point leaves the service alive and the step unfinished,
+/// which is what a slow step of a hand-over is.
+///  A release build reads neither variable,
+/// as it reads no fault point.
+pub const STALL_VARIABLE: &str = "CLI_GIT_TEST_ONLY_SERVICE_STALL";
+
+/// Environment variable holding how long the armed stall lasts,
+/// in milliseconds.
+/// Why:
+///  A wait's bound is what a slow step is measured against,
+/// so a control that means to pass a bound says how far past it the step goes.
+pub const STALL_MILLISECONDS_VARIABLE: &str = "CLI_GIT_TEST_ONLY_SERVICE_STALL_MS";
+
+/// The instant in the service's removal of a handed-over worktree at which the record is claimed
+/// and nothing of the worktree has been read yet.
+/// Why:
+///  A hand-over whose removal is slow holds its record claimed,
+/// with nothing deleted,
+///  and the worktree and its registration standing exactly as the merge left them,
+/// so a control that stalls here meets the state a slow removal leaves
+///  without depending on any proof that removal makes
+///  (`remove_the_worktree_of` in `worktree_remove_hand_over_service_removal.rs`).
+///  A point after those proofs would let a machine's own state decide whether a control ever reached the stall.
+pub const WORKTREE_REMOVAL_CLAIMED: &str = "worktree-removal-claimed";
+
+/// What:
+///  Holds the calling step for the armed number of milliseconds if `point` is the armed one.
+/// Why:
+///   The wrapper's waits have bounds,
+/// and a step that is merely slow is not a crash,
+/// so the state a bound is measured against is a point held still:
+///  the service stays alive,
+/// its record stays where it stands,
+/// and the step after this one does not begin.
+///  The line it prints goes through the service's own log,
+/// as a fault's does,
+/// and it names the point,
+/// so a failing run's evidence says which step was held.
+///  Nothing of this function reads a variable in a release build.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// stall('worktree-removal-claimed') // returns at once unless a control armed this point
+/// ```
+pub fn stall(point: &str) {
+    // What:     `let armed: Option<String> = ...text(STALL_VARIABLE)` asks the one reader every test-only switch of
+    //           this crate goes through for the armed point, as a text value: `Option<T>` is the type of a value that
+    //           may be absent, and it stands in for TS's `T | undefined`.
+    // Why:      A release build answers nothing here, so the `if` below ends the call before any wait exists.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const armed: string | undefined = testOnlyText('CLI_GIT_TEST_ONLY_SERVICE_STALL');
+    // ```
+    let armed: Option<String> = crate::foundation::test_only_switches::text(STALL_VARIABLE);
+    // What:     `.as_deref()` lends the `Option<String>` as an `Option<&str>` so the comparison sees borrowed text.
+    // Why:      An unarmed stall, or one armed for another point, ends here and changes nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (armed !== point) return;
+    // ```
+    if armed.as_deref() != Some(point) {
+        return;
+    }
+    // What:     The same read of the second switch, `.and_then(...)` turning its text into a number and `.ok()`
+    //           throwing away a text that is not one.
+    // Why:      A control says how long the stall is, and a value that is not a number is no stall.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const milliseconds: number | undefined = Number.parseInt(testOnlyText('CLI_GIT_TEST_ONLY_SERVICE_STALL_MS') ?? '', 10) || undefined;
+    // ```
+    let milliseconds: Option<u64> =
+        crate::foundation::test_only_switches::text(STALL_MILLISECONDS_VARIABLE).and_then(|text| {
+            return text.parse::<u64>().ok();
+        });
+    // What:     `let Some(holding) = milliseconds else { return; }` takes the number out of the `Option` and ends
+    //           the call when there is none.
+    // Why:      A point armed without a length is no stall: a control that means one says how long it is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (milliseconds === undefined) return;
+    // ```
+    let Some(holding) = milliseconds else {
+        return;
+    };
+    // What:     `crate::service_log!` is the crate's own logging mechanism, which adds the time the line was written and
+    //           writes it to the service's standard error; `{point}` and `{holding}` are the two values above.
+    // Why:      A failing run's evidence then says which step was held and for how long, as a fault's line does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // log(`test stall at ${point} for ${holding} ms`);
+    // ```
+    crate::service_log!("test stall at {point} for {holding} ms");
+    // What:     `std::thread::sleep(Duration::from_millis(...))` stops this thread for the armed length, and
+    //           `Duration` is Rust's length of time (its siblings are the whole-second and the whole-minute constructors).
+    // Why:      The stall is the step being measured: the caller goes on only after it, so the record stays where it is.
+    // Gotcha:   This holds the whole service thread, not one job: the service's other work waits behind it, which is
+    //           what a slow step of a service that runs its removals one at a time does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // await new Promise((resolve) => setTimeout(resolve, holding));
+    // ```
+    std::thread::sleep(std::time::Duration::from_millis(holding));
+}
+
 /// What:
 ///  Says that a step of a landing happened,
 /// for a control that checks the order of durable steps.

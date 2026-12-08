@@ -382,6 +382,8 @@ pub fn adopt_the_removal(request: &TheStartingRemoval<'_>) -> Result<EnteredRemo
                 unmount: request.unmount,
                 clock: request.clock,
                 prepared: &prepared,
+                force: request.force,
+                values: request.forced_arm,
             },
             plan,
         )?;

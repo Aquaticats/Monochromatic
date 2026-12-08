@@ -41,10 +41,7 @@ use crate::commit::commit_index_listings::{
     list_unmerged_index_paths,
     write_private_tree,
 };
-use crate::commit::commit_index_selection::{
-    IndexSelection,
-    prepare_interactive_selection,
-};
+use crate::commit::commit_index_named_worktree_entries::StagedNamedFiles;
 use crate::commit::commit_prepare_part_durations::PreparePartClock;
 use crate::commit::commit_transaction::{
     CommitInvocation,
@@ -80,12 +77,12 @@ use crate::landing::service_replay_the_captured_change::{
     Retry,
     capture_stamp,
 };
-use crate::policy::policy_checks::ShippedChecks;
-use crate::policy::policy_engine::{
+use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::ShippedChecks;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::{
     StageRequest,
     pass_exit_code,
 };
-use crate::policy::policy_events_kinds::PolicyEvent;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::PolicyEvent;
 /// The object format a repository hashes its blobs under.
 use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
@@ -165,12 +162,22 @@ pub fn prepare<F: RepositoryFacts>(
         }
     }
     part.next("index");
-    let word_merge_events: Option<PolicyEvent> =
+    // What: the named worktree files the staging wrote into the private index in process, and the bytes each entry
+    //  names, which the policies read instead of starting `git cat-file`.
+    // Why:  those entries are what makes a named path a candidate before any `git add` runs, so the pass knows which
+    //  of the paths the command names it corrects before anything else is staged.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [wordMergeEvents, staged] = theCommitIndex(...);
+    // ```
+    let (word_merge_events, mut staged): (Option<PolicyEvent>, StagedNamedFiles) =
         match the_commit_index(invocation, &setup, &index_selection, retry, inputs.first)? {
             IndexBuilt::Ended(prepared) => return Ok(prepared),
             IndexBuilt::Ready {
                 word_merge_events,
-            } => word_merge_events,
+                staged,
+            } => (word_merge_events, staged),
         };
     part.next("interactive");
     // The bytes are captured now; a retry keeps the stamp of the capture it replays.
@@ -258,6 +265,7 @@ pub fn prepare<F: RepositoryFacts>(
         request,
         &setup,
         candidate_paths.as_slice(),
+        &mut staged,
     )?;
     let code: i32 = pass_exit_code(pass.events.as_slice(), pass.end);
     if code != 0 {

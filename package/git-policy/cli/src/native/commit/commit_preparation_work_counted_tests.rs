@@ -29,17 +29,17 @@ use crate::commit::commit_named_ignored_files::named_ignored_files;
 use crate::commit::commit_selection_staging::add_selected_paths;
 use crate::commit::commit_staged_deletions::staged_deletions_present_on_disk;
 use crate::commit::private_index_request::CaptureIndexes;
-use crate::policy::policy_content::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::{
     ContentState,
     LifecycleContent,
 };
-use crate::policy::policy_engine::PolicyOutcome;
-use crate::policy::policy_final_newline::check_final_newline;
-use crate::policy::policy_test_support::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::PolicyOutcome;
+use crate::running_every_check_in_order::the_built_in_policies::policy_final_newline::check_final_newline;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_test_support::{
     ScriptedFacts,
     scripted_facts,
 };
-use crate::policy::policy_trigger::Trigger;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
 use crate::testing::recording_git::{
     recorded_starts,
     recording_context,
@@ -358,7 +358,7 @@ fn a_second_pass_over_the_same_objects_reads_no_bytes_again() {
         specs.push(OsString::from(path.as_str()));
     }
     let lifecycle: LifecycleContent = LifecycleContent::Requested(CandidateRequest::Staged(specs));
-    crate::policy::policy_final_newline_canonical_objects::forget_every_judged_object();
+    crate::running_every_check_in_order::the_built_in_policies::policy_final_newline_canonical_objects::forget_every_judged_object();
     candidate_reader::reset_blobs_read();
     let first: PolicyOutcome = check_final_newline(
         &mut ContentState::new(),
@@ -422,7 +422,7 @@ fn a_pass_over_many_candidates_sends_their_request_lines_in_runs() {
         specs.push(OsString::from(path.as_str()));
     }
     let lifecycle: LifecycleContent = LifecycleContent::Requested(CandidateRequest::Staged(specs));
-    crate::policy::policy_final_newline_canonical_objects::forget_every_judged_object();
+    crate::running_every_check_in_order::the_built_in_policies::policy_final_newline_canonical_objects::forget_every_judged_object();
     candidate_reader::reset_blobs_read();
     candidate_reader::reset_turns();
     let outcome: PolicyOutcome = check_final_newline(

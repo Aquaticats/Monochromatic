@@ -188,8 +188,8 @@ pub fn decode_client(line: &str) -> Result<ClientMessage, String> {
         {
             return Err(format!(
                 "change for {:?} is not acceptable",
-                crate::policy::path_bytes::path_message_text(
-                    crate::policy::path_bytes::path_bytes_of(path.as_path())
+                crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_message_text(
+                    crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of(path.as_path())
                 )
             ));
         }

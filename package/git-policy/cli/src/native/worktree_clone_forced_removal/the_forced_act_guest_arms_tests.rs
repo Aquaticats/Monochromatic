@@ -105,8 +105,7 @@ use crate::worktree_clone_forced_removal::the_copy_taken_out_of_a_namespace::{
 };
 use crate::worktree_clone_forced_removal::the_mount_table_the_act_reads::topmost_at;
 use crate::worktree_clone_forced_removal::the_namespace_listing::the_mount_namespaces_on_this_machine;
-use crate::worktree_clone_forced_removal::the_structural_stage::make_the_way_ready;
-use crate::worktree_clone_forced_removal::the_unmount_stage::take_the_copy_out;
+use crate::worktree_clone_forced_removal::the_sentences_of_the_stops::THE_WORDS_OF_A_STOPPED_UNIT;
 // What: the read and the descriptor conversion this file's own holder needs.
 // Why: the holder's ready byte and its namespace descriptor are read by hand, since no library call makes a namespace
 // and hands its descriptor over.
@@ -780,7 +779,7 @@ fn the_forced_act_guest_arm_tests() {
         "the holder runs in a service unit of the account's own manager: {report}"
     );
     assert!(
-        report.contains("stopped=the service unit") && report.contains("systemctl --user start"),
+        report.contains(THE_WORDS_OF_A_STOPPED_UNIT) && report.contains("systemctl --user start"),
         "the act's own stop named the unit it stopped and the line that starts it again: {report}"
     );
     assert!(

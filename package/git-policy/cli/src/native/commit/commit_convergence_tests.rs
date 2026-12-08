@@ -10,10 +10,10 @@ use crate::config::config_schema::PolicyConfig;
 /// The tool-cache exemption entry these checks are built with.
 use crate::invocation::effective_target::ToolCacheDirectory;
 use crate::invocation::wrapper_controls::no_controls;
-use crate::policy::policy_checks::shipped_checks;
-use crate::policy::policy_content::LifecycleContent;
-use crate::policy::policy_engine::StageRequest;
-use crate::repo_read::repository_facts_git_provider::git_facts;
+use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::shipped_checks;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::LifecycleContent;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::StageRequest;
+use crate::repo_read::repository_facts::git_facts;
 use crate::testing::test_support::{
     REAL_GIT,
     fixture,
@@ -134,6 +134,7 @@ fn converge_index(
             index,
             object_directory,
         },
+        pack: None,
     });
 }
 
@@ -207,6 +208,7 @@ fn the_markdown_rewrite_lands_in_the_commit_index() {
             index: index.as_path(),
             object_directory: None,
         },
+        pack: None,
     });
     assert_eq!(
         outcome.convergence,
@@ -343,6 +345,7 @@ fn stored_states_compare_equal_exactly_when_the_corrected_bytes_match() {
             index: index.as_path(),
             object_directory: None,
         },
+        pack: None,
     });
     assert_eq!(passes.run_pass(0), ConvergencePass::Proposed);
     assert!(passes.apply(1), "the final-newline correction is written");

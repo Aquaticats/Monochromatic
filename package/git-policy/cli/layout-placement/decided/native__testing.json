@@ -1,0 +1,392 @@
+{
+  "native/testing/a_blob_name_the_host_git_gives.rs": {
+    "crate": "cli",
+    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+    "file": "a_blob_name_the_host_git_gives",
+    "why": "Asks the host's own Git for an object name by running `git hash-object` through the fixture's `real_git_within`, so it stays with the program."
+  },
+  "native/testing/a_child_that_reports_itself.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "a_child_that_reports_itself",
+    "why": "A control's child that says what it reached and then waits to be ended: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+  },
+  "native/testing/a_copy_journal_a_control_writes.rs": {
+    "crate": "cli",
+    "folder": "copying_ignored_files_into_a_stage",
+    "file": "a_copy_journal_a_control_writes",
+    "why": "Writes a copy's pending journal through `worktree_copy_journal` and the owner `worktree_copy_owner` that `copying_ignored_files_into_a_stage` holds, so it goes beside them."
+  },
+  "native/testing/a_fixture_configuration_only_this_account_may_write.rs": {
+    "crate": "cli",
+    "folder": "the_settings_file_cli_git_config_jsonc",
+    "file": "a_fixture_configuration_only_this_account_may_write",
+    "why": "It is test-only support that uses the program's check of a file only root may write, so it stays with the program."
+  },
+  "native/testing/a_journal_socket_of_a_control.rs": {
+    "crate": "cli",
+    "folder": "sending_log_entries_to_the_system_journal",
+    "file": "a_journal_socket_of_a_control",
+    "why": "Binds the socket `TEST_SOCKET_VARIABLE` names, which a shipped call sends its journal entry to, so it goes beside the journal door that call writes through."
+  },
+  "native/testing/a_planted_plans_snapshot_line.rs": {
+    "crate": "cli",
+    "folder": "proving_a_zfs_clone_may_be_removed",
+    "file": "a_planted_plans_snapshot_line",
+    "why": "Writes one snapshot line of a planted `DestructionPlan` as a `SnapshotOutcome`, so it goes beside the plan's own records."
+  },
+  "native/testing/a_printed_command_and_its_words.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "a_printed_command_and_its_words",
+    "why": "Parses the command a person is told to paste back into the words a shell gives the program: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+  },
+  "native/testing/a_task_of_a_number_the_control_asks_for.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "a_task_of_a_number_the_control_asks_for",
+    "why": "Starts the one task whose number the kernel is asked for through `clone3`'s `set_tid`: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+  },
+  "native/testing/a_writer_a_nested_namespace_gives_its_number.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "a_writer_a_nested_namespace_gives_its_number",
+    "why": "Starts the writer a nested PID namespace gives a number this process's table answers for nothing: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+  },
+  "native/testing/an_arm_that_ends_nothing.rs": {
+    "crate": "cli",
+    "folder": "removing_a_clone_the_kernel_will_not_release",
+    "file": "an_arm_that_ends_nothing",
+    "why": "Passes an arm of `forced_arm_numbers` that answers with the holder table `the_holders_a_forced_removal_hands_over`, so it goes beside the forced arm of a removal."
+  },
+  "native/testing/argument_limit.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "argument_limit",
+    "why": "Holds the size one command-line argument or environment string may reach: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+  },
+  "native/testing/child_ended_with_its_whole_group.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "child_ended_with_its_whole_group",
+    "why": "Ends a child together with every process of its group and waits until the group is empty: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+  },
+  "native/testing/child_test_process.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "child_test_process",
+    "why": "Starts this test binary running one named test as a child and reads what it said: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+  },
+  "native/testing/descriptor_limit_child_test_support.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "descriptor_limit_child_test_support",
+    "why": "Runs a control's body in the one child that may lower its own descriptor limit: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+  },
+  "native/testing/disposable_test_folders.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "disposable_test_folders",
+    "why": "Makes a test's disposable folders, its watchdog and the stand-in process table three controls write: it names no Git command, no program module and no wrapper type, so it is the file the test-folders library is named for."
+  },
+  "native/testing/file_size_limit_child_test_support.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "file_size_limit_child_test_support",
+    "why": "Runs a control's body in a child that may write no file past a size limit: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+  },
+  "native/testing/fixture_content_decision.rs": {
+    "crate": "cli",
+    "folder": "is_the_worktree_clean",
+    "file": "fixture_content_decision",
+    "why": "Names the configuration and attribute locations a content decision's `ConversionEnvironment` and `ScopeEnvironment` read, so it goes beside the content decision it serves."
+  },
+  "native/testing/fixture_environment_naming_a_cache_place.rs": {
+    "crate": "cli",
+    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+    "file": "fixture_environment_naming_a_cache_place",
+    "why": "Names the variables that isolate a fixture's Git children (`GIT_CONFIG_NOSYSTEM`, `GIT_CONFIG_GLOBAL`, the identity) and the cache place their work records its facts in, so it stays with the program."
+  },
+  "native/testing/fixture_executable.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "fixture_executable",
+    "why": "Writes an executable fixture file so no reader races the write: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+  },
+  "native/testing/fixture_git_bounded_query.rs": {
+    "crate": "cli",
+    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+    "file": "fixture_git_bounded_query",
+    "why": "Waits for one real-Git query under a bound of its own and answers what the wait left, so it stays with the program."
+  },
+  "native/testing/fixture_git_commands.rs": {
+    "crate": "cli",
+    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+    "file": "fixture_git_commands",
+    "why": "Starts the real Git a control measures against (`git`, `git_output`, `REAL_GIT`) with no system or global configuration, so it stays with the program."
+  },
+  "native/testing/fixture_git_commands_with_no_account_setting.rs": {
+    "crate": "cli",
+    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+    "file": "fixture_git_commands_with_no_account_setting",
+    "why": "Starts real Git through `REAL_GIT` with `GIT_CONFIG_NOSYSTEM` and a fixed identity, so it stays with the program."
+  },
+  "native/testing/fixture_git_pipes_read_beside_the_query.rs": {
+    "crate": "cli",
+    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+    "file": "fixture_git_pipes_read_beside_the_query",
+    "why": "Reads one pipe of a fixture Git query on a thread of its own, so it stays with the program."
+  },
+  "native/testing/fixture_git_query_answer.rs": {
+    "crate": "cli",
+    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+    "file": "fixture_git_query_answer",
+    "why": "Holds what one bounded query of the fixture's Git answered, so it stays with the program."
+  },
+  "native/testing/fixture_git_query_bounds.rs": {
+    "crate": "cli",
+    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+    "file": "fixture_git_query_bounds",
+    "why": "Holds every bound one of the fixture's Git queries is held to, so it stays with the program."
+  },
+  "native/testing/fixture_git_query_ending.rs": {
+    "crate": "cli",
+    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+    "file": "fixture_git_query_ending",
+    "why": "Says what ended a query of the fixture's Git, so it stays with the program."
+  },
+  "native/testing/fixture_inode.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "fixture_inode",
+    "why": "Writes a fixture file under a new inode and reads whether two names reach one object: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+  },
+  "native/testing/fixture_notice_sinks.rs": {
+    "crate": "text-time-and-log-line-formats",
+    "folder": "lines_printed_for_the_person",
+    "file": "fixture_notice_sinks",
+    "why": "It is test-only support that stands in for this library's writers of diagnostic lines, and the test-folders library stands below every library and may use none of them."
+  },
+  "native/testing/fixture_repository_copy.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "fixture_repository_copy",
+    "why": "Copies a fixture folder byte for byte and leaves out an entry that goes while it reads: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+  },
+  "native/testing/fixture_repository_makers.rs": {
+    "crate": "cli",
+    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+    "file": "fixture_repository_makers",
+    "why": "Makes the two repositories a fixture can be given by running the fixture `git` command, and the `#[path]` line of the Git fixture hub declares it, so it stays with the program."
+  },
+  "native/testing/fixture_root_taking_any_name.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "fixture_root_taking_any_name",
+    "why": "Mounts a tmpfs at a fixture root whose name is not UTF-8: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+  },
+  "native/testing/fixture_support_shared_by_both_test_targets.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "fixture_support_shared_by_both_test_targets",
+    "why": "Holds the fixture lifecycle both test targets run on: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+  },
+  "native/testing/fixture_zfs_binding_record.rs": {
+    "crate": "cli",
+    "folder": "the_record_and_the_lock_the_zfs_clone_route_keeps",
+    "file": "fixture_zfs_binding_record",
+    "why": "Publishes a `BindingRecord` through `record_publication` and `binding_encoding`, so it goes beside the registration it publishes."
+  },
+  "native/testing/helper_process_test_support.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "helper_process_test_support",
+    "why": "Runs a control's body in a helper process that reports every check to a verdict file: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+  },
+  "native/testing/mounted_dataset_table.rs": {
+    "crate": "cli",
+    "folder": "reading_the_datasets_zfs_mounts",
+    "file": "mounted_dataset_table",
+    "why": "Writes a mount table whose text the `mounted_dataset_instance` rules read, so it goes beside them."
+  },
+  "native/testing/mounting_the_proc_of_this_pid_namespace.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "mounting_the_proc_of_this_pid_namespace",
+    "why": "Mounts the procfs of the PID namespace a control made for itself: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+  },
+  "native/testing/no_threads_child_test_support.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "no_threads_child_test_support",
+    "why": "Runs a control's body in a child that is refused every thread it starts: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+  },
+  "native/testing/parallel_test_support.rs": {
+    "crate": "parallel-work-within-a-budget",
+    "folder": "running_independent_jobs_side_by_side",
+    "file": "parallel_test_support",
+    "why": "It is test-only support that uses this library's runtime and its budget of blocking jobs, and the test-folders library stands below every library and may use none of them."
+  },
+  "native/testing/pid_namespace_controls_that_ran_elsewhere.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "pid_namespace_controls_that_ran_elsewhere",
+    "why": "Records where a control that cannot mount a procfs ran instead: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+  },
+  "native/testing/process_wide_state_child_test_support.rs": {
+    "crate": "parallel-work-within-a-budget",
+    "folder": "running_independent_jobs_side_by_side",
+    "file": "process_wide_state_child_test_support",
+    "why": "It is test-only support that uses this library's budget of blocking jobs, and three files of this library call it; the test-folders library stands below every library and may use none of them."
+  },
+  "native/testing/real_git_lfs_the_run_requires.rs": {
+    "crate": "cli",
+    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+    "file": "real_git_lfs_the_run_requires",
+    "why": "Answers whether this run has the real `git-lfs`, and what a control does when it has none, so it stays with the program."
+  },
+  "native/testing/recording_git.rs": {
+    "crate": "cli",
+    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+    "file": "recording_git",
+    "why": "Stands in for Git and logs each start, reading the step record `CurrentStepRecord`, the run `GitContext` describes and the `switch_off` hook a repository configures, so it stays with the program."
+  },
+  "native/testing/root_namespace_test_support.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "root_namespace_test_support",
+    "why": "Runs a control's body in a user namespace where the files it judges are root's: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+  },
+  "native/testing/run_progress.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "run_progress",
+    "why": "Judges whether the test run is moving, and ends a run that has shown nothing for a window: it names no Git command, no program module and no wrapper type, so the test-folders library holds it beside the fixture that arms it."
+  },
+  "native/testing/run_progress_ending.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "run_progress_ending",
+    "why": "Says what ended the run a look judges: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+  },
+  "native/testing/run_progress_judge.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "run_progress_judge",
+    "why": "Decides from the figures of one look whether the run is stuck: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+  },
+  "native/testing/run_progress_look_figures.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "run_progress_look_figures",
+    "why": "Holds the totals one look gathers over the tasks it found: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+  },
+  "native/testing/run_progress_one_look.rs": {
+    "crate": "starting-and-watching-programs",
+    "folder": "watching_a_started_program_until_it_stops_making_progress",
+    "file": "run_progress_one_look",
+    "why": "It is test-only support that reads this library's progress of a push, and the test-folders library stands below every library and may use none of them."
+  },
+  "native/testing/run_progress_readers.rs": {
+    "crate": "starting-and-watching-programs",
+    "folder": "watching_a_started_program_until_it_stops_making_progress",
+    "file": "run_progress_readers",
+    "why": "It is test-only support that reads this library's quiet thread, and the test-folders library stands below every library and may use none of them."
+  },
+  "native/testing/run_progress_watchdog.rs": {
+    "crate": "starting-and-watching-programs",
+    "folder": "watching_a_started_program_until_it_stops_making_progress",
+    "file": "run_progress_watchdog",
+    "why": "It is test-only support that reads this library's progress of a push and its quiet thread, and the test-folders library stands below every library and may use none of them."
+  },
+  "native/testing/runtime_directory_folders.rs": {
+    "crate": "cli",
+    "folder": "naming_the_service_of_one_worktree",
+    "file": "runtime_directory_folders",
+    "why": "Builds the runtime directory a service of one worktree names through `service_instance`, so it goes beside the naming of that service."
+  },
+  "native/testing/signal_disposition_of_the_process.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "signal_disposition_of_the_process",
+    "why": "Reads the action in place for a signal before and after the body a control judges: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+  },
+  "native/testing/smart_http_support.rs": {
+    "crate": "cli",
+    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+    "file": "smart_http_support",
+    "why": "Serves `git http-backend` over a loopback port with `GIT_PROJECT_ROOT` and `GIT_HTTP_EXPORT_ALL`, so the controls of a push over HTTP have a server, and it stays with the program."
+  },
+  "native/testing/standing_slot_mounts.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "standing_slot_mounts",
+    "why": "Mounts one tmpfs at a fixture slot for the sweep `sweep_one_clone` reads, so it goes beside the standing mounts that sweep attaches and unmounts."
+  },
+  "native/testing/strace_the_controls_run_under.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "strace_the_controls_run_under",
+    "why": "Answers whether this run has `strace`, and what a control does when it has none: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+  },
+  "native/testing/test_alive.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "test_alive",
+    "why": "Answers whether a test process still works inside a fixture's folder, and ends the ones that do: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+  },
+  "native/testing/test_process_owner.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "test_process_owner",
+    "why": "Owns every helper process a control starts, in a group that dies with the test thread: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+  },
+  "native/testing/test_support.rs": {
+    "crate": "cli",
+    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+    "file": "git_fixtures_shared_by_the_controls",
+    "why": "The program's Git fixture hub builds the transaction's `GitContext` with the step record `CurrentStepRecord`, and turns the `Notice` of a failed backup push into the words a person reads, so it stays with the program."
+  },
+  "native/testing/test_support_dead_copy_owner.rs": {
+    "crate": "cli",
+    "folder": "copying_ignored_files_into_a_stage",
+    "file": "the_copy_owner_of_a_process_that_was_killed",
+    "why": "Builds a `CopyOwner` (`worktree_copy_owner`) whose process really started and was then killed, so it goes beside the owner it builds."
+  },
+  "native/testing/test_support_wait_bounds.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "the_bounds_a_controls_wait_gives_up_under",
+    "why": "Holds the bounds a control's wait and its timed step give up under: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+  },
+  "native/testing/text_without_the_paths_a_fixture_chose.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "text_without_the_paths_a_fixture_chose",
+    "why": "Takes the paths a fixture chose out of the text a control judges: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+  },
+  "native/testing/the_destruction_plan_a_control_plants.rs": {
+    "crate": "cli",
+    "folder": "proving_a_zfs_clone_may_be_removed",
+    "file": "the_destruction_plan_a_control_plants",
+    "why": "Plants a `DestructionPlan` through the publication `plan_publication` and the words `plan_words` write, so it goes beside the removal proof and plan."
+  },
+  "native/testing/the_unit_files_an_earlier_release_left.rs": {
+    "crate": "cli",
+    "folder": "finishing_what_an_earlier_commit_service_left_open",
+    "file": "the_unit_files_an_earlier_release_left",
+    "why": "Holds an earlier release's own `cli-git.service` and `cli-git.socket` names and the folder it wrote them in, which the finish pass of that folder's job removes, so it goes beside that pass."
+  },
+  "native/testing/ticker_beside_a_wait.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "ticker_beside_a_wait",
+    "why": "Counts a task beside a wait, so a control proves the wait held no thread: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+  },
+  "native/testing/umask_child_test_support.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "umask_child_test_support",
+    "why": "Runs a control's body in a child started under a chosen umask: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+  }
+}

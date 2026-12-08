@@ -1,0 +1,97 @@
+//! What:
+//!  The abort and skip carve-out of the linked-worktree-only policy:
+//!  a form that ends the operation waiting for its conflicts is decided by the work it would discard,
+//!  in the main worktree as in a linked one.
+//! Why:
+//!  The block stood inside the check until that file reached the linter's line limit,
+//!  and it is one decision with one set of effects,
+//!  so it reads better in the file that names it.
+//!  The check still owns the order:
+//!  an exempt repository is answered first,
+//!  and this carve-out answers before any status of the worktree is read.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // const outcome = decideTheAbortCarveOut(facts, command, identity, seen);
+//! ```
+
+use crate::command::rule_linked_worktree::LINKED_WORKTREE_REQUIRED_CODE;
+/// The linked-worktree rule core.
+use crate::command::the_guarded_commands::GuardedCommand;
+/// The verdict of the operation a form ends,
+///  and the question that reads it.
+use crate::conflict::abort_discard_guard::{
+    AbortVerdict,
+    judge_abort_discard,
+};
+/// The second measurement an allowed abort owes just before Git starts.
+use crate::conflict::abort_recheck::{
+    AbortRecheckPlan,
+    plan_the_second_look,
+};
+use crate::conflict::discard_audit::record_audit;
+/// The record of every decision.
+use crate::conflict::discard_audit_record::AuditOutcome;
+/// The engine's findings and outcomes.
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::PolicyOutcome;
+/// Two of the three endings every check shares.
+use crate::running_every_check_in_order::the_built_in_policies::the_answers_a_policy_gives::{
+    clean,
+    rejected,
+};
+/// The facts interface every check asks.
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+/// The identity the audit record is written under.
+use crate::worktree::worktree_identity::WorktreeIdentity;
+/// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
+use std::ffi::OsString;
+
+/// What:
+///  What the check does with a form that ends an operation,
+///  or nothing when the form ends none and the usual rules decide it.
+///  `&mut dyn RepositoryFacts` lends any facts provider for writing.
+/// Why:
+///  Every answer of the carve-out needs its own effect:
+///  Git's own refusal,
+///  the command exactly as Git runs it,
+///  a second look just before Git starts,
+///  or a refusal that names what it would discard,
+///  and the check then returns this answer instead of reading a status.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function decideTheAbortCarveOut(facts, command, identity, seen): PolicyOutcome | undefined;
+/// ```
+pub(crate) fn decide_the_abort_carve_out(
+    facts: &mut dyn RepositoryFacts,
+    command: GuardedCommand,
+    identity: &WorktreeIdentity,
+    seen: &[OsString],
+) -> Option<PolicyOutcome> {
+    // `match` picks the one answer the operation's own state gives; `return None` is "the usual rules decide".
+    match judge_abort_discard(facts, command) {
+        // The word ends no operation this policy knows, so nothing here speaks and the check reads the form itself.
+        AbortVerdict::NotApplicable => return None,
+        AbortVerdict::LeftToGit => {
+            // The command discards nothing this policy knows of, so it runs, and the line says the guard left it alone.
+            record_audit(identity, command, AuditOutcome::Allowed, seen, None);
+            return Some(clean());
+        }
+        AbortVerdict::Allowed => {
+            // The operation's own state is all there is, so the command runs as Git runs it; one more measurement is
+            //  owed just before Git starts, because an edit that lands in between would go with the abort unseen.
+            plan_the_second_look(AbortRecheckPlan {
+                context: facts.transaction_context(),
+                command,
+                identity: identity.clone(),
+                seen: seen.to_vec(),
+            });
+            record_audit(identity, command, AuditOutcome::Allowed, seen, None);
+            return Some(clean());
+        }
+        AbortVerdict::Refused(message) => {
+            record_audit(identity, command, AuditOutcome::Rejected, seen, None);
+            return Some(rejected(LINKED_WORKTREE_REQUIRED_CODE, message));
+        }
+    }
+}
