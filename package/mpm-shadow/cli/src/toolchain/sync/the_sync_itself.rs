@@ -200,7 +200,7 @@ fn recover_a_killed_install(
     };
     // What: the lock's own record of the archive this version came from.
     // Why: a hidden copy is published only when its marker records the same tool, version and digest.
-    let expected: Option<CopyRecord> = artifact_for_host(ctx.scope.kind, tool, &ctx.host.platform)
+    let expected: Option<CopyRecord> = artifact_for_host(ctx.scope, tool, &ctx.host.platform)
         .ok()
         .map(|artifact| {
             return CopyRecord {

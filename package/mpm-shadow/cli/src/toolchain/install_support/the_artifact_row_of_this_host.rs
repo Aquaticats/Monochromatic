@@ -55,7 +55,7 @@ use super::super::update_resolve::{
 /// export function artifactForHost(tool: LockedTool, platform: string): Artifact  // throws
 /// ```
 pub fn artifact_for_host<'a>(
-    scope: super::super::scope::ScopeKind,
+    scope: &super::super::scope::Scope,
     tool: &'a LockedTool,
     platform: &str,
 ) -> Result<&'a Artifact, ToolchainError> {
@@ -101,7 +101,7 @@ pub fn artifact_for_host<'a>(
 /// }
 /// ```
 fn the_no_row_refusal(
-    scope: super::super::scope::ScopeKind,
+    scope: &super::super::scope::Scope,
     tool: &LockedTool,
     platform: &str,
 ) -> ToolchainError {
@@ -188,7 +188,7 @@ fn the_no_row_refusal(
             // ```ts
             // theCommand(scope, 'update', tool.declaration.id)
             // ```
-            the_command(scope, "update", &tool.declaration.id)
+            the_command(scope.kind, "update", &tool.declaration.id)
         ));
     }
     lines.push(format!(

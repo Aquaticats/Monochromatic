@@ -34,6 +34,9 @@ mod the_archive_an_installer_unpacks;
 /// The artifact row of this host for a tool,
 /// or the sentence naming the tool and the platform when the lock holds no such row.
 mod the_artifact_row_of_this_host;
+/// The controls that every step that sentence prints is one carried out on a fixture plan and lock.
+#[cfg(test)]
+mod the_steps_the_refusal_prints_tests;
 /// The one atomic link write every installer shares,
 /// and the failure its rename answers with.
 mod the_atomic_symlink;

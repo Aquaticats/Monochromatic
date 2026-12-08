@@ -551,16 +551,36 @@ fn a_failed_lookup_in_an_install_names_the_runs_own_commands() {
 }
 
 #[test]
-fn a_lock_with_no_artifact_for_this_platform_names_the_runs_own_update() {
+fn a_lock_with_no_artifact_for_this_platform_names_the_runs_own_update_and_install() {
+    let home = Home::new();
+    let global_scope = home.global();
+    let repo_scope = home.repo();
     let parsed = parsed_lock(LOCK);
     let tool = &parsed.lock.tools[0];
     let global: String = message(
-        &artifact_for_host(ScopeKind::Global, tool, "linux-x64").expect_err("no artifact row"),
+        &artifact_for_host(&global_scope, tool, "linux-x64").expect_err("no artifact row"),
     );
     let repo: String = message(
-        &artifact_for_host(ScopeKind::Repo, tool, "linux-x64").expect_err("no artifact row"),
+        &artifact_for_host(&repo_scope, tool, "linux-x64").expect_err("no artifact row"),
     );
     assert_scope(&global, &repo);
+    // What: the install the plan-edit step ends with, in the scope of the run that printed it.
+    // Why: the sentence printed one command and left the install as the words "install again", so a machine-wide run
+    //  printed no scope word for the command it asks for after the edit (L-2).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(global).toContain(`then run \`mpm-shadow install -g\``);
+    // expect(repo).toContain(`then run \`mpm-shadow install\``);
+    // ```
+    assert!(
+        global.contains(&format!("then run `mpm-shadow install {GLOBAL_WORD}`")),
+        "the machine-wide refusal prints its own install after the edit: {global}"
+    );
+    assert!(
+        repo.contains("then run `mpm-shadow install`"),
+        "the checkout's refusal prints the install of its own scope after the edit: {repo}"
+    );
     // What: the command the refusal prints, spelled out for each scope with the tool's id as its one name.
     // Why: the sentence names a named update of this row, so the scope word has to sit between the verb and that id,
     //  and an assertion that only looks for `-g` anywhere would pass on a sentence whose command lost its verb.

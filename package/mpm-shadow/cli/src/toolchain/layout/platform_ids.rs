@@ -67,6 +67,41 @@ pub fn current_platform_id() -> String {
     );
 }
 
+/// What:
+/// The rustc target the lock's platform id names,
+/// for the ids whose build a person can make from a checkout,
+/// or `None`.
+/// Why:
+/// The refusal of a platform with no artifact row names the build that gives this repository's own tools one
+/// (`cargo build --release --target <target>`),
+/// and a target spelled from the id by string surgery would be a second naming rule that drifts from the
+/// workflow's own matrix.
+/// Only the ids this repository builds a program for are here:
+/// a target is a claim about a toolchain, not a spelling of an id.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function theRustTargetOf(platform: string): string | undefined
+/// ```
+pub fn the_rust_target_of(platform: &str) -> Option<&'static str> {
+    // What: `match` on the id answers the triple the workflow's matrix names for it.
+    // Why: the four ids and their triples are the workflow's own pair, and one table keeps the printed command and the
+    //  matrix from naming different CPUs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return { 'linux-arm64': 'aarch64-unknown-linux-gnu', 'linux-arm64-musl': 'aarch64-unknown-linux-musl',
+    //          'linux-x64': 'x86_64-unknown-linux-gnu', 'linux-x64-musl': 'x86_64-unknown-linux-musl' }[platform];
+    // ```
+    return match platform {
+        "linux-arm64" => Some("aarch64-unknown-linux-gnu"),
+        "linux-arm64-musl" => Some("aarch64-unknown-linux-musl"),
+        "linux-x64" => Some("x86_64-unknown-linux-gnu"),
+        "linux-x64-musl" => Some("x86_64-unknown-linux-musl"),
+        _ => None,
+    };
+}
+
 /// The OS family of the running host,
 /// or `None` for a family the plan cannot name.
 pub fn current_family() -> Option<OsFamily> {

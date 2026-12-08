@@ -127,6 +127,76 @@ fn says_linux(lower: &str) -> bool {
     return lower.contains("linux") || lower.contains("ubuntu");
 }
 
+/// What:
+/// The kind of file one entry of the two tables below says.
+/// Why:
+/// A name is dropped for a reason a person can act on,
+/// and a reason no list pays attention to is a word the sentence about the rule leaves out with nothing failing;
+/// the `_` arm makes a new entry state its own kind by name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function kindOfADroppedName(entry: string): string
+/// ```
+fn kind_of_a_dropped_name(entry: &str) -> &'static str {
+    // What: `match` on the entry answers the kind the printed list names it by.
+    // Why: every entry is listed, so an entry added to either table meets this match rather than only the chooser.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // switch (entry) { case '.sha256': case '.sha256sum': ... return 'a checksum'; ... }
+    // ```
+    return match entry {
+        ".sha256" | ".sha256sum" | ".sha512" | ".b3" | "checksums" => "a checksum",
+        ".sig" | ".asc" | ".pem" | ".crt" | ".minisig" | ".bundle" => "a signature",
+        ".json" | ".jsonl" | ".txt" | ".md" | ".sbom" | "sbom" | "provenance" | "completion" => {
+            "a metadata file"
+        }
+        ".deb" | ".rpm" | ".msi" | ".apk" | ".dmg" | ".pkg" | ".exe" | ".vsix" | ".whl" => {
+            "an installer package"
+        }
+        ".sh" | ".ps1" => "a script",
+        "-src" | "_src" | "source" | "docs" => "a source or documentation bundle",
+        ".full." => "an extras bundle",
+        "profile" => "a profile-guided build",
+        "debug" | "symbols" | "baseline" => "a debug, baseline or symbols build",
+        other => panic!("{other:?} is a dropped name whose kind the printed list does not know"),
+    };
+}
+
+/// What:
+/// The kinds of name the chooser drops, as one clause a sentence names them by.
+/// Why:
+/// One list stands behind both the rule the code applies and the rule a sentence states,
+/// so a fragment added to the chooser has to be given a kind here and the sentence gains it without an edit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function theKindsOfNamesTheChooserDrops(): string {
+///   return listWords(DROPPED_NAME_KINDS);
+/// }
+/// ```
+pub fn the_kinds_of_names_the_chooser_drops() -> String {
+    let mut kinds: Vec<&'static str> = Vec::new();
+    for entry in EXCLUDED_ENDINGS.iter().chain(EXCLUDED_FRAGMENTS.iter()) {
+        let kind: &'static str = kind_of_a_dropped_name(entry);
+        if !kinds.contains(&kind) {
+            kinds.push(kind);
+        }
+    }
+    // What: the kinds joined as one English list, with `or` before the last of them.
+    // Why: the clause is a sentence's object, so a bare comma list of nine things would read as a run-on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return kinds.length === 1 ? kinds[0] : `${kinds.slice(0, -1).join(', ')} or ${kinds.at(-1)}`;
+    // ```
+    let Some((last, rest)) = kinds.split_last() else {
+        return String::new();
+    };
+    return format!("{}, or {last}", rest.join(", "));
+}
+
 /// Whether the name says the platform's CPU and not the other one.
 fn says_cpu(
     lower: &str,

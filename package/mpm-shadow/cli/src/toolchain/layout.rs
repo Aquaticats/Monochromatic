@@ -73,4 +73,5 @@ pub use self::platform_ids::{
     current_family,
     current_platform_id,
     platform_id,
+    the_rust_target_of,
 };
