@@ -350,4 +350,6 @@ Each rests on a real invocation.
   `disposable-test-folders`,
   `native/testing/pid_namespace_controls_that_ran_elsewhere.rs` among them.
   This round keeps the file in that library,
-  so that round's file set does not change.
+  but its row is now a planning row:
+  a lift that lists its files from `layout-placement/decided/native__testing.json` alone no longer sees it,
+  and that round takes the file's place from the placing or from `after_the_reformat.placements`.
