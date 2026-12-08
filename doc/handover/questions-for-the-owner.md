@@ -154,6 +154,26 @@ That is read from the code:
 `relative_crate_dir` in `src/install_step.rs` answers nothing for an empty path,
 and `preflight_of` in `src/shadow_step.rs` turns the skip into running the command.
 No run has met it.
+Measured since,
+at 2026-12-08T08:36:46-05:00 (the merge `07f9dde094`):
+a round ran the shipped release 0.1.5-alpha.41 on a scratch repository whose crate is the catalog root
+and whose manifest declares one dependency its lockfile does not hold.
+Cargo locked and downloaded that dependency,
+and the tool printed no line about the step and checked nothing.
+The merge reader read that in the round's kept logs;
+that nothing is checked rests on the code,
+which is the same in the release and at the round's base.
+With that merge the tool prints one line before the command runs,
+saying that the install step checks no dependency of that crate and why;
+what is checked did not change,
+because that is this question.
+The release that carries the line is 0.1.5-alpha.42.
+One more layout reads the same way and is not checked either:
+a workspace with no crate at its root,
+whose root is the catalog root,
+when a command runs in a member crate.
+There the new line speaks of a crate at the catalog root,
+where none stands.
 So the second option's README sentence would say that the layout is not checked,
 and the ranking's reason is this:
 the first makes the tool check the layout,
@@ -649,6 +669,50 @@ under the section named.
   Each is declared by its folder's index with a plain `mod` line,
   the name rule had given it a subject that does not declare it,
   and the index itself is refused until the round that splits an index has merged.
+- The second run of the round on the tool that moves source files was merged as it stood (`0665434f6f`),
+  with four findings of the package's `oxlint` on three lines it added.
+  They change no answer of the tool,
+  and on its files the branch removes more such findings than it adds.
+  They go to the round that clears that package's `oxlint` findings,
+  which starts when no round of the split's tools runs on those files.
+- The round that has round 5 read a lifted library's manifest was merged (`5877508815`),
+  and its one named shape was mended by hand:
+  an entry whose inline table does not close on its own line counts as one the reading cannot place
+  (`2a56cf0322`,
+  `a61bf47fe8` and `c520c91b68`,
+  the cases first and red by name).
+- One test of the library target is ruled `main`'s own and not a round's:
+  `subvolume::subvolume_index_files::parallel_tests::the_lines_of_a_run_are_the_ones_recorded_before_the_step`.
+  It passes alone,
+  it failed inside the whole run of two rounds that share none of each other's changes,
+  and the round held for it changes no compiled line against `main`.
+  That round was merged as it stood (`3f54963066`),
+  and a task holds the search for the cause.
+- A round of Rust whose only missing run is the format check gets that check from its merge reader:
+  `rustfmt --check` by its own binary on the round's files of the merged tree,
+  after a control that shows the check can fail.
+  The six runs are not made again for it.
+- Several rounds of Rust each move an item and edit the list of published names.
+  Hunks that do not touch are no hold:
+  the reader shows that each line a round added names an item that stands `pub` at its file,
+  and each line it removed names one that no longer does.
+- The fix that makes a launcher of the Pi driver end when its run has ended was sent back for a third run.
+  After its one wake,
+  the resumed launcher took the process it had been told about for a stranger,
+  and could remove the worktree that process still works in;
+  the comparison of a process's start with the run's start had no control that fails when it is broken;
+  and ten findings of the package's `oxlint` stood on lines the round added.
+- The round that builds `main`'s tip and runs its test targets is counted among the split's own briefs,
+  because a tree that does not build stops every round of the split.
+- Stated and not built,
+  in the reading of rounds 10 and 11:
+  a lift that loses a file together with the test file that file declares is reported by the missing file alone.
+  The library still reads not lifted.
+- Among the tests that kill the service at a system call,
+  a count of leftover files that names Git's own lock files of its pack index
+  is the same family as a count that names Git's temporary pack files:
+  `main`'s own,
+  and no round's.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
