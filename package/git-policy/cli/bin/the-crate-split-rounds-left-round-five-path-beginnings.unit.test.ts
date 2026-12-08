@@ -447,7 +447,7 @@ await describe({
         },);
         expect(reading.done,).toBe(true,);
         expect(reading.read.count,).toBe(2,);
-        expect(reading.reason,).toContain('1 paths in library files (crate::0, super::1, self::0',);
+        expect(reading.reason,).toContain('1 paths in library files (crate::0, super::1, self::0)',);
         expect(reading.reason,).toContain('0 name the program (crate::0, super::0, self::0)',);
         expect(reading.reason,).toContain(
           '1 name the file\'s own crate, which is not counted (crate::0, super::1, self::0)',
@@ -511,7 +511,7 @@ await describe({
         },);
         expect(reading.done,).toBe(false,);
         expect(reading.reason,).toContain('2 name the program (crate::0, super::2, self::0)',);
-        expect(reading.reason,).toContain('of which 2 are entries of a brace list: crate::0, super::2, self::0',);
+        expect(reading.reason,).toContain('of which 2 are entries of a brace list',);
       },
     },),
 
@@ -607,6 +607,33 @@ await describe({
         },);
         expect(reading.done,).toBe(false,);
         expect(reading.reason,).toContain('1 name the program (crate::0, super::1, self::0)',);
+      },
+    },),
+
+    it({
+      name: 'round 5 counts a path written inside a macro call',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The reading of a fixture whose library file reaches the program as the argument of a macro.
+         */
+        const reading = await readRoundFive({
+          name: 'round-five-paths-macro-',
+          sources: [
+            PROGRAM_SOURCE,
+            ...FIRST_LIBRARY_FILES,
+            {
+              under: 'one_module/called.rs',
+              row: inALibrary({
+                library: FIRST_LIBRARY,
+                module: 'called',
+              },),
+              text: '//! A file of the first library whose one statement reaches the program inside a macro call.\n\n/// What a macro call names.\npub fn called() {\n    write_a_line!(super::one_module::ONE, super::one_module::TWO);\n}\n',
+            },
+          ],
+        },);
+        expect(reading.done,).toBe(false,);
+        expect(reading.reason,).toContain('2 name the program (crate::0, super::2, self::0)',);
       },
     },),
 

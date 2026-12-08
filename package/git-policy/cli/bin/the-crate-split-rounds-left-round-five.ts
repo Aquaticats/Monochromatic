@@ -409,9 +409,7 @@ export async function roundFive({
       ? 'no file of the crate is placed in a library, so no use of a library file was counted'
       : `${String(totals.all,)} paths in library files (${
         countedBy({ counts: found.uses.all, },)
-      }, of which ${String(totals.brace,)} are entries of a brace list: ${
-        countedBy({ counts: found.uses.brace, },)
-      }): ${String(totals.program,)} name the program (${
+      }), of which ${String(totals.brace,)} are entries of a brace list: ${String(totals.program,)} name the program (${
         countedBy({ counts: found.uses.program, },)
       }), ${String(totals.below,)} name a library the order puts below their own (${
         countedBy({ counts: found.uses.below, },)
