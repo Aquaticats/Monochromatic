@@ -552,10 +552,10 @@ fn read_decided_rows(crate_folder: &Path) -> Result<TheDecidedRows, String> {
             let library: &str = text_of(row_map, "crate", at.as_str())?;
             rows.by_path.insert(relative, library.to_owned());
             // The place the row sends its file to, which a file the move already renamed stands at.
-            let folder: &str = text_of(row_map, "folder", at.as_str())?;
+            let target: &str = text_of(row_map, "folder", at.as_str())?;
             let file: &str = text_of(row_map, "file", at.as_str())?;
             rows.by_destination
-                .insert(place_key(folder, file), library.to_owned());
+                .insert(place_key(target, file), library.to_owned());
         }
     }
     return Ok(rows);
