@@ -43,6 +43,7 @@ use crate::worktree::worktree_removal_leaving_that_outlives_its_record::{
     forget_the_leaving,
     record_a_leaving,
 };
+use crate::worktree::worktree_snapshot_ahead_asks::DELETE_REFERENCE;
 use std::ffi::OsString;
 use std::fs::File;
 use std::path::{
@@ -58,12 +59,6 @@ const TAG: &str = "worktreeRemovalLeavesASubvolume";
 /// so it is never mistaken for one,
 /// and one the next commands report when it stays.
 pub const DELETING_PREFIX: &str = "cli-git-deleting-";
-
-/// The reference an item of this kind names,
-/// which is no branch:
-/// an item carries a reference-shaped field so that every reader of a record keeps one shape,
-/// and no push is ever made for this kind.
-pub const DELETE_REFERENCE: &str = "refs/worktree/cli-git-service/subvolume-delete";
 
 /// What:
 ///  The name a removed worktree's subvolume takes while it waits for the service's delete.
