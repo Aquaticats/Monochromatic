@@ -558,6 +558,14 @@ pub(crate) mod the_policy_folder_stands_no_more_tests;
 #[path = "no_lifted_library_file_names_a_program_text_helper_tests.rs"]
 pub(crate) mod no_lifted_library_file_names_a_program_text_helper_tests;
 
+/// The ban on a release file the placement data puts in a lifted library naming the program's diagnostic door
+/// (`foundation/diagnostic_log`) or its error-line macro (`service_error!`),
+/// which the owner's answer of 2026-11-07 closes by `tracing`;
+/// never in the release build.
+#[cfg(test)]
+#[path = "no_lifted_library_file_names_the_programs_diagnostic_door_tests.rs"]
+pub(crate) mod no_lifted_library_file_names_the_programs_diagnostic_door_tests;
+
 /// The ban on a file of the library target outside an index file re-exporting a name by name,
 /// with the two statements it still excuses;
 /// never in the release build.
