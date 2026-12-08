@@ -9,8 +9,16 @@
 //! and the checked-out bytes are staged in the same directory,
 //! outside the worktree,
 //! so the checked-out tree never shows them.
-//! Both are written exclusively and synced,
-//!  so a power cut leaves one of the two files whole.
+//! Both are written by the write the program hands this repair,
+//!  which stages the bytes under a random name and publishes them whole,
+//!  so a power cut leaves one of the two files whole or neither of them there.
+//! Why the write is handed in:
+//! the program's own publisher keeps the owner's fallback for a disk that has neither a
+//!  rename that refuses to replace nor hard links (2026-11-07,
+//!  "Keep the fallback (Recommended)"),
+//!  and a library the placement data lifts may name no file of the program
+//!  (`doc/planning/cli-git-source-layout-target-tree.md`,
+//!  section "Verdict for each library").
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -23,7 +31,6 @@ use crate::foundation::a_record_made_durable_with_a_sync::sync_directory;
 /// synced,
 /// private files and directories.
 use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
-use crate::foundation::private_storage::write_exclusive_synced;
 /// Import the names a copy of one lock is written under.
 use crate::repair::package_repair_cargo_lock_names::{
     LOCK_FILE,
@@ -35,6 +42,29 @@ use std::path::{
     Path,
     PathBuf,
 };
+/// What:
+///  The one exclusive,
+///  synced write of a private file this repair is handed:
+///  the path and the bytes go in,
+///  and the operating system's own error comes back.
+///  `&Path` lends the target and `&[u8]` borrows the bytes written;
+///  the `std::io::Result<()>` is the answer the caller reads as "written whole" or as the system's refusal.
+/// Why:
+///   The program makes this write (`foundation/private_storage.rs`,
+///  `write_exclusive_synced`),
+///  so the lock repair keeps the in-process hold,
+///  the checked rename that a disk without hard links and without `renameat2` still serves,
+///  and the sync that makes the bytes durable,
+///  and this library names no file of the program and no crate the write needs.
+///  The write owns no staging name of this repair's:
+///  the caller decides what is written and the function decides how.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ExclusiveWrite = (path: string, bytes: Uint8Array) => void; // throws the system's own error
+/// ```
+pub type ExclusiveWrite = fn(&Path, &[u8]) -> std::io::Result<()>;
+
 /// What:
 ///  Put the bytes a clean displaced where they survive it,
 /// and answer the path they are kept at.
@@ -51,12 +81,13 @@ use std::path::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const dir = join(keptIn, DISPLACED_DIRECTORY, hexOf(lock)); mkdir(dir); const copy = nextFree(join(dir, 'Cargo.lock')); writeAndSync(copy, bytes); syncDirectory(dir); return copy;
+/// const dir = join(keptIn, DISPLACED_DIRECTORY, hexOf(lock)); mkdir(dir); const copy = nextFree(join(dir, 'Cargo.lock')); write(copy, bytes); syncDirectory(dir); return copy;
 /// ```
 pub(super) fn keep_the_bytes(
     kept_in: &Path,
     lock: &Path,
     bytes: &[u8],
+    write: ExclusiveWrite,
 ) -> Result<PathBuf, String> {
     let directory: PathBuf = copies_directory(kept_in, lock);
     if let Err(error) = create_private_directory_all(directory.as_path()) {
@@ -74,7 +105,7 @@ pub(super) fn keep_the_bytes(
             format!("{LOCK_FILE}.{step}")
         };
         let copy: PathBuf = directory.join(name);
-        match write_exclusive_synced(copy.as_path(), bytes) {
+        match write(copy.as_path(), bytes) {
             Ok(()) => {
                 if let Err(error) = sync_directory(directory.as_path()) {
                     return Err(format!(
@@ -106,19 +137,20 @@ pub(super) fn keep_the_bytes(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const staged = freeStagingName(dir, lock); writeExclusiveSynced(staged, checkout); return staged;
+/// const staged = freeStagingName(dir, lock); write(staged, checkout); return staged;
 /// ```
 pub(super) fn stage_the_checkout(
     directory: &Path,
     lock: &Path,
     checkout: &[u8],
+    write: ExclusiveWrite,
 ) -> Result<PathBuf, String> {
     let copies: PathBuf = copies_directory(directory, lock);
     if let Err(error) = create_private_directory_all(copies.as_path()) {
         return Err(format!("{} could not be made ({error})", copies.display()));
     }
     let staged: PathBuf = a_free_staging_name(directory, lock);
-    if let Err(error) = write_exclusive_synced(staged.as_path(), checkout) {
+    if let Err(error) = write(staged.as_path(), checkout) {
         return Err(format!(
             "{} could not be written ({error})",
             staged.display()
