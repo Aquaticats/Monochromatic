@@ -32,7 +32,7 @@ and it is the whole of the data this round adds:
 ```
 
 The target is the one the single row of the folder's files gives
-(`doc/planning/cli-git-source-layout-groups.json:8002`,
+(`doc/planning/cli-git-source-layout-groups.json:8012`,
 the row keyed `path_bytes`),
 and it is the folder's whole path once the group file is read:
 `waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/`,
