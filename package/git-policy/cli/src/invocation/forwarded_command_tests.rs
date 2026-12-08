@@ -12,12 +12,27 @@ use crate::foundation::current_step_record::CurrentStepRecord;
 use crate::invocation::alias_value::lookup_alias;
 use crate::invocation::alias_value::split_alias_command;
 use crate::invocation::forwarded_command_without_autocorrection::without_autocorrection;
+/// What:
+///  `output_of_within_bound` runs a command this control built and answers its output,
+///  waiting on this thread for no longer than the ceiling it is given;
+///  at that ceiling it ends the child and answers an error saying how long it waited.
+/// Why:
+///  A control that ran real Git with no ceiling held the whole suite when Git never answered
+///  (issue 6436),
+///  and the ceiling it is given here is the crate's own instead of a number typed at the call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const output = outputOfWithinBound(command, ceiling); // throws when the ceiling is reached
+/// ```
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
 use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::testing::test_support::fixture_executable::executable;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
@@ -412,7 +427,10 @@ fn an_alias_shadowed_by_an_external_command_is_left_to_git() {
             "alias.fixtureexternal=status --short",
             "fixtureexternal",
         ]);
-    let output: std::process::Output = command.output().expect("native Git fixture command");
+    // What: the query runs under `FIXTURE_GIT_BOUND`, so a Git that never answers fails this control instead of holding
+    //       the run.
+    let output: std::process::Output = output_of_within_bound(&mut command, FIXTURE_GIT_BOUND)
+        .expect("native Git fixture command");
     assert!(
         String::from_utf8_lossy(&output.stdout).contains("ran"),
         "Git did not run the program: {}",
@@ -513,16 +531,18 @@ fn real_git_stdout(
     path: &str,
     arguments: &[&str],
 ) -> String {
-    let output: std::process::Output =
-        std::process::Command::new(crate::testing::test_support::REAL_GIT)
-            .current_dir(directory)
-            .env_clear()
-            .env("PATH", path)
-            .env("GIT_CONFIG_NOSYSTEM", "1")
-            .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
-            .args(arguments)
-            .output()
-            .expect("native Git fixture command");
+    let mut command: std::process::Command =
+        std::process::Command::new(crate::testing::test_support::REAL_GIT);
+    command
+        .current_dir(directory)
+        .env_clear()
+        .env("PATH", path)
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+        .args(arguments);
+    // What: the query runs under `FIXTURE_GIT_BOUND`, as the one above does.
+    let output: std::process::Output = output_of_within_bound(&mut command, FIXTURE_GIT_BOUND)
+        .expect("native Git fixture command");
     return String::from_utf8_lossy(&output.stdout).into_owned();
 }
 

@@ -7,6 +7,20 @@
 //! and what real Git does with them.
 
 use super::*;
+/// What:
+///  `output_of_within_bound` runs a command this control built and answers its output,
+///  waiting on this thread for no longer than the ceiling it is given;
+///  at that ceiling it ends the child and answers an error saying how long it waited.
+/// Why:
+///  A control that ran a program with no ceiling held the whole suite when that program never answered
+///  (issue 6436),
+///  and the ceiling it is given here is the crate's own instead of a number typed at the call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const output = outputOfWithinBound(command, ceiling); // throws when the ceiling is reached
+/// ```
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -14,8 +28,26 @@ use crate::testing::disposable_test_folders::{
 use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::testing::test_support::REAL_GIT;
 use crate::testing::test_support::fixture_executable::executable;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
+
+/// What:
+///  How long one command of this control may run before the wait ends it.
+/// Why:
+///  The crate gives one command of a control sixty seconds
+///  (`FIXTURE_GIT_BOUND`,
+///  `testing/fixture_git_query_bounds.rs`),
+///  sized from the longest disk stall one `fsync` of a trivial command showed on this host,
+///  4.74 s;
+///  `man` renders one page and answers in milliseconds,
+///  and a program that has not answered in this long is a child the control would otherwise hold.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_COMMAND_OF_THIS_CONTROL_IS_GIVEN = FIXTURE_GIT_BOUND; // 60 s
+/// ```
+const A_COMMAND_OF_THIS_CONTROL_IS_GIVEN: std::time::Duration = FIXTURE_GIT_BOUND;
 use std::path::{
     Path,
     PathBuf,
@@ -223,7 +255,9 @@ fn run_as(
     for (name, value) in isolated_overlay() {
         command.env(name, value);
     }
-    return command.current_dir(directory).output().expect("git starts");
+    command.current_dir(directory);
+    // What: the built command runs under `FIXTURE_GIT_BOUND`, so a Git that never answers fails this control here.
+    return output_of_within_bound(&mut command, FIXTURE_GIT_BOUND).expect("git starts");
 }
 
 /// A repository with a failing `pre-commit` hook file,
@@ -513,12 +547,13 @@ fn is_event_spelling(name: &str) -> bool {
 /// `None` when `man` cannot
 ///  render the page.
 fn events_from_manual() -> Option<Vec<String>> {
-    let output = Command::new("man")
+    let mut command: Command = Command::new("man");
+    command
         .args(["--pager=cat", "githooks"])
         .env("MANWIDTH", "200")
-        .env("MANPAGER", "cat")
-        .output()
-        .ok()?;
+        .env("MANPAGER", "cat");
+    // What: `man` runs under this control's own ceiling, so one that never answers fails this control here.
+    let output = output_of_within_bound(&mut command, A_COMMAND_OF_THIS_CONTROL_IS_GIVEN).ok()?;
     if !output.status.success() {
         return None;
     }

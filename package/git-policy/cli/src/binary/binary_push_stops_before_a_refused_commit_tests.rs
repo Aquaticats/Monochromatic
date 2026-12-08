@@ -29,11 +29,16 @@ use crate::support_fixture_service::{
     FixtureService,
 };
 use crate::support_fixture_service_start::start_fixture_service;
-use crate::support_native_git_command::direct;
+/// A read of real Git under the bound of one fixture command,
+/// which ends it at the figure its own line states.
+use crate::support_native_git_command::native_git_within;
 use crate::support_observation::{
     Observed,
     observe,
 };
+/// The text `timeout` takes for one native Git command,
+/// which is the shared backstop.
+use crate::support_program_names_and_time_bound::NATIVE_GIT_BOUND_SECONDS;
 use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
@@ -317,10 +322,11 @@ fn remote_has(
     setup: &Setup,
     commit: &str,
 ) -> bool {
-    let asked: std::process::Output = direct(&setup.fixture)
-        .current_dir(setup.remote.as_path())
-        .args(["cat-file", "-e", format!("{commit}^{{commit}}").as_str()])
-        .output()
-        .expect("real Git answers");
+    let asked: std::process::Output = native_git_within(
+        &setup.fixture,
+        setup.remote.as_path(),
+        &["cat-file", "-e", format!("{commit}^{{commit}}").as_str()],
+        NATIVE_GIT_BOUND_SECONDS,
+    );
     return asked.status.success();
 }

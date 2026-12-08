@@ -23,6 +23,15 @@
 //! // for (const c of candidates) findings.push(...(basename(c) === 'package.json' ? checkManifest(c.path, bytes(c)) : checkManifestPath(c.path) ?? []));
 //! ```
 
+// What:
+//  Whether one byte is `/`,
+//  the separator of Git pathnames.
+// Why:
+//   A named predicate for `rsplit`.
+//
+// The answer is the shared one: `is_slash`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_slash;
+
 /// Import the candidate's mode.
 use crate::candidate::candidate_object::CandidateMode;
 /// Import the candidate change kinds.
@@ -63,20 +72,6 @@ use std::rc::Rc;
 
 /// The one file name whose bytes the rule reads.
 pub const MANIFEST_FILE_NAME: &[u8] = b"package.json";
-
-/// What:
-///  Whether one byte is `/`,
-///  the separator of Git pathnames.
-/// Why:
-///   A named predicate for `rsplit`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isSlash = (byte: number) => byte === 0x2f;
-/// ```
-fn is_slash(byte: &u8) -> bool {
-    return *byte == b'/';
-}
 
 /// What:
 ///  The last segment of a Git pathname.
