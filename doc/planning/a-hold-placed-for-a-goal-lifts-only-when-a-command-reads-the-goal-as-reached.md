@@ -267,20 +267,40 @@ so it waits in `doc/handover/questions-for-the-owner.md` until the split is fini
 - The hold on wrapper feature rounds stands:
   the exit status is not 0.
 
-What the session sized from the points the merge's reader named,
-one sentence each and no round:
+What the session did with the points the merge's reader named.
+Its first sizing,
+written with the merge,
+gave each one sentence and no round.
+That was wrong for the lines the hold's release rests on:
+what such a gap loses is a wrong exit status of 0,
+which is the failure this page exists to prevent.
+Corrected at 2026-12-07T22:03:34-05:00:
 
 - The second run showed each of its fixes able to fail on its own code with the guard taken out,
   and on the first run's code for the linter's exit status only;
   each case fails by name on an assertion,
   and that is taken as the red the bar asked for.
-- The line for the folder move leaves the old index files and the test sidecars out,
-  and compares a file's folder name and crate and not its whole path,
-  so it can read done while one of those stands in an old folder;
-  nobody has met that state.
-- The line for the oversized files still begins,
+- A round is queued that closes five places where a line could read done wrongly
+  (`git-policy-cli-the-split-s-command-reads-a-sidecar-or-an-old-index-file-left-behind-and-a-list-with-no-lifted-library-as-not-done`):
+  the line for the folder move leaves the test sidecars and the old index files out
+  and compares a file's folder name and crate and not its whole path;
+  a list with no lifted library has no case of its own;
+  and the line for the oversized files,
   when the linter itself failed,
-  with a clause that says no file is over the budget.
-- The line for the single-item moves matches a name anywhere in a source,
-  comments included,
-  and the line for the call changes reads done on four of the plan's five call shapes and says so.
+  still begins with a clause that says no file is over the budget.
+  It merges before the folder move's own merge relies on that line.
+- Two of the three lines that read done rest on a match of names,
+  so the session checked both by hand:
+  each of the five names of the single-item moves stands on code lines outside comments and tests
+  (`worktree_command_facts` on 46 lines,
+  `copy_file_exclusive` on 5,
+  `rename_noreplace` on 26,
+  `engine_failure_hint` on 8,
+  `push_hint_field` on 9;
+  `rg` over the crate's `src`,
+  with lines that begin a comment left out);
+  and the fifth call change,
+  which the line for the call changes says it cannot name,
+  is in the code as `SweepTheLocks` in `push/sweeping_the_locks_a_stopped_step_left.rs`,
+  built by `09873593af`.
+- The reading of 3 of 13 was taken on `main` at `9ffd1b1a2e`.
