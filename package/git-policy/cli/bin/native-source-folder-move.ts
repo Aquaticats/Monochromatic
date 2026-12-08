@@ -4803,25 +4803,28 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
   }
   if (words[0] === 'names-group' && wordOf({ words, position: 2, },) === oldPath) {
     /**
-     The shelf the moved group folder becomes: every target folder this move writes stands under one folder, which is the
-     group's own path after the move, and a move whose targets stand under none or several writes no such line.
+     The one folder each target folder this move writes stands under, which is a shelf the group folder becomes. A group
+     folder whose files land under several shelves becomes each of them, so the line becomes one per shelf.
      */
-    const shelfPaths: readonly string[] = [...new Set(targetsOf({ placements, },).map(function shelfOf(target): string {
+    const shelves: ReadonlySet<string> = new Set(targetsOf({ placements, },).map(function shelfOf(target): string {
       return dirname(folderPaths.get(target,) ?? target,);
-    },),),];
-    const shelf: string | undefined = shelfPaths.length === 1 ? shelfPaths[0] : undefined;
-    if (shelf !== undefined && shelf !== '.' && shelf !== '') {
+    },),);
+    const groupShelves: readonly string[] = [...shelves,].filter(function isAShelf(path): boolean {
+      return path !== '.' && path !== '';
+    },).toSorted();
+    if (groupShelves.length > 0) {
+      /**
+       The line's other end, which follows the source root's level as every other folder line does.
+       */
+      const otherAfter: string = folderAfterTheMove({
+        path: wordOf({ words, position: 1, },),
+        levelTake,
+        sourceRoot,
+      },);
       return {
-        lines: [[
-          'names-group',
-          folderAfterTheMove({
-            path: wordOf({ words, position: 1, },),
-            levelTake,
-            sourceRoot,
-          },),
-          `src/${shelf}`,
-          ...words.slice(3,),
-        ].join(' ',),],
+        lines: groupShelves.map(function each(shelf): string {
+          return ['names-group', otherAfter, `src/${shelf}`, ...words.slice(3,),].join(' ',);
+        },),
         added: [],
       };
     }
