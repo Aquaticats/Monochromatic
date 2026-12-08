@@ -105,17 +105,6 @@ const WRAPPER: &str = env!("CARGO_BIN_EXE_monochromatic-git-policy-cli");
 /// which is the owner a plan of a killed removal records.
 const A_PID_NO_PROCESS_CAN_HAVE: i64 = 9_000_001;
 
-/// How long one pull request of this arm is given.
-/// Why 30 s:
-///  the loop makes at most 30 of them,
-///  one every 500 ms,
-///  and so spans fifteen seconds at most,
-///  so a single request that takes longer than this window is not a slow handler
-///  but a sweeper that answered nothing,
-///  which is what this bound ends;
-///  the file's own window is the relation the arm already states.
-const A_POLL_REQUEST_CEILING: Duration = Duration::from_secs(30);
-
 /// How long the wrapper's own answer is waited for.
 /// Why the wrapper's own answer ceiling:
 ///  the wrapper files one request and waits for the handler's receipt,
@@ -124,15 +113,6 @@ const A_POLL_REQUEST_CEILING: Duration = Duration::from_secs(30);
 ///  twenty minutes.
 ///  A control that waited less than the program's own promise would fail work the program still allows.
 const A_WRAPPER_ANSWER_CEILING: Duration = git_policy_cli::service::wait_ceilings::ANSWER_CEILING;
-
-/// How long a child this arm stopped may take to be reaped.
-/// Why the crate's stop grace:
-///  `STOP_GRACE` is the crate's own bound for a child that was asked to go
-///  (`push::child_watch_clock_marks_and_stopping::STOP_GRACE`,
-///  `package/git-policy/cli/src/push/child_watch_clock_marks_and_stopping.rs:79`),
-///  five seconds.
-const A_STOPPED_CHILDS_END_CEILING: Duration =
-    git_policy_cli::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 
 /// Whether this run is inside the guest.
 fn in_the_guest() -> bool {
