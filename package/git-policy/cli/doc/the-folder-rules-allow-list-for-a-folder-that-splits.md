@@ -2,6 +2,9 @@
 
 Status:
 unapproved and non-final.
+The section "What proves a line the reader writes" carries the mend of 2026-12-08,
+which records a pair for every `missing-link` line and every `link` line beyond the first,
+and the sections below it name what that mend leaves as it was.
 Written by the round
 `git-policy-cli-the-folder-rule-allow-list-rewrites-every-kind-of-line-a-split-folder-touches-with-a-proof`,
 on top of
@@ -67,11 +70,11 @@ For a line whose words do name the folder:
 - A `missing-link` line becomes one line per target folder
   whose files name the folder in the rewritten text
   and whose link the move has not written,
-  and it records no file pair for those lines (see the next section).
+  and every line beyond the first carries the file pair that proves the use it records (see the next section).
   One whose link the move wrote is deleted,
   because its finding is gone.
 - A `link` line under the moved folder becomes one line per target folder whose files use its entry,
-  and it records no file pair for those lines either.
+  and every line beyond the first carries the file pair that proves the use it records too.
   A `link` line naming a folder the move does not touch stands as it is,
   and `unused-link` lines under the moved folder are deleted.
 - A `group-file` line is deleted when its file leaves the group folder,
@@ -101,16 +104,23 @@ and the tests hold them to the fixture's own files.
 The first line of a `uses` split takes the old line's place and is reported under `renamed`,
 and the reader writes it only for a target folder whose files make the use.
 
-A `missing-link` line and a `link` line beyond the first are the exception.
+A `missing-link` line and a `link` line beyond the first are the exception,
+and they carry their pair since 2026-12-08,
+which is the mend `addedBeyondTheFirst` makes in `bin/native-source-folder-move.ts`.
 The code writes them under the same condition,
-that a file of the target folder names the folder and that the move has not written the link,
-but it records no pair for them,
-and the refusal of an added line without a pair does not see them.
+that a file of the target folder names the folder and that the move has not written the link.
+The pair is the one `useProof` reads for a `uses` line:
+the file of the other folder that made the use,
+and the moved file it named.
+For a `link` line of a folder other than the moved one,
+the pair is the moved files whose text names the entry.
 In the fourteen moves 488 old `missing-link` lines became 1203,
 which is 715 beyond the first,
-and none of the 715 carries a pair.
-The plan's rule is not met for these lines yet:
-a tool round that follows this page is to record a pair for each of them.
+and none of the 715 carries a pair,
+because those moves were made before the reader recorded one.
+The plan's rule stands for every line the reader adds,
+the refusal of an added line without a pair now covers these lines,
+and a line no reading proves is reported with an empty pair and refused by name rather than written.
 
 The proof is read from the source text of the moved files and of the crate:
 `use` trees,
@@ -195,7 +205,10 @@ and deleted 26 lines (13 `missing-link`,
 12 `uses` and 1 `summary-missing`).
 The 1063 lines rewritten in place include 488 `missing-link` lines that became 1203,
 and the 715 beyond the first of each are in none of the counts of added lines above,
-each without a pair.
+each without a pair,
+because the reader that made those moves recorded none.
+A move made after 2026-12-08 records the pair of every one of them,
+and the fourteen moves above were not made again.
 
 The list at the final tree holds 2373 entries:
 `uses` 1232,
@@ -258,7 +271,7 @@ None of this is the line rewriting:
 each `uses`,
 `names-group` and `summary-missing` line the reader added names a file pair that made the use stand,
 and the pair is printed,
-while the `missing-link` lines beyond the first record none.
+and the `missing-link` and `link` lines beyond the first carry theirs since the mend of 2026-12-08.
 It is the rules' attribution of a use to a folder that this round did not reconcile.
 
 ## What was not verified
