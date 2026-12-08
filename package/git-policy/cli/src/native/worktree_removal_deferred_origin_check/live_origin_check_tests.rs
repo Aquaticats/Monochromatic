@@ -243,8 +243,8 @@ impl Fixture {
         // ```ts
         // const output = outputOfWithinBound(command, CHILD_TEST_DEADLINE);   // throws at the ceiling
         // ```
-        let output: Output = output_of_within_bound(&mut command, CHILD_TEST_DEADLINE)
-            .expect("the guest has `zfs`");
+        let output: Output =
+            output_of_within_bound(&mut command, CHILD_TEST_DEADLINE).expect("the guest has `zfs`");
         return output.status.success();
     }
 

@@ -117,8 +117,8 @@ fn recording_runner(
             // ```ts
             // const done = outputOfWithinBound(command, FIXTURE_GIT_BOUND);   // throws at the ceiling
             // ```
-            let done: std::process::Output = output_of_within_bound(&mut command, FIXTURE_GIT_BOUND)
-                .expect("Git starts");
+            let done: std::process::Output =
+                output_of_within_bound(&mut command, FIXTURE_GIT_BOUND).expect("Git starts");
             done.status
         };
         return Ok(GitStatus {

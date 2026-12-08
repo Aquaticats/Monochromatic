@@ -745,8 +745,8 @@ fn a_stopped_step_is_named_as_the_shell_reads_it() {
     // ```ts
     // const read = outputOfWithinBound(command, CHILD_TEST_DEADLINE);   // throws at the ceiling
     // ```
-    let read: std::process::Output = output_of_within_bound(&mut command, CHILD_TEST_DEADLINE)
-        .expect("start bash");
+    let read: std::process::Output =
+        output_of_within_bound(&mut command, CHILD_TEST_DEADLINE).expect("start bash");
     assert_eq!(
         String::from_utf8_lossy(&read.stdout),
         "-C|/work/$bucket/a b|read-tree|",

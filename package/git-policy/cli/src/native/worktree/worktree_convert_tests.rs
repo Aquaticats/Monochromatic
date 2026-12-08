@@ -859,7 +859,10 @@ impl Sleeper {
             // ```ts
             // return new Sleeper(child);
             // ```
-            Some(crate::testing::test_support::spawn_owned(&mut command).expect("the sleeper starts")),
+            Some(
+                crate::testing::test_support::spawn_owned(&mut command)
+                    .expect("the sleeper starts"),
+            ),
         );
     }
 

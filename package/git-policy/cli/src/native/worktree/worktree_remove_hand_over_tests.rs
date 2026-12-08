@@ -1684,12 +1684,9 @@ fn the_service_keeps_a_commit_held_after_the_hand_over_on_a_side_reference() {
     // ```ts
     // const pruned = outputOfWithinBound(prune, FIXTURE_GIT_BOUND);   // throws at the ceiling
     // ```
-    let pruned: std::process::Output = output_of_within_bound(&mut prune, FIXTURE_GIT_BOUND)
-        .expect("Git can be asked to prune");
-    assert!(
-        pruned.status.success(),
-        "the repository can be pruned"
-    );
+    let pruned: std::process::Output =
+        output_of_within_bound(&mut prune, FIXTURE_GIT_BOUND).expect("Git can be asked to prune");
+    assert!(pruned.status.success(), "the repository can be pruned");
     // What: `std::process::Command::new` builds the fixture Git that is asked whether an object is there.
     // Why:  the claim is about the object's survival in that Git, so only its own answer proves it.
     //

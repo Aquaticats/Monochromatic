@@ -125,8 +125,7 @@ fn the_option_table_matches_what_git_prints_for_dash_h() {
     // ```ts
     // const output = outputOfWithinBound(command, FIXTURE_GIT_BOUND);   // throws at the ceiling
     // ```
-    let output: Output = output_of_within_bound(&mut command, FIXTURE_GIT_BOUND)
-        .expect("git runs");
+    let output: Output = output_of_within_bound(&mut command, FIXTURE_GIT_BOUND).expect("git runs");
     remove(root.as_path());
     // `-h` prints the usage on standard output with status 129, and the option lines follow a blank line.
     let text: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned()

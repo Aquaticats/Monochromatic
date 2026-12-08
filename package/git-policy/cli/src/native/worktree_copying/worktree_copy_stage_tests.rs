@@ -57,8 +57,8 @@ fn make_a_named_pipe(path: &Path) {
     // ```ts
     // const ended = outputOfWithinBound(command, CHILD_TEST_DEADLINE);   // throws at the ceiling
     // ```
-    let ended: std::process::Output = output_of_within_bound(&mut command, CHILD_TEST_DEADLINE)
-        .expect("mkfifo runs");
+    let ended: std::process::Output =
+        output_of_within_bound(&mut command, CHILD_TEST_DEADLINE).expect("mkfifo runs");
     assert!(
         ended.status.success(),
         "mkfifo must create {}",

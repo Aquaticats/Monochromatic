@@ -1838,8 +1838,8 @@ fn shell_reads(word: &str) -> Vec<u8> {
     // ```ts
     // const printed = outputOfWithinBound(command, CHILD_TEST_DEADLINE);   // throws at the ceiling
     // ```
-    let printed: std::process::Output = output_of_within_bound(&mut command, CHILD_TEST_DEADLINE)
-        .expect("start bash");
+    let printed: std::process::Output =
+        output_of_within_bound(&mut command, CHILD_TEST_DEADLINE).expect("start bash");
     return printed.stdout;
 }
 
@@ -1889,8 +1889,8 @@ fn the_lock_removal_instruction_clears_only_the_lock_it_names() {
     // ```ts
     // const done = outputOfWithinBound(ran, CHILD_TEST_DEADLINE);   // throws at the ceiling
     // ```
-    let done: std::process::Output = output_of_within_bound(&mut ran, CHILD_TEST_DEADLINE)
-        .expect("start bash");
+    let done: std::process::Output =
+        output_of_within_bound(&mut ran, CHILD_TEST_DEADLINE).expect("start bash");
     assert!(
         done.status.success(),
         "{text}: {}",

@@ -158,8 +158,8 @@ fn fifo_is_left_out_and_named_without_being_opened() {
     // ```ts
     // const made = outputOfWithinBound(command, CHILD_TEST_DEADLINE);   // throws at the ceiling
     // ```
-    let made: std::process::Output = output_of_within_bound(&mut command, CHILD_TEST_DEADLINE)
-        .expect("mkfifo");
+    let made: std::process::Output =
+        output_of_within_bound(&mut command, CHILD_TEST_DEADLINE).expect("mkfifo");
     assert!(made.status.success());
     std::fs::write(root.join("kept"), b"kept").expect("kept");
     let mut left_out: LeftOut = LeftOut::default();

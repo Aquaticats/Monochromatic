@@ -21,15 +21,15 @@ use crate::landing::held_commit_record::{
     write,
 };
 use crate::landing::service_work_handlers_and_verdicts::Verdict;
+/// The wait that runs one command of a control under a ceiling of the crate's own,
+/// so a Git that never answers fails this control instead of holding the run.
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::push::push_failure_notice::{
     orphaned_push_failures,
     record_push_failure,
 };
 use crate::push::push_failure_notice_record_text::notice_directory;
 use crate::push::push_failure_notice_words::PushOutcome;
-/// The wait that runs one command of a control under a ceiling of the crate's own,
-/// so a Git that never answers fails this control instead of holding the run.
-use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::shadow::shadow_pool::pool_root_for;
 use crate::subvolume::fs_beneath_names::handle_path;
 use crate::testing::test_support::{

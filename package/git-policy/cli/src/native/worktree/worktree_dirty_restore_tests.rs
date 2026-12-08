@@ -179,8 +179,8 @@ fn real_steps(root: &Path) -> impl FnMut(&GitStep<'_>) -> Result<GitStatus, Work
             // ```ts
             // const done = outputOfWithinBound(command, FIXTURE_GIT_BOUND);   // throws at the ceiling
             // ```
-            let done: std::process::Output = output_of_within_bound(&mut command, FIXTURE_GIT_BOUND)
-                .expect("real Git starts");
+            let done: std::process::Output =
+                output_of_within_bound(&mut command, FIXTURE_GIT_BOUND).expect("real Git starts");
             done.status
         };
         return Ok(GitStatus {

@@ -44,9 +44,13 @@ fn make_fifo(path: &Path) {
     // ```ts
     // const ended = outputOfWithinBound(command, CHILD_TEST_DEADLINE);   // throws at the ceiling
     // ```
-    let ended: std::process::Output = output_of_within_bound(&mut command, CHILD_TEST_DEADLINE)
-        .expect("mkfifo");
-    assert!(ended.status.success(), "mkfifo must create {}", path.display());
+    let ended: std::process::Output =
+        output_of_within_bound(&mut command, CHILD_TEST_DEADLINE).expect("mkfifo");
+    assert!(
+        ended.status.success(),
+        "mkfifo must create {}",
+        path.display()
+    );
 }
 
 /// A repository whose `.gitignore` ignores the given patterns.

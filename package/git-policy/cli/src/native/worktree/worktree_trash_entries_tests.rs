@@ -423,10 +423,7 @@ impl Gate {
             // ```ts
             // const [held, waited] = condvar.waitTimeout(open, patience); if (waited.timedOut) throw new Error(...);
             // ```
-            let (held, waited) = self
-                .changed
-                .wait_timeout(open, patience)
-                .expect("the gate");
+            let (held, waited) = self.changed.wait_timeout(open, patience).expect("the gate");
             assert!(
                 !waited.timed_out(),
                 "the gate was never opened within {} s",
