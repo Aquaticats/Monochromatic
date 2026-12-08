@@ -32,9 +32,11 @@ use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::{
     Ceilings,
     WhatTheCeilingIsTold,
 };
-/// The duty itself, as the guard that starts the child hands it to the wait.
+/// The duty itself,
+/// as the guard that starts the child hands it to the wait.
 use crate::process::signal_relay::CeilingDuty;
-/// One ceiling with everything its wait is told, held as a value so a bound never travels without them.
+/// One ceiling with everything its wait is told,
+/// held as a value so a bound never travels without them.
 use crate::process::signal_relay_child_published_to_the_handler::TheCeilingOfAWatchedStep;
 /// The span a ceiling is given,
 /// which a person sets and a control may plant.
@@ -73,7 +75,8 @@ pub(crate) fn of(notice: &NativeCommitNotice) -> CeilingDuty<'_> {
 }
 
 /// What:
-///  `ceiling_of(notice, the_ceiling)` is one ceiling of the step, with everything its wait is told.
+///  `ceiling_of(notice, the_ceiling)` is one ceiling of the step,
+///  with everything its wait is told.
 /// Why:
 ///   The two bounds and the four things the wait is told belong to one value,
 ///  so a caller cannot build a bound with no look at the step,

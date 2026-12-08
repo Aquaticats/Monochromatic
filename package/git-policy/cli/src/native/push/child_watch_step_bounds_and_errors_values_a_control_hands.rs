@@ -74,7 +74,8 @@ pub(crate) struct ALookAControlStates {
 
 impl ALookAControlStates {
     /// What:
-    ///  A look that says the kernel holds the process `number`, whose name is `name`.
+    ///  A look that says the kernel holds the process `number`,
+    ///  whose name is `name`.
     /// Why:
     ///   A step that is slow for the disk is a step a ceiling waits for,
     ///  and no process this host starts is really in that state.
@@ -150,7 +151,8 @@ pub(crate) struct ALookWhoseFirstLookFails {
 
 impl ALookWhoseFirstLookFails {
     /// What:
-    ///  A look that cannot be made once, and then says the kernel holds the process `number`.
+    ///  A look that cannot be made once,
+    ///  and then says the kernel holds the process `number`.
     /// Why:
     ///   The control of a failed look needs the second look to find what the first could not.
     ///
@@ -276,8 +278,8 @@ impl TheOneDecisionTwoEnforcersMake for ADecisionAlreadyStoodAside {
 /// Why:
 ///   A line a person reads is the commit's,
 ///  so a control hands its own over and shows the wait said that one,
-///  and the process it recorded is what shows the wait handed it the process its look found
-///  instead of the step.
+///  and the process it recorded is what shows the wait handed it the process its look found,
+///  never the step itself.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -382,7 +384,8 @@ impl TheLinesAboutAStep for TheWordsAControlWrites {
 pub(crate) struct NoWordsAControlReads;
 
 impl TheLinesAboutAStep for NoWordsAControlReads {
-    /// The line for a stall of the step, which this control never reads.
+    /// The line for a stall of the step,
+    /// which this control never reads.
     fn the_stall_is_waited_for(
         &self,
         _stall: TheStallTheWordsName<'_>,
@@ -390,7 +393,8 @@ impl TheLinesAboutAStep for NoWordsAControlReads {
         return String::new();
     }
 
-    /// The line for a step the kernel holds, which this control never reads.
+    /// The line for a step the kernel holds,
+    /// which this control never reads.
     fn the_kernel_holds_the_step(
         &self,
         _held: TheStepTheKernelHolds<'_>,
