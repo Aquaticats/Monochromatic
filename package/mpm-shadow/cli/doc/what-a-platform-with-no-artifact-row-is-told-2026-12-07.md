@@ -182,8 +182,7 @@ a run of the repository's own lock step has written a lock
 whose `musl` keys are gone for a tool a person may install on a `musl` machine.
 The rows that remain under a `musl` key whose asset name says no `musl` are not all the guard's,
 because the `musl` guard is the `github:` resolver's own.
-A `github:` request resolves the four Linux platforms to the same files,
-except that a `musl` platform gets a row only where the release names a `musl` build,
+A `github:` request gives a `musl` platform a row only where the release names a `musl` build,
 so a release naming none leaves both `musl` keys out;
 the Zig resolver and the Android SDK and conda resolvers give a `musl` platform the glibc platform's file
 (`src/toolchain/update_go_zig.rs`,
