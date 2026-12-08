@@ -20,9 +20,8 @@
 //! Gotcha:
 //!  The library's unit tests and the `native_binary` crate both include this file
 //!  by `#[path]`,
-//!  and each names the library's items its own way,
-//!  so each crate declares the writer's own names as
-//!  `the_destruction_plans_writer` and this file reaches them through `super::`.
+//!  and each names the library's items its own way:
+//!  a file that needs the plan writer's names imports them from the modules that define them.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
