@@ -26,6 +26,7 @@ export {
   runCheckBounded,
   runOneCommandBounded,
 } from './daily-update-check-command.ts';
+export { reproduceCombinedCommand, } from './daily-update-package-check-discovery.ts';
 export { runOneCheck, } from './daily-update-check-run.ts';
 export { compareChecks, } from './daily-update-check-comparison.ts';
 export {

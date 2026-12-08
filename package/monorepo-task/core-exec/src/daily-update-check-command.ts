@@ -22,6 +22,7 @@ import {
 } from './daily-update-first-error.ts';
 import {
   reproduceBuildCommand,
+  reproduceCombinedCommand,
   reproduceCommand,
 } from './daily-update-package-check-discovery.ts';
 import type {
@@ -346,6 +347,10 @@ async function runBuildBounded({
  stale or missing built file can never read as a type error of the package. A build that used the whole bound leaves none
  for the check, which is then reported as stopped at the bound without starting.
 
+ A package that declares the combined task runs that task instead, as one command inside the same bound: what it builds
+ before its type check is then the package's own statement, which can be another package's build, and a nonzero exit of
+ that one command says that its build or its type check failed, never which one.
+
  @param repository - absolute repository path, the working directory
 
  @param check - the check
@@ -380,6 +385,23 @@ export async function runCheckBounded({
    The build this check runs first, absent when it reads no file its package builds.
    */
   const { build, } = check;
+  // The package's own combined task builds and then checks, so the update runs it as one command and reads its exit
+  // status as the whole of what it did.
+  if (build?.combinedTask !== undefined) {
+    /**
+     How that one command ended, bounded by the check's own bound.
+     */
+    const combinedOutcome = await runCommand({
+      repository,
+      command: reproduceCombinedCommand(check,),
+      environment,
+      timeoutMs: check.timeoutMs,
+    },);
+    return {
+      ...combinedOutcome,
+      seconds: roundedSeconds(startedAt,),
+    };
+  }
   /**
    How the build went, absent when the check runs none.
    */

@@ -427,6 +427,11 @@ export * from './index-of-reviewing-a-change.ts';
 export * from './index-of-the-round-tools.ts';
 
 /**
+ The library surface of resuming every round a provider error ended, kept in a file of its own for the same reason.
+ */
+export * from './index-of-the-resume-of-a-provider-ended-round.ts';
+
+/**
  The library surface of the commands that steer a run and read what it answered, kept in a file of its own for the same reason.
  */
 export * from './index-of-launcher-tools.ts';

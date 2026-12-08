@@ -1376,6 +1376,9 @@ and a caller that needs a build first calls a task named for both
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 section "The owner's answer on proposal B,
 `lint:types` building first").
+Since the merge `6223d628f3` (2026-12-07T18:49:57-05:00),
+the daily update's two check passes run a package's own `buildAndLint:types` for every package that declares it,
+and a package without it keeps the build and then `lint:types`.
 The proposal as it stood:
 It is not built here.
 `task_templates."lint:types"` in the root `mise.toml` would gain the build,
@@ -1389,6 +1392,13 @@ By the survey's times that makes each such check 23.4 s instead of 5.7 s at the 
 and 148 of the 250 packages pay it whether or not their tests read a built file.
 This round changed nothing of the root `mise.toml` and nothing of any other package,
 because that trade is the owner's.
+
+A later round took the same work the other way on 2026-12-07:
+the 29 package task files whose `lint:types` declared a build through `depends` dropped it,
+so no type check builds,
+and a caller that needs the build runs the package's `buildAndLint:types`.
+The guard at `package/monorepo-task/core-exec/src/package-build-and-lint-types-declarations.unit.test.ts`
+fails a `lint:types` whose `depends` names a build task.
 
 ## Images built
 

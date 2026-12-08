@@ -49,6 +49,7 @@
     "list-unmerged-branches-of-finished-rounds": "dist/final/node/list-unmerged-branches-of-finished-rounds.mjs",
     "send-a-note-to-each-run-named": "dist/final/node/send-a-note-to-each-run-named.mjs",
     "list-the-notes-a-run-was-sent-and-whether-pi-took-each": "dist/final/node/list-the-notes-a-run-was-sent-and-whether-pi-took-each.mjs",
+    "resume-every-round-a-provider-error-ended": "dist/final/node/resume-every-round-a-provider-error-ended.mjs",
     "hold-the-write-and-sync-probe": "dist/final/node/hold-the-write-and-sync-probe.mjs"
   },
   "dependencies": {

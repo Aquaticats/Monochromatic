@@ -5488,3 +5488,56 @@ shipped in `0.2.7-alpha.39` with no section,
 as that release's read found (its L7).
 `5147d94a3f`,
 `00ff17de6c` and `1c8f86686a` changed only this folder's pages after `0.2.7-alpha.39`.
+
+## The rounds `0.2.7-alpha.41` carries: a musl platform takes only a musl asset, and every refused start prints its exit status (written 2026-12-07T18:37:01-05:00)
+
+First shipped:
+`0.2.7-alpha.41`,
+the release this section was written before,
+as the README's section "What a release note must hold" asks.
+`0.2.7-alpha.40` is the release before it,
+whose release commit is `2d55dbebbc`;
+no read of it exists yet,
+and the read of `0.2.7-alpha.41` covers both.
+
+Status:
+**unapproved and non-final**.
+Each round below was read by a merge owner of the coordinating session,
+one Claude Sonnet reader,
+the same vendor as the session,
+so no review here is independent.
+
+### A musl platform takes only an asset whose name says musl
+
+Merged as `da621b4ae2` at 2026-12-07T16:58:30-05:00
+(four files under this package,
+138 lines added and 21 removed).
+A release that names no musl asset leaves both musl keys out,
+and an install on such a platform refuses in the sentence it already printed.
+The two controls were committed red first and are red by name on the code before the change.
+The committed lock keeps its rows until a release carrying this change runs `mise run toolchain:update`.
+
+### The launcher's refused start prints the exit status, and names the program it could not start
+
+Merged as `825516d1a6` at 2026-12-07T17:46:03-05:00
+and `f130b090ad` at 2026-12-07T18:35:33-05:00
+(four files each under this package).
+One function holds the exit-status sentence;
+the shadow mode prints it as before,
+and the launcher's two arms that end 126 print it after the remedy or the cause.
+The second merge makes the launcher's sentence name the program it tried to start,
+where the first said `mpm`'s own for every start;
+the shadow mode's sentence is byte for byte what it was.
+No control pins the shadow mode's own clause;
+its sameness rests on the merge owner's comparison and the round's kept invocation.
+
+### The start control reads only a file the crate ships
+
+Merged as `769d8a5cd4` at 2026-12-07T16:33:04-05:00
+(one file under this package).
+
+### The package's task file declares `buildAndLint:types`
+
+Merged as `05b6ef1c29` at 2026-12-07T17:14:31-05:00
+(three lines of this package's `mise.toml`),
+on the owner's answer that a task does only what its name says.

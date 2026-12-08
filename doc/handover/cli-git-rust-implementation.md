@@ -45,7 +45,20 @@ Neither an initiative nor a sub-initiative is ever an entry in the task list.
 Each is the owner's,
 and each stays in force until the owner changes it.
 
-- The ZFS route comes first.
+- The wrapper's split comes first,
+  ahead of the ZFS route,
+  by the owner's words of 2026-12-07:
+  "Prioritize the split.
+  Because we're losing tons of money and time on this."
+  and "Make decisions yourself until after the split."
+  It is finished when the command that reads the tree says so and the owner declares it,
+  not when a round merges.
+  Until then wrapper feature rounds that have not started wait,
+  the coordinating session decides what it would otherwise ask,
+  and every answer it gives the owner says how many of the split's thirteen rounds read done
+  (`doc/planning/a-hold-placed-for-a-goal-lifts-only-when-a-command-reads-the-goal-as-reached.md`,
+  recorded at 2026-12-07T19:20:04-05:00).
+- The ZFS route comes first among the rest.
   Heavy use of worktrees waits for it,
   by the owner's word of 2026-11-18:
   "We shouldn't use worktrees heavily before we implement the zfs parts for the git wrapper."

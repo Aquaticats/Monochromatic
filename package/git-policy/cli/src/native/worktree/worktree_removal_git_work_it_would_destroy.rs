@@ -173,6 +173,7 @@ pub(crate) fn typed_refusal(
 
 /// What:
 ///  The refusal of a typed `git worktree remove` whose destroy would leave Git work named by nothing,
+///  or that would take a worktree this repository registers inside the one it names,
 ///  or nothing when Git may have the command.
 /// Why:
 ///  The command the copy run does not carry out is handed to real Git as it stands,
@@ -205,13 +206,23 @@ pub(crate) fn a_typed_removal_of_git_work_refused(
         common_dir: Some(common.to_path_buf()),
         step_record: CurrentStepRecord::nothing(),
     };
-    let reason: String =
-        crate::worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
+    // What:     the reason a removal of this worktree keeps it, the worktree inside first and the Git work second.
+    // Why:      a removal that would take a registered worktree is refused by the words the planned route prints,
+    //           and that reading costs no Git start, so the ordinary removal still pays nothing for the question.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reason = aWorktreeInsideKeepsTheOuterOne(common, target) ?? gitWorkItWouldDestroy(context, common, target, admin);
+    // ```
+    let reason: String = match crate::worktree::worktree_removal_a_worktree_inside_keeps_the_outer_one::a_worktree_inside_keeps_the_outer_one(common, target) {
+        Some(inside) => inside,
+        None => crate::worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
             &context,
             common,
             target,
             registration.admin.as_path(),
-        )?;
+        )?,
+    };
     return Some(
         crate::worktree::worktree_removal_git_work_it_would_destroy::typed_refusal(
             target,

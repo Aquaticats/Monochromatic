@@ -57,7 +57,7 @@ use crate::exec_directly::{
     DirectStart,
     exec_directly,
 };
-/// Imports the reason a start did not happen and the two names its line carries.
+/// Imports the reason a start did not happen and the two names its parts carry.
 use crate::refused_start::StartFault;
 /// Imports the check of the chosen program and the arrival marker of its start:
 /// the variable the marker travels in,
@@ -117,8 +117,8 @@ pub fn replace_process(
         Ok(checked) => checked,
         // What:     `StartFault::from(refusal)` is the start check's refusal, turned into the reason this function
         // returns.
-        // Why:      The caller prints one line for both shapes, and a program that is gone keeps the system's
-        // `NotFound`.
+        // Why:      The caller prints the reason in the parts every refused start prints, and a program that is gone
+        // keeps the system's `NotFound`.
         Err(refusal) => return StartFault::from(refusal),
     };
 
