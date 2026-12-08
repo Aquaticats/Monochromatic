@@ -36,7 +36,10 @@ use crate::service::service_journal_folder_of_an_instance::JOURNAL_FOLDER;
 use std::ffi::OsString;
 /// The owned paths a fold reads:
 /// the earlier journals folder and the process table.
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What kind of thing a kept name is,
 /// which decides how it folds.
@@ -88,6 +91,22 @@ fn home_state_dir() -> Option<PathBuf> {
     return Some(home.join(".local").join("state"));
 }
 
+/// What:
+///  The folder an earlier release kept the commit service's journals in,
+///  below the state folder that holds every folder this program writes.
+/// Why:
+///   The look at an earlier program recognises a helper by the journal it was started for,
+/// so the fold must name the folder that helper wrote in,
+/// and one function states the shape so a control can hold it to the landing file's own derivation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function earlierJournalsFolder(stateDir: string): string // `${stateDir}/cli-git/service`
+/// ```
+pub(crate) fn earlier_journals_folder(state_dir: &Path) -> PathBuf {
+    return state_dir.join(DATA_FOLDER.earlier).join(JOURNAL_FOLDER);
+}
+
 impl FoldSurroundings {
     /// The surroundings of this process:
     /// its environment and the live process table.
@@ -95,11 +114,11 @@ impl FoldSurroundings {
         let named: Option<PathBuf> = non_empty_environment_path("XDG_STATE_HOME");
         let state_dir: Option<PathBuf> = named.or_else(home_state_dir);
         // The folder an earlier release kept one journal per worktree in, under that state folder, or nothing.
-        let earlier_journals_folder: Option<PathBuf> = state_dir.map(|state| {
-            return state.join(DATA_FOLDER.earlier).join(JOURNAL_FOLDER);
+        let earlier_journals: Option<PathBuf> = state_dir.map(|state| {
+            return earlier_journals_folder(state.as_path());
         });
         return FoldSurroundings {
-            earlier_journals_folder,
+            earlier_journals_folder: earlier_journals,
             proc_root: PathBuf::from("/proc"),
         };
     }
