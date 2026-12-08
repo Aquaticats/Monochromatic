@@ -661,3 +661,255 @@ fn what_the_wait_took(between: impl FnOnce()) -> Option<(i32, Option<i32>)> {
     between();
     return taken;
 }
+
+//region The two controls whose subject is this program's stop and its real Git
+
+/// What:
+///  The two controls below run a body in a child of this test binary:
+///  one that asks this program's wait whether a relayed stop was kept,
+///  and one that runs real Git with a held pre-commit and is ended by a signal.
+/// Why:
+///  A signal handler, a stop record and real Git's own commit are process-wide or another program's,
+///  so each body runs where no other control of the run can see it,
+///  and these two ask this program's own files,
+///  so they stand beside the file that reads a stop
+///  (`AGENTS.md` rule `PLK`;
+///  `doc/planning/cli-git-source-layout-target-tree.md`,
+///  "Tests that name a higher crate").
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // the parent starts this test binary on one mode and reads its verdict file
+/// ```
+use crate::invocation::forwarding::ChildOutcome;
+use crate::process::signal_relay::SignalGuard;
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
+use crate::testing::test_support::REAL_GIT;
+use crate::testing::test_support::fixture_repository_makers::repository;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::{
+    ChildTest,
+    started,
+};
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
+    fixture,
+    remove,
+};
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::settle_after_a_helper;
+use std::path::Path;
+use std::process::{
+    Child,
+    Command,
+    ExitStatus,
+    Stdio,
+};
+use std::time::{
+    Duration,
+    Instant,
+};
+
+/// The variable that names the body a child of these controls runs.
+const MODE_VAR: &str = "CLI_GIT_SIGNAL_RELAY_TEST_MODE";
+
+/// The variable that names the folder the child writes its markers and its verdict in.
+const DIR_VAR: &str = "CLI_GIT_SIGNAL_RELAY_TEST_DIR";
+
+/// How long a control waits for a helper's marker before it fails.
+const STEP_TIMEOUT: Duration = Duration::from_secs(60);
+
+/// What:
+///  The body of one control, run in a child of this test binary:
+///  `relayed-stop` asks this program's wait for the stop the relay kept,
+///  and `commit` runs real Git with a held pre-commit under the relay.
+/// Why:
+///   The parent reads the child's verdict file,
+///  so a body that fails says which sentence failed,
+///  and the helper's own bound fails a body that hangs instead of holding the run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // if (mode === 'relayed-stop') { install the relay, raise SIGTERM, expect stop() to answer it }
+/// ```
+#[cfg(unix)]
+#[test]
+fn the_body_of_a_control_that_needs_a_process_of_its_own() {
+    let Some(mode) = std::env::var_os(MODE_VAR) else {
+        return;
+    };
+    let directory: PathBuf =
+        PathBuf::from(std::env::var_os(DIR_VAR).expect("the helper directory is set with the mode"));
+    let helper_mode: String = mode.to_string_lossy().into_owned();
+    let mut failures: Vec<String> = Vec::new();
+    if helper_mode == "relayed-stop" {
+        let _cleared = crate::process::signal_relay_relayed_stop::take();
+        let guard: SignalGuard = SignalGuard::install().expect("the relay's handler installs");
+        // SAFETY: `raise` sends one signal to this thread, whose handler notes the stop and returns; no child is published.
+        let raised: libc::c_int = unsafe { libc::raise(libc::SIGTERM) };
+        if raised != 0 {
+            failures.push(String::from("the stop was sent"));
+        }
+        let mine: i32 = i32::try_from(std::process::id()).expect("a process ID fits");
+        let stopped: Option<(i32, Option<i32>)> = super::stop();
+        if stopped != Some((libc::SIGTERM, Some(mine))) {
+            failures.push(format!(
+                "the wait is told which signal the person sent, and the process the kernel named as its sender: {stopped:?}"
+            ));
+        }
+        drop(guard);
+        if crate::process::signal_relay_relayed_stop::take().is_some() {
+            failures.push(String::from("one stop is applied once"));
+        }
+    } else {
+        let guard: SignalGuard = SignalGuard::install().expect("guard installs");
+        std::fs::write(directory.join("installed"), b"").expect("installed marker");
+        let mut command: Command = Command::new(REAL_GIT);
+        command
+            .arg("commit")
+            .arg("--allow-empty")
+            .arg("--message")
+            .arg("held")
+            .current_dir(directory.join("repo"));
+        for (name, value) in isolated_overlay() {
+            command.env(name, value);
+        }
+        let outcome: ChildOutcome = guard.run_child(&mut command).expect("guarded child runs");
+        std::fs::write(directory.join("outcome"), describe(outcome)).expect("outcome record");
+        drop(guard);
+        // Written after the guard is gone, so the parent sees that the helper continued past the wait.
+        std::fs::write(directory.join("cleanup"), b"").expect("cleanup marker");
+    }
+    std::process::exit(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::verdict_in_a_helper(
+            directory.as_path(),
+            failures,
+        ),
+    );
+}
+
+/// The text a helper writes for a child's outcome.
+#[cfg(unix)]
+fn describe(outcome: ChildOutcome) -> String {
+    match outcome {
+        ChildOutcome::Exited(code) => return format!("exited {code}"),
+        ChildOutcome::Signaled(signal) => return format!("signaled {signal}"),
+    }
+}
+
+/// Start this test binary as the helper for one mode.
+#[cfg(unix)]
+fn spawn_helper(
+    mode: &str,
+    directory: &Path,
+) -> Child {
+    // Owned, so a helper that waits for a signal a failing control never sent does not outlive the control.
+    let environment: [(&str, &std::ffi::OsStr); 2] = [
+        (MODE_VAR, std::ffi::OsStr::new(mode)),
+        (DIR_VAR, directory.as_os_str()),
+    ];
+    return started(ChildTest {
+        exact_test: "service::service_client_interrupted::tests::the_body_of_a_control_that_needs_a_process_of_its_own",
+        environment: environment.as_slice(),
+        standard_output: Stdio::null(),
+        standard_error: Stdio::null(),
+        ..ChildTest::default()
+    });
+}
+
+/// Send one signal from this test process,
+/// so the kernel records it as sent by a process.
+#[cfg(unix)]
+fn send(
+    pid: u32,
+    signal: libc::c_int,
+) {
+    let target: libc::pid_t = libc::pid_t::try_from(pid).expect("helper pid fits");
+    // SAFETY: `kill` names a child this test started and sends one signal; it reads no memory.
+    let status: libc::c_int = unsafe { libc::kill(target, signal) };
+    assert_eq!(status, 0, "kill delivered");
+}
+
+/// Wait for the helper to exit and require the exit status it gave.
+#[cfg(unix)]
+fn finish(mut helper: Child) -> ExitStatus {
+    let started: Instant = Instant::now();
+    loop {
+        if let Some(status) = helper.try_wait().expect("helper status") {
+            return status;
+        }
+        assert!(started.elapsed() < STEP_TIMEOUT, "helper did not exit");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
+/// Wait until `path` exists,
+/// or fail after the step timeout.
+#[cfg(unix)]
+fn wait_for(path: &Path) {
+    let started: Instant = Instant::now();
+    while !path.exists() {
+        assert!(
+            started.elapsed() < STEP_TIMEOUT,
+            "{} never appeared",
+            path.display()
+        );
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
+/// What:
+///  A stop signal a child was relayed is kept for a wait that asks,
+///  and taken once.
+/// Why:
+///   The child's wait is this program's `stop()`, so the claim is the program's:
+///  a commit that waited after a Git child was relayed a person's interrupt must withdraw instead of landing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(relayedStop()).toBe(SIGINT); expect(relayedStop()).toBe(undefined)
+/// ```
+#[cfg(unix)]
+#[test]
+fn a_relayed_stop_is_kept_for_the_wait_that_asks() {
+    let root: PathBuf = fixture("signal-relayed-stop");
+    let helper: Child = spawn_helper("relayed-stop", root.as_path());
+    let failures: Vec<String> = settle_after_a_helper(helper, root.as_path());
+    remove(root.as_path());
+    assert!(failures.is_empty(), "{failures:?}");
+}
+
+/// What:
+///  Acceptance in miniature:
+///  a held pre-commit ends Git on `SIGTERM` to the wrapper,
+///  the wrapper reports 143 and continues.
+/// Why:
+///   The wrapper's promise for a commit that is not made is that nothing lands later by itself,
+///  so the guard relays the person's stop and the command goes on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // a pre-commit that touches started and sleeps; send SIGTERM; expect the outcome 'signaled 15' and 128 + 15
+/// ```
+#[cfg(unix)]
+#[test]
+fn term_during_a_held_pre_commit_ends_git_and_reports_143() {
+    let root: PathBuf = fixture("signal-commit");
+    let repo: PathBuf = repository(root.as_path(), "repo");
+    executable(
+        repo.join(".git").join("hooks").join("pre-commit").as_path(),
+        format!("#!/bin/sh\ntouch '{}/started'\nsleep 5\n", root.display()).as_bytes(),
+    );
+    let helper: Child = spawn_helper("commit", root.as_path());
+    let pid: u32 = helper.id();
+    wait_for(root.join("started").as_path());
+    send(pid, libc::SIGTERM);
+    let status: ExitStatus = finish(helper);
+    assert!(status.success(), "the wrapper survived: {status:?}");
+    assert_eq!(
+        std::fs::read_to_string(root.join("outcome")).expect("outcome"),
+        format!("signaled {}", libc::SIGTERM)
+    );
+    assert_eq!(128 + libc::SIGTERM, 143);
+    assert!(root.join("cleanup").exists());
+    remove(root.as_path());
+}
+//endregion
