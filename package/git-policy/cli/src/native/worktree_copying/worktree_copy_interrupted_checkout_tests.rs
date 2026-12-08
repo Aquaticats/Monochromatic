@@ -14,9 +14,11 @@
 //! ```
 
 use super::*;
-/// The wait for a child the control started and ends itself, under a ceiling of its own.
+/// The wait for a child the control started and ends itself,
+/// under a ceiling of its own.
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
-/// The ceiling one child of a test is given, which is the crate's own bound for the holder this file starts.
+/// The ceiling one child of a test is given,
+/// which is the crate's own bound for the holder this file starts.
 use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
 use crate::testing::test_support::{
     fixture,

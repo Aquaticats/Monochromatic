@@ -14,7 +14,8 @@ use super::{
     process_working_inside,
     started_before,
 };
-/// The wait for a child the control started and ends itself, under a ceiling of its own.
+/// The wait for a child the control started and ends itself,
+/// under a ceiling of its own.
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::testing::child_test_process::{
     CHILD_TEST_DEADLINE,

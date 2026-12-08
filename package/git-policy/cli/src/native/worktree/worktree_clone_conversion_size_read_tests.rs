@@ -5,7 +5,8 @@
 //! and the cost an add states for a read it never used.
 
 use super::*;
-/// The wait for a child the control started and ends itself, under a ceiling of its own.
+/// The wait for a child the control started and ends itself,
+/// under a ceiling of its own.
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
 use crate::testing::test_support::{

@@ -9,9 +9,11 @@ use super::*;
 /// which this control hands in.
 #[cfg(target_os = "linux")]
 use crate::foundation::session_runtime_directory_and_bus_address::RUNTIME_DIRECTORY_SWITCH;
-/// The wait for a child the control started and ends itself, under a ceiling of its own.
+/// The wait for a child the control started and ends itself,
+/// under a ceiling of its own.
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
-/// The ceiling one child of a test is given, which is the crate's own bound for the `sleep` this file starts.
+/// The ceiling one child of a test is given,
+/// which is the crate's own bound for the `sleep` this file starts.
 use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 /// The one way a control runs its body in a child of its own,
@@ -2160,8 +2162,9 @@ fn a_creation_copies_only_into_the_destination_it_named() {
 /// A process that lives until the control ends,
 /// killed and reaped however the control ends.
 /// Why the child stands inside an `Option`:
-///  a bounded wait takes the child by value, and a `Drop` may not move a field out of itself, so the ending this
-///  `Drop` makes is the one place the child leaves the struct.
+///  a bounded wait takes the child by value,
+/// and a `Drop` may not move a field out of itself,
+/// so the ending this `Drop` makes is the one place the child leaves the struct.
 struct LiveProcess(Option<std::process::Child>);
 
 impl LiveProcess {

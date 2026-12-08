@@ -15,7 +15,8 @@
 //! ```
 
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
-/// The ceiling one child of a test is given, which is the crate's own bound for the `sleep` this file starts.
+/// The ceiling one child of a test is given,
+/// which is the crate's own bound for the `sleep` this file starts.
 use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
 use crate::worktree_copying::worktree_copy_journal::{
     ensure_journal_root,

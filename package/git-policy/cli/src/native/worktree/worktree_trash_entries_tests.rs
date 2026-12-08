@@ -407,7 +407,8 @@ impl Gate {
         };
     }
 
-    /// Wait until the control opens the gate, but no longer than `patience`.
+    /// Wait until the control opens the gate,
+    /// but no longer than `patience`.
     fn wait(
         &self,
         patience: std::time::Duration,

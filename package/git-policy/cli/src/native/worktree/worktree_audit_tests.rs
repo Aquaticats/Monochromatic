@@ -27,7 +27,8 @@ use crate::foundation::current_step_record::CurrentStepRecord;
 /// so a `mkfifo` that never answers fails this control instead of holding the run.
 use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of;
-/// The ceiling one child of a test is given, which is the crate's own bound for the `mkfifo` this file starts.
+/// The ceiling one child of a test is given,
+/// which is the crate's own bound for the `mkfifo` this file starts.
 use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::test_support::{

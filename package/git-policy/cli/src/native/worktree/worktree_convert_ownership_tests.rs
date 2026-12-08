@@ -5,7 +5,8 @@
 //! and the index lock held only from the proving pass to the end of the index rewrite.
 
 use super::*;
-/// The wait for a child the control started and ends itself, under a ceiling of its own.
+/// The wait for a child the control started and ends itself,
+/// under a ceiling of its own.
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::subvolume::subvolume_lock::acquire;
 use crate::subvolume::subvolume_test_support::{
@@ -13,7 +14,8 @@ use crate::subvolume::subvolume_test_support::{
     backdate,
     checkout_with_worktree,
 };
-/// The ceiling one child of a test is given, which is the crate's own bound for the `sleep` this file starts.
+/// The ceiling one child of a test is given,
+/// which is the crate's own bound for the `sleep` this file starts.
 use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
 use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
 use crate::testing::test_support::{

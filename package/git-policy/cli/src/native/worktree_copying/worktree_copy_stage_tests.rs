@@ -6,7 +6,8 @@ use crate::foundation::parallel_budget::HostResources;
 /// The wait that runs one command of a control under a ceiling of the crate's own,
 /// so a `mkfifo` that never answers fails this control instead of holding the run.
 use crate::process::captured_child_run_to_its_end::output_of_within_bound;
-/// The ceiling one child of a test is given, which is the crate's own bound for the `mkfifo` this file starts.
+/// The ceiling one child of a test is given,
+/// which is the crate's own bound for the `mkfifo` this file starts.
 use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
 use crate::testing::test_support::{
     fixture,
@@ -28,11 +29,13 @@ use crate::worktree_copying::worktree_copy_stage_leaf_copying::*;
 use crate::worktree_copying::worktree_copy_stage_snapshot::StagedSnapshot;
 
 /// What:
-///  A named pipe at `path`, made by the platform's own `mkfifo`.
+///  A named pipe at `path`,
+///  made by the platform's own `mkfifo`.
 /// Why:
 ///   A pipe is the one entry a copy and a stage must never open,
 ///  so each control that proves it is left out needs one to exist;
-///  the wait for `mkfifo` is bounded, so a utility that never answers fails the control rather than holding the run.
+///  the wait for `mkfifo` is bounded,
+///  so a utility that never answers fails the control rather than holding the run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -8,9 +8,11 @@
 
 use super::*;
 use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
-/// The wait for a child the control started and ends itself, under a ceiling of its own.
+/// The wait for a child the control started and ends itself,
+/// under a ceiling of its own.
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
-/// The ceiling one child of a test is given, which is the crate's own bound for the filler this file starts.
+/// The ceiling one child of a test is given,
+/// which is the crate's own bound for the filler this file starts.
 use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
 use crate::testing::test_support::{
     dead_copy_owner,
