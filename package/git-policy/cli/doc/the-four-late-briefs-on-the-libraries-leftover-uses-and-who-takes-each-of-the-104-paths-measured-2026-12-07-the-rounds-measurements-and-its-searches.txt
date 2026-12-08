@@ -1,0 +1,231 @@
+The measurements of the read-only round of 2026-12-07 that wrote the four late briefs on the libraries' leftover uses, and its searches, as the round kept them. Unapproved and non-final.
+
+==================== measurements.txt ====================
+# The measurements behind this round's report and its four briefs
+
+Unapproved and non-final:
+the owner declares completion.
+Every command below was run in the worktree `.claude/worktrees/pi-survey-briefs-for-close-the-uses-that-keep-the-wrapper-s-libraries-from-standing-alone-split-round-of-2026-12-07-late-night`,
+branch `docs/survey-briefs-for-close-the-uses-that-keep-the-wrapper-s-libraries-from-standing-alone-split-round-of-2026-12-07-late-night`,
+whose `HEAD` was `d451a78a36` and whose `origin/main` was the same commit at 2026-12-07T23:01:42-05:00 (`date --iso-8601=seconds`,
+`git log --oneline -3 origin/main`).
+Nothing was built,
+no `cargo`,
+no `mise run`,
+no container and no guest was started,
+and no file of the repository was changed.
+
+## The tree this round read, and the branch it worked on
+
+The worktree came from `main` at `d451a78a36`.
+It read `main` again at `846740539b` (2026-12-07T23:35:30-05:00) by switching the worktree to that commit for the reads and back to its own branch afterwards;
+`git status --short` is empty and no file of the repository changed.
+The four briefs' file-and-line claims and `work/check_claims.py` are checked at `846740539b`.
+
+## The state of `main` this round read
+
+```sh
+git log --oneline -5
+git log --oneline -3 origin/main
+git rev-parse HEAD
+```
+
+## The four searches the briefs print
+
+Each was run from the worktree's top level;
+the counts here are what the briefs say those searches print.
+
+```sh
+pattern='crate::lock::lock_holder_records'
+rg --line-number --no-heading --regexp "$pattern" package/git-policy/cli/src/native/push/child_watch_one_shot_run.rs
+rg --line-number --no-heading --regexp "$pattern" package/git-policy/cli/src/native/push/child_watch_output_watched_on_the_runtime.rs
+# 2 lines: child_watch_one_shot_run.rs:225 and child_watch_output_watched_on_the_runtime.rs:252
+
+pattern='crate::foundation::js_text'
+rg --line-number --no-heading --regexp "$pattern" package/git-policy/cli/src/native/lock/proc_fd_holder_scan.rs
+# 1 line: proc_fd_holder_scan.rs:454
+
+pattern='path_bytes_in_records'
+rg --line-number --no-heading --regexp "$pattern" package/git-policy/cli/src/native/repair/package_repair_cargo_lock_names.rs
+# 1 line: package_repair_cargo_lock_names.rs:23, the import; the call at :64 names the import's binding
+
+pattern='crate::repair::(package_repair_prewarm|package_repair_prewarm_job|package_repair_relink_notice|package_repair_relink_hand_over)'
+rg --line-number --no-heading --regexp "$pattern" package/git-policy/cli/src/native/repair/package_repair.rs
+rg --line-number --no-heading --regexp "$pattern" package/git-policy/cli/src/native/repair/package_repair_cargo.rs
+rg --line-number --no-heading --regexp "$pattern" package/git-policy/cli/src/native/repair/package_repair_cargo_one_workspace.rs
+rg --line-number --no-heading --regexp "$pattern" package/git-policy/cli/src/native/repair/package_repair_toolchain_copy_removal.rs
+# 9 lines, kept whole in this round's scratch folder as split-searches.txt:
+#   package_repair.rs:62
+#   package_repair_cargo.rs:76
+#   package_repair_cargo_one_workspace.rs:57, :59, :244, :252, :261
+#   package_repair_toolchain_copy_removal.rs:428, :445
+```
+
+## The list the split's command kept, and what each of my four briefs takes off it
+
+Read with `python3 -I` over `package/git-policy/cli/doc/the-uses-that-keep-the-wrappers-libraries-from-standing-alone-measured-2026-12-07-every-path-the-split-command-counts-for-round-5.json`,
+which is the command's whole list as it stood before the session's row moves of 2026-12-07T22:57:02-05:00 (322 entries,
+`libraryFiles` 262).
+
+```sh
+python3 -I -c "
+import json, collections
+d = json.load(open('package/git-policy/cli/doc/the-uses-that-keep-the-wrappers-libraries-from-standing-alone-measured-2026-12-07-every-path-the-split-command-counts-for-round-5.json'))
+program = d['program']
+print('entries', len(program), 'in tests', sum(1 for e in program if e['test']), 'outside tests', sum(1 for e in program if not e['test']))
+counted = collections.Counter(e['module'] for e in program if not e['test'])
+for module in ['lock_holder_records', 'path_bytes_in_records', 'package_repair_prewarm', 'package_repair_prewarm_job', 'package_repair_relink_notice', 'package_repair_relink_hand_over', 'proc_fd_holder_scan', 'holder_scan_evidence', 'js_text', 'json_record', 'diagnostic_log', 'test_only_switches']:
+    print(module, counted[module])
+"
+```
+
+which prints
+
+```text
+entries 322 in tests 218 outside tests 104
+lock_holder_records 2
+path_bytes_in_records 1
+package_repair_prewarm 2
+package_repair_prewarm_job 4
+package_repair_relink_notice 2
+package_repair_relink_hand_over 1
+proc_fd_holder_scan 1
+holder_scan_evidence 2
+js_text 8
+json_record 2
+diagnostic_log 26
+test_only_switches 2
+```
+
+So the four briefs of this round take 2,
+1,
+9 and 1 paths off that list,
+and the 9 are the sum of the four `package_repair_*` lines above.
+
+The two `test_only_switches` paths are:
+
+```sh
+python3 -I -c "
+import json
+d = json.load(open('package/git-policy/cli/doc/the-uses-that-keep-the-wrappers-libraries-from-standing-alone-measured-2026-12-07-every-path-the-split-command-counts-for-round-5.json'))
+for e in d['program']:
+    if e['module'] == 'test_only_switches':
+        print(e['test'], e['file'], e['path'])
+"
+# False native/foundation/runtime_probe.rs crate::foundation::test_only_switches::value_in
+# False native/foundation/the_build_of_the_process_runtime.rs crate::foundation::test_only_switches::text
+```
+
+and the written round for the ceilings names `foundation/test_only_switches.rs` in its file list but not `foundation/the_build_of_the_process_runtime.rs`:
+
+```sh
+grep -o 'the_build_of_the_process_runtime' ~/temp/agent/briefs-written-by-the-coordinating-session-2026-12-07/the-two-briefs-on-the-uses-that-keep-libraries-from-standing-alone-2026-12-07.json | wc -l
+# 0
+```
+
+## The arithmetic of the note's 321 and 104 that I could not reproduce
+
+The section "Round 5's rest:
+five questions of the round that wrote its briefs,
+decided,
+and the rows measured" says the list holds 321 paths after its rows,
+104 of them outside a test file (`:7525` to `:7527`),
+and that the scan's row move takes 2 paths off and puts 3 on (`:7492` to `:7493`),
+and each of the two descriptor rows takes 1 off and adds none (`:7514` to `:7515`).
+
+The kept list holds 3 paths for those two rows:
+1 `proc_fd_holder_scan` (in `lock/index_lock_holders.rs`,
+a file the plan places in the library,
+so the use leaves) and 2 `holder_scan_evidence` (in `lock/index_lock_holder_parsers.rs` and `lock/index_lock_holders.rs`).
+With 3 off,
+3 on and 2 off the total is 320 and the outside-tests count 102;
+with 2 off,
+3 on and 2 off,
+321 and 103;
+with nothing else moving,
+322 and 104.
+None of the three gives 104 outside tests with 321 in all.
+I did not run the command,
+so this is a difference between the kept list and the note's own arithmetic,
+not a finding about the tree.
+
+## The probe of what a process's name can hold
+
+Run in this round's scratch folder,
+against this process only,
+with no file written outside it:
+
+```sh
+python3 -I -c "
+import ctypes
+libc = ctypes.CDLL('libc.so.6', use_errno=True)
+libc.prctl(15, ctypes.c_char_p(b'abcdefghijklmnopqrstuvwxyz012345'), 0, 0, 0)
+print(repr(open('/proc/self/comm','rb').read()))
+libc.prctl(15, ctypes.c_char_p('ab\ufeff'.encode()), 0, 0, 0)
+print(repr(open('/proc/self/comm','rb').read()))
+"
+# b'abcdefghijklmno\n'
+# b'ab\xef\xbb\xbf\n'
+```
+
+A 32-byte name read back as 15 bytes and a line feed,
+and a name ending in `U+FEFF` kept that character,
+so a process's `comm` can carry the one character `is_javascript_whitespace` (`foundation/js_text.rs:35`) trims and `str::trim` does not.
+
+## The walk over the unmerged branches
+
+One walk,
+about a fifth of a second,
+never a loop over branches:
+
+```sh
+git log --remotes --not origin/main --format='%h %D %s' -- \
+  package/git-policy/cli/src/native/repair/package_repair_cargo_lock_names.rs \
+  package/git-policy/cli/src/native/repair/package_repair_prewarm.rs \
+  package/git-policy/cli/src/native/repair/package_repair_prewarm_job.rs \
+  package/git-policy/cli/src/native/repair/package_repair_relink_notice.rs \
+  package/git-policy/cli/src/native/repair/package_repair_relink_hand_over.rs \
+  package/git-policy/cli/src/native/lock/proc_fd_holder_scan.rs \
+  package/git-policy/cli/src/native/push/child_watch_one_shot_run.rs \
+  package/git-policy/cli/src/native/push/child_watch_output_watched_on_the_runtime.rs
+# 0.177 s; the commits it lists are the re-export round's own (2e4d4c41da and its slices) and the
+# watcher round's 147768405d, both of which the four briefs wait for.
+```
+
+## The check of the quotations and of every file-and-line claim a brief makes
+
+`check_claims.py` in the scratch folder holds 68 claims,
+each a file,
+a line and a needle that line must hold,
+and the four line counts the repair brief prints.
+Its last run:
+
+```text
+checked 68 line claims and 4 line counts
+ALL OK
+```
+
+The quotations are not typed twice:
+`quotes.py` reads each one from its own file by its line range,
+`doc/planning/cli-git-source-layout-target-tree.md`,
+`doc/planning/cli-git-crate-split-round-6-the-libraries-stand-alone.md`,
+`doc/handover/questions-for-the-owner.md`,
+`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md` and `package/git-policy/cli/src/native/push/child_watch_one_shot_run.rs`,
+and `make_briefs.py` pastes the read text into the brief.
+
+## The briefs' own file and names
+
+```sh
+python3 -I -c "import json,sys; d=json.load(open(sys.argv[1])); print(len(d), [b['name'] for b in d])" keep/briefs.json
+```
+
+==================== split-searches.txt ====================
+package/git-policy/cli/src/native/repair/package_repair.rs:62:use crate::repair::package_repair_relink_hand_over::{
+package/git-policy/cli/src/native/repair/package_repair_cargo.rs:76:use crate::repair::package_repair_prewarm::PrewarmEntry;
+package/git-policy/cli/src/native/repair/package_repair_cargo_one_workspace.rs:57:use crate::repair::package_repair_prewarm::PrewarmEntry;
+package/git-policy/cli/src/native/repair/package_repair_cargo_one_workspace.rs:59:use crate::repair::package_repair_prewarm_job::stage_the_worktrees_own_state;
+package/git-policy/cli/src/native/repair/package_repair_cargo_one_workspace.rs:244:            let staged: Result<crate::repair::package_repair_prewarm_job::Staged, String> =
+package/git-policy/cli/src/native/repair/package_repair_cargo_one_workspace.rs:252:                Ok(crate::repair::package_repair_prewarm_job::Staged::Staged(staged_in)) => {
+package/git-policy/cli/src/native/repair/package_repair_cargo_one_workspace.rs:261:                Ok(crate::repair::package_repair_prewarm_job::Staged::Nothing) => {
+package/git-policy/cli/src/native/repair/package_repair_toolchain_copy_removal.rs:428:        crate::repair::package_repair_relink_notice::git_dir_of_a_worktree(destination)
+package/git-policy/cli/src/native/repair/package_repair_toolchain_copy_removal.rs:445:    if let Err(problem) = crate::repair::package_repair_relink_notice::record_notice(
