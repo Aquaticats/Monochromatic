@@ -1,4 +1,4 @@
-# The twelve files a round of placement rows gave another target folder, and the four files it left where they were
+# The ten files a round of placement rows gave another target folder, and the six files it left where they were
 
 Status:
 unapproved and non-final.
@@ -14,9 +14,13 @@ and,
 through it,
 `the-files-a-round-of-placement-rows-gave-another-target-folder-and-the-files-it-left-2026-12-08.md`,
 the two pages beside it in this folder.
-It rests on `5618931b21`,
-the one commit that writes the twelve rows,
-merged with `main` as `ccf9adb942` before the readings below were taken.
+It rests on `fed16b9874`,
+the commit that puts two of the first run's rows back and holds the ten,
+merged with `main` as `922c16abd8` before the readings below were taken.
+It was written under the name `the-twelve-files-a-round-of-placement-rows-gave-another-target-folder-and-the-four-it-left-2026-12-08.md`
+and is renamed here,
+because its reader held two of the twelve rows and they went back:
+its title and its lists now say what the round left standing.
 A placement row says which target folder the tool that moves folders will later put a source file in.
 No file moved with this round:
 this round writes rows and nothing else,
@@ -26,20 +30,24 @@ A path below is written as it stands under `package/git-policy/cli/src/`.
 
 ## What the command reads before and after
 
-`mise run //package/git-policy/cli:split:loops` on the merged tree with the round's rows put back read
-96 pairs of target folders that use each other,
-23 of them ended only by a change of code and 73 by a placement row,
-four loops between files holding 14 of the 2,576 release files,
+`mise run //package/git-policy/cli:split:loops` on the merged tree with `main`'s data as it stands read
+91 pairs of target folders that use each other,
+20 of them ended only by a change of code and 71 by a placement row,
+three loops between files holding 11 of the 2,576 release files,
 one loop between target folders holding 110 of the 126 folders the placement data gives the release files,
 and one loop between groups of 34 groups,
 and it exited 1.
-With the rows it reads 88 pairs,
-23 ended by a change of code and 65 by a placement row,
-with those four loops,
+With the rows it reads 84 pairs,
+20 ended by a change of code and 64 by a placement row,
+with those three loops,
 that folder loop and that group loop holding the same sets,
 and it exits 1.
+The first run of this round ended eight pairs here;
+seven stand gone now,
+because the row of `commit_build_part_durations` went back and
+`cli/the_commit_command` with `cli/the_hidden_second_git_folder` came back with it.
 
-The eight pairs it reads as gone are:
+The seven pairs it reads as gone are:
 
 - `cli/after_commit_work_of_the_service` with `cli/the_references_kept_for_unlanded_commits`
 - `cli/asking_the_commit_service_to_save_a_commit` with `cli/the_service_program`
@@ -47,7 +55,6 @@ The eight pairs it reads as gone are:
 - `cli/holding_the_index_lock_for_the_commit_service` with `cli/log_lines_of_the_commit_service`
 - `cli/landing_commits` with `cli/log_lines_of_the_commit_service`
 - `cli/log_lines_of_the_commit_service` with `cli/work_left_for_the_service_to_finish_later`
-- `cli/the_commit_command` with `cli/the_hidden_second_git_folder`
 - `cli/the_commit_command` with `cli/uploading_large_files`
 
 No pair is new,
@@ -58,19 +65,20 @@ Three further readings stand where they stood.
 round 7's among them,
 which reads 2,705 files and 2,642 of 2,705 release files standing at another path than the whole path
 their placement names,
-1,796 sidecars of which 1,756 stand at another folder than their placement names,
+1,797 sidecars of which 1,757 stand at another folder than their placement names,
 and 73 of the 80 old index files in a folder the move has emptied;
-round 5 reads 1,883 paths with 189 naming the program,
-rounds 10 and 11 read the five entries they read on the base,
-and round 9 reads not done.
+round 5 reads 1,863 paths with 171 naming the program,
+round 10 reads one entry,
+round 11 reads five entries,
+and round 9 reads not done with 956 findings tolerated.
 `mise run //package/git-policy/cli:native:move:every-source-folder -- --dry-run` reads 66 folders,
 refuses 2,
 names 2 folders its order does not name and 4 that are not in this crate,
-and places 4,479 files with 48 refused on both arms,
-and the only lines of its output that differ are the twelve files' targets,
-the eleven files that follow a subject or a split rule,
+and places 4,480 files with 48 refused on both arms,
+and the only lines of its output that differ are the ten files' targets,
+the nine files that follow a subject or a split rule,
 and no refusal line.
-The 23 unit test files of `bin/` that read the placement data or the group file pass,
+The 28 unit test files of `bin/` that read the placement data or the group file pass,
 with no case failing.
 
 The tool that writes a folder's `uses/` links,
@@ -114,18 +122,20 @@ which owns them.
   the four `repo_read_layout` files of that folder are the users that make this pair,
   and its own why says the readers must agree with the format the layout read found.
   Its other users are object readers:
-  47 users in all,
-  4 in the receiving folder,
-  6 in the folder it leaves,
-  and 37 in ten other folders,
+  47 uses by 44 files,
+  4 files in the receiving folder,
+  6 files in the folder it leaves,
+  and 34 files (37 uses) in ten other folders,
   and nine of those ten already name `cli/finding_the_git_folders` in the plan's `target_folder_uses`,
   so the move adds no folder dependency there for them.
 - `service/service_client_connect_within_a_bound.rs`:
   its row `service_client_connect_within_a_bound` named `cli/asking_the_commit_service_to_save_a_commit`,
   and names `cli/naming_the_service_of_one_worktree` now.
-  The pair its move ends,
-  with the row beside it:
+  The pair its move belongs to:
   `cli/asking_the_commit_service_to_save_a_commit` with `cli/the_service_program`.
+  Alone its row does not end that pair:
+  with the row of `service_client_listen_and_ask_to_retire` beside it,
+  the two together do.
   Why it belongs there:
   Its doc names connecting to the commit service's address and giving up when the socket takes no
   connection within the bound,
@@ -135,8 +145,11 @@ which owns them.
 - `service/service_client_listen_and_ask_to_retire.rs`:
   its row `service_client_listen_and_ask_to_retire` named `cli/asking_the_commit_service_to_save_a_commit`,
   and names `cli/naming_the_service_of_one_worktree` now.
-  The pair its move ends:
+  The pair its move belongs to:
   `cli/asking_the_commit_service_to_save_a_commit` with `cli/the_service_program`.
+  Alone its row does not end that pair:
+  with the row of `service_client_connect_within_a_bound` beside it,
+  the two together do.
   Why it belongs there:
   Its doc names the lowest steps of the client of the commit service,
   the connect,
@@ -168,20 +181,6 @@ which owns them.
   and the receiving folder holds `service_journal` and the landing whose record this file judges;
   the folder it leaves holds the lines that say where time went in a commit,
   which this file is not.
-- `commit/commit_build_part_durations.rs`:
-  its row `commit_build_part_durations` named `cli/the_commit_command`,
-  and names `cli/log_lines_of_the_commit_service` now.
-  The pair its move ends:
-  `cli/the_commit_command` with `cli/the_hidden_second_git_folder`.
-  Why it belongs there:
-  Its doc names how long each stretch of a commit's build phase held no Git child,
-  kept until the commit's timing record takes the figures,
-  which is the receiving folder's lines that say where time went;
-  `commit_timing`,
-  there,
-  is the record that takes them,
-  and the folder it leaves prepares the commit aside,
-  which this file does not.
 - `repo_read/repo_read_adapter.rs`:
   its row `repo_read_adapter` named `cli/what_the_wrapper_asks_git_about_a_repository`,
   and names `cli/answering_questions_without_starting_git` now,
@@ -227,16 +226,6 @@ which owns them.
   its first words naming the two sides it stands between,
   and the receiving folder is the repository state both sides name;
   its users stand on both sides.
-- `landing/side_reference_written_here.rs`:
-  its row `side_reference_written_here` named `cli/landing_commits`,
-  and names `cli/state_shared_by_preparing_and_landing_a_commit` now.
-  The pair its move ends:
-  none by itself.
-  Why it belongs there:
-  Its doc names the reference that keeps a batch's commits reachable until its branch moves,
-  written by the landing itself when its write is provably the write Git would make,
-  which is repository state named before a commit lands,
-  the receiving folder's subject beside the transaction journal.
 - `lfs/lfs_pre_push.rs`:
   its row `lfs_pre_push` named `cli/uploading_large_files`,
   and names `cli/pushing_what_the_commit_service_saved` now,
@@ -267,8 +256,11 @@ which owns them.
   and not the running of policies;
   and `note_span`,
   one of the three items the row would have moved,
-  is used by six files of the commit command and three of the timing folder beside the two policy files,
-  so the brief's ground that its three items are used only by the policy pass holds for two of the three.
+  is used by six files of `the_commit_command` beside the two policy files,
+  so the brief's ground that its three items are used only by the policy pass holds for two of the three;
+  the three timing files use `PrepareSpan`,
+  `spans_json` and `drain_spans`,
+  not `note_span`.
 - `landing/landing_location.rs`:
   its row names `cli/what_the_wrapper_asks_git_about_a_repository`.
   The pair its move would have ended,
@@ -306,3 +298,30 @@ which owns them.
   and this round may not edit a decided row.
   The brief's words that none of the sixteen stands under `decided/` do not hold for this file;
   a later round that wants it in `cli/spellings_that_switch_the_wrapper_off` changes the decided row.
+
+- `commit/commit_build_part_durations.rs`:
+  its row stands at `cli/the_commit_command`.
+  The pair its move would have ended:
+  `cli/the_commit_command` with `cli/the_hidden_second_git_folder`,
+  which it ended in the first run and which stands now;
+  the pair its move opens:
+  `cli/log_lines_of_the_commit_service` with `cli/the_commit_command`.
+  Why it stays:
+  Its doc names figures kept until the commit's timing record takes them,
+  and since `d184d6830c` the record itself,
+  `commit_timing`,
+  `commit_timing_record_line` and `commit_timing_record_writing`,
+  stands in `cli/the_commit_command`,
+  so the row would put the figures in a folder the record does not stand in;
+  measured on the merged tree,
+  the row alone ends one pair and opens that one.
+- `landing/side_reference_written_here.rs`:
+  its row stands at `cli/landing_commits`.
+  The pair its move would have ended:
+  none.
+  Why it stays:
+  Its own first sentence names the landing as the writer of the reference and nowhere names the preparation,
+  and a row follows the file's own doc,
+  never against it;
+  its three users stand in the folder it leaves,
+  and this is the same test by which the round declined `service_land_settings` between these two folders.
