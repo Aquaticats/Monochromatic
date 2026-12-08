@@ -14,6 +14,12 @@
 
 use super::commit::remove_settled;
 use super::support::decline_in_process_lfs_scan;
+/// The harness's own reading of the bound one command's line states,
+/// and the wait it keeps over a child with two pipes of its own.
+use super::support_observation_bound::{
+    line_bound_of,
+    wait_under_bound,
+};
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
 use crate::support_native_git_command::direct;
@@ -21,6 +27,7 @@ use crate::support_observation::{
     Observed,
     observe,
 };
+use crate::support_observation_bound_what_the_wait_answers_with::Answer;
 use crate::support_program_names_and_time_bound::REAL_GIT;
 use crate::support_running_a_command_and_reading_the_answer::{
     git,
@@ -28,6 +35,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     stderr_of,
 };
 use crate::test_process_owner::own_group;
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::OsStr;
 use std::io::{
     BufRead,
@@ -107,12 +115,22 @@ struct LfsServer {
 }
 
 /// The origin's `main` for the server's record.
+/// Why this read starts the bare program itself:
+///  the server's upload arm asks this question of the bare origin while it answers a request,
+///  where no `Fixture` is in hand,
+///  so `direct(fixture)` cannot build the command.
+///  The wait keeps a bound all the same:
+///  the line states no `timeout` of the harness's form,
+///  so the bound is the one every such command of this harness runs under (`UNSTATED_BOUND`,
+///  the supervisor's shared backstop),
+///  read by the harness's own reader of the command's line.
 fn origin_main(origin: &Path) -> String {
-    let output = std::process::Command::new(REAL_GIT)
+    let mut command: std::process::Command = std::process::Command::new(REAL_GIT);
+    command
         .arg(format!("--git-dir={}", origin.display()))
-        .args(["rev-parse", "--verify", "--quiet", "refs/heads/main"])
-        .output()
-        .expect("rev-parse starts");
+        .args(["rev-parse", "--verify", "--quiet", "refs/heads/main"]);
+    let within: Duration = line_bound_of(&command).kept;
+    let output = output_of_within_bound(&mut command, within).expect("rev-parse starts");
     let text: String = String::from_utf8_lossy(output.stdout.as_slice())
         .trim()
         .to_owned();
@@ -406,12 +424,15 @@ fn lfs_world(fixture: &Fixture) -> Option<(PathBuf, PathBuf, LfsServer, Vec<u8>)
     // Real Git commits, so no auto-push runs; its PATH names the fixture's `bin` so the filter finds `git-lfs`.
     let mut path: std::ffi::OsString = fixture.root.join("bin").into_os_string();
     path.push(":/usr/bin:/bin");
-    let committed = direct(fixture)
+    let mut committed_command: std::process::Command = direct(fixture);
+    committed_command
         .current_dir(repo.as_path())
         .env("PATH", path)
-        .args(["commit", "--quiet", "--message=lfs"])
-        .output()
-        .expect("commit starts");
+        .args(["commit", "--quiet", "--message=lfs"]);
+    // The bound is the one the command's own line states (`NATIVE_GIT_BOUND_SECONDS`, the supervisor's shared
+    //  backstop), read by the harness's own reader of that line, so this wait ends the commit where the line does.
+    let within: Duration = line_bound_of(&committed_command).kept;
+    let committed = output_of_within_bound(&mut committed_command, within).expect("commit starts");
     assert!(
         committed.status.success(),
         "{}",
@@ -481,11 +502,14 @@ fn published_main(
     fixture: &Fixture,
     origin: &Path,
 ) -> String {
-    let output = direct(fixture)
+    let mut command: std::process::Command = direct(fixture);
+    command
         .current_dir(origin)
-        .args(["rev-parse", "--verify", "--quiet", "refs/heads/main"])
-        .output()
-        .expect("rev-parse starts");
+        .args(["rev-parse", "--verify", "--quiet", "refs/heads/main"]);
+    // The bound is the one the command's own line states (`NATIVE_GIT_BOUND_SECONDS`, the supervisor's shared
+    //  backstop), read by the harness's own reader of that line, so this wait ends the query where the line does.
+    let within: Duration = line_bound_of(&command).kept;
+    let output = output_of_within_bound(&mut command, within).expect("rev-parse starts");
     let text: String = String::from_utf8_lossy(output.stdout.as_slice())
         .trim()
         .to_owned();
@@ -645,17 +669,17 @@ fn empty_commit(
 ) {
     let mut path: std::ffi::OsString = fixture.root.join("bin").into_os_string();
     path.push(":/usr/bin:/bin");
-    let committed = direct(fixture)
-        .current_dir(repo)
-        .env("PATH", path)
-        .args([
-            "commit",
-            "--quiet",
-            "--allow-empty",
-            "--message=no new object",
-        ])
-        .output()
-        .expect("commit starts");
+    let mut command: std::process::Command = direct(fixture);
+    command.current_dir(repo).env("PATH", path).args([
+        "commit",
+        "--quiet",
+        "--allow-empty",
+        "--message=no new object",
+    ]);
+    // The bound is the one the command's own line states (`NATIVE_GIT_BOUND_SECONDS`, the supervisor's shared
+    //  backstop), read by the harness's own reader of that line, so this wait ends the commit where the line does.
+    let within: Duration = line_bound_of(&command).kept;
+    let committed = output_of_within_bound(&mut command, within).expect("commit starts");
     assert!(
         committed.status.success(),
         "{}",
@@ -920,10 +944,13 @@ fn side_branch_with_a_pointer(
     repo: &Path,
     content: &[u8],
 ) -> String {
-    let switched = real_git_with_lfs(fixture, repo)
-        .args(["switch", "--quiet", "--create", "side"])
-        .output()
-        .expect("switch starts");
+    // Each of this helper's three commands is one query of real Git under this fixture's `git-lfs`, and each wait keeps
+    //  the bound that command's own line states (`NATIVE_GIT_BOUND_SECONDS`, the supervisor's shared backstop), read by
+    //  the harness's own reader of that line.
+    let mut switching: std::process::Command = real_git_with_lfs(fixture, repo);
+    switching.args(["switch", "--quiet", "--create", "side"]);
+    let switch_within: Duration = line_bound_of(&switching).kept;
+    let switched = output_of_within_bound(&mut switching, switch_within).expect("switch starts");
     assert!(
         switched.status.success(),
         "{}",
@@ -935,20 +962,21 @@ fn side_branch_with_a_pointer(
         b"",
     );
     assert_eq!(added.code, Some(0), "{}", stderr_of(&added));
-    let committed = real_git_with_lfs(fixture, repo)
-        .args(["commit", "--quiet", "--message=side"])
-        .output()
-        .expect("commit starts");
+    let mut committing: std::process::Command = real_git_with_lfs(fixture, repo);
+    committing.args(["commit", "--quiet", "--message=side"]);
+    let side_commit_within: Duration = line_bound_of(&committing).kept;
+    let committed =
+        output_of_within_bound(&mut committing, side_commit_within).expect("commit starts");
     assert!(
         committed.status.success(),
         "{}",
         String::from_utf8_lossy(committed.stderr.as_slice())
     );
     let oid: String = pointer_oid_at(fixture, repo, "side:side.bin");
-    let back = real_git_with_lfs(fixture, repo)
-        .args(["switch", "--quiet", "main"])
-        .output()
-        .expect("switch starts");
+    let mut back_command: std::process::Command = real_git_with_lfs(fixture, repo);
+    back_command.args(["switch", "--quiet", "main"]);
+    let back_within: Duration = line_bound_of(&back_command).kept;
+    let back = output_of_within_bound(&mut back_command, back_within).expect("switch starts");
     assert!(
         back.status.success(),
         "{}",
@@ -1037,11 +1065,17 @@ fn a_numeric_mirror_uploads_the_objects_of_every_branch_it_publishes() {
     );
     let stderr: String = stderr_of(&pushed);
     assert_eq!(pushed.code, Some(0), "{stderr}");
-    let side_published = direct(&fixture)
-        .current_dir(origin.as_path())
-        .args(["rev-parse", "--verify", "--quiet", "refs/heads/side"])
-        .output()
-        .expect("rev-parse starts");
+    let mut asked: std::process::Command = direct(&fixture);
+    asked.current_dir(origin.as_path()).args([
+        "rev-parse",
+        "--verify",
+        "--quiet",
+        "refs/heads/side",
+    ]);
+    // The bound is the one the command's own line states (`NATIVE_GIT_BOUND_SECONDS`, the supervisor's shared
+    //  backstop), read by the harness's own reader of that line, so this wait ends the query where the line does.
+    let within: Duration = line_bound_of(&asked).kept;
+    let side_published = output_of_within_bound(&mut asked, within).expect("rev-parse starts");
     assert!(
         side_published.status.success(),
         "the mirror published the side branch: {stderr}"
@@ -1224,18 +1258,18 @@ fn commit_lfs_file(
     assert_eq!(added.code, Some(0), "{}", stderr_of(&added));
     let mut path: std::ffi::OsString = fixture.root.join("bin").into_os_string();
     path.push(":/usr/bin:/bin");
-    let committed = direct(fixture)
-        .current_dir(repo)
-        .env("PATH", path)
-        .args([
-            "commit",
-            "--quiet",
-            &format!("--message={name}"),
-            "--",
-            name,
-        ])
-        .output()
-        .expect("commit starts");
+    let mut command: std::process::Command = direct(fixture);
+    command.current_dir(repo).env("PATH", path).args([
+        "commit",
+        "--quiet",
+        &format!("--message={name}"),
+        "--",
+        name,
+    ]);
+    // The bound is the one the command's own line states (`NATIVE_GIT_BOUND_SECONDS`, the supervisor's shared
+    //  backstop), read by the harness's own reader of that line, so this wait ends the commit where the line does.
+    let within: Duration = line_bound_of(&command).kept;
+    let committed = output_of_within_bound(&mut command, within).expect("commit starts");
     assert!(
         committed.status.success(),
         "{}",
@@ -1433,12 +1467,15 @@ fn a_pointer_added_and_removed_between_pushes_is_still_uploaded() {
                 return !word.is_empty();
             })
             .collect();
-        let ran = direct(&fixture)
+        let mut ran_command: std::process::Command = direct(&fixture);
+        ran_command
             .current_dir(repo.as_path())
             .env("PATH", &path)
-            .args(kept)
-            .output()
-            .expect("starts");
+            .args(kept);
+        // The bound is the one the command's own line states (`NATIVE_GIT_BOUND_SECONDS`, the supervisor's shared
+        //  backstop), read by the harness's own reader of that line, so this wait ends the command where the line does.
+        let within: Duration = line_bound_of(&ran_command).kept;
+        let ran = output_of_within_bound(&mut ran_command, within).expect("starts");
         assert!(
             ran.status.success(),
             "{}",
@@ -1656,7 +1693,11 @@ fn the_recording_program_logs_its_question(
         .current_dir(repo)
         .env("GIT_ASKPASS", recorder.program.as_os_str())
         .args(["push", "--object-id", "origin", oid.as_str()]);
-    let ran: std::process::Output = command.output().expect("the positive arm's git-lfs starts");
+    // The bound is the one this command's own line states (`ASKPASS_PROBE_BOUND_SECONDS`, through `bounded_for`), read
+    //  by the harness's own reader of that line, so this wait ends the probe where the line does.
+    let within: Duration = line_bound_of(&command).kept;
+    let ran: std::process::Output =
+        output_of_within_bound(&mut command, within).expect("the positive arm's git-lfs starts");
     let asked: Vec<String> = questions(recorder.log.as_path());
     assert!(
         !asked.is_empty(),
@@ -1756,7 +1797,17 @@ fn observe_push(
     // The helper asks `setsid` for a session of its own, which a child in a group `spawn_owned` made could not have,
     //  so its own group is handed to this thread's fixtures here instead.
     own_group(&child);
-    let output: std::process::Output = child.wait_with_output().expect("the wrapped push finishes");
+    let group: libc::pid_t = libc::pid_t::try_from(child.id()).expect("a pid fits the pid type");
+    // The push keeps its two pipes, and the control reads both, so this site takes the third shape a
+    //  `.wait_with_output()` site may take, with the harness's own wait over both pipes rather than the status alone
+    //  (`wait_within`): the child is read where the session it asked for stands, and the wait keeps the bound its own
+    //  command's line states (`COMMIT_BOUND_SECONDS`, through `bounded_for`), counted from the child's own start.
+    let answer: Answer = wait_under_bound(child, Some(group), line_bound_of(&command), b"");
+    let output: std::process::Output = std::process::Output {
+        status: answer.status,
+        stdout: answer.stdout,
+        stderr: answer.stderr,
+    };
     assert_ne!(
         std::os::unix::process::ExitStatusExt::signal(&output.status),
         Some(crate::support_observation::TIMED_OUT_SIGNAL),
@@ -1817,11 +1868,14 @@ fn published_url_form(
     fixture: &Fixture,
     origin: &Path,
 ) -> String {
-    let output = direct(fixture)
+    let mut command: std::process::Command = direct(fixture);
+    command
         .current_dir(origin)
-        .args(["rev-parse", "--verify", "--quiet", URL_FORM_DESTINATION])
-        .output()
-        .expect("rev-parse starts");
+        .args(["rev-parse", "--verify", "--quiet", URL_FORM_DESTINATION]);
+    // The bound is the one the command's own line states (`NATIVE_GIT_BOUND_SECONDS`, the supervisor's shared
+    //  backstop), read by the harness's own reader of that line, so this wait ends the query where the line does.
+    let within: Duration = line_bound_of(&command).kept;
+    let output = output_of_within_bound(&mut command, within).expect("rev-parse starts");
     let text: String = String::from_utf8_lossy(output.stdout.as_slice())
         .trim()
         .to_owned();
