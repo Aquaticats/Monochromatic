@@ -2040,13 +2040,17 @@ fn a_ledger_line_of_a_lifted_packages_test_source_names_it_where_it_stands() {
     let line: String = format!(
         "{lifted_file} | {THE_FUNCTION_THAT_WAITS} | .wait( | the library is lifted and the wait is not paid yet\n"
     );
-    let trees_of_the_fixture: Vec<SourceTree> = trees;
-    let named: Vec<String> = findings_in(
-        trees_of_the_fixture.as_slice(),
-        one_ledger(line.as_str()).as_slice(),
-        &[],
-    )
-    .expect("the fixture sources");
+    // What: the first reading, with the one line naming the lifted file where it stands.
+    // Why:  an empty answer here is the whole claim: the line is found, so the file it names is a test source of a
+    //       tree this guard read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const named = findingsIn(trees, oneLedger(line), [])
+    // ```
+    let named: Vec<String> =
+        findings_in(trees.as_slice(), one_ledger(line.as_str()).as_slice(), &[])
+            .expect("the fixture sources");
     // What: the second reading, taken after the package's own test source is written again holding no wait.
     // Why:  the same line must then be reported, or the first reading would also have passed had the guard read no
     //       file of that package at all.
@@ -2059,12 +2063,9 @@ fn a_ledger_line_of_a_lifted_packages_test_source_names_it_where_it_stands() {
         root.as_path(),
         &[(lifted_file.as_str(), A_PROGRAM_TEST_SOURCE_WITH_NO_WAIT)],
     );
-    let stale: Vec<String> = findings_in(
-        trees_of_the_fixture.as_slice(),
-        one_ledger(line.as_str()).as_slice(),
-        &[],
-    )
-    .expect("the fixture sources");
+    let stale: Vec<String> =
+        findings_in(trees.as_slice(), one_ledger(line.as_str()).as_slice(), &[])
+            .expect("the fixture sources");
     crate::testing::disposable_test_folders::remove(root.as_path());
     assert!(
         named.is_empty(),
