@@ -16,8 +16,8 @@ and that nothing of this round is left" report,
 and once after the cut merged,
 which the section "The resume of 2026-12-08" at the end reports.
 
-The tip this page ends on is `5eeceabb58`,
-the merge of `origin/main` at `af623f3e65`,
+The tip this page ends on is `5492d9d2`,
+the merge of `origin/main` at `ec27eabcef`,
 and `git merge-base --is-ancestor` holds for `b965895670`,
 the cut,
 and for `c1d16c93bf`,
@@ -849,14 +849,14 @@ Nothing else of `main`'s day reached a file this round changes:
 over `src/`,
 prints nothing.
 
-### The six runs, each at `5eeceabb58`
+### The six runs, each at `5492d9d2`
 
-The tip these runs read is `5eeceabb58`,
-the merge of `origin/main` at `af623f3e65`,
+The tip these runs read is `5492d9d2`,
+the merge of `origin/main` at `ec27eabcef`,
 which carries `b965895670` (the cut),
 `c1d16c93bf` (the re-export removal) and `7d359cdad2` (the mend of the kill-sweep tests),
 each an ancestor of it.
-Runs were made at three tips before this one as the tree moved under them,
+Runs were made at four tips before this one as the tree moved under them,
 and only these count:
 a run made before the last merge of `main` does not.
 
@@ -864,33 +864,33 @@ Each log names the commit as its first line and its exit status as its last,
 and each stands in the run's `keep/` folder under the name this page gives.
 
 - `cargo check` for every target,
-  log `resume-check-at-5eeceabb58….log`:
+  log `resume-check-at-5492d9d2….log`:
   `EXIT=0`.
 - clippy for every target with warnings denied,
-  log `resume-clippy-at-5eeceabb58….log`:
+  log `resume-clippy-at-5492d9d2….log`:
   `EXIT=0`.
 - `cargo fmt --check`,
-  log `resume-format-check-at-5eeceabb58….log`:
+  log `resume-format-check-at-5492d9d2….log`:
   `EXIT=0`,
   printing nothing.
 - the whole library target,
-  log `resume-whole-library-at-5eeceabb58….log`:
+  log `resume-whole-library-at-5492d9d2….log`:
   `Summary [ 284.464s] 12614 tests run: 12614 passed (1 slow), 61 skipped`,
   `EXIT=0`.
   None of the three library controls the session named as `main`'s own was red.
 - the whole `source_guard` module,
   filter `source_guard::`,
-  log `resume-source-guard-at-5eeceabb58….log`:
+  log `resume-source-guard-at-5492d9d2….log`:
   `Summary [  24.289s] 298 tests run: 298 passed, 12377 skipped`,
   `EXIT=0`,
   and the guard is green there by name:
 
   ```text
-  PASS [   4.870s] ( 82/298) monochromatic-git-policy-cli source_guard::every_test_wait_is_bounded_tests::every_test_wait_is_bounded
+  PASS [   5.053s] ( 85/298) monochromatic-git-policy-cli source_guard::every_test_wait_is_bounded_tests::every_test_wait_is_bounded
   ```
 
 - the executable's test target,
-  log `resume-whole-executable-at-5eeceabb58….log`:
+  log `resume-whole-executable-at-5492d9d2….log`:
   `Summary [ 342.244s] 1567 tests run: 1564 passed (4 slow), 3 failed, 4 skipped`,
   `EXIT=100`.
   Its three failures are the three controls the session names as `main`'s own on every commit,
@@ -917,16 +917,17 @@ and each stands in the run's `keep/` folder under the name this page gives.
 ### The split's line for round 12 at this tip
 
 `mise run //package/git-policy/cli:split:left`
-(log `resume-split-left-at-5eeceabb58….log`,
+(log `resume-split-left-at-5492d9d2….log`,
 `EXIT=1`) reads,
 whole:
 
 ```text
-round 12 split-test-waits-<folder>: not done (read 4812 files; 522 waits are given no bound in package/git-policy/cli/src/source_guard/test_waits_not_yet_bounded: …)
+round 12 split-test-waits-<folder>: not done (read 4811 files; 494 waits are given no bound in package/git-policy/cli/src/source_guard/test_waits_not_yet_bounded: …)
 ```
 
 `main` at the cut read `771` over one file.
-At this tip the folder holds 16 ledger files and 522 entries,
+At this tip the folder holds the ledger files the other rounds have not emptied yet,
+494 entries between them,
 the other rounds of the folder having paid theirs as well,
 and this round's own file is not among the files the line names,
 because this round deleted it.
@@ -934,7 +935,7 @@ The count `522` is the folder's,
 not this round's:
 what this round paid is still the 74 it measured,
 and the base's 771 less those 74 is 697,
-which is what the line read before the other rounds' merges landed.
+which is what this same line read before the other rounds' merges landed.
 
 ### What this resume did not verify
 
