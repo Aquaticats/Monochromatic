@@ -42,7 +42,7 @@ pub(crate) fn ask_git_var_explaining(
     // Why: `Command::output` would block a thread with no end, and its failure would say nothing about why.
     let output = match crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound(
         &mut command,
-        crate::service::wait_ceilings::PLUMBING_STEP_CEILING,
+        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING,
     ) {
         Ok(output) => output,
         Err(error) => {

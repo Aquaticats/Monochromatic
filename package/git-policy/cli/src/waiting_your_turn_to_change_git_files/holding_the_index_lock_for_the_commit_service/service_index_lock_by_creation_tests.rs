@@ -12,7 +12,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::putting_the_marked_file_in_place_as_the_lock::SYSTEM;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::Announce;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
-use crate::service::service_protocol_messages_and_name_checks::FailureCode;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::FailureCode;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,

@@ -41,7 +41,7 @@ use crate::the_commit_command::service_amend_replayed_the_commit_made_again::Ame
 /// What the branch shows once the service went silent.
 use crate::the_background_commit_helper::landing_commits::service_branch_shows::the_silent_service_after_a_prepare;
 /// How to reach the service.
-use crate::service::service_client_settings_and_watches::ClientConfig;
+use crate::asking_the_commit_service_to_save_a_commit::service_client_settings_and_watches::ClientConfig;
 /// The result and the after-commit work.
 /// What the service path returns:
 /// the transaction result for the lifecycle,
@@ -81,7 +81,7 @@ use crate::the_commit_command::service_prepare_ready_shapes::{
     NativeInputs,
     Ready,
 };
-use crate::service::wait_ceilings::HAND_OVER_GREETING_WAIT;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::HAND_OVER_GREETING_WAIT;
 /// The Git the short name of a held commit is asked for.
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// A path on the filesystem.
@@ -220,7 +220,7 @@ pub(crate) fn after_a_silent_or_failed_service(
                 cwd: placed.invocation.cwd,
                 journal: placed.journal,
                 id: placed.request_id,
-                wait: crate::service::wait_ceilings::LOOKING_FOR_A_LANDED_COMMIT,
+                wait: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOKING_FOR_A_LANDED_COMMIT,
             })
         }
         _ => None,

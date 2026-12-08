@@ -31,7 +31,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_an
 use crate::the_background_commit_helper::finishing_what_an_earlier_commit_service_left_open::earlier_service_process_look_answers::Hold;
 /// The instance a Git directory belongs to,
 /// which the commands the waiting line names carry.
-use crate::service::service_instance::instance_of;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::instance_of;
 /// The Git directory the lines are about.
 use std::path::Path;
 /// The switches that say each line once in a process.

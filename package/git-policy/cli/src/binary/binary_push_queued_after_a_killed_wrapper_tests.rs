@@ -43,7 +43,7 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::wo
     state_directory,
 };
 use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use git_policy_cli::service::service_fault::AFTER_PROMOTE;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::AFTER_PROMOTE;
 use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::process::{
@@ -136,7 +136,7 @@ fn commit_and_die_after_promote(
     );
     command.env("XDG_RUNTIME_DIR", &setup.service.runtime);
     command.env(
-        git_policy_cli::service::service_fault::FAULT_VARIABLE,
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::FAULT_VARIABLE,
         AFTER_PROMOTE,
     );
     // The bound is the one the command's own line states (`COMMIT_BOUND_SECONDS`, through `wrapped_commit`), read by the
@@ -596,8 +596,8 @@ fn commit_and_die_after_the_verdict(
     );
     command.env("XDG_RUNTIME_DIR", &setup.service.runtime);
     command.env(
-        git_policy_cli::service::service_fault::FAULT_VARIABLE,
-        git_policy_cli::service::service_fault::AFTER_THE_VERDICT,
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::FAULT_VARIABLE,
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::AFTER_THE_VERDICT,
     );
     // The bound is the one the command's own line states (`COMMIT_BOUND_SECONDS`, through `wrapped_commit`), read by the
     //  harness's own reader of that line, so this wait ends the commit where its line's `timeout` does.

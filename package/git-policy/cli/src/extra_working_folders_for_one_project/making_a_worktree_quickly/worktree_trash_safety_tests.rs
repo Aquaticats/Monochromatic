@@ -1441,7 +1441,7 @@ fn a_non_utf8_worktree_is_named_by_a_record_and_emptied_by_its_path_bytes() {
 fn no_service_reach<'a>() -> Reach<'a> {
     return Reach {
         router: &|_git: &Path, _directory: &Path| return None,
-        starter: &|_host: &crate::service::service_host_of_a_worktree::ServiceHost| return Ok(()),
+        starter: &|_host: &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_host_of_a_worktree::ServiceHost| return Ok(()),
         start_wait: std::time::Duration::from_millis(400),
     };
 }

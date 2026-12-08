@@ -23,7 +23,7 @@
 //! ```
 
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_kinds_and_their_names::WorkKind;
-use crate::service::service_review_key::ReviewKey;
+use crate::reviewing_landed_commits_against_standards::review_gateway_credential::ReviewKey;
 use std::path::PathBuf;
 
 /// The kinds of work the service runs itself:

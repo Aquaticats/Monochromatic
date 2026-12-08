@@ -20,13 +20,13 @@ use crate::the_background_commit_helper::landing_commits::service_scratch_ref_na
     scratch_ref,
 };
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::Announce;
-use crate::service::service_journal::write_intent;
-use crate::service::service_journal_file_names::{
+use crate::the_background_commit_helper::landing_commits::service_journal::write_intent;
+use crate::the_background_commit_helper::landing_commits::service_journal_file_names::{
     OPEN_EXTENSION,
     batch_path,
 };
-use crate::service::service_journal_intent_text_and_parse::Intent;
-use crate::service::service_protocol_messages_and_name_checks::FailureCode;
+use crate::the_background_commit_helper::landing_commits::service_journal_intent_text_and_parse::Intent;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::FailureCode;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -136,7 +136,7 @@ fn end_the_batch(
         git: git_context(),
         journal: journal.clone(),
         on_objects_written: None,
-        lock_ceiling: crate::service::wait_ceilings::LANDING_LOCK_CEILING,
+        lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
     };
     let said: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
     let announce = |note: Announce| {
@@ -357,7 +357,7 @@ fn a_dropped_batch_does_not_remove_a_scratch_reference_another_command_wrote() {
         git: git_context(),
         journal,
         on_objects_written: None,
-        lock_ceiling: crate::service::wait_ceilings::LANDING_LOCK_CEILING,
+        lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
     };
     let drop: DropTheBatch<'_> = DropTheBatch {
         git: &context.git,

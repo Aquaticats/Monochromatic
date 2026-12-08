@@ -66,7 +66,7 @@ fn tell_one_abandoned_relink(
             Err(problem) => crate::service_error!(
                 "the abandoned relink of {} {} could not be recorded in the worktree's own Git directory ({}), so it is recorded where the record was drained from instead: {problem}",
                 item.id(),
-                crate::service::service_timing_life_lines::in_the_repository_at(
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                     item.repository.as_path()
                 ),
                 worktree_git_dir.display()
@@ -83,7 +83,7 @@ fn tell_one_abandoned_relink(
             crate::service_error!(
                 "the abandoned relink of {} {} could not be recorded for the person: {problem}",
                 item.id(),
-                crate::service::service_timing_life_lines::in_the_repository_at(
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                     item.repository.as_path()
                 )
             );
@@ -145,7 +145,7 @@ pub(crate) fn tell_about_given_up(
                     crate::service_error!(
                         "the abandoned relink of {} {} names no tool this release knows, so no notice names a command to run",
                         item.id(),
-                        crate::service::service_timing_life_lines::in_the_repository_at(
+                        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                             item.repository.as_path()
                         )
                     );
@@ -170,7 +170,7 @@ pub(crate) fn tell_about_given_up(
             crate::service_error!(
                 "the abandoned push of {} {} could not be recorded for the person: {problem}",
                 item.oid,
-                crate::service::service_timing_life_lines::in_the_repository_at(
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                     item.repository.as_path()
                 )
             );
@@ -233,7 +233,7 @@ impl crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_
             );
         }
         if given_up.kind == WorkKind::Push {
-            crate::service::service_push_programs_held_in_memory::forget(
+            crate::the_background_commit_helper::the_service_program::service_push_programs_held_in_memory::forget(
                 given_up.git_dir.as_path(),
                 given_up.id().as_str(),
             );

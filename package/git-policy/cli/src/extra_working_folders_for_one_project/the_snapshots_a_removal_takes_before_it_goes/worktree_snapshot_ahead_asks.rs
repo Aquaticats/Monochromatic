@@ -36,16 +36,16 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_enqueue::enqueue;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_kinds_and_their_names::WorkKind;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem;
-use crate::service::service_client_listen_and_ask_to_retire::START_WAIT;
-use crate::service::service_client_settings_and_watches::{
+use crate::asking_the_commit_service_to_save_a_commit::service_client_listen_and_ask_to_retire::START_WAIT;
+use crate::asking_the_commit_service_to_save_a_commit::service_client_settings_and_watches::{
     Activation,
     ClientConfig,
 };
-use crate::service::service_client_wake::wake;
-use crate::service::service_protocol_messages_and_name_checks::HEARTBEAT_SILENCE;
+use crate::asking_the_commit_service_to_save_a_commit::service_client_wake::wake;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::HEARTBEAT_SILENCE;
 /// The one step that starts this worktree's service and reports a start that sent no greeting.
-use crate::service::service_server_start_by_the_wrapper::start_the_server_of;
-use crate::service::wait_ceilings::{
+use crate::the_background_commit_helper::the_service_program::service_server_start_by_the_wrapper::start_the_server_of;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::{
     ANSWER_CEILING,
     SHORT_EXTRA_WAIT,
     START_CEILING,

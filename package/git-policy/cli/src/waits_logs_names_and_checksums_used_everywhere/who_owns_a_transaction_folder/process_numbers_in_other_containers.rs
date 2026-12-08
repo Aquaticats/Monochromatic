@@ -18,7 +18,7 @@
 
 /// The longest a merge waits for a foreign program's `index.lock`,
 /// which the patience is derived from.
-use crate::service::wait_ceilings::MERGE_LOCK_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::MERGE_LOCK_CEILING;
 use std::path::Path;
 use std::time::{
     Duration,

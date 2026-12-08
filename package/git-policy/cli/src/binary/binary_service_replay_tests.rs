@@ -44,7 +44,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
 use crate::test_process_owner::spawn_owned;
 use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
-use git_policy_cli::service::service_fault::QUEUED_DIRECTORY_VARIABLE;
+use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::QUEUED_DIRECTORY_VARIABLE;
 use git_policy_cli::transaction::transaction_phase::PHASE_SIGNAL_VARIABLE;
 use std::ffi::{
     OsStr,

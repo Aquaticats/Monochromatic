@@ -14,13 +14,13 @@ import { realpath, } from 'node:fs/promises';
 
 /**
  The service program: the wrapper's own executable, installed by the image build. The service is its mode, selected by the
- words of `SERVICE_MODE_WORDS` first in the arguments (`src/service/service_main.rs`).
+ words of `SERVICE_MODE_WORDS` first in the arguments (`src/the_background_commit_helper/the_service_program/the_service_as_a_mode_of_the_program.rs`).
  */
 const SERVICE_PROGRAM = '/opt/native/monochromatic-git-policy-cli';
 
 /**
  The words, first in the arguments, that select the service mode of the executable. A control
- (`e2e/service-mode-words.unit.test.ts`) fails when it differs from `SERVICE_WORDS` in `src/service/service_main.rs`.
+ (`e2e/service-mode-words.unit.test.ts`) fails when it differs from `SERVICE_WORDS` in `src/the_background_commit_helper/the_service_program/the_service_as_a_mode_of_the_program.rs`.
  */
 export const SERVICE_MODE_WORDS = [
   'monochromatic-git-policy-cli',
@@ -35,13 +35,13 @@ const SERVICE_GIT = '/usr/bin/git';
 
 /**
  Environment variable that arms one fault point of the service
- (`src/service/service_fault.rs`): the call stands in the release executable
+ (`src/waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/fault_points_the_service_can_be_told_to_hit.rs`): the call stands in the release executable
  and the read of the variable does not.
  */
 const FAULT_VARIABLE = 'CLI_GIT_TEST_ONLY_SERVICE_FAULT';
 
 /**
- The 128-bit FNV-1a offset basis and prime of the instance name (`src/service/service_instance.rs`).
+ The 128-bit FNV-1a offset basis and prime of the instance name (`src/what_the_wrapper_and_the_commit_helper_say_to_each_other/naming_the_service_of_one_worktree/service_instance.rs`).
  */
 const FNV_OFFSET = 0x6C_62_27_2E_07_BB_01_42_62_B8_21_75_62_95_C5_8Dn;
 
@@ -96,7 +96,7 @@ async function resolvedOrGiven(path: string,): Promise<string> {
 
 /**
  The name of the service instance of a worktree: 32 hexadecimal digits of the FNV-1a hash of the real path of its own Git
- directory, the name `src/service/service_instance.rs` gives it.
+ directory, the name `src/what_the_wrapper_and_the_commit_helper_say_to_each_other/naming_the_service_of_one_worktree/service_instance.rs` gives it.
  The wrapper derives the socket from it, so the suite starts each worktree's service under the same name.
 
  @param gitDir - the worktree's own Git directory (`.git` of the main worktree, `.git/worktrees/<id>` of a linked one)

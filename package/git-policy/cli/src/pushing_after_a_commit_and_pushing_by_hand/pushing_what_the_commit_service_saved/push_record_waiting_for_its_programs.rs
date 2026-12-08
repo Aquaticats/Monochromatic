@@ -179,7 +179,7 @@ pub(crate) fn reading_in_the_service(
     let (item, command): (WorkItem, String) = record_and_command_of(work_dir, id)?;
     // The values are this process's own memory here, because this reading is only ever the service's look.
     let waits: bool = !proven_gone(command.as_str())
-        && crate::service::service_push_programs_held_in_memory::held(item.git_dir.as_path(), id)
+        && crate::the_background_commit_helper::the_service_program::service_push_programs_held_in_memory::held(item.git_dir.as_path(), id)
             .is_none();
     return Some(Reading {
         item,

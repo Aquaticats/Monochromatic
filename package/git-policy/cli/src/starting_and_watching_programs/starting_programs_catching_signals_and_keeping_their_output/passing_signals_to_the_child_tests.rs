@@ -161,7 +161,8 @@ fn moved_body(mode: &str) -> Option<Vec<String>> {
             }
             let mine: i32 = i32::try_from(std::process::id()).expect("a process ID fits");
             let stopped: Option<(i32, Option<i32>)> =
-                crate::service::service_client_interrupted::stop();
+                crate::asking_the_commit_service_to_save_a_commit::service_client_interrupted::stop(
+                );
             if stopped != Some((libc::SIGTERM, Some(mine))) {
                 failures.push(format!("the wait is told which signal the person sent, and the process the kernel named as its sender: {stopped:?}"));
             }

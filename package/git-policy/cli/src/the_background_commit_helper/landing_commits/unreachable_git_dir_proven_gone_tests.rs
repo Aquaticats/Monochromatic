@@ -517,7 +517,7 @@ fn the_mount_table_is_read_again_after_a_drive_is_mounted() {
         "the table is read again, so the mounted root that is answering proves the repository gone"
     );
     assert!(
-        crate::service::service_unit_folders_and_the_worktree_of_an_instance::worktree_is_gone(
+        crate::the_background_commit_helper::the_service_program::service_unit_folders_and_the_worktree_of_an_instance::worktree_is_gone(
             git_dir.as_path()
         ),
         "the question the service asks reads the same table and answers the same"

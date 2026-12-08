@@ -22,7 +22,7 @@ use super::{
     trigger_line,
 };
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::fixture;
-use crate::service::service_instance::instance_of;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::instance_of;
 use crate::testing::disposable_test_folders::remove;
 use std::path::{
     Path,

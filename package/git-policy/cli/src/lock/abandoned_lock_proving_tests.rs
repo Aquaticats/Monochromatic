@@ -1100,7 +1100,7 @@ fn a_freed_name_taken(fixture: FreedName) -> TakenName {
     let pid_file: PathBuf = pid_file_beside(lock.as_path());
     let (new_pid, _new_identity, _holder) = live_holder();
     let taken: PathBuf = common_dir.clone();
-    crate::service::service_fault::hooks::set(
+    crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::hooks::set(
         UNLINKED_THE_LOCK,
         std::rc::Rc::new(move || {
             // The removal's last look starts here, so the arm answers every read of the PID file from this point as one
@@ -1166,7 +1166,7 @@ fn a_freed_name_taken(fixture: FreedName) -> TakenName {
     let ended: Ended = crate::lock::lock_metadata_arm::with_arm(arm, || {
         return looked(common_dir.as_path(), "index.lock");
     });
-    crate::service::service_fault::hooks::clear();
+    crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::hooks::clear();
     return TakenName {
         common_dir,
         lock,

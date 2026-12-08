@@ -23,9 +23,9 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 use crate::the_background_commit_helper::landing_commits::service_land_follow::build_index;
 use crate::the_background_commit_helper::landing_commits::service_land_follow::index_reset::IndexPaths;
 use crate::saving_copies_of_what_a_command_would_throw_away::autostash_carry::carry_stages;
-use crate::service::service_journal::mark_indexed;
-use crate::service::service_journal_intent_text_and_parse::Intent;
-use crate::service::service_protocol_messages_and_name_checks::FailureCode;
+use crate::the_background_commit_helper::landing_commits::service_journal::mark_indexed;
+use crate::the_background_commit_helper::landing_commits::service_journal_intent_text_and_parse::Intent;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::FailureCode;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::path::Path;
 
@@ -86,7 +86,7 @@ pub fn follow_up(
         crate::the_background_commit_helper::landing_commits::service_land_follow::cleanup_done(
             git, repository, intent, journal,
         );
-    if crate::service::service_fault::fails("build-index") {
+    if crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::fails("build-index") {
         return false;
     }
     // The new index is built beside the real one and installed by the release of the lock the landing holds.
@@ -174,7 +174,7 @@ pub fn finish_after_move(
             crate::service_error!(
                 "batch {} {} stays open: the head of the worktree cannot be read ({code:?}), so the index is left as it is",
                 intent.seq,
-                crate::service::service_timing_life_lines::in_the_repository_at(repository)
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository)
             );
             false
         }

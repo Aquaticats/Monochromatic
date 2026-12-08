@@ -307,7 +307,7 @@ fn a_line_the_thread_of_this_process_took_is_no_error_of_the_stream() {
             crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::state_the_words(
                 crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::DiagnosticWords {
                     message_prefix: "monochromatic-git-policy-cli",
-                    longest_wait: crate::service::wait_ceilings::WARNING_WRITE_CEILING,
+                    longest_wait: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WARNING_WRITE_CEILING,
                 },
             );
             crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::give_the_thread(Box::new(

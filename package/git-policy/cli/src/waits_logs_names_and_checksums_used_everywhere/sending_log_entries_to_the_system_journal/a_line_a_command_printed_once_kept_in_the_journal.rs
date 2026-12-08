@@ -7,7 +7,7 @@
 //!  its standard error is a person's terminal or an agent's capture,
 //!  and both are gone when the command ends,
 //!  so a line a command printed once is recoverable afterwards only from the journal
-//!  (`service/client_journal.rs`,
+//!  (`waits_logs_names_and_checksums_used_everywhere/sending_log_entries_to_the_system_journal/journal_entry_from_the_wrapper.rs`,
 //!  `journalctl --identifier=monochromatic-git-policy-cli`).
 //!  A command whose work ends a process has more to lose than a notice:
 //!  the project made the account's journal the record of who a forced removal ended
@@ -27,8 +27,8 @@
 //! keepTheLineInTheJournal(line, fields); // one datagram, and nothing waits for it
 //! ```
 
-use crate::service::client_journal::record_entry;
-use crate::service::journald_native_the_words_of_one_entry::Priority;
+use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journal_entry_from_the_wrapper::record_entry;
+use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
 
 /// What:
 ///  Send one printed line as one journal entry of the wrapper's own identifier,

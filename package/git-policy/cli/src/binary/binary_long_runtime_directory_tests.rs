@@ -32,16 +32,16 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
 };
 use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use git_policy_cli::service::service_address_of_a_worktree::{
+use git_policy_cli::the_background_commit_helper::the_service_program::service_address_of_a_worktree::{
     socket_address_of,
     the_address_is_there,
 };
-use git_policy_cli::service::service_instance::{
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::{
     instance_of,
     longest_runtime_directory,
     socket_path,
 };
-use git_policy_cli::service::service_server_socket_binding::{
+use git_policy_cli::the_background_commit_helper::the_service_program::service_server_socket_binding::{
     Bind,
     address_text,
 };
@@ -97,7 +97,7 @@ fn runtime_directory_of_length(
         format!("{tag}{}", "x".repeat(room - tag.len()))
     } else {
         let mut digest: String =
-            git_policy_cli::service::service_instance::digest_of_bytes(tag.as_bytes());
+            git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::digest_of_bytes(tag.as_bytes());
         digest.truncate(room);
         digest
     };
@@ -222,7 +222,7 @@ fn a_commit_is_made_where_the_runtime_directory_is_past_what_a_socket_path_carri
         panic!("a runtime directory this long is served at an abstract name")
     };
     assert!(
-        git_policy_cli::service::service_address_of_a_worktree::the_address_is_there(
+        git_policy_cli::the_background_commit_helper::the_service_program::service_address_of_a_worktree::the_address_is_there(
             &Bind::Abstract(name.clone())
         ),
         "the service answers at the abstract name {name}"

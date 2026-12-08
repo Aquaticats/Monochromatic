@@ -39,7 +39,7 @@ use crate::invocation::wrapper_controls::{
     no_controls,
 };
 use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::PolicyId;
-use crate::service::service_instance::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::{
     SOCKET_DIRECTORY,
     socket_for,
 };
@@ -936,11 +936,11 @@ fn doctor_tells_how_many_batches_the_earlier_release_left_open_and_names_the_com
     let journal: PathBuf =
         state
             .join("cli-git/service")
-            .join(crate::service::service_instance::instance_of(
+            .join(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::instance_of(
                 git_dir.as_path(),
             ));
     std::fs::create_dir_all(&journal).expect("the earlier journal");
-    let intent = crate::service::service_journal_intent_text_and_parse::Intent {
+    let intent = crate::the_background_commit_helper::landing_commits::service_journal_intent_text_and_parse::Intent {
         seq: 1,
         repository: repo.clone(),
         common_dir: git_dir.clone(),
@@ -958,8 +958,11 @@ fn doctor_tells_how_many_batches_the_earlier_release_left_open_and_names_the_com
         transports: Vec::new(),
         staging_index: None,
     };
-    crate::service::service_journal::write_intent(journal.as_path(), &intent)
-        .expect("an open batch");
+    crate::the_background_commit_helper::landing_commits::service_journal::write_intent(
+        journal.as_path(),
+        &intent,
+    )
+    .expect("an open batch");
     let (code, stdout, stderr) = doctor();
     assert_eq!((code, stdout.as_str()), (0, ""));
     assert!(
@@ -968,10 +971,10 @@ fn doctor_tells_how_many_batches_the_earlier_release_left_open_and_names_the_com
         "{stderr}"
     );
     assert!(
-        crate::service::service_journal_file_names::batch_path(
+        crate::the_background_commit_helper::landing_commits::service_journal_file_names::batch_path(
             journal.as_path(),
             1,
-            crate::service::service_journal_file_names::OPEN_EXTENSION
+            crate::the_background_commit_helper::landing_commits::service_journal_file_names::OPEN_EXTENSION
         )
         .exists(),
         "the doctor changed nothing"
@@ -1203,9 +1206,9 @@ impl GreetingService {
             std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
         let seen: std::sync::Arc<std::sync::atomic::AtomicBool> = std::sync::Arc::clone(&stopped);
         let serving: std::thread::JoinHandle<()> = std::thread::spawn(move || {
-            let mut greeting: String = crate::service::service_protocol_encode_service_messages::encode_service(
-                &crate::service::service_protocol_messages_and_name_checks::ServiceMessage::Welcome {
-                    version: crate::service::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
+            let mut greeting: String = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_encode_service_messages::encode_service(
+                &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::ServiceMessage::Welcome {
+                    version: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
                     release: Some(String::from("the release this control stands in for")),
                 },
             );

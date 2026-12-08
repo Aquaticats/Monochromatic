@@ -12,7 +12,7 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
 };
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_claim_watch_writing_a_note::next_service_note_point;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WORK_DIRECTORY;
-use crate::service::service_fault::hooks::{
+use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::hooks::{
     HoldOnAnyThread,
     hold_on_any_thread,
 };

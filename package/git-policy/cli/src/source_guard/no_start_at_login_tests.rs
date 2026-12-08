@@ -204,7 +204,7 @@ const FORBIDDEN_IN_CODE: &[&str] = &[
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MAY_HOLD = [{ file: 'service/service_server_earlier_release_units.rs', text: 'sockets.target.wants', line: '.join("sockets.target.wants")', why: 'the link an earlier release made is read and removed, never written' }];
+/// const MAY_HOLD = [{ file: 'the_background_commit_helper/the_service_program/service_server_earlier_release_units.rs', text: 'sockets.target.wants', line: '.join("sockets.target.wants")', why: 'the link an earlier release made is read and removed, never written' }];
 /// ```
 struct MayHold {
     /// The release source the use stands in,
@@ -224,7 +224,7 @@ struct MayHold {
 /// one line each.
 const MAY_HOLD: &[MayHold] = &[
     MayHold {
-        file: "service/service_server_earlier_release_units.rs",
+        file: "the_background_commit_helper/the_service_program/service_server_earlier_release_units.rs",
         text: ".wants",
         line: ".join(\"sockets.target.wants\")",
         why: "the link an earlier release made into `sockets.target.wants` is read and removed here, and no link is written",
@@ -242,13 +242,13 @@ const MAY_HOLD: &[MayHold] = &[
         why: "`doctor` reads the second place such a link stands, for the same reason",
     },
     MayHold {
-        file: "service/service_server_start_through_the_manager.rs",
+        file: "the_background_commit_helper/the_service_program/service_server_start_through_the_manager.rs",
         text: "\"systemd-run\"",
         line: "const PROGRAM: &str = \"systemd-run\";",
         why: "the enhancement's one start of the manager's own scope, which runs the command the wrapper starts beside the caller; owner, 2026-12-03",
     },
     MayHold {
-        file: "service/service_server_earlier_release_units_the_stop.rs",
+        file: "the_background_commit_helper/the_service_program/service_server_earlier_release_units_the_stop.rs",
         text: "program_on_path(\"systemctl\")",
         line: "return program_on_path(\"systemctl\");",
         why: "the earlier release's one `systemctl --user stop`, which ends the unit an earlier release loaded for this instance; round C2",
@@ -933,7 +933,7 @@ fn the_excuse_names_the_line_it_covers() {
     assert_eq!(
         the_entry_a_line_takes(
             MAY_HOLD,
-            "service/service_server_earlier_release_units.rs",
+            "the_background_commit_helper/the_service_program/service_server_earlier_release_units.rs",
             "        .join(\"sockets.target.wants\")",
             ".wants",
             taken.as_slice(),
@@ -944,7 +944,7 @@ fn the_excuse_names_the_line_it_covers() {
     assert_eq!(
         the_entry_a_line_takes(
             MAY_HOLD,
-            "service/service_server_earlier_release_units.rs",
+            "the_background_commit_helper/the_service_program/service_server_earlier_release_units.rs",
             "        .join(\"graphical.target.wants\")",
             ".wants",
             taken.as_slice(),
@@ -966,7 +966,7 @@ fn the_excuse_names_the_line_it_covers() {
     assert_eq!(
         the_entry_a_line_takes(
             MAY_HOLD,
-            "service/service_server_earlier_release_units.rs",
+            "the_background_commit_helper/the_service_program/service_server_earlier_release_units.rs",
             "        .join(\"sockets.target.wants\")",
             ".requires",
             taken.as_slice(),
@@ -979,7 +979,7 @@ fn the_excuse_names_the_line_it_covers() {
     assert_eq!(
         the_entry_a_line_takes(
             MAY_HOLD,
-            "service/service_server_earlier_release_units.rs",
+            "the_background_commit_helper/the_service_program/service_server_earlier_release_units.rs",
             "        .join(\"sockets.target.wants\")",
             ".wants",
             one_taken.as_slice(),
@@ -990,7 +990,7 @@ fn the_excuse_names_the_line_it_covers() {
     assert_eq!(
         the_entry_a_line_takes(
             MAY_HOLD,
-            "service/service_server_start_through_the_manager.rs",
+            "the_background_commit_helper/the_service_program/service_server_start_through_the_manager.rs",
             "const PROGRAM: &str = \"systemd-run\";",
             "\"systemd-run\"",
             taken.as_slice(),
@@ -1001,7 +1001,7 @@ fn the_excuse_names_the_line_it_covers() {
     assert_eq!(
         the_entry_a_line_takes(
             MAY_HOLD,
-            "service/service_server_earlier_release_units_the_stop.rs",
+            "the_background_commit_helper/the_service_program/service_server_earlier_release_units_the_stop.rs",
             "    return program_on_path(\"systemctl\");",
             "program_on_path(\"systemctl\")",
             taken.as_slice(),
@@ -1103,7 +1103,7 @@ fn the_members_after(
 ///  `:94` to `:100`;
 ///  the restart this list lost is the repair `07b4fbbdd6` removed).
 ///  Scope:
-///  the one file `service/systemd_dbus.rs`,
+///  the one file `the_background_commit_helper/talking_to_the_systemd_user_manager/systemd_dbus.rs`,
 ///  read as its code lines
 ///  (a comment line is no code and holds no call);
 ///  a call of the manager made from another file is what `no_release_code_names_a_manager_member` refuses,
@@ -1122,7 +1122,10 @@ fn the_members_after(
 /// ```
 #[test]
 fn the_manager_s_client_calls_only_what_a_stop_needs() {
-    let text: String = std::fs::read_to_string(native_root().join("service/systemd_dbus.rs"))
+    let text: String =
+        std::fs::read_to_string(native_root().join(
+            "the_background_commit_helper/talking_to_the_systemd_user_manager/systemd_dbus.rs",
+        ))
         .expect("the manager's client");
     let source: String = code_lines(text.as_str())
         .iter()
@@ -1341,7 +1344,7 @@ fn no_release_code_line_makes_the_manager_read_every_unit_it_holds() {
 ///  (`doc/decision/cli-git-zfs-boot-units-start-at-boot-and-the-reload-guard.md`).
 #[test]
 fn the_boot_start_exception_is_one_file_and_one_target() {
-    let elsewhere: &str = "service/service_instance.rs";
+    let elsewhere: &str = "what_the_wrapper_and_the_commit_helper_say_to_each_other/naming_the_service_of_one_worktree/service_instance.rs";
     for file in UNIT_TEXTS_INSTALLED_AT_BOOT {
         let text: String =
             std::fs::read_to_string(native_root().join(file)).expect("a unit text file");

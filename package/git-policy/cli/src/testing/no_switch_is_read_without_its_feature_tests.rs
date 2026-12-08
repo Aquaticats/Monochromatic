@@ -51,8 +51,8 @@ use crate::push::push_deadline_and_patience_settings::{
     CONNECTED_WINDOW_VARIABLE,
     connected_window,
 };
-use crate::service::journald_native_the_sink::TEST_SOCKET_VARIABLE;
-use crate::service::service_fault::{
+use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE;
+use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::{
     FAULT_VARIABLE,
     FIRST_BATCH_VARIABLE,
     QUEUED_DIRECTORY_VARIABLE,
@@ -60,11 +60,11 @@ use crate::service::service_fault::{
     queued,
     reach,
 };
-use crate::service::service_warm_request_control_window::{
+use crate::the_background_commit_helper::the_service_program::service_warm_request_control_window::{
     PARK_VARIABLE,
     the_answer_waits_where_a_control_says,
 };
-use crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW;
 use crate::start_probe::TestSwitch;
 use crate::start_probe::probe_test_switch::{
     KEEP_DESCRIPTOR_VARIABLE,
@@ -193,7 +193,7 @@ fn the_answers_a_build_without_the_feature_gives() {
     // The address an entry goes to: a released run reaches nothing here, because a unit-test build that was given no
     // switch names no socket at all, and a build that read the switch would name the one this run was given.
     assert_eq!(
-        crate::service::client_journal::target(),
+        crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journal_entry_from_the_wrapper::target(),
         None,
         "a release build read {TEST_SOCKET_VARIABLE}"
     );

@@ -191,7 +191,7 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
         //  claimed while that command lives (`push_record_waiting_for_its_programs.rs`); the look it was left by owes the
         //  moment when the command may be gone, which is the same pause every other later look takes.
         if !claims.waiting_for_programs.is_empty() {
-            crate::service::service_timing_log_entry::log(
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log(
                 crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_record_waiting_for_its_programs::the_look_left_them_waiting(
                     claims.waiting_for_programs.as_slice(),
                     LOOK_AGAIN_AFTER_DEFERRING,

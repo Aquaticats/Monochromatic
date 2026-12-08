@@ -27,7 +27,7 @@ use crate::commit::conclusion_cleanup::{
     SEQUENCER_DIRECTORY,
 };
 use crate::commit::conclusion_copy::the_state_of_a_conclusion;
-use crate::service::service_protocol_messages_and_name_checks::Cleanup;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::Cleanup;
 use crate::the_commit_command::service_prepare_ready_shapes::ReadyShape;
 use crate::the_commit_command::service_replay_conclusion::the_state_read_failure;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;

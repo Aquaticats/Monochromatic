@@ -63,7 +63,7 @@ use super::owed_index_repair_the_entries_it_reads::{
     worktree_object,
 };
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_message_text;
-use crate::service::service_protocol_messages_and_name_checks::FailureCode;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::FailureCode;
 use crate::the_background_commit_helper::landing_commits::owed_index_entries::{
     Entry,
     head_entries,

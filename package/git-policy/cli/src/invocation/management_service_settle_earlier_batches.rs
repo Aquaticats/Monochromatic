@@ -68,12 +68,12 @@ use crate::the_background_commit_helper::finishing_what_an_earlier_commit_servic
 };
 use crate::names_kept_from_the_earlier_release::telling_whether_an_earlier_commit_service_still_runs::earlier_service_unsure_program::UnsureProgram;
 use crate::the_background_commit_helper::landing_commits::service_land_finish::Handled;
-use crate::service::service_instance::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::{
     earlier_service_unit_instance,
     earlier_socket_unit_instance,
     instance_of,
 };
-use crate::service::wait_ceilings::SETTLE_LOCK_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SETTLE_LOCK_CEILING;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::ffi::OsString;
 use std::path::{

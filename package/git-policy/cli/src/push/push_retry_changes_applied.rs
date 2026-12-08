@@ -98,7 +98,7 @@ impl PushRetries {
             due,
         });
         for gone in replaced {
-            crate::service::service_push_programs_held_in_memory::forget(git_dir, gone.as_str());
+            crate::the_background_commit_helper::the_service_program::service_push_programs_held_in_memory::forget(git_dir, gone.as_str());
         }
     }
 
@@ -136,7 +136,7 @@ impl PushRetries {
             .collect();
         self.waiting = without_branch(std::mem::take(&mut self.waiting), git_dir, branch_ref);
         for item in ended {
-            crate::service::service_push_programs_held_in_memory::forget(git_dir, item.as_str());
+            crate::the_background_commit_helper::the_service_program::service_push_programs_held_in_memory::forget(git_dir, item.as_str());
         }
     }
 

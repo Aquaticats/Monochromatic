@@ -34,12 +34,12 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
 };
 use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
-use git_policy_cli::service::service_address_of_a_worktree::{
+use git_policy_cli::the_background_commit_helper::the_service_program::service_address_of_a_worktree::{
     socket_address_of,
     the_address_is_there,
 };
-use git_policy_cli::service::service_instance::instance_of;
-use git_policy_cli::service::service_server_socket_binding::Bind;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::instance_of;
+use git_policy_cli::the_background_commit_helper::the_service_program::service_server_socket_binding::Bind;
 use std::path::{
     Path,
     PathBuf,
@@ -135,7 +135,7 @@ pub(super) fn the_log_beside(
     repo: &Path,
 ) -> PathBuf {
     let instance: String = instance_of(repo.join(".git").as_path());
-    let folder: PathBuf = runtime.join(git_policy_cli::service::service_instance::SOCKET_DIRECTORY);
+    let folder: PathBuf = runtime.join(git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::SOCKET_DIRECTORY);
     let mut found: Vec<PathBuf> = std::fs::read_dir(folder.as_path())
         .expect("the folder this worktree's service files sit in")
         .flatten()
@@ -203,7 +203,7 @@ pub(super) fn leave(
     runtime: &Path,
     fixture: &Fixture,
 ) {
-    git_policy_cli::service::service_client_listen_and_ask_to_retire::ask_to_retire(address);
+    git_policy_cli::asking_the_commit_service_to_save_a_commit::service_client_listen_and_ask_to_retire::ask_to_retire(address);
     let began: Instant = Instant::now();
     while the_address_is_there(address) && began.elapsed() < Duration::from_secs(15) {
         std::thread::sleep(Duration::from_millis(20));
@@ -421,9 +421,9 @@ fn two_starts_at_once_leave_one_service() {
     let (fixture, repo, runtime) = prepared("starts-race");
     let instance: String = instance_of(repo.join(".git").as_path());
     let address: Bind = address_of(runtime.as_path(), repo.as_path());
-    let server = git_policy_cli::service::service_server_start_what_a_start_needs::ServerToStart {
+    let server = git_policy_cli::the_background_commit_helper::the_service_program::service_server_start_what_a_start_needs::ServerToStart {
         address: address.clone(),
-        directory: runtime.join(git_policy_cli::service::service_instance::SOCKET_DIRECTORY),
+        directory: runtime.join(git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::SOCKET_DIRECTORY),
         runtime_dir: runtime.clone(),
         instance: instance.clone(),
         git_dir: repo.join(".git"),
@@ -435,13 +435,13 @@ fn two_starts_at_once_leave_one_service() {
     let one = server.clone();
     let two = server.clone();
     let first = std::thread::spawn(move || {
-        return git_policy_cli::service::service_server_start_by_the_wrapper::start(&one);
+        return git_policy_cli::the_background_commit_helper::the_service_program::service_server_start_by_the_wrapper::start(&one);
     });
     let second = std::thread::spawn(move || {
-        return git_policy_cli::service::service_server_start_by_the_wrapper::start(&two);
+        return git_policy_cli::the_background_commit_helper::the_service_program::service_server_start_by_the_wrapper::start(&two);
     });
     let outcomes: Vec<
-        git_policy_cli::service::service_server_start_what_a_start_needs::StartAttempt,
+        git_policy_cli::the_background_commit_helper::the_service_program::service_server_start_what_a_start_needs::StartAttempt,
     > = vec![
         first.join().expect("the first start ends"),
         second.join().expect("the second start ends"),
@@ -450,7 +450,7 @@ fn two_starts_at_once_leave_one_service() {
         outcomes.iter().any(|outcome| {
             return matches!(
                 outcome,
-                git_policy_cli::service::service_server_start_what_a_start_needs::StartAttempt::Greeted
+                git_policy_cli::the_background_commit_helper::the_service_program::service_server_start_what_a_start_needs::StartAttempt::Greeted
             );
         }),
         "one of the two starts greeted: {outcomes:?}"
@@ -739,7 +739,7 @@ fn a_start_that_cannot_greet_names_its_log() {
     //       folder behind, and it is a start that never greets rather than an address that is already there (a directory at
     //       the address is a socket this release does not make, and the route uses it as it is).
     let log: PathBuf = runtime
-        .join(git_policy_cli::service::service_instance::SOCKET_DIRECTORY)
+        .join(git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::SOCKET_DIRECTORY)
         .join(format!(
             "{}{}",
             instance_of(repo.join(".git").as_path()),

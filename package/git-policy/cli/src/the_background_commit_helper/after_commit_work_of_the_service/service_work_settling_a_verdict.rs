@@ -60,7 +60,7 @@ use std::path::Path;
 /// ```
 fn forget_the_programs_of(members: &[Claimed]) {
     for member in members {
-        crate::service::service_push_programs_held_in_memory::forget(
+        crate::the_background_commit_helper::the_service_program::service_push_programs_held_in_memory::forget(
             member.item.git_dir.as_path(),
             member.item.id().as_str(),
         );

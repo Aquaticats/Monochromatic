@@ -17,7 +17,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::removing_a_stale_index_lock::remove_stale;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::Announce;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::lock_path_of;
-use crate::service::service_fault::hooks;
+use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::hooks;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -402,7 +402,7 @@ fn the_notice_names_the_judged_stale_lock_and_not_a_live_replacement() {
         std::rc::Rc::new(std::cell::RefCell::new(None::<IndexLock>)),
     );
     let kept_live = std::rc::Rc::clone(&hook_live);
-    crate::service::service_fault::hooks::set(
+    crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::hooks::set(
         "reclaim-judged",
         std::rc::Rc::new(move || {
             if hook_live.borrow().is_none() {

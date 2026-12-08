@@ -26,7 +26,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
 };
 /// The bytes of a path as the hexadecimal digits a record holds beside its text.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::path_bytes_in_records::hex_of_path;
-use crate::service::service_protocol_messages_and_name_checks::RELEASE;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::RELEASE;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths of raw bytes.

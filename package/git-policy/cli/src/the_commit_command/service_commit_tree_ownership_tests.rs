@@ -18,7 +18,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_be
 /// A tree the command made and the place it is made in.
 use crate::the_commit_command::service_prepare_ready_shapes::Scratch;
 /// What a submission came to.
-use crate::service::service_client_what_a_request_came_to::Submitted;
+use crate::asking_the_commit_service_to_save_a_commit::service_client_what_a_request_came_to::Submitted;
 /// Its own disposable directory.
 use crate::testing::disposable_test_folders::{
     fixture,

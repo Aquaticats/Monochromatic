@@ -29,8 +29,8 @@
 use super::AnEndingBeforeThePlan;
 use super::the_lines_of_the_endings_before_the_plan;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::finding_who_holds_a_zfs_clone_folder::the_holders_a_forced_removal_hands_over::AHeldMount;
-use crate::service::journald_native::CLIENT_IDENTIFIER;
-use crate::service::journald_native_the_sink::TEST_SOCKET_VARIABLE;
+use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::writing_to_the_system_journal::CLIENT_IDENTIFIER;
+use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE;
 use crate::testing::a_journal_socket_of_a_control::{
     THE_PROTOCOLS_OWN_FIELDS,
     a_socket_name,

@@ -39,7 +39,7 @@ use crate::the_background_commit_helper::landing_commits::service_land_follow::i
 use crate::the_background_commit_helper::landing_commits::service_land_follow::update_index;
 use crate::the_commit_command::service_prepare_ready_shapes::Prepared;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
-use crate::service::service_protocol_messages_and_name_checks::{ALLOWED_MODES, Change, MAX_CHANGES, is_object_name, is_plain_path};
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::{ALLOWED_MODES, Change, MAX_CHANGES, is_object_name, is_plain_path};
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::transaction::transaction_git::run_git_checked;
 use crate::transaction::transaction_journal::AddedPath;

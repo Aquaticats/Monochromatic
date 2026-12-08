@@ -79,9 +79,9 @@ use crate::the_background_commit_helper::finishing_what_an_earlier_commit_servic
     ServiceLook,
 };
 /// The instance a Git directory belongs to.
-use crate::service::service_instance::instance_of;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::instance_of;
 /// The ceiling on a look at the process table.
-use crate::service::wait_ceilings::PROCESS_LOOK_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PROCESS_LOOK_CEILING;
 /// Writing a line to standard error.
 use std::io::Write;
 /// Paths of the Git directory,

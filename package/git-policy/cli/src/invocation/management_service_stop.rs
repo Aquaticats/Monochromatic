@@ -41,37 +41,37 @@ use crate::invocation::management_service_repository_selection::{
     Selection,
     status_git_dir,
 };
-use crate::service::service_address_of_a_worktree::socket_address_of;
-use crate::service::service_client_listen_and_ask_to_retire::{
+use crate::the_background_commit_helper::the_service_program::service_address_of_a_worktree::socket_address_of;
+use crate::asking_the_commit_service_to_save_a_commit::service_client_listen_and_ask_to_retire::{
     START_WAIT,
     ask_to_retire,
 };
-use crate::service::service_ended_through_a_pinned_handle::{
+use crate::the_background_commit_helper::the_service_program::service_ended_through_a_pinned_handle::{
     Ended,
     end_the_service,
 };
-use crate::service::service_host_of_a_worktree::runtime_directory;
-use crate::service::service_instance::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_host_of_a_worktree::runtime_directory;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::{
     socket_path,
     try_instance_of,
 };
-use crate::service::service_server_pid_note_of_an_instance::{
+use crate::the_background_commit_helper::the_service_program::service_server_pid_note_of_an_instance::{
     ServerProcess,
     path as pid_note,
     read as read_note,
 };
-use crate::service::service_server_socket_binding::{
+use crate::the_background_commit_helper::the_service_program::service_server_socket_binding::{
     Bind,
     address_text,
 };
-use crate::service::service_server_start_greeting::{
+use crate::the_background_commit_helper::the_service_program::service_server_start_greeting::{
     GREETING_POLL,
     accepts,
     answered,
 };
 /// The clauses a note this command could not prove is given,
 /// and the cause that chooses one.
-use crate::service::service_stop_clauses_of_a_note_it_could_not_prove::{
+use crate::the_background_commit_helper::the_service_program::service_stop_clauses_of_a_note_it_could_not_prove::{
     ANOTHER_BOOT,
     NO_LIVING_PROCESS,
     NO_NOTE,

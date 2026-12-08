@@ -489,7 +489,7 @@ fn commit_through_the_fixture_service(
         .filter(|entry| {
             return entry.path().extension().is_some_and(|extension| {
                 return extension
-                    == git_policy_cli::service::service_journal_file_names::DONE_EXTENSION;
+                    == git_policy_cli::the_background_commit_helper::landing_commits::service_journal_file_names::DONE_EXTENSION;
             });
         })
         .count();

@@ -289,7 +289,7 @@ pub fn record_line(
 /// ```
 fn record_file_of_this_process(folder: &Path) -> Option<PathBuf> {
     let identity: String = own_identity().ok()?;
-    let digest: String = crate::service::service_instance::digest_of_bytes(identity.as_bytes());
+    let digest: String = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::digest_of_bytes(identity.as_bytes());
     return Some(folder.join(format!("{}.{digest}", std::process::id())));
 }
 

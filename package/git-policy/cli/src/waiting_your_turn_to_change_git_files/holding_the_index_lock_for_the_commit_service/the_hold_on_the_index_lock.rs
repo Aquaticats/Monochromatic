@@ -60,8 +60,8 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 /// The failure code the controls of this hold assert on.
 #[cfg(test)]
 #[cfg(test)]
-use crate::service::service_protocol_messages_and_name_checks::FailureCode;
-use crate::service::wait_ceilings::LANDING_LOCK_CEILING;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::FailureCode;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING;
 use std::path::Path;
 /// The path type the controls of this hold build their fixtures with.
 #[cfg(test)]

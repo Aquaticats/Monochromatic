@@ -8,7 +8,7 @@
 //!  A signal a test aims at its own process reaches every thread of the run,
 //!  and where no handler is installed at that instant its default action ends the whole test binary
 //!  (issue 6463,
-//!  `service::service_client_interrupted`).
+//!  `asking_the_commit_service_to_save_a_commit::service_client_interrupted`).
 //!  So a test starts a child through `test_support::spawn_owned`,
 //!  or starts it and hands its number to `test_support::own_group` at once,
 //!  and signals only the process or group it started.

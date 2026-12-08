@@ -142,7 +142,7 @@ fn a_start_with_no_socket_and_no_address_is_refused_and_creates_nothing() {
         let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
         assert_eq!(
             output.status.code(),
-            Some(git_policy_cli::service::service_main::EXIT_NOT_LISTENING),
+            Some(git_policy_cli::the_background_commit_helper::the_service_program::the_service_as_a_mode_of_the_program::EXIT_NOT_LISTENING),
             "{label}: {stderr}"
         );
         assert!(
@@ -263,7 +263,7 @@ fn a_git_that_is_the_wrapper_is_refused() {
         let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
         assert_eq!(
             output.status.code(),
-            Some(git_policy_cli::service::service_main::EXIT_REFUSED),
+            Some(git_policy_cli::the_background_commit_helper::the_service_program::the_service_as_a_mode_of_the_program::EXIT_REFUSED),
             "{label}: {stderr}"
         );
         assert!(

@@ -17,9 +17,9 @@ use crate::testing::disposable_test_folders::{
 /// The names of the syncs a closure's landing queued or waited for,
 /// from the events of this thread.
 fn events_of(run: impl FnOnce()) -> Vec<String> {
-    crate::service::service_fault::hooks::take_events();
+    crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::hooks::take_events();
     run();
-    return crate::service::service_fault::hooks::take_events();
+    return crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::hooks::take_events();
 }
 
 /// A record file to flush.

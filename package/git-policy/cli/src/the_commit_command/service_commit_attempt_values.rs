@@ -40,10 +40,10 @@ use crate::the_commit_command::service_commit_input_notes_and_embedded_commit::{
     standard_input_for,
 };
 use crate::the_commit_command::service_replay_the_captured_change::Captured;
-use crate::service::service_client_settings_and_watches::ClientConfig;
-use crate::service::service_host_of_a_worktree::ServiceHost;
-use crate::service::service_server_socket_binding::Bind;
-use crate::service::service_server_start_what_a_start_needs::ServerToStart;
+use crate::asking_the_commit_service_to_save_a_commit::service_client_settings_and_watches::ClientConfig;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_host_of_a_worktree::ServiceHost;
+use crate::the_background_commit_helper::the_service_program::service_server_socket_binding::Bind;
+use crate::the_background_commit_helper::the_service_program::service_server_start_what_a_start_needs::ServerToStart;
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::time::Instant;

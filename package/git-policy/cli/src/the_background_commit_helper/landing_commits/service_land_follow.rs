@@ -42,11 +42,11 @@ use crate::the_background_commit_helper::landing_commits::service_land_copy::Pri
 use crate::lock::index_holder_wait::wait_for_index_release_within;
 use crate::lock::index_wait_outcome::IndexWait;
 use crate::push::wait_progress::Cadence;
-use crate::service::service_protocol_messages_and_name_checks::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::{
     Cleanup,
     FailureCode,
 };
-use crate::service::wait_ceilings::RECONCILE_LOCK_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::RECONCILE_LOCK_CEILING;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::transaction::transaction_journal::RefFormat;
 use std::ffi::OsString;
@@ -428,7 +428,7 @@ fn reset_in_process(
 pub(crate) fn cleanup_done(
     git: &GitContext,
     repository: &Path,
-    intent: &crate::service::service_journal_intent_text_and_parse::Intent,
+    intent: &crate::the_background_commit_helper::landing_commits::service_journal_intent_text_and_parse::Intent,
     journal: &Path,
 ) -> bool {
     let Some(cleanup) = intent.cleanup.as_ref() else {

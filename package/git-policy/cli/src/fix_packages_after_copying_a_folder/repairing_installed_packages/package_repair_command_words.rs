@@ -33,7 +33,7 @@ use crate::fix_packages_after_copying_a_folder::repairing_installed_packages::pa
     ToolLimits,
 };
 /// Import the bound of the notice's write.
-use crate::service::wait_ceilings::REPAIR_NOTICE_WRITE_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REPAIR_NOTICE_WRITE_CEILING;
 /// Import the owned,
 /// platform-native string one argument of a command line is.
 use std::ffi::OsString;

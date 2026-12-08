@@ -163,7 +163,7 @@ pub fn embedded_linter() -> EmbeddedLinter {
     return EmbeddedLinter {
         fix: fix_source,
         window: LINT_QUIET_WINDOW,
-        ceiling: crate::service::wait_ceilings::LINT_CEILING,
+        ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LINT_CEILING,
         cadence: Cadence::from_environment(
             crate::push::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE,
         ),
@@ -189,7 +189,7 @@ pub fn embedded_linter_with(
     return EmbeddedLinter {
         fix,
         window,
-        ceiling: crate::service::wait_ceilings::LINT_CEILING,
+        ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LINT_CEILING,
         cadence: Cadence::from_environment(
             crate::push::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE,
         ),

@@ -30,15 +30,15 @@ use crate::the_commit_command::held_commit_settle_move::kept_reference;
 use crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled;
 use crate::the_background_commit_helper::landing_commits::held_commit_settle_what_stands_in_the_way::Clearing;
 use crate::the_background_commit_helper::landing_commits::service_land_start::witness_of;
-use crate::service::service_journal::{
+use crate::the_background_commit_helper::landing_commits::service_journal::{
     write_intent,
     write_start,
 };
-use crate::service::service_journal_file_names::{
+use crate::the_background_commit_helper::landing_commits::service_journal_file_names::{
     OPEN_EXTENSION,
     batch_path,
 };
-use crate::service::service_journal_intent_text_and_parse::Intent;
+use crate::the_background_commit_helper::landing_commits::service_journal_intent_text_and_parse::Intent;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -616,7 +616,7 @@ fn a_second_settlement_of_one_record_lands_the_change_once() {
     let inside: GitContext = context.clone();
     let record: Held = held.clone();
     let ran: std::rc::Rc<std::cell::Cell<bool>> = std::rc::Rc::new(std::cell::Cell::new(false));
-    crate::service::service_fault::hooks::set(
+    crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::hooks::set(
         POINT,
         std::rc::Rc::new(move || {
             // Once: the settlement this one starts reaches the same instant, and settling that record again is what the
@@ -629,7 +629,7 @@ fn a_second_settlement_of_one_record_lands_the_change_once() {
         }),
     );
     let settled: Settled = one(&context, &held, Clearing::Never);
-    crate::service::service_fault::hooks::clear();
+    crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::hooks::clear();
     assert_eq!(
         subjects(repo.as_path(), 3),
         format!("{HELD_SUBJECT}\n{OTHER_SUBJECT}\nbase"),
@@ -693,7 +693,7 @@ fn a_record_left_by_a_kill_after_its_replayed_landing_is_recognized_and_removed(
     let landed: String = commits.last().cloned().expect("the replayed commit");
     let journal: &Path = held.journal.as_path();
     let open: std::path::PathBuf = batch_path(journal, 1, OPEN_EXTENSION);
-    let mut written: Intent = crate::service::service_journal_intent_text_and_parse::parse_intent(
+    let mut written: Intent = crate::the_background_commit_helper::landing_commits::service_journal_intent_text_and_parse::parse_intent(
         std::fs::read_to_string(open.as_path())
             .expect("the record the landing wrote")
             .as_str(),
@@ -717,7 +717,8 @@ fn a_record_left_by_a_kill_after_its_replayed_landing_is_recognized_and_removed(
         repo.as_path(),
         &["update-ref", "-d", "--no-deref", kept_reference(1).as_str()],
     );
-    crate::service::service_journal::mark_done(journal, 1).expect("the finished record");
+    crate::the_background_commit_helper::landing_commits::service_journal::mark_done(journal, 1)
+        .expect("the finished record");
     assert!(
         path_of(held.git_dir.as_path(), 1).exists(),
         "the kill left the record of the hold"
@@ -766,12 +767,12 @@ fn the_line_about_a_settled_hold_names_its_repository_and_says_the_commit_is_kep
         std::fs::read_to_string(batch_path(held.journal.as_path(), 1, OPEN_EXTENSION).as_path())
             .expect("the batch's intent");
     let intent: Intent =
-        crate::service::service_journal_intent_text_and_parse::parse_intent(intent_text.as_str())
+        crate::the_background_commit_helper::landing_commits::service_journal_intent_text_and_parse::parse_intent(intent_text.as_str())
             .expect("the intent this control wrote");
     let mut report: Option<
         crate::the_background_commit_helper::landing_commits::service_land_finish::RecoveryReport,
     > = None;
-    let entries = crate::service::service_timing_log_entry::capture::entries_of(|| {
+    let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
         report = crate::the_background_commit_helper::landing_commits::service_land_finish::settle_a_recorded_hold(
             &context,
             held.journal.as_path(),

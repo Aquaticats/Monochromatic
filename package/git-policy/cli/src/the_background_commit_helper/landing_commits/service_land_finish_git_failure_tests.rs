@@ -15,13 +15,13 @@ use super::tests::{
     world,
 };
 use super::*;
-use crate::service::service_instance::instance_of;
-use crate::service::service_journal::write_intent;
-use crate::service::service_journal_file_names::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::instance_of;
+use crate::the_background_commit_helper::landing_commits::service_journal::write_intent;
+use crate::the_background_commit_helper::landing_commits::service_journal_file_names::{
     OPEN_EXTENSION,
     batch_path,
 };
-use crate::service::service_journal_intent_text_and_parse::parse_intent;
+use crate::the_background_commit_helper::landing_commits::service_journal_intent_text_and_parse::parse_intent;
 use crate::testing::disposable_test_folders::remove;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::git_text;

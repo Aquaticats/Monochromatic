@@ -39,12 +39,12 @@ use crate::the_background_commit_helper::landing_commits::service_land_reference
     Waiting,
     wait_out_the_reference_locks,
 };
-use crate::service::service_journal_file_names::{
+use crate::the_background_commit_helper::landing_commits::service_journal_file_names::{
     OPEN_EXTENSION,
     batch_path,
 };
-use crate::service::service_journal_records_read_from_the_journal::remove_start;
-use crate::service::service_protocol_messages_and_name_checks::FailureCode;
+use crate::the_background_commit_helper::landing_commits::service_journal_records_read_from_the_journal::remove_start;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::FailureCode;
 use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
 use std::time::Instant;
 
@@ -103,7 +103,7 @@ pub(crate) fn judge_the_refused_move(
             Some(known) => known,
             None => {
                 let first_refusal: Instant =
-                    Instant::now() + crate::service::wait_ceilings::REFERENCE_LOCK_WAIT;
+                    Instant::now() + crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REFERENCE_LOCK_WAIT;
                 the.lock_deadline = Some(first_refusal);
                 first_refusal
             }
@@ -130,7 +130,7 @@ pub(crate) fn judge_the_refused_move(
                     the.seq,
                     OPEN_EXTENSION,
                 ));
-                crate::service::service_server_land_group_owed_pushes::forget_what_a_batch_owes(
+                crate::the_background_commit_helper::the_service_program::service_server_land_group_owed_pushes::forget_what_a_batch_owes(
                     &built.intent,
                 );
                 remove_start(the.context.journal.as_path(), the.seq);
@@ -185,7 +185,7 @@ pub(crate) fn judge_the_refused_move(
         the.seq,
         OPEN_EXTENSION,
     ));
-    crate::service::service_server_land_group_owed_pushes::forget_what_a_batch_owes(&built.intent);
+    crate::the_background_commit_helper::the_service_program::service_server_land_group_owed_pushes::forget_what_a_batch_owes(&built.intent);
     remove_start(the.context.journal.as_path(), the.seq);
     let _let_go =
         crate::the_background_commit_helper::landing_commits::the_commit_a_side_reference_did_not_keep::let_go_of_a_reference_only_while_it_names(

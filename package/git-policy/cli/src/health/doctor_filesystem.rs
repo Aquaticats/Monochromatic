@@ -42,7 +42,7 @@ use crate::health::checkout_layout::{
     conversion_command,
 };
 /// The ceiling of a read of the host's facts.
-use crate::service::wait_ceilings::REPORT_SCAN_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REPORT_SCAN_CEILING;
 use crate::subvolume::fs_kind::{
     FilesystemKind,
     filesystem_kind,

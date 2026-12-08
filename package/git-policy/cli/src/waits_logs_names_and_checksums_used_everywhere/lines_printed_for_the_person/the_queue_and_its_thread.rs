@@ -8,7 +8,7 @@
 //! Why:
 //!  The wrapper has two such queues,
 //!  the diagnostic lines of a command (`lines_written_by_a_thread.rs`)
-//!  and the service's own log lines (`service/service_log_lines_off_the_calling_thread.rs`),
+//!  and the service's own log lines (`what_the_wrapper_and_the_commit_helper_say_to_each_other/log_lines_of_the_commit_service/service_log_lines_off_the_calling_thread.rs`),
 //!  and both are one mechanism:
 //! a write to a stream whose reader has stopped waits in the kernel for as long as the reader does not read,
 //! and a line said under a held lock would hold that lock for it.

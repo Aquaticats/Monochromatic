@@ -180,3 +180,30 @@ The commit `refactor(cli): the source folder repair moves into the folders the p
 //! Why:
 //!  Repair runs after worktree creation and has its own report.
 ````
+
+### `service/mod.rs`
+
+The commit `refactor(cli): the source folder service moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  The resident commit service:
+//!  protocol,
+//!  server,
+//!  client,
+//!  journal and logging.
+//! Why:
+//!  The service is a mode of the one executable with a life of its own:
+//! the operating system starts it on demand.
+//!
+//! The folder holds no layer that writes a unit file or asks a manager to start the commit service:
+//! a command starts the service itself (`service_server_start_by_the_wrapper.rs`),
+//! the unit templates and the provisioning that wrote them are deleted
+//! (`doc/decision/cli-git-commit-service-needs-no-service-manager-owner-answers-2026-11-12.md`,
+//! `:134` to `:143`),
+//! and what still reads an earlier release's unit files is `service_server_earlier_release_units.rs`
+//! over `the_earlier_releases_unit_files_and_their_markers.rs`.
+//! What asks a manager at all is a stop of a unit that exists:
+//! the two sockets a service stops,
+//! over `systemd_dbus_the_calls_a_stop_asks.rs`.
+````

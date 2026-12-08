@@ -320,7 +320,7 @@ pub fn start_with(
     let spawned = spawn_on_runtime(run_blocking_job(move || -> std::io::Result<Prestaged> {
         // The three points of the marker's own life, where a control kills the service: before its file exists, with the
         //  file recorded and its flush not yet asked for, and with the file complete and its flush asked for.
-        crate::service::service_fault::reach(crate::service::service_fault::PRESTAGE_START);
+        crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::reach(crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::PRESTAGE_START);
         let marker: String = marker_text(seq, &own_identity).map_err(identity_error)?;
         // The file is made and recorded in one step, before the flush, because a stop or a batch that will not use this
         //  marker must find the file to remove it, and the landing thread must wait for neither.
@@ -334,13 +334,13 @@ pub fn start_with(
             // The marker was let go, or the service stopped keeping them: nothing is made and nothing waits for it.
             return Err(no_longer_wanted());
         };
-        crate::service::service_fault::reach(crate::service::service_fault::PRESTAGE_STAGED);
+        crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::reach(crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::PRESTAGE_STAGED);
         if let Err(error) = sync(&made.held) {
             // A flush that failed leaves no file of the service's own: its own pathname goes with it.
             remove_if_ours(made);
             return Err(error);
         }
-        crate::service::service_fault::reach(crate::service::service_fault::PRESTAGE_FLUSHED);
+        crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::reach(crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::PRESTAGE_FLUSHED);
         return Ok(made);
     }));
     // No worker to make it on is no marker made ahead: the commit stages its own.

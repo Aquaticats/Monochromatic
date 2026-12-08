@@ -49,7 +49,8 @@ pub const ALLOW_VARIABLE: &str = "SHADOW_REVIEW_ALLOW";
 
 /// The credential variable,
 /// and the stop-hook credential used when it is unset.
-pub const KEY_VARIABLES: &[&str] = crate::service::service_review_key::KEY_VARIABLES;
+pub const KEY_VARIABLES: &[&str] =
+    crate::reviewing_landed_commits_against_standards::review_gateway_credential::KEY_VARIABLES;
 
 /// The failure line written when no credential is set.
 pub const NO_KEY_MESSAGE: &str =
@@ -165,7 +166,7 @@ pub fn options_from_environment(
         api_key,
         endpoint: String::from(ENDPOINT),
         quiet_window: SCRIPT_QUIET_WINDOW,
-        call_ceiling: crate::service::wait_ceilings::REVIEW_CALL_CEILING,
+        call_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CALL_CEILING,
         trusted_pem: None,
     };
 }

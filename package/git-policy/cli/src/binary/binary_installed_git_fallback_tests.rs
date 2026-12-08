@@ -135,8 +135,8 @@ fn write_record(
     git: &Path,
 ) {
     let instance: String =
-        git_policy_cli::service::service_instance::instance_of(repo.join(".git").as_path());
-    let folder: PathBuf = runtime.join(git_policy_cli::service::service_instance::SOCKET_DIRECTORY);
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::instance_of(repo.join(".git").as_path());
+    let folder: PathBuf = runtime.join(git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::SOCKET_DIRECTORY);
     std::fs::create_dir_all(&folder).expect("the instance's own folder");
     let record: PathBuf = folder.join(format!("{instance}.git"));
     // What: the file's whole text: the Git's absolute path and one line feed.
@@ -605,8 +605,8 @@ fn the_record_beside(
     repo: &Path,
 ) -> PathBuf {
     let instance: String =
-        git_policy_cli::service::service_instance::instance_of(repo.join(".git").as_path());
-    let folder: PathBuf = runtime.join(git_policy_cli::service::service_instance::SOCKET_DIRECTORY);
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::instance_of(repo.join(".git").as_path());
+    let folder: PathBuf = runtime.join(git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::SOCKET_DIRECTORY);
     let mut found: Vec<PathBuf> = std::fs::read_dir(folder.as_path())
         .expect("the folder this worktree's service files sit in")
         .flatten()
@@ -697,7 +697,7 @@ fn a_server_a_command_starts_writes_the_record_beside_its_socket_and_a_later_com
         text.contains(record.to_string_lossy().as_ref()),
         "the notice names the file it read: {text}"
     );
-    let address: git_policy_cli::service::service_server_socket_binding::Bind =
+    let address: git_policy_cli::the_background_commit_helper::the_service_program::service_server_socket_binding::Bind =
         super::service_starts::address_of(runtime.as_path(), repo.as_path());
     super::service_starts::leave(&address, runtime.as_path(), &fixture);
 }

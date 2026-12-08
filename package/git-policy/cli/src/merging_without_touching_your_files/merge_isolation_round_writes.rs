@@ -75,7 +75,7 @@ use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_wo
 /// The word-level second pass over the conflicts of the merge tree.
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_verdicts::Merged;
 /// The number this command is known by in the journal.
-use crate::service::journald_native::CLIENT_IDENTIFIER;
+use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::writing_to_the_system_journal::CLIENT_IDENTIFIER;
 /// Real Git.
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// `Path` is a borrowed filesystem path.

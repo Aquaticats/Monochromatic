@@ -23,7 +23,7 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
     LOCK_MARKER,
     MARKER_VERSION,
 };
-use crate::service::service_scratch_trees_of_queued_requests::{
+use crate::the_background_commit_helper::the_service_program::service_scratch_trees_of_queued_requests::{
     note,
     release,
 };

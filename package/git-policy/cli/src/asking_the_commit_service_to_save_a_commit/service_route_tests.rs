@@ -11,14 +11,14 @@ use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wra
 use crate::invocation::real_git::process_resolution_inputs;
 use crate::asking_the_commit_service_to_save_a_commit::service_route_what_the_status_answers::StatusReport;
 use crate::asking_the_commit_service_to_save_a_commit::service_route_what_the_status_answers::service_status;
-use crate::service::service_address_of_a_worktree::{
+use crate::the_background_commit_helper::the_service_program::service_address_of_a_worktree::{
     socket_address_of,
     the_address_is_there,
 };
 /// What one command knows about a worktree's service,
 /// which a route names where the wrapper starts the server itself.
-use crate::service::service_host_of_a_worktree::ServiceHost;
-use crate::service::service_instance::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_host_of_a_worktree::ServiceHost;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::{
     instance_of,
     socket_for,
 };
@@ -75,7 +75,7 @@ fn session_runtime_directory() -> PathBuf {
     std::fs::create_dir_all(&runtime).expect("the runtime directory");
     assert!(
         runtime.as_os_str().len()
-            < crate::service::service_instance::longest_runtime_directory(
+            < crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::longest_runtime_directory(
                 "0123456789abcdef0123456789abcdef"
             ),
         "a session's runtime directory leaves room for a socket path: {} is {} bytes",
@@ -558,7 +558,7 @@ fn a_session_with_nothing_listening_starts_the_server_itself() {
     assert_eq!(host.service_binary, program, "the start runs this program");
     assert_eq!(
         host.instance,
-        crate::service::service_instance::instance_of(machine.git_dir.as_path()),
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::instance_of(machine.git_dir.as_path()),
         "and serves the instance of this worktree"
     );
     assert_eq!(
@@ -628,7 +628,7 @@ fn a_runtime_directory_too_long_for_a_path(tag: &str) -> PathBuf {
     let holder: PathBuf = base.join(format!("{tag}-{}", std::process::id()));
     std::fs::create_dir_all(&holder).expect("the holder of the runtime directory");
     crate::testing::disposable_test_folders::track_for_this_thread(holder.as_path());
-    let longest: usize = crate::service::service_instance::longest_runtime_directory(&instance_of(
+    let longest: usize = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::longest_runtime_directory(&instance_of(
         Path::new("/nonexistent/instance-vector"),
     ));
     let room: usize = (longest + 1).saturating_sub(holder.as_os_str().len() + 1);
@@ -693,9 +693,9 @@ fn greeting_at_an_abstract_address(
         let _back_to_blocking = stream.set_nonblocking(false);
         let _timeout = stream.set_read_timeout(Some(Duration::from_secs(10)));
         let mut welcome: String =
-            crate::service::service_protocol_encode_service_messages::encode_service(
-                &crate::service::service_protocol_messages_and_name_checks::ServiceMessage::Welcome {
-                    version: crate::service::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_encode_service_messages::encode_service(
+                &crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::ServiceMessage::Welcome {
+                    version: crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
                     release: None,
                 },
             );

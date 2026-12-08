@@ -26,11 +26,11 @@
 //! const decision = await decisionForAwaiting(git, intent); // 'drop' | 'finish' | undefined
 //! ```
 
-use crate::service::service_journal::{
+use crate::the_background_commit_helper::landing_commits::service_journal::{
     Recovery,
     recovery_for,
 };
-use crate::service::service_journal_intent_text_and_parse::Intent;
+use crate::the_background_commit_helper::landing_commits::service_journal_intent_text_and_parse::Intent;
 use crate::transaction::transaction_git::run_git;
 use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 use crate::transaction::transaction_git_request_and_reply_types::{

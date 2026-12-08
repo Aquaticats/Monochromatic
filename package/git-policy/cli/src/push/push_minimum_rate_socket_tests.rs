@@ -25,7 +25,7 @@
 //!  The floor is a control's,
 //! small enough to reach in seconds;
 //! the shipped floor and the window are in
-//!  `push_minimum_rate.rs` and `service/wait_ceilings.rs`.
+//!  `push_minimum_rate.rs` and `waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`.
 //!  Two of these controls state the clock their transfer is judged by,
 //!  and the two whose subject is a stop read the host's clock,
 //!  because a window judged by the host's clock measured how busy the host was rather than what the

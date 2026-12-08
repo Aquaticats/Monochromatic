@@ -1735,12 +1735,12 @@ fn a_slow_hand_over_is_named_by_the_wait_that_reads_the_record() {
     let scene: HeldScene = a_held_commit_a_merge_lands("binary-removal-held-slow-hand-over");
     super::support::give_service_environment(
         &scene.fixture,
-        git_policy_cli::service::service_fault::STALL_VARIABLE,
-        git_policy_cli::service::service_fault::WORKTREE_REMOVAL_CLAIMED,
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::STALL_VARIABLE,
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::WORKTREE_REMOVAL_CLAIMED,
     );
     super::support::give_service_environment(
         &scene.fixture,
-        git_policy_cli::service::service_fault::STALL_MILLISECONDS_VARIABLE,
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::STALL_MILLISECONDS_VARIABLE,
         STALLED_REMOVAL_MILLISECONDS,
     );
     let pending: PathBuf = a_removal_record_waiting_for_the_service(&scene);

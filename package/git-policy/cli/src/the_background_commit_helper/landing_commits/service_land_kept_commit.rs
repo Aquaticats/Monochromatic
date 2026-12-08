@@ -27,7 +27,7 @@
 //! keepWhatTheBranchDoesNotShow(intent) // write refs/cli-git/kept/<seq>, or say why it could not be written
 //! ```
 
-use crate::service::service_journal_intent_text_and_parse::Intent;
+use crate::the_background_commit_helper::landing_commits::service_journal_intent_text_and_parse::Intent;
 use crate::the_background_commit_helper::landing_commits::service_scratch_ref_names_and_values::{
     RefValue,
     kept_ref,
@@ -62,7 +62,7 @@ pub(crate) fn keep_what_the_branch_does_not_show(
     intent: &Intent,
 ) {
     let kept: String = kept_ref(intent.seq);
-    let repository: String = crate::service::service_timing_life_lines::in_the_repository_at(
+    let repository: String = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
         intent.repository.as_path(),
     );
     match value_of(git, intent.repository.as_path(), kept.as_str()) {

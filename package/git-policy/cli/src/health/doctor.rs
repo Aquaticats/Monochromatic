@@ -69,7 +69,7 @@ use crate::health::doctor_fsmonitor::fsmonitor_report;
 use crate::health::doctor_hook_entries::find_traditional_hooks;
 use crate::health::doctor_hook_entries::render_hooks;
 /// The ceiling of each file system read of the report.
-use crate::service::wait_ceilings::REPORT_SCAN_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REPORT_SCAN_CEILING;
 /// The same Git start awaited by a task of the runtime.
 use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 /// One required Git start with the caller's context.

@@ -31,7 +31,7 @@ use crate::fix_packages_after_copying_a_folder::repairing_installed_packages::st
 /// given to the descriptor on a thread of its own.
 use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::work_awaited_within_a_ceiling::write_within;
 /// The longest such a line may take to reach the person.
-use crate::service::wait_ceilings::WARNING_WRITE_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WARNING_WRITE_CEILING;
 
 /// What:
 ///  Give one notice to standard error within the warning ceiling,

@@ -51,7 +51,7 @@ fn a_step_awaited_on_the_runtime_returns_every_byte_of_both_streams() {
     let line: String = format!(
         "head -c {BEYOND_THE_KEPT_TAIL} /dev/zero | tr '\\0' a; head -c {BEYOND_THE_KEPT_TAIL} /dev/zero | tr '\\0' b >&2; exit 3"
     );
-    let bound: StepBound = StepBound::EndAt(crate::service::wait_ceilings::OBJECT_STEP_CEILING);
+    let bound: StepBound = StepBound::EndAt(crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING);
     let output: Output = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
         return output_watched_within_for_a_stop_awaiting(
             &mut shell(line.as_str()),
@@ -95,7 +95,7 @@ fn a_step_awaited_on_the_runtime_returns_every_byte_of_both_streams() {
 ///  one it claims.
 #[test]
 fn the_synchronous_face_of_the_same_step_is_refused_from_inside_the_runtime() {
-    let bound: StepBound = StepBound::EndAt(crate::service::wait_ceilings::OBJECT_STEP_CEILING);
+    let bound: StepBound = StepBound::EndAt(crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING);
     let refused: std::io::Result<Output> = crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
         return crate::push::child_watch_one_shot_run::output_watched_within_for_a_stop(
             &mut shell("exit 0"),
@@ -155,7 +155,7 @@ fn a_step_awaited_on_the_runtime_leaves_no_descriptor_open() {
         "a_step_awaited_on_the_runtime_leaves_no_descriptor_open",
         || {
             let bound: StepBound =
-                StepBound::EndAt(crate::service::wait_ceilings::OBJECT_STEP_CEILING);
+                StepBound::EndAt(crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING);
             // The first run builds the runtime and its reactor, whose own descriptors stay for the life of the process.
             crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(async {
                 return output_watched_within_for_a_stop_awaiting(
@@ -210,7 +210,7 @@ fn a_step_awaited_on_the_runtime_leaves_no_descriptor_open() {
 fn a_step_on_a_directory_of_its_own_runs_and_leaves_its_marker() {
     let root: PathBuf = fixture("child-watch-awaiting-unstartable");
     let marker: PathBuf = root.join("started");
-    let bound: StepBound = StepBound::EndAt(crate::service::wait_ceilings::OBJECT_STEP_CEILING);
+    let bound: StepBound = StepBound::EndAt(crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING);
     let line: String = format!("touch '{}'", marker.display());
     let mut command: Command = Command::new("/bin/sh");
     command.arg("-c").arg(line.as_str()).stdin(Stdio::null());

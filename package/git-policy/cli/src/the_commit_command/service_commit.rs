@@ -91,14 +91,14 @@ use crate::the_commit_command::service_replay::conflict_result;
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::ShippedChecks;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::StageRequest;
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
-use crate::service::service_client_settings_and_watches::ClientConfig;
-use crate::service::service_client_what_a_request_came_to::Submitted;
+use crate::asking_the_commit_service_to_save_a_commit::service_client_settings_and_watches::ClientConfig;
+use crate::asking_the_commit_service_to_save_a_commit::service_client_what_a_request_came_to::Submitted;
 /// Provisioning the service before the first submission.
-use crate::service::service_commit_starts_the_server::{
+use crate::the_commit_command::service_commit_starts_the_server::{
     make_the_service_exist,
     replace_the_stopped_service,
 };
-use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::CommitRequest;
 use crate::transaction::transaction_phase::Phase;
 use std::path::PathBuf;
 use std::time::Instant;

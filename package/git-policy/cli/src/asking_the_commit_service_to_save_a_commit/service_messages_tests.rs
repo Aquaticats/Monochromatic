@@ -201,7 +201,7 @@ fn samples() -> Vec<ClientFailure> {
         ClientFailure::Unavailable {
             built: None,
             cause: Some(
-                crate::service::service_busy::the_record_that_could_not_be_written(
+                crate::the_background_commit_helper::landing_commits::service_busy::the_record_that_could_not_be_written(
                     std::path::Path::new(
                         "/home/a/.local/state/monochromatic-git-policy-cli/service/0123456789abcdef/busy",
                     ),
@@ -619,7 +619,7 @@ fn messages_quote_their_constants_and_facts() {
     // Why:  A link that cannot be pointed is what keeps that program being started, and a person can only look at it by name.
     assert!(
         render(&ClientFailure::OtherRelease)
-            .contains(crate::service::service_instance::PROGRAM_LINK),
+            .contains(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::PROGRAM_LINK),
         "the ending names the link: {}",
         render(&ClientFailure::OtherRelease)
     );
@@ -1050,7 +1050,7 @@ fn the_log_command_reads_the_identifier_the_service_stamps_and_no_unit() {
         LOG_COMMAND,
         format!(
             "journalctl --identifier={}",
-            crate::service::journald_native_the_fields_of_one_entry::IDENTIFIER
+            crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_fields_of_one_entry::IDENTIFIER
         ),
         "the command reads the lines the service stamps with its own identifier"
     );

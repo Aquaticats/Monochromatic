@@ -33,14 +33,14 @@ use crate::the_background_commit_helper::landing_commits::service_land_reflog::{
     message,
 };
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::storage_failure;
-use crate::service::service_journal::write_intent;
-use crate::service::service_journal_intent_text_and_parse::Intent;
-use crate::service::service_protocol_messages_and_name_checks::{
+use crate::the_background_commit_helper::landing_commits::service_journal::write_intent;
+use crate::the_background_commit_helper::landing_commits::service_journal_intent_text_and_parse::Intent;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,
     is_zero_object,
 };
-use crate::service::service_timing_records::LandTiming;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::LandTiming;
 use std::path::PathBuf;
 use std::time::Instant;
 

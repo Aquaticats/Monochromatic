@@ -209,7 +209,7 @@ pub fn reclaim_if(
         Err(_) => return Reclaimed::Kept,
     };
     // A control reaches here to act as another program would while the reclaimer looks at the file.
-    crate::service::service_fault::reach("reclaim-opened");
+    crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::reach("reclaim-opened");
     let Some(marked) = marker_of_file(&file) else {
         return Reclaimed::Kept;
     };
@@ -233,7 +233,7 @@ pub fn reclaim_if(
             marked,
         };
     }
-    crate::service::service_fault::reach("reclaim-judged");
+    crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::reach("reclaim-judged");
     // The exclusion this reclaimer is under until it is done.
     let claim: ClaimHold = match take_claim(platform, lock, &marked) {
         Claim::Held(held) => held,
@@ -267,7 +267,7 @@ pub fn reclaim_if(
             return Reclaimed::Unguarded(marked);
         }
     };
-    crate::service::service_fault::reach("reclaim-held");
+    crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::reach("reclaim-held");
     match same_file(lock, &file) {
         Ok(true) => {}
         Ok(false) => return cleared(claim, Reclaimed::Changed),

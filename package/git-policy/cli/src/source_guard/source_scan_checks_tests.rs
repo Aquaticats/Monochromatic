@@ -452,7 +452,10 @@ fn the_real_crate_is_fully_classified() {
     assert!(!test_only_of(&listing, "lib.rs"));
     assert!(!test_only_of(&listing, "main.rs"));
     assert!(
-        !test_only_of(&listing, "service/service_main.rs"),
+        !test_only_of(
+            &listing,
+            "the_background_commit_helper/the_service_program/the_service_as_a_mode_of_the_program.rs"
+        ),
         "the service mode is release code of the library, not a target root"
     );
     assert!(

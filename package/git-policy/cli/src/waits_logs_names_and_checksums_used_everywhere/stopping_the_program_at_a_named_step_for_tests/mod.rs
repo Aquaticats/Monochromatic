@@ -3,6 +3,9 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `fault_points_the_service_can_be_told_to_hit.rs`:
+//!   test-only fault points of the commit service.
+//! - `service_fault_hooks_test_support.rs`: Test-only hooks of the service's fault points: a control sets code to run, or a step to fail, at a.
 //! - `test_only_switches.rs`:
 //!   the one read of every test-only switch,
 //!   which a build the release ships holds not at all.
@@ -14,3 +17,6 @@
 /// The one read of every test-only switch,
 /// which a build the release ships holds not at all.
 pub mod test_only_switches;
+
+/// Test-only fault points of the commit service.
+pub mod fault_points_the_service_can_be_told_to_hit;

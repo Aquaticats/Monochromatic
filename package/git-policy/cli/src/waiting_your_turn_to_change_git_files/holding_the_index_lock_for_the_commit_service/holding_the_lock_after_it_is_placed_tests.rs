@@ -5,7 +5,7 @@
 use super::*;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_lock_without_a_wait::try_acquire;
 use crate::the_background_commit_helper::landing_commits::service_land_start::witness_of;
-use crate::service::service_fault::hooks;
+use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::hooks;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -102,7 +102,7 @@ fn a_changed_copy_is_synced_before_it_is_installed() {
     hooks::take_events();
     let lock = try_acquire(index.as_path(), 1).expect("lock");
     lock.release_with_record(built.as_path(), &|| {
-        crate::service::service_fault::note("recorded");
+        crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::note("recorded");
         return Ok(());
     })
     .expect("released");

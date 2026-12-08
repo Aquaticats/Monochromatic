@@ -32,7 +32,7 @@ use crate::repo_read::repo_read_object_format::ObjectFormat;
 /// The objects one commit's trees are read from.
 use crate::repo_read::repo_read_odb::ObjectDatabase;
 /// The one object name that means "no commit before this one".
-use crate::service::service_protocol_messages_and_name_checks::is_zero_object;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::is_zero_object;
 /// The SHA-1 and SHA-256 the checksum and an object name are computed with.
 use crate::subvolume::subvolume_sha::{
     sha1,

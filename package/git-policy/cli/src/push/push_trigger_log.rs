@@ -22,8 +22,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::append_line;
 use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::PUSH_TRIGGER_LOG;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::hiding_passwords_in_urls::mask_url_secrets_text;
-use crate::service::service_instance::instance_of;
-use crate::service::service_protocol_messages_and_name_checks::RELEASE;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::instance_of;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::RELEASE;
 use std::path::Path;
 
 /// The file inside the common Git directory that collects the trigger records of every worktree of the repository.

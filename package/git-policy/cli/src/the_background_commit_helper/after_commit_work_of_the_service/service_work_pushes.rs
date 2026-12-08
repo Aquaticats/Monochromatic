@@ -68,8 +68,8 @@ pub(super) fn push_awaiting<'a>(
         // Why:  Those settings live only in the memory of the service that received them, so running the push through the
         //  manager's environment would speak a transport nobody asked for; nothing was sent, so the person is told why and
         //  given the command that pushes.
-        let held: Option<crate::service::service_push_programs_held_in_memory::PushPrograms> =
-            crate::service::service_push_programs_held_in_memory::held(
+        let held: Option<crate::the_background_commit_helper::the_service_program::service_push_programs_held_in_memory::PushPrograms> =
+            crate::the_background_commit_helper::the_service_program::service_push_programs_held_in_memory::held(
                 newest.git_dir.as_path(),
                 newest.id().as_str(),
             );
@@ -194,7 +194,7 @@ pub(super) fn push_awaiting<'a>(
                             if let Some(line) = unrecognised_rejection(result.shown.as_str()) {
                                 crate::service_warn!(
                                     "the server rejected the push {} for a reason this release does not know, so it is tried again: {line}",
-                                    crate::service::service_timing_life_lines::in_the_repository_at(
+                                    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                                         newest.repository.as_path()
                                     )
                                 );

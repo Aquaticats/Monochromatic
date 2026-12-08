@@ -160,7 +160,7 @@ pub fn places_a_round_may_take() -> usize {
 ///  Holds every blocking job of this process to at most `cap` at once.
 /// Why:
 ///  A process that runs many of its kind at once bounds its own parallel work the way it bounds its runtime
-/// (`service/service_main.rs`,
+/// (`the_background_commit_helper/the_service_program/the_service_as_a_mode_of_the_program.rs`,
 /// `SERVICE_WORKER_CAP`),
 /// and a control needs a bound small enough to see.
 /// A budget that is already made is not resized,

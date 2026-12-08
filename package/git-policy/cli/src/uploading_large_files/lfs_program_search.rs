@@ -37,7 +37,7 @@ pub(crate) const PUSH_FROM_SERVICE: &str = "MONOCHROMATIC_PUSH_RUNS_IN_THE_COMMI
 /// where the service sets it,
 /// the value it writes is `1` and nothing reads that value.
 pub(crate) const PUSH_FROM_THE_REQUEST: &str =
-    crate::service::service_push_programs_held_in_memory::FROM_THE_REQUEST;
+    crate::the_background_commit_helper::the_service_program::service_push_programs_held_in_memory::FROM_THE_REQUEST;
 
 /// What:
 ///  The folders a push's children find their programs in,

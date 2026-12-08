@@ -17,14 +17,14 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_hold_on_the_index_lock::acquire_noting_wait_within;
 use crate::the_background_commit_helper::landing_commits::the_commit_a_side_reference_did_not_keep::keep_an_unlanded_commit;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_names_of_the_index_lock::Announcer;
-use crate::service::journald_native_the_words_of_one_entry::Priority;
-use crate::service::service_journal_file_names::OPEN_EXTENSION;
-use crate::service::service_protocol_messages_and_name_checks::{
+use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
+use crate::the_background_commit_helper::landing_commits::service_journal_file_names::OPEN_EXTENSION;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,
 };
-use crate::service::service_timing_records::LandTiming;
-use crate::service::service_timing_wait_line::wait_line;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_records::LandTiming;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_wait_line::wait_line;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::path::Path;
 use std::time::Duration;
@@ -101,7 +101,7 @@ pub(crate) fn take_index_lock(
         } else {
             Priority::Error
         };
-        crate::service::service_timing_log_entry::log_entry(
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log_entry(
             priority,
             line.as_str(),
             &[("CLI_GIT_BATCH", seq.to_string())],
@@ -143,7 +143,7 @@ pub(crate) fn take_index_lock(
             //  a refusal that is not another program's lock (a read-only Git directory, a permission, a full disk, a stale lock
             //  nothing can remove) loses the commit exactly as one that is.
             let _intent_removed =
-                std::fs::remove_file(crate::service::service_journal_file_names::batch_path(
+                std::fs::remove_file(crate::the_background_commit_helper::landing_commits::service_journal_file_names::batch_path(
                     journal,
                     seq,
                     OPEN_EXTENSION,

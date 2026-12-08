@@ -57,10 +57,10 @@ use git_policy_cli::waiting_your_turn_to_change_git_files::holding_the_index_loc
     NOTICE_VARIABLE as HOLDER_NOTICE_VARIABLE,
 };
 use git_policy_cli::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::child_waited_for_within_a_ceiling::wait_within;
-use git_policy_cli::service::service_client_listen_and_ask_to_retire::START_WAIT;
-use git_policy_cli::service::service_instance::socket_for;
-use git_policy_cli::service::service_protocol_encode_service_messages::encode_service;
-use git_policy_cli::service::service_protocol_messages_and_name_checks::{
+use git_policy_cli::asking_the_commit_service_to_save_a_commit::service_client_listen_and_ask_to_retire::START_WAIT;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::socket_for;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_encode_service_messages::encode_service;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::{
     HEARTBEAT_SILENCE,
     PROTOCOL_VERSION,
     RELEASE,
@@ -308,8 +308,8 @@ fn serve_one(
 /// by the name the protocol spells it.
 fn code_of(
     name: &str
-) -> git_policy_cli::service::service_protocol_messages_and_name_checks::FailureCode {
-    use git_policy_cli::service::service_protocol_messages_and_name_checks::FailureCode;
+) -> git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::FailureCode{
+    use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::FailureCode;
     return match name {
         "unavailable" => FailureCode::Unavailable,
         other => panic!("a stand-in asks for a refusal code this control does not know: {other}"),
@@ -338,7 +338,7 @@ fn wrapped_against_stand_in(
     );
     command.env("XDG_RUNTIME_DIR", stand_in.runtime.as_path());
     command.env(
-        git_policy_cli::service::wait_ceilings::WAITING_NOTICE_VARIABLE,
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WAITING_NOTICE_VARIABLE,
         "1",
     );
     command.current_dir(directory).args(arguments);
@@ -1299,10 +1299,10 @@ fn a_request_line_whose_newline_never_arrived_is_refused_and_lands_nothing() {
     let journal: PathBuf = fixture.root.join("journal");
     let queued: Vec<(
         PathBuf,
-        Option<git_policy_cli::service::service_journal_intent_text_and_parse::Intent>,
-    )> = git_policy_cli::service::service_journal_records_read_from_the_journal::list_intents_read_only(
+        Option<git_policy_cli::the_background_commit_helper::landing_commits::service_journal_intent_text_and_parse::Intent>,
+    )> = git_policy_cli::the_background_commit_helper::landing_commits::service_journal_records_read_from_the_journal::list_intents_read_only(
         journal.as_path(),
-        git_policy_cli::service::service_journal_file_names::OPEN_EXTENSION,
+        git_policy_cli::the_background_commit_helper::landing_commits::service_journal_file_names::OPEN_EXTENSION,
     );
     assert!(queued.is_empty(), "nothing was queued: {queued:?}");
     let log: String = std::fs::read_to_string(fixture.root.join("service.log")).unwrap_or_default();

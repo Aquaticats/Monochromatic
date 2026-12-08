@@ -37,7 +37,7 @@ use crate::the_background_commit_helper::landing_commits::service_land_requests_
     take,
 };
 use crate::asking_the_commit_service_to_save_a_commit::service_pruned::batch_content_missing;
-use crate::service::service_protocol_messages_and_name_checks::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,
 };

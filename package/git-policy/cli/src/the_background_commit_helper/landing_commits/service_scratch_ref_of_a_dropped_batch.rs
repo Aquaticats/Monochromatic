@@ -58,11 +58,11 @@
 //! const removal = clearAfterDroppedBatch(git, repository, seq) // 'removed' | 'left'
 //! ```
 
-use crate::service::service_journal_file_names::{
+use crate::the_background_commit_helper::landing_commits::service_journal_file_names::{
     OPEN_EXTENSION,
     batch_path,
 };
-use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::CommitRequest;
 use crate::the_background_commit_helper::landing_commits::service_land_context::LandContext;
 use crate::the_background_commit_helper::landing_commits::service_scratch_ref_names_and_values::RefValue;
 use crate::the_background_commit_helper::landing_commits::service_scratch_ref_names_and_values::ScratchRefRemoval;
@@ -175,7 +175,7 @@ pub(crate) fn clear_after_dropped_batch(
             crate::service_log!(
                 "batch {} {}: the commit {tip} of a batch that did not land is kept at {kept}",
                 seq,
-                crate::service::service_timing_life_lines::in_the_repository_at(repository)
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository)
             );
         }
     }
@@ -197,7 +197,7 @@ pub(crate) fn clear_after_dropped_batch(
         crate::service_log!(
             "batch {} {}: the scratch reference {scratch} of a batch that did not land is removed",
             seq,
-            crate::service::service_timing_life_lines::in_the_repository_at(repository)
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(repository)
         );
         return ScratchRefRemoval::Removed;
     }

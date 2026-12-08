@@ -29,11 +29,11 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees
 /// The entry from a wrapper a person ran,
 /// which only Linux writes.
 #[cfg(target_os = "linux")]
-use crate::service::client_journal::record_entry;
+use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journal_entry_from_the_wrapper::record_entry;
 /// The priority an entry carries,
 /// and the service's way to write one.
-use crate::service::journald_native_the_words_of_one_entry::Priority;
-use crate::service::service_timing_log_entry::{
+use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::{
     in_service,
     log_entry,
 };

@@ -166,7 +166,7 @@ pub(super) const ALLOWED: &[Allowed] = &[
         why: "the one vector the owner's answer needs: main collects it once, and the pin on main.rs fixes the one line that names it; the same row covers the one doc line above it that names `args_os`, because this scan cuts nothing",
     },
     Allowed {
-        file: "service/service_server_start_spawns_a_detached_process.rs",
+        file: "the_background_commit_helper/the_service_program/service_server_start_spawns_a_detached_process.rs",
         rule: "exec-of-a-program",
         why: "the one start the owner's answer of 2026-12-02 excepts: the commit service is a mode of this program, and the wrapper starts it itself with `fork`, `setsid` and `execv` of the program the route handed it, so no manager and no unit is needed (doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md, 'Issue 6386: the commit server is the one exception to the rule on a program starting itself')",
     },

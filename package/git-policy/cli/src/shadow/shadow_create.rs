@@ -225,7 +225,7 @@ pub fn take_or_create_shadow(
     transaction_directory: &Path,
     carry_conclusion: bool,
     clock: &mut BuildPartClock,
-    service: &crate::service::service_server_socket_binding::Bind,
+    service: &crate::the_background_commit_helper::the_service_program::service_server_socket_binding::Bind,
 ) -> Result<ShadowTree, GitFailure> {
     let template: ShadowTemplate = ShadowTemplate::of(context, &capture.layout)?;
     // What: The commit asks whether the service drew a finished shadow ahead of it, and where it is.
@@ -237,7 +237,7 @@ pub fn take_or_create_shadow(
     let concludes: bool =
         carry_conclusion && conclusion_state_present(capture.layout.git_dir.as_path());
     let asked: Option<PathBuf> = match may_be_handed_a_tree(&template, concludes) {
-        true => crate::service::service_client_shadow_hand_out::ask_for_a_drawn_shadow(
+        true => crate::asking_the_commit_service_to_save_a_commit::service_client_shadow_hand_out::ask_for_a_drawn_shadow(
             service,
             &template,
             transaction_directory,
@@ -272,7 +272,7 @@ pub fn take_or_create_shadow(
             ),
         }
         // A tree this invocation cannot use is the service's own, and this commit is the last thing that held it.
-        crate::service::service_scratch_release_removal::start(drawn);
+        crate::the_background_commit_helper::the_service_program::service_scratch_release_removal::start(drawn);
     }
     clock.next("shadow pool");
     if crate::shadow::shadow_pool::take(&template, shadow) {

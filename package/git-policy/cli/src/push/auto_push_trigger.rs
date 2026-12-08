@@ -58,17 +58,17 @@ use crate::repo_read::repo_read_odb::ObjectDatabase;
 /// Import the client a hand-over is made with,
 /// and the hand-over of the commit service,
 /// which writes the record and wakes the service.
-use crate::service::service_client_settings_and_watches::{
+use crate::asking_the_commit_service_to_save_a_commit::service_client_settings_and_watches::{
     Activation,
     ClientConfig,
 };
 /// Import the silence a heartbeat may leave,
 /// and the route to the service.
-use crate::service::service_protocol_messages_and_name_checks::HEARTBEAT_SILENCE;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::HEARTBEAT_SILENCE;
 /// Import the one step that starts this worktree's service and reports a start that sent no greeting.
-use crate::service::service_server_start_by_the_wrapper::start_the_server_of;
+use crate::the_background_commit_helper::the_service_program::service_server_start_by_the_wrapper::start_the_server_of;
 /// Import the bound the hand-over's greeting is waited under.
-use crate::service::wait_ceilings::HAND_OVER_GREETING_WAIT;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::HAND_OVER_GREETING_WAIT;
 /// Import the environment and path types the controls write their own calls in.
 #[cfg(test)]
 use std::ffi::OsString;
@@ -214,11 +214,11 @@ pub fn hand_over_if_ahead(
             // Why:  The start above waited for the service's greeting itself.
             start_watch: None,
             keep_fresh: None,
-            answer_ceiling: crate::service::wait_ceilings::ANSWER_CEILING,
-            withdraw_ceiling: crate::service::wait_ceilings::WITHDRAW_CEILING,
-            extra_wait: crate::service::wait_ceilings::SHORT_EXTRA_WAIT,
+            answer_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::ANSWER_CEILING,
+            withdraw_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WITHDRAW_CEILING,
+            extra_wait: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::SHORT_EXTRA_WAIT,
             start_ceiling: HAND_OVER_GREETING_WAIT,
-            waiting_notice_after: crate::service::wait_ceilings::waiting_notice_after(),
+            waiting_notice_after: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::waiting_notice_after(),
         },
         repository: watch.layout().worktree_root.clone(),
         git_dir: watch.layout().git_dir.clone(),

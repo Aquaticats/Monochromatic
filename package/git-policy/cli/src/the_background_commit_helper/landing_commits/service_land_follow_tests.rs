@@ -79,7 +79,7 @@ fn derived_paths_cover_names_that_are_not_text_and_lists_past_the_request_limit(
         b"line\nbreak.txt".to_vec(),
     ];
     files.extend(
-        (0..crate::service::service_protocol_messages_and_name_checks::MAX_CHANGES + 50).map(
+        (0..crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::MAX_CHANGES + 50).map(
             |number| {
                 return format!("many/file-{number}.txt").into_bytes();
             },
@@ -767,7 +767,7 @@ fn what_reset_says_is_kept_in_the_journal() {
     let mut context: GitContext = git_context();
     context.real_git = shim;
     let listed: Vec<String> = vec![String::from("new.txt")];
-    let entries = crate::service::service_timing_log_entry::capture::entries_of(|| {
+    let entries = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
         update_index(
             &context,
             repo.as_path(),
@@ -1516,7 +1516,7 @@ fn a_repeated_handoff_ends_at_the_ceiling() {
         let _sent = sender.send(answered);
     });
     let ended: Result<
-        Result<(), crate::service::service_protocol_messages_and_name_checks::FailureCode>,
+        Result<(), crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::FailureCode>,
         _,
     > = receiver.recv_timeout(std::time::Duration::from_secs(20));
     stop.store(true, std::sync::atomic::Ordering::SeqCst);
@@ -1526,7 +1526,7 @@ fn a_repeated_handoff_ends_at_the_ceiling() {
     let answered = ended.expect("the update ended rather than waiting through every handoff");
     assert!(
         answered.is_ok()
-            || answered == Err(crate::service::service_protocol_messages_and_name_checks::FailureCode::IndexInUse),
+            || answered == Err(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::FailureCode::IndexInUse),
         "{answered:?}"
     );
     remove(root.as_path());

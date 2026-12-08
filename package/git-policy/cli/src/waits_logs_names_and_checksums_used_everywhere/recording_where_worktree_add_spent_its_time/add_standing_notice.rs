@@ -40,7 +40,7 @@
 //! split out because this module was over the line limit,
 //! and the table and its lookup are re-exported here so no caller changes.
 
-use crate::service::wait_ceilings::{
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::{
     ADD_STANDING_NOTICE_REPEAT,
     add_standing_notice_after,
 };

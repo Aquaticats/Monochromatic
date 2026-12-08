@@ -3,7 +3,7 @@
 //!  and the readers that turn one entry and one `blocker-ended` line into the pairs they carry.
 //! Why:
 //!  A shipped call sends its entry to the socket `CLI_GIT_TEST_ONLY_JOURNAL_SOCKET` names
-//!  (`service/client_journal.rs`),
+//!  (`waits_logs_names_and_checksums_used_everywhere/sending_log_entries_to_the_system_journal/journal_entry_from_the_wrapper.rs`),
 //!  so a control that proves what an ending records binds exactly that socket,
 //!  and this account's journal is written by nothing here.
 //!  The name reaches a shipped call through this process's environment,
@@ -22,7 +22,7 @@
 //! });
 //! ```
 
-use crate::service::journald_native_the_sink::TEST_SOCKET_VARIABLE;
+use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE;
 use std::collections::BTreeMap;
 use std::os::linux::net::SocketAddrExt;
 use std::os::unix::net::{

@@ -11,7 +11,7 @@
 use super::*;
 /// The bound a control gives the stream's last line,
 ///  which the program's caller passes in.
-use crate::service::wait_ceilings::WARNING_WRITE_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WARNING_WRITE_CEILING;
 use crate::source_guard::{
     HoldingLine,
     MayHold,
@@ -459,7 +459,9 @@ fn the_entry_names_the_use_the_stream_s_file_holds() {
     );
     let renamed: Vec<(String, String)> = vec![(
         String::from("landing/a_note.rs"),
-        String::from("use crate::service::service_client_send_and_wait::submit_traced as send;\n"),
+        String::from(
+            "use crate::asking_the_commit_service_to_save_a_commit::service_client_send_and_wait::submit_traced as send;\n",
+        ),
     )];
     let imported: Vec<HoldingLine> =
         lines_calling_one_of(renamed.as_slice(), &[THE_CALL_THAT_WRITES]);
@@ -471,7 +473,7 @@ fn the_entry_names_the_use_the_stream_s_file_holds() {
     let braced: Vec<(String, String)> = vec![(
         String::from("landing/a_note.rs"),
         String::from(
-            "use crate::service::service_client_send_and_wait::{submit_traced as send};\n",
+            "use crate::asking_the_commit_service_to_save_a_commit::service_client_send_and_wait::{submit_traced as send};\n",
         ),
     )];
     assert_eq!(

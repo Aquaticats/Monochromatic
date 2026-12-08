@@ -49,7 +49,7 @@ use crate::the_commit_command::service_prepare_ready_shapes::{
     NativeInputs,
     Ready,
 };
-use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::CommitRequest;
 /// The kind of operation a commit concludes.
 use crate::transaction::transaction_journal::Conclusion;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_completion::install_added_worktree_files;

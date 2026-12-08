@@ -90,7 +90,7 @@ use crate::fix_packages_after_copying_a_folder::repairing_installed_packages::pa
 };
 use crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_start_gate::stop_group;
 /// Import the bound after which a tool is announced.
-use crate::service::wait_ceilings::REPAIR_TOOL_NOTICE_AFTER;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REPAIR_TOOL_NOTICE_AFTER;
 /// Import the borrowed filesystem path a run names.
 use std::path::Path;
 /// Import the child process handle and the standard-library command it is started from.
@@ -250,7 +250,7 @@ pub async fn run_tool_reaping<Reap: AsyncFn(Child, &Capture) -> bool>(
         program,
         command,
         limits,
-        crate::service::wait_ceilings::REPAIR_TOOL_START_CEILING,
+        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REPAIR_TOOL_START_CEILING,
         reap,
     )
     .await;

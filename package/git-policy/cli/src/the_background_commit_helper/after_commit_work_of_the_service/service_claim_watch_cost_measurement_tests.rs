@@ -51,7 +51,7 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
     note_for_the_next_service_within,
 };
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_claim_watch_writing_a_note::note_for_the_next_service;
-use crate::service::service_instance::instance_of;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::instance_of;
 use std::time::Instant;
 
 /// How many notes each arm writes,

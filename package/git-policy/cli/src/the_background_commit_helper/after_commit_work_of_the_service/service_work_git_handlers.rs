@@ -33,13 +33,13 @@ use crate::push::auto_push_single_flight::PushGit;
 #[cfg(test)]
 use crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::read_config_snapshot;
 use crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::read_config_snapshot_awaiting;
-use crate::service::service_review::{
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_review::{
     options_for,
     review_item_in,
     review_item_in_awaiting,
     review_variables,
 };
-use crate::service::service_review_key::ReviewKey;
+use crate::reviewing_landed_commits_against_standards::review_gateway_credential::ReviewKey;
 use crate::standards_review::standards_review_run_options::ReviewOptions;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::path::{
@@ -239,8 +239,8 @@ impl GitHandlers {
         item: &WorkItem,
     ) -> PushGit {
         let cwd: PathBuf = item.repository.clone();
-        let programs: Option<crate::service::service_push_programs_held_in_memory::PushPrograms> =
-            crate::service::service_push_programs_held_in_memory::held(
+        let programs: Option<crate::the_background_commit_helper::the_service_program::service_push_programs_held_in_memory::PushPrograms> =
+            crate::the_background_commit_helper::the_service_program::service_push_programs_held_in_memory::held(
                 item.git_dir.as_path(),
                 item.id().as_str(),
             );
@@ -274,8 +274,8 @@ impl GitHandlers {
         item: &WorkItem,
     ) -> PushGit {
         let cwd: PathBuf = item.repository.clone();
-        let programs: Option<crate::service::service_push_programs_held_in_memory::PushPrograms> =
-            crate::service::service_push_programs_held_in_memory::held(
+        let programs: Option<crate::the_background_commit_helper::the_service_program::service_push_programs_held_in_memory::PushPrograms> =
+            crate::the_background_commit_helper::the_service_program::service_push_programs_held_in_memory::held(
                 item.git_dir.as_path(),
                 item.id().as_str(),
             );
@@ -329,7 +329,7 @@ impl GitHandlers {
     /// ```
     fn push_environment_of(
         &self,
-        programs: Option<&crate::service::service_push_programs_held_in_memory::PushPrograms>,
+        programs: Option<&crate::the_background_commit_helper::the_service_program::service_push_programs_held_in_memory::PushPrograms>,
     ) -> (
         Vec<(std::ffi::OsString, std::ffi::OsString)>,
         Vec<(std::ffi::OsString, std::ffi::OsString)>,
@@ -361,7 +361,7 @@ pub(super) fn review(
         &handlers.context,
         item,
         options,
-        crate::service::wait_ceilings::REVIEW_CEILING,
+        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING,
     );
 }
 
@@ -401,7 +401,7 @@ pub(super) fn review_awaiting<'a>(
             &handlers.context,
             item,
             options,
-            crate::service::wait_ceilings::REVIEW_CEILING,
+            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REVIEW_CEILING,
         )
         .await;
     });

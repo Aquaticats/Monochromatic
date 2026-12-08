@@ -41,7 +41,7 @@ use crate::push::push_progress::{
     hold_limit_for_an_ordering,
 };
 use crate::push::stop_cause_and_words::STOPPED_EXIT_CODE;
-use crate::service::wait_ceilings::OBJECT_STEP_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -971,7 +971,7 @@ fn watched_step(
         },
         notices: Box::new(std::io::sink()),
         on_a_landing: false,
-        connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+        connected_window: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW,
         window_variable: crate::push::child_class::CHILD_WAIT_VARIABLE,
         message_prefix: "monochromatic-git-policy-cli",
     };
@@ -1221,7 +1221,7 @@ fn a_watched_stop_gives_a_catchable_signal_first() {
         },
         notices: Box::new(std::io::sink()),
         on_a_landing: false,
-        connected_window: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+        connected_window: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW,
         window_variable: crate::push::child_class::CHILD_WAIT_VARIABLE,
         message_prefix: "monochromatic-git-policy-cli",
     };

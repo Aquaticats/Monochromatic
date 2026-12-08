@@ -123,18 +123,18 @@ use crate::the_background_commit_helper::landing_commits::service_land_finish::{
     recover_instance_without_drops,
 };
 /// The log of the service.
-use crate::service::journald_native_the_words_of_one_entry::Priority;
-use crate::service::service_instance::instance_of;
-use crate::service::service_journal_file_names::{
+use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::instance_of;
+use crate::the_background_commit_helper::landing_commits::service_journal_file_names::{
     OPEN_EXTENSION,
     batch_path,
 };
 /// Paths.
-use crate::service::service_journal_records_read_from_the_journal::landed_commits_read_only;
-use crate::service::service_journal_records_read_from_the_journal::list_intents_read_only;
-use crate::service::service_timing_log_entry::log_entry;
+use crate::the_background_commit_helper::landing_commits::service_journal_records_read_from_the_journal::landed_commits_read_only;
+use crate::the_background_commit_helper::landing_commits::service_journal_records_read_from_the_journal::list_intents_read_only;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log_entry;
 /// How long that look may take.
-use crate::service::wait_ceilings::PROCESS_LOOK_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PROCESS_LOOK_CEILING;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::collections::HashMap;
 use std::path::{
@@ -496,11 +496,11 @@ pub(crate) fn log_adopted_batches(
             Priority::Warning,
             format!(
                 "{what} {} batch={} decision={} journal={}",
-                crate::service::service_timing_life_lines::in_the_repository_at(
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                     report.repository.as_path()
                 ),
                 report.seq,
-                crate::service::service_server_land_group_the_batches_left_open::decision_word(
+                crate::the_background_commit_helper::finishing_what_an_earlier_commit_service_left_open::service_server_land_group_the_batches_left_open::decision_word(
                     report.decision
                 ),
                 journal.display()

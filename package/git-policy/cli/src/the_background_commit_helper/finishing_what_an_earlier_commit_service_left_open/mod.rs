@@ -13,9 +13,15 @@
 //!   and the words of a service's start it reads.
 //! - `earlier_service_process_start_arguments.rs`:
 //!   which earlier commit service one command line of a process names.
+//! - `earlier_unix_sockets_that_listen.rs`:
+//!   whether a socket of an earlier release's unit listens,
+//!   read from the table of unix sockets.
 //! - `earlier_service_process_look.rs`:
 //!   the look at the running processes and the sockets that tells whether a commit service of an earlier release may
 //!   still run or may start for a worktree.
+//! - `service_server_land_group_the_batches_left_open.rs`:
+//!   the batches an earlier service left open,
+//!   settled before this one lands.
 //! - `earlier_service_journal_adopted.rs`:
 //!   the batches the commit service of an earlier release left open,
 //!   finished by the service of this release when none runs.
@@ -44,3 +50,12 @@ pub mod earlier_service_process_start_arguments;
 /// The look at the running processes and the sockets that tells whether a commit service of an earlier release may
 /// still run or may start for a worktree.
 pub mod earlier_service_process_look;
+
+/// Whether a socket of an earlier release's unit listens,
+/// read from the table of unix sockets.
+pub mod earlier_unix_sockets_that_listen;
+
+/// Lands one group of queued requests as a batch and answers each client.
+/// The batches an earlier service left open,
+/// settled before this one lands.
+pub mod service_server_land_group_the_batches_left_open;

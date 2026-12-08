@@ -77,7 +77,7 @@ fn add(
     return observe(
         wrapped(fixture)
             .env(
-                git_policy_cli::service::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+                git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
                 format!("@cli-git-test-journal-nobody-{}", std::process::id()),
             )
             .current_dir(repo)
@@ -256,7 +256,7 @@ fn the_journal_receives_the_slow_route_entry_even_when_quiet() {
     let created: Observed = observe(
         wrapped(&fixture)
             .env(
-                git_policy_cli::service::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+                git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
                 format!("@{name}"),
             )
             .current_dir(linked.as_path())

@@ -464,5 +464,5 @@ fn a_linter_that_keeps_working_is_abandoned_at_its_ceiling_naming_the_file() {
 /// or the window would never end anything.
 #[test]
 fn the_shipped_ceiling_is_past_the_shipped_quiet_window() {
-    assert!(crate::service::wait_ceilings::LINT_CEILING > LINT_QUIET_WINDOW);
+    assert!(crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LINT_CEILING > LINT_QUIET_WINDOW);
 }

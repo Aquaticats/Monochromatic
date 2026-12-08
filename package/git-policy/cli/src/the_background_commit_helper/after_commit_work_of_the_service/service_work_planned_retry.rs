@@ -28,8 +28,8 @@ use crate::push::push_retry_failure::{
 };
 use crate::push::push_retry_pauses::pause_before;
 use crate::push::push_retry_waiting_branches::RetryChange;
-use crate::service::journald_native_the_words_of_one_entry::Priority;
-use crate::service::service_timing_log_entry::log_entry;
+use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log_entry;
 use std::path::Path;
 use std::time::{
     Duration,

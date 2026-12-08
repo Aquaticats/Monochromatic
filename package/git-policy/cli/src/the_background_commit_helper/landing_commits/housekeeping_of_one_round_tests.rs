@@ -44,7 +44,7 @@ fn a_slice_whose_bound_is_over_may_not_start() {
 /// a later round comes before the service would otherwise look idle.
 #[test]
 fn the_look_again_pause_is_shorter_than_the_window_a_client_waits_in() {
-    use crate::service::service_protocol_messages_and_name_checks::HEARTBEAT_SILENCE;
+    use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::HEARTBEAT_SILENCE;
     assert!(
         LOOK_AGAIN_AFTER_DEFERRING <= HOUSEKEEPING_OF_ONE_ROUND,
         "a deferred round is woken before its bound would let it start again"

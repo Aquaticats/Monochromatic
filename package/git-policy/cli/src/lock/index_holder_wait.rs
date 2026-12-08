@@ -80,7 +80,7 @@ use crate::push::wait_progress::{
     Ticker,
 };
 /// The longest a wait lasts.
-use crate::service::wait_ceilings::MERGE_LOCK_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::MERGE_LOCK_CEILING;
 /// Writing the notices.
 use std::io::Write;
 /// `Path` is a borrowed filesystem path.

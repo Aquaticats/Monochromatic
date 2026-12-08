@@ -20,7 +20,7 @@
 use crate::commit::commit_reach_trace::ReachTrace;
 /// The landing figures the service answers with,
 /// which this trace carries.
-use crate::service::service_protocol_messages_and_name_checks::LandingFigures;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::LandingFigures;
 /// `Duration` is an elapsed stretch of time from the monotonic clock.
 use std::time::Duration;
 

@@ -80,7 +80,7 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
 /// The object format a repository hashes its blobs under.
 use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
-use crate::service::service_protocol_messages_and_name_checks::Change;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::Change;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::transaction::transaction_journal::{
     AddedPath,

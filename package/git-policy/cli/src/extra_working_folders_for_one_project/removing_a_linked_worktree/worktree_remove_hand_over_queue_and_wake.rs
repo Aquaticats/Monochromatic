@@ -43,15 +43,15 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_f
     PENDING,
     state_directory,
 };
-use crate::service::service_client_settings_and_watches::{
+use crate::asking_the_commit_service_to_save_a_commit::service_client_settings_and_watches::{
     Activation,
     ClientConfig,
 };
-use crate::service::service_client_wake::wake;
-use crate::service::service_protocol_messages_and_name_checks::HEARTBEAT_SILENCE;
+use crate::asking_the_commit_service_to_save_a_commit::service_client_wake::wake;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::HEARTBEAT_SILENCE;
 /// The one step that starts this worktree's service and reports a start that sent no greeting.
-use crate::service::service_server_start_by_the_wrapper::start_the_server_of;
-use crate::service::wait_ceilings::{
+use crate::the_background_commit_helper::the_service_program::service_server_start_by_the_wrapper::start_the_server_of;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::{
     ANSWER_CEILING,
     HAND_OVER_GREETING_WAIT,
     SHORT_EXTRA_WAIT,

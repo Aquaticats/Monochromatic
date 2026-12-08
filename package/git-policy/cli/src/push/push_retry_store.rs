@@ -66,7 +66,7 @@ use crate::push::auto_push_branch_key::fnv_hex;
 use crate::push::push_retry_store_plan_record::StoredPlan;
 /// Import the ceiling the after-commit work's state step is given,
 /// which names the plan among what it covers.
-use crate::service::wait_ceilings::AFTER_COMMIT_STATE_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::AFTER_COMMIT_STATE_CEILING;
 /// Import the borrowed and owned path types a plan's directory is named with.
 use std::path::{
     Path,

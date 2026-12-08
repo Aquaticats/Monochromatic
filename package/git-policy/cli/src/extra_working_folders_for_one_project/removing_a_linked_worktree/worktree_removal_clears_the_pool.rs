@@ -51,7 +51,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
     debug,
     warn,
 };
-use crate::service::service_unit_folders_and_the_worktree_of_an_instance::worktree_is_gone;
+use crate::the_background_commit_helper::the_service_program::service_unit_folders_and_the_worktree_of_an_instance::worktree_is_gone;
 use crate::shadow::shadow_pool::pool_root_for;
 use std::path::{
     Path,

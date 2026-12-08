@@ -106,8 +106,8 @@ pub(crate) fn init_with_git(
                 "the shadow's init was cut or refused (attempt {attempt} of {SHADOW_CREATION_ATTEMPTS}); its directory {} is discarded and the step starts again in a fresh one",
                 shadow.display()
             );
-            crate::service::client_journal::record_entry(
-                crate::service::journald_native_the_words_of_one_entry::Priority::Warning,
+            crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journal_entry_from_the_wrapper::record_entry(
+                crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority::Warning,
                 note.as_str(),
                 &[],
             );

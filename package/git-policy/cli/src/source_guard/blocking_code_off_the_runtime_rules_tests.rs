@@ -504,32 +504,32 @@ pub(super) const ALLOWED: &[Allowed] = &[
               the job holds 250 ms. The entry goes with the control that sets that hold",
     },
     Allowed {
-        file: "service/service_is_gone_after_a_stop.rs",
+        file: "the_background_commit_helper/the_service_program/service_is_gone_after_a_stop.rs",
         rule: "blocking-sleep",
         why: "the pause between looks at a stopped service's end, on the synchronous sweep and removal commands, which build no runtime",
     },
     Allowed {
-        file: "service/service_fault.rs",
+        file: "waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/fault_points_the_service_can_be_told_to_hit.rs",
         rule: "blocking-sleep",
         why: "the test-only stall holds the removal's own thread, which `subvolume_delete_awaiting` starts with no runtime in it, so `tokio::time::sleep` cannot end it; nothing outside a build with `test-only-switches` reaches it, and the entry goes with the stall",
     },
     Allowed {
-        file: "service/service_client_send_and_wait.rs",
+        file: "asking_the_commit_service_to_save_a_commit/service_client_send_and_wait.rs",
         rule: "blocking-sleep",
         why: "the client's pause between connects, on the synchronous commit command",
     },
     Allowed {
-        file: "service/service_client_reach_service.rs",
+        file: "asking_the_commit_service_to_save_a_commit/service_client_reach_service.rs",
         rule: "blocking-sleep",
         why: "the client's pause before it asks the unit manager for the service",
     },
     Allowed {
-        file: "service/service_client_reach_service_the_waits_own_steps.rs",
+        file: "asking_the_commit_service_to_save_a_commit/service_client_reach_service_the_waits_own_steps.rs",
         rule: "blocking-sleep",
         why: "the same pause of the client, in the file the wait it takes it in lives in",
     },
     Allowed {
-        file: "service/service_server_start_greeting.rs",
+        file: "the_background_commit_helper/the_service_program/service_server_start_greeting.rs",
         rule: "blocking-sleep",
         why: "the pause between two looks for a start's greeting, and the pause between the two starts one command makes, on the \
               synchronous commit command's own thread: the start runs where `provision` ran, before the submit, and no task \
@@ -539,7 +539,7 @@ pub(super) const ALLOWED: &[Allowed] = &[
               that awaits the greeting",
     },
     Allowed {
-        file: "service/service_commit_starts_the_server.rs",
+        file: "the_commit_command/service_commit_starts_the_server.rs",
         rule: "blocking-sleep",
         why: "the pause between looks at whether a service this command ended has stopped taking connections, on the \
               synchronous commit command's own thread beside the client's own pause: the replacement runs where `provision` \
@@ -549,21 +549,21 @@ pub(super) const ALLOWED: &[Allowed] = &[
               The entry goes when the commit's start is a task that awaits the address's freedom",
     },
     Allowed {
-        file: "service/service_server_start_through_the_manager.rs",
+        file: "the_background_commit_helper/the_service_program/service_server_start_through_the_manager.rs",
         rule: "thread-start",
         why: "the ending and reaping of a probe child the bound overtook, on a thread of its own so a child inside an \
               uninterruptible call cannot hold the command; a job of the blocking pool replaces it when the commit's start is a \
               task",
     },
     Allowed {
-        file: "service/service_server_earlier_release_units_the_stop.rs",
+        file: "the_background_commit_helper/the_service_program/service_server_earlier_release_units_the_stop.rs",
         rule: "thread-start",
         why: "the ending and reaping of a manager's client the bound overtook, on a thread of its own so a client inside an \
               uninterruptible call cannot hold the commit, exactly as the probe's child is ended beside it; a job of the \
               blocking pool replaces it when the commit's start is a task",
     },
     Allowed {
-        file: "service/service_server_earlier_release_units_the_stop.rs",
+        file: "the_background_commit_helper/the_service_program/service_server_earlier_release_units_the_stop.rs",
         rule: "blocking-sleep",
         why: "the pause between two looks at the manager's client, on the synchronous start's own thread: nothing awaits the \
               start, and the whole stop ends at `PROBE_WAIT` (2 s), which the control \
@@ -571,7 +571,7 @@ pub(super) const ALLOWED: &[Allowed] = &[
               is a task that awaits the stop",
     },
     Allowed {
-        file: "service/service_server_start_through_the_manager.rs",
+        file: "the_background_commit_helper/the_service_program/service_server_start_through_the_manager.rs",
         rule: "blocking-sleep",
         why: "the pause between two looks at the probe child, on the synchronous commit command's own thread: the start runs \
               where `provision` ran, no task awaits it, and the whole wait ends at `PROBE_WAIT` (2 s), which the control \
@@ -579,7 +579,7 @@ pub(super) const ALLOWED: &[Allowed] = &[
               awaits the probe",
     },
     Allowed {
-        file: "service/service_server_start_spawns_a_detached_process.rs",
+        file: "the_background_commit_helper/the_service_program/service_server_start_spawns_a_detached_process.rs",
         rule: "blocking-sleep",
         why: "the pause between looks at the middle process, which forks and exits in a few system calls, and the pause of the \
               bounded read of the number it wrote, both on the synchronous commit command's own thread and both bounded by \
@@ -598,7 +598,7 @@ pub(super) const ALLOWED: &[Allowed] = &[
               file the making polls",
     },
     Allowed {
-        file: "service/service_sweep_of_the_markers_at_the_stop.rs",
+        file: "the_background_commit_helper/the_service_program/service_sweep_of_the_markers_at_the_stop.rs",
         rule: "thread-start",
         why: "the removal of the markers the service made ahead, on a thread the stop starts before its settle bound and asks \
               afterwards within `SWEEP_CEILING`. The thread must exist before the grace the last-resort alarm leaves, because a \
@@ -608,7 +608,7 @@ pub(super) const ALLOWED: &[Allowed] = &[
               the shutdown can await under a ceiling from where the stop is told",
     },
     Allowed {
-        file: "service/service_warm_request_control_window.rs",
+        file: "the_background_commit_helper/the_service_program/service_warm_request_control_window.rs",
         rule: "blocking-sleep",
         why: "the pause between looks for a control's release file while the warm request's look at the processes is parked, and only the control variable `PARK_VARIABLE` (`CLI_GIT_TEST_ONLY_WARM_SCAN_PARK`) arms it: a request without it passes at once. The pause runs inside the job `work_within` wraps, not on a worker of the runtime, and it ends at the control's release file or at `CONTROL_PARK_CEILING` (60 s), so a control that ended leaves no thread parked. The entry goes when the park is replaced by a signal the control sends rather than a file the request polls",
     },

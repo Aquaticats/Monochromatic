@@ -270,7 +270,7 @@ pub(crate) fn watch_the_step(the_watch: TheWatch) {
     //       so ending it at the ceiling it reached fails a commit that would have landed
     //       (`scratch_step_held_by_the_kernel.rs`).
     //       A step that may open an editor keeps no ceiling at all and never reaches here.
-    let stall_bound: Duration = crate::service::wait_ceilings::stall_ceiling_of(ceiling);
+    let stall_bound: Duration = crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::stall_ceiling_of(ceiling);
     // What: The later bound is a stand-aside only when it really is later.
     // Why:  A person may set a ceiling above the bound this release waits a step for,
     //       and a control may plant one: standing aside for a bound that is not later would end the step at its ceiling

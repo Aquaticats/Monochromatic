@@ -920,7 +920,7 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
   and that is not this command.
   Each file system read of it (the hook directories,
   the shim files and the host facts of the filesystem section)
-  is awaited for at most the `REPORT_SCAN_CEILING` of `service/wait_ceilings.rs`,
+  is awaited for at most the `REPORT_SCAN_CEILING` of `waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`,
   so a mount that stops answering cannot hold the command:
   a read that gives no answer makes the command say which read it was and carries on,
   with status `2` for a hooks directory and one line of standard error for the host facts and for the folder of saved copies.
@@ -3601,7 +3601,7 @@ which the interrupted-add report prints too.
 Every Git step the ladder starts itself (`git read-tree` of a rung,
 the fallback `git reset --hard`) has a
 ceiling and is ended with a `SIGKILL` to Git when the ceiling is reached
-(`service/wait_ceilings.rs`:
+(`waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`:
 `LADDER_READ_TREE_CEILING`,
 the class of a bulk step that can be run twice,
 and
@@ -9379,7 +9379,7 @@ so the run is the one the new worktree's own record asks for.
 Each tool ends in a finding.
 A start that does not answer is one of those findings:
 the repair waits for the start no longer than `REPAIR_TOOL_START_CEILING`
-(`src/service/wait_ceilings.rs`,
+(`src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`,
 one minute,
 the wait a client grants the service's own start)
 because `Command::spawn` returns only after the child's own `exec`,
@@ -9427,7 +9427,7 @@ and a write that waited there would hold the thread that reads the quiet window 
 so neither would ever end the tool.
 The line is given up at `REPAIR_NOTICE_WRITE_CEILING`
 (the 250 ms the commit's optional warning takes,
-`src/service/wait_ceilings.rs`),
+`src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`),
 which is logged,
 and the bounds that end the tool go on being read.
 It exists because an add whose `pnpm` never ended printed its last line at two seconds
@@ -13819,7 +13819,7 @@ so its figures go to its journal:
 the `answered`
 line of
 each request ends with `quiet_ms=<longest among the steps that ended by themselves>` and `quiet_steps="<step>=<ms>;..."`
-(`src/service/service_timing.rs`).
+(`src/what_the_wrapper_and_the_commit_helper_say_to_each_other/log_lines_of_the_commit_what_the_wrapper_and_the_commit_helper_say_to_each_other/log_lines_of_the_commit_service/service_timing.rs`).
 The landings of one service share the ledger,
 so the first answer after a batch's steps holds their figures and the
 others of
@@ -13922,7 +13922,7 @@ correct,
 and slower than a cache it cannot fill.
 A request that is not made is not sent either:
 its look at the processes is made within `WARM_SCAN_CEILING` and its connection within `WARM_REQUEST_CONNECT_CEILING`
-(`src/service/wait_ceilings.rs`),
+(`src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`),
 so a process stuck in the kernel and a service whose queue of unaccepted connections is full each cost the command
 that ceiling and no more,
 and the command publishes the artifact itself,
@@ -13945,7 +13945,7 @@ the signing program,
 and when the step is stopped:
 a commit whose message came with the command (`-m`,
 `-F`,
-`-C`) is stopped at `SCRATCH_COMMIT_STEP_CEILING` (`service/wait_ceilings.rs`,
+`-C`) is stopped at `SCRATCH_COMMIT_STEP_CEILING` (`waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`,
 60,000 ms:
 three times the slowest `git commit` step that ended by itself,
 12,735 ms,
@@ -13958,7 +13958,7 @@ its step ran 47,978 ms,
 and a second commit failed the same way at 37,153 ms),
 and a step that reaches that ceiling while the kernel holds it in a call a signal cannot end is slow and not stuck,
 so the ceiling stands aside once for it:
-the step is waited for to `SCRATCH_COMMIT_STEP_STALL_CEILING` (`service/wait_ceilings.rs`,
+the step is waited for to `SCRATCH_COMMIT_STEP_STALL_CEILING` (`waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`,
 300,000 ms:
 6.2 times the slower of those two steps,
 and 23 times the slowest step that ended by itself),
@@ -14593,7 +14593,7 @@ with the end behavior of each and the options for the ones not decided,
 is
 `doc/planning/cli-git-no-unbounded-waits.md`.
 The bounds,
-in `src/service/wait_ceilings.rs` with the measurement beside each:
+in `src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs` with the measurement beside each:
 
 - `ANSWER_CEILING` 20 minutes:
   the client's wait for the service's answer,
@@ -14984,7 +14984,7 @@ on the commit path:
   the interrupt a terminal sends,
   a stop's `SIGTERM`,
   the hang-up a closing terminal or `loginctl terminate-session` sends,
-  and a quit (`src/service/service_client_interrupted.rs`),
+  and a quit (`src/asking_the_commit_service_to_save_a_commit/service_client_interrupted.rs`),
   notes which one came,
   and wakes the read it is inside even when the kernel delivers the signal to another thread of the process.
   The hang-up and the quit were not watched,
@@ -15144,7 +15144,7 @@ on the commit path:
   commit until the update ends;
   a whole new minute count each minute).
   The landing thread's record
-  (`src/service/service_busy.rs`) lets the thread that reads a connection answer a `withdraw` itself for a request that has
+  (`src/the_background_commit_helper/landing_commits/service_busy.rs`) lets the thread that reads a connection answer a `withdraw` itself for a request that has
   not begun to land.
   Admission and cancellation are one decision per request:
   the file `<id>.decision` in the journal's `busy`
@@ -15233,8 +15233,8 @@ on the commit path:
   because a message it has not read yet can be the landing,
   and a commit the service had landed then prints nothing of its write or of its place
   (`a_message_is_already_here`,
-  `src/service/service_client_listen_and_ask_to_retire.rs`,
-  said of the loop in `src/service/service_client.rs`).
+  `src/asking_the_commit_service_to_save_a_commit/service_client_listen_and_ask_to_retire.rs`,
+  said of the loop in `src/asking_the_commit_service_to_save_a_commit/service_client.rs`).
   A line the service sends itself,
   such as one naming a lock's holder,
   is said when it arrives.
@@ -15417,7 +15417,7 @@ on the commit path:
   Where no manager can be asked,
   one connection attempt waits no longer than that same grace,
   and never past what is left of the start wait
-  (`greeting_patience_without_a_manager` in `src/service/service_client_reach_service.rs`):
+  (`greeting_patience_without_a_manager` in `src/asking_the_commit_service_to_save_a_commit/service_client_reach_service.rs`):
   an attempt that lasted the whole start wait spent the entire wait inside one read of the socket,
   so the line could only be said at the bound that ended it,
   which is the ten seconds of silence the audit measured.
@@ -15587,7 +15587,7 @@ now inside these bounds:
   of 715 measured holds);
   this number awaits the owner's approval.
 - Every step of a commit's exchange with its service is bounded,
-  and each ends at a constant of `service/wait_ceilings.rs` named above:
+  and each ends at a constant of `waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs` named above:
   the connect at `CONNECT_CEILING`,
   the write of the request at `REQUEST_WRITE_SILENCE` and `REQUEST_WRITE_CEILING`,
   the greeting at the start wait the client was given,
@@ -15604,7 +15604,7 @@ now inside these bounds:
   A line that ends with the connection instead of its newline is not decoded,
   not queued,
   and refused in the service's log
-  (`service/service_server_connection_handling.rs`).
+  (`the_background_commit_helper/the_service_program/service_server_connection_handling.rs`).
   The two ends agree on one meaning of "taken",
   and neither carries the proof alone:
   the client's chunked write can leave every byte of the object and only the newline unsent,
@@ -18306,7 +18306,7 @@ that sentence is said only for a branch that really changed.
 A live holder lets go on its own within its step,
 so the landing waits for the standing locks,
 bounded by `REFERENCE_LOCK_WAIT`
-(`src/service/wait_ceilings.rs`),
+(`src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`),
 which is the margin a lock is judged at:
 twice the 3,438 ms longest live reference step of the service journal.
 The index lock is given up before the wait,
@@ -18354,7 +18354,7 @@ The batch's held push records and the record of the index update the batch would
 because no branch names the commit yet and a batch whose branch has not moved owes nothing;
 the settlement that moves the branch takes both again before that move,
 so a kill between the move and its index install still leaves what the next command reads
-(`src/service/service_server_land_group_owed_pushes.rs`,
+(`src/the_background_commit_helper/the_service_program/service_server_land_group_owed_pushes.rs`,
 `src/the_background_commit_helper/landing_commits/held_commit_settle.rs`).
 The answer is `ServiceMessage::Held` with the words,
 the client prints them and exits `0`,
@@ -19693,7 +19693,7 @@ The step:
   live only in the memory of the service that runs the push,
   are keyed by that push record's own id,
   and are dropped when the record can no longer run
-  (`src/service/service_push_programs_held_in_memory.rs`).
+  (`src/the_background_commit_helper/the_service_program/service_push_programs_held_in_memory.rs`).
   Nothing of them is written as a setting of a file or of a work item,
   because two are whole command lines that can hold a password:
   the owner's decision of 2026-11-12T11:58:45-05:00 is "Memory only".
@@ -20274,7 +20274,7 @@ fails or reaches the read ceiling never blocks the command:
 the add runs unchanged,
 and one line on standard error says the check could not be made with the reason Git gave.
 The read is bounded by `READ_CEILING` in `repo_read/git_metadata.rs`,
-which is `PLUMBING_STEP_CEILING` in `service/wait_ceilings.rs`,
+which is `PLUMBING_STEP_CEILING` in `waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`,
 two minutes,
 and the person is never held longer.
 A spelling Git itself cannot prepare,
@@ -20587,7 +20587,7 @@ the commit starts no process and makes no file system call for this warning,
 so a repository without the setting pays nothing,
 and the hooks directory is not scanned on the commit path.
 The line is delivered on a thread of its own and awaited for at most the `WARNING_WRITE_CEILING` of
-`service/wait_ceilings.rs`,
+`waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`,
 so a standard error whose reader has stopped draining cannot hold the commit:
 a line still waiting at that ceiling is abandoned and logged.
 A process whose process limit refuses that thread says which limit refused it,
@@ -20996,7 +20996,7 @@ it is a copy of the worktree's own state,
 made before the branch moved and removed with the batch,
 and the worktree whose journal this is has no files left for the comparison to read,
 so it goes with the journal and keeps nothing.
-A finished batch's record is kept for `A_FINISHED_RECORD_IS_READ` in `service/wait_ceilings.rs`
+A finished batch's record is kept for `A_FINISHED_RECORD_IS_READ` in `waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`
 (`ANSWER_CEILING` plus `SHORT_EXTRA_WAIT` plus `LOOKING_FOR_A_LANDED_COMMIT`:
 the whole wait a client may spend on an answer,
 the short extra wait inside it,
@@ -21004,7 +21004,7 @@ and the look for its commit),
 because a client whose answer was lost reads that record to learn which commit its request became,
 and sends the same request again to be told it already landed.
 That age is read from the clock reading the record carries,
-written with the record itself (`service/service_journal_record_age.rs`):
+written with the record itself (`what_the_wrapper_and_the_commit_helper_say_to_each_other/log_lines_of_the_commit_service/service_journal_record_age.rs`):
 the boot and machine IDs,
 the monotonic clock and the wall clock,
 the reading a claim's lease is judged by (`what_the_wrapper_and_the_commit_helper_say_to_each_other/work_left_for_the_service_to_finish_later/claim_time.rs`),
@@ -21325,7 +21325,7 @@ what a look at one reads is the work directory of the repository it names,
 so a note kept in the journal of a worktree that was removed leads the service that reads it,
 which is that worktree's own and never starts again,
 to a directory that went with the worktree
-(`remove_journal_of_a_stopped_instance` in `service/service_files_of_a_stopped_instance.rs` says what such a journal
+(`remove_journal_of_a_stopped_instance` in `what_the_wrapper_and_the_commit_helper_say_to_each_other/naming_the_service_of_one_worktree/service_files_of_a_stopped_instance.rs` says what such a journal
 keeps and what it discards).
 
 No lock of the wrapper's own exists.
@@ -21583,7 +21583,7 @@ The commit lands as any other,
 and the command says once that the automatic push was not queued,
 naming the branch in the escaped run the crate's quoter writes and saying that a push the person makes sends it
 (`src/asking_the_commit_service_to_save_a_commit/service_handoff.rs`,
-`src/service/service_server_land_group_owed_pushes.rs`).
+`src/the_background_commit_helper/the_service_program/service_server_land_group_owed_pushes.rs`).
 
 A push record's id is its name and its idempotency key:
 the kind,
@@ -21855,7 +21855,7 @@ Three things enforce that:
     `recover_selected`),
     are called only from the serve loop and,
     before it starts,
-    from `service/service_main.rs`.
+    from `the_background_commit_helper/the_service_program/the_service_as_a_mode_of_the_program.rs`.
     Connection threads only queue jobs,
     and the work thread (push and upkeep) never touches an index.
     The calls are sequential on that one thread.
@@ -22417,7 +22417,7 @@ so a marker is either recorded before that sweep and removed by it,
 or never made.
 The shutdown of a stopped service asks for that sweep on a thread the stop starts,
 and waits for it no longer than `SWEEP_CEILING`
-(`src/service/wait_ceilings.rs`,
+(`src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`,
 a quarter of `STOP_GRACE`):
 the sweep takes the step a prestage making holds across a file's creation and its write,
 and then makes up to `MARKERS_MADE_AHEAD` removals,
@@ -22425,7 +22425,7 @@ and neither may hold the end of a stopped service past the bound it says it ends
 A sweep that does not answer inside that ceiling is left behind and ends with the process,
 and the markers it did not reach are the next acquisition's to remove,
 which is what the service's own line says
-(`src/service/service_server_shutdown_after_a_stop.rs`).
+(`src/the_background_commit_helper/the_service_program/service_server_shutdown_after_a_stop.rs`).
 and what a killed service leaves is removed by the next acquisition,
 by these rules:
 a whole marker decides alone,
@@ -22884,7 +22884,7 @@ and the round that switches the command path on is what writes them.
 
 One commit service runs per worktree,
 and its address is made from the runtime directory (`XDG_RUNTIME_DIR`) and the instance name of the worktree
-(`src/service/service_address_of_a_worktree.rs`):
+(`src/the_background_commit_helper/the_service_program/service_address_of_a_worktree.rs`):
 
 - A runtime directory whose socket path fits one socket address keeps the socket file:
   `<runtime directory>/monochromatic-git-policy-cli/<instance>.sock`.
@@ -23409,7 +23409,7 @@ is handed to the thread that writes standard error
 (`waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/standard_error_off_the_calling_thread.rs`)
 and is never written by the commit's own thread:
 a reader that stopped draining costs the first such note the `WARNING_WRITE_CEILING` of
-`service/wait_ceilings.rs` (250 ms) and every later note nothing,
+`waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs` (250 ms) and every later note nothing,
 the lines wait in a bounded queue and reach the reader when it reads again,
 and a queue that is full drops its lines and counts them rather than growing.
 They are lines a person can live without:
@@ -23601,8 +23601,8 @@ Code:
 `src/the_commit_command/service_prepare_ready_shapes.rs`,
 `src/the_background_commit_helper/landing_commits/service_scratch_abandonment.rs`,
 `src/the_background_commit_helper/landing_commits/service_scratch_renewal.rs`,
-`src/service/service_scratch_release_removal.rs`,
-`src/service/service_scratch_trees_of_queued_requests.rs`.
+`src/the_background_commit_helper/the_service_program/service_scratch_release_removal.rs`,
+`src/the_background_commit_helper/the_service_program/service_scratch_trees_of_queued_requests.rs`.
 
 Why there:
 a command killed at any instruction,
@@ -23636,7 +23636,7 @@ and how long anyone waits:
 
 - The service collects the repository scratch directory when it begins a landing,
   on a thread of its own beside the landing loop and never on a commit's path
-  (`src/service/service_repository_scratch_sweep.rs`).
+  (`src/the_background_commit_helper/the_service_program/service_repository_scratch_sweep.rs`).
   One collection runs at a time for each directory:
   a second landing of the same directory starts nothing and leaves the collection to the run already under way,
   and a landing of another directory starts its own,
@@ -23706,10 +23706,10 @@ and how long anyone waits:
   so a client told to prepare again queues the same identity with the next attempt's tree in that window,
   and a client whose answer was lost sends the same identity again with the tree it already had
   (`submit_loop`,
-  `src/service/service_client.rs`).
+  `src/asking_the_commit_service_to_save_a_commit/service_client.rs`).
   The record therefore counts the sends it has noted of one identity
   and spares the tree the newest of them named until the last of them is released
-  (`src/service/service_scratch_trees_of_queued_requests.rs`):
+  (`src/the_background_commit_helper/the_service_program/service_scratch_trees_of_queued_requests.rs`):
   a release that forgot the identity took the hold off the tree the next attempt was still to read.
   The record lives in one service,
   so it covers the requests that service holds;
@@ -23837,7 +23837,7 @@ and the tree carries nothing that would show whose it is.
 When the service resumes it does not land the request:
 a request whose client is gone before its commit lands makes no commit,
 so the landing of that group finds the connection closed and drops the request
-(`src/service/service_server_land_group.rs`),
+(`src/the_background_commit_helper/the_service_program/service_server_land_group.rs`),
 and no conclusion cleanup runs at all.
 What the person sees:
 the commit in the other worktree is unaffected,
@@ -25824,8 +25824,8 @@ so that attempt's scratch tree belongs to the command until it has read it:
 the service removes the tree of a request it answered as landed,
 records the identity of every request it answered without landing it,
 and leaves those trees where they are
-(`handed_back` in `src/service/service_server_land_group.rs`,
-`remove_the_trees` in `src/service/service_server.rs`).
+(`handed_back` in `src/the_background_commit_helper/the_service_program/service_server_land_group.rs`,
+`remove_the_trees` in `src/the_background_commit_helper/the_service_program/service_server.rs`).
 The command releases such a tree beside itself once the answer's arm has read the change it captured
 (`HandedBackTree` in `src/the_commit_command/service_prepare_ready_shapes.rs`),
 so the recursive removal never makes the command wait,
@@ -25932,7 +25932,7 @@ it lands as a new commit on the branch as it is now
 (see "The amend a moved branch makes").
 The retry is bounded by time,
 not by a count of builds:
-`MOVED_BRANCH_REBUILD_CEILING` in `src/service/wait_ceilings.rs`,
+`MOVED_BRANCH_REBUILD_CEILING` in `src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`,
 which `CLI_GIT_REBUILD_CEILING_SECONDS` sets for a control,
 and every rebuild says how many builds were made,
 how long it has been,
@@ -25948,13 +25948,13 @@ a service's start settles only an earlier release's shared journal,
 and the wrapper recovers nothing for a commit.
 A finished batch's record is the memory of the request identities it landed:
 it is what tells a client whose answer was lost that its request already landed,
-and what answers the withdrawal of a request the client stopped waiting for (`service/service_journal.rs`,
-`service/service_busy.rs`).
+and what answers the withdrawal of a request the client stopped waiting for (`the_background_commit_helper/landing_commits/service_journal.rs`,
+`the_background_commit_helper/landing_commits/service_busy.rs`).
 A service removes such a record only when both hold:
 it is older than `A_FINISHED_RECORD_IS_READ`,
 and it is beyond the newest `DONE_RETAINED` records of the journal.
 The removal runs when a service starts (`prune_done`) and never on the path a commit waits on.
-The age is the whole life of a client of the record (`service/wait_ceilings.rs`):
+The age is the whole life of a client of the record (`waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`):
 the wait for the answer,
 inside which every resend of the request happens (`ANSWER_CEILING`),
 the short extra wait for a request the service says is inside its stuck branch write (`SHORT_EXTRA_WAIT`),
@@ -25969,7 +25969,7 @@ and a long quiet time passes the age and keeps it;
 only both together spend the memory of a landed request,
 which is what stops a journal growing without end.
 The age is read from the reading of the clocks the record carries,
-written with the record itself (`service/service_journal_record_age.rs`):
+written with the record itself (`what_the_wrapper_and_the_commit_helper_say_to_each_other/log_lines_of_the_commit_service/service_journal_record_age.rs`):
 the boot and machine IDs,
 the monotonic clock and the wall clock,
 the reading a claim's lease is judged by (`what_the_wrapper_and_the_commit_helper_say_to_each_other/work_left_for_the_service_to_finish_later/claim_time.rs`),
@@ -27137,7 +27137,7 @@ beside the batch or the branch and before anything about the outcome:
 one journal covers every worktree of the machine,
 including the fixtures of the tests,
 so a line without a repository is read as one about the repository its reader is in
-(`src/service/service_timing.rs`,
+(`src/what_the_wrapper_and_the_commit_helper_say_to_each_other/log_lines_of_the_commit_what_the_wrapper_and_the_commit_helper_say_to_each_other/log_lines_of_the_commit_service/service_timing.rs`,
 `in_the_repository_at`).
 A value is carried as written:
 one that holds a newline goes in the protocol's length-prefixed form
@@ -27298,7 +27298,7 @@ the compiled-rules warm-up after a landing.
 
 A request whose line would not fit `MAX_LINE_BYTES` is not sent.
 The wrapper measures the line the client would write (`commit_request_fits` in
-`src/service/service_protocol_encode_messages_to_lines.rs`)
+`src/what_the_wrapper_and_the_commit_helper_say_to_each_other/messages_between_the_wrapper_and_the_commit_what_the_wrapper_and_the_commit_helper_say_to_each_other/messages_between_the_wrapper_and_the_commit_service/service_protocol_encode_messages_to_lines.rs`)
 and,
 when it does not fit,
 builds the commit itself and sends it whole,
@@ -27333,7 +27333,7 @@ which is the worktree's real index rather than a tree,
 so it lands the commit and leaves the tree to the age sweep.
 The version is what keeps a service built before a field from being served,
 not the release text:
-`reach_current` (`src/service/service_client_reach_service.rs`)
+`reach_current` (`src/asking_the_commit_service_to_save_a_commit/service_client_reach_service.rs`)
 serves only a service whose welcome names its own version and its own release,
 and asks any other to retire before a request is sent.
 Two builds of one crate version name the same release,

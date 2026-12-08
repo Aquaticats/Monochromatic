@@ -327,7 +327,7 @@ fn a_running_renewal_renews_the_held_claims_until_its_stop_is_awaited() {
     // The stop says whether it waited for the task or only for its ceiling, and the task says it returned, so no clock is
     //  asked whether anything can rename after this line.
     let ended_before: usize = endings.count();
-    let stopped = crate::service::service_timing_log_entry::capture::entries_of(|| {
+    let stopped = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
         crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(renewal.stop_awaiting())
             .expect("the runtime runs the stop");
     });

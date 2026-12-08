@@ -51,7 +51,7 @@ use crate::support_observation::{
 };
 use crate::test_process_owner::spawn_owned;
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SERVICE_UNIT;
-use git_policy_cli::service::service_instance::{
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::{
     SOCKET_DIRECTORY,
     instance_of,
     program_link,
@@ -263,10 +263,10 @@ fn start_the_units_program(
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
         .env(
-            git_policy_cli::service::journald_native_the_sink::TEST_SOCKET_VARIABLE,
+            git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE,
             journal_nobody_listens_at(),
         )
-        .env_remove(git_policy_cli::service::journald_native_the_sink::STREAM_VARIABLE)
+        .env_remove(git_policy_cli::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::STREAM_VARIABLE)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(the_stream_a_fixture_service_writes_to())

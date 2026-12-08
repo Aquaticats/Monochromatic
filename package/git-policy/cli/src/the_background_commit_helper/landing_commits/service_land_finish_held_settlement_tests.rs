@@ -23,17 +23,17 @@
 //!  (a Kimi K3.1 Pro review of the jam-fix integration,
 //! its finding that a settled held batch is left out of the report).
 
-use crate::service::service_fault::hooks;
-use crate::service::service_journal::{
+use crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::hooks;
+use crate::the_background_commit_helper::landing_commits::service_journal::{
     Recovery,
     write_intent,
     write_start,
 };
-use crate::service::service_journal_file_names::{
+use crate::the_background_commit_helper::landing_commits::service_journal_file_names::{
     OPEN_EXTENSION,
     batch_path,
 };
-use crate::service::service_journal_intent_text_and_parse::{
+use crate::the_background_commit_helper::landing_commits::service_journal_intent_text_and_parse::{
     Intent,
     parse_intent,
 };
@@ -116,7 +116,7 @@ fn world(name: &str) -> World {
         },
         journal,
         on_objects_written: None,
-        lock_ceiling: crate::service::wait_ceilings::LANDING_LOCK_CEILING,
+        lock_ceiling: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING,
     };
     return World {
         root,

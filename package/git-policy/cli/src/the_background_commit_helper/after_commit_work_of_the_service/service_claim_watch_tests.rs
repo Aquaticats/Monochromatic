@@ -14,8 +14,8 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_claim_watch_watched_repositories::named_repositories;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_claim_watch_watched_repositories::watched_repositories;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_claim_watch_writing_a_note::note_for_the_next_service;
-use crate::service::service_instance::instance_of;
-use crate::service::service_timing_log_entry::capture::Captured;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::instance_of;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::Captured;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use std::ffi::OsString;
 use std::os::unix::fs::FileTypeExt;
@@ -74,7 +74,7 @@ fn restored_within(store: &Path) -> Option<(ClaimWatch, Vec<Captured>)> {
     return answered_within(PATIENCE, move || {
         let mut held: Option<ClaimWatch> = None;
         let entries: Vec<Captured> =
-            crate::service::service_timing_log_entry::capture::entries_of(|| {
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::capture::entries_of(|| {
                 held = Some(ClaimWatch::restored(asked.as_path(), None));
             });
         return (held.expect("the read answered"), entries);
@@ -91,7 +91,7 @@ fn warnings_about(
         .iter()
         .filter(|entry| {
             return entry.priority
-                == crate::service::journald_native_the_words_of_one_entry::Priority::Warning
+                == crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority::Warning
                 && entry.message.contains(named.as_str());
         })
         .map(|entry| {

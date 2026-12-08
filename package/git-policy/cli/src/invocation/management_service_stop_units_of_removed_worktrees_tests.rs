@@ -12,16 +12,16 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_
     BUS_ADDRESS_SWITCH,
     RUNTIME_DIRECTORY_SWITCH,
 };
-use crate::service::service_files_of_a_stopped_instance_note_beside_socket::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_files_of_a_stopped_instance_note_beside_socket::{
     note_path,
     record_worktree,
 };
-use crate::service::service_instance::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::{
     SOCKET_DIRECTORY,
     instance_of,
     socket_path,
 };
-use crate::service::service_instance_fixture_test_support::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance_fixture_test_support::{
     Machine,
     machine,
 };
@@ -147,7 +147,7 @@ fn a_kept_journal_is_named_on_standard_error_and_is_no_refusal() {
     let state: PathBuf = world.root.join("state");
     let wrapper_state: PathBuf =
         state.join(crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SERVICE_UNIT.current);
-    let journal: PathBuf = crate::service::service_journal_folder_of_an_instance::journal_of(
+    let journal: PathBuf = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_journal_folder_of_an_instance::journal_of(
         wrapper_state.as_path(),
         world.gone_instance.as_str(),
     );
@@ -185,7 +185,7 @@ fn the_command_clears_a_kept_journal_and_names_where_it_was() {
     let state: PathBuf = world.root.join("state");
     let wrapper_state: PathBuf =
         state.join(crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SERVICE_UNIT.current);
-    let journal: PathBuf = crate::service::service_journal_folder_of_an_instance::journal_of(
+    let journal: PathBuf = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_journal_folder_of_an_instance::journal_of(
         wrapper_state.as_path(),
         world.gone_instance.as_str(),
     );
@@ -211,7 +211,7 @@ fn the_command_clears_a_kept_journal_and_names_where_it_was() {
         world.gone_instance.as_str(),
     ))
     .expect("socket removed");
-    crate::service::service_instance_fixture_test_support::age_a_journal(journal.as_path());
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance_fixture_test_support::age_a_journal(journal.as_path());
     let folders: UnitFolders<'_> = UnitFolders {
         runtime_dir: world.runtime.as_path(),
         state_dir: Some(state.as_path()),
@@ -274,7 +274,7 @@ fn nothing_to_stop_is_said_and_touches_nothing() {
     ))
     .expect("socket removed");
     std::fs::remove_file(
-        crate::service::service_files_of_a_stopped_instance_note_beside_socket::note_path(
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_files_of_a_stopped_instance_note_beside_socket::note_path(
             world.runtime.as_path(),
             world.gone_instance.as_str(),
         ),
@@ -311,7 +311,7 @@ fn doctor_counts_the_units_of_removed_worktrees_and_names_the_command() {
     ))
     .expect("socket removed");
     std::fs::remove_file(
-        crate::service::service_files_of_a_stopped_instance_note_beside_socket::note_path(
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_files_of_a_stopped_instance_note_beside_socket::note_path(
             world.runtime.as_path(),
             world.gone_instance.as_str(),
         ),
@@ -355,7 +355,7 @@ fn doctor_counts_a_journal_of_a_removed_worktree_that_no_note_names() {
     let state: PathBuf = world.root.join("state");
     let wrapper_state: PathBuf =
         state.join(crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SERVICE_UNIT.current);
-    let journal: PathBuf = crate::service::service_journal_folder_of_an_instance::journal_of(
+    let journal: PathBuf = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_journal_folder_of_an_instance::journal_of(
         wrapper_state.as_path(),
         world.gone_instance.as_str(),
     );
@@ -423,7 +423,7 @@ fn a_kept_journal_is_named_on_standard_output_and_the_none_line_is_not_printed()
     let state: PathBuf = world.root.join("state");
     let wrapper_state: PathBuf =
         state.join(crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SERVICE_UNIT.current);
-    let journal: PathBuf = crate::service::service_journal_folder_of_an_instance::journal_of(
+    let journal: PathBuf = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_journal_folder_of_an_instance::journal_of(
         wrapper_state.as_path(),
         world.gone_instance.as_str(),
     );
@@ -450,7 +450,7 @@ fn a_kept_journal_is_named_on_standard_output_and_the_none_line_is_not_printed()
         world.gone_instance.as_str(),
     ))
     .expect("socket removed");
-    crate::service::service_instance_fixture_test_support::age_a_journal(journal.as_path());
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance_fixture_test_support::age_a_journal(journal.as_path());
     let folders: UnitFolders<'_> = UnitFolders {
         runtime_dir: world.runtime.as_path(),
         state_dir: Some(state.as_path()),
@@ -494,7 +494,7 @@ fn a_journal_that_names_no_worktree_and_has_no_unit_is_not_said_to_be_unmatchabl
     let wrapper_state: PathBuf =
         state.join(crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SERVICE_UNIT.current);
     let instance: String = String::from("0000000000000000000000000000000e");
-    let journal: PathBuf = crate::service::service_journal_folder_of_an_instance::journal_of(
+    let journal: PathBuf = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_journal_folder_of_an_instance::journal_of(
         wrapper_state.as_path(),
         instance.as_str(),
     );
@@ -525,7 +525,7 @@ fn a_journal_that_names_no_worktree_and_has_no_unit_is_not_said_to_be_unmatchabl
     );
     let journals_folder: String = state
         .join(crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SERVICE_UNIT.current)
-        .join(crate::service::service_journal_folder_of_an_instance::JOURNAL_FOLDER)
+        .join(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_journal_folder_of_an_instance::JOURNAL_FOLDER)
         .display()
         .to_string();
     assert!(

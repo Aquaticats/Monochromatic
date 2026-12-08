@@ -43,7 +43,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
     warn,
 };
 /// The record of the commit's scratch directory.
-use crate::service::service_protocol_messages_and_name_checks::Cleanup;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::Cleanup;
 /// Scratch repository commands.
 use crate::shadow::shadow_git::shadow_request;
 /// The fail-closed recovery failure,

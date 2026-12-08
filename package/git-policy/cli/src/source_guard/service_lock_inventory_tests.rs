@@ -86,15 +86,15 @@ const COVERED_PREFIXES: &[&str] = &[
 ///  and an inventory entry would say one of them ships;
 ///  keeping the
 ///       file out of the scan instead would hide the production locks beside it.
-/// `service/service_fault_hooks_test_support.rs` holds the hold a control sets on whichever thread reaches
+/// `waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/service_fault_hooks_test_support.rs` holds the hold a control sets on whichever thread reaches
 ///  a fault point,
-/// and `service/service_fault.rs` declares it under `#[cfg(test)]`.
+/// and `waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/fault_points_the_service_can_be_told_to_hit.rs` declares it under `#[cfg(test)]`.
 ///  It arrived with `7663284896`,
 ///  which ran a filtered unit selection that did not include this scan.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const TEST_ONLY_SOURCES = ['standards_review/standards_review_mock.rs', 'service/service_fault_hooks_test_support.rs'];
+/// const TEST_ONLY_SOURCES = ['standards_review/standards_review_mock.rs', 'waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/service_fault_hooks_test_support.rs'];
 /// ```
 const TEST_ONLY_SOURCES: &[&str] = &[
     "standards_review/standards_review_mock.rs",
@@ -102,7 +102,7 @@ const TEST_ONLY_SOURCES: &[&str] = &[
     //  declared `#[cfg(test)]` by `service_fault.rs`;
     // a control waits there on a connection's read of a Git directory's instance,
     //  so the client's beat is watched while that read waits.
-    "service/service_fault_hooks_test_support.rs",
+    "waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/service_fault_hooks_test_support.rs",
 ];
 
 /// Words that name a lock primitive in code.
@@ -121,20 +121,20 @@ const USE_PREFIXES: &[&str] = &["use ", "pub use ", "pub(crate) use ", "pub(supe
 /// what each protects is in the comment block above it,
 /// and in `SPEC.md`.
 const INVENTORY: &[&str] = &[
-    "service/journald_native_the_sink.rs",
+    "waits_logs_names_and_checksums_used_everywhere/sending_log_entries_to_the_system_journal/journald_native_the_sink.rs",
     // The directories this service is collecting, and the trees the requests it holds named:
     //  both are a set that a landing, a connection and a collection read and change together,
     //  so neither can be one atomic.
-    "service/service_repository_scratch_sweep.rs",
-    "service/service_scratch_trees_of_queued_requests.rs",
+    "the_background_commit_helper/the_service_program/service_repository_scratch_sweep.rs",
+    "the_background_commit_helper/the_service_program/service_scratch_trees_of_queued_requests.rs",
     // The drawn shadows this service holds ready, in memory only:
     //  the draw's own thread records one and every connection's answer takes one,
     //  so two threads reach the list, and under it the list is changed and nothing else.
-    "service/service_shadow_draw.rs",
+    "the_background_commit_helper/the_service_program/service_shadow_draw.rs",
     // The programs and transport settings each queued push record still has, in memory only:
     //  a landing records them for the record its commit became and the round that runs that record takes them, so two
     //  threads reach the list, and under it one entry is looked up, replaced or removed while nothing of it touches a disk.
-    "service/service_push_programs_held_in_memory.rs",
+    "the_background_commit_helper/the_service_program/service_push_programs_held_in_memory.rs",
     // The lines of one queue waiting for the stream they are written to, how many found no room, and which line the
     //  stream has reached: the diagnostic lines' queue and the service log's queue are this one mechanism
     //  (`waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/the_queue_and_its_thread.rs`), so one entry covers both. A caller hands a line and goes on while one
@@ -148,7 +148,7 @@ const INVENTORY: &[&str] = &[
     // The right to replace one worktree's address's socket file: one process holds it at a time for the three system
     // calls a takeover makes (a probe, an unlink and a bind), it is taken without waiting, and the kernel gives it up
     // when its holder ends at any instruction. Nothing else reads it.
-    "service/service_address_takeover_claim.rs",
+    "the_background_commit_helper/the_service_program/service_address_takeover_claim.rs",
     // The object names whose bytes a final-newline pass has already judged canonical, in memory only:
     //  the content pass before a commit lands adds to the set and the gate over the landed commit reads it, so two
     //  passes of one command reach it, and under the lock one name is inserted or looked up while nothing of it
@@ -159,7 +159,7 @@ const INVENTORY: &[&str] = &[
     //  a client's own thread, a service's connection task and its landing thread all record one under their fixture's
     //  scope, and under the lock one entry is pushed or the oldest are dropped, while nothing of it touches a disk. The
     //  list exists in a test build alone, and a release build calls a function that records nothing.
-    "service/service_step_instants_kept_while_the_process_runs.rs",
+    "what_the_wrapper_and_the_commit_helper_say_to_each_other/log_lines_of_the_commit_service/service_step_instants_kept_while_the_process_runs.rs",
 ];
 
 /// Whether the file name of `path` starts with one of the covered prefixes.

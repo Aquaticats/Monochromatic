@@ -225,7 +225,7 @@ fn commit_and_die_at(
     );
     command.env("XDG_RUNTIME_DIR", &setup.service.runtime);
     command.env(
-        git_policy_cli::service::service_fault::FAULT_VARIABLE,
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::FAULT_VARIABLE,
         fault,
     );
     // The bound is the one the command's own line states (`COMMIT_BOUND_SECONDS`, through `wrapped_commit`), read by the
@@ -258,7 +258,7 @@ fn a_commit_whose_command_left_a_pass_is_backed_up_by_the_next_command() {
     let commit: String = commit_and_die_at(
         &setup,
         "one\n",
-        git_policy_cli::service::service_fault::AFTER_THE_VERDICT,
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::AFTER_THE_VERDICT,
     );
     assert_eq!(
         held_push_records(&setup).len(),
@@ -388,8 +388,8 @@ fn a_commit_whose_command_left_a_refusal_stays_local_and_is_named() {
     );
     amend.env("XDG_RUNTIME_DIR", &setup.service.runtime);
     amend.env(
-        git_policy_cli::service::service_fault::FAULT_VARIABLE,
-        git_policy_cli::service::service_fault::AFTER_THE_VERDICT,
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::FAULT_VARIABLE,
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::AFTER_THE_VERDICT,
     );
     // The bound is the one the command's own line states (`COMMIT_BOUND_SECONDS`, through `wrapped_commit`), read by the
     //  harness's own reader of that line, so this wait ends the amend where its line's `timeout` does.

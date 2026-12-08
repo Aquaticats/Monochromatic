@@ -25,12 +25,12 @@
 //! const lock = indexLockOf(held, intent); const waits = finish(git, held, intent, lock);
 //! ```
 
-use crate::service::service_journal_intent_text_and_parse::Intent;
 use crate::the_background_commit_helper::landing_commits::held_commit_record::{
     Held,
     forget,
 };
 use crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled;
+use crate::the_background_commit_helper::landing_commits::service_journal_intent_text_and_parse::Intent;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 
 /// What:
@@ -67,7 +67,7 @@ pub(crate) fn index_lock_of(
         intent.index.as_path(),
     ) {
         Ok(witness) => {
-            if let Err(error) = crate::service::service_journal::write_start(
+            if let Err(error) = crate::the_background_commit_helper::landing_commits::service_journal::write_start(
                 held.journal.as_path(),
                 intent.seq,
                 &witness,
@@ -75,7 +75,7 @@ pub(crate) fn index_lock_of(
                 crate::service_warn!(
                     "batch {} {}: the index file the settlement saw could not be recorded ({error}); the entries are left to the owed record",
                     intent.seq,
-                    crate::service::service_timing_life_lines::in_the_repository_at(
+                    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                         intent.repository.as_path()
                     )
                 );
@@ -84,7 +84,7 @@ pub(crate) fn index_lock_of(
         Err(error) => crate::service_warn!(
             "batch {} {}: the index file cannot be looked at ({error}); the entries are left to the owed record",
             intent.seq,
-            crate::service::service_timing_life_lines::in_the_repository_at(
+            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                 intent.repository.as_path()
             )
         ),
@@ -119,7 +119,7 @@ fn install_entries(
     lock: crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::holding_the_lock_after_it_is_placed::IndexLock,
 ) -> bool {
     let own_index: bool = intent.index == intent.git_dir.join("index");
-    let ours: Result<bool, crate::service::service_protocol_messages_and_name_checks::FailureCode> =
+    let ours: Result<bool, crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::FailureCode> =
         crate::the_background_commit_helper::landing_commits::service_head::still_checked_out(
             git,
             intent.repository.as_path(),
@@ -142,7 +142,7 @@ fn install_entries(
             crate::service_error!(
                 "batch {} {} stays open: the head of the worktree cannot be read ({code:?}), so the index is left as it is",
                 intent.seq,
-                crate::service::service_timing_life_lines::in_the_repository_at(
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
                     intent.repository.as_path()
                 )
             );
@@ -161,7 +161,7 @@ fn install_entries(
             intent.git_dir.as_path(),
             intent.seq,
         );
-        crate::service::service_journal_records_read_from_the_journal::remove_start(
+        crate::the_background_commit_helper::landing_commits::service_journal_records_read_from_the_journal::remove_start(
             held.journal.as_path(),
             intent.seq,
         );
@@ -191,7 +191,7 @@ pub(crate) fn finish(
     intent: &Intent,
     lock: Option<crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::holding_the_lock_after_it_is_placed::IndexLock>,
 ) -> bool {
-    crate::service::service_server_land_group_owed_pushes::hold_the_pushes_of(intent);
+    crate::the_background_commit_helper::the_service_program::service_server_land_group_owed_pushes::hold_the_pushes_of(intent);
     crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::removing_a_stale_index_lock::remove_stale(intent.index.as_path(), intent.seq);
     let waits: bool = match lock {
         Some(held_lock) => install_entries(git, held, intent, held_lock),
@@ -203,7 +203,7 @@ pub(crate) fn finish(
             ) == crate::the_background_commit_helper::landing_commits::service_land_finish_replay_gate::Settled::Done
             {
                 let _marked =
-                    crate::service::service_journal::mark_done(held.journal.as_path(), intent.seq);
+                    crate::the_background_commit_helper::landing_commits::service_journal::mark_done(held.journal.as_path(), intent.seq);
             }
             crate::the_background_commit_helper::landing_commits::the_record_of_an_owed_index_update::path_of(
                 held.git_dir.as_path(),
@@ -214,7 +214,10 @@ pub(crate) fn finish(
     };
     if !waits {
         let _marked =
-            crate::service::service_journal::mark_done(held.journal.as_path(), intent.seq);
+            crate::the_background_commit_helper::landing_commits::service_journal::mark_done(
+                held.journal.as_path(),
+                intent.seq,
+            );
     }
     return waits;
 }

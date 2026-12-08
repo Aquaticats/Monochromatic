@@ -31,7 +31,7 @@ use crate::health::external_hooks::{
     describe_hook,
     explain_external_hooks,
 };
-use crate::service::wait_ceilings::LANDING_LOCK_CEILING;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_LOCK_CEILING;
 use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,

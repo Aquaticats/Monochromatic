@@ -44,8 +44,8 @@ use crate::repo_read::object_abbreviation::{
     abbreviate,
     setting_of,
 };
-use crate::service::service_protocol_messages_and_name_checks::is_zero_object;
-use crate::service::wait_ceilings::LANDING_STATE_CEILING;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::is_zero_object;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LANDING_STATE_CEILING;
 use crate::transaction::transaction_git::run_git_checked;
 use crate::transaction::transaction_git_awaiting::run_git_checked_awaiting;
 use crate::transaction::transaction_git_request_and_reply_types::{

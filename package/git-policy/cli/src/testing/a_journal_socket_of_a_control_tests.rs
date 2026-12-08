@@ -25,9 +25,9 @@ use super::{
     the_one_entry,
     the_socket_of_the_entry,
 };
-use crate::service::journald_native::CLIENT_IDENTIFIER;
-use crate::service::journald_native_the_sink::TEST_SOCKET_VARIABLE;
-use crate::service::journald_native_the_words_of_one_entry::Priority;
+use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::writing_to_the_system_journal::CLIENT_IDENTIFIER;
+use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE;
+use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
 use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 use std::collections::BTreeMap;
 use std::ffi::OsStr;
@@ -84,7 +84,7 @@ fn an_entry_a_shipped_call_sends_reaches_the_socket_the_switch_names() {
             // ```ts
             // recordEntry('warning', A_LINE_A_CONTROL_SENDS, [THE_FIELD_A_CONTROL_SENDS]);
             // ```
-            let sent: bool = crate::service::client_journal::record_entry(
+            let sent: bool = crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journal_entry_from_the_wrapper::record_entry(
                 Priority::Warning,
                 A_LINE_A_CONTROL_SENDS,
                 &[(

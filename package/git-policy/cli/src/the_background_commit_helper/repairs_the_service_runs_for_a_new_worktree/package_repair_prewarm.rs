@@ -37,8 +37,8 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_enqueue::enqueue;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_kinds_and_their_names::WorkKind;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem;
-use crate::service::service_client_wake::wake;
-use crate::service::wait_ceilings::HAND_OVER_GREETING_WAIT;
+use crate::asking_the_commit_service_to_save_a_commit::service_client_wake::wake;
+use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::HAND_OVER_GREETING_WAIT;
 use crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_hand_over::Reach;
 
 use std::os::unix::ffi::OsStrExt as _;
@@ -352,7 +352,7 @@ pub fn hand_over_to_the_service(
         entries,
         &Reach {
             router: &route_from_environment,
-            starter: &crate::service::service_server_start_by_the_wrapper::start_the_server_of,
+            starter: &crate::the_background_commit_helper::the_service_program::service_server_start_by_the_wrapper::start_the_server_of,
             start_wait: HAND_OVER_GREETING_WAIT,
         },
     );
@@ -432,7 +432,7 @@ fn render_failure(failure: ClientFailure) -> String {
 
 /// The client configuration type the wake takes,
 /// named here so the import list stays one word per line.
-type ClientConfig = crate::service::service_client_settings_and_watches::ClientConfig;
+type ClientConfig = crate::asking_the_commit_service_to_save_a_commit::service_client_settings_and_watches::ClientConfig;
 
 /// What:
 ///  The hand-over of a prewarm record as a job of the process's blocking pool.

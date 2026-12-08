@@ -19,7 +19,7 @@
 //! embedded = embeddedThatFits(embedded, ready, inputs, id, tree); // undefined when Git must build the commit
 //! ```
 
-use crate::service::service_protocol_encode_the_commit_line::commit_request_fits;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_encode_the_commit_line::commit_request_fits;
 use crate::the_commit_command::service_commit_input_notes_and_embedded_commit::Embedded;
 use crate::the_commit_command::service_commit_requests_and_landing_report::request_for_embedded;
 use crate::the_commit_command::service_prepare_ready_shapes::{

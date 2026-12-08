@@ -290,7 +290,7 @@ fn write_marker_and_sync(
 ) -> std::io::Result<()> {
     std::io::Write::write_all(file, marker.as_bytes())?;
     // A kill here leaves a lock with its marker, not yet flushed.
-    crate::service::service_fault::reach(crate::service::service_fault::LOCK_MARKED_UNSYNCED);
+    crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::reach(crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::LOCK_MARKED_UNSYNCED);
     return (platform.sync)(file);
 }
 
@@ -339,7 +339,7 @@ pub fn place_lock(
         lock.display()
     );
     // A kill here leaves a lock without its marker.
-    crate::service::service_fault::reach(crate::service::service_fault::LOCK_CREATED_UNMARKED);
+    crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::reach(crate::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::fault_points_the_service_can_be_told_to_hit::LOCK_CREATED_UNMARKED);
     let marked: std::io::Result<()> = write_marker_and_sync(platform, &mut file, marker);
     if let Err(error) = marked {
         drop(file);

@@ -40,19 +40,19 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
     debug,
     warn,
 };
-use crate::service::service_files_a_gone_instance_left::forget_stopped_instance;
-use crate::service::service_files_of_a_stopped_instance::{
+use crate::the_background_commit_helper::the_service_program::service_files_a_gone_instance_left::forget_stopped_instance;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_files_of_a_stopped_instance::{
     journal_of_the_instance,
     remove_journal_of_a_stopped_instance,
 };
-use crate::service::service_files_of_a_stopped_instance_journal_entries::JournalAfterStop;
-use crate::service::service_instance::try_instance_of;
-use crate::service::service_instances_with_units_and_their_survey::has_units;
-use crate::service::service_unit_folders_and_the_worktree_of_an_instance::{
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_files_of_a_stopped_instance_journal_entries::JournalAfterStop;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instance::try_instance_of;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_instances_with_units_and_their_survey::has_units;
+use crate::the_background_commit_helper::the_service_program::service_unit_folders_and_the_worktree_of_an_instance::{
     UnitFolders,
     worktree_is_gone,
 };
-use crate::service::service_units_of_removed_worktrees::stop_units;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::naming_the_service_of_one_worktree::service_units_of_removed_worktrees::stop_units;
 use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::worktree_command_facts::RemovePlan;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_registry::registered_worktree;
 use std::path::{
@@ -164,7 +164,7 @@ pub fn stop_units_after_removal(
     stop_units(folders, about.instance.as_str())?;
     // The ending is a signal the process has not acted on yet, so one question more says the service is gone,
     //  and only then may the journal it writes be removed.
-    let quiet: bool = crate::service::service_is_gone_after_a_stop::service_is_gone(
+    let quiet: bool = crate::the_background_commit_helper::the_service_program::service_is_gone_after_a_stop::service_is_gone(
         folders.runtime_dir,
         about.instance.as_str(),
     );

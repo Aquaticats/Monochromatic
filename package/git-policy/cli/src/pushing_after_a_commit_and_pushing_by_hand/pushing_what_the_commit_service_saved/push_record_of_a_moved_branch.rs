@@ -36,7 +36,7 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_enqueue::enqueue_waiting_for_its_programs;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_kinds_and_their_names::WorkKind;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem;
-use crate::service::service_client_wake::wake;
+use crate::asking_the_commit_service_to_save_a_commit::service_client_wake::wake;
 use std::io::Write;
 
 /// What:
@@ -75,7 +75,7 @@ pub(crate) fn push_record_item(
         parent: parent.to_string(),
         created: now_iso(),
         tries: 0,
-        transport: crate::service::service_push_programs_held_in_memory::of_this_process()
+        transport: crate::the_background_commit_helper::the_service_program::service_push_programs_held_in_memory::of_this_process()
             .transport,
     };
 }
@@ -168,11 +168,11 @@ pub fn hand_over_push(
     //  in its memory alone (`service_push_programs_held_in_memory`).
     let programs: Vec<(
         String,
-        crate::service::service_push_programs_held_in_memory::PushPrograms,
+        crate::the_background_commit_helper::the_service_program::service_push_programs_held_in_memory::PushPrograms,
     )> = match record {
         Some(id) => vec![(
             id,
-            crate::service::service_push_programs_held_in_memory::of_this_process(),
+            crate::the_background_commit_helper::the_service_program::service_push_programs_held_in_memory::of_this_process(),
         )],
         None => Vec::new(),
     };
