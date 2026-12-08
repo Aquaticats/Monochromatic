@@ -2547,7 +2547,6 @@ foundation::ref_name fn RefName::text
 foundation::ref_name fn RefName::value_question
 foundation::ref_name struct RefName
 foundation::rename_that_never_replaces enum TheAnswerOfARename
-foundation::rename_that_never_replaces fn exchange
 foundation::rename_that_never_replaces fn rename_noreplace_on_the_blocking_pool
 foundation::rename_that_never_replaces fn rename_unsupported
 foundation::runtime_limits field RuntimeLimits::address_space_left
