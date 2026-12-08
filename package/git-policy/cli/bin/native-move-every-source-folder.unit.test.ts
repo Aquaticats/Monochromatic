@@ -35,6 +35,7 @@ import {
   foldersBottomFirst,
   foldersPlaced,
 } from './native-move-every-source-folder.ts';
+import { readPlacement, } from './native-source-folder-move.ts';
 import { sourceTreeFiles, } from './source-tree-files.ts';
 
 /**
@@ -1035,6 +1036,64 @@ await describe({
     },),
 
     //endregion The command
+
+    //region The data this checkout carries
+
+    it({
+      name: 'places every file of the two folders a real sweep refused, so the sweep passes them',
+      fn: async () => {
+        /**
+         The crate's root, which is the folder this file's `bin/` sits in.
+         */
+        const crateRoot: string = join(
+          import.meta.dirname,
+          '..',
+        );
+        /**
+         The repository's root, which is three folders above the crate's own.
+         */
+        const repositoryRoot: string = join(
+          crateRoot,
+          '..',
+          '..',
+          '..',
+        );
+        /**
+         The two folders whose index declared a test file no row of the data and no rule placed, which is the state a
+         real sweep of 2026-12-08 stopped at.
+         */
+        const folders: readonly string[] = ['testing', 'worktree_copying',];
+        for (const folder of folders) {
+          // oxlint-disable-next-line no-await-in-loop -- one reading per folder, each over the same unchanging data
+          const answer = await readPlacement({
+            crateRoot,
+            sourceFolder: folder,
+            dataPath: join(
+              repositoryRoot,
+              'doc',
+              'planning',
+              'cli-git-source-layout-groups.json',
+            ),
+            decidedPath: join(
+              crateRoot,
+              'layout-placement',
+              'decided',
+            ),
+          },);
+          /**
+           What one reading refused, each sentence with the folder it refused in: the sweep stops at the first folder
+           this list names.
+           */
+          const refusals: readonly string[] = answer.refused.map(function sentence(refused): string {
+            return `${folder}: ${refused.message}`;
+          },);
+          expect(answer.placements.length,).toBeGreaterThan(0,);
+          expect(refusals,).toEqual([],);
+        }
+      },
+    },),
+
+    //endregion The data this checkout carries
   ],
 },);
 
