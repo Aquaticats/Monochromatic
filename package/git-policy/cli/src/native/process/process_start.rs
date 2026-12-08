@@ -47,6 +47,25 @@ pub const WINDOWS_RESOLUTION_MS: i64 = 1;
 pub const START_TICKS_FIELD_INDEX: usize = 19;
 
 /// What:
+///  `SAFE_INTEGER_LIMIT` is the largest whole number a double holds exactly:
+///  `2^53 - 1`,
+///  which is JavaScript's `Number.MAX_SAFE_INTEGER`.
+///  Its sibling `i64::MAX` is the largest this type holds and is far past what a double can spell;
+///  the limit is the number the incumbent's `Number.isSafeInteger` refuses past.
+/// Why:
+///  The incumbent read a field of kernel or scan text with `Number`,
+///  and a value past this one could not be carried as the double it read it as,
+///  so it is refused here as it was refused there.
+///  It is written once for every reader of this library that takes a whole number out of text,
+///  so the two readers that check it cannot drift apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SAFE_INTEGER_LIMIT = Number.MAX_SAFE_INTEGER; // 9007199254740991
+/// ```
+pub(crate) const SAFE_INTEGER_LIMIT: i64 = 9_007_199_254_740_991;
+
+/// What:
 ///  When a process started,
 ///  or why that is not known.
 /// Why:
@@ -90,16 +109,21 @@ pub enum ProcessStart {
 pub fn parse_linux_stat(stat: &str) -> Option<(String, i64)> {
     let command_end: usize = stat.rfind(')')?;
     let after: &str = stat.get(command_end + 2..).unwrap_or("");
-    let fields: Vec<&str> = crate::foundation::js_text::trim_javascript(after)
-        .split(' ')
-        .collect();
+    // What: `.trim()` cuts the one space after the command name and the newline the kernel ends the record with.
+    // Why:  Rust's own whitespace set covers every space, tab and newline of that record.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fields = after.trim().split(' ');
+    // ```
+    let fields: Vec<&str> = after.trim().split(' ').collect();
     let state: &str = fields.first().copied().unwrap_or("");
     let ticks_text: &str = fields.get(START_TICKS_FIELD_INDEX).copied()?;
     if state.is_empty() || ticks_text.is_empty() || !ticks_text.bytes().all(is_digit) {
         return None;
     }
     let ticks: i64 = ticks_text.parse::<i64>().ok()?;
-    if ticks > crate::foundation::json_record::MAX_SAFE_INTEGER {
+    if ticks > SAFE_INTEGER_LIMIT {
         return None;
     }
     return Some((String::from(state), ticks));
@@ -130,7 +154,15 @@ fn is_digit(byte: u8) -> bool {
 /// ```
 pub fn parse_uptime(text: &str) -> Option<f64> {
     let first: &str = text.split(' ').next()?;
-    let trimmed: &str = crate::foundation::js_text::trim_javascript(first);
+    // What: `.trim()` cuts the whitespace around the uptime field; the owned sibling `String` is not needed.
+    // Why:  `/proc/uptime` separates its two fields with spaces, so a leading or trailing space would refuse a
+    //       number the kernel wrote.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const trimmed = first.trim();
+    // ```
+    let trimmed: &str = first.trim();
     // `Number('')` is zero, so an empty first field reads as no time since boot.
     let seconds: f64 = if trimmed.is_empty() {
         0.0
