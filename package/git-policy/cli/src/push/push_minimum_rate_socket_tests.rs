@@ -326,9 +326,8 @@ fn clock(
         pid,
         Patience::Progress {
             stall: STALL_WINDOW,
-            connected: Duration::ZERO,
+            connected: CONNECTED_WINDOW,
         },
-        CONNECTED_WINDOW,
     )
     .with_minimum_rate(floor);
 }

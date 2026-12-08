@@ -213,7 +213,7 @@ pub async fn wait_until_done_noting(
     // ```ts
     // const clock = Clock.start(child.id, patience, window).withMinimumRate(minimumRate);
     // ```
-    let clock: Clock = Clock::start(child.id(), patience, window).with_minimum_rate(minimum_rate);
+    let clock: Clock = Clock::start(child.id(), patience).with_minimum_rate(minimum_rate);
     let mut unused: Option<Duration> = None;
     return wait_with_clock(
         child,

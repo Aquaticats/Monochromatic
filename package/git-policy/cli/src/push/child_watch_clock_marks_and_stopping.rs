@@ -225,7 +225,6 @@ impl Marks {
                             stall: self.window,
                             connected: self.connected_window,
                         },
-                        self.connected_window,
                     )
                     .without_wall_fallback(),
                 );

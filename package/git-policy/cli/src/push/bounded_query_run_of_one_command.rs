@@ -157,15 +157,6 @@ pub fn query_clock(
             stall: window,
             connected: connected_window,
         },
-        // What: The window a query's tree may show no sign of work for while a connection to a remote is open.
-        // Why:  A query is read-only and holds no connection, so its own clock never consults that window;
-        //       it is the program's figure, and the program is where it is named.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // CONNECTED_PUSH_QUIET_WINDOW
-        // ```
-        crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
     );
 }
 

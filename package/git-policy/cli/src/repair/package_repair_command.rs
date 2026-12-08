@@ -356,7 +356,6 @@ pub async fn run_tool_reaping_started_within<Reap: AsyncFn(Child, &Capture) -> b
             // A repair tool that holds a connection open and shows no sign of work is bound by the window the program hands in.
             connected: limits.connected_window,
         },
-        limits.window,
     )
     .without_wall_fallback();
     let mut at_ceiling: bool = false;
