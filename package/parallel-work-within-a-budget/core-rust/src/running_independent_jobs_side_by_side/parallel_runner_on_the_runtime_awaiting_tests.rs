@@ -8,7 +8,7 @@
 
 use super::*;
 use super::line_sink::LineSink;
-use super::parallel_runner::Event;
+use super::running_jobs_side_by_side::Event;
 use super::parallel_test_support::{
     PATIENCE,
     Rendezvous,

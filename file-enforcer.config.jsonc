@@ -72,7 +72,10 @@
       "kind": "toml-keys",
       "id": "cargo-dylint",
       "manifests": ["package/*/*/Cargo.toml", "package/*/*/*/Cargo.toml"],
-      "onlyDirs": ["package/file-enforcer/cli", "package/forbidden-strings/cli", "package/forbidden-strings/core", "package/git-policy/cli", "package/ide/app", "package/linter/monochromatic-lint", "package/music-player/android-app/rust", "package/music-player/desktop-app", "package/nested-wayland-session/cli"],
+      // `package/parallel-work-within-a-budget/core-rust` is here because round 11 lifted three files of the wrapper's
+      // crate that carry `#[cfg_attr(dylint_lib = "monochromatic_lint_closure", ...)]` suppressions, and a manifest that
+      // does not declare the name makes every one of them an `unexpected_cfgs` warning.
+      "onlyDirs": ["package/file-enforcer/cli", "package/forbidden-strings/cli", "package/forbidden-strings/core", "package/git-policy/cli", "package/ide/app", "package/linter/monochromatic-lint", "package/music-player/android-app/rust", "package/music-player/desktop-app", "package/nested-wayland-session/cli", "package/parallel-work-within-a-budget/core-rust"],
       "edits": [
         {
           "guard": ["lints", "rust", "unexpected_cfgs"],

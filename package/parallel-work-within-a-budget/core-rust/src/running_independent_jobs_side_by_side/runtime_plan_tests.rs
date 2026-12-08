@@ -3,7 +3,7 @@
 //! and when the plan is the current-thread runtime.
 
 use super::*;
-use super::parallel_budget::cpu_margin;
+use super::how_many_jobs_may_run_together::cpu_margin;
 
 /// A host with this many threads,
 /// memory not limiting.

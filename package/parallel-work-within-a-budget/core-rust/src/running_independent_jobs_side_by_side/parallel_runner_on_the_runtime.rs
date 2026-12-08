@@ -45,7 +45,7 @@ use super::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// and the call that answers `Nested` from inside it.
 use super::lazy_runtime::run_on_runtime;
 use super::line_sink::LineSink;
-use super::parallel_runner::{
+use super::running_jobs_side_by_side::{
     Cursor,
     Message,
     OrderedEvents,

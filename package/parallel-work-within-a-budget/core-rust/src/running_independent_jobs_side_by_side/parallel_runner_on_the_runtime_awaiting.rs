@@ -32,7 +32,7 @@
 //! ```
 
 use super::blocking_job::BlockingJobError;
-use super::parallel_runner::{
+use super::running_jobs_side_by_side::{
     Message,
     OrderedEvents,
     refuse_lanes_that_do_not_cover_every_item,

@@ -65,7 +65,8 @@ use super::runtime_plan::RuntimePlan;
 /// const late = lateRuntime(); // undefined until the build that missed its deadline arrives
 /// ```
 fn the_late_runtime() -> Option<&'static Runtime> {
-    #[cfg(any(test, feature = "test-only-switches"))]
+    // `cfg(test)` and not the switch: the control this asks lives in the sidecar, which only a test build compiles.
+    #[cfg(test)]
     if tests::this_read_of_the_late_runtime_is_held_back() {
         return None;
     }
@@ -104,8 +105,8 @@ pub fn cap_workers(cap: usize) {
 /// and keeps how long the build took.
 fn build_for_this_process() -> Result<BuiltRuntime, String> {
     cap_malloc_arenas();
-    let host: super::parallel_budget::HostResources =
-        super::parallel_budget::HostResources::read();
+    let host: super::how_many_jobs_may_run_together::HostResources =
+        super::how_many_jobs_may_run_together::HostResources::read();
     let limits: super::runtime_limits::RuntimeLimits =
         super::runtime_limits::RuntimeLimits::read();
     // What:     the workers this process builds with: the room a control gave it, or the budget bounded by the limits.

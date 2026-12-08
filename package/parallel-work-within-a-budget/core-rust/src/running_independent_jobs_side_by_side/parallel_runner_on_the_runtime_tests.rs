@@ -9,7 +9,7 @@
 
 use super::*;
 use super::blocking_jobs_within_the_budget::budgeted_blocking_jobs;
-use super::parallel_runner::Event;
+use super::running_jobs_side_by_side::Event;
 use super::what_a_failed_run_says_to_a_person::OrderedRunError;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start;
 use super::parallel_test_support::{

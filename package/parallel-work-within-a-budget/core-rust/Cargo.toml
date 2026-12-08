@@ -61,6 +61,14 @@ rustix = { workspace = true, features = ["process", "fs", "thread"] }
 # `mallopt` and `M_ARENA_MAX`, which cap the memory a runtime's thread arenas may take, and the raw `errno` values a
 # refused call is read by; the standard library exposes neither.
 libc = { workspace = true }
+# The memory a budget may use: the system's available memory, which `how_many_jobs_may_run_together` reads beside the
+# CPUs the process may use. Only its memory part is used, so processes, disks, networks and components stay off.
+sysinfo = { workspace = true, default-features = false, features = ["system"] }
+# The one output a library's lines reach: a library names no file of the program that prints them, so it says its
+# lines through `tracing` and the program installs the output that builds and masks them
+# (`package/git-policy/cli/src/foundation/diagnostic_log.rs`; the owner's answer of 2026-11-07 on how a library writes
+# log lines). One call site, in `work_awaited_within_a_ceiling`.
+tracing = { workspace = true }
 # The test-folders library stands below every other library of the split and was lifted first (round 10). The plan
 # gives every lifted package that library as a dev-dependency, and here it is a dependency of the crate itself: two
 # of this crate's modules are test support that ANOTHER crate's tests call (`parallel_test_support`, which holds the
@@ -79,4 +87,11 @@ monochromatic-disposable-test-folders = { path = "../../disposable-test-folders/
 [workspace.dependencies]
 libc = ">=0.2.191"
 rustix = ">=1.1.6"
+sysinfo = { version = ">=0.40.5", default-features = false }
 tokio = ">=1.54.1"
+tracing = ">=0.1.44"
+
+# Declares the cfg name of `#[cfg_attr(dylint_lib = ..)]` suppressions, enforced by file-enforcer.
+[lints.rust.unexpected_cfgs]
+level = "warn"
+check-cfg = ["cfg(dylint_lib, values(any()))"]

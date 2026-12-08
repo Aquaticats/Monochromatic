@@ -15,7 +15,7 @@
 //! const plan = planRuntime(host, limits); // { kind: 'current' } | { kind: 'multi', workers, blockingThreads }
 //! ```
 
-use super::parallel_budget::{
+use super::how_many_jobs_may_run_together::{
     BudgetRequest,
     HostResources,
     worker_budget,

@@ -22,7 +22,7 @@
 
 /// The start of one job on a scoped thread,
 /// or its run here when no thread starts.
-use super::scoped_start::{
+use super::starting_a_job_on_a_helper_thread::{
     Started,
     start_or_run_with,
 };

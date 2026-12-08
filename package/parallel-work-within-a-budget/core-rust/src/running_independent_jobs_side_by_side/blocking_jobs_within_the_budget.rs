@@ -33,7 +33,7 @@ use super::blocking_job::{
     BlockingJobError,
     run_blocking_job,
 };
-use super::parallel_budget::HostResources;
+use super::how_many_jobs_may_run_together::HostResources;
 use super::runtime_limits::RuntimeLimits;
 use super::the_claim_a_job_takes_before_running_it::TheClaimOnAJobsWork;
 use super::the_place_of_one_blocking_job::{

@@ -1437,7 +1437,9 @@ dependencies = [
  "libc",
  "monochromatic-disposable-test-folders",
  "rustix",
+ "sysinfo",
  "tokio",
+ "tracing",
 ]
 
 [[package]]
