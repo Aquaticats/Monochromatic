@@ -248,10 +248,15 @@ async function buildInTheContainer({
       LIBTEST_IMAGE,
       // `cargo zigbuild` is `cargo build` with zig's linker, and it refuses `--no-run`, so the library's test target is
       // built by the words that select test targets; the crate's two integration test targets come with it.
+      // The switch feature is what lets the arm's own script name the guest's journal socket through
+      // `CLI_GIT_TEST_ONLY_JOURNAL_SOCKET`: a build made without it reads no switch at all, so the stop's entry never
+      // reached the journal the arm's report phase reads back, and the arm could not reach its finished line.
       'cargo',
       'zigbuild',
       '--release',
       '--locked',
+      '--features',
+      'test-only-switches',
       '--lib',
       '--tests',
       `--target=${LIBTEST_TARGET}`,

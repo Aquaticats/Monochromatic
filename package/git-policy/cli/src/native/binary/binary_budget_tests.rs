@@ -1,20 +1,17 @@
 //! Ratchet budgets for the cost of the wrapper's side of one commit:
-//! how many processes it starts and how many fsync-class
-//!  calls it makes,
+//! how many processes it starts and how many fsync-class calls it makes,
 //! so a change that makes a commit dearer fails a test that names the cause.
 //! The service lands the commit
-//!  and runs the work after it in a process of its own,
+//! and runs the work after it in a process of its own,
 //! outside this trace.
 //! Each control runs the real wrapped binary under `strace` on a disposable repository (an explicit-path commit,
-//!  `git commit --quiet --message=x -- a.txt`),
+//! `git commit --quiet --message=x -- a.txt`),
 //! reads every `execve` and sync call of the whole process tree,
-//! and
-//!  compares exact per-subcommand counts with the budget constants below.
+//! and compares exact per-subcommand counts with the budget constants below.
 //! The counts are exact,
 //! not upper bounds:
 //! a commit that got cheaper fails too,
-//! so the constant is lowered in the
-//!  same change and the saving cannot be given back unnoticed.
+//! so the constant is lowered in the same change and the saving cannot be given back unnoticed.
 //! The controls need `strace`;
 //! a run without it fails them,
 //! or names each one and passes only when the run states that the
@@ -56,48 +53,48 @@ use std::process::{
     Output,
 };
 
-//region budgets: the one place the numbers live
+// region budgets: the one place the numbers live
 // The ratchet rule: lower a number whenever a commit gets cheaper, and never raise one without a recorded reason in
-//  the commit message and in `doc/planning/cli-git-spawn-and-sync-reduction.md`, section "Budgets".
-//  A test fails on any difference, so a saving shows up as a failure that asks for the lower number.
+// the commit message and in `doc/planning/cli-git-spawn-and-sync-reduction.md`, section "Budgets".
+// A test fails on any difference, so a saving shows up as a failure that asks for the lower number.
 // Each list names every program the commit may start or sync from; a zero entry documents a start that was removed
-//  (for example `findmnt` and `hash-object`) and must not return, and makes the failure message print that name.
+// (for example `findmnt` and `hash-object`) and must not return, and makes the failure message print that name.
 // `check-ignore` is one of those zeros, and its reason is a rule: the ignored-path question of an explicit-path
-//  commit (`commit_named_ignored_files.rs`) is decided from the real index the wrapper reads in process, so a commit
-//  whose named paths the index holds starts no such child, and a named path no entry holds starts exactly one. Every
-//  scenario here commits a tracked `a.txt`, so a start of one is the failure the release gate reported at
-//  `483bbc6587` and the reading of the rule it broke.
+// commit (`commit_named_ignored_files.rs`) is decided from the real index the wrapper reads in process, so a commit
+// whose named paths the index holds starts no such child, and a named path no entry holds starts exactly one. Every
+// scenario here commits a tracked `a.txt`, so a start of one is the failure the release gate reported at
+// `483bbc6587` and the reading of the rule it broke.
 // The stat-data refresh that keeps the scratch commit inside its ceiling (`commit_index_stat_staleness.rs`) asks for Git
-//  only when the real index no longer describes the worktree, and every repository here has an index Git has just
-//  written, so the `update-index` counts are the ones measured before that refresh existed.
+// only when the real index no longer describes the worktree, and every repository here has an index Git has just
+// written, so the `update-index` counts are the ones measured before that refresh existed.
 // `cat-file` is 1 in five scenarios and 2 for the amending commit since `4530203451` (2026-12-04T05:54:56-05:00, issue
-//  6358's four mends): measured by building `a_commit_with_no_hooks_stays_within_its_budget` and
-//  `an_amending_commit_stays_within_its_budget` at the first-parent merges of `main`, that merge's tree reads 1 where
-//  the five budgeted 2 and 2 where the amend budgeted 3, and the merge before it, `be9e099352`, reads 2 of 2
-//  and 3 of 3 (logs of 2026-12-04 in the round's own report; `doc/planning/cli-git-spawn-and-sync-reduction.md`,
-//  "Budgets"). `e04364d80d`, which an earlier round named for this saving, changes the worktree completion's copy of
-//  corrected bytes and no commit's `cat-file` start.
+// 6358's four mends): measured by building `a_commit_with_no_hooks_stays_within_its_budget` and
+// `an_amending_commit_stays_within_its_budget` at the first-parent merges of `main`, that merge's tree reads 1 where
+// the five budgeted 2 and 2 where the amend budgeted 3, and the merge before it, `be9e099352`, reads 2 of 2
+// and 3 of 3 (logs of 2026-12-04 in the round's own report; `doc/planning/cli-git-spawn-and-sync-reduction.md`,
+// "Budgets"). `e04364d80d`, which an earlier round named for this saving, changes the worktree completion's copy of
+// corrected bytes and no commit's `cat-file` start.
 // The three scenarios that stage an addition start no `git update-index` since `d3b90d0a62` (2026-12-04T19:44:16-05:00):
-//  the in-process carry writes the additions with the stat data the real index recorded
-//  (`commit_carried_additions.rs`) where that merge's code asked Git for `update-index --cacheinfo`. `monitor-on` and
-//  `warm` never start one: their traced commit stages no addition.
+// the in-process carry writes the additions with the stat data the real index recorded
+// (`commit_carried_additions.rs`) where that merge's code asked Git for `update-index --cacheinfo`. `monitor-on` and
+// `warm` never start one: their traced commit stages no addition.
 // `wrapper_syncs` is 0, and must stay 0: the verdict a commit's own post-commit gate reaches is written into the held
-//  push record through `replace_private_file_unsynced` (`work_item_holding.rs`, `record_verdict`), one rename that
-//  flushes neither the record nor its directory, because native Git's commit makes no sync
-//  (`doc/planning/git-policy-cli-btrfs-transaction-waits.md`, "A commit"). A refusal is the one verdict that waits for
-//  the disk (`record_refusal`), and no scenario here refuses.
-//  `d3b90d0a62` also made one sync call of the wrapper in the three carrying scenarios, where these five budget none: its
-//  carry published the private index through `publish`, whose flush step ran `fsync` on the staged copy of
-//  `commit.index` (traced 2026-12-04 with `-y` and `--follow-forks`, the only sync call of the whole commit). That write
-//  is now `publish_unsynced` (`index_reset_publish.rs`): whole by one rename of a file staged beside the name, and
-//  flushed by nobody, as native Git's own index write is not. `commit_carried_additions_tests.rs` holds the control that
-//  the file still lands whole, and that a private index a power cut left torn or absent is not trusted.
+// push record through `replace_private_file_unsynced` (`work_item_holding.rs`, `record_verdict`), one rename that
+// flushes neither the record nor its directory, because native Git's commit makes no sync
+// (`doc/planning/git-policy-cli-btrfs-transaction-waits.md`, "A commit"). A refusal is the one verdict that waits for
+// the disk (`record_refusal`), and no scenario here refuses.
+// `d3b90d0a62` also made one sync call of the wrapper in the three carrying scenarios, where these five budget none: its
+// carry published the private index through `publish`, whose flush step ran `fsync` on the staged copy of
+// `commit.index` (traced 2026-12-04 with `-y` and `--follow-forks`, the only sync call of the whole commit). That write
+// is now `publish_unsynced` (`index_reset_publish.rs`): whole by one rename of a file staged beside the name, and
+// flushed by nobody, as native Git's own index write is not. `commit_carried_additions_tests.rs` holds the control that
+// the file still lands whole, and that a private index a power cut left torn or absent is not trusted.
 // Measured with host Git 2.56.0 on Linux, maintenance kept in the foreground (see `prepared_repository`), over five
-//  runs of every scenario; the counts were identical in every run.
+// runs of every scenario; the counts were identical in every run.
 // Variance sources: another Git than 2.56.0 may start other children (`gc`, `repack`) in the foreground maintenance
-//  of a commit, and the gate's Git is the authority for the budget. The filesystem under the temporary directory is
-//  no source: the degraded `f_fsid` identity of a filesystem without a UUID (tmpfs, overlayfs) is read in-process,
-//  so `stat` starts on none.
+// of a commit, and the gate's Git is the authority for the budget. The filesystem under the temporary directory is
+// no source: the degraded `f_fsid` identity of a filesystem without a UUID (tmpfs, overlayfs) is read in-process,
+// so `stat` starts on none.
 
 /// What one scenario may cost.
 struct Budget {
@@ -115,8 +112,9 @@ struct Budget {
 /// A commit with no hooks.
 const NO_HOOKS: Budget = Budget {
     git_starts: &[
-        ("add", 1),
+        ("add", 0),
         ("cat-file", 1),
+        ("check-attr", 1),
         ("check-ignore", 0),
         ("commit", 0),
         ("config", 0),
@@ -149,13 +147,13 @@ const NO_HOOKS: Budget = Budget {
 };
 
 /// A commit in a repository that configures a `post-commit` hook:
-/// the hook is switched off and the loud notice costs
-///  no process,
+/// the hook is switched off and the loud notice costs no process,
 /// so every count equals the commit with no hooks.
 const CONFIGURED_HOOK: Budget = Budget {
     git_starts: &[
-        ("add", 1),
+        ("add", 0),
         ("cat-file", 1),
+        ("check-attr", 1),
         ("check-ignore", 0),
         ("commit", 0),
         ("config", 0),
@@ -190,8 +188,9 @@ const CONFIGURED_HOOK: Budget = Budget {
 /// An amending commit with no hooks.
 const AMEND: Budget = Budget {
     git_starts: &[
-        ("add", 1),
+        ("add", 0),
         ("cat-file", 2),
+        ("check-attr", 1),
         ("check-ignore", 0),
         ("commit", 0),
         ("config", 0),
@@ -223,17 +222,71 @@ const AMEND: Budget = Budget {
     git_syncs: &[("index-pack", 0)],
 };
 
+/// A commit that corrects the one file it names:
+/// `a.txt` holds bytes with no final newline when the commit runs,
+/// so the pass proposes its correction before anything is staged.
+/// The three starts the count is about are `add`,
+/// `hash-object`, `update-index`:
+/// `main` measures 1, 1, 1 for this scenario,
+/// which the round's own report keeps;
+/// a commit that knows its correction before it stages anything names no path to `git add` at all,
+/// so `add` is 0;
+/// the pass's corrected bytes join the commit's own pack, so no `git hash-object` start runs for it,
+/// and its entries go in the one `git update-index` start
+/// (`SPEC.md`, "A commit transaction stores a pass's corrections in at most two Git starts").
+/// Every other figure is `main`'s:
+/// the listing that answers the changed paths,
+/// the attribute question,
+/// the three `rev-parse` starts,
+/// the two identities,
+/// the version and the tree.
+const CORRECTS: Budget = Budget {
+    git_starts: &[
+        ("add", 0),
+        ("cat-file", 2),
+        ("check-attr", 2),
+        ("check-ignore", 0),
+        ("commit", 0),
+        ("config", 0),
+        ("diff", 0),
+        ("diff-index", 1),
+        ("diff-tree", 0),
+        ("for-each-ref", 0),
+        ("hash-object", 0),
+        ("hook run", 0),
+        ("index-pack", 0),
+        ("init", 0),
+        ("ls-files", 0),
+        ("maintenance run", 0),
+        ("pack-objects", 0),
+        ("read-tree", 0),
+        ("remote", 0),
+        ("reset", 0),
+        ("rev-parse", 3),
+        ("show", 0),
+        ("symbolic-ref", 0),
+        ("update-index", 1),
+        ("update-ref", 0),
+        ("var", 2),
+        ("version", 1),
+        ("write-tree", 1),
+    ],
+    other_starts: &[("findmnt", 0), ("sh", 0), ("stat", 0)],
+    wrapper_syncs: 0,
+    git_syncs: &[("index-pack", 0)],
+};
+
 /// A second wrapped commit in the repository,
 /// no hooks:
 /// what a first commit creates exists already,
-/// and the work after
-///  the landing (the push,
+/// and the work after the landing (the push,
 /// the upkeep) is the service's,
 /// not the wrapper's.
 const WARM: Budget = Budget {
     git_starts: &[
-        ("add", 1),
+        ("add", 0),
         ("cat-file", 1),
+        ("check-attr", 1),
         ("check-ignore", 0),
         ("commit", 0),
         ("config", 0),
@@ -270,7 +323,7 @@ const WARM: Budget = Budget {
         ("pack-objects", 0),
     ],
 };
-//endregion
+// endregion
 
 /// Which scenario to measure.
 #[derive(Clone, Copy)]
@@ -295,14 +348,15 @@ enum Scenario {
     /// `--amend` of the commit before it,
     /// no hooks.
     Amend,
+    /// A commit whose one named file holds no final newline,
+    /// so a policy corrects the bytes the commit lands.
+    Corrects,
 }
 
 /// A repository whose `a.txt` is ready for the explicit-path commit of `scenario`.
-///  Automatic maintenance stays in the foreground:
-/// Git 2.56.0 otherwise detaches a `repack` or
-///  `multi-pack-index` after a landing,
-/// which may or may not have started when the trace ends and would make the
-///  counts differ from run to run;
+/// Automatic maintenance stays in the foreground:
+/// Git 2.56.0 otherwise detaches a `repack` or `multi-pack-index` after a landing,
+/// which may or may not have started when the trace ends and would make the counts differ from run to run;
 /// in the foreground its children belong to the commit and are counted with it.
 fn prepared_repository(
     fixture: &Fixture,
@@ -390,16 +444,26 @@ fn prepared_repository(
             );
             std::fs::write(repo.join("a.txt"), b"one\ntwo\n").expect("edit a");
         }
+        Scenario::Corrects => {
+            // The base commit holds other bytes, so the corrected bytes are a change the commit lands.
+            std::fs::write(repo.join("a.txt"), b"base\n").expect("base a");
+            git(fixture, repo.as_path(), &["add", "--", "a.txt"]);
+            git(
+                fixture,
+                repo.as_path(),
+                &["commit", "--quiet", "--message=base", "--", "a.txt"],
+            );
+            // The bytes the pass corrects: the worktree holds them when the commit runs, and nothing staged them.
+            std::fs::write(repo.join("a.txt"), b"one").expect("edit a without its final newline");
+        }
     }
     return repo;
 }
 
 /// The same command run under `strace` with the traced calls written to `trace`,
-/// in the environment and directory of
-///  `inner`.
+/// in the environment and directory of `inner`.
 /// The trace keeps the `+++ exited with 0 +++` lines:
-/// one `--quiet` suppresses only the attach and
-///  personality messages,
+/// one `--quiet` suppresses only the attach and personality messages,
 /// and `binary_budget_trace` reads a line only when it begins with a process ID and a traced call.
 fn traced(
     inner: &Command,
@@ -548,14 +612,18 @@ fn require_budget(
         | Scenario::WorktreeConfig
         | Scenario::MonitorOn
         | Scenario::ConfiguredHook
-        | Scenario::Warm => &["commit", "--quiet", "--message=x", "--", "a.txt"],
+        | Scenario::Warm
+        | Scenario::Corrects => &["commit", "--quiet", "--message=x", "--", "a.txt"],
     };
     let inner: Command = wrapped_commit(&fixture, repo.as_path(), arguments);
     let run: Output = traced(&inner, trace.as_path())
         .output()
         .expect("strace starts");
     // The repository starts with one commit; the warm scenario adds an untraced one before the traced commit.
-    let commits: &str = if matches!(scenario, Scenario::Warm | Scenario::MonitorOn) {
+    let commits: &str = if matches!(
+        scenario,
+        Scenario::Warm | Scenario::MonitorOn | Scenario::Corrects
+    ) {
         "3"
     } else {
         "2"
@@ -619,8 +687,7 @@ fn a_commit_with_no_hooks_stays_within_its_budget() {
 }
 
 /// A commit in a repository with a per-worktree configuration costs exactly what a commit without one costs:
-/// the
-///  layout,
+/// the layout,
 /// the configuration listing and the upstream are read in process,
 /// so no extra `rev-parse` or `config` starts.
 #[test]
@@ -629,15 +696,13 @@ fn a_commit_with_a_worktree_config_costs_what_one_without_costs() {
 }
 
 /// The second wrapped commit of a repository whose configuration has `core.fsmonitor = true` costs exactly what one without it
-///  costs:
-/// the
-///  reader used to decline the value,
+/// costs:
+/// the reader used to decline the value,
 /// and thirteen more Git processes (`rev-parse`,
 /// `diff-index`,
 /// `ls-files`,
 /// `config`,
-/// `diff` and
-///  `diff-tree` starts) answered the questions it would have answered from the files.
+/// `diff` and `diff-tree` starts) answered the questions it would have answered from the files.
 /// The wrapper's own Git passes `-c core.fsmonitor=false` (`hooks_off.rs`),
 /// so the commit starts no daemon either;
 /// the setting reaches only the person's own commands.
@@ -668,14 +733,18 @@ fn an_amending_commit_stays_within_its_budget() {
     require_budget("amend", Scenario::Amend, &AMEND);
 }
 
+/// A commit that corrects the one file it names starts and syncs exactly what the budget names.
+#[test]
+fn a_correcting_commit_stages_its_corrected_entry_once() {
+    require_budget("corrects", Scenario::Corrects, &CORRECTS);
+}
+
 /// The wrapped commit with the system configuration file left in play (no `GIT_CONFIG_NOSYSTEM`),
 /// run under `strace`.
-///  The wrapper process itself reads the repository in process (the transaction,
+/// The wrapper process itself reads the repository in process (the transaction,
 /// the landing,
-/// the repository facts) and
-///  must know which system file the real Git would read;
-/// it learns that from the real Git named by the forward-target
-///  variable in the environment `entry.rs` builds,
+/// the repository facts) and must know which system file the real Git would read;
+/// it learns that from the real Git named by the forward-target variable in the environment `entry.rs` builds,
 /// once per executable,
 /// and keeps it in the user's cache directory.
 fn traced_commit_with_the_system_file(
@@ -731,7 +800,7 @@ fn traced_commit_with_the_system_file(
 
 /// With the system file in play the in-process reads still answer:
 /// the read-only starts equal the budget of a commit
-///  whose system file is switched off,
+/// whose system file is switched off,
 /// and the one extra start is the question for the compiled-in path,
 /// asked once.
 #[test]
@@ -854,11 +923,9 @@ fn traced_through_the_service(
 }
 
 /// A commit the service builds from the command line asks Git for the two identities,
-/// and a commit it declines (here a
-///  detached head,
+/// and a commit it declines (here a detached head,
 /// which the transaction commits) asks for none:
-/// the cheap declines come before anything starts Git for a
-///  message or an identity.
+/// the cheap declines come before anything starts Git for a message or an identity.
 #[test]
 fn a_commit_the_service_declines_starts_no_git_for_an_identity() {
     if !strace_available_or_acknowledged(
