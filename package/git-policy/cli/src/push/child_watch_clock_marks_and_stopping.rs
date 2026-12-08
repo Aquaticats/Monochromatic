@@ -310,6 +310,34 @@ pub trait AfterTheStop: Send + Sync {
 }
 
 /// What:
+///  What a step's caller wants written down about the child a watched run starts,
+///  handed to the run as a value.
+/// Why:
+///   A lock file a Git that was killed left behind is explained by the record of the children this process started,
+///  and that record is the program's,
+///  above this library;
+/// a value the caller hands in writes the note without the run naming the record or the folder it lives in.
+///  The run writes the note between the child's start and the publication of its number,
+/// and that order is the one issue 6535 fixed:
+///  a client that ends the child signals the number it finds in the cell a caller holds,
+/// so a note written after that signal names a process that has already exited,
+///  for which the platform reports no birth identity,
+/// the note is dropped,
+/// and the record holds nothing that explains a lock this child took.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface NoteTheChildStarted { noteTheChildStarted(pid: number): void }
+/// ```
+pub trait NoteTheChildStarted: Send + Sync {
+    /// Write down that this process started `pid`, before its number can reach a client that ends it.
+    fn note_the_child_started(
+        &self,
+        pid: u32,
+    );
+}
+
+/// What:
 ///  Ends a process the way a watched wait does when it crosses its bound:
 /// a catchable request first,
 /// a bounded grace,
