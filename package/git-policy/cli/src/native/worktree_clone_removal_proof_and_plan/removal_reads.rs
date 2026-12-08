@@ -25,17 +25,17 @@
 //! const inventory = reads.inventory(clone, guid);
 //! ```
 
+use crate::the_zfs_kernel_gate::{
+    BeforeRequests,
+    LiveGate,
+    Verdict,
+    verdict_line,
+};
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_proof_and_plan::removal_inventory::{
     LiveInventory,
     LiveObject,
-};
-use crate::zfs_compatibility_gate::{
-    BeforeRequests,
-    LiveGate,
-    Verdict,
-    verdict_line,
 };
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
     DatasetIdentity,

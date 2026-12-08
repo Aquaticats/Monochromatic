@@ -620,7 +620,7 @@ pub mod start_probe;
 /// It is Linux only,
 /// like the binding it calls.
 #[cfg(target_os = "linux")]
-pub mod zfs_compatibility_gate;
+pub mod the_zfs_kernel_gate;
 
 /// Btrfs subvolume worktrees and the filesystem primitives under them.
 pub mod subvolume;
@@ -640,7 +640,7 @@ pub mod health;
 ///  `health::doctor_zfs_route`,
 ///  `worktree_clone_mount`,
 ///  `worktree_clone_mount_protocol`,
-///  `worktree_clone_add_route::add_grants` and `zfs_compatibility_gate`.
+///  `worktree_clone_add_route::add_grants` and `the_zfs_kernel_gate`.
 ///  So its own declaration carries the same gate,
 ///  because without it a build for another target names a module that target never had,
 ///  and nothing here reports that

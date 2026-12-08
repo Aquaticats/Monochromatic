@@ -39,17 +39,17 @@ use crate::start_probe::RecordPlace;
 /// so the mode comes from the fixture rather than from the shell's mask.
 use crate::testing::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
 use crate::testing::test_support::fixture;
-use crate::worktree_clone_mount_handler::per_slot_root_claim::SlotClaimDirectory;
-use crate::worktree_clone_mount_protocol::ReadinessFile;
-use crate::worktree_clone_shutdown_unmount_pass::ShutdownUnmountPlaces;
-use crate::zfs_compatibility_gate::gate_verdict::{
+use crate::the_zfs_kernel_gate::gate_verdict::{
     Facts,
     Verdict,
 };
-use crate::zfs_compatibility_gate::{
+use crate::the_zfs_kernel_gate::{
     BeforeRequests,
     gate_words::TESTED_MODULE_VERSION,
 };
+use crate::worktree_clone_mount_handler::per_slot_root_claim::SlotClaimDirectory;
+use crate::worktree_clone_mount_protocol::ReadinessFile;
+use crate::worktree_clone_shutdown_unmount_pass::ShutdownUnmountPlaces;
 use rustix::process::geteuid;
 use std::cell::Cell;
 use std::ffi::OsString;

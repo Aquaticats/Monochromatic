@@ -26,6 +26,7 @@
 //! const slot = theSlotAt(commonDir, 'one', slotPath); // { state, report, link }
 //! ```
 
+use crate::the_zfs_kernel_gate::gate_verdict::LiveGate;
 use crate::worktree_clone_binding_record::record_publication::read_binding;
 use crate::worktree_clone_binding_record::registration_home::{
     home_folder,
@@ -64,7 +65,6 @@ use crate::worktree_clone_slot_state::slot_state_report::{
     SlotStateReport,
     report_of as slot_report_of,
 };
-use crate::zfs_compatibility_gate::gate_verdict::LiveGate;
 use crate::zfs_mounted_dataset::mounted_dataset_instance::{
     LiveMountedDatasets,
     MountedDatasets,
