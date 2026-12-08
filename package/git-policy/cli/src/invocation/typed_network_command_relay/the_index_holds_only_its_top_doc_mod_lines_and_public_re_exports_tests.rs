@@ -3,6 +3,8 @@
 //!  `mod` lines and public re-exports,
 //!  the controls that make it catch the two shapes the two old indexes held
 //!  (a private `use` line and an inline `mod ... { ... }` body),
+//!  the controls that make it catch a `pub(in ...)` visibility on an item
+//!  and an attribute and an item on the same line,
 //!  and the check that the layout allow list tolerates no index item in either index.
 //! Why:
 //!  `package/linter/monochromatic-lint/README.md` (section "Index files hold only the index")
@@ -37,36 +39,81 @@ use crate::source_guard::source_scan_tests::source_text;
 const PUBLIC_RE_EXPORT_OPENINGS: &[&str] = &["pub use ", "pub(crate) use ", "pub(super) use "];
 
 /// What:
-/// The four words a `mod` declaration may open with.
+/// The one word a `mod` declaration opens with,
+/// once its visibility word is taken off.
 /// Why:
 ///  An index's `mod` line declares a file or a folder,
-/// and every other line is an item.
+///  and a line that holds a visibility word and another item,
+///  as `pub(in crate) struct Hidden;` does,
+///  declares no module and is an item an index may not hold.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MOD_DECLARATION_OPENINGS = ['mod ', 'pub mod ', 'pub(crate) mod ', 'pub(super) mod ', 'pub(in '];
+/// const A_MOD_DECLARATION = 'mod ';
 /// ```
-const MOD_DECLARATION_OPENINGS: &[&str] = &[
-    "mod ",
-    "pub mod ",
-    "pub(crate) mod ",
-    "pub(super) mod ",
-    "pub(in ",
-];
+const A_MOD_DECLARATION: &str = "mod ";
 
 /// What:
-/// The words a documentation or attribute line opens with,
-/// which stand above the line they belong to.
+/// The visibility words a `mod` line may open with,
+/// each one followed by the `mod` word.
 /// Why:
-///  A top doc,
-/// a doc comment and a `#[path]` attribute are the item's own lines,
-/// not items.
+///  A `mod` line's visibility is a word of its own,
+///  so the word is taken off before the line is asked whether it declares a module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const COMMENT_OR_ATTRIBUTE_OPENINGS = ['//', '#[', '#!['];
+/// const VISIBILITY_OPENINGS = ['pub ', 'pub(crate) ', 'pub(super) '];
 /// ```
-const COMMENT_OR_ATTRIBUTE_OPENINGS: &[&str] = &["//", "#[", "#!["];
+const VISIBILITY_OPENINGS: &[&str] = &["pub ", "pub(crate) ", "pub(super) "];
+
+/// What:
+/// The two texts a `pub(in <path>)` visibility opens with and closes at.
+/// Why:
+///  The path between them is the one visibility this reading cannot name in advance,
+///  and the `mod` word stands after its closing mark.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_VISIBILITY_IN = 'pub(in ';
+/// const A_VISIBILITY_IN_ENDS = ') ';
+/// ```
+const A_VISIBILITY_IN: &str = "pub(in ";
+const A_VISIBILITY_IN_ENDS: &str = ") ";
+
+/// What:
+/// The two characters a comment line opens with,
+/// which no item is read from.
+/// Why:
+///  A top doc and a comment are no items,
+///  and a line that opens with them is read as a comment and nothing else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_COMMENT_OPENS = '//';
+/// ```
+const A_COMMENT_OPENS: &str = "//";
+
+/// What:
+/// The two texts an attribute opens with,
+/// the outer `#[` and the inner `#![`.
+/// Why:
+///  An attribute stands above the item it belongs to,
+///  so only the attribute is taken off the line and the rest of that line is read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ATTRIBUTE_OPENINGS = ['#[', '#!['];
+/// ```
+const ATTRIBUTE_OPENINGS: &[&str] = &["#[", "#!["];
+
+/// What:
+/// The mark an attribute closes at.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const AN_ATTRIBUTE_CLOSES = ']';
+/// ```
+const AN_ATTRIBUTE_CLOSES: char = ']';
 
 /// What:
 /// The mark an item's line may end with and still open a brace group.
@@ -260,15 +307,18 @@ fn items_an_index_may_not_hold(text: &str) -> Vec<String> {
     for (position, raw) in text.lines().enumerate() {
         // What: `number` is the line's own number, counting the file's first line as 1.
         let number: usize = position + 1;
-        // What: `line` is the line with the spaces around it removed.
-        let line: &str = raw.trim();
-        if line.is_empty() {
+        // What: `raw_line` is the line as the file writes it, which a finding quotes.
+        let raw_line: &str = raw.trim();
+        if raw_line.is_empty() {
             continue;
         }
-        if COMMENT_OR_ATTRIBUTE_OPENINGS
-            .iter()
-            .any(|opening| return line.starts_with(opening))
-        {
+        if raw_line.starts_with(A_COMMENT_OPENS) {
+            continue;
+        }
+        // What: `line` is what the line holds after its attributes,
+        //  so an attribute and an item on one line are read for the item.
+        let line: &str = the_text_after_the_attributes(raw_line);
+        if line.is_empty() {
             continue;
         }
         if in_a_use {
@@ -279,7 +329,7 @@ fn items_an_index_may_not_hold(text: &str) -> Vec<String> {
         }
         if let Some(name) = the_inline_module_a_line_opens(line) {
             findings.push(format!(
-                "line {number} holds the inline module `{name}`, which an index may not hold: {line}"
+                "line {number} holds the inline module `{name}`, which an index may not hold: {raw_line}"
             ));
             in_an_inline_module = Some(String::from(name));
             continue;
@@ -303,7 +353,7 @@ fn items_an_index_may_not_hold(text: &str) -> Vec<String> {
             continue;
         }
         findings.push(format!(
-            "line {number} holds an item that is neither a `mod` line nor a public re-export, and an index may hold only its top doc, `mod` lines and public re-exports: {line}"
+            "line {number} holds an item that is neither a `mod` line nor a public re-export, and an index may hold only its top doc, `mod` lines and public re-exports: {raw_line}"
         ));
         if line.starts_with("use ") && !line.ends_with(AN_ITEM_ENDS_HERE) {
             in_a_use = true;
@@ -337,20 +387,82 @@ fn the_inline_module_a_line_opens(line: &str) -> Option<&str> {
 ///  Whether a line declares a file or a folder,
 ///  which an index may hold.
 /// Why:
-///  A `mod` line's kind is its first words,
-///  and the line ends with a `;`.
+///  A `mod` line ends with a `;` and declares a module,
+///  so the line is asked for the `mod` word itself and not only for a visibility word before it.
+///  A `pub(in crate) struct Hidden;` line ends with a `;` and declares no module,
+///  and the old reading took it for one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const isAModLine = (line: string): boolean => line.endsWith(';') && MOD_DECLARATION_OPENINGS.some((o) => line.startsWith(o));
+/// const isAModLine = (line: string): boolean => line.endsWith(';') && theLineAfterItsVisibility(line).startsWith('mod ');
 /// ```
 fn is_a_mod_line(line: &str) -> bool {
     if !line.ends_with(AN_ITEM_ENDS_HERE) {
         return false;
     }
-    return MOD_DECLARATION_OPENINGS
+    return the_line_after_its_visibility(line).starts_with(A_MOD_DECLARATION);
+}
+
+/// What:
+///  The line with its visibility word taken off,
+///  or the line itself when it carries none.
+/// Why:
+///  The `mod` word stands after the visibility,
+///  and every other item's own word stands there instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theLineAfterItsVisibility(line: string): string
+/// ```
+fn the_line_after_its_visibility(line: &str) -> &str {
+    for opening in VISIBILITY_OPENINGS {
+        // What: `strip_prefix` answers the rest of the line when it opens with the word, and nothing when it does not.
+        let after_the_word: Option<&str> = line.strip_prefix(*opening);
+        if let Some(rest) = after_the_word {
+            return rest;
+        }
+    }
+    // What: `after_the_in` is the text after a `pub(in `, or nothing when the line opens with no such visibility.
+    let Some(after_the_in) = line.strip_prefix(A_VISIBILITY_IN) else {
+        return line;
+    };
+    // What: `at_the_end` is where the path inside the parentheses closes, after which one space and the item's word stand.
+    let Some(at_the_end) = after_the_in.find(A_VISIBILITY_IN_ENDS) else {
+        return line;
+    };
+    return &after_the_in[(at_the_end + A_VISIBILITY_IN_ENDS.len())..];
+}
+
+/// What:
+///  The text a line holds after its attributes,
+///  or an empty text when the line holds attributes and nothing else.
+/// Why:
+///  An attribute stands above its item,
+///  so the attribute is taken off the line and the rest of that line is read:
+///  `#[cfg(test)] fn a_stand_in() {}` declares a function on the line its attribute opens.
+///  A line with no whole attribute on it is read whole,
+///  and no index of this crate writes one attribute across two lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theTextAfterTheAttributes(line: string): string
+/// ```
+fn the_text_after_the_attributes(line: &str) -> &str {
+    // What: `rest` is the part of the line whose attributes have not been taken off yet.
+    let mut rest: &str = line;
+    // What: a line may carry more than one attribute before its item, so each one is taken off in turn.
+    while ATTRIBUTE_OPENINGS
         .iter()
-        .any(|opening| return line.starts_with(opening));
+        .any(|opening| return rest.starts_with(*opening))
+    {
+        // What: `at_the_end` is where the attribute closes, or nothing when this line holds no whole attribute.
+        let Some(at_the_end) = rest.find(AN_ATTRIBUTE_CLOSES) else {
+            return "";
+        };
+        // What: `after_it` is the text after the attribute, which holds the item when the line carries one.
+        rest = rest[(at_the_end + AN_ATTRIBUTE_CLOSES.len_utf8())..].trim_start();
+    }
+    return rest.trim();
 }
 
 /// What:

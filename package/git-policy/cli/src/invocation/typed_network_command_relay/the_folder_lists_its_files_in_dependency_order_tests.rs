@@ -14,7 +14,10 @@
 //!  A guard nothing makes red is read by every later round as evidence,
 //!  so the two fixtures say the reading refuses a list that runs against its uses.
 //! Gotcha:
-//!  The reading follows every `name::` a code line writes for a sibling module,
+//!  The reading follows every `<stem>::` a code line writes for a sibling module,
+//!  in a `use` line,
+//!  in a `super::` path,
+//!  or in a full path inside a body,
 //!  and no name a macro expands to.
 //!
 //! In TS you'd write (pseudocode):
@@ -83,6 +86,25 @@ const A_MODULE_SEPARATOR: &str = "::";
 /// The name the index of a folder has,
 /// which a folder's top doc stands in.
 const THE_INDEX_NAME: &str = "mod.rs";
+
+/// What:
+///  The stem of a listed file's name:
+///  its name with the `.rs` ending taken off.
+/// Why:
+///  A use of a sibling writes the module's stem and then `::`,
+///  never the file's own name,
+///  so the stem is the text the reading looks for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stemOf = (name: string): string => name.endsWith('.rs') ? name.slice(0, -3) : name;
+/// ```
+fn stem_of(name: &str) -> &str {
+    // What: `without_the_ending` is the name without its `.rs`, or nothing when it does not end with one.
+    let without_the_ending: Option<&str> = name.strip_suffix(RUST_FILE_ENDING);
+    // What: `unwrap_or` takes the stripped name, and the whole name when no ending was taken off.
+    return without_the_ending.unwrap_or(name);
+}
 
 /// What:
 /// Each fixture file that names a sibling,
@@ -254,12 +276,15 @@ fn listed_files(index: &str) -> Vec<String> {
 
 /// What:
 ///  Every sibling module a file's own code names,
-///  found by `<sibling>::` on a code line.
+///  found by `<sibling>::` on a code line,
+///  where each `sibling` is a module's stem.
 /// Why:
 ///  A file may use only files the list names before it,
-///  and the sibling's name is how its use is written,
-///  in a `use` line,
-///  in a `super::` path or in a full path inside a body.
+///  and the sibling's stem is how its use is written:
+///  `super::<stem>::` in a `use` line or a path,
+///  `crate::...::<stem>::` in a full path,
+///  and a bare `<stem>::` after a `use super::<stem>;`,
+///  each of which holds the stem and the two colons.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -305,26 +330,34 @@ fn the_order_findings(
     folder: &Path,
     files: &[String],
 ) -> Vec<String> {
+    // What: `stems` is each listed file's stem, in the list's own order, which the reading looks for.
+    let stems: Vec<String> = files
+        .iter()
+        .map(|name| return String::from(stem_of(name.as_str())))
+        .collect();
     // What: `findings` is the answer, one sentence per use that runs backwards.
     let mut findings: Vec<String> = Vec::new();
     for (position, file) in files.iter().enumerate() {
         // What: `text` is the file's own source, read one file at a time.
         let text: String = read_the_file(folder, file.as_str());
-        for sibling in siblings_named_in(text.as_str(), files) {
-            if sibling == *file {
+        for sibling in siblings_named_in(text.as_str(), stems.as_slice()) {
+            // What: a file's own stem is no use of a sibling, and the reading goes past it.
+            if sibling == stem_of(file.as_str()) {
                 continue;
             }
             // What: `where_the_sibling_is` is the list's position for the sibling, or nothing when no entry names it.
-            let where_the_sibling_is: Option<usize> = files
+            let where_the_sibling_is: Option<usize> = stems
                 .iter()
-                .position(|candidate| return candidate == &sibling);
+                .position(|candidate| return *candidate == sibling);
             if where_the_sibling_is
                 .is_some_and(|sibling_position| return sibling_position < position)
             {
                 continue;
             }
+            // What: `listed_as` is the sibling's own entry in the list, which is its stem and the file ending.
+            let listed_as: String = format!("{sibling}{RUST_FILE_ENDING}");
             findings.push(format!(
-                "{file} uses {sibling}, which the top doc of {}/{THE_INDEX_NAME} does not list before it",
+                "{file} uses {listed_as}, which the top doc of {}/{THE_INDEX_NAME} does not list before it",
                 folder.display()
             ));
         }
