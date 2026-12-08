@@ -242,8 +242,8 @@ fn assert_the_shared_parts(
 /// function aScope(kind: ScopeKind): Scope
 /// ```
 fn a_scope(kind: ScopeKind) -> (tempfile::TempDir, Scope) {
-    let directory: tempfile::TempDir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR"))
-        .expect("make a fixture root");
+    let directory: tempfile::TempDir =
+        tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("make a fixture root");
     let home: PathBuf = directory.path().join("home");
     let root: PathBuf = directory.path().join("work");
     fs::create_dir_all(&home).expect("make the home");

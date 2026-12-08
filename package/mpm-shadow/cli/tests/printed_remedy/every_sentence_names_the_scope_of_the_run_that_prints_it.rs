@@ -557,12 +557,10 @@ fn a_lock_with_no_artifact_for_this_platform_names_the_runs_own_update_and_insta
     let repo_scope = home.repo();
     let parsed = parsed_lock(LOCK);
     let tool = &parsed.lock.tools[0];
-    let global: String = message(
-        &artifact_for_host(&global_scope, tool, "linux-x64").expect_err("no artifact row"),
-    );
-    let repo: String = message(
-        &artifact_for_host(&repo_scope, tool, "linux-x64").expect_err("no artifact row"),
-    );
+    let global: String =
+        message(&artifact_for_host(&global_scope, tool, "linux-x64").expect_err("no artifact row"));
+    let repo: String =
+        message(&artifact_for_host(&repo_scope, tool, "linux-x64").expect_err("no artifact row"));
     assert_scope(&global, &repo);
     // What: the install the plan-edit step ends with, in the scope of the run that printed it.
     // Why: the sentence printed one command and left the install as the words "install again", so a machine-wide run

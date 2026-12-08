@@ -23,33 +23,33 @@
 /// so the plan file the version step edits is shown with every character nobody can see escaped.
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
+/// Imports the question whether a tool is one this repository publishes,
+/// whose releases its own build jobs decide.
+use super::super::cargo_installs::is_repository_published;
 /// Imports `ToolchainError` from the toolchain error module,
 /// the failure a lock with no row for this machine answers with.
 use super::super::error::ToolchainError;
+/// Imports the rustc target a platform id names,
+/// which is the target the build from a checkout is given.
+use super::super::layout::the_rust_target_of;
 /// Imports `Artifact` and `LockedTool` from the toolchain model,
 /// the record of a tool the lock names and the one row of it this host installs from.
 use super::super::model::{
     Artifact,
     LockedTool,
 };
-/// Imports the rustc target a platform id names,
-/// which is the target the build from a checkout is given.
-use super::super::layout::the_rust_target_of;
-/// Imports the question whether a tool is one this repository publishes,
-/// whose releases its own build jobs decide.
-use super::super::cargo_installs::is_repository_published;
 /// Imports the builder of the command a printed remedy names,
 /// so the command the refusal prints carries the scope word of the run that printed it.
 use super::super::the_command_a_remedy_prints::the_command;
+/// Imports the kinds of name the release chooser drops,
+/// which are the names no release can give this platform a row with.
+use super::super::update_github_assets::the_kinds_of_names_the_chooser_drops;
 /// Imports the platform ids a lock records,
 /// and the reader that says whether one names a `musl` machine.
 use super::super::update_resolve::{
     LINUX_PLATFORMS,
     is_musl,
 };
-/// Imports the kinds of name the release chooser drops,
-/// which are the names no release can give this platform a row with.
-use super::super::update_github_assets::the_kinds_of_names_the_chooser_drops;
 
 /// What:
 /// The artifact row of the host's platform for a tool,
@@ -262,7 +262,10 @@ fn the_no_row_refusal(
              reads the plan, then run `{update}` and then `{install}`."
         ));
     }
-    if is_recorded && is_musl(platform) && is_repository_published(tool) && the_rust_target_of(platform).is_some()
+    if is_recorded
+        && is_musl(platform)
+        && is_repository_published(tool)
+        && the_rust_target_of(platform).is_some()
     {
         // What: the build from a checkout, with the target that platform needs and the binary it writes.
         // Why: a `cargo:` request for one of this repository's crates is run with compiling switched off, and the four

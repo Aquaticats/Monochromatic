@@ -58,6 +58,7 @@ use super::super::install_argument::{
     nothing_stops_the_run,
 };
 use super::super::install_support::artifact_for_host;
+use super::super::lock::parse_lock as read_the_lock;
 use super::super::lock::{
     Lock,
     ParsedLock,
@@ -85,7 +86,6 @@ use super::super::update::{
     UpdateReport,
     run_update_for,
 };
-use super::super::lock::parse_lock as read_the_lock;
 
 /// The tool the fixture's plan declares.
 const TOOL_ID: &str = "github:example/tool";
@@ -568,7 +568,8 @@ fn fixture_of_the_version_step() -> Fixture {
 }
 
 #[test]
-fn the_version_step_it_prints_gives_the_platform_its_row_and_the_install_after_it_does_not_refuse() {
+fn the_version_step_it_prints_gives_the_platform_its_row_and_the_install_after_it_does_not_refuse()
+{
     let fixture: Fixture = fixture_of_the_version_step();
     let printed: String = fixture.refusal(MUSL_PLATFORM);
     // What: the plan file the step edits, which a person has to open by its own path.
@@ -630,9 +631,7 @@ fn the_version_step_it_prints_gives_the_platform_its_row_and_the_install_after_i
     let row: Option<String> = fixture.row_url(MUSL_PLATFORM);
     assert_eq!(
         row.as_deref(),
-        Some(
-            asset_url(OLDER_TAG, "tool-1.1.0-x86_64-unknown-linux-musl.tar.gz").as_str()
-        ),
+        Some(asset_url(OLDER_TAG, "tool-1.1.0-x86_64-unknown-linux-musl.tar.gz").as_str()),
         "the release the step names gives this platform its row"
     );
     // What: the install the sentence prints, run after the update it prints.
@@ -645,17 +644,14 @@ fn the_version_step_it_prints_gives_the_platform_its_row_and_the_install_after_i
         report.failed
     );
     assert!(
-        report
-            .installed
-            .iter()
-            .any(|id| return id == TOOL_ID),
+        report.installed.iter().any(|id| return id == TOOL_ID),
         "the install after the step places the tool: {:?}",
         report.installed
     );
     let tools: Vec<LockedTool> = fixture.lock().tools;
     let context: Context = fixture.context(&tools);
-    let observed: Option<String> = observe_tool(&context, &tools[0])
-        .expect("the observation answers");
+    let observed: Option<String> =
+        observe_tool(&context, &tools[0]).expect("the observation answers");
     assert_eq!(
         observed.as_deref(),
         Some("1.1.0"),
@@ -723,9 +719,7 @@ fn the_named_update_it_prints_with_no_plan_edit_gives_the_platform_its_row() {
     fixture.update_named(TOOL_ID);
     assert_eq!(
         fixture.row_url(MUSL_PLATFORM).as_deref(),
-        Some(
-            asset_url("v1.2.0", "tool-1.2.0-x86_64-unknown-linux-musl.tar.gz").as_str()
-        ),
+        Some(asset_url("v1.2.0", "tool-1.2.0-x86_64-unknown-linux-musl.tar.gz").as_str()),
         "the named update alone gives the platform the row the release gained"
     );
     let report: SyncReport = fixture.install();
@@ -758,15 +752,17 @@ fn deleting_the_entry_from_the_plan_ends_the_refusal_and_the_install_after_it_wr
     let lock: String = lock_text_of(
         &format!("{TOOL_ID}@latest"),
         "1.2.0",
-        &[("linux-x64", &asset_url("v1.2.0", "tool-1.2.0-x86_64-unknown-linux-gnu.tar.gz"))],
+        &[(
+            "linux-x64",
+            &asset_url("v1.2.0", "tool-1.2.0-x86_64-unknown-linux-gnu.tar.gz"),
+        )],
     );
     let fixture: Fixture = Fixture::repo(&plan, &lock, MUSL_PLATFORM);
     no_github_token(&fixture);
     let printed: String = fixture.refusal(MUSL_PLATFORM);
     assert!(
-        printed.contains(&format!(
-            "Deleting this entry from that file ends it too"
-        )) && printed.contains(&shown_in_a_sentence(&fixture.scope.plan_file)),
+        printed.contains(&format!("Deleting this entry from that file ends it too"))
+            && printed.contains(&shown_in_a_sentence(&fixture.scope.plan_file)),
         "the refusal names deleting the entry as a step that ends it: {printed}"
     );
     // What: the step, carried out: the entry is gone from the plan before the install runs.
@@ -786,12 +782,16 @@ fn deleting_the_entry_from_the_plan_ends_the_refusal_and_the_install_after_it_wr
 }
 
 #[test]
-fn setting_the_entrys_request_and_route_together_ends_the_refusal_and_the_install_after_it_installs() {
+fn setting_the_entrys_request_and_route_together_ends_the_refusal_and_the_install_after_it_installs()
+ {
     let plan: String = plan_with(&format!("{TOOL_ID}@latest"), "{}");
     let lock: String = lock_text_of(
         &format!("{TOOL_ID}@latest"),
         "1.2.0",
-        &[("linux-x64", &asset_url("v1.2.0", "tool-1.2.0-x86_64-unknown-linux-gnu.tar.gz"))],
+        &[(
+            "linux-x64",
+            &asset_url("v1.2.0", "tool-1.2.0-x86_64-unknown-linux-gnu.tar.gz"),
+        )],
     );
     let fixture: Fixture = Fixture::repo(&plan, &lock, MUSL_PLATFORM);
     no_github_token(&fixture);
@@ -834,10 +834,7 @@ fn setting_the_entrys_request_and_route_together_ends_the_refusal_and_the_instal
         report.failed
     );
     assert!(
-        report
-            .installed
-            .iter()
-            .any(|id| return id == TOOL_ID),
+        report.installed.iter().any(|id| return id == TOOL_ID),
         "the install after the edit places the tool the entry now names: {:?}",
         report.installed
     );
@@ -883,7 +880,10 @@ fn a_program_placed_by_its_own_installer_leaves_the_entry_refused_on_every_later
     let lock: String = lock_text_of(
         &format!("{TOOL_ID}@latest"),
         "1.2.0",
-        &[("linux-x64", &asset_url("v1.2.0", "tool-1.2.0-x86_64-unknown-linux-gnu.tar.gz"))],
+        &[(
+            "linux-x64",
+            &asset_url("v1.2.0", "tool-1.2.0-x86_64-unknown-linux-gnu.tar.gz"),
+        )],
     );
     let mut fixture: Fixture = Fixture::repo(&plan, &lock, MUSL_PLATFORM);
     no_github_token(&fixture);
@@ -908,18 +908,12 @@ fn a_program_placed_by_its_own_installer_leaves_the_entry_refused_on_every_later
     let path: String = format!(
         "{}:{}",
         placed.display(),
-        fixture
-            .env
-            .get("PATH")
-            .unwrap_or("/usr/bin:/bin")
+        fixture.env.get("PATH").unwrap_or("/usr/bin:/bin")
     );
     fixture.env = fixture.env.with("PATH", &path);
     let report: SyncReport = fixture.install();
     assert!(
-        report
-            .failed
-            .iter()
-            .any(|(id, _)| return id == TOOL_ID),
+        report.failed.iter().any(|(id, _)| return id == TOOL_ID),
         "the entry is refused again though the program is on this machine: {:?}",
         report.failed
     );
@@ -940,7 +934,10 @@ fn a_new_entry_added_beside_the_refused_one_leaves_the_refused_entry_refused() {
     let lock: String = lock_text_of(
         &format!("{TOOL_ID}@latest"),
         "1.2.0",
-        &[("linux-x64", &asset_url("v1.2.0", "tool-1.2.0-x86_64-unknown-linux-gnu.tar.gz"))],
+        &[(
+            "linux-x64",
+            &asset_url("v1.2.0", "tool-1.2.0-x86_64-unknown-linux-gnu.tar.gz"),
+        )],
     );
     let fixture: Fixture = Fixture::repo(&plan, &lock, MUSL_PLATFORM);
     no_github_token(&fixture);
@@ -951,8 +948,10 @@ fn a_new_entry_added_beside_the_refused_one_leaves_the_refused_entry_refused() {
     // Why: `install <request>` never guesses a bin name, so the registry answer is part of the step.
     fixture.http.serve(
         &format!("https://crates.io/api/v1/crates/{CARGO_CRATE}/{CARGO_VERSION}"),
-        format!("{{\"version\": {{\"num\": \"{CARGO_VERSION}\", \"bin_names\": [\"{CARGO_BIN}\"]}}}}")
-            .as_bytes(),
+        format!(
+            "{{\"version\": {{\"num\": \"{CARGO_VERSION}\", \"bin_names\": [\"{CARGO_BIN}\"]}}}}"
+        )
+        .as_bytes(),
     );
     let printed: String = fixture.refusal(MUSL_PLATFORM);
     assert!(
@@ -973,10 +972,7 @@ fn a_new_entry_added_beside_the_refused_one_leaves_the_refused_entry_refused() {
     .expect("the request is added to the plan");
     let report: SyncReport = fixture.install();
     assert!(
-        report
-            .failed
-            .iter()
-            .any(|(id, _)| return id == TOOL_ID),
+        report.failed.iter().any(|(id, _)| return id == TOOL_ID),
         "the refused entry is refused again after the new one was added: {:?}",
         report.failed
     );
@@ -996,7 +992,10 @@ fn a_pipx_request_is_not_a_form_install_can_add() {
     let lock: String = lock_text_of(
         &format!("{TOOL_ID}@latest"),
         "1.2.0",
-        &[("linux-x64", &asset_url("v1.2.0", "tool-1.2.0-x86_64-unknown-linux-gnu.tar.gz"))],
+        &[(
+            "linux-x64",
+            &asset_url("v1.2.0", "tool-1.2.0-x86_64-unknown-linux-gnu.tar.gz"),
+        )],
     );
     let fixture: Fixture = Fixture::repo(&plan, &lock, MUSL_PLATFORM);
     no_github_token(&fixture);
@@ -1057,7 +1056,9 @@ fn widening_the_glob_the_plan_carries_gives_the_platform_the_row_it_left_out() {
     // Why: the glob is applied to every platform, so a pattern written for one CPU's name leaves the other without a
     //  row, and loosening or removing it is the edit that gives it one (M-3).
     assert!(
-        printed.contains("a pattern of your own that matches none of the release's names takes every name away"),
+        printed.contains(
+            "a pattern of your own that matches none of the release's names takes every name away"
+        ),
         "the refusal says the person's own glob can settle the state it made: {printed}"
     );
     // What: the step, carried out: the pattern removed from the entry.
