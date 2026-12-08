@@ -293,19 +293,6 @@
 //!   and which of those commands act on the merge that is already open rather than merge anything.
 //! - `merge_isolation_run_types.rs`:
 //!   the values an isolated merge passes between its steps.
-//! - `merge_isolation_git_reads.rs`:
-//!   the questions an isolated merge asks Git and the terminal.
-//! - `merge_isolation_open_merge_words.rs`:
-//!   the sentences a person reads about the merge another command left open.
-//! - `merge_isolation_open_merge.rs`:
-//!   the bounded wait for that merge to conclude.
-//! - `merge_isolation_dirty_paths.rs`:
-//!   the paths a merge that writes or deletes them would discard.
-//! - `merge_isolation_editor.rs`:
-//!   the editor a merge opens for its message when the checkout holds the person's own work:
-//!   the file it reads,
-//!   the program Git resolves,
-//!   and the message that comes back.
 //! - `merge_second_pass_finish_stops.rs`:
 //!   which options make the finish of a stopped operation stop where Git would stop.
 //! - `merge_second_pass_finish_words.rs`:
@@ -320,6 +307,19 @@
 //!   the finish of a stopped operation,
 //!   like a clean run,
 //!   after the second pass resolved every conflicted file.
+//! - `merge_isolation_git_reads.rs`:
+//!   the questions an isolated merge asks Git.
+//! - `merge_isolation_open_merge_words.rs`:
+//!   the sentences a person reads about the merge another command left open.
+//! - `merge_isolation_open_merge.rs`:
+//!   the bounded wait for that merge to conclude.
+//! - `merge_isolation_dirty_paths.rs`:
+//!   the paths a merge that writes or deletes them would discard.
+//! - `merge_isolation_editor.rs`:
+//!   the editor a merge opens for its message when the checkout holds the person's own work:
+//!   the file it reads,
+//!   the program Git resolves,
+//!   and the message that comes back.
 //! - `merge_second_pass_finish_step.rs`:
 //!   that finish as a step:
 //!   the commit it makes first,
