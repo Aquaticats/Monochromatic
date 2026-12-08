@@ -39,8 +39,8 @@ extends = "lint:types"
 # (counted 2026-11-30), so it answers for what was last built rather than for the sources it is asked about: against
 # the copy a fresh worktree came with, this task failed with `src/container-image-rebuild-on-changed-inputs.unit.test.ts(15,3): error
 # TS2305: Module '"../dist/final/node/index.mjs"' has no exported member 'buildContainerImage'` (issue 6707). `build:js:node` is the
-# task that writes that folder, named as `package/mvm/cli` names it for its own type check.
-depends = ["build:js:node"]
+# task that writes that folder. A caller that needs it fresh runs `buildAndLint:types`, whose `build` reaches `build:js:node` through
+# `build:js`; this check builds nothing itself, so no `depends` here may name a build.
 
 [tasks."buildAndLint:types"]
 extends = "buildAndLint:types"
