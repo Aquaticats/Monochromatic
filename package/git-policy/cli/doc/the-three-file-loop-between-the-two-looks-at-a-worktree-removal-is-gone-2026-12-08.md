@@ -86,12 +86,13 @@ so no placement row is added.
 
 ## What the command printed after the change
 
-The same command was read once from this branch's tree and once from `main`'s,
-each after the two merges a later round's landing needed:
+The command was read once from this branch's tree and once from `main`'s,
+each after the merges that brought two later landings to the crate:
 the one that lifted the `native/` level,
-and the one that took the last re-exports outside index files out of the crate.
-The tip prints ten loops between files and `main` eleven,
-holding 95 release files in a loop at the tip and 98 on `main`,
+the one that took the last re-exports outside index files out,
+and the rounds that cut other loops.
+The tip prints nine loops between files and `main` ten,
+holding 93 release files in a loop at the tip and 96 on `main`,
 and the loop the tip no longer prints is the three-file one above,
 now spelled `worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs`,
 `worktree/worktree_removal_git_work_it_would_destroy.rs` and `worktree/worktree_removal_second_look.rs`.
@@ -104,7 +105,7 @@ and every direction of a pair names the same number of uses,
 2,478 uses inside pairs on both.
 One direction names three other paths,
 and they are the three names this round moved.
-`main` keeps them in `crate::worktree::worktree_removal_second_look`,
+`main` keeps them under the module `crate::worktree::worktree_removal_second_look`,
 as `nested_worktree_reason`,
 `nested_worktree_reason_of_every_registration`
 and `worktrees_inside`;
@@ -121,11 +122,13 @@ so nothing rises here except that word,
 which rises because the loop that held those two pairs is gone.
 
 The rest of both readings is the same:
-4,573 source files,
+4,574 source files,
 2,575 the build compiles,
-24,471 uses followed,
+24,473 uses followed,
 78 files at no placed path,
 8 uses the reading cannot follow,
+1,255 uses naming a file no placement covers,
+32 naming a file only tests compile,
 one folder loop and one group loop.
 The command still exits 1,
 because the other loops between files and the folder loop and the group loop stand,
