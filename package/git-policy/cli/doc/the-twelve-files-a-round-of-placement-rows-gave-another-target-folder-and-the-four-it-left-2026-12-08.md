@@ -113,9 +113,13 @@ which owns them.
   which is the repository format the layout read reports;
   the four `repo_read_layout` files of that folder are the users that make this pair,
   and its own why says the readers must agree with the format the layout read found.
-  Its other users are object readers of many folders,
-  and every one of those folders already uses `cli/finding_the_git_folders` in the plan's links,
-  so the move adds no folder dependency there.
+  Its other users are object readers:
+  47 users in all,
+  4 in the receiving folder,
+  6 in the folder it leaves,
+  and 37 in ten other folders,
+  and nine of those ten already name `cli/finding_the_git_folders` in the plan's `target_folder_uses`,
+  so the move adds no folder dependency there for them.
 - `service/service_client_connect_within_a_bound.rs`:
   its row `service_client_connect_within_a_bound` named `cli/asking_the_commit_service_to_save_a_commit`,
   and names `cli/naming_the_service_of_one_worktree` now.
