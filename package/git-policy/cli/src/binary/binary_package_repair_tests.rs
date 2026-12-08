@@ -62,6 +62,8 @@ use crate::support_running_a_command_and_reading_the_answer::{
     run_wrapped,
     stderr_of,
 };
+/// The crate's command wait that keeps a ceiling.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::{
     OsStr,
     OsString,
@@ -70,12 +72,68 @@ use std::path::{
     Path,
     PathBuf,
 };
-use std::process::Command;
+use std::process::{
+    Command,
+    Output,
+};
 use std::time::Duration;
 
 /// The environment variable that acknowledges a real tool is absent on this machine,
 /// so its controls may be skipped.
 const ABSENT_ACKNOWLEDGED: &str = "CLI_GIT_REAL_TOOLS_ABSENT_ACKNOWLEDGED";
+
+/// What:
+///  The bound one command this file runs through the wrapper is given,
+///  read as a span from the text its own line states.
+/// Why:
+///  `bounded` and `wrapped` give every command they build the crate's own `timeout`,
+///  `TIME_BOUND_SECONDS`,
+///  which is the supervisor's shared ten-minute backstop,
+///  so a wait on such a command names that same bound instead of a number of its own;
+///  the supervisor also ends a command whose process tree shows no progress for five seconds,
+///  so a hung wrapper answers in seconds and this backstop is never reached.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aWrappedCommandBound(): number { return Number(TIME_BOUND_SECONDS) * 1000; }   // throws when it is no number
+/// ```
+fn a_wrapped_command_bound() -> Duration {
+    // What: the bound as a count of seconds, parsed from the text the command line takes.
+    // Why:  a text and a span are not one type, and this is the one place the conversion happens.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const seconds = Number(TIME_BOUND_SECONDS);
+    // ```
+    let seconds: u64 = super::support_program_names_and_time_bound::TIME_BOUND_SECONDS
+        .parse()
+        .expect("the wrapped command's bound is a count of seconds");
+    // What: the span those seconds name.
+    // Why:  the waits below take a span.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return seconds * 1000;
+    // ```
+    return Duration::from_secs(seconds);
+}
+
+/// How long one tool this file runs is given:
+/// the crate's ceiling for one quick command.
+/// Why this value:
+///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick command of a worktree repair
+///  (`git_policy_cli::service::wait_ceilings`),
+///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
+///  and `pnpm --version`,
+/// `rustc --print sysroot`,
+/// `tar` and `cp` are each one such command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_TOOL_QUERY_CEILING: Duration = PLUMBING_STEP_CEILING;
+/// ```
+const A_TOOL_QUERY_CEILING: Duration =
+    git_policy_cli::service::wait_ceilings::PLUMBING_STEP_CEILING;
 
 /// Whether a real tool is available;
 /// where it is not,
@@ -537,7 +595,9 @@ fn a_record_a_claim_takes_while_the_queue_is_read_is_still_counted() {
             common.as_path(),
             one.as_path(),
             &entry,
-            &git_policy_cli::foundation::start_directory::StartDirectory::unknown(),
+            &Err(String::from(
+                "the caller named no directory the command starts in",
+            )),
         )
         .expect("the record an add of this worktree writes");
     assert_eq!(
@@ -1208,11 +1268,20 @@ fn a_running_repair_does_not_hold_another_add() {
         )
         .as_bytes(),
     );
-    let first: std::process::Output = wrapped(&fixture)
+    // What: the first add as a command this file's wait can take.
+    // Why:  `output_of_within_bound` waits for the command it is handed, and `.output()` waits with no end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const first = outputOfWithinBound(wrapped(fixture).cwd(repo).args(['worktree', 'add', '--quiet', '-b', 'one', '../one']), bound);
+    // ```
+    let mut first_command: Command = wrapped(&fixture);
+    first_command
         .current_dir(&repo)
-        .args(["worktree", "add", "--quiet", "-b", "one", "../one"])
-        .output()
-        .expect("the first add runs");
+        .args(["worktree", "add", "--quiet", "-b", "one", "../one"]);
+    let bound: Duration = a_wrapped_command_bound();
+    let first: Output = output_of_within_bound(&mut first_command, bound)
+        .expect("the first add runs and ends within the bound its own line carries");
     assert_eq!(
         first.status.code(),
         Some(0),
@@ -1230,11 +1299,12 @@ fn a_running_repair_does_not_hold_another_add() {
         std::thread::sleep(START_PAUSE);
     }
     assert!(!release.exists());
-    let second: std::process::Output = wrapped(&fixture)
+    let mut second_command: Command = wrapped(&fixture);
+    second_command
         .current_dir(&repo)
-        .args(["worktree", "add", "--quiet", "-b", "two", "../two"])
-        .output()
-        .expect("the second add runs");
+        .args(["worktree", "add", "--quiet", "-b", "two", "../two"]);
+    let second: Output = output_of_within_bound(&mut second_command, bound)
+        .expect("the second add runs and ends within the bound its own line carries");
     assert_eq!(
         second.status.code(),
         Some(0),
@@ -1295,10 +1365,10 @@ fn real_pnpm() -> Option<PathBuf> {
             return candidate.is_file();
         })
         .find(|candidate: &PathBuf| {
-            let version = Command::new(candidate)
-                .arg("--version")
-                .stdin(std::process::Stdio::null())
-                .output();
+            let mut query: Command = Command::new(candidate);
+            query.arg("--version").stdin(std::process::Stdio::null());
+            let version: std::io::Result<Output> =
+                output_of_within_bound(&mut query, A_TOOL_QUERY_CEILING);
             return version.is_ok_and(|output: std::process::Output| {
                 return output.status.success()
                     && !String::from_utf8_lossy(&output.stdout).contains("shadow");
@@ -1314,14 +1384,22 @@ fn run_tool(
     directory: &Path,
     arguments: &[&str],
 ) -> String {
-    let output = Command::new(bin(fixture).join(program))
+    // What: the tool as a command this file's wait can take.
+    // Why:  `.output()` waits with no end, and a stand-in tool that never answers must fail this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = outputOfWithinBound(commandOf(bin(fixture).join(program)).env(...).args(arguments), aToolQueryBound());
+    // ```
+    let mut command: Command = Command::new(bin(fixture).join(program));
+    command
         .env_clear()
         .env("PATH", format!("{}:/usr/bin:/bin", bin(fixture).display()))
         .env("HOME", fixture.root.join("home"))
         .current_dir(directory)
-        .args(arguments)
-        .output()
-        .expect("run the tool");
+        .args(arguments);
+    let output: Output = output_of_within_bound(&mut command, A_TOOL_QUERY_CEILING)
+        .expect("the tool runs and ends within the crate's ceiling for one command");
     assert!(
         output.status.success(),
         "{program} {arguments:?} failed in {}: {}",
@@ -1346,16 +1424,26 @@ fn pnpm_repository(fixture: &Fixture) -> PathBuf {
     )
     .expect("leaf manifest");
     std::fs::create_dir_all(repo.join("vendor")).expect("vendor");
-    let tar = Command::new("/usr/bin/tar")
+    let mut tar_command: Command = Command::new("/usr/bin/tar");
+    tar_command
         .arg("--create")
         .arg("--gzip")
         .arg("--file")
         .arg(repo.join("vendor/leaf.tgz"))
         .arg("--directory")
         .arg(&packed)
-        .arg("package")
-        .status()
-        .expect("tar");
+        .arg("package");
+    // What: `output_of_within_bound` waits for `tar` and ends it at this file's tool ceiling.
+    // Why:  `.status()` waits with no end, and a `tar` that never answers must fail this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const tar = outputOfWithinBound(tarCommand, aToolQueryBound()).status;
+    // ```
+    let tar: std::process::ExitStatus =
+        output_of_within_bound(&mut tar_command, A_TOOL_QUERY_CEILING)
+            .expect("tar runs and ends within the crate's ceiling for one command")
+            .status;
     assert!(tar.success());
     std::fs::write(repo.join("package.json"), b"{\"name\":\"root\",\"private\":true,\"dependencies\":{\"leaf\":\"file:./vendor/leaf.tgz\"}}\n").expect("manifest");
     std::fs::write(
@@ -1424,12 +1512,23 @@ fn real_pnpm_relinks_a_global_virtual_store_install() {
     std::fs::create_dir_all(fixture.root.join("deeper/more")).expect("deeper");
     let control: PathBuf = fixture.root.join("deeper/more/control");
     std::fs::create_dir_all(&control).expect("control");
-    let copied = Command::new("/usr/bin/cp")
+    let mut copy_command: Command = Command::new("/usr/bin/cp");
+    copy_command
         .arg("--archive")
         .arg(repo.join("node_modules"))
-        .arg(&control)
-        .status()
-        .expect("cp");
+        .arg(&control);
+    // What: `output_of_within_bound` waits for `cp` and ends it at this file's tool ceiling.
+    // Why:  `.status()` waits with no end, and the positive control of this file is exactly the copy that
+    //  must answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const copied = outputOfWithinBound(copyCommand, aToolQueryBound()).status;
+    // ```
+    let copied: std::process::ExitStatus =
+        output_of_within_bound(&mut copy_command, A_TOOL_QUERY_CEILING)
+            .expect("cp runs and ends within the crate's ceiling for one command")
+            .status;
     assert!(copied.success());
     assert!(
         !entry(control.as_path()).exists(),
@@ -1631,16 +1730,20 @@ fn prepare_cargo(
     if !available_or_acknowledged(compiler.as_deref(), "cargo", name) {
         return false;
     }
-    let sysroot: String = String::from_utf8_lossy(
-        &Command::new("rustc")
-            .arg("--print")
-            .arg("sysroot")
-            .output()
-            .expect("rustc")
-            .stdout,
-    )
-    .trim()
-    .to_owned();
+    let mut sysroot_command: Command = Command::new("rustc");
+    sysroot_command.arg("--print").arg("sysroot");
+    // What: `output_of_within_bound` waits for `rustc` and ends it at this file's tool ceiling.
+    // Why:  `.output()` waits with no end, and a compiler that never answers must fail this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const asked = outputOfWithinBound(sysrootCommand, aToolQueryBound());
+    // ```
+    let asked: Output = output_of_within_bound(&mut sysroot_command, A_TOOL_QUERY_CEILING)
+        .expect("rustc answers within the crate's ceiling for one command");
+    let sysroot: String = String::from_utf8_lossy(asked.stdout.as_slice())
+        .trim()
+        .to_owned();
     for tool in ["cargo", "rustc", "rustdoc"] {
         link_real(
             fixture,

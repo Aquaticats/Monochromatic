@@ -42,7 +42,6 @@ use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
 };
-use git_policy_cli::landing::service_claim_watch::LOOK_AGAIN_AFTER;
 use git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory;
 use git_policy_cli::landing::service_work_kinds_and_a_wake::SERVICE_KINDS;
 use git_policy_cli::landing::work_item_enqueue::enqueue;
@@ -53,7 +52,10 @@ use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,
 };
+/// The crate's command wait that keeps a ceiling.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::service::service_fault::AFTER_PROMOTE;
+use git_policy_cli::service::wait_ceilings::LOOK_AGAIN_AFTER;
 use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::process::{
@@ -64,6 +66,51 @@ use std::time::{
     Duration,
     Instant,
 };
+
+/// What:
+///  The bound one commit of these controls runs under,
+///  read as a span from the text its own command line states.
+/// Why:
+///  `COMMIT_BOUND_SECONDS` is this target's own bound for one commit under host load (`binary_commit_tests.rs`),
+///  and the command line `wrapped_commit` builds carries exactly that `timeout`,
+///  so the control's wait names that same bound rather than a number of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aCommitCeiling(): number { return Number(COMMIT_BOUND_SECONDS) * 1000; }   // throws when it is no number
+/// ```
+fn a_commit_ceiling() -> Duration {
+    // What: the bound as a count of seconds, parsed from the text the command line takes.
+    // Why:  a text and a span are not one type, and this is the one place the conversion happens.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const seconds = Number(COMMIT_BOUND_SECONDS);
+    // ```
+    let seconds: u64 = super::commit::COMMIT_BOUND_SECONDS
+        .parse()
+        .expect("the commit bound is a count of seconds");
+    // What: the span those seconds name.
+    // Why:  the wait below takes a span.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return seconds * 1000;
+    // ```
+    return Duration::from_secs(seconds);
+}
+
+/// How long one real-Git query this file makes may run before the control ends it.
+/// Why this value:
+///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick Git command (`git_policy_cli::service::wait_ceilings`),
+///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
+///  and `git cat-file -e` is one such query.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_QUERY_CEILING = PLUMBING_STEP_CEILING;
+/// ```
+const A_QUERY_CEILING: Duration = git_policy_cli::service::wait_ceilings::PLUMBING_STEP_CEILING;
 
 /// A repository with one tracked file,
 /// a bare remote that has the branch,
@@ -232,11 +279,28 @@ fn remote_has(
     setup: &Setup,
     commit: &str,
 ) -> bool {
-    let asked: Output = crate::support_native_git_command::direct(&setup.fixture)
-        .current_dir(setup.remote.as_path())
-        .args(["cat-file", "-e", format!("{commit}^{{commit}}").as_str()])
-        .output()
-        .expect("real Git answers");
+    // What: the query as a value this file's own wait can take.
+    // Why:  the merge of `main` names the file that defines `direct`, because the folder's support facade is gone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = direct(fixture).cwd(remote).args(['cat-file', '-e', `${commit}^{commit}`]);
+    // ```
+    let mut command: Command = crate::support_native_git_command::direct(&setup.fixture);
+    command.current_dir(setup.remote.as_path()).args([
+        "cat-file",
+        "-e",
+        format!("{commit}^{{commit}}").as_str(),
+    ]);
+    // What: `output_of_within_bound` waits for real Git and ends it at `A_QUERY_CEILING`.
+    // Why:  `Command::output` waits with no end, and a Git that never answers would hold the whole control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const asked = outputOfWithinBound(command, A_QUERY_CEILING);
+    // ```
+    let asked: Output = output_of_within_bound(&mut command, A_QUERY_CEILING)
+        .expect("real Git answers within the bound of one query");
     return asked.status.success();
 }
 
@@ -273,7 +337,25 @@ fn commit_and_die_after_promote(
         git_policy_cli::service::service_fault::FAULT_VARIABLE,
         AFTER_PROMOTE,
     );
-    let output: Output = command.output().expect("the wrapped commit runs");
+    // What: `output_of_within_bound` waits for the wrapped commit and ends it at `a_commit_ceiling()`.
+    // Why:  this commit is killed at the fault point, so its caller reads the ending;
+    //  a commit that never answers must still fail this control rather than hold the run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = outputOfWithinBound(command, a_commit_ceiling());
+    // ```
+    // What: the bound this wait is given, declared on its own line so the wait's own argument list names it.
+    // Why:  a helper call inside the wait's argument list is a bound a reader cannot find by name,
+    //  and this crate's style is one declared ceiling handed to every call that waits under it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = a_commit_ceiling();
+    // ```
+    let bound: Duration = a_commit_ceiling();
+    let output: Output = output_of_within_bound(&mut command, bound)
+        .expect("the wrapped commit reaches the fault point within its own bound");
     assert!(
         !output.status.success(),
         "the wrapper was killed at the fault point: {:?}",
@@ -294,7 +376,18 @@ fn commit_through(
         &["commit", "--quiet", "-m", content.trim(), "--", "a.txt"],
     );
     command.env("XDG_RUNTIME_DIR", &setup.service.runtime);
-    let output: Output = command.output().expect("the wrapped commit runs");
+    // What: the bound this wait is given, declared on its own line so the wait's own argument list names it.
+    // Why:  a helper call inside the wait's argument list is a bound a reader cannot find by name,
+    //  and this crate's style is one declared ceiling handed to every call that waits under it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = a_commit_ceiling();
+    // ```
+    let bound: Duration = a_commit_ceiling();
+    let output: Output = output_of_within_bound(&mut command, bound).expect(
+        "the wrapped commit runs and ends within the bound every commit of this target carries",
+    );
     assert!(
         output.status.success(),
         "{}",

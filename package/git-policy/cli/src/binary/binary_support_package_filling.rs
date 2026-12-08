@@ -11,7 +11,7 @@
 //!  the runner words its own ceiling and its own quiet window as `CeilingReached` and `TimedOut`,
 //!  and only a signal it did not send is worded `stopped by signal <n>`
 //! (`package_repair_command.rs`,
-//!  `run_tool_reaping_started_within`).
+//!  `run_tool_reaping`).
 //! So the one ending a control needs a stand-in for is here,
 //! beside the reader that says how a filling ended,
 //! and it is asked for by name,

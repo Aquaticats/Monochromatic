@@ -151,8 +151,8 @@ fn a_request_carries_the_index_its_commit_was_staged_through_or_none() {
 #[test]
 fn a_request_carries_the_programs_its_command_set_and_refuses_anything_else() {
     use std::ffi::OsString;
-    let carried: crate::service::service_push_programs_held_in_memory::PushPrograms =
-        crate::service::service_push_programs_held_in_memory::of(&[
+    let carried: crate::service::service_protocol_programs_of_a_request::PushPrograms =
+        crate::service::service_protocol_programs_of_a_request::of(&[
             (
                 OsString::from("PATH"),
                 OsString::from("/opt/lfs/bin:/usr/bin"),
@@ -229,8 +229,8 @@ fn a_request_carries_the_programs_its_command_set_and_refuses_anything_else() {
 fn a_request_carries_the_names_whose_value_could_not_travel_and_refuses_anything_else() {
     use std::ffi::OsString;
     use std::os::unix::ffi::OsStringExt;
-    let carried: crate::service::service_push_programs_held_in_memory::PushPrograms =
-        crate::service::service_push_programs_held_in_memory::of(&[
+    let carried: crate::service::service_protocol_programs_of_a_request::PushPrograms =
+        crate::service::service_protocol_programs_of_a_request::of(&[
             (
                 OsString::from("PATH"),
                 OsString::from_vec(b"/opt/lfs/bin:/usr/bin:\xff".to_vec()),
@@ -768,8 +768,8 @@ fn a_work_message_round_trips_and_hostile_directories_are_refused() {
 #[test]
 fn a_wake_carries_the_programs_of_each_record_it_announces_and_refuses_anything_else() {
     use std::ffi::OsString;
-    let carried: crate::service::service_push_programs_held_in_memory::PushPrograms =
-        crate::service::service_push_programs_held_in_memory::of(&[(
+    let carried: crate::service::service_protocol_programs_of_a_request::PushPrograms =
+        crate::service::service_protocol_programs_of_a_request::of(&[(
             OsString::from("PATH"),
             OsString::from("/opt/lfs/bin:/usr/bin"),
         )]);
@@ -1319,8 +1319,8 @@ fn the_most_changes_fit_one_line_only_while_their_names_are_text() {
 #[test]
 fn a_request_at_the_ceiling_is_measured_with_the_programs_this_command_sends() {
     let plain: usize = commit_line(&request()).len();
-    let carried: crate::service::service_push_programs_held_in_memory::PushPrograms =
-        crate::service::service_push_programs_held_in_memory::of_this_process();
+    let carried: crate::service::service_protocol_programs_of_a_request::PushPrograms =
+        crate::service::service_protocol_programs_of_a_request::of_this_process();
     let with_programs: usize = commit_line(&CommitRequest {
         programs: Some(carried),
         ..request()
@@ -1462,7 +1462,7 @@ fn an_inside_write_notice_is_a_waiting_line_with_one_extra_field() {
 /// Why:
 ///   A committed wrapper removes a push record after its post-commit gate,
 /// and this message is the only way the service's memory is told the values of that
-///  record can go (`service_push_programs_held_in_memory`);
+///  record can go (`push_record_waiting_for_its_programs`);
 /// an id the queue never wrote would be an instruction about another work's record.
 #[test]
 fn the_message_that_gives_up_a_records_programs_travels_and_refuses_anything_else() {

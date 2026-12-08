@@ -4976,7 +4976,7 @@
       ],
       "branch_delete_audit": [
         "cli",
-        "what_each_git_command_accepts",
+        "saving_copies_of_what_a_command_would_throw_away",
         "branch_delete_audit"
       ],
       "call_catching_panics": [
@@ -5601,8 +5601,18 @@
       ],
       "commit_timing": [
         "cli",
-        "log_lines_of_the_commit_service",
+        "the_commit_command",
         "commit_timing"
+      ],
+      "commit_timing_record_line": [
+        "cli",
+        "the_commit_command",
+        "commit_timing_record_line"
+      ],
+      "commit_timing_record_writing": [
+        "cli",
+        "the_commit_command",
+        "commit_timing_record_writing"
       ],
       "commit_transaction": [
         "cli",
@@ -6951,7 +6961,7 @@
       ],
       "lfs_pre_push": [
         "cli",
-        "uploading_large_files",
+        "pushing_what_the_commit_service_saved",
         "when_a_push_needs_the_large_file_upload"
       ],
       "lfs_program_search": [
@@ -8906,7 +8916,7 @@
       ],
       "repo_read_adapter": [
         "cli",
-        "what_the_wrapper_asks_git_about_a_repository",
+        "answering_questions_without_starting_git",
         "answer_shapes_built_from_a_repository_layout"
       ],
       "repo_read_config_list": [
@@ -8973,6 +8983,11 @@
         "cli",
         "reading_saved_commits_and_files",
         "object_shapes_and_zlib"
+      ],
+      "repo_read_object_format": [
+        "cli",
+        "finding_the_git_folders",
+        "repo_read_object_format"
       ],
       "repo_read_odb": [
         "cli",
@@ -9441,7 +9456,7 @@
       ],
       "service_claim_watch": [
         "cli",
-        "after_commit_work_of_the_service",
+        "work_left_for_the_service_to_finish_later",
         "service_claim_watch"
       ],
       "service_claim_watch_note_format": [
@@ -9476,7 +9491,7 @@
       ],
       "service_client_connect_within_a_bound": [
         "cli",
-        "asking_the_commit_service_to_save_a_commit",
+        "naming_the_service_of_one_worktree",
         "service_client_connect_within_a_bound"
       ],
       "service_client_interrupted": [
@@ -9486,8 +9501,13 @@
       ],
       "service_client_listen_and_ask_to_retire": [
         "cli",
-        "asking_the_commit_service_to_save_a_commit",
+        "naming_the_service_of_one_worktree",
         "service_client_listen_and_ask_to_retire"
+      ],
+      "service_client_listen_and_ask_to_retire_write_within": [
+        "cli",
+        "naming_the_service_of_one_worktree",
+        "service_client_listen_and_ask_to_retire_write_within"
       ],
       "service_client_reach_service": [
         "cli",
@@ -9661,7 +9681,7 @@
       ],
       "service_index_found": [
         "cli",
-        "holding_the_index_lock_for_the_commit_service",
+        "finding_who_holds_a_lock_file",
         "what_waiting_for_the_lock_found"
       ],
       "service_index_hold": [
@@ -9766,7 +9786,7 @@
       ],
       "service_journal_record_age": [
         "cli",
-        "log_lines_of_the_commit_service",
+        "landing_commits",
         "service_journal_record_age"
       ],
       "service_journal_restored_at_start": [
@@ -9976,7 +9996,7 @@
       ],
       "service_object_questions_left_to_git": [
         "cli",
-        "landing_commits",
+        "state_shared_by_preparing_and_landing_a_commit",
         "service_object_questions_left_to_git"
       ],
       "service_own_socket_of_a_retire_that_served_nothing": [
@@ -10286,7 +10306,7 @@
       ],
       "service_work_common_directory": [
         "cli",
-        "after_commit_work_of_the_service",
+        "finding_the_git_folders",
         "service_work_common_directory"
       ],
       "service_work_drain_deletes_subvolumes": [
@@ -10934,6 +10954,21 @@
         "converting_the_main_checkout",
         "subvolume_index"
       ],
+      "subvolume_index_bytes": [
+        "cli",
+        "reading_and_writing_the_index_file_of_git",
+        "subvolume_index_bytes"
+      ],
+      "subvolume_index_file_options": [
+        "cli",
+        "reading_and_writing_the_index_file_of_git",
+        "subvolume_index_file_options"
+      ],
+      "subvolume_index_file_stat_fields": [
+        "cli",
+        "reading_and_writing_the_index_file_of_git",
+        "subvolume_index_file_stat_fields"
+      ],
       "subvolume_index_files": [
         "cli",
         "converting_the_main_checkout",
@@ -10948,6 +10983,11 @@
         "cli",
         "converting_the_main_checkout",
         "subvolume_index_refresh_of_every_worktree"
+      ],
+      "subvolume_index_rewrite_contract": [
+        "cli",
+        "reading_and_writing_the_index_file_of_git",
+        "subvolume_index_rewrite_contract"
       ],
       "subvolume_journal": [
         "cli",
@@ -12998,6 +13038,12 @@
         {
           "target": "cli/checking_the_repository_link",
           "files": 8
+        }
+      ],
+      "native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file": [
+        {
+          "target": "safe-file-saving/saving_files_so_a_crash_leaves_no_half_file",
+          "files": 3
         }
       ],
       "native/service": [

@@ -968,8 +968,8 @@ mod service_mode;
 mod service_stop;
 
 /// A commit whose prepared content was pruned before it landed:
-/// prepared again once,
-/// then a plain failure.
+/// not prepared again,
+/// and then a plain failure that says what happened.
 #[path = "binary_service_pruned_tests.rs"]
 mod service_pruned;
 

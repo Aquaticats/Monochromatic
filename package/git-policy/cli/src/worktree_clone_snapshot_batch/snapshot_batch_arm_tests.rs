@@ -39,6 +39,7 @@
 //! sendRequest(ZfsDevice.open(), guest.pool, plan.chunks()[0]);
 //! ```
 
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::worktree_clone_snapshot_batch::request_budget::RequestBudget;
 use crate::worktree_clone_snapshot_batch::snapshot_batch_outcome::BatchOutcome;
 use crate::worktree_clone_snapshot_batch::snapshot_batch_plan::{
@@ -55,6 +56,7 @@ use monochromatic_zfs_request_to_openzfs_kernel_device::ZfsDevice;
 use monochromatic_zfs_request_to_openzfs_kernel_device::requests::ElementError;
 use std::path::PathBuf;
 use std::process::Output;
+use std::time::Duration;
 
 /// The variable that names the guest the recipe made.
 const GUEST_VARIABLE: &str = "MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_GUEST";
@@ -68,6 +70,12 @@ const SBIN_VARIABLE: &str = "MONOCHROMATIC_ZFS_SNAPSHOT_BATCH_SBIN";
 
 /// The tag one arm holds a snapshot with.
 const ARM_HOLD_TAG: &str = "snapshot-batch-arm";
+
+/// The wait one OpenZFS program this fixture runs in the guest is given,
+/// which only stops a hang:
+///  the guest's own `zfs` and `zpool` answer at once,
+///  and no promise of the release's sizes this wait.
+const A_HARNESSES_COMMAND_DEADLINE: Duration = Duration::from_secs(30);
 
 /// The guest arms' fixture:
 /// the recipe's pool and the guest's OpenZFS programs.
@@ -134,9 +142,17 @@ impl Guest {
         program: &str,
         arguments: &[&str],
     ) -> String {
-        let output: Output = std::process::Command::new(self.sbin.join(program))
-            .args(arguments)
-            .output()
+        // What: the OpenZFS program this step runs, under the fixture's own command wait.
+        // Why:  a program that never answered would hold the arm, and a control waits for its child with a bound.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const command = new Command(sbin.join(program), arguments);
+        // ```
+        let mut command: std::process::Command =
+            std::process::Command::new(self.sbin.join(program));
+        command.args(arguments);
+        let output: Output = output_of_within_bound(&mut command, A_HARNESSES_COMMAND_DEADLINE)
             .expect("the guest's OpenZFS userspace runs");
         assert!(
             output.status.success(),
@@ -153,12 +169,21 @@ impl Guest {
         program: &str,
         arguments: &[&str],
     ) -> bool {
-        return std::process::Command::new(self.sbin.join(program))
-            .args(arguments)
-            .output()
-            .is_ok_and(|output| {
+        // What: the OpenZFS program asked for its status alone, under the fixture's own command wait.
+        // Why:  whether it worked is the answer, and a program that never answered would hold the arm.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const command = new Command(sbin.join(program), arguments);
+        // ```
+        let mut command: std::process::Command =
+            std::process::Command::new(self.sbin.join(program));
+        command.args(arguments);
+        return output_of_within_bound(&mut command, A_HARNESSES_COMMAND_DEADLINE).is_ok_and(
+            |output| {
                 return output.status.success();
-            });
+            },
+        );
     }
 
     /// What:

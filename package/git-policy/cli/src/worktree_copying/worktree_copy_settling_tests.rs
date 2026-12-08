@@ -4,6 +4,12 @@
 //! and an entry that a neighbouring copy keeps rewriting.
 
 use super::*;
+/// The wait that runs one command of a control under a ceiling of the crate's own,
+/// so a `mkfifo` that never answers fails this control instead of holding the run.
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+/// The ceiling one child of a test is given,
+/// which is the crate's own bound for the `mkfifo` this file starts.
+use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -139,11 +145,30 @@ fn two_ignored_files(
 /// ```
 #[cfg(unix)]
 fn make_pipe(path: &Path) {
-    let status: std::process::ExitStatus = std::process::Command::new("mkfifo")
-        .arg(path)
-        .status()
-        .expect("mkfifo");
-    assert!(status.success(), "mkfifo must create {}", path.display());
+    // What: `Command::new` builds the `mkfifo` call for the one path the control named.
+    // Why:  a named pipe exists only if something makes it, and the platform's own utility is what a person runs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = commandOf('mkfifo').arg(path);
+    // ```
+    let mut command: std::process::Command = std::process::Command::new("mkfifo");
+    command.arg(path);
+    // What: `output_of_within_bound` runs `mkfifo` and ends it at `CHILD_TEST_DEADLINE`.
+    // Why:  `mkfifo` makes one inode and answers at once, so the ceiling only stops a hang, and a hang here would hold
+    //  the copy this control measures behind it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ended = outputOfWithinBound(command, CHILD_TEST_DEADLINE);   // throws at the ceiling
+    // ```
+    let ended: std::process::Output =
+        output_of_within_bound(&mut command, CHILD_TEST_DEADLINE).expect("mkfifo");
+    assert!(
+        ended.status.success(),
+        "mkfifo must create {}",
+        path.display()
+    );
 }
 
 /// The device and inode of a path,

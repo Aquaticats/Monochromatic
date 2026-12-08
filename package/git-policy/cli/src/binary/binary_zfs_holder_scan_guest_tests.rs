@@ -44,6 +44,8 @@ use git_policy_cli::clone_holder_scan::{
     scan_holders,
 };
 use git_policy_cli::foundation::iso_time::now_iso;
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::start_probe::probe_fingerprint::{
     FingerprintPaths,
     ProbeFingerprint,
@@ -59,7 +61,6 @@ use git_policy_cli::worktree_clone_mount::{
 };
 use git_policy_cli::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use git_policy_cli::worktree_clone_mount_protocol::request_nonce::RequestNonce;
-use std::io::Write as _;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,
@@ -143,6 +144,27 @@ const CHURN_SCANS: usize = 20;
 /// which outlives every arm here.
 const HOLDER_SECONDS: u64 = 900;
 
+/// What:
+///  `COMMAND_CEILING` is how long one program this file starts may take before the arm ends it.
+/// Why:
+///  every wait of this file has a bound of its own,
+///  and the scan of a guest with two hundred live tasks, or a `zfs` a busy dataset holds answering, would otherwise
+///  hold a whole guest run;
+///  the value is the crate's own wall clock for one command the harness runs,
+///  `supervisor_limits::SHARED.backstop` (`binary_supervisor_limits.rs`, ten minutes),
+///  which is the same figure `TIME_BOUND_SECONDS` and `NATIVE_GIT_BOUND_SECONDS` carry
+///  and the same clock the supervisor's own `timeout` line gives a wrapped command.
+///  What this bound gives up is the supervisor's progress window:
+///  these commands are started without the shared `timeout` line,
+///  so a program that is alive and making no progress spends the whole clock before the arm fails,
+///  which is a failure at a named ceiling and never a hang.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const COMMAND_CEILING = supervisorLimits.SHARED.backstop; // 600_000 ms
+/// ```
+const COMMAND_CEILING: Duration = crate::supervisor_limits::SHARED.backstop;
+
 /// Whether this run is inside the guest,
 /// or a skip line on every other machine.
 fn guest() -> bool {
@@ -173,33 +195,18 @@ fn zfs(
     sbin: &str,
     program: &str,
     arguments: &[&str],
-    stdin: Option<&str>,
 ) -> (bool, String, String) {
     let path: String =
         format!("{sbin}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin");
-    let mut child = Command::new(program)
-        .args(arguments)
-        .env("PATH", path)
-        .env(
-            "LD_LIBRARY_PATH",
-            format!("{}/lib", sbin.trim_end_matches("/sbin")),
-        )
-        .stdin(if stdin.is_some() {
-            Stdio::piped()
-        } else {
-            Stdio::null()
-        })
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .unwrap_or_else(|error| panic!("{program} {arguments:?} could not start: {error}"));
-    if let (Some(text), Some(mut pipe)) = (stdin, child.stdin.take()) {
-        pipe.write_all(text.as_bytes())
-            .expect("the input reaches the command");
-    }
-    let output: Output = child
-        .wait_with_output()
-        .unwrap_or_else(|error| panic!("{program} {arguments:?} could not be waited for: {error}"));
+    // What: one pool command of the guest, built as the command the bounded wait takes.
+    // Why:  a dataset a holder keeps busy can make `zfs` wait in the kernel, and the arm's ceiling is what ends it.
+    let mut command: Command = Command::new(program);
+    command.args(arguments).env("PATH", path).env(
+        "LD_LIBRARY_PATH",
+        format!("{}/lib", sbin.trim_end_matches("/sbin")),
+    );
+    let output: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
+        .unwrap_or_else(|error| panic!("{program} {arguments:?} could not run: {error}"));
     return (
         output.status.success(),
         String::from_utf8_lossy(output.stdout.as_slice()).to_string(),
@@ -212,7 +219,7 @@ fn zfs_ok(
     sbin: &str,
     arguments: &[&str],
 ) {
-    let (ok, _out, error): (bool, String, String) = zfs(sbin, "zfs", arguments, None);
+    let (ok, _out, error): (bool, String, String) = zfs(sbin, "zfs", arguments);
     assert!(ok, "zfs {arguments:?} was refused: {error}");
 }
 
@@ -221,7 +228,7 @@ fn zfs_ignored(
     sbin: &str,
     arguments: &[&str],
 ) {
-    let (_ok, _out, _error): (bool, String, String) = zfs(sbin, "zfs", arguments, None);
+    let (_ok, _out, _error): (bool, String, String) = zfs(sbin, "zfs", arguments);
 }
 
 /// Run one program and require it succeeded.
@@ -229,11 +236,17 @@ fn command_ok(
     program: &str,
     arguments: &[&str],
 ) {
-    let status: std::process::ExitStatus = Command::new(program)
-        .args(arguments)
-        .status()
-        .unwrap_or_else(|error| panic!("{program} {arguments:?} could not start: {error}"));
-    assert!(status.success(), "{program} {arguments:?} was refused");
+    // What: one program of the guest, built as the command the bounded wait takes.
+    // Why:  `Command::status` waits with no end, and a `mount` or `kill` that never answers would hold the guest run.
+    let mut command: Command = Command::new(program);
+    command.args(arguments);
+    let output: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
+        .unwrap_or_else(|error| panic!("{program} {arguments:?} could not run: {error}"));
+    assert!(
+        output.status.success(),
+        "{program} {arguments:?} was refused: {}",
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
 }
 
 /// The mount's own row for one folder,
@@ -251,14 +264,17 @@ fn mount_row(folder: &Path) -> Option<String> {
 /// Take one mount down by its path,
 /// which is this arm's own cleanup and never the route's unmount.
 fn unmount_at(folder: &Path) {
-    let status: std::process::ExitStatus = Command::new("umount")
-        .arg(folder)
-        .status()
-        .expect("the cleanup unmount starts");
+    // What: the cleanup's own `umount`, built as the command the bounded wait takes.
+    // Why:  a `umount` the kernel holds answering would hold the guest run, and the arm's ceiling ends it.
+    let mut command: Command = Command::new("umount");
+    command.arg(folder);
+    let output: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
+        .expect("the cleanup unmount runs and answers within the arm's ceiling");
     assert!(
-        status.success(),
-        "the control's own cleanup could not unmount {}",
-        folder.display()
+        output.status.success(),
+        "the control's own cleanup could not unmount {}: {}",
+        folder.display(),
+        String::from_utf8_lossy(output.stderr.as_slice())
     );
 }
 
@@ -431,11 +447,13 @@ fn handler(arguments: &[&str]) -> Run {
     } else {
         crate::support_installed_name::root_mode_words().to_vec()
     };
-    let output: Output = Command::new(binary)
-        .args(words)
-        .args(arguments)
-        .output()
-        .expect("the mode starts under the installed name");
+    let mut command: Command = Command::new(binary);
+    command.args(words).args(arguments);
+    // What: the built handler's one run, given to the bounded wait.
+    // Why:  the scan reads every task of the guest, and a scan that never answers must fail this arm at the ceiling
+    //  rather than hold the guest run.
+    let output: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
+        .expect("the mode runs and answers within the arm's ceiling");
     return Run {
         status: output.status.code(),
         said: format!(
@@ -541,7 +559,8 @@ fn live_tasks() -> usize {
 struct Task {
     /// The launcher,
     /// which waits for the task and exits with it.
-    launcher: Child,
+    /// `Some` until `end` has reaped it, so the bounded wait can take it by value.
+    launcher: Option<Child>,
     /// The task's own pid,
     /// which is in the namespace the launcher made.
     pid: u32,
@@ -621,8 +640,10 @@ fn start_task(
     // ```
     let launcher: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut launcher_command)
         .unwrap_or_else(|error| panic!("the task's unshare could not start: {error}"));
+    // What: `Some(launcher)` puts the started child in the task, which `end` takes out again to reap it bounded.
+    // Why:  the field is an `Option` so the bounded wait can take the child by value at the arm's end.
     let mut task: Task = Task {
-        launcher,
+        launcher: Some(launcher),
         pid: 0,
         namespace: String::new(),
     };
@@ -641,7 +662,12 @@ fn start_task(
             task.namespace = link.to_string_lossy().into_owned();
             return Some(task);
         }
-        if let Ok(Some(_status)) = task.launcher.try_wait() {
+        // What: `?` hands the caller `None` when the task's launcher has already been taken, and otherwise the
+        //  launcher the poll asks about.
+        // Why:  one binding rather than a second `launcher` shadowing the one above, and clippy's own rewrite of
+        //  a `let ... else` that only returns `None`.
+        let waiting_launcher: &mut Child = task.launcher.as_mut()?;
+        if let Ok(Some(_status)) = waiting_launcher.try_wait() {
             return None;
         }
         std::thread::sleep(Duration::from_millis(50));
@@ -673,12 +699,20 @@ fn wait_for_the_task_table_to_mention(
 /// End one task the arm started,
 /// and reap the launcher that waited for it.
 fn end(task: &mut Task) {
-    let _signalled: std::process::ExitStatus = Command::new("sh")
-        .args(["-c", format!("kill -TERM {}", task.pid).as_str()])
-        .status()
-        .expect("the signal starts");
+    // What: the `kill` that ends the task, built as the command the bounded wait takes.
+    // Why:  `Command::status` waits with no end, and a signal call that never answers would hold the guest run.
+    let mut signal: Command = Command::new("sh");
+    signal.args(["-c", format!("kill -TERM {}", task.pid).as_str()]);
+    let _signalled: Output = output_of_within_bound(&mut signal, COMMAND_CEILING)
+        .expect("the signal runs and answers within the arm's ceiling");
     let _ended: bool = wait_for_the_end(task.pid);
-    let _reaped = task.launcher.wait();
+    // What: the launcher is taken out of the task and handed to `wait_within` by value, so the wait that reaps it is
+    //  the bounded one; `None` here means `end` was called twice, which no arm does.
+    // Why:  `Child::wait` waits with no end, and the launcher is the child of this thread that nothing else reaps.
+    if let Some(launcher) = task.launcher.take() {
+        let _reaped: std::io::Result<std::process::ExitStatus> =
+            wait_within(launcher, COMMAND_CEILING);
+    }
 }
 
 /// Wait,
@@ -704,9 +738,12 @@ fn pid_of(child: &Child) -> u32 {
 
 /// Stop one child this arm started,
 /// and wait for it.
-fn stop(child: &mut Child) {
+fn stop(mut child: Child) {
     let _killed = child.kill();
-    let _waited = child.wait();
+    // What: `wait_within` reaps the child this arm killed, and hands one the signal could not end to the crate's own
+    //  reaper once the ceiling has passed.
+    // Why:  `Child::wait` waits with no end, and a holder left unreaped keeps the clone's dataset busy.
+    let _waited: std::io::Result<std::process::ExitStatus> = wait_within(child, COMMAND_CEILING);
 }
 
 /// What:
@@ -792,7 +829,6 @@ fn the_holder_scan_finds_each_holder_the_guest_can_make() {
         sbin.as_str(),
         "zfs",
         &["get", "-H", "-o", "value", "guid", clone.as_str()],
-        None,
     )
     .1
     .trim()
@@ -1071,10 +1107,12 @@ fn the_holder_scan_finds_each_holder_the_guest_can_make() {
                 "SCAN chrooted-lowest found=true namespace={thread_namespace} lowest-pid={} lowest-omits-mount=true",
                 chrooted.pid
             );
-            let _ended: bool = Command::new("kill")
-                .args(["-9", child.to_string().as_str()])
-                .status()
-                .is_ok_and(|status| return status.success());
+            // What: the `kill` that ends the arm's python task, built as the command the bounded wait takes.
+            // Why:  `Command::status` waits with no end, and a `kill` that never answers would hold the guest run.
+            let mut signal: Command = Command::new("kill");
+            signal.args(["-9", child.to_string().as_str()]);
+            let _ended: bool = output_of_within_bound(&mut signal, COMMAND_CEILING)
+                .is_ok_and(|answer| return answer.status.success());
             end(&mut chrooted);
         }
         None => println!("SCAN chrooted-lowest found=false reason=the-python-task-could-not-start"),
@@ -1117,7 +1155,7 @@ fn the_holder_scan_finds_each_holder_the_guest_can_make() {
     };
 
     // Arm 10: task churn while the scan runs never hides a holder the scan already saw.
-    let mut churn: Child = start_churn();
+    let churn: Child = start_churn();
     let mut churned_holder_seen: usize = 0;
     let mut churned_incomplete: usize = 0;
     for _scan in 0..CHURN_SCANS {
@@ -1147,7 +1185,7 @@ fn the_holder_scan_finds_each_holder_the_guest_can_make() {
             })
             .count();
     }
-    stop(&mut churn);
+    stop(churn);
     assert_eq!(
         churned_holder_seen, CHURN_SCANS,
         "churn never hid a holder the scan had already found"
@@ -1172,7 +1210,7 @@ fn the_holder_scan_finds_each_holder_the_guest_can_make() {
     }
     let large_tasks: usize = live_tasks();
     let large: Duration = time_a_scan(clone.as_str(), 5);
-    for child in many.iter_mut() {
+    for child in many {
         stop(child);
     }
     println!(
@@ -1190,7 +1228,7 @@ fn the_holder_scan_finds_each_holder_the_guest_can_make() {
     // which is the residual the destroy-anyway decision accepts rather than hides.
     let held_pid: u32 = holder.pid;
     let held_namespace: String = holder.namespace.clone();
-    let mut pinned: Child = pin_the_namespace(held_pid);
+    let pinned: Child = pin_the_namespace(held_pid);
     assert!(
         wait_for_the_namespace_handle(pid_of(&pinned), held_namespace.as_str()),
         "the pinning task holds the namespace's handle"
@@ -1210,7 +1248,7 @@ fn the_holder_scan_finds_each_holder_the_guest_can_make() {
         pinned_result.holder_namespaces(),
         pinned_result.incomplete_reads()
     );
-    stop(&mut pinned);
+    stop(pinned);
 
     // Cleanup this arm owns: its own holders are gone, and the clone is left for the guest's own destruction.
     if mounted(clone.as_str()) {
@@ -1411,19 +1449,27 @@ fn reduced_capability_scan(
     clone: &str,
     sbin: &str,
 ) -> Option<HolderScan> {
-    let available: bool = Command::new("setpriv")
+    // What: the probe that asks whether this guest has `setpriv`, built as the command the bounded wait takes.
+    // Why:  `Command::status` waits with no end, and the arm's ceiling is what would end a `setpriv` that never
+    //  answered; its two streams go to `/dev/null` because only the status is read.
+    let mut probe: Command = Command::new("setpriv");
+    probe
         .arg("--help")
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
-        .is_ok_and(|status| return status.success());
+        .stderr(Stdio::null());
+    let available: bool = output_of_within_bound(&mut probe, COMMAND_CEILING)
+        .is_ok_and(|answer| return answer.status.success());
     if !available {
         return None;
     }
     let binary: PathBuf = crate::support_installed_name::installed_name("holder-scan");
     let path: String =
         format!("{sbin}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin");
-    let output: Output = Command::new("setpriv")
+    // What: the reduced-capability handler, built as the command the bounded wait takes.
+    // Why:  the scan reads every task of the guest under a bounding set that lacks `CAP_SYS_PTRACE`, and a scan that
+    //  never answers must fail this arm at the ceiling.
+    let mut command: Command = Command::new("setpriv");
+    command
         .args([
             "--bounding-set=-sys_ptrace",
             binary.display().to_string().as_str(),
@@ -1434,9 +1480,9 @@ fn reduced_capability_scan(
         .env(
             "LD_LIBRARY_PATH",
             format!("{}/lib", sbin.trim_end_matches("/sbin")),
-        )
-        .output()
-        .expect("the reduced handler starts");
+        );
+    let output: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
+        .expect("the reduced handler runs and answers within the arm's ceiling");
     let said: String = format!(
         "{}{}",
         String::from_utf8_lossy(output.stdout.as_slice()),
@@ -1503,7 +1549,7 @@ fn detached_pin_arm(
         "and in none of the handler's own mounts"
     );
     let (busy_ok, _busy_out, busy_error): (bool, String, String) =
-        zfs(sbin, "zfs", &["destroy", "-f", detached.as_str()], None);
+        zfs(sbin, "zfs", &["destroy", "-f", detached.as_str()]);
     let busy: bool = busy_error.contains("dataset is busy");
     println!(
         "SCAN detached-mount invisible={} holders={} destroy-refused={busy} refused-while-pinned={}",
@@ -1514,7 +1560,7 @@ fn detached_pin_arm(
     end(&mut pinning);
     let _released: bool = wait_for_the_end(pinning.pid);
     let (after_ok, _after_out, _after_error): (bool, String, String) =
-        zfs(sbin, "zfs", &["destroy", "-f", detached.as_str()], None);
+        zfs(sbin, "zfs", &["destroy", "-f", detached.as_str()]);
     if after_ok {
         println!("SCAN detached-mount after-release=destroyed");
     } else {

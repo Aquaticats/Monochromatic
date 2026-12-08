@@ -137,12 +137,6 @@ export async function cutoverStages(
    */
   const sharing = String(c.sharingLimitPercent,);
   /**
-   The mount point below `/var`, as the hidden path sees it.
-   */
-  const underVar = c.drive
-    .startsWith('/var/',) ? c.drive
-      .slice('/var'.length,) : c.drive;
-  /**
    The rollback text shared by the window stages.
    */
   const thawRollback = 'run the thaw command (unfreezes everything and restarts the stopped units)';
@@ -479,13 +473,16 @@ test ! -s ${c.wiz}/external-differences.txt || { cat ${c.wiz}/external-differenc
       id: 'c18-guard',
       title: 'Mountpoint guard',
       window: true,
-      says: `MOUNTPOINT GUARD (plan R1 and R2) before the swap: in a private namespace, bind the NVMe /var, require that the hidden ${c.drive} folder holds no entries, then make it root-owned, mode 0755 and immutable. Without it a program that creates the resolved path while the 860 is away writes to the NVMe. It stops if the alias is not the NVMe or the folder holds entries.`,
+      says: `MOUNTPOINT GUARD (plan R1 and R2) before the swap: in a private namespace, bind the filesystem that holds the parent folder of ${c.drive} (resolved first: /var on Bazzite, / on CachyOS), require that the folder hidden under the 860 there holds no entries, then make it root-owned, mode 0755 and immutable. Without it a program that creates the resolved path while the 860 is away writes to the NVMe. It stops if the bound filesystem is not the one that holds the parent folder, is the 860 itself, or the folder holds entries.`,
       command: `sudo unshare --mount --propagation private bash --noprofile --norc -euo pipefail -c '
-  alias_dir=$(mktemp --directory /run/underlying-var.XXXXXX)
-  mount --bind /var "$alias_dir"
-  hidden="$alias_dir${underVar}"
-  [ "$(findmnt --noheadings --output UUID --target "$alias_dir")" = "$(findmnt --noheadings --output UUID --target /var)" ]
-  [ "$(findmnt --noheadings --output UUID --target "$alias_dir")" != "$(findmnt --noheadings --output UUID --target ${c.drive})" ]
+  drive=$(realpath --canonicalize-existing ${c.drive})
+  holder=$(findmnt --noheadings --output TARGET --target "$(dirname "$drive")")
+  alias_dir=$(mktemp --directory /run/underlying-mount.XXXXXX)
+  mount --bind "$holder" "$alias_dir"
+  if [ "$holder" = / ]; then hidden="$alias_dir$drive"; else hidden="$alias_dir\${drive#"$holder"}"; fi
+  echo "hidden mountpoint: $hidden, under $holder"
+  [ "$(findmnt --noheadings --output MAJ:MIN --target "$alias_dir")" = "$(findmnt --noheadings --output MAJ:MIN --target "$holder")" ]
+  [ "$(findmnt --noheadings --output MAJ:MIN --target "$alias_dir")" != "$(findmnt --noheadings --output MAJ:MIN --target "$drive")" ]
   stat --format="%U:%G %a %n" "$hidden"
   lsattr -d "$hidden"
   entries=$(ls -A "$hidden" | wc --lines)

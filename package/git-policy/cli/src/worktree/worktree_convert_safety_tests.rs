@@ -10,6 +10,9 @@
 //!  failed index refresh.
 
 use super::*;
+/// The wait for a child the control started and ends itself,
+/// under a ceiling of its own.
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::subvolume::fs_beneath_identity::identity_at;
 use crate::subvolume::fs_beneath_open::open_root;
 use crate::subvolume::subvolume_test_support_fixtures::{
@@ -17,6 +20,9 @@ use crate::subvolume::subvolume_test_support_fixtures::{
     checkout_with_worktree,
 };
 use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
+/// The ceiling one child of a test is given,
+/// which is the crate's own bound for the `sleep` this file starts.
+use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -592,7 +598,15 @@ fn a_process_holding_the_old_tree_keeps_it() {
     assert!(message.contains("kept because process"), "{message}");
     assert!(converting.join("README.md").exists());
     child.kill().expect("kill");
-    child.wait().expect("wait");
+    // What: `wait_within` collects the ending of the sleeper this control killed, under `CHILD_TEST_DEADLINE`.
+    // Why:  the rung is run again for a process that is gone, and a sleeper that never ends must fail here instead of
+    //  holding the run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(child, CHILD_TEST_DEADLINE);   // throws at the ceiling
+    // ```
+    let _reaped = wait_within(child, CHILD_TEST_DEADLINE).expect("wait");
     assert_eq!(
         run(&platform, worktree.as_path(), RUN, &Interrupt::never())
             .0

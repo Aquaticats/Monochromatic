@@ -3,6 +3,12 @@
 //! and how a settled run ends.
 
 use super::*;
+/// The wait that runs one command of a control under a ceiling of the crate's own,
+/// so a shell that never answers fails this control instead of holding the run.
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+/// The ceiling one child of a test is given,
+/// which is the crate's own bound for a `bash` this control starts.
+use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -721,11 +727,27 @@ fn a_stopped_step_is_named_as_the_shell_reads_it() {
         OsString::from("read-tree"),
     ];
     let printed: String = words_of(words.as_slice());
-    let read: std::process::Output = std::process::Command::new("bash")
+    // What: `Command::new` builds the shell that prints the words back, which is the reader the claim is about.
+    // Why:  the words are right when a real shell reads them as three, so only a started `bash` proves it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = commandOf('bash').args(['-c', `printf '%s|' ${printed}`]).stdin('ignore');
+    // ```
+    let mut command: std::process::Command = std::process::Command::new("bash");
+    command
         .arg("-c")
         .arg(format!("printf '%s|' {printed}"))
-        .output()
-        .expect("start bash");
+        .stdin(std::process::Stdio::null());
+    // What: `output_of_within_bound` runs the shell and ends it at `CHILD_TEST_DEADLINE`.
+    // Why:  the bytes the shell wrote are what the control asserts on, and a shell that never answers must fail here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const read = outputOfWithinBound(command, CHILD_TEST_DEADLINE);   // throws at the ceiling
+    // ```
+    let read: std::process::Output =
+        output_of_within_bound(&mut command, CHILD_TEST_DEADLINE).expect("start bash");
     assert_eq!(
         String::from_utf8_lossy(&read.stdout),
         "-C|/work/$bucket/a b|read-tree|",

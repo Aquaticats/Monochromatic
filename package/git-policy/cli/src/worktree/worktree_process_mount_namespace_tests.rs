@@ -15,13 +15,17 @@
 //! ```
 
 use super::stands_in_its_own_mount_namespace;
+/// The wait for a child the control started and ends itself,
+/// under a ceiling of its own.
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::{
+    CHILD_TEST_DEADLINE,
     ChildTest,
     ProgramRunningTheTest,
     started,
 };
-use crate::testing::test_support::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
+use crate::testing::test_support::test_support_wait_bounds::wait_until;
 use std::path::{
     Path,
     PathBuf,
@@ -374,7 +378,17 @@ fn a_real_process_in_a_copied_mount_namespace_is_not_outside() {
     let outside: bool =
         stands_in_its_own_mount_namespace(entry.as_path(), Path::new("/proc"), root.as_path());
     let _killed: std::io::Result<()> = child.kill();
-    let _waited: std::io::Result<std::process::ExitStatus> = child.wait();
+    // What: `wait_within` collects the ending of the child of this test binary this control killed, under
+    //  `CHILD_TEST_DEADLINE`.
+    // Why:  the namespace the child stood in is already read, and a child that never ends must fail this control at a
+    //  stated ceiling instead of holding the run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const waited = waitWithin(child, CHILD_TEST_DEADLINE);   // throws at the ceiling
+    // ```
+    let _waited: std::io::Result<std::process::ExitStatus> =
+        wait_within(child, CHILD_TEST_DEADLINE);
     assert_ne!(
         theirs, ours,
         "`unshare --mount` puts the child in a mount namespace of its own"

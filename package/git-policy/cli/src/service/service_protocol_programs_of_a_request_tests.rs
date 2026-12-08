@@ -1,9 +1,10 @@
 //! Controls for the programs a service push carries:
 //! which variables travel,
 //! whether the transport was chosen by the command that asked,
-//! and that a value belongs to one push record and is given up with it.
+//! and that the debug output of a list names no value.
 
 use super::*;
+use std::path::PathBuf;
 
 /// An environment of the variables a shell sets.
 fn environment(pairs: &[(&str, &str)]) -> Vec<(OsString, OsString)> {
@@ -156,102 +157,6 @@ fn only_the_variables_that_name_a_transport_mark_one() {
             "{name} names the transport a push speaks through"
         );
     }
-}
-
-/// What:
-///  A value belongs to the push record it was held for,
-///  and no other record of the same worktree takes it.
-/// Why:
-///   Two commands of one worktree may queue pushes a moment apart,
-/// and a push must run with the values of the command that asked for it,
-/// never with those of a later one (`AGENTS.md` rule `NLK`:
-/// one owner per item).
-#[test]
-fn a_value_is_taken_by_its_own_record_only() {
-    let git_dir: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture_with_prefix(
-        "native-push-programs",
-        "one-record",
-    );
-    let first: PushPrograms = of(environment(&[("PATH", "/first/bin")]).as_slice());
-    let second: PushPrograms = of(environment(&[("PATH", "/second/bin")]).as_slice());
-    remember(git_dir.as_path(), "push-aaa-b", first.clone());
-    remember(git_dir.as_path(), "push-bbb-b", second.clone());
-    assert_eq!(
-        held(git_dir.as_path(), "push-aaa-b"),
-        Some(first),
-        "the first record keeps the first command's list"
-    );
-    assert_eq!(
-        held(git_dir.as_path(), "push-bbb-b"),
-        Some(second),
-        "the second record keeps the second command's list"
-    );
-    assert_eq!(
-        held(git_dir.as_path(), "push-ccc-b"),
-        None,
-        "a record nobody held values for has none"
-    );
-}
-
-/// What:
-///  The same record held again takes the newer values,
-///  and the values of a record that can no longer run are given up.
-/// Why:
-///   A record could be held twice by one service (a landing replayed before its branch moved),
-/// and a finished push must not keep a credential in the service's memory.
-#[test]
-fn a_record_held_again_takes_the_newer_values_and_forgetting_removes_them() {
-    let git_dir: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture_with_prefix(
-        "native-push-programs",
-        "held-again",
-    );
-    let older: PushPrograms = of(environment(&[("PATH", "/older/bin")]).as_slice());
-    let newer: PushPrograms = of(environment(&[("PATH", "/newer/bin")]).as_slice());
-    remember(git_dir.as_path(), "push-aaa-b", older);
-    remember(git_dir.as_path(), "push-aaa-b", newer.clone());
-    assert_eq!(
-        held(git_dir.as_path(), "push-aaa-b"),
-        Some(newer),
-        "the landing that holds the record last is the one that asked for its push"
-    );
-    forget(git_dir.as_path(), "push-aaa-b");
-    assert_eq!(
-        held(git_dir.as_path(), "push-aaa-b"),
-        None,
-        "a settled record keeps nothing"
-    );
-}
-
-/// What:
-///  Giving up a worktree's values gives up every record of it and no other worktree's.
-/// Why:
-///   A repository whose directory is gone has no push that can run,
-/// and a worktree of the same repository keeps its own.
-#[test]
-fn giving_up_a_worktree_gives_up_its_own_values_only() {
-    let gone: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture_with_prefix(
-        "native-push-programs",
-        "gone",
-    );
-    let kept: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture_with_prefix(
-        "native-push-programs",
-        "kept",
-    );
-    let programs: PushPrograms = of(environment(&[("PATH", "/usr/bin")]).as_slice());
-    remember(gone.as_path(), "push-aaa-b", programs.clone());
-    remember(kept.as_path(), "push-aaa-b", programs.clone());
-    forget_every(gone.as_path());
-    assert_eq!(
-        held(gone.as_path(), "push-aaa-b"),
-        None,
-        "the worktree that is gone keeps nothing"
-    );
-    assert_eq!(
-        held(kept.as_path(), "push-aaa-b"),
-        Some(programs),
-        "the worktree beside it keeps its own list"
-    );
-    forget_every(kept.as_path());
 }
 
 /// What:

@@ -15,10 +15,14 @@
 //! ```
 
 use super::*;
+/// The wait that runs one command of a control under a ceiling of the crate's own,
+/// so a Git that never answers fails this control instead of holding the run.
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use std::path::PathBuf;
 use std::process::Output;
@@ -99,12 +103,29 @@ fn the_option_table_matches_what_git_prints_for_dash_h() {
     // the container gate's working directory, Git stops with "not a git repository" and prints no usage.
     let root: PathBuf = fixture("add-plan-dash-h");
     let repo: PathBuf = repository(root.as_path(), "repo");
-    let output: Output = std::process::Command::new(crate::testing::test_support::REAL_GIT)
+    // What: `std::process::Command::new` builds the fixture Git that prints the usage of `git worktree add`.
+    // Why:  the table under test is the list Git itself prints, so only Git's own answer decides it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = commandOf(REAL_GIT).args(['worktree', 'add', '-h']).cwd(repo).env('GIT_CONFIG_NOSYSTEM', '1').stdin('ignore');
+    // ```
+    let mut command: std::process::Command =
+        std::process::Command::new(crate::testing::test_support::REAL_GIT);
+    command
         .args(["worktree", "add", "-h"])
         .current_dir(repo.as_path())
         .env("GIT_CONFIG_NOSYSTEM", "1")
-        .output()
-        .expect("git runs");
+        .stdin(std::process::Stdio::null());
+    // What: `output_of_within_bound` runs the command and ends it at `FIXTURE_GIT_BOUND`.
+    // Why:  the usage it wrote is what the control reads, and a Git that never answers must fail here at a stated
+    //  ceiling instead of holding the run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = outputOfWithinBound(command, FIXTURE_GIT_BOUND);   // throws at the ceiling
+    // ```
+    let output: Output = output_of_within_bound(&mut command, FIXTURE_GIT_BOUND).expect("git runs");
     remove(root.as_path());
     // `-h` prints the usage on standard output with status 129, and the option lines follow a blank line.
     let text: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned()

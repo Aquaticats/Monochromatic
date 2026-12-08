@@ -23,7 +23,13 @@ use crate::command::command_test_support::git_status;
 use crate::conflict::discard_audit_facts::AuditFact;
 /// Where the landing a run serves writes the step it is inside.
 use crate::foundation::current_step_record::CurrentStepRecord;
+/// The wait that runs one command of a control under a ceiling of the crate's own,
+/// so a `mkfifo` that never answers fails this control instead of holding the run.
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of;
+/// The ceiling one child of a test is given,
+/// which is the crate's own bound for the `mkfifo` this file starts.
+use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -138,10 +144,27 @@ fn a_pointer_that_is_not_a_regular_file_is_never_opened() {
     let root: PathBuf = fixture("worktree-audit-fifo");
     let linked: PathBuf = root.join("linked");
     std::fs::create_dir(&linked).expect("linked directory");
-    let made: std::process::Output = std::process::Command::new("mkfifo")
+    // What: `std::process::Command::new` builds the `mkfifo` call for the pointer a removal must never open.
+    // Why:  the control's claim is about a `.git` that is a pipe, so one has to exist at that path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = commandOf('mkfifo').arg(join(linked, '.git')).stdin('ignore');
+    // ```
+    let mut command: std::process::Command = std::process::Command::new("mkfifo");
+    command
         .arg(linked.join(".git"))
-        .output()
-        .expect("mkfifo runs");
+        .stdin(std::process::Stdio::null());
+    // What: `output_of_within_bound` runs `mkfifo` and ends it at `CHILD_TEST_DEADLINE`.
+    // Why:  `mkfifo` makes one inode and answers at once, so the ceiling only stops a hang, and a hang here would hold
+    //  the control that proves the audit never opens a pipe.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const made = outputOfWithinBound(command, CHILD_TEST_DEADLINE);   // throws at the ceiling
+    // ```
+    let made: std::process::Output =
+        output_of_within_bound(&mut command, CHILD_TEST_DEADLINE).expect("mkfifo runs");
     assert!(
         made.status.success(),
         "{}",

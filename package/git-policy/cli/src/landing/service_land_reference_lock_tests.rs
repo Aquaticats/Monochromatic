@@ -23,16 +23,33 @@ use super::{
 };
 /// A judgement that takes any lock as old enough and plants the processes it judges.
 use crate::lock::stale_ref_lock_killed_git::judge;
+/// The wait that reaps a child this control has killed,
+/// under a bound of its own.
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 /// Its own disposable directory.
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use std::path::PathBuf;
 use std::time::{
     Duration,
     Instant,
 };
+
+/// How long the holder this control killed is waited for,
+/// so the control leaves nothing behind.
+/// Why:
+///  `FIXTURE_GIT_BOUND`,
+///  the bound the crate gives one child a control waits on,
+///  and the measurement that sizes it is the same one:
+///  the longest disk stall one `fsync` of a trivial command showed on this host is 4.74 s
+///  (`doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md`),
+///  so sixty seconds is more than ten times it.
+///  A holder a `SIGKILL` ended is reaped at once,
+///  so only a hang reaches this bound.
+const A_CHILD_ENDS_WITHIN: Duration = FIXTURE_GIT_BOUND;
 
 /// A Git directory of this control's own.
 fn git_directory(name: &str) -> (PathBuf, PathBuf) {
@@ -152,7 +169,7 @@ fn a_lock_a_live_process_has_open_is_named_and_left() {
         "the words say a program has it open: {words}"
     );
     let _killed = holder.kill();
-    let _reaped = holder.wait();
+    let _waited = wait_within(holder, A_CHILD_ENDS_WITHIN);
     remove(root.as_path());
 }
 

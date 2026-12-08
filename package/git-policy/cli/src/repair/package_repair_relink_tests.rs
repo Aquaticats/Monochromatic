@@ -219,7 +219,7 @@ fn the_record_names_the_worktree_the_common_directory_and_the_tools() {
         common.as_path(),
         destination.as_path(),
         &written,
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &Ok(std::path::PathBuf::from(std::path::Path::new("/"))),
     )
     .expect("the record");
     assert_eq!(item.kind, WorkKind::Relink);
@@ -289,7 +289,7 @@ fn a_second_worktree_at_a_settled_path_gets_its_own_record() {
         common.as_path(),
         destination.as_path(),
         &entry(destination.as_path()),
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &Ok(std::path::PathBuf::from(std::path::Path::new("/"))),
     )
     .expect("the first record");
     assert_eq!(enqueue(work.as_path(), &first), Ok(Enqueued::Added));
@@ -302,7 +302,7 @@ fn a_second_worktree_at_a_settled_path_gets_its_own_record() {
         common.as_path(),
         destination.as_path(),
         &entry(destination.as_path()),
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &Ok(std::path::PathBuf::from(std::path::Path::new("/"))),
     )
     .expect("the second record");
     assert_ne!(
@@ -379,7 +379,7 @@ fn a_hand_over_starts_the_service_itself_when_nothing_listens() {
         destination.as_path(),
         &written,
         &reach(&router, &recording),
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &Ok(std::path::PathBuf::from(std::path::Path::new("/"))),
     )
     .expect_err("nothing listens at this address, so the wake says the relink is the add's own");
     assert_eq!(
@@ -420,7 +420,7 @@ fn a_hand_over_a_service_answers_keeps_its_record_queued() {
         destination.as_path(),
         &written,
         &reach(&router, &nothing_to_set_up),
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &Ok(std::path::PathBuf::from(std::path::Path::new("/"))),
     )
     .expect("a service took the record");
     let heard: Vec<String> = service.finish();
@@ -512,7 +512,7 @@ fn the_record_the_handed_over_line_names_is_the_one_the_queue_holds() {
         destination.as_path(),
         &written,
         &reach(&router, &nothing_to_set_up),
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &Ok(std::path::PathBuf::from(std::path::Path::new("/"))),
     )
     .expect("a service took the record");
     let _heard: Vec<String> = service.finish();
@@ -585,7 +585,7 @@ fn a_hand_over_whose_record_was_taken_elsewhere_leaves_the_add_its_own_run() {
         destination.as_path(),
         &written,
         &reach(&router, &claiming_pending),
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &Ok(std::path::PathBuf::from(std::path::Path::new("/"))),
     )
     .expect_err("no service answered this add");
     assert!(
@@ -626,7 +626,7 @@ fn a_record_that_cannot_be_taken_back_stays_queued() {
         destination.as_path(),
         &written,
         &no_reach(),
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &Ok(std::path::PathBuf::from(std::path::Path::new("/"))),
     )
     .expect_err("a session with no service is reported");
     // A directory that refuses the unlink, as one whose permissions somebody changed does.
@@ -765,7 +765,7 @@ fn a_hand_over_with_no_service_leaves_its_record_queued() {
         destination.as_path(),
         &written,
         &no_reach(),
-        &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/")),
+        &Ok(std::path::PathBuf::from(std::path::Path::new("/"))),
     );
     let not_taken: NotTaken = told.expect_err("a session with no service is reported");
     let pending: PathBuf = state_directory(work_directory(common.as_path()).as_path(), PENDING);
@@ -810,8 +810,7 @@ fn a_search_path_that_cannot_be_written_names_no_record() {
         search_path: SearchPathOfTheAdd::Set(OsString::from("bin")),
         tools: vec![RelinkTool::Pnpm],
     };
-    let start: crate::foundation::start_directory::StartDirectory =
-        crate::foundation::start_directory::StartDirectory::at(root.as_path());
+    let start: Result<std::path::PathBuf, String> = Ok(root.clone());
     let recorded: Result<WorkItem, String> =
         item_of(common.as_path(), destination.as_path(), &written, &start);
     let Err(reason) = recorded else {
@@ -848,8 +847,7 @@ fn a_relative_search_path_is_recorded_against_the_adds_directory() {
         search_path: SearchPathOfTheAdd::Set(OsString::from("bin")),
         tools: vec![RelinkTool::Pnpm],
     };
-    let start: crate::foundation::start_directory::StartDirectory =
-        crate::foundation::start_directory::StartDirectory::at(root.as_path());
+    let start: Result<std::path::PathBuf, String> = Ok(root.clone());
     let item: WorkItem =
         item_of(common.as_path(), destination.as_path(), &written, &start).expect("the record");
     let recorded: SearchPathOfTheAdd = decode(item.parent.as_str()).expect("the entry").search_path;

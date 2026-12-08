@@ -57,6 +57,8 @@ use crate::support_program_names_and_time_bound::{
     REAL_GIT,
     TIME_BOUND_SECONDS,
 };
+/// The crate's command wait that keeps a ceiling.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::{
     OsStr,
     OsString,
@@ -87,6 +89,37 @@ use std::time::Duration;
 ///  Thirty seconds is three times the slowest figure on record,
 ///  and a start that really loops through the copies is still ended by it.
 const SELF_EXCLUSION_CPU_BUDGET: Duration = Duration::from_secs(30);
+
+/// The bound the self-executing `git` this file plants is given by its own command line,
+/// in seconds.
+/// Why one second:
+///  the value is the relation this control proves and not a figure of the host:
+///  the command's own `timeout` word is this constant,
+///  so a command that really forwards to itself is ended by it while a real one finishes in milliseconds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LOOPING_BOUND_SECONDS = '1';
+/// ```
+const LOOPING_BOUND_SECONDS: &str = "1";
+
+/// How many times the command's own bound this control's wait takes,
+/// so the inner `timeout` answers first.
+/// Why thirty:
+///  the rule the package states for a control's own window is that it is a multiple of the bound the code owes
+///  (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`,
+/// "Every wait has a deadline",
+///  which sizes one such window at thirty times its command's own bound),
+///  so a host that wakes this control's thread late spends this window and never the command's promise.
+///  A wait of exactly the command's own second raced it and lost on the rented machine:
+/// it answered its own
+///  `TimedOut` instead of the status the control reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LOOPING_CEILING_MULTIPLE = 30;
+/// ```
+const LOOPING_CEILING_MULTIPLE: u32 = 30;
 
 /// What:
 ///  The limits this control states for each start it observes:
@@ -242,15 +275,52 @@ fn time_bound_detects_a_forwarding_loop() {
     let looping: PathBuf = fixture.root.join("loop/git");
     executable(looping.as_path(), b"#!/bin/sh\nexec \"$0\" \"$@\"\n");
     // One second is ample to prove the bound fires; real commands finish in milliseconds.
-    let status = bounded_for(
+    // What: the bounded command, built here so the wait below can take it.
+    // Why:  `output_of_within_bound` waits for the command it is handed,
+    //  and the command's own `timeout` line keeps the same second this wait does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = boundedFor(fixture, looping, pathOf(fixture, ['loop']), '1').arg('--version');
+    // ```
+    let mut command: std::process::Command = bounded_for(
         &fixture,
         looping.as_path(),
         path_of(&fixture, &["loop"]).as_os_str(),
-        "1",
-    )
-    .arg("--version")
-    .status()
-    .expect("bounded loop");
+        LOOPING_BOUND_SECONDS,
+    );
+    command.arg("--version");
+    // What: this control's own wait, which is the command's own bound times `LOOPING_CEILING_MULTIPLE`.
+    // Why:  a wait of exactly the command's bound raced the inner `timeout` and answered first on the rented machine,
+    //  so the control's window is the multiple the package's own rule states.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = Number(LOOPING_BOUND_SECONDS) * LOOPING_CEILING_MULTIPLE * 1000;
+    // ```
+    let bound: Duration = Duration::from_secs(
+        LOOPING_BOUND_SECONDS
+            .parse()
+            .expect("the loop's bound is a count of seconds"),
+    ) * LOOPING_CEILING_MULTIPLE;
+    // What: `output_of_within_bound` waits for the bounded command and ends it at `bound`.
+    // Why:  `.status()` waits with no end, and the loop this control plants is exactly the command
+    //  that would otherwise hold the run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ended = outputOfWithinBound(command, bound);
+    // ```
+    let ended: std::process::Output =
+        output_of_within_bound(&mut command, bound).expect("the bounded loop answers");
+    // What: the status the bounded command ended with.
+    // Why:  the control's claim is about the signal that came back, not about the bytes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const status = ended.status;
+    // ```
+    let status: std::process::ExitStatus = ended.status;
     assert_eq!(
         status.signal(),
         Some(TIMED_OUT_SIGNAL),

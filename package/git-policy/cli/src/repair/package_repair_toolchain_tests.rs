@@ -35,6 +35,39 @@ use super::object_identity::{
     read_text_at_most,
 };
 
+/// What:
+///  The bound after which a tool of these controls would be announced,
+///  which none of them is about:
+///  an hour,
+///  so no tool a control here waits for is announced while it waits.
+/// Why:
+///  A notice inside a control would put a line on the process's standard error and make a run's own output say
+///  something no control asked for;
+///  one name per value keeps a control that is about something else from carrying a figure of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NO_NOTICE_INSIDE_A_CONTROL = 3_600_000;
+/// ```
+const NO_NOTICE_INSIDE_A_CONTROL: Duration = Duration::from_secs(3600);
+
+/// What:
+///  The longest a tool's start is given in these controls,
+///  which none of them is about.
+/// Why:
+///  The fixture programs a control starts answer their start at once,
+///  so a bound no control reaches keeps a start's bound out of what a control measures.
+const A_START_NO_CONTROL_REACHES: Duration = Duration::from_secs(60);
+
+/// What:
+///  The longest a notice's write is given in these controls,
+///  which none of them is about.
+/// Why:
+///  No control here stops draining a descriptor,
+///  so a write a reader could hold is a state only the notice's own control in
+///  `package_repair_command_tests.rs` builds.
+const A_NOTICE_WRITE_NO_CONTROL_REACHES: Duration = Duration::from_millis(250);
+
 /// The launcher directory of a worktree,
 /// relative to its root.
 const LAUNCHERS: &str = ".cache/toolchain-launchers";
@@ -64,12 +97,15 @@ fn scene(name: &str) -> (PathBuf, PathBuf, PathBuf, RepairEnvironment) {
     std::fs::create_dir_all(&bin).expect("bin");
     let environment: RepairEnvironment = RepairEnvironment {
         search_path: Some(bin.clone().into_os_string()),
-        quiet_window: Duration::from_secs(60),
+        quiet_window: A_START_NO_CONTROL_REACHES,
         // The program's own window for a tool whose connection is open, which a control must state.
         connected_window: std::time::Duration::from_millis(150_000),
         ceiling: Duration::from_secs(600),
+        notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+        start_ceiling: A_START_NO_CONTROL_REACHES,
+        notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         workers: 1,
-        start_directory: crate::foundation::start_directory::StartDirectory::at(root.as_path()),
+        start_directory: Ok(root.to_path_buf()),
     };
     return (root, destination, bin, environment);
 }

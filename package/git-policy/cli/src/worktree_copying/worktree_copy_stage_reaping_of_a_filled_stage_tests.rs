@@ -8,6 +8,12 @@
 
 use super::*;
 use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
+/// The wait for a child the control started and ends itself,
+/// under a ceiling of its own.
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
+/// The ceiling one child of a test is given,
+/// which is the crate's own bound for the filler this file starts.
+use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -144,7 +150,15 @@ fn a_stage_another_live_process_is_filling_is_kept() {
     filler
         .kill()
         .expect("the filler is ended by the handle this control holds");
-    filler.wait().expect("the filler is reaped");
+    // What: `wait_within` collects the ending of the filler this control killed, under `CHILD_TEST_DEADLINE`.
+    // Why:  the stage's fate is judged on a filler that is gone, and a filler that never ends must fail this control
+    //  instead of holding the run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(filler, CHILD_TEST_DEADLINE);   // throws at the ceiling
+    // ```
+    let _reaped = wait_within(filler, CHILD_TEST_DEADLINE).expect("the filler is reaped");
     assert!(
         container.exists(),
         "a live command fills this stage, whoever the claim names: {notices:?}"

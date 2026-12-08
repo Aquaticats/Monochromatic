@@ -25,6 +25,7 @@
 //! ```
 
 use super::commit::{
+    COMMIT_BOUND_SECONDS,
     git_text,
     remove_settled,
     wrapped_commit,
@@ -41,6 +42,8 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::service::service_fault::QUEUED_DIRECTORY_VARIABLE;
 use git_policy_cli::transaction::transaction_phase::PHASE_SIGNAL_VARIABLE;
 use std::ffi::{
@@ -262,8 +265,15 @@ fn start_with_phase(
     };
 }
 
-fn finish(mut started: Started) -> Ended {
-    let status = started.child.wait().expect("the commit ends");
+fn finish(started: Started) -> Ended {
+    // What: the commit reaped under this file's `PATIENCE`: a child the control killed, or one that ended, is reaped at once.
+    // Why:  `wait_within` ends a commit that outlives the bound and reaps it, which needs the child by value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const status = waitWithin(started.child, PATIENCE);
+    // ```
+    let status = wait_within(started.child, PATIENCE).expect("the commit ends");
     return Ended {
         code: status.code(),
         stderr: started.stderr.join().expect("the reader"),
@@ -589,7 +599,7 @@ fn a_commit_of_a_name_that_is_not_utf8_is_prepared_again_and_lands_behind_anothe
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::piped());
-    let child: Child = spawn_owned(&mut slow).expect("the slow commit starts");
+    let mut slow_commit: Child = spawn_owned(&mut slow).expect("the slow commit starts");
     let reached: PathBuf = scene.markers.join("service-prepared-1.reached");
     wait_for("the slow commit prepared", || {
         return reached.exists();
@@ -602,14 +612,43 @@ fn a_commit_of_a_name_that_is_not_utf8_is_prepared_again_and_lands_behind_anothe
         &["commit", "--quiet", "-m", "winner", "--", OTHER],
     );
     winner.env("XDG_RUNTIME_DIR", &scene.service.runtime);
-    let landed = winner.output().expect("the winner runs");
+    // What: the winner, run under the ceiling its own `/usr/bin/timeout` line states (`COMMIT_BOUND_SECONDS`).
+    // Why:  a commit that never answers fails this control by name instead of holding the test binary.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const landed = outputOfWithinBound(winner, seconds(Number(COMMIT_BOUND_SECONDS)));
+    // ```
+    let ceiling: Duration = Duration::from_secs(
+        COMMIT_BOUND_SECONDS
+            .parse()
+            .expect("the commit bound is a number of seconds"),
+    );
+    let landed = output_of_within_bound(&mut winner, ceiling).expect("the winner runs");
     assert!(
         landed.status.success(),
         "{}",
         String::from_utf8_lossy(&landed.stderr)
     );
     std::fs::write(scene.markers.join("service-prepared-1.release"), "").expect("release");
-    let ended = child.wait_with_output().expect("the slow commit ends");
+    // What: the slow commit's two pipes, read once `wait_within` has reaped it under this file's `PATIENCE`.
+    // Why:  the commit is the control's own and its end is released by a marker, so a commit that never ends must fail this
+    //       control by name; the pipes are taken before the reap, and the crate's reader answers `WouldBlock` for one a
+    //       descendant still holds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const status = waitWithin(child, PATIENCE); const ended = { status, stdout: whatThePipeHolds(out), stderr: whatThePipeHolds(err) };
+    // ```
+    let out: Option<std::process::ChildStdout> = slow_commit.stdout.take();
+    let err: Option<std::process::ChildStderr> = slow_commit.stderr.take();
+    let status: std::process::ExitStatus =
+        wait_within(slow_commit, PATIENCE).expect("the slow commit ends");
+    let ended: std::process::Output = std::process::Output {
+        status,
+        stdout: crate::child_test_process::what_the_pipe_holds(out),
+        stderr: crate::child_test_process::what_the_pipe_holds(err),
+    };
     let stderr: String = String::from_utf8_lossy(&ended.stderr).into_owned();
     assert_eq!(ended.status.code(), Some(0), "{stderr}");
     let listed = git(

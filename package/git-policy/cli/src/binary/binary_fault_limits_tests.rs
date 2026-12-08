@@ -65,6 +65,12 @@ use crate::support_resource_limits::{
     LimitKind,
     ServiceLaunch,
 };
+/// The crate's command wait that keeps a ceiling.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+/// The crate's one way to wait for a child within a ceiling of its own.
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
+/// The grace the crate gives a child it has just killed to be reaped.
+use git_policy_cli::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use std::os::linux::net::SocketAddrExt;
 use std::os::unix::process::{
     CommandExt,
@@ -75,7 +81,9 @@ use std::path::{
     PathBuf,
 };
 use std::process::{
+    Child,
     Command,
+    ExitStatus,
     Output,
     Stdio,
 };
@@ -101,6 +109,21 @@ const MOST_MEBIBYTES: u64 = 1 << 16;
 /// so this bound is thousands of those;
 /// a service that still runs when it passes is one the control refuses as never having ended.
 const SERVICE_END_BOUND: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// How long the shell this file starts to measure a process limit may run before the control ends it.
+/// Why this value:
+///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick command
+///  (`git_policy_cli::service::wait_ceilings`),
+///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
+///  and the probe is `sh -c '/bin/true && echo started'`,
+/// one such command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_PROBE_CEILING: std::time::Duration = PLUMBING_STEP_CEILING;
+/// ```
+const A_PROBE_CEILING: std::time::Duration =
+    git_policy_cli::service::wait_ceilings::PLUMBING_STEP_CEILING;
 
 /// The largest descriptor limit the searches for the smallest landing limit try,
 /// so that a machine on which no commit lands at any limit the control examines is told apart from one whose flip is
@@ -617,7 +640,7 @@ fn start_service_under(
         });
     }
     // Owned: the service's idle exit is hours away, and the loop below can end by a failed expectation before the kill.
-    let mut child =
+    let mut child: Child =
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("the service program starts");
     let began = std::time::Instant::now();
     let greeted: bool = loop {
@@ -647,9 +670,26 @@ fn start_service_under(
         std::thread::sleep(std::time::Duration::from_millis(5));
     };
     let _killed = child.kill();
-    let _waited = child.wait();
+    // What: the service's standard error is taken before the wait, so the wait may consume the child and this answer
+    //  still carries what the service said.
+    // Why:  `wait_within` answers the ending alone, and the log is what a control reads when the start failed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const errors = child.stderr;
+    // ```
+    let errors: Option<std::process::ChildStderr> = child.stderr.take();
+    // What: the killed service is reaped under the crate's own stop grace.
+    // Why:  `Child::wait` waits with no end, and a service the kernel will not let go must fail this control;
+    //  the grace is the crate's own figure for exactly a child that has been asked to go.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const waited: Result<ExitStatus> = waitWithin(child, STOP_GRACE);
+    // ```
+    let _waited: std::io::Result<ExitStatus> = wait_within(child, STOP_GRACE);
     let mut log: String = String::new();
-    if let Some(mut stream) = child.stderr.take() {
+    if let Some(mut stream) = errors {
         let _read = std::io::Read::read_to_string(&mut stream, &mut log);
     }
     let _removed = std::fs::remove_dir_all(&journal);
@@ -918,7 +958,16 @@ fn process_limit_bites() -> bool {
             return LimitKind::Processes.apply(1, LimitKind::Processes.current_hard());
         });
     }
-    let output: Output = command.output().expect("the probe shell starts");
+    // What: `output_of_within_bound` waits for the probe and ends it at this file's ceiling for one command.
+    // Why:  `.output()` waits with no end, and a probe that never answers must fail this control;
+    //  the ceiling is the control's own wait, because a `timeout` in front would fork and the limit is one process.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = outputOfWithinBound(command, A_PROBE_CEILING);
+    // ```
+    let output: Output = output_of_within_bound(&mut command, A_PROBE_CEILING)
+        .expect("the probe shell answers within this file's ceiling for one command");
     return !String::from_utf8_lossy(output.stdout.as_slice()).contains("started");
 }
 
