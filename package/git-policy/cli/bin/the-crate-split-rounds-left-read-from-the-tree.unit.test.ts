@@ -140,6 +140,21 @@ const FIXTURE_TEST_TARGETS: readonly string[] = [`src/${TEST_TARGET_PATH}`,];
 const TEST_FOLDERS_LIBRARY = 'disposable-test-folders';
 
 /**
+ The folder the test-folders library's own file stands in, inside the library's package.
+ */
+const TEST_FOLDERS_LIBRARY_FOLDER = 'folders_child_processes_and_sinks_a_test_throws_away';
+
+/**
+ The module of the test-folders library the fixture's placement data names.
+
+ Round 10 reads a library lifted only when a row of the plan's data gives it a file: a manifest and source of the
+ library's own are two of the four facts of a lift, and the row is the one that says which files the library takes. So
+ the fixture's data names this module, and the file stands in the library's package where a lift leaves it, never under
+ the program crate's `src`.
+ */
+const TEST_FOLDERS_LIBRARY_MODULE = 'test_support';
+
+/**
  The crate root the fixture's placements name, and the library one of its files is placed in.
 
  This library is not the one the fixture's decision lifts: a library file standing under the program crate's `src` folder
@@ -190,6 +205,7 @@ const FIXTURE_PLACEMENT_ROWS: Readonly<Record<string, readonly [string, string, 
   saving_a_file: ['safe-file-saving', 'saving_a_file', 'saving_a_file',],
   starting_a_program: ['starting-and-watching-programs', 'starting_a_program', 'starting_a_program',],
   asking_the_manager: ['talking-to-the-systemd-user-manager', 'asking_the_manager', 'asking_the_manager',],
+  [TEST_FOLDERS_LIBRARY_MODULE]: [TEST_FOLDERS_LIBRARY, TEST_FOLDERS_LIBRARY_FOLDER, TEST_FOLDERS_LIBRARY_MODULE,],
 };
 
 /**
@@ -613,6 +629,13 @@ function fixtureFiles(): readonly FixtureFile[] {
     {
       path: `package/${TEST_FOLDERS_LIBRARY}/core-rust/src/lib.rs`,
       text: '//! The test helpers step 9 lifts, whose package holds source of its own.\n\npub const HELD: u8 = 1;\n',
+    },
+    {
+      path: `package/${TEST_FOLDERS_LIBRARY}/core-rust/src/${TEST_FOLDERS_LIBRARY_FOLDER}/${
+        TEST_FOLDERS_LIBRARY_MODULE
+      }.rs`,
+      text: '//! The module the test-folders library takes, standing in the library\'s package as a lift leaves it.\n\n'
+        + 'pub const BOUND: u8 = 1;\n',
     },
     ...libraryManifests,
   ];

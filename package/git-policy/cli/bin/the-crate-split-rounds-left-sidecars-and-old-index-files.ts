@@ -35,6 +35,7 @@ import {
   folderOf,
   isOldIndexFile,
   isSidecar,
+  type Declaration,
 } from './the-crate-split-rounds-left-source-paths.ts';
 import {
   MOST_SUBJECTS_IN_A_CHAIN,
@@ -97,7 +98,7 @@ type SidecarPlaces = {
   readonly placements: Placements;
   readonly stands: WhereEachTargetFolderStands;
   readonly folded: ReadonlySet<string>;
-  readonly subjects: ReadonlyMap<string, string>;
+  readonly subjects: ReadonlyMap<string, Declaration>;
   readonly underOf: ReadonlyMap<string, string>;
   readonly foldersInPlace: ReadonlySet<string>;
   readonly testTargets: ReadonlySet<string>;
@@ -286,7 +287,8 @@ function placeOfSidecarChain({
    The subject of that sidecar, which is the next file of the chain.
    */
   const next = places.subjects
-    .get(subject,);
+    .get(subject,)
+    ?.declaringFile;
   if (next === undefined)
     return { countedApart: 'the subject it follows has no subject of its own', };
   if (chain.has(next,))
@@ -434,7 +436,8 @@ export async function leftoversRead({
      The subject this sidecar's own folder names, and nothing when no file of the folder names one.
      */
     const subject = places.subjects
-      .get(file,);
+      .get(file,)
+      ?.declaringFile;
     if (subject === undefined) {
       found.sidecarsWithoutSubject
         .push(under,);

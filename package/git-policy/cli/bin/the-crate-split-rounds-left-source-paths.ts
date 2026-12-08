@@ -18,6 +18,26 @@ export const OLD_INDEX_FILE = 'mod.rs';
 const SIDECAR_ENDING = '_tests.rs';
 
 /**
+ The file a module of the crate is declared in, and the module's own name.
+
+ A `#[path = "..."]` line inside a file makes the named file a module of **that** file, so `super::` written in the named
+ file names the module of the file that holds the line, and not a module of the folder the two files sit in. The two words
+ a declaration carries are not the same: `#[path = "run_progress_readers.rs"]` with `mod readers;` below it declares the
+ module `readers`, so a sibling's `super::readers::OWN_READINGS` names the module `readers` and not the file's own name.
+ */
+export type Declaration = {
+  /**
+   The absolute path of the file whose line declares this module.
+   */
+  readonly declaringFile: string;
+  /**
+   The module's own name: the word its `mod` line spells, and no name when the `#[path]` line names a file whose own name
+   the module carries.
+   */
+  readonly module?: string;
+};
+
+/**
  The module a file declares: its own name, and for an old index file the folder's name.
 
  @param pathUnderSource - the file's path under the crate's `src` folder, with forward slashes
@@ -94,14 +114,18 @@ export function isSidecar({ pathUnderSource, }: {
  The modules a file stands inside, outermost first: the folders it sits in, and then the module it declares.
 
  A path that begins `super::` or `self::` is read from the module of the file that holds it, so a reading of it needs the
- whole chain rather than the file's own module name. A sidecar is a module inside the module its subject declares, which
- is what its `#[path]` line and the `mod` line beside it make it, so a sidecar's chain is its subject's chain and then the
- sidecar itself. An old folder index is the folder's own module, whose chain is the folders above it.
+ whole chain rather than the file's own module name. A file another file declares with a `#[path]` line is a module of the
+ file that holds the line, so its chain is that file's chain and then the module's own name: `super::names_and_bounds`
+ written in `package_repair_toolchain_copy_removal.rs` names a module of `package_repair_toolchain.rs`, which declares it.
+ A sidecar is such a file too, and its own file's name stays last in its chain, which is the answer its standing controls
+ pin. An old folder index is the folder's own module, whose chain is the folders above it.
+
+ A file that declares itself, or a circle of files that declare each other, is no chain the reading can follow: such a
+ file is read where it stands, as a file no line declares.
 
  @param pathUnderSource - the file's path under the crate's `src` folder, with forward slashes
 
- @param subjects - each sidecar's subject, by the sidecar's own path under `src`, which is the file its `#[path]` or
- `mod` line stands in rather than the file of the sidecar's own name
+ @param subjects - each declared file's declaring file and module name, by the declared file's own path under `src`
 
  @returns the module names the file stands inside, the file's own module last
 
@@ -115,7 +139,34 @@ export function moduleChainOf({
   subjects,
 }: {
   readonly pathUnderSource: string;
-  readonly subjects: ReadonlyMap<string, string>;
+  readonly subjects: ReadonlyMap<string, Declaration>;
+},): readonly string[] {
+  return chainOf({
+    pathUnderSource,
+    subjects,
+    followed: new Set(),
+  },);
+}
+
+/**
+ The modules one file stands inside, following the files that declare it until one of them stands on its own.
+
+ @param pathUnderSource - the file's path under the crate's `src` folder, with forward slashes
+
+ @param subjects - each declared file's declaring file and module name
+
+ @param followed - the files this chain has followed, which a file that declares itself would repeat
+
+ @returns the module names the file stands inside, the file's own module last
+ */
+function chainOf({
+  pathUnderSource,
+  subjects,
+  followed,
+}: {
+  readonly pathUnderSource: string;
+  readonly subjects: ReadonlyMap<string, Declaration>;
+  readonly followed: ReadonlySet<string>;
 },): readonly string[] {
   /**
    The path's segments, of which the last is the file's own name.
@@ -141,31 +192,36 @@ export function moduleChainOf({
   ) : name;
   if (isOldIndexFile({ pathUnderSource, },))
     return folders;
-  if (isSidecar({ pathUnderSource, },)) {
+  /**
+   The file another file's line declares this one in, when one does and this chain has not followed it already.
+   */
+  const declaration = subjects.get(pathUnderSource,);
+  if ((declaration !== undefined) && (!followed.has(declaration.declaringFile,))) {
     /**
-     The subject the tree says declares this sidecar, by its own path under `src`.
+     The modules the file that declares this one stands inside, which this file is a module of.
      */
-    const subjectUnderSource = subjects.get(pathUnderSource,);
-    /**
-     The modules that subject stands inside, which the sidecar is declared in.
-     */
-    const subject = subjectUnderSource === undefined
-      ? [
-        ...folders,
-        name.slice(
-          0,
-          -SIDECAR_ENDING.length,
-        ),
-      ]
-      : moduleChainOf({
-        pathUnderSource: subjectUnderSource,
-        subjects,
-      },);
+    const declaring = chainOf({
+      pathUnderSource: declaration.declaringFile,
+      subjects,
+      followed: new Set([
+        ...followed,
+        pathUnderSource,
+      ],),
+    },);
     return [
-      ...subject,
-      stem,
+      ...declaring,
+      isSidecar({ pathUnderSource, },) ? stem : declaration.module ?? stem,
     ];
   }
+  if (isSidecar({ pathUnderSource, },))
+    return [
+      ...folders,
+      name.slice(
+        0,
+        -SIDECAR_ENDING.length,
+      ),
+      stem,
+    ];
   return [
     ...folders,
     stem,
