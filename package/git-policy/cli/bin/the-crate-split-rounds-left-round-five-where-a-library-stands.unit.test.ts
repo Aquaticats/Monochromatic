@@ -478,12 +478,13 @@ async function makeFixture({
     path: LIFTED_LIBRARIES_PATH,
     text: decision,
   },);
-  for (const file of files)
+  await Promise.all(files.map(async function written(file) {
     await writeFixtureFile({
       root: where,
       path: file.path,
       text: file.text,
     },);
+  },),);
   return where;
 }
 
@@ -597,7 +598,7 @@ await describe({
         },);
         expect(reading.done,).toBe(true,);
         expect(reading.read.count,).toBe(libraries.length,);
-        expect(reading.reason,).toContain('0 paths in library files (crate::0, super::0, self::0)',);
+        expect(reading.reason,).toContain('0 paths in library files (crate::0, super::0, self::0, a crate name::0)',);
       },
     },),
 
@@ -629,7 +630,7 @@ await describe({
         },);
         expect(reading.done,).toBe(false,);
         expect(reading.read.count,).toBe(1,);
-        expect(reading.reason,).toContain('1 name the program (crate::0, super::0, self::1)',);
+        expect(reading.reason,).toContain('1 name the program (crate::0, super::0, self::0, a crate name::1)',);
         expect(reading.reason,).toContain(
           `first: package/${FIRST_LIBRARY}/${CORE_RUST_FOLDER}/src/reading${RUST_ENDING}: monochromatic_git_policy_cli::one_module::ONE`,
         );
@@ -669,7 +670,7 @@ await describe({
         expect(reading.done,).toBe(false,);
         expect(reading.read.count,).toBe(2,);
         expect(reading.reason,).toContain(
-          '1 name a library the order puts below their own (crate::0, super::0, self::1)',
+          '1 name a library the order puts below their own (crate::0, super::0, self::0, a crate name::1)',
         );
         expect(reading.reason,).toContain(
           `first: package/${FIRST_LIBRARY}/${CORE_RUST_FOLDER}/src/reading${RUST_ENDING}: monochromatic_second_library::reading::THING`,
@@ -704,9 +705,9 @@ await describe({
           ],
         },);
         expect(reading.done,).toBe(false,);
-        expect(reading.reason,).toContain('1 name the program (crate::0, super::0, self::1)',);
+        expect(reading.reason,).toContain('1 name the program (crate::0, super::0, self::0, a crate name::1)',);
         expect(reading.reason,).toContain(
-          '0 name a library the order puts below their own (crate::0, super::0, self::0)',
+          '0 name a library the order puts below their own (crate::0, super::0, self::0, a crate name::0)',
         );
       },
     },),
@@ -743,12 +744,12 @@ await describe({
         },);
         expect(reading.done,).toBe(true,);
         expect(reading.read.count,).toBe(2,);
-        expect(reading.reason,).toContain('3 paths in library files (crate::1, super::1, self::1)',);
+        expect(reading.reason,).toContain('3 paths in library files (crate::1, super::1, self::0, a crate name::1)',);
         expect(reading.reason,).toContain(
-          '1 name a library the order puts above their own, which the plan lets a library use (crate::0, super::0, self::1)',
+          '1 name a library the order puts above their own, which the plan lets a library use (crate::0, super::0, self::0, a crate name::1)',
         );
         expect(reading.reason,).toContain(
-          '2 name the file\'s own crate, which is not counted (crate::1, super::1, self::0)',
+          '2 name the file\'s own crate, which is not counted (crate::1, super::1, self::0, a crate name::0)',
         );
       },
     },),
@@ -829,6 +830,40 @@ await describe({
       },
     },),
 
+    it({
+      name: 'round 5 reads a folder whose manifest does not stand as no package, and counts no file of it',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The reading of a tree whose first library holds a source that names the program, in a folder no manifest
+         declares: nothing compiles such a folder, so its file is no library file.
+         */
+        const reading = await readRoundFive({
+          name: 'round-five-standing-no-manifest-',
+          rows: {
+            one_module: inTheProgram({ module: 'one_module', },),
+          },
+          decision: decisionOf({
+            lifted: [FIRST_LIBRARY,],
+            folded: [],
+          },),
+          files: [
+            theProgramsModule(),
+            aPackageFile({
+              library: FIRST_LIBRARY,
+              under: `reading${RUST_ENDING}`,
+              text: '//! A file of a folder no manifest declares, which names the program crate.\n\nuse monochromatic_git_policy_cli::one_module::ONE;\n',
+            },),
+          ],
+        },);
+        expect(reading.read.count,).toBe(0,);
+        expect(reading.done,).toBe(false,);
+        expect(reading.reason,).toContain(
+          `no library file stands in ${PLACES}, so no use of a library file was counted`,
+        );
+      },
+    },),
+
     //endregion Every library standing in its own package
 
     //region No library file standing anywhere
@@ -894,7 +929,7 @@ await describe({
         },);
         expect(reading.done,).toBe(false,);
         expect(reading.read.count,).toBe(1,);
-        expect(reading.reason,).toContain('1 name the program (crate::1, super::0, self::0)',);
+        expect(reading.reason,).toContain('1 name the program (crate::1, super::0, self::0, a crate name::0)',);
         expect(reading.reason,).toContain(`first: one_module/reaching${RUST_ENDING}: crate::one_module::ONE`,);
       },
     },),
