@@ -37,8 +37,8 @@
   },
   "native/push/the_stacking_of_a_failed_push.rs": {
     "crate": "cli",
-    "folder": "working_out_what_a_typed_push_would_send",
+    "folder": "what_happens_when_you_type_a_command",
     "file": "the_stacking_of_a_failed_push",
-    "why": "It stacks a typed push that lost the race and asks for the merge push it needs, which is working out what a typed push sends."
+    "why": "It is the steps of the stacking a typed push starts, which the entry folder's own first stop starts after the push the person typed ends."
   }
 }

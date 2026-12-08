@@ -6753,7 +6753,7 @@
       ],
       "kept_reference_command": [
         "cli",
-        "the_references_kept_for_unlanded_commits",
+        "what_happens_when_you_type_a_command",
         "kept_reference_command"
       ],
       "kept_reference_limits": [
@@ -8393,7 +8393,7 @@
       ],
       "pull_isolation": [
         "cli",
-        "merging_without_touching_your_files",
+        "what_happens_when_you_type_a_command",
         "pull_isolation"
       ],
       "pull_untracked_paths_in_the_way": [
@@ -8515,6 +8515,11 @@
         "cli",
         "working_out_what_a_typed_push_would_send",
         "typed_push_that_lost_a_race"
+      ],
+      "push_stacking_the_command_itself": [
+        "cli",
+        "what_happens_when_you_type_a_command",
+        "push_stacking_the_command_itself"
       ],
       "push_tracking_ref_repair": [
         "cli",
