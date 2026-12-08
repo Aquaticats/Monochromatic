@@ -187,10 +187,19 @@ pub enum LockBaseRead {
     ),
     /// The base holds no lockfile for that crate root,
     /// which is what a crate added since the base is.
+    /// `git_lock_reader_at` answers this state for a `git show` that stopped at its bound too,
+    /// so every version in the lockfile counts as new since the base and the check widens to all of them;
+    /// whether that stays is the third question of
+    /// `doc/planning/cargo-shadow-bound-on-the-git-calls-before-a-command.md`.
     Absent,
-    /// The read did not answer,
-    /// so whether the base holds a lockfile there is unknown;
-    /// the line beside the read says what happened to it.
+    /// The read did not answer:
+    /// a `git show` that ended any other way,
+    /// or a `git ls-tree` that ended that way or stopped at its bound.
+    /// So whether the base holds a lockfile there is unknown,
+    /// and the line beside the read says what happened to it.
+    /// The versions new since the base are then not judged:
+    /// a cargo command runs under the shim with `--locked` added,
+    /// and `cargo-shadow install` and `cargo-shadow update` end `1`.
     Unreadable,
 }
 
@@ -258,9 +267,11 @@ pub fn git_lock_reader_at(
                 // `LockBaseRead::Text(...)`: the variant that carries the lockfile's own text.
                 LockBaseRead::Text(format!("{}\n", String::from_utf8_lossy(&shown.stdout)))
             }
-            // The stop's own arm, unchanged: a read ended at its bound still reads as absent at the base, which checks more,
-            // never less. What a stopped read leads to is the page's own question
-            // (`doc/planning/cargo-shadow-bound-on-the-git-calls-before-a-command.md`), and this round does not move it.
+            // The stop's own arm: this read ended at its bound and it answers `Absent` at the base,
+            // so every version in the lockfile counts as new since the base and the check widens to all of them.
+            // The second call answers the other way (`base_lock_without_an_answer`).
+            // Whether this answer stays is the third question of
+            // `doc/planning/cargo-shadow-bound-on-the-git-calls-before-a-command.md`.
             Err(
                 error @ RunError::TimedOut {
                     ..
