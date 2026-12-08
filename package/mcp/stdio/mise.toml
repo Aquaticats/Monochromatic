@@ -29,8 +29,8 @@ extends = "lint:types"
 # the import statements on 2026-11-29), so this check passes or fails by what was last built rather than by the sources it is asked
 # about: with a copy built from the package's entry at 592d78b14301eb1939e879e568f1dbc3c058dfd6 it reported
 # `src/server-resources.unit.test.ts(19,3): error TS2305: Module '"@monochromatic-dev/mcp-stdio"' has no exported member
-# 'protocolVersionRequest'.` (issue 6707). `build:js:node` is the task that writes that folder.
-depends = ["build:js:node"]
+# 'protocolVersionRequest'.` (issue 6707). `build:js:node` is the task that writes that folder. A caller that needs it fresh
+# runs `buildAndLint:types`, whose `build` reaches `build:js:node` through `build:js`; this check builds nothing itself.
 
 [tasks."buildAndLint:types"]
 extends = "buildAndLint:types"

@@ -28,8 +28,8 @@ extends = "lint:types"
 # statement (counted 2026-11-28), so it passes or fails by what was last built rather than by the sources it is asked about: a fresh worktree's `dist` is a copy of the main
 # checkout's ignored build and is often older than the branch, where this task failed on files the branch never touched (issue 6409).
 # `build:js:node` is the task that writes that folder, named as the sibling packages `package/rss/app` and
-# `package/doodle-widget/app` name it for their own type checks.
-depends = ["build:js:node"]
+# `package/doodle-widget/app` name it for their own type checks. A caller that needs it fresh runs `buildAndLint:types`, whose
+# `build` reaches `build:js:node` through `build:js`; this check builds nothing itself.
 
 [tasks."buildAndLint:types"]
 extends = "buildAndLint:types"
