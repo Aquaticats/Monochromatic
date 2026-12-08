@@ -722,21 +722,27 @@ struct PackRead {
 }
 
 /// What:
-///  The pack directory and the count, read together while the directory stands still:
-///  a writer that moved a name during the count is waited for, bounded,
-///  and a directory that still moves at the bound is read once more and said to have changed.
+///  The pack directory and the count, read together while nothing writes:
+///  a writer is waited for, bounded,
+///  and a directory that still moves, or a count still above zero, at the bound is judged once more and said
+///  to have changed.
 /// Why:
 ///  A count and a listing of two instants cannot judge a writer's state,
 ///  and a red that names a file its own next look does not hold sends its reader to the wrong writer.
+///  `until_the_count_is_zero` is the strict read's wait: a maintenance a landing started can be between writing
+///  its temporary pack and renaming it, so two looks agree while its work is unfinished,
+///  and only a look that finds the count at zero knows that writer ended.
+///  The sweeps' read judges names, so it waits only for the directory to stand still.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function readThePackDirectory(fixture, repo, packDirectory): PackRead  // waits until two looks agree, bounded
+/// function readThePackDirectory(fixture, repo, packDirectory, untilTheCountIsZero): PackRead  // bounded
 /// ```
 fn read_the_pack_directory(
     fixture: &Fixture,
     repo: &Path,
     pack_directory: &Path,
+    until_the_count_is_zero: bool,
 ) -> PackRead {
     let began: Instant = Instant::now();
     loop {
@@ -755,6 +761,7 @@ fn read_the_pack_directory(
             .expect("git count-objects -v prints the number of files it counts as garbage");
         // The count's own instant and the listing's differ unless the two looks agree: that is the fact the wait is for.
         let changed: bool = before != after;
+        let settled: bool = !changed && (!until_the_count_is_zero || garbage == 0);
         let read: PackRead = PackRead {
             named: counted_files(said.as_str()),
             counts,
@@ -762,7 +769,7 @@ fn read_the_pack_directory(
             standing: after,
             changed,
         };
-        if !read.changed || began.elapsed() >= A_WRITER_IS_WAITED_FOR {
+        if settled || began.elapsed() >= A_WRITER_IS_WAITED_FOR {
             return read;
         }
         std::thread::sleep(A_WRITER_IS_LOOKED_FOR_EVERY);
@@ -919,7 +926,7 @@ pub(super) fn assert_nothing_left(
     repo: &Path,
 ) {
     let pack_directory: PathBuf = assert_no_transaction_lock_shadow_or_keep(repo);
-    let read: PackRead = read_the_pack_directory(fixture, repo, pack_directory.as_path());
+    let read: PackRead = read_the_pack_directory(fixture, repo, pack_directory.as_path(), true);
     assert!(
         read.garbage == 0,
         "{}",
@@ -951,7 +958,7 @@ pub(super) fn assert_nothing_left_with_the_packs_before(
     packs_before: &[String],
 ) {
     let pack_directory: PathBuf = assert_no_transaction_lock_shadow_or_keep(repo);
-    let read: PackRead = read_the_pack_directory(fixture, repo, pack_directory.as_path());
+    let read: PackRead = read_the_pack_directory(fixture, repo, pack_directory.as_path(), false);
     let leftovers: Vec<&String> = read
         .named
         .iter()
