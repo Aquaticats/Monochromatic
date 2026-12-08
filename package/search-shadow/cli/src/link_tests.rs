@@ -473,10 +473,12 @@ fn a_programs_own_path_is_named_when_no_current_link_leads_to_it() {
 ///     and names no version folder.
 /// Why:
 ///     The version folder a link names is the folder the next install of any checkout removes,
-///     and a search through a link that names it resolves to the next tool on PATH instead, unshadowed
-///     (issue 6772).
-///     The check is made on what `link_shadows` wrote rather than on what `surviving_target` answered,
-///     so a writer that hands the link function the program's own path fails it even while the path choice is right.
+///     so a link that names it resolves to the next tool on PATH instead,
+///     unshadowed,
+///     with none of this shadow's refusals (issue 6772).
+///     The check reads what `link_shadows` wrote rather than what `surviving_target` answered,
+///     so a writer that hands the link function the program's own path fails it,
+///     even while the path choice inside `surviving_target` is right.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

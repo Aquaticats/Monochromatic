@@ -2202,7 +2202,8 @@ fn every_link_of_two_installs_resolves_after_the_older_folder_goes() {
             newer_resolved,
             "a link must lead to the program the newer install placed"
         );
-        let searched = run_through_the_link(&link, &fixture.link_directory, &fixture.real_directory);
+        let searched =
+            run_through_the_link(&link, &fixture.link_directory, &fixture.real_directory);
         let stdout = String::from_utf8_lossy(&searched.stdout).to_string();
         assert!(
             stdout.contains("shadowing rg at"),
