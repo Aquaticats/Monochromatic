@@ -35,8 +35,28 @@ use super::zfs_removal_force_guest_fixture::{
     shown,
 };
 use super::zfs_sweep_guest::command_ok;
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;
+use std::process::{
+    Command,
+    Output,
+};
+use std::time::Duration;
+
+/// How long one Git query of this arm is given to answer.
+/// Why the crate's own backstop:
+///  each of these is one Git command of the guest's own checkout,
+///  and the crate's bound for one such command is the supervisor's shared backstop
+///  (`supervisor_limits::SHARED.backstop`,
+///  `package/git-policy/cli/src/binary/binary_supervisor_limits.rs:60` to `:64`),
+///  which is ten minutes and the figure `NATIVE_GIT_BOUND_SECONDS` names
+///  (`binary/binary_support_program_names_and_time_bound.rs:93`,
+///  whose doc says why a slow host must land inside it:
+///  issue 6479).
+///  So the figure is the crate's and not a number this arm picks,
+///  and a Git that never answers ends the arm by name instead of holding the whole guest run.
+const A_GIT_QUERY_CEILING: Duration = super::supervisor_limits::SHARED.backstop;
 
 /// The words a person's lock holds in these arms,
 /// which is the reason `git worktree lock` was given.
@@ -393,15 +413,16 @@ fn zfs_removal_force_guest_a_staged_change_arm() {
         !arm.place.slot.join(".git/index").exists(),
         "the slot's .git is the pointer, so no second index stands beside it"
     );
-    let staged: std::process::Output = std::process::Command::new("git")
-        .args([
-            "-C",
-            shown(arm.place.slot.as_path()),
-            "status",
-            "--porcelain",
-            "--ignore-submodules=none",
-        ])
-        .output()
+    let mut asking_status: Command = Command::new("git");
+    asking_status.args([
+        "-C",
+        shown(arm.place.slot.as_path()),
+        "status",
+        "--porcelain",
+        "--ignore-submodules=none",
+    ]);
+    // One Git query, waited for within `A_GIT_QUERY_CEILING`.
+    let staged: Output = output_of_within_bound(&mut asking_status, A_GIT_QUERY_CEILING)
         .expect("Git's own status of the slot reads");
     let listed: String = String::from_utf8_lossy(staged.stdout.as_slice()).to_string();
     println!("REMOVAL-FORCE arm=6c git-status={}", listed.trim());
@@ -431,19 +452,21 @@ fn zfs_removal_force_guest_a_staged_change_arm() {
         "git",
         &["-C", shown(plain.as_path()), "add", THE_TRACKED_FILE],
     );
-    let version: std::process::Output = std::process::Command::new("git")
-        .arg("--version")
-        .output()
+    let mut asking_version: Command = Command::new("git");
+    asking_version.arg("--version");
+    // One Git query, waited for within `A_GIT_QUERY_CEILING`.
+    let version: Output = output_of_within_bound(&mut asking_version, A_GIT_QUERY_CEILING)
         .expect("stock Git's own version reads");
-    let ordinary: std::process::Output = std::process::Command::new("git")
-        .args([
-            "-C",
-            shown(arm.checkout.as_path()),
-            "worktree",
-            "remove",
-            shown(plain.as_path()),
-        ])
-        .output()
+    let mut removing: Command = Command::new("git");
+    removing.args([
+        "-C",
+        shown(arm.checkout.as_path()),
+        "worktree",
+        "remove",
+        shown(plain.as_path()),
+    ]);
+    // One Git query, waited for within `A_GIT_QUERY_CEILING`; the refusal this arm reads is the status below.
+    let ordinary: Output = output_of_within_bound(&mut removing, A_GIT_QUERY_CEILING)
         .expect("stock Git's own removal answers");
     let opinion: String = String::from_utf8_lossy(ordinary.stderr.as_slice())
         .trim()
