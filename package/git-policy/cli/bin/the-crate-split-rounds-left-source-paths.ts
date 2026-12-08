@@ -1,0 +1,103 @@
+/**
+ The path of one file of the crate, as every reading of a placement names it: its path under the crate's `src` folder, the
+ module it declares, the folder it sits in, and whether a row of its own places it at all.
+
+ Two file names no row places, and both are the plan's own decision rather than a gap a reading fills: an old folder
+ `mod.rs`, which the plan replaces with a new index file rather than moving, and a sidecar, which follows its subject.
+ */
+
+/**
+ The file name an old folder index carries, which the plan replaces rather than moves.
+ */
+export const OLD_INDEX_FILE = 'mod.rs';
+
+/**
+ The ending a sidecar's name carries, which follows its subject rather than a row of its own.
+ */
+const SIDECAR_ENDING = '_tests.rs';
+
+/**
+ The module a file declares: its own name, and for an old index file the folder's name.
+
+ @param pathUnderSource - the file's path under the crate's `src` folder, with forward slashes
+
+ @returns the module name
+
+ @example
+ ```ts
+ const module = moduleOf({ pathUnderSource: 'native/foundation/private_storage.rs' });
+ ```
+ */
+export function moduleOf({ pathUnderSource, }: {
+  readonly pathUnderSource: string;
+},): string {
+  /**
+   The path's segments, of which the last is the file's own name.
+   */
+  const segments = pathUnderSource.split('/',);
+  /**
+   The file's own name.
+   */
+  const name = segments.at(-1,) ?? '';
+  /**
+   Its name without the Rust ending, which for an old index file is `mod`.
+   */
+  const stem = name.endsWith('.rs',) ? name.slice(
+    0,
+    -'.rs'.length,
+  ) : name;
+  if (stem !== 'mod')
+    return stem;
+  return segments.at(-2,) ?? '';
+}
+
+/**
+ The folder a file sits in, as the plan's folder map keys it: its path under the crate's `src` folder without its name.
+
+ @param pathUnderSource - the file's path under the crate's `src` folder, with forward slashes
+
+ @returns the folder, and an empty text for a file directly under `src`
+
+ @example
+ ```ts
+ const folder = folderOf({ pathUnderSource: 'native/foundation/private_storage.rs' });
+ ```
+ */
+export function folderOf({ pathUnderSource, }: {
+  readonly pathUnderSource: string;
+},): string {
+  /**
+   Where the file's own name begins.
+   */
+  const cut = pathUnderSource.lastIndexOf('/',);
+  return cut === (-1) ? '' : pathUnderSource.slice(
+    0,
+    cut,
+  );
+}
+
+/**
+ Whether a file is one the plan places by a row of its own: not an old index file and not a sidecar.
+
+ @param pathUnderSource - the file's path under the crate's `src` folder, with forward slashes
+
+ @returns true when a reading of one file's placement applies to it
+
+ @example
+ ```ts
+ const placed = isPlacedByItsOwnRow({ pathUnderSource: 'native/lock/index_lock_evidence.rs' });
+ ```
+ */
+export function isPlacedByItsOwnRow({ pathUnderSource, }: {
+  readonly pathUnderSource: string;
+},): boolean {
+  /**
+   The file's own name.
+   */
+  const name = pathUnderSource.split('/',)
+    .at(-1,)
+    ?? '';
+  if (name === OLD_INDEX_FILE)
+    return false;
+  return !name.endsWith(SIDECAR_ENDING,);
+}
