@@ -1,0 +1,416 @@
+{
+  "native/binary/binary_budget_trace.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_budget_trace",
+    "why": "A reader of one strace trace into the process starts and sync calls of a wrapped commit, which a budget control of the built program reads, so it is test-only and joins the folder of what such a test uses."
+  },
+  "native/binary/binary_fault_run.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_fault_run",
+    "why": "A run of the wrapper itself in a process group of its own that a watchdog ends, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_fault_run_a_stand_in_for_the_manager.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_fault_run_a_stand_in_for_the_manager",
+    "why": "The stand-ins for the user manager a fault control's fixture has none of, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_fault_run_a_sweep_of_fault_cases.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_fault_run_a_sweep_of_fault_cases",
+    "why": "A sweep of fault cases in batches, with the message a failure carries, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_fault_support.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_fault_support",
+    "why": "The injection and the invariants the fault controls share, closed, unread or full streams and a held Git step, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_held_lock_support.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_held_lock_support",
+    "why": "The harness of the controls that act on a repository once a command's standard error shows a line, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_hold_at_prepare_support.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_hold_at_prepare_support",
+    "why": "Holding a wrapped commit between preparation and landing and reading what it came to, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_service_landing_support.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_service_landing_support",
+    "why": "The twin harness of the landing controls, one state copied and run by native Git and by the wrapper, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_service_landing_support_the_record_a_landing_writes.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_service_landing_support_the_record_a_landing_writes",
+    "why": "The finished record a landing writes and how long a control waits for it, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_service_landing_support_what_a_repository_holds.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_service_landing_support_what_a_repository_holds",
+    "why": "What a repository holds after a command, as labelled text, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_supervisor.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_supervisor",
+    "why": "The hang guard of the built program's tests, one thread that ends a command making no progress, so it is test-only and joins the folder of what such a test uses."
+  },
+  "native/binary/binary_supervisor_judge.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_supervisor_judge",
+    "why": "The judgement of one watched command against the three limits that end it, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_supervisor_kills.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_supervisor_kills",
+    "why": "The record of a command the monitor ended, from its publication to its claim, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_supervisor_limits.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_supervisor_limits",
+    "why": "The numbers the hang guard judges a command by, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_supervisor_monitor.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_supervisor_monitor",
+    "why": "The monitor thread of the hang guard and the call that puts one command under it, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_supervisor_pin.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_supervisor_pin",
+    "why": "The identity of a process the hang guard may signal, with its start time and its pidfd, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_supervisor_proc.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_supervisor_proc",
+    "why": "The readers of the process folder for the hang guard, one look at a whole tree, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_supervisor_registry.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_supervisor_registry",
+    "why": "The one registry of watched commands the test process keeps, with the holds and the lock around it, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_supervisor_shared_bound_commands.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_supervisor_shared_bound_commands",
+    "why": "Which of the commands a test starts run under a bound every test shares, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_supervisor_what_the_monitor_saw.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_supervisor_what_the_monitor_saw",
+    "why": "What a control may ask about one watched command, and how many looks the monitor took, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_support.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_support",
+    "why": "The disposable fixtures and bounded process helpers the built program's controls are built on, so it is test-only and joins the folder of what such a test uses."
+  },
+  "native/binary/binary_support_a_fillings_record_moves.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_support_a_fillings_record_moves",
+    "why": "The moves a filling's record makes between the states of one work directory, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_support_a_full_standard_error.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_support_a_full_standard_error",
+    "why": "A standard error nobody drains and the bounded wait for a command given one, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_support_an_edited_repository_with_a_short_runtime_directory.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_support_an_edited_repository_with_a_short_runtime_directory",
+    "why": "A fixture machine of one edited repository with a short runtime directory, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_support_btrfs_controls.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_support_btrfs_controls",
+    "why": "The one place a control says that it needs a btrfs fixture root, and what it does without one, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_support_first_physical_extent.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_support_first_physical_extent",
+    "why": "The physical address of a file's first extent, which two files share when one is a clone, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_support_fixture_directories.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_support_fixture_directories",
+    "why": "Making and removing the disposable directory of a fixture and the wrapper link inside it, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_support_fixture_service.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_support_fixture_service",
+    "why": "The fixture of a control and the resident service process it may start, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_support_fixture_service_log.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_support_fixture_service_log",
+    "why": "What a fixture's commit services write on their standard error and the end a failure carries, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_support_fixture_service_readiness.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_support_fixture_service_readiness",
+    "why": "What tells a fixture that its service is at work and ready, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_support_fixture_service_start.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_support_fixture_service_start",
+    "why": "The executable a fixture's resident service is started from, its words and the thread that starts it, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_support_fixture_services_of_the_worktrees.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_support_fixture_services_of_the_worktrees",
+    "why": "The services a fixture holds, one for each worktree under it, and the acts that start and stop them, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_support_installed_name.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_support_installed_name",
+    "why": "The installed name of one ZED history event in a guest control's folder and the words a root mode is reached through, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_support_native_git_command.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_support_native_git_command",
+    "why": "The native Git command every control starts, its bound and the read that keeps its streams in files, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_support_observation.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_support_observation",
+    "why": "Running a wrapped command with a time bound and reading what it did, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_support_observation_bound.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_support_observation_bound",
+    "why": "The bound one observed command is given, who ended it and the pipes its output came through, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_support_observation_bound_what_the_wait_answers_with.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_support_observation_bound_what_the_wait_answers_with",
+    "why": "What the wait under a bound answers with, its two bounds, its ender and the bytes its pipes gave, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_support_observation_waiting_for_the_after_commit_work.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_support_observation_waiting_for_the_after_commit_work",
+    "why": "The wait for the after-commit work a landed commit leaves to the commit service, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_support_package_filling.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_support_package_filling",
+    "why": "The filling a new worktree's copied build state is given by the commit service, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_support_pipes_and_pseudo_terminals.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_support_pipes_and_pseudo_terminals",
+    "why": "The two raw descriptor calls a control needs, a pipe closed on exec and a pseudo-terminal's slave path, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_support_process_cpu_counters.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_support_process_cpu_counters",
+    "why": "The clock ticks one process or one of its threads used, as the kernel counts them, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_support_process_group_members.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_support_process_group_members",
+    "why": "The processes still in a helper's process group and the assertion that a control left none, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_support_program_names_and_time_bound.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_support_program_names_and_time_bound",
+    "why": "The names of the two programs a control starts and the time bound every command runs under, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_support_reflink_controls.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_support_reflink_controls",
+    "why": "The one place a control says that it needs a fixture root where a file can be reflinked, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_support_resource_limits.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_support_resource_limits",
+    "why": "The limits a control puts on a fixture service process and how it applies them, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_support_running_a_command_and_reading_the_answer.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_support_running_a_command_and_reading_the_answer",
+    "why": "Running a command in a fixture and reading what its caller saw, real Git, the wrapper and a direct run, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_support_scratch_left_behind.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_support_scratch_left_behind",
+    "why": "The names a wrapped command left behind in a repository's two scratch places, waited for within a bound, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_support_socket_folders.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_support_socket_folders",
+    "why": "The folder a control's sockets stand in, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_support_whole_tree_limit_controls.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_support_whole_tree_limit_controls",
+    "why": "The one place a control asks whether the fixture root's file system gives the whole-tree limit a value, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_support_wrapper_store_waiting_for_a_publisher.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_support_wrapper_store_waiting_for_a_publisher",
+    "why": "The wait a caller makes for a copy another caller is writing, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_support_zfs_controls.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_support_zfs_controls",
+    "why": "The one place a control says that it needs a ZFS fixture root, and the ZFS fixture its arms run on, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_word_merge_pass_gate.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_word_merge_pass_gate",
+    "why": "A stand-in Git that holds the word-level second pass until the control watching it says it may go on, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_wrapper_store.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_wrapper_store",
+    "why": "One copy of the built executable per build on the fixtures' file system, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_zfs_origin_inventory_guest_fixture.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_zfs_origin_inventory_guest_fixture",
+    "why": "The origin-side inventory one guest arm reads from the guest's own pool, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_zfs_removal_force_guest_fixture.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_zfs_removal_force_guest_fixture",
+    "why": "One arm's fixture for the forced removal's guest work, from a pool made of a file to a real clone, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_zfs_removal_force_guest_pool.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_zfs_removal_force_guest_pool",
+    "why": "What one arm's pool and its handler answer, and the sweeper a forced removal waits beside, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_zfs_removal_force_guest_records.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_zfs_removal_force_guest_records",
+    "why": "The records an add leaves beside one arm's slot and the two records an arm plants, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_zfs_removal_force_guest_wrapper.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_zfs_removal_force_guest_wrapper",
+    "why": "The built wrapper started the way a person's shell starts it, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_zfs_slot_state_guest_fixture.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_zfs_slot_state_guest_fixture",
+    "why": "The guest arm's own fixture of one slot, its clone and its binding record, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_zfs_step_21_dependency_fixtures.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_zfs_step_21_dependency_fixtures",
+    "why": "The state plan step 21's dependency arms prepare in the checkout, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_zfs_step_21_guest_fixture.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_zfs_step_21_guest_fixture",
+    "why": "The guest fixture plan step 21's arms add worktrees from, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_zfs_step_21_guest_layout.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_zfs_step_21_guest_layout",
+    "why": "One throwaway guest's layout for plan step 21's arms, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_zfs_step_21_guest_repository.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_zfs_step_21_guest_repository",
+    "why": "The state an arm commits into the fixture's checkout, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_zfs_step_21_launcher_arm.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_zfs_step_21_launcher_arm",
+    "why": "Plan step 21's launcher arm and the repair that rebuilds a worktree's launcher record, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_zfs_step_21_pnpm_and_cargo_arms.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_zfs_step_21_pnpm_and_cargo_arms",
+    "why": "Plan step 21's pnpm and Cargo arms, each beside an interleaved control, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_zfs_step_21_queued_arm.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_zfs_step_21_queued_arm",
+    "why": "Plan step 21's queued repair, the same add with a commit service answering beside one with none, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_zfs_step_21_queued_service.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_zfs_step_21_queued_service",
+    "why": "The commit service plan step 21's queued arm starts and the readings of the queue it drains, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_zfs_step_21_repair_readings.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_zfs_step_21_repair_readings",
+    "why": "The readings plan step 21's arms take out of one add, so it is test-only and joins the folder of what a test of the built program uses."
+  },
+  "native/binary/binary_zfs_step_21_watch_arm.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_zfs_step_21_watch_arm",
+    "why": "Plan step 21's watch arm, a watch set before the clone is mounted and read after the fill, so it is test-only and joins the folder of what a test of the built program uses."
+  }
+}
