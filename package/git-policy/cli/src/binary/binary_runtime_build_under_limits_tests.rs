@@ -43,10 +43,14 @@ use crate::support_observation::{
     observe,
 };
 use crate::test_process_owner::spawn_owned;
+/// The crate's one way to wait for a child within a ceiling of its own.
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use std::os::unix::process::CommandExt as _;
 use std::process::{
     Child,
     Command,
+    ExitStatus,
+    Output,
     Stdio,
 };
 use std::time::Instant;
@@ -107,13 +111,29 @@ fn probe_under(
         }
     }
     let mut child: Child = spawn_owned(&mut command).expect("the probe starts");
+    // What: the probe's two pipes are taken before the wait, so the wait may consume the child and this answer still
+    //  carries what the probe wrote.
+    // Why:  `wait_within` answers the ending alone, and `what_the_pipe_holds` reads a pipe a child that has ended
+    //  left behind, which is the pair `child_test_process::finished` makes of the same two steps.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stdout = child.stdout; const stderr = child.stderr;
+    // ```
+    let stdout_pipe: Option<std::process::ChildStdout> = child.stdout.take();
+    let stderr_pipe: Option<std::process::ChildStderr> = child.stderr.take();
     let started: Instant = Instant::now();
-    loop {
-        if child
-            .try_wait()
-            .expect("the probe can be waited for")
-            .is_some()
-        {
+    // What: the probe's own ending, or nothing while it still runs under the bound.
+    // Why:  a probe that never answers must be ended at `PROBE_BOUND` and answered, not waited for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let ended; while (ended === undefined) { ended = child.tryWait(); if (Date.now() - started > PROBE_BOUND) { child.kill(); break; } sleep(PROBE_POLL); }
+    // ```
+    let mut ended: Option<ExitStatus> = None;
+    while ended.is_none() {
+        ended = child.try_wait().expect("the probe can be waited for");
+        if ended.is_some() {
             break;
         }
         if started.elapsed() > PROBE_BOUND {
@@ -122,7 +142,31 @@ fn probe_under(
         }
         std::thread::sleep(PROBE_POLL);
     }
-    let output = child.wait_with_output().expect("the probe's output");
+    // What: `wait_within` reaps the child at `PROBE_BOUND`, which is this file's own bound for one probe run.
+    // Why:  the probe the bound killed is still unreaped here, and a `wait_with_output` would reap it with no end.
+    //  A child whose `try_wait` already answered is not waited for again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const status = ended ?? waitWithin(child, PROBE_BOUND);
+    // ```
+    let status: ExitStatus = match ended {
+        Some(status) => status,
+        None => wait_within(child, PROBE_BOUND)
+            .expect("the killed probe is reaped within the bound this file gives one run"),
+    };
+    // What: what the probe wrote, read from the two pipes it has no writing end of any more.
+    // Why:  the control asserts on the lines the probe printed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output: Output = { status, stdout: whatThePipeHolds(stdoutPipe), stderr: whatThePipeHolds(stderrPipe) };
+    // ```
+    let output: Output = Output {
+        status,
+        stdout: super::child_test_process::what_the_pipe_holds(stdout_pipe),
+        stderr: super::child_test_process::what_the_pipe_holds(stderr_pipe),
+    };
     return Observed {
         code: output.status.code(),
         stdout: output.stdout,

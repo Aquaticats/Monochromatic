@@ -4976,7 +4976,7 @@
       ],
       "branch_delete_audit": [
         "cli",
-        "what_each_git_command_accepts",
+        "saving_copies_of_what_a_command_would_throw_away",
         "branch_delete_audit"
       ],
       "call_catching_panics": [
@@ -5601,8 +5601,18 @@
       ],
       "commit_timing": [
         "cli",
-        "log_lines_of_the_commit_service",
+        "the_commit_command",
         "commit_timing"
+      ],
+      "commit_timing_record_line": [
+        "cli",
+        "the_commit_command",
+        "commit_timing_record_line"
+      ],
+      "commit_timing_record_writing": [
+        "cli",
+        "the_commit_command",
+        "commit_timing_record_writing"
       ],
       "commit_transaction": [
         "cli",
@@ -9446,7 +9456,7 @@
       ],
       "service_claim_watch": [
         "cli",
-        "after_commit_work_of_the_service",
+        "work_left_for_the_service_to_finish_later",
         "service_claim_watch"
       ],
       "service_claim_watch_note_format": [
@@ -10944,6 +10954,21 @@
         "converting_the_main_checkout",
         "subvolume_index"
       ],
+      "subvolume_index_bytes": [
+        "cli",
+        "reading_and_writing_the_index_file_of_git",
+        "subvolume_index_bytes"
+      ],
+      "subvolume_index_file_options": [
+        "cli",
+        "reading_and_writing_the_index_file_of_git",
+        "subvolume_index_file_options"
+      ],
+      "subvolume_index_file_stat_fields": [
+        "cli",
+        "reading_and_writing_the_index_file_of_git",
+        "subvolume_index_file_stat_fields"
+      ],
       "subvolume_index_files": [
         "cli",
         "converting_the_main_checkout",
@@ -10958,6 +10983,11 @@
         "cli",
         "converting_the_main_checkout",
         "subvolume_index_refresh_of_every_worktree"
+      ],
+      "subvolume_index_rewrite_contract": [
+        "cli",
+        "reading_and_writing_the_index_file_of_git",
+        "subvolume_index_rewrite_contract"
       ],
       "subvolume_journal": [
         "cli",

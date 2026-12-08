@@ -29,6 +29,7 @@
 //! const arm = guestArm(); arm.setMalformed(); arm.assertNoMount(); arm.measureEventToReceipt();
 //! ```
 
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::worktree_clone_mount_protocol::clone_mount_intent::{
     IntentReading,
     MountOperation,
@@ -85,6 +86,14 @@ const ZEDLET_LOG_VARIABLE: &str = "MONOCHROMATIC_ZFS_STEP7_ZEDLET_LOG";
 /// so the arms can show nothing attached.
 const SLOT: &str = "/root/step7-slot";
 
+/// The wait one command this arm runs in the guest is given,
+/// which only stops a hang:
+///  the guest's own `hostname`,
+/// `zfs`,
+/// `zpool` and `su` answer at once,
+///  and no promise of the release's sizes this wait.
+const A_HARNESSES_COMMAND_DEADLINE: Duration = Duration::from_secs(30);
+
 /// Whether this run is inside the guest,
 /// or a skip line on every other machine.
 fn guest() -> bool {
@@ -118,20 +127,54 @@ fn zfs(
 ) -> (bool, String, String) {
     let path: String =
         format!("{sbin}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin");
-    let output: std::process::Output = Command::new(program)
-        .args(arguments)
-        .env("PATH", path)
-        .env(
-            "LD_LIBRARY_PATH",
-            format!("{}/lib", sbin.trim_end_matches("/sbin")),
-        )
-        .output()
-        .unwrap_or_else(|error| panic!("{program} {arguments:?} could not start: {error}"));
+    // What: the command that runs one OpenZFS program of the guest, under the arm's command wait.
+    // Why:  a program that never answered would hold the arm with no verdict, and its status is the answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = new Command(program, arguments); command.env.PATH = path; command.env.LD_LIBRARY_PATH = lib;
+    // ```
+    let mut command: Command = Command::new(program);
+    command.args(arguments).env("PATH", path).env(
+        "LD_LIBRARY_PATH",
+        format!("{}/lib", sbin.trim_end_matches("/sbin")),
+    );
+    let output: std::process::Output =
+        output_of_within_bound(&mut command, A_HARNESSES_COMMAND_DEADLINE)
+            .unwrap_or_else(|error| panic!("{program} {arguments:?} could not start: {error}"));
     return (
         output.status.success(),
         String::from_utf8_lossy(output.stdout.as_slice()).to_string(),
         String::from_utf8_lossy(output.stderr.as_slice()).to_string(),
     );
+}
+
+/// What:
+///  One `su` that runs a command as the guest's account,
+///  under the arm's command wait.
+///  `&str` is a borrowed text this call reads and does not keep.
+/// Why:
+///  The delegated set is the account's own act,
+///  and an `su` that never answered would hold the arm with no verdict.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = suAsTheAccount(account, `PATH=${path} zfs set ${assignment} ${clone}`);
+/// ```
+fn su_as_the_account(
+    account: &str,
+    command_text: &str,
+) -> std::io::Result<std::process::Output> {
+    // What: the command itself, with the shell and the account the guest's `su` takes before the text it runs.
+    // Why:  the guest's account is never logged in, so `su` is the one way to ask as it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = new Command('su', ['--shell', '/bin/sh', account, '--command', commandText]);
+    // ```
+    let mut command: Command = Command::new("su");
+    command.args(["--shell", "/bin/sh", account, "--command", command_text]);
+    return output_of_within_bound(&mut command, A_HARNESSES_COMMAND_DEADLINE);
 }
 
 /// Set one property on one dataset as root,
@@ -477,16 +520,11 @@ fn mount_protocol_arm_intent_receipt_and_nudge() {
     let assignment: String = format!("{SWEEP_NONCE_PROPERTY}={}", nudge.as_str());
     let path: String =
         format!("{sbin}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin");
-    let delivered: std::process::Output = Command::new("su")
-        .args([
-            "--shell",
-            "/bin/sh",
-            account.as_str(),
-            "--command",
-            format!("PATH={path} zfs set {assignment} {clone}").as_str(),
-        ])
-        .output()
-        .expect("the delegated set runs");
+    let delivered: std::process::Output = su_as_the_account(
+        account.as_str(),
+        format!("PATH={path} zfs set {assignment} {clone}").as_str(),
+    )
+    .expect("the delegated set runs");
     assert!(
         delivered.status.success(),
         "the account could not set its clone's nudge: {}",
@@ -502,16 +540,11 @@ fn mount_protocol_arm_intent_receipt_and_nudge() {
             .expect("the random source answers")
             .as_str()
     );
-    let refused: std::process::Output = Command::new("su")
-        .args([
-            "--shell",
-            "/bin/sh",
-            account.as_str(),
-            "--command",
-            format!("PATH={path} zfs set {on_parent} {parent}").as_str(),
-        ])
-        .output()
-        .expect("the delegated parent set runs");
+    let refused: std::process::Output = su_as_the_account(
+        account.as_str(),
+        format!("PATH={path} zfs set {on_parent} {parent}").as_str(),
+    )
+    .expect("the delegated parent set runs");
     assert!(
         !refused.status.success(),
         "the account changed the parent's nudge, which the proposal forbids"

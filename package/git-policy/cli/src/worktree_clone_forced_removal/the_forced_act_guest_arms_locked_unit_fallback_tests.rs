@@ -58,6 +58,7 @@ use crate::process::a_service_unit_stopped_through_the_accounts_manager::{
     UnitNotStopped,
     stop_the_unit,
 };
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::process::the_units_state_after_the_last_signal::the_units_state_after_the_last_signal;
 use crate::worktree_clone_forced_removal::blocker_end::{
     Blocker,
@@ -106,6 +107,12 @@ const THE_MANAGERS_UNIT_FOLDER: &str = "/run/systemd/user";
 /// The wait a run of this phase gives a stop,
 /// which is the harness's provisional value and not a shipped one.
 const A_HARNESSES_STOP_WAIT: Duration = Duration::from_secs(10);
+
+/// The wait one command this phase runs in the guest is given,
+/// which only stops a hang:
+///  the guest's own `systemctl` answers at once,
+///  and no promise of the release's sizes this wait.
+const A_HARNESSES_COMMAND_DEADLINE: Duration = Duration::from_secs(30);
 
 /// The wait between one signal and the look that follows it,
 /// which is the harness's provisional value and not a shipped one.
@@ -192,12 +199,22 @@ fn a_session_command(
     // ```ts
     // const answer = spawnSync(program, arguments, { env: { PATH, XDG_RUNTIME_DIR, DBUS_SESSION_BUS_ADDRESS } });
     // ```
-    let answer: Result<std::process::Output, std::io::Error> = std::process::Command::new(program)
+    let mut command: std::process::Command = std::process::Command::new(program);
+    command
         .args(arguments)
         .env("PATH", fixture.search_path())
         .env("XDG_RUNTIME_DIR", THE_ACCOUNTS_RUNTIME_DIRECTORY)
-        .env("DBUS_SESSION_BUS_ADDRESS", THE_ACCOUNTS_SESSION_BUS)
-        .output();
+        .env("DBUS_SESSION_BUS_ADDRESS", THE_ACCOUNTS_SESSION_BUS);
+    // What: the manager's answer, waited for under the harness's own deadline.
+    // Why:  a manager that never answers holds the phase with no verdict, and a control waits for its child with a
+    //       bound of its own (`every_test_wait_is_bounded_tests.rs`), so the wait is the helper's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answer = outputOfWithinBound(command, A_HARNESSES_COMMAND_DEADLINE);
+    // ```
+    let answer: std::io::Result<std::process::Output> =
+        output_of_within_bound(&mut command, A_HARNESSES_COMMAND_DEADLINE);
     return match answer {
         Ok(output) => (
             output.status.success(),

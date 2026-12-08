@@ -20,7 +20,7 @@ export type LinkIdentity = {
   readonly linkPath: string;
 
   /**
-   The exact text of the link, for example `/var/mnt/encrypted/repository/Monochromatic`; empty in phase `before`.
+   The exact text of the link, for example `/mnt/encrypted/repository/Monochromatic`; empty in phase `before`.
    */
   readonly linkText: string;
 
@@ -30,7 +30,7 @@ export type LinkIdentity = {
   readonly canonicalRoot: string;
 
   /**
-   The 860's mount point, for example `/var/mnt/encrypted`.
+   The 860's mount point, for example `/mnt/encrypted`.
    */
   readonly mountPoint: string;
 

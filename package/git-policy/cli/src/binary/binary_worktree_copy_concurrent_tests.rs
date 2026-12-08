@@ -42,6 +42,12 @@ use crate::support_running_a_command_and_reading_the_answer::{
     stderr_of,
 };
 use crate::test_process_owner::spawn_owned;
+/// The crate's command wait that keeps a ceiling.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+/// The crate's one way to wait for a child within a ceiling of its own.
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
+/// The grace the crate gives a child it has just killed to be reaped.
+use git_policy_cli::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use std::os::unix::io::AsRawFd;
 use std::path::{
     Path,
@@ -50,6 +56,7 @@ use std::path::{
 use std::process::{
     Child,
     Command,
+    ExitStatus,
     Output,
     Stdio,
 };
@@ -70,6 +77,41 @@ const HELD_BOUND_SECONDS: &str = "90";
 
 /// How long a control waits for a condition another process creates before it names the stall.
 const CONDITION_PATIENCE: Duration = Duration::from_secs(30);
+
+/// What:
+///  The bound a command this file starts is given by its own command line,
+///  read as a span from the text the line states.
+/// Why:
+///  `bounded_for` gives every command it builds the crate's own `timeout`,
+///  and this file's commands take `HELD_BOUND_SECONDS`,
+///  which a control keeps running on purpose while others finish;
+///  a wait on such a command must name the same bound the line carries,
+///  and the line is text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theHeldBound(): number { return Number(HELD_BOUND_SECONDS) * 1000; }   // throws when it is no number
+/// ```
+fn the_held_bound() -> Duration {
+    // What: the bound as a count of seconds, parsed from the text the command line takes.
+    // Why:  a text and a span are not one type, and this is the one place the conversion happens.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const seconds = Number(HELD_BOUND_SECONDS);
+    // ```
+    let seconds: u64 = HELD_BOUND_SECONDS
+        .parse()
+        .expect("the held command's bound is a count of seconds");
+    // What: the span those seconds name.
+    // Why:  the waits below take a span.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return seconds * 1000;
+    // ```
+    return Duration::from_secs(seconds);
+}
 
 /// How often a wait for a condition looks again.
 const CONDITION_POLL: Duration = Duration::from_millis(50);
@@ -158,11 +200,18 @@ impl Held {
         directory: &Path,
         arguments: &[&str],
     ) -> Observed {
-        let output: Output = self
-            .command(directory, arguments)
-            .stdin(Stdio::null())
-            .output()
-            .expect("the command starts");
+        // What: the command as a value this file's wait can take.
+        // Why:  `output_of_within_bound` waits for the command it is handed, and `.output()` waits with no end.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const command = self.command(directory, arguments).stdin(null);
+        // ```
+        let mut command: Command = self.command(directory, arguments);
+        command.stdin(Stdio::null());
+        let bound: Duration = the_held_bound();
+        let output: Output = output_of_within_bound(&mut command, bound)
+            .expect("the command starts and ends within the bound its own line carries");
         return Observed {
             code: output.status.code(),
             stdout: output.stdout,
@@ -211,11 +260,44 @@ impl Held {
             .is_none();
     }
 
-    /// Let the filter go and collect the held add's result.
+    /// What:
+    ///  Let the filter go and collect the held add's result.
+    /// Why the shape this site takes:
+    ///  the child is already started here,
+    ///  so it cannot be rebuilt for `output_of_within_bound`;
+    ///  its two pipes are taken before the wait,
+    ///  the wait carries the bound the command's own line states,
+    ///  and the pipes are read once the child has ended,
+    ///  which is when nothing of its own can still arrive.
+    ///  That is the middle shape the package's guide names for a `.wait_with_output()` site,
+    ///  and the pair `child_test_process::finished` makes of the same two steps.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const stdout = child.stdout; const stderr = child.stderr;
+    /// const status = waitWithin(child, theHeldBound());
+    /// return { code: status.code, stdout: whatThePipeHolds(stdout), stderr: whatThePipeHolds(stderr) };
+    /// ```
     fn release_and_finish(&mut self) -> Observed {
         std::fs::write(self.fixture.root.join("release"), b"go").expect("release file");
-        let child: Child = self.child.take().expect("the held add was started");
-        let output: Output = child.wait_with_output().expect("the held add finishes");
+        let mut child: Child = self.child.take().expect("the held add was started");
+        // What: the held add's two pipes, taken before the wait so the wait may consume the child.
+        // Why:  the control reads what each command said, and `wait_within` answers the ending alone.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const stdout = child.stdout; const stderr = child.stderr;
+        // ```
+        let stdout_pipe: Option<std::process::ChildStdout> = child.stdout.take();
+        let stderr_pipe: Option<std::process::ChildStderr> = child.stderr.take();
+        let bound: Duration = the_held_bound();
+        let status: ExitStatus = wait_within(child, bound)
+            .expect("the held add finishes within the bound its own command line carries");
+        let output: Output = Output {
+            status,
+            stdout: super::child_test_process::what_the_pipe_holds(stdout_pipe),
+            stderr: super::child_test_process::what_the_pipe_holds(stderr_pipe),
+        };
         return Observed {
             code: output.status.code(),
             stdout: output.stdout,
@@ -232,7 +314,15 @@ impl Drop for Held {
             std::fs::write(self.fixture.root.join("release"), b"go");
         if let Some(mut child) = self.child.take() {
             let _killed: std::io::Result<()> = child.kill();
-            let _reaped: std::io::Result<std::process::ExitStatus> = child.wait();
+            // What: the killed add is reaped under the crate's own stop grace.
+            // Why:  a `Drop` cannot fail, so a reap it cannot complete is left to the kernel rather than waited for
+            //  with no end; `wait_within` ends the wait at the grace and answers the error this drop lets go.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const reaped: Result<ExitStatus> = waitWithin(child, STOP_GRACE);
+            // ```
+            let _reaped: std::io::Result<ExitStatus> = wait_within(child, STOP_GRACE);
         }
         remove(&self.fixture);
     }
