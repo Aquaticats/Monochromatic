@@ -231,6 +231,10 @@ none of them this round's.
 The split this page ranks first was measured on 2026-12-07 and did not land either:
 [`cli-git-source-layout-step-7-the-policy-folder-split-grows-the-allow-list.md`](cli-git-source-layout-step-7-the-policy-folder-split-grows-the-allow-list.md)
 holds that measurement.
+Note of 2026-12-07T23:10:58-05:00:
+it landed later that day,
+in the merge `d451a78a36` of 2026-12-07T22:59:10-05:00,
+after the project decided what the layout allow list takes when a folder is split.
 
 Reordering the move order.
 Pros:
