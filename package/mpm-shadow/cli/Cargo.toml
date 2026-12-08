@@ -6,6 +6,12 @@ edition = "2024"
 homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/mpm-shadow/cli"
 include = [
   "src/**/*.rs",
+  # The rustup target-tuple parts the library reads: `src/toolchain/manager_installs/what_a_rustup_name_names.rs`
+  # `include_str!`s it at compile time, so the published crate cannot build without it (`cargo package` verifies by
+  # compiling the unpacked tarball, which fails with `couldn't read ...rustup_target_tuple_parts.txt` without this
+  # line). Naming the one file rather than `src/**/*.txt` ships nothing else: the crate's other `.txt` under `src`,
+  # `dates_lean_retires.txt`, is read by a test alone, and a packaged test is not compiled.
+  "src/toolchain/manager_installs/rustup_target_tuple_parts.txt",
   "Cargo.toml",
   "Cargo.lock",
   "README.md",
