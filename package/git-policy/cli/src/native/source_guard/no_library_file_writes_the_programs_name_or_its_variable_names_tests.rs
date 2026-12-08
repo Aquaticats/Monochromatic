@@ -33,7 +33,7 @@
 //! expect(findings).toEqual(EXCUSED);
 //! ```
 
-use super::no_library_file_names_a_program_file_for_a_value_the_program_hands_in_tests::THE_THIRTEEN_FILES_THE_TABLE_PLACES_IN_THE_FIVE_LIBRARIES;
+use super::no_library_file_names_a_program_file_for_a_value_the_program_hands_in_tests::THE_EIGHTEEN_FILES_THE_TABLE_PLACES_IN_THE_FIVE_LIBRARIES;
 use super::source_scan_tests::source_text;
 
 /// What:
@@ -217,7 +217,7 @@ fn no_library_file_writes_the_programs_name_or_its_variable_names() {
     // ```ts
     // const findings = THE_THIRTEEN.flatMap(findingsIn);
     // ```
-    let findings: Vec<Finding> = THE_THIRTEEN_FILES_THE_TABLE_PLACES_IN_THE_FIVE_LIBRARIES
+    let findings: Vec<Finding> = THE_EIGHTEEN_FILES_THE_TABLE_PLACES_IN_THE_FIVE_LIBRARIES
         .iter()
         .copied()
         .flat_map(findings_in)

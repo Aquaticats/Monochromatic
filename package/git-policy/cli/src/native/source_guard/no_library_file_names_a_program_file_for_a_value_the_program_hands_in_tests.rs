@@ -38,15 +38,15 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const findings = PLACED_IN_THE_FIVE_LIBRARIES.flatMap((file) => codeLinesNamingOneOf(file, THE_FIVE_PROGRAM_FILES, file));
+//! const findings = PLACED_IN_THE_FIVE_LIBRARIES.flatMap((file) => codeLinesNamingOneOf(file, THE_TEN_PROGRAM_FILES, file));
 //! expect(findings).toEqual([]);
 //! ```
 
 use super::source_scan_tests::source_text;
 
 /// What:
-///  `THE_THIRTEEN_FILES_THE_TABLE_PLACES_IN_THE_FIVE_LIBRARIES` is the thirteen release files of the five libraries
-///  the plan's table places there which write one of this program's names or name one of `THE_FIVE_PROGRAM_FILES` today,
+///  `THE_EIGHTEEN_FILES_THE_TABLE_PLACES_IN_THE_FIVE_LIBRARIES` is the eighteen release files of the five libraries
+///  the plan's table places there which write one of this program's names or name a program file today,
 ///  named by its identity under this crate's `src/native`
 ///  and copied from that file's own row of the plan's table
 ///  (`doc/planning/cli-git-source-layout-target-tree-files.md`).
@@ -61,9 +61,9 @@ use super::source_scan_tests::source_text;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_THIRTEEN_FILES_THE_TABLE_PLACES_IN_THE_FIVE_LIBRARIES: readonly string[] = ['foundation/scratch_location.rs', /* ... */];
+/// const THE_EIGHTEEN_FILES_THE_TABLE_PLACES_IN_THE_FIVE_LIBRARIES: readonly string[] = ['foundation/scratch_location.rs', /* ... */];
 /// ```
-pub(crate) const THE_THIRTEEN_FILES_THE_TABLE_PLACES_IN_THE_FIVE_LIBRARIES: &[&str] = &[
+pub(crate) const THE_EIGHTEEN_FILES_THE_TABLE_PLACES_IN_THE_FIVE_LIBRARIES: &[&str] = &[
     "foundation/scratch_location.rs",
     "foundation/runtime_probe.rs",
     "foundation/diagnostic_lines_off_the_calling_thread.rs",
@@ -77,10 +77,15 @@ pub(crate) const THE_THIRTEEN_FILES_THE_TABLE_PLACES_IN_THE_FIVE_LIBRARIES: &[&s
     "push/wait_progress.rs",
     "lock/index_lock_holders.rs",
     "subvolume/fs_btrfs_test_support.rs",
+    "process/child_awaited_until_it_exits_or_the_service_is_stopped.rs",
+    "process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs",
+    "process/signal_relay.rs",
+    "process/signal_relay_without_relay.rs",
+    "worktree/worktree_trash_remove.rs",
 ];
 
 /// What:
-///  `THE_FIVE_PROGRAM_FILES` is the last segment of each program file the plan's change 3 stops a library naming:
+///  `THE_TEN_PROGRAM_FILES` is the last segment of each program file the plan's change 3 stops a library naming:
 ///  the names this program keeps on disk,
 ///  the read of a test-only switch,
 ///  the ceiling of one warning line,
@@ -93,14 +98,19 @@ pub(crate) const THE_THIRTEEN_FILES_THE_TABLE_PLACES_IN_THE_FIVE_LIBRARIES: &[&s
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_FIVE_PROGRAM_FILES: readonly string[] = ['wrapper_names_old_and_new', 'test_only_switches', 'wait_ceilings', 'push_deadline_and_patience_settings', 'push_limit_held_for_an_ordering'];
+/// const THE_TEN_PROGRAM_FILES: readonly string[] = ['wrapper_names_old_and_new', 'test_only_switches', 'wait_ceilings', 'push_deadline_and_patience_settings', 'push_limit_held_for_an_ordering'];
 /// ```
-const THE_FIVE_PROGRAM_FILES: &[&str] = &[
+const THE_TEN_PROGRAM_FILES: &[&str] = &[
     "wrapper_names_old_and_new",
     "test_only_switches",
     "wait_ceilings",
     "push_deadline_and_patience_settings",
     "push_limit_held_for_an_ordering",
+    "child_environment",
+    "forwarding",
+    "stopped_git_locks",
+    "stop_of_a_push_and_sweep_of_its_locks",
+    "worktree_path_failure_message",
 ];
 
 /// What:
@@ -126,7 +136,7 @@ struct Excused {
     /// counting from one.
     number: usize,
     /// The program file's last segment,
-    /// as `THE_FIVE_PROGRAM_FILES` spells it.
+    /// as `THE_TEN_PROGRAM_FILES` spells it.
     word: &'static str,
     /// The record that keeps the line,
     /// named by its file and its section.
@@ -147,16 +157,88 @@ struct Excused {
 /// ```ts
 /// const EXCUSED: readonly Excused[] = [{ file: 'push/wait_progress.rs', number: 23, word: 'push_deadline_and_patience_settings', why: '...' }];
 /// ```
-const EXCUSED: &[Excused] = &[Excused {
-    file: "push/wait_progress.rs",
-    number: 23,
-    word: "push_deadline_and_patience_settings",
-    why: "doc/planning/cli-git-source-layout-target-tree.md, section \"How round 7 runs: one placement table and one mover\": \
-          positive_seconds moves with the mover's sweep of push/, and this use waits for it",
-}];
+const EXCUSED: &[Excused] = &[
+    Excused {
+        file: "foundation/scratch_location.rs",
+        number: 61,
+        word: "child_environment",
+        why: "doc/planning/cli-git-source-layout-target-tree.md, section \"How round 7 runs: one placement table and one mover\": \
+              environment_value moves into the scratch places with the change of its signature, as a round of its own after the mover",
+    },
+    Excused {
+        file: "process/child_awaited_until_it_exits_or_the_service_is_stopped.rs",
+        number: 46,
+        word: "stopped_git_locks",
+        why: "doc/planning/cli-git-source-layout-target-tree.md, section \"Changes so that a library stands alone\": \
+              the after-stop action hands the lock ledger in, and no change of the plan removes this use yet",
+    },
+    Excused {
+        file: "process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs",
+        number: 37,
+        word: "forwarding",
+        why: "doc/planning/cli-git-source-layout-target-tree.md, \"Items that move down into the libraries\": \
+              ChildOutcome and outcome_of move to how_a_child_program_ended when the library is lifted",
+    },
+    Excused {
+        file: "process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs",
+        number: 44,
+        word: "stopped_git_locks",
+        why: "doc/planning/cli-git-source-layout-target-tree.md, section \"Changes so that a library stands alone\": \
+              the after-stop action hands the lock ledger in, and no change of the plan removes this use yet",
+    },
+    Excused {
+        file: "process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs",
+        number: 91,
+        word: "stop_of_a_push_and_sweep_of_its_locks",
+        why: "doc/planning/cli-git-source-layout-target-tree.md, section \"Changes so that a library stands alone\": \
+              the after-stop action hands the sweep in, and no change of the plan removes this use yet",
+    },
+    Excused {
+        file: "process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs",
+        number: 274,
+        word: "wait_ceilings",
+        why: "doc/planning/cli-git-source-layout-target-tree.md, section \"Changes so that a library stands alone\": \
+              the ceiling a step the kernel holds is ended at travels in with the watcher's terms, and this call waits for it",
+    },
+    Excused {
+        file: "process/signal_relay.rs",
+        number: 65,
+        word: "forwarding",
+        why: "doc/planning/cli-git-source-layout-target-tree.md, \"Items that move down into the libraries\": \
+              ChildOutcome and outcome_of move to how_a_child_program_ended when the library is lifted",
+    },
+    Excused {
+        file: "process/signal_relay_without_relay.rs",
+        number: 24,
+        word: "forwarding",
+        why: "doc/planning/cli-git-source-layout-target-tree.md, \"Items that move down into the libraries\": \
+              ChildOutcome and outcome_of move to how_a_child_program_ended when the library is lifted",
+    },
+    Excused {
+        file: "process/signal_relay_without_relay.rs",
+        number: 79,
+        word: "forwarding",
+        why: "doc/planning/cli-git-source-layout-target-tree.md, \"Items that move down into the libraries\": \
+              ChildOutcome and outcome_of move to how_a_child_program_ended when the library is lifted",
+    },
+    Excused {
+        file: "push/wait_progress.rs",
+        number: 23,
+        word: "push_deadline_and_patience_settings",
+        why: "doc/planning/cli-git-source-layout-target-tree.md, section \"How round 7 runs: one placement table and one mover\": \
+              positive_seconds moves with the mover's sweep of push/, and this use waits for it",
+    },
+    Excused {
+        file: "worktree/worktree_trash_remove.rs",
+        number: 57,
+        word: "worktree_path_failure_message",
+        why: "doc/planning/cli-git-source-layout-target-tree.md, section \"The stand-alone test\": \
+              no change of the plan reaches this use yet, and the report names it as open",
+    },
+];
 
 /// What:
-///  `Finding` is one code line of a library file that names one of `THE_FIVE_PROGRAM_FILES`:
+///  `Finding` is one code line of a library file that names one of `THE_TEN_PROGRAM_FILES`:
 ///  the file's identity,
 ///  the line's number counting from one,
 ///  and the line.
@@ -240,7 +322,7 @@ fn names(
 }
 
 /// What:
-///  `findings_in` is every code line of the file `file` that names one of `THE_FIVE_PROGRAM_FILES`.
+///  `findings_in` is every code line of the file `file` that names one of `THE_TEN_PROGRAM_FILES`.
 /// Why:
 ///  The reading is the plan's own check:
 ///  every use of a program file by a library file,
@@ -276,7 +358,7 @@ fn findings_in(file: &'static str) -> Vec<Finding> {
         if line.trim_start().starts_with("//") {
             continue;
         }
-        let Some(word) = THE_FIVE_PROGRAM_FILES
+        let Some(word) = THE_TEN_PROGRAM_FILES
             .iter()
             .copied()
             .find(|word| return names(line, word))
@@ -294,7 +376,7 @@ fn findings_in(file: &'static str) -> Vec<Finding> {
 }
 
 /// What:
-///  `THE_FIVE_PROGRAM_FILE_PATHS` is the release file each of `THE_FIVE_PROGRAM_FILES` is written in,
+///  `THE_TEN_PROGRAM_FILE_PATHS` is the release file each of `THE_TEN_PROGRAM_FILES` is written in,
 ///  by its identity under `src/native`.
 /// Why:
 ///   The anchor reads each one,
@@ -302,9 +384,9 @@ fn findings_in(file: &'static str) -> Vec<Finding> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_FIVE_PROGRAM_FILE_PATHS: readonly string[] = ['foundation/wrapper_names_old_and_new.rs', 'foundation/test_only_switches.rs', 'service/wait_ceilings.rs', 'push/push_deadline_and_patience_settings.rs', 'push/push_limit_held_for_an_ordering.rs'];
+/// const THE_TEN_PROGRAM_FILE_PATHS: readonly string[] = ['foundation/wrapper_names_old_and_new.rs', 'foundation/test_only_switches.rs', 'service/wait_ceilings.rs', 'push/push_deadline_and_patience_settings.rs', 'push/push_limit_held_for_an_ordering.rs'];
 /// ```
-const THE_FIVE_PROGRAM_FILE_PATHS: &[&str] = &[
+const THE_TEN_PROGRAM_FILE_PATHS: &[&str] = &[
     "foundation/wrapper_names_old_and_new.rs",
     "foundation/test_only_switches.rs",
     "service/wait_ceilings.rs",
@@ -325,7 +407,7 @@ const THE_FIVE_PROGRAM_FILE_PATHS: &[&str] = &[
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(THE_THIRTEEN_FILES_THE_TABLE_PLACES_IN_THE_FIVE_LIBRARIES.flatMap(findingsIn)).toEqual([]);
+/// expect(THE_EIGHTEEN_FILES_THE_TABLE_PLACES_IN_THE_FIVE_LIBRARIES.flatMap(findingsIn)).toEqual([]);
 /// ```
 #[test]
 fn no_library_file_names_a_program_file_for_a_value_the_program_now_hands_in() {
@@ -335,9 +417,9 @@ fn no_library_file_names_a_program_file_for_a_value_the_program_now_hands_in() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // THE_FIVE_PROGRAM_FILE_PATHS.forEach((file) => expect(sourceText(file).length).toBeGreaterThan(0));
+    // THE_TEN_PROGRAM_FILE_PATHS.forEach((file) => expect(sourceText(file).length).toBeGreaterThan(0));
     // ```
-    for file in THE_FIVE_PROGRAM_FILE_PATHS.iter().copied() {
+    for file in THE_TEN_PROGRAM_FILE_PATHS.iter().copied() {
         let text: String = source_text(file);
         assert!(
             !text.is_empty(),
@@ -349,9 +431,9 @@ fn no_library_file_names_a_program_file_for_a_value_the_program_now_hands_in() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const findings = THE_THIRTEEN_FILES_THE_TABLE_PLACES_IN_THE_FIVE_LIBRARIES.flatMap(findingsIn);
+    // const findings = THE_EIGHTEEN_FILES_THE_TABLE_PLACES_IN_THE_FIVE_LIBRARIES.flatMap(findingsIn);
     // ```
-    let findings: Vec<Finding> = THE_THIRTEEN_FILES_THE_TABLE_PLACES_IN_THE_FIVE_LIBRARIES
+    let findings: Vec<Finding> = THE_EIGHTEEN_FILES_THE_TABLE_PLACES_IN_THE_FIVE_LIBRARIES
         .iter()
         .copied()
         .flat_map(findings_in)
