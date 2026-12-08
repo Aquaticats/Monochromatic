@@ -45,7 +45,7 @@ use crate::candidate::candidate_version::{
     CandidateVersion,
 };
 /// The planner's content seam and its failure.
-use crate::dependent_version::dependent_version_content::{
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_content::{
     ContentUnavailable,
     TrackedMode,
     TrackedPath,

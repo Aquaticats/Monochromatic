@@ -14,7 +14,7 @@
 
 /// The case evaluator,
 /// the fixture reader and the parser.
-use crate::dependent_version::dependent_version_test_support::MemoryWorkspace;
+use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_test_support::MemoryWorkspace;
 use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::dependent_version_fixture_cases::evaluate;
 use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::dependent_version_fixture_json::{
     canonical,
