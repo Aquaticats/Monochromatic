@@ -28,7 +28,10 @@ use crate::lock::holder_scan_evidence::HolderEvidence;
 use crate::process::the_file_a_descriptor_holds_open::OpenedFile;
 /// The disposable folder a control writes its own process table under,
 /// and the one helper that writes a stand-in process's name.
-use crate::testing::test_support::{
+/// The file is named rather than the re-export,
+/// because this file follows the scan into its library,
+/// and the re-export's own file is placed in the program.
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
     saying_its_program_is,
