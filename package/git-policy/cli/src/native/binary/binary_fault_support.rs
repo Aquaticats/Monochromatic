@@ -402,20 +402,9 @@ pub(super) fn verify_recovery(
 }
 
 /// `verify_recovery` with the way each command is run given,
-/// and with no pack listed before the fault:
-///  nothing of a finished pack's shape is set aside, so a pack with no index fails the read.
-pub(super) fn verify_recovery_with(
-    fixture: &Fixture,
-    repo: &Path,
-    label: &str,
-    said: &str,
-    run_commit: fn(&Fixture, &Path, &[&str]) -> Observed,
-) -> Result<(), String> {
-    return verify_recovery_with_the_packs_before(fixture, repo, label, said, run_commit, &[]);
-}
-
-/// `verify_recovery_with` with the packs the pack directory held complete before the faulted command
-/// started.
+/// and with the packs the pack directory held complete before the faulted command started:
+/// a caller that names none passes an empty slice,
+/// and nothing of a finished pack's shape is then set aside.
 /// The settled runner (`run_commit`) waits,
 /// as every wrapped command of
 ///  the fixture does,

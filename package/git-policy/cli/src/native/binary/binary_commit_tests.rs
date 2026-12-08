@@ -343,12 +343,6 @@ fn git_packing_file(name: &str) -> Option<GitPackingFile> {
             written_at: "builtin/repack.c's `.tmp-%d-pack` and generated_pack_populate's `-%s%s`",
         });
     }
-    if is_a_finished_pack_name(name) {
-        return Some(GitPackingFile {
-            what: "one file of a pack Git's own packing had not finished installing",
-            written_at: "pack-write.c's stage_tmp_packfiles and rename_tmp_packfile_idx, which rename the pack before its index",
-        });
-    }
     for &(lock, what, written_at) in MULTI_PACK_INDEX_LOCKS {
         if name == lock {
             return Some(GitPackingFile {
@@ -1147,6 +1141,20 @@ fn a_pack_a_fault_had_installed_whole_is_left_alone_when_its_index_goes() {
     assert_nothing_left_with_the_packs_before(&fixture, repo.as_path(), packs_before.as_slice());
     remove_settled(&fixture);
 }
+
+/// What:
+///  The same lone pack is a leftover when the read is given no listing of the pack directory:
+///  nothing tells it that the pack ever had an index,
+///  so it is a new pack with no index,
+///  which is what this wrapper's own commit writer leaves between its two renames.
+/// Why:
+///  A read that set this shape aside whenever it stood alone would forgive exactly the kill
+///  the `renameat2` sweeps aim at.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// plant(join(packDir, 'pack-<hex>.pack')); expect(() => read()).toThrow('a new pack with no index beside it');
+/// ```
 #[test]
 fn a_new_pack_with_no_index_is_reported_when_no_listing_is_given() {
     let fixture: Fixture = fixture("pack-read-no-listing");
@@ -1162,20 +1170,6 @@ fn a_new_pack_with_no_index_is_reported_when_no_listing_is_given() {
     );
     remove_settled(&fixture);
 }
-
-/// What:
-///  The same lone pack is a leftover when the read is given no listing of the pack directory:
-///  nothing tells it that the pack ever had an index,
-///  so it is a new pack with no index,
-///  which is what this wrapper's own commit writer leaves between its two renames.
-/// Why:
-///  A read that set this shape aside whenever it stood alone would forgive exactly the kill
-///  the `renameat2` sweeps aim at.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// plant(join(packDir, 'pack-<hex>.pack')); expect(() => read()).toThrow('a new pack with no index beside it');
-/// ```
 
 /// How many small files the maintenance control stages,
 /// so that loose objects far exceed `gc.auto`.
