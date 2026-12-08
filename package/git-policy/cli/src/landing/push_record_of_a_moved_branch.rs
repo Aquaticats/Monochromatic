@@ -7,7 +7,7 @@
 //! a revert,
 //! an applied patch or a pull's merge adds commits that the next commit would otherwise be the first to push,
 //! and the record of that push must outlive a command killed before its values travel
-//! (`service_push_programs_held_in_memory`).
+//! (`push_record_waiting_for_its_programs`).
 //! The record is written into the queue before anything asks whether a service can be reached,
 //! so a context with no route leaves the push on disk for the next wake,
 //! and the values that push must run with go with the wake that follows the record.
@@ -65,7 +65,7 @@ pub(crate) fn push_record_item(
     parent: &str,
 ) -> WorkItem {
     // The command that moved the branch is what asks for this push, so its own environment answers whether a transport was
-    //  chosen; the values themselves travel with the wake and are written nowhere (`service_push_programs_held_in_memory`).
+    //  chosen; the values themselves travel with the wake and are written nowhere (`push_record_waiting_for_its_programs`).
     return WorkItem {
         kind: WorkKind::Push,
         repository: repository.to_path_buf(),
@@ -75,7 +75,7 @@ pub(crate) fn push_record_item(
         parent: parent.to_string(),
         created: now_iso(),
         tries: 0,
-        transport: crate::service::service_push_programs_held_in_memory::of_this_process()
+        transport: crate::service::service_protocol_programs_of_a_request::of_this_process()
             .transport,
     };
 }
@@ -165,14 +165,14 @@ pub fn hand_over_push(
     // What: The programs of this command, and whether it chose the transport the push speaks through, go with the wake.
     // Why:  Nothing of them may be written (the two command lines can hold a password), and the push runs after this command has
     //  gone, so the message that announces the record is the last moment they can reach the service that runs it, which holds them
-    //  in its memory alone (`service_push_programs_held_in_memory`).
+    //  in its memory alone (`push_record_waiting_for_its_programs`).
     let programs: Vec<(
         String,
-        crate::service::service_push_programs_held_in_memory::PushPrograms,
+        crate::service::service_protocol_programs_of_a_request::PushPrograms,
     )> = match record {
         Some(id) => vec![(
             id,
-            crate::service::service_push_programs_held_in_memory::of_this_process(),
+            crate::service::service_protocol_programs_of_a_request::of_this_process(),
         )],
         None => Vec::new(),
     };

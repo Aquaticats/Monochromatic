@@ -93,8 +93,8 @@ pub(crate) async fn end_the_plans_of_a_gone_repository_awaiting(
     }
     // What: Every value held against a push record of that repository is given up with its plans.
     // Why:  A repository the filesystem proves gone has no push that can run, and a value of a record nothing will run keeps a
-    //  command line that can hold a password (`service_push_programs_held_in_memory`).
-    crate::service::service_push_programs_held_in_memory::forget_every(git_dir);
+    //  command line that can hold a password (`push_record_waiting_for_its_programs`).
+    crate::landing::push_record_waiting_for_its_programs::forget_every(git_dir);
     return Drained {
         wait: None,
         changes: replanning.changes,

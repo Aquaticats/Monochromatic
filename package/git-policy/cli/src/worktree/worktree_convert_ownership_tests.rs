@@ -5,12 +5,18 @@
 //! and the index lock held only from the proving pass to the end of the index rewrite.
 
 use super::*;
+/// The wait for a child the control started and ends itself,
+/// under a ceiling of its own.
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::subvolume::subvolume_lock::acquire;
 use crate::subvolume::subvolume_test_support_fixtures::{
     backdate,
     checkout_with_worktree,
 };
 use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
+/// The ceiling one child of a test is given,
+/// which is the crate's own bound for the `sleep` this file starts.
+use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
 use crate::testing::disposable_test_folders::remove;
 use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
@@ -382,7 +388,15 @@ fn a_dead_owners_claim_is_replaced_and_a_live_owners_claim_stops_the_conversion(
     }
     assert!(!admin.join(JOURNAL_NAME).exists(), "nothing was written");
     other.kill().expect("kill");
-    other.wait().expect("wait");
+    // What: `wait_within` collects the ending of the sleeper this control killed, under `CHILD_TEST_DEADLINE`.
+    // Why:  the claim has to be read for a process that is gone, and a sleeper that never ends must fail here instead
+    //  of holding the run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(other, CHILD_TEST_DEADLINE);   // throws at the ceiling
+    // ```
+    let _reaped = wait_within(other, CHILD_TEST_DEADLINE).expect("wait");
     plant_claim_for_tests(
         admin.as_path(),
         prefix,
@@ -514,6 +528,14 @@ fn a_conversion_is_refused_while_the_main_checkout_is_being_migrated() {
         "nothing was written"
     );
     migration.kill().expect("kill");
-    migration.wait().expect("wait");
+    // What: `wait_within` collects the ending of the sleeper this control killed, under `CHILD_TEST_DEADLINE`.
+    // Why:  the layout this control removes is read after that process is gone, and a sleeper that never ends must
+    //  fail here instead of holding the run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reaped = waitWithin(migration, CHILD_TEST_DEADLINE);   // throws at the ceiling
+    // ```
+    let _reaped = wait_within(migration, CHILD_TEST_DEADLINE).expect("wait");
     remove(parent.as_path());
 }

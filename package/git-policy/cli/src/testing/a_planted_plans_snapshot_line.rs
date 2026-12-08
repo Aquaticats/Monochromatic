@@ -25,11 +25,11 @@ use super::the_destruction_plan_a_control_plants::{
     APlanAControlPlants,
     a_guid,
 };
-use super::the_destruction_plans_writer::{
+use crate::worktree_clone_removal_proof_and_plan::plan_record::{
     PlanAttempt,
     PlanSnapshot,
-    SnapshotOutcome,
 };
+use crate::worktree_clone_removal_proof_and_plan::plan_words::SnapshotOutcome;
 
 /// The name a planted plan gives the clone's own first snapshot,
 /// which ends the line's `name=` field.

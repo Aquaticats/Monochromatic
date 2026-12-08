@@ -53,7 +53,7 @@ impl PushRetries {
     ///  which `item` does not name.
     /// Why:
     ///   A plan is the one thing that runs a retryable push's record again
-    ///  (`service_push_programs_held_in_memory`),
+    ///  (`push_record_waiting_for_its_programs`),
     ///  so a plan this one replaces leaves a record that can never run,
     ///  and a value that can hold a password may not outlive it here.
     /// A plan replaced by one of the same record keeps the values:
@@ -98,7 +98,7 @@ impl PushRetries {
             due,
         });
         for gone in replaced {
-            crate::service::service_push_programs_held_in_memory::forget(git_dir, gone.as_str());
+            crate::landing::push_record_waiting_for_its_programs::forget(git_dir, gone.as_str());
         }
     }
 
@@ -108,7 +108,7 @@ impl PushRetries {
     ///  or the person must act,
     ///  and give up the values of every record that plan carried.
     /// Why:
-    ///   A plan is the one thing that keeps a retryable push's values (`service_push_programs_held_in_memory`),
+    ///   A plan is the one thing that keeps a retryable push's values (`push_record_waiting_for_its_programs`),
     ///  and a later push of the branch that lands ends such a plan just as a try that fails for good does;
     ///  the record a dropped plan carried can never run again,
     ///  so a value that can hold a password may not outlive it in this service's memory.
@@ -136,7 +136,7 @@ impl PushRetries {
             .collect();
         self.waiting = without_branch(std::mem::take(&mut self.waiting), git_dir, branch_ref);
         for item in ended {
-            crate::service::service_push_programs_held_in_memory::forget(git_dir, item.as_str());
+            crate::landing::push_record_waiting_for_its_programs::forget(git_dir, item.as_str());
         }
     }
 

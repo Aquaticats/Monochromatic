@@ -6,7 +6,7 @@
 //! `GIT_SSH_COMMAND` and `GIT_PROXY_COMMAND` are whole
 //!  command lines that can hold a password,
 //! so nothing of them is written and a service that restarted has none of
-//!  them (`service_push_programs_held_in_memory`).
+//!  them (`push_record_waiting_for_its_programs`).
 //! A push whose command chose its transport must then stop rather than
 //!  run through the manager's environment:
 //! that would speak a way its person did not ask for,
@@ -77,7 +77,7 @@ pub enum TransportGone {
 /// const gone = (held, transport) => !transport ? undefined : held === undefined ? 'theServiceWasStartedAgain' : held.notText.some(isTransportName) ? 'theValueCouldNotTravel' : undefined;
 /// ```
 pub fn gone(
-    held: Option<&crate::service::service_push_programs_held_in_memory::PushPrograms>,
+    held: Option<&crate::service::service_protocol_programs_of_a_request::PushPrograms>,
     transport: bool,
 ) -> Option<TransportGone> {
     if !transport {
@@ -87,7 +87,7 @@ pub fn gone(
         return Some(TransportGone::TheServiceWasStartedAgain);
     };
     let unspellable: bool = programs.not_text.iter().any(|name| {
-        return crate::service::service_push_programs_held_in_memory::TRANSPORT
+        return crate::service::service_protocol_programs_of_a_request::TRANSPORT
             .contains(&name.as_str());
     });
     return if unspellable {

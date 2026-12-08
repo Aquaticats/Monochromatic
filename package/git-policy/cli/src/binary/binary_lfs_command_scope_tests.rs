@@ -24,6 +24,8 @@ use super::commit::{
     remove_settled,
     wrapped_commit,
 };
+/// The harness's own reading of the bound one command's line states.
+use super::support_observation_bound::line_bound_of;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
 use crate::support_native_git_command::direct;
@@ -36,11 +38,13 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
     stderr_of,
 };
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::OsStr;
 use std::path::{
     Path,
     PathBuf,
 };
+use std::time::Duration;
 
 /// The variable the `--config-env` control names its push URL through.
 const PUSH_URL_VARIABLE: &str = "FIXTURE_PUSH_URL";
@@ -162,11 +166,14 @@ fn remote_main(
     fixture: &Fixture,
     remote: &Path,
 ) -> String {
-    let output = direct(fixture)
+    let mut command: std::process::Command = direct(fixture);
+    command
         .arg(format!("--git-dir={}", remote.display()))
-        .args(["rev-parse", "--verify", "--quiet", "refs/heads/main"])
-        .output()
-        .expect("rev-parse starts");
+        .args(["rev-parse", "--verify", "--quiet", "refs/heads/main"]);
+    // The bound is the one the command's own line states (`NATIVE_GIT_BOUND_SECONDS`, the supervisor's shared
+    //  backstop), read by the harness's own reader of that line, so this wait ends the query where the line does.
+    let within: Duration = line_bound_of(&command).kept;
+    let output = output_of_within_bound(&mut command, within).expect("rev-parse starts");
     let text: String = String::from_utf8_lossy(output.stdout.as_slice())
         .trim()
         .to_owned();

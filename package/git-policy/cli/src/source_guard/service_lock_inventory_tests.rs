@@ -74,6 +74,10 @@ const COVERED_PREFIXES: &[&str] = &[
     "the_queue_and_its_thread",
     "slot_identity_",
     "per_slot_",
+    // The one place a push's programs are kept (`landing/push_record_waiting_for_its_programs.rs`), which holds the lock
+    //  its landing and the round that runs its push share, and which arrived here from the service program when those
+    //  values left it for the message and the push record that waits for them.
+    "push_record_",
 ];
 
 /// The source files that ship nothing:
@@ -134,7 +138,7 @@ const INVENTORY: &[&str] = &[
     // The programs and transport settings each queued push record still has, in memory only:
     //  a landing records them for the record its commit became and the round that runs that record takes them, so two
     //  threads reach the list, and under it one entry is looked up, replaced or removed while nothing of it touches a disk.
-    "service/service_push_programs_held_in_memory.rs",
+    "landing/push_record_waiting_for_its_programs.rs",
     // The lines of one queue waiting for the stream they are written to, how many found no room, and which line the
     //  stream has reached: the diagnostic lines' queue and the service log's queue are this one mechanism
     //  (`foundation/the_queue_and_its_thread.rs`), so one entry covers both. A caller hands a line and goes on while one

@@ -24,6 +24,7 @@
 //! ```
 
 use crate::foundation::line_sink::LineSink;
+use crate::foundation::plain_file::GIT_FILE_LIMIT;
 use crate::foundation::plain_file::read_plain_file;
 /// A name another program chose,
 /// shown so no byte of it can act on the line it lands in,
@@ -50,10 +51,7 @@ use crate::subvolume::subvolume_index_file_options::{
 };
 use crate::subvolume::subvolume_index_files::refresh_index_file_report;
 use crate::subvolume::subvolume_platform::Platform;
-use crate::worktree::worktree_convert_candidate::{
-    Candidate,
-    GIT_FILE_LIMIT,
-};
+use crate::worktree::worktree_convert_candidate::Candidate;
 use crate::worktree::worktree_convert_filled_stages::{
     removal_refusal,
     swap_refusals,

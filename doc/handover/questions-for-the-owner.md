@@ -1071,6 +1071,149 @@ under the section named.
 - The held brief that would have made a kill test's verdict wait for Git's own upkeep never starts.
   The round that merged as `7d359cdad2` ended the same reds another way,
   and its whole run shows none of them.
+- Recorded at 2026-12-08T12:04:53-05:00,
+  after one whole merge read was spent on a round that could not merge:
+  before a round of Rust gets a merge reader,
+  the session reads the commit in the first line of each of its six runs' logs against its tip,
+  beside the dry merge.
+  A round whose runs stand on an older commit from which Rust differs is resumed and not read.
+  Every running round was told the order that needs no second run:
+  merge `main`,
+  then all six runs on that one commit,
+  and no further merge of `main` unless the dry merge fails.
+- One exception to that bar,
+  for the round that bounds the waits of the remaining controls and fixtures of the `binary` folder.
+  Its Rust files are test files that only the executable's test target mounts,
+  so its whole library run on an older commit is accepted.
+  Its clippy,
+  format check and executable run stand on a commit that differs from its tip only by test files of another round,
+  none of which its files name.
+  The session measured both by script and its reader confirms them.
+- Everything the folder-moving tool still needs before a real move is one brief of several commits,
+  each with a control of its own,
+  where several rounds in a row were planned.
+  It takes the place of the held brief on widening,
+  which never starts.
+  The rows for the unplaced test files and the unvisited folders are one data brief that waits for nothing.
+- The round on the push,
+  hook,
+  SSH and LFS controls merged with one control asking for less than `main`'s did:
+  it moved the check that the command itself pushed nothing to before the command.
+  Its reader asked the session to rule.
+  The move is not accepted as the end state:
+  a later round puts the check back in a form that does not race,
+  and no kept log supports the round's sentence that `main` has the same race.
+- `lint:types` of `package/mpm-shadow/cli` now checks and lints both arms,
+  the one a release ships and the one a control runs.
+  A round chose that on its own and its reader named it for the owner;
+  the session keeps it,
+  because nothing checked before is checked no longer and undoing it is one line.
+- The new source guard of mpm-shadow misses shapes that no file of the crate holds today:
+  a guarded one-line item with a brace group,
+  and a read after a comment marker inside a string.
+  Its reader asked whether that holds the merge;
+  it does not.
+  Both are stated here and go to the package's next brief,
+  with one wrong doc comment,
+  and get no round of their own.
+- A test wait converted from `Command::output()` now inherits the test's own standard input,
+  where it had none.
+  No run has met a difference,
+  so it is stated here and gets no round.
+- A round built on a branch that has not merged gets no merge read while it conflicts with `main`.
+  The rounds on the repair's and the parallel test files wait that way for the lift of the test folders.
+- Recorded at 2026-12-08T12:56:23-05:00,
+  on the owner's standing question whether the work runs side by side well enough,
+  measured at 12:48:
+  16 rounds ran of a ceiling of 40,
+  five of ten reader seats were in use,
+  and six rounds that had ended between 12:31 and 12:48 had no reader.
+  The cause was the session's own:
+  it had set its watcher to say nothing of the wrapper's rounds while every seat was taken,
+  and left it so when seats came free.
+  The watcher never runs that way again;
+  a round that ends while no seat is free is checked at once and waits ready.
+- Of 160 runs of wrapper rounds that ended that day by 12:48,
+  87 were first runs,
+  55 second runs and 18 later ones.
+  The session treats a second run as the cost to cut:
+  the dry merge and the six runs' commits are read before a reader is given,
+  and every running round was told the order of merge and runs.
+- A merge reader's arm that is only read is a plain export of the commit and no worktree.
+  Measured:
+  the export takes 11.6 s,
+  the split's command reads it as it reads the checkout,
+  and two readers' worktrees took 25 and 28 minutes to make under load.
+  It stands in the bounds every merge reader is given.
+- Which commit of `main` a round's tip holds is read from Git by the session and never from the round's report.
+  The session told the owner at 11:44 that one round's runs stood on `main` as of 11:24;
+  its reader found 10:44,
+  and the session said so.
+- The round that bounds the waits of the ZFS add arms was held for two lines of a machine listing quoted in its page.
+  It was run a third time for the page alone,
+  with no merge of `main`,
+  so that its six runs stand.
+  The linter's findings in doc comments it added to test files stay for a later round,
+  because mending them would owe the six runs again.
+- Two tests that began to fail in whole runs with merges of that morning get their mend at once,
+  under the rule that a red control on `main` is a defect and no feature:
+  the diagnostic line's test,
+  whose brief the session wrote by hand from a reader's trace,
+  and the two tests of the queued push,
+  which failed in none of 142 whole runs before the merge that changed their wait and in two of thirteen after it.
+- The test waits that the fourteen paying rounds of round 12 leave in the ledger,
+  68 by the session's count,
+  get one brief-writing round that says of each who pays it,
+  and briefs for those nobody pays.
+- No control fails when the repair's window for a silent open connection is filled with another value.
+  No run has met that and no work is lost by it,
+  so it is stated here,
+  and the next brief that changes that test file carries the one assertion.
+- One row of placement data is not written now:
+  the one that would send `repo_read/the_output_a_captured_query_gives.rs` to the folder its own doc names.
+  Its reader measured that it ends one pair of folders and opens another,
+  so the count stays the same;
+  the pair goes to the rounds that end pairs by moving items.
+- Recorded at 2026-12-08T12:57:38-05:00:
+  a merge reader held the round on the copy of a `Cargo.lock` and asked the session to rule.
+  The round makes its private folder with `std::fs::DirBuilder`,
+  where the project's record on file saving gives the private folder to `tokio::fs::DirBuilder`,
+  and the round's stated reason was false.
+  The session admitted the standard-library call for this caller.
+  Tokio's own source,
+  read that hour,
+  shows that its `create` builds a `std::fs::DirBuilder` with the same `recursive` and `mode`
+  and runs it on its blocking pool;
+  the caller holds no `async fn`,
+  so nothing there could await the wrapper.
+  The record's sentence stands as it is.
+  The false sentence in the round's doc comments is corrected by the next round that changes those files.
+- Recorded at 2026-12-08T13:07:16-05:00:
+  a merge reader now resolves one kind of conflict itself,
+  where until now every conflict sent the round back for another run and another read.
+  The kind:
+  every conflicted hunk is lines that both sides added at one place of a list,
+  such as the module declarations of an index file,
+  a ledger file,
+  or the list of published names;
+  neither side changed or removed a line there,
+  and the two sides add different items.
+  The reader keeps both sides' lines,
+  checks the file's format,
+  and shows that neither round changed a helper the other's added file calls.
+  The ground:
+  one round's third run ended clean and then met exactly this,
+  two guards each adding one module line to the same index;
+  and a tree merged without conflict is built by nobody either.
+- The session withdrew its own rule that a reader's comparison of pairs stands
+  when a later merge changed no row of the round's own files.
+  A reader showed a pair opening with no such row changed.
+  The comparison is made again on `main` as it stands whenever rows or moved items merged in between.
+- A row of placement data cannot place a test file that has no source file beside it:
+  a round measured that the mover reads no row for such a file.
+  The plan that rows would end most of the mover's remaining refusals was wrong.
+  Those lines go to the one tool brief,
+  which is written anew before it starts.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 

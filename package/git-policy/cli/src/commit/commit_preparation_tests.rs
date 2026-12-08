@@ -38,14 +38,19 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repeating_a_pass_until_it_settles::Convergence;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::StageRequest;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::repo_read::repository_facts_git_provider::git_facts;
 use crate::shadow::shadow_create::create_shadow_repository;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::test_support::REAL_GIT;
 use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within;
+use crate::testing::test_support::fixture_git_commands::query_answer::QueryAnswer;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::testing::test_support::fixture_git_commands::query_ending::QueryEnding;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::{git_context, git_text};
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{git_context, git_text};
 use crate::transaction::transaction_journal::TransactionMode;
 use std::ffi::OsString;
 use std::path::PathBuf;
@@ -53,6 +58,23 @@ use std::rc::Rc;
 
 /// A fixed transaction ID of the shape the registry accepts.
 const TRANSACTION: &str = "0b6c2c1e-6f5b-4d0e-9a55-3f5d8e2f6a10";
+
+/// The bound every query of real Git in this file's controls runs under.
+/// Why `FIXTURE_GIT_BOUND`:
+///  it is this crate's own bound for one real-Git query of a control,
+///  sixty seconds sized from the longest `fsync` stall a trivial command showed on this host (4.74 s,
+///  `doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md`),
+///  so this file names the crate's own constant rather than a number of its own.
+const REAL_GIT_BOUND: std::time::Duration = FIXTURE_GIT_BOUND;
+
+/// The longest a fixture `ssh-keygen` may run here.
+/// Why twenty seconds:
+///  the ed25519 key it writes took 4 to 5 ms in five runs on the rented machine this round sized it on
+///  (measured 2026-12-08,
+///  worst 5 ms),
+///  so twenty seconds is four thousand times the measured worst and only a hang reaches it;
+///  it is also the ceiling `worktree/shell_quote_tests.rs` gives its own shell that answers in milliseconds.
+const SSH_KEYGEN_BOUND: std::time::Duration = std::time::Duration::from_secs(20);
 
 /// Everything one preparation fixture produced.
 struct Fixture {
@@ -291,6 +313,13 @@ fn git_in_layers(
     directory: &Path,
     arguments: &[&str],
 ) -> std::process::Output {
+    // What: the fixture Git run with the variables a context names, built before it is run.
+    // Why:  `output_of_within_bound` starts the child and ends a Git that never answers at `REAL_GIT_BOUND`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = commandOf(REAL_GIT).cwd(directory).envClear().env('PATH', '/usr/bin:/bin');
+    // ```
     let mut command = std::process::Command::new(REAL_GIT);
     command
         .current_dir(directory)
@@ -299,10 +328,85 @@ fn git_in_layers(
     for (name, value) in context.overlay.iter() {
         command.env(name, value);
     }
-    return command
-        .args(arguments)
-        .output()
-        .expect("native Git control");
+    command.args(arguments);
+    // What: the output of that one query, or a failure when the ceiling ended it.
+    // Why:  `&mut command` lends the built command to the helper, which starts the child and reaps it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return outputOfWithinBound(command, REAL_GIT_BOUND).expect('native Git control');
+    // ```
+    return output_of_within_bound(&mut command, REAL_GIT_BOUND).expect("native Git control");
+}
+
+/// The name Git gives the commit object `raw` once it writes it into `repo`'s object database,
+/// under `REAL_GIT_BOUND`.
+/// Why `real_git_within`:
+///  it hands the object's bytes to `git hash-object --stdin` from a thread of its own
+///  and ends the query at the bound,
+///  so a Git that never answers fails the control instead of holding the suite.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeCommitObject(repo, raw) { const answer = realGitWithin(REAL_GIT, repo, HERMETIC, ['hash-object', '-t', 'commit', '-w', '--stdin'], raw, REAL_GIT_BOUND); assert(answer.ending === 'Itself'); return text(answer.output.stdout).trim(); }
+/// ```
+fn write_commit_object(
+    repo: &Path,
+    raw: &str,
+) -> String {
+    // What: the two variables the query is given, which keep the host's own Git configuration out of the object.
+    // Why:  `real_git_within` starts the query with an empty environment, so every variable it needs stands here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const environment = [['GIT_CONFIG_NOSYSTEM', '1'], ['GIT_CONFIG_GLOBAL', '/nonexistent-global-config']];
+    // ```
+    let environment: Vec<(OsString, OsString)> = vec![
+        (OsString::from("GIT_CONFIG_NOSYSTEM"), OsString::from("1")),
+        (
+            OsString::from("GIT_CONFIG_GLOBAL"),
+            OsString::from("/nonexistent-global-config"),
+        ),
+    ];
+    // What: the words `git hash-object` is run with, as owned operating-system text.
+    // Why:  `-t commit` hashes the bytes as a commit object, and `--stdin` reads them from the helper's thread.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const arguments = ['hash-object', '-t', 'commit', '-w', '--stdin'];
+    // ```
+    let arguments: Vec<OsString> = vec![
+        OsString::from("hash-object"),
+        OsString::from("-t"),
+        OsString::from("commit"),
+        OsString::from("-w"),
+        OsString::from("--stdin"),
+    ];
+    // What: the answer of that one query, which the helper ends at `REAL_GIT_BOUND`.
+    // Why:  `Some(raw.as_bytes())` hands the object's bytes to the query's standard input.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const answer = realGitWithin(REAL_GIT, repo, environment, arguments, raw, REAL_GIT_BOUND);
+    // ```
+    let answer: QueryAnswer = real_git_within(
+        Path::new(REAL_GIT),
+        Some(repo),
+        environment.as_slice(),
+        arguments.as_slice(),
+        Some(raw.as_bytes()),
+        REAL_GIT_BOUND,
+    );
+    // What: the status that says the query ended on its own rather than at the bound.
+    // Why:  a query the bound ended printed no object name, and this control must fail naming that.
+    assert_eq!(
+        answer.ending,
+        QueryEnding::Itself,
+        "`git hash-object -t commit` did not answer within its bound"
+    );
+    return String::from_utf8_lossy(answer.output.stdout.as_slice())
+        .trim()
+        .to_string();
 }
 
 /// How many times the stand-in signer of a fixture ran.
@@ -570,21 +674,15 @@ fn either_signature_header_marks_the_commit_signed() {
             tree.trim(),
             parent.trim()
         );
-        let mut command: std::process::Command = std::process::Command::new(REAL_GIT);
-        command
-            .current_dir(&repo)
-            .args(["hash-object", "-t", "commit", "-w", "--stdin"])
-            .stdin(std::process::Stdio::piped())
-            .stdout(std::process::Stdio::piped());
-        let mut child: std::process::Child =
-            crate::testing::test_process_owner::spawn_owned(&mut command).expect("hash-object");
-        std::io::Write::write_all(&mut child.stdin.take().expect("stdin"), raw.as_bytes())
-            .expect("raw commit");
-        return String::from_utf8_lossy(
-            child.wait_with_output().expect("output").stdout.as_slice(),
-        )
-        .trim()
-        .to_string();
+        // What: the name Git gives that commit object once it writes the object into the real repository.
+        // Why:  `write_commit_object` runs that one query under `REAL_GIT_BOUND`, so a Git that never answers fails
+        //       this control at the bound instead of holding the suite.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return writeCommitObject(repo, raw);
+        // ```
+        return write_commit_object(repo.as_path(), raw.as_str());
     };
     let signed_with = |extra: &str, message: &str| -> bool {
         let oid: String = commit_with(extra, message);
@@ -968,11 +1066,26 @@ fn signing_included_by_exact_gitdir(
     repo: &Path,
 ) -> PathBuf {
     let key: PathBuf = root.join("signing-key");
-    let made = std::process::Command::new("ssh-keygen")
+    // What: the fixture `ssh-keygen` that writes the throwaway signing key, built before it is run.
+    // Why:  `output_of_within_bound` starts the child and ends a generator that never answers at `SSH_KEYGEN_BOUND`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = commandOf('ssh-keygen').args(['-q', '-t', 'ed25519', '-N', '', '-C', 'fixture', '-f', key]);
+    // ```
+    let mut command: std::process::Command = std::process::Command::new("ssh-keygen");
+    command
         .args(["-q", "-t", "ed25519", "-N", "", "-C", "fixture", "-f"])
-        .arg(&key)
-        .output()
-        .expect("ssh-keygen starts");
+        .arg(&key);
+    // What: the output of that one generator, or a failure when the ceiling ended it.
+    // Why:  `&mut command` lends the built command to the helper, which starts the child and reaps it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const made = outputOfWithinBound(command, SSH_KEYGEN_BOUND).expect('ssh-keygen starts');
+    // ```
+    let made: std::process::Output =
+        output_of_within_bound(&mut command, SSH_KEYGEN_BOUND).expect("ssh-keygen starts");
     assert!(
         made.status.success(),
         "{}",

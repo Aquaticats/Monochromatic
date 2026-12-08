@@ -19,6 +19,9 @@
 //! async function repairWorkspaceAwaiting(tool: CargoTool, workspace: Workspace, destinationRoot: string, source: string, keptIn: string | undefined, steps: StepTimesMeasured): Promise<Done>;
 //! ```
 
+/// Import what the commit service is asked to fill,
+/// and the entry one workspace hands it.
+use crate::landing::work_item_names_a_writer_writes::PrewarmEntry;
 /// Import the plan of what a workspace's build state needs and the facts it is made from.
 use crate::repair::package_repair_cargo_build_state_plan::{
     BuildStatePlan,
@@ -53,9 +56,6 @@ use crate::repair::package_repair_command_answers::{
     ToolLimits,
     ToolRun,
 };
-/// Import what the commit service is asked to fill,
-/// and the entry one workspace hands it.
-use crate::repair::package_repair_prewarm::PrewarmEntry;
 /// Import the add's own move of the worktree's copied build state.
 use crate::repair::package_repair_prewarm_job::staged_state::stage_the_worktrees_own_state;
 /// Import what a repair reports and the words of a ceiling it reached.

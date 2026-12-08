@@ -26,13 +26,48 @@
 use crate::running_every_check_in_order::the_built_in_policies::direct_fix_install_attributes::attributes_of;
 /// The journal that holds what a swap displaced.
 use crate::running_every_check_in_order::the_built_in_policies::direct_fix_install_journal::content_of;
-/// The site a judgement is about.
-use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::direct_fix_install_records::Prepared;
 /// The permission bits,
 ///  owner and extended attributes a file carries.
 use crate::running_every_check_in_order::the_built_in_policies::direct_fix_install_writes::Kept;
-/// `Path` is a borrowed filesystem path.
-use std::path::Path;
+/// `Path` is a borrowed filesystem path,
+///  and `PathBuf` one owned.
+use std::path::{
+    Path,
+    PathBuf,
+};
+/// `Rc<T>` is a shared,
+///  read-only handle.
+use std::rc::Rc;
+
+/// What:
+///  One correction,
+///  ready to swap:
+///  the file,
+///  the journal that holds its bytes,
+///  and what the file
+///       was when the fix read it.
+/// Why:
+///   The swap and every later judgement need only these,
+///  and nothing here changes the worktree until the swap.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Prepared = { destination: string; journal: string; original: Uint8Array; replacement: Uint8Array; kept: Kept };
+/// ```
+#[derive(Debug)]
+pub struct Prepared {
+    /// The worktree file.
+    pub(crate) destination: PathBuf,
+    /// The journal directory that holds the corrected bytes,
+    ///  and then the bytes the swap displaced.
+    pub(crate) journal: PathBuf,
+    /// The bytes the fix read.
+    pub(crate) original: Rc<[u8]>,
+    /// The corrected bytes.
+    pub(crate) replacement: Rc<[u8]>,
+    /// The permission bits and owner the file had.
+    pub(crate) kept: Kept,
+}
 
 /// What:
 ///  The situation of one prepared site,

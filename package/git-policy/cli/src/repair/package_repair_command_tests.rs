@@ -29,6 +29,11 @@ use crate::testing::disposable_test_folders::{
     remove,
 };
 use crate::testing::test_support::fixture_executable::executable;
+/// Import the span of time these controls write their bounds as.
+/// A control file spells its own imports,
+/// so this one is named here rather than taken from the module above,
+/// and `std::time::SystemTime` is the wall clock these controls never read.
+use std::time::Duration;
 
 /// A limit long enough that no control reaches it unless the control is about the limit.
 const GENEROUS: Duration = Duration::from_secs(60);
@@ -36,13 +41,73 @@ const GENEROUS: Duration = Duration::from_secs(60);
 /// A ceiling no control reaches unless the control is about the ceiling.
 const ROOMY: Duration = Duration::from_secs(3600);
 
-/// The limits of a control that is about the quiet window only:
-///  its connected window is the same figure, so no control meets a second one by accident.
+/// What:
+///  The bound after which a tool of these controls would be announced,
+///  which none of them is about:
+///  an hour,
+///  so no tool a control here waits for is announced while it waits.
+/// Why:
+///  A notice inside a control puts a line on the descriptor the notice writes and makes a run's own output say
+///  something no control asked for,
+///  so the notice's own control below names the short bound it waits out and every other control names this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NO_NOTICE_INSIDE_A_CONTROL = 3_600_000;
+/// ```
+const NO_NOTICE_INSIDE_A_CONTROL: Duration = Duration::from_secs(3600);
+
+/// What:
+///  The longest a tool's start is given in these controls,
+///  which none of them is about.
+/// Why:
+///  The fixture programs here answer their start at once,
+///  and the two controls about a start that never answers name their own bound in milliseconds.
+const A_START_NO_CONTROL_REACHES: Duration = Duration::from_secs(60);
+
+/// What:
+///  The bound after which a tool is announced in the two controls that read a notice,
+///  which is short enough for a control to wait out.
+/// Why:
+///  A control that never sees the notice cannot prove what the notice does,
+///  so the two that do name this one,
+///  and every other control names the hour above so nothing is announced while it measures.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // 2_000 ms, which is two seconds and the shortest a notice here is given.
+/// ```
+const THE_NOTICE_BOUND_A_CONTROL_WAITS_OUT: Duration = Duration::from_secs(2);
+
+/// What:
+///  The longest a notice's write is given in these controls,
+///  which none of them is about.
+/// Why:
+///  The one control about a descriptor nobody drains gives its own value,
+///  and every other control's notice has an ordinary standard error to write to.
+const A_NOTICE_WRITE_NO_CONTROL_REACHES: Duration = Duration::from_millis(250);
+
+/// What:
+///  The limits of a control that is about the quiet window only.
+/// Why:
+///   The three bounds about the notice and the start stay the values no control here reaches,
+///  so such a control measures the window it is about,
+///  and a control that is about one of those names its own value instead.
+///  The connected window is the same figure as the quiet window,
+///  so no control meets a second one by accident.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const limits = (window) => ({ window, connectedWindow: window, ceiling: ROOMY, noticeAfter: NO_NOTICE_INSIDE_A_CONTROL, start: A_START_NO_CONTROL_REACHES, noticeWriteCeiling: A_NOTICE_WRITE_NO_CONTROL_REACHES });
+/// ```
 fn limits(window: Duration) -> ToolLimits {
     return ToolLimits {
         window,
         connected_window: window,
         ceiling: ROOMY,
+        notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+        start: A_START_NO_CONTROL_REACHES,
+        notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
     };
 }
 
@@ -82,7 +147,7 @@ fn finds_the_first_executable_in_search_order() {
         find_program(
             "tool",
             Some(search.as_os_str()),
-            &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/"))
+            &Ok(std::path::PathBuf::from(std::path::Path::new("/")))
         ),
         Some(first.join("tool"))
     );
@@ -106,7 +171,7 @@ fn a_relative_search_entry_names_the_file_the_lookup_found() {
     let found: Option<PathBuf> = find_program(
         "tool",
         Some(std::ffi::OsStr::new("bin")),
-        &crate::foundation::start_directory::StartDirectory::at(root.as_path()),
+        &Ok(std::path::PathBuf::from(root.as_path())),
     );
     let named: PathBuf = found.expect("the program the relative entry names");
     assert!(
@@ -129,7 +194,7 @@ fn reports_missing_and_non_executable_programs_as_absent() {
         find_program(
             "absent",
             Some(search.as_os_str()),
-            &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/"))
+            &Ok(std::path::PathBuf::from(std::path::Path::new("/")))
         ),
         None
     );
@@ -137,7 +202,7 @@ fn reports_missing_and_non_executable_programs_as_absent() {
         find_program(
             "plain",
             Some(search.as_os_str()),
-            &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/"))
+            &Ok(std::path::PathBuf::from(std::path::Path::new("/")))
         ),
         None
     );
@@ -145,7 +210,7 @@ fn reports_missing_and_non_executable_programs_as_absent() {
         find_program(
             "plain",
             None,
-            &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/"))
+            &Ok(std::path::PathBuf::from(std::path::Path::new("/")))
         ),
         None
     );
@@ -289,6 +354,9 @@ fn a_tool_that_holds_a_connection_open_is_stopped_at_the_window_the_limits_state
                 window: GENEROUS,
                 connected_window: CONNECTED,
                 ceiling: ROOMY,
+                notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+                start: A_START_NO_CONTROL_REACHES,
+                notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
             },
         );
     });
@@ -542,6 +610,9 @@ fn a_program_that_keeps_working_is_ended_at_its_ceiling_with_its_whole_process_g
             // The program's own window for a tool whose connection is open.
             connected_window: std::time::Duration::from_millis(150_000),
             ceiling: SHORT_CEILING,
+            notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+            start: A_START_NO_CONTROL_REACHES,
+            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
     );
     assert_eq!(
@@ -604,6 +675,9 @@ fn a_helper_that_keeps_the_output_open_after_the_leader_exits_does_not_hold_the_
                 // The program's own window for a tool whose connection is open.
                 connected_window: std::time::Duration::from_millis(150_000),
                 ceiling: GENEROUS,
+                notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+                start: A_START_NO_CONTROL_REACHES,
+                notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
             },
         ));
     });
@@ -658,6 +732,9 @@ fn a_helper_that_keeps_writing_after_the_leader_exits_does_not_hold_the_run() {
                 // The program's own window for a tool whose connection is open.
                 connected_window: std::time::Duration::from_millis(150_000),
                 ceiling: GENEROUS,
+                notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+                start: A_START_NO_CONTROL_REACHES,
+                notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
             },
         ));
     });
@@ -710,6 +787,9 @@ fn a_helper_outside_the_process_group_that_holds_the_output_does_not_hold_the_ce
                 // The program's own window for a tool whose connection is open.
                 connected_window: std::time::Duration::from_millis(150_000),
                 ceiling: SHORT_CEILING,
+                notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+                start: A_START_NO_CONTROL_REACHES,
+                notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
             },
         ));
     });
@@ -746,6 +826,9 @@ fn a_program_that_finishes_before_its_ceiling_succeeds() {
             // The program's own window for a tool whose connection is open.
             connected_window: std::time::Duration::from_millis(150_000),
             ceiling: GENEROUS,
+            notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+            start: A_START_NO_CONTROL_REACHES,
+            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
     );
     assert_eq!(run.end, ToolEnd::Succeeded);
@@ -826,6 +909,9 @@ fn output_past_the_snapshot_is_disclosed_to_the_person() {
             // The program's own window for a tool whose connection is open.
             connected_window: std::time::Duration::from_millis(150_000),
             ceiling: GENEROUS,
+            notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+            start: A_START_NO_CONTROL_REACHES,
+            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
     );
     let ToolEnd::Failed(text) = &run.end else {
@@ -852,6 +938,9 @@ fn output_past_the_snapshot_is_disclosed_to_the_person() {
             // The program's own window for a tool whose connection is open.
             connected_window: std::time::Duration::from_millis(150_000),
             ceiling: GENEROUS,
+            notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+            start: A_START_NO_CONTROL_REACHES,
+            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
     );
     assert_eq!(succeeded.end, ToolEnd::Succeeded);
@@ -902,6 +991,9 @@ fn a_stopped_tool_is_reaped_through_the_budgeted_reaper_after_its_output_is_rele
             // The program's own window for a tool whose connection is open.
             connected_window: std::time::Duration::from_millis(150_000),
             ceiling: Duration::from_secs(3),
+            notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+            start: A_START_NO_CONTROL_REACHES,
+            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
         &async |mut leader: Child, captured: &Capture| -> bool {
             calls.set(calls.get() + 1);
@@ -967,6 +1059,9 @@ fn a_wait_that_fails_stops_the_tool_and_releases_its_output() {
             // The program's own window for a tool whose connection is open.
             connected_window: std::time::Duration::from_millis(150_000),
             ceiling: ROOMY,
+            notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+            start: A_START_NO_CONTROL_REACHES,
+            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
         &async |mut leader: Child, captured: &Capture| -> bool {
             calls.set(calls.get() + 1);
@@ -1015,6 +1110,9 @@ fn the_wait_for_a_running_tool_lets_other_tasks_run() {
                 // The program's own window for a tool whose connection is open.
                 connected_window: std::time::Duration::from_millis(150_000),
                 ceiling: GENEROUS,
+                notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+                start: A_START_NO_CONTROL_REACHES,
+                notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
             },
             &async |leader: Child, _captured: &Capture| -> bool {
                 return reap_within(leader, Duration::from_secs(1)).await;
@@ -1091,6 +1189,9 @@ fn a_tool_that_outlasts_the_notice_bound_says_once_what_it_waits_for() {
             // The program's own window for a tool whose connection is open.
             connected_window: std::time::Duration::from_millis(150_000),
             ceiling: ROOMY,
+            notice_after: THE_NOTICE_BOUND_A_CONTROL_WAITS_OUT,
+            start: A_START_NO_CONTROL_REACHES,
+            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
     );
     assert_eq!(run.end, ToolEnd::Succeeded);
@@ -1144,6 +1245,9 @@ fn a_tool_that_ends_before_the_notice_bound_says_nothing() {
             // The program's own window for a tool whose connection is open.
             connected_window: std::time::Duration::from_millis(150_000),
             ceiling: ROOMY,
+            notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+            start: A_START_NO_CONTROL_REACHES,
+            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
     );
     assert_eq!(run.end, ToolEnd::Succeeded);
@@ -1226,7 +1330,7 @@ fn a_start_that_gives_no_answer_ends_the_run_at_its_bound_and_stops_the_child_it
     crate::repair::package_repair_start::HOLD_BEFORE_EXEC
         .with(|seam| seam.set(Some(HELD_BEFORE_EXEC)));
     let began: Instant = Instant::now();
-    let run: ToolRun = run_on_runtime(run_tool_reaping_started_within(
+    let run: ToolRun = run_on_runtime(run_tool_reaping(
         program.as_path(),
         &command,
         ToolLimits {
@@ -1234,8 +1338,10 @@ fn a_start_that_gives_no_answer_ends_the_run_at_its_bound_and_stops_the_child_it
             // The program's own window for a tool whose connection is open.
             connected_window: std::time::Duration::from_millis(150_000),
             ceiling: SHORT_CEILING,
+            notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+            start: BRIEF_START,
+            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
-        BRIEF_START,
         &reap_within_stop_grace,
     ))
     .expect("the runtime runs the tool");
@@ -1321,7 +1427,7 @@ fn a_start_that_gives_no_answer_never_lets_the_tool_run() {
     };
     crate::repair::package_repair_start::HOLD_BEFORE_EXEC
         .with(|seam| seam.set(Some(HELD_BEFORE_EXEC)));
-    let run: ToolRun = run_on_runtime(run_tool_reaping_started_within(
+    let run: ToolRun = run_on_runtime(run_tool_reaping(
         program.as_path(),
         &command,
         ToolLimits {
@@ -1329,8 +1435,10 @@ fn a_start_that_gives_no_answer_never_lets_the_tool_run() {
             // The program's own window for a tool whose connection is open.
             connected_window: std::time::Duration::from_millis(150_000),
             ceiling: SHORT_CEILING,
+            notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+            start: BRIEF_START,
+            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
-        BRIEF_START,
         &reap_within_stop_grace,
     ))
     .expect("the runtime runs the tool");
@@ -1478,7 +1586,7 @@ fn a_child_that_was_let_go_and_did_not_come_up_is_stopped_and_said_to_be_stopped
     crate::repair::package_repair_start::HOLD_AFTER_THE_LET_GO
         .with(|seam| seam.set(Some(HELD_AFTER_THE_LET_GO)));
     let began: Instant = Instant::now();
-    let run: ToolRun = run_on_runtime(run_tool_reaping_started_within(
+    let run: ToolRun = run_on_runtime(run_tool_reaping(
         program.as_path(),
         &command,
         ToolLimits {
@@ -1486,8 +1594,10 @@ fn a_child_that_was_let_go_and_did_not_come_up_is_stopped_and_said_to_be_stopped
             // The program's own window for a tool whose connection is open.
             connected_window: std::time::Duration::from_millis(150_000),
             ceiling: SHORT_CEILING,
+            notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+            start: BRIEF_START,
+            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
-        BRIEF_START,
         &reap_within_stop_grace,
     ))
     .expect("the runtime runs the tool");
@@ -1602,7 +1712,7 @@ fn a_child_handed_over_after_the_bound_is_stopped_collected_and_never_promised_u
     // control checks below is the scene it names, and never which of the two won a race.
     crate::repair::package_repair_start::WAIT_FOR_THE_TOOLS_NUMBER
         .with(|seam| *seam.borrow_mut() = Some(recorded.clone()));
-    let run: ToolRun = run_on_runtime(run_tool_reaping_started_within(
+    let run: ToolRun = run_on_runtime(run_tool_reaping(
         program.as_path(),
         &command,
         ToolLimits {
@@ -1610,8 +1720,10 @@ fn a_child_handed_over_after_the_bound_is_stopped_collected_and_never_promised_u
             // The program's own window for a tool whose connection is open.
             connected_window: std::time::Duration::from_millis(150_000),
             ceiling: ROOMY,
+            notice_after: NO_NOTICE_INSIDE_A_CONTROL,
+            start: AUDIT_START_BOUND,
+            notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
         },
-        AUDIT_START_BOUND,
         &reap_within_stop_grace,
     ))
     .expect("the runtime runs the tool");
@@ -1767,6 +1879,9 @@ fn a_standard_error_whose_reader_stopped_draining_does_not_hold_the_tool_past_it
                 // The program's own window for a tool whose connection is open.
                 connected_window: std::time::Duration::from_millis(150_000),
                 ceiling: NOTICE_CONTROL_CEILING,
+                notice_after: THE_NOTICE_BOUND_A_CONTROL_WAITS_OUT,
+                start: A_START_NO_CONTROL_REACHES,
+                notice_write_ceiling: A_NOTICE_WRITE_NO_CONTROL_REACHES,
             },
         ));
     });
