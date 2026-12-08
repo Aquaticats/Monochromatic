@@ -86,16 +86,22 @@ so no placement row is added.
 
 ## What the command printed after the change
 
-The same command on the last merged tip prints eleven loops between files instead of twelve,
-holding 100 release files instead of 103,
-and the loop it no longer prints is the three-file one above.
-Every other loop is the one it printed before,
-and no loop it printed before holds any of these three files.
-The rest of its reading is `main`'s own:
-4,572 source files,
-2,574 the build compiles,
-24,724 uses followed,
-121 pairs of target folders that use each other,
+The same command prints eleven loops between files at this branch's tip and twelve on `main`,
+each read from its own tree after the merge that lifted the `native/` level:
+the tip holds 100 release files in a loop and `main` 103,
+and the loop the tip no longer prints is the three-file one above,
+now spelled `worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs`,
+`worktree/worktree_removal_git_work_it_would_destroy.rs` and `worktree/worktree_removal_second_look.rs`.
+Every other loop is one both trees hold,
+with the same uses inside it,
+and no loop either tree prints holds any of these three files twice over.
+The rest of both readings is the same:
+4,573 source files,
+2,575 the build compiles,
+24,723 uses followed,
+105 pairs of target folders that use each other,
+78 files at no placed path,
+8 uses the reading cannot follow,
 one folder loop and one group loop.
 The command still exits 1,
 because the other eleven loops between files and the folder loop and the group loop stand,
