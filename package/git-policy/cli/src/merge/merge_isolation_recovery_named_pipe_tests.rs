@@ -44,10 +44,8 @@ use crate::merge::merge_isolation_recovery_records::{
     merge_intents_to_recover,
     recover_interrupted_merges,
 };
-use crate::testing::test_support::{
-    finished_within,
-    remove,
-};
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::test_support_wait_bounds::finished_within;
 use crate::transaction::recovery_error::RecoveryError;
 use std::path::{
     Path,

@@ -6,13 +6,18 @@
 //! cannot take another instance's claim,
 //! and refusal of bad records.
 
-use super::*;
 use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::landing::claim_time::ClaimTime;
 use crate::landing::work_item_claim_taking::claim_next;
+#[cfg(test)]
+use crate::landing::work_item_claim_taking::claim_next_stamped;
+#[cfg(test)]
+use crate::landing::work_item_claim_taking::stamp_modification_time;
 use crate::landing::work_item_enqueue::Enqueued;
 use crate::landing::work_item_enqueue::enqueue;
 use crate::landing::work_item_enqueue::enqueue_all;
+#[cfg(test)]
+use crate::landing::work_item_ids_and_names::MAX_OBJECT_NAME_LENGTH;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_record::Claimed;
 use crate::landing::work_item_record::WORK_DIRECTORY;
@@ -31,6 +36,8 @@ use crate::landing::work_item_recovery::{
 };
 use crate::landing::work_item_settling::oldest_pending_age;
 use crate::landing::work_item_settling::renew_claim;
+#[cfg(test)]
+use crate::landing::work_item_settling::renew_claim_stamped;
 use crate::landing::work_item_settling::settle;
 use crate::landing::work_item_state_directories_and_claim_names::CLAIMED;
 use crate::landing::work_item_state_directories_and_claim_names::DONE;
@@ -39,16 +46,17 @@ use crate::landing::work_item_state_directories_and_claim_names::PENDING;
 use crate::landing::work_item_state_directories_and_claim_names::RECOVERING;
 use crate::landing::work_item_state_directories_and_claim_names::claim_file_name;
 use crate::landing::work_item_state_directories_and_claim_names::id_of_entry;
+use crate::landing::work_item_state_directories_and_claim_names::parse_claim_name;
 use crate::landing::work_item_state_directories_and_claim_names::state_directory;
 use crate::landing::work_item_state_directories_and_claim_names::{
     NAME_SEPARATOR,
     take_listings,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use std::path::{
     Path,
     PathBuf,
@@ -1386,14 +1394,15 @@ fn a_claim_whose_record_is_a_named_pipe_is_answered_at_once() {
         .expect("a named pipe where the record went");
     let id: String = waiting.id();
     let inside: PathBuf = work.clone();
-    let answered = crate::testing::test_support::finished_within(move || {
-        return claim_next_stamped(
-            inside.as_path(),
-            &clock(),
-            &[WorkKind::Push],
-            &a_stamp_that_touches_nothing,
-        );
-    });
+    let answered =
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            return claim_next_stamped(
+                inside.as_path(),
+                &clock(),
+                &[WorkKind::Push],
+                &a_stamp_that_touches_nothing,
+            );
+        });
     let Some(answer) = answered else {
         panic!(
             "claiming a record whose name holds a named pipe waited for a writer that may never come"
@@ -1411,9 +1420,10 @@ fn a_claim_whose_record_is_a_named_pipe_is_answered_at_once() {
     assert_eq!(claimed.len(), 1, "the claim was taken: {claimed:?}");
     // The read the bound above guards, made the plain way on the same name, so the bound is shown to see a wait.
     let pointer: PathBuf = state_directory(work.as_path(), CLAIMED).join(&claimed[0]);
-    let waited = crate::testing::test_support::finished_within(move || {
-        return std::fs::read_to_string(pointer).ok();
-    });
+    let waited =
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            return std::fs::read_to_string(pointer).ok();
+        });
     assert!(
         waited.is_none(),
         "a plain read of the same name waits, so the bound above can see a wait"
@@ -1994,9 +2004,10 @@ fn a_queued_record_that_is_a_named_pipe_is_answered_at_once() {
     crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(entry.as_path(), 0o600)
         .expect("a named pipe where a record goes");
     let inside: PathBuf = work.clone();
-    let answered = crate::testing::test_support::finished_within(move || {
-        return claim_next(inside.as_path(), &clock());
-    });
+    let answered =
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            return claim_next(inside.as_path(), &clock());
+        });
     let Some(claimed) = answered else {
         panic!("the claim step waited on a named pipe instead of answering")
     };
@@ -2030,14 +2041,15 @@ fn a_recovering_claim_that_is_a_named_pipe_is_answered_at_once() {
     crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(claim.as_path(), 0o600)
         .expect("a named pipe where a claim goes");
     let inside: PathBuf = work.clone();
-    let answered = crate::testing::test_support::finished_within(move || {
-        return requeue_expired(
-            inside.as_path(),
-            &clock().advanced(LEASE * 2),
-            LEASE,
-            MAX_TRIES,
-        );
-    });
+    let answered =
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            return requeue_expired(
+                inside.as_path(),
+                &clock().advanced(LEASE * 2),
+                LEASE,
+                MAX_TRIES,
+            );
+        });
     let Some(moved) = answered else {
         panic!("the recovery waited on a named pipe instead of answering")
     };

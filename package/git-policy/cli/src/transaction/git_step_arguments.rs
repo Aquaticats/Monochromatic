@@ -31,7 +31,7 @@
 
 /// The options before the subcommand that take a value,
 /// shared with the step's own name.
-use crate::worktree::add_timing::option_takes_value;
+use crate::worktree::add_timing_steps::option_takes_value;
 /// Owned operating-system text of one argument.
 use std::ffi::OsString;
 

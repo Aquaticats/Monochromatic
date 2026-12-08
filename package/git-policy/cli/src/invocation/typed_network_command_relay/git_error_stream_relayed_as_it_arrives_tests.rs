@@ -160,7 +160,7 @@ fn the_kept_tail_is_the_stream_s_end_and_no_more() {
 #[test]
 fn a_process_that_outlives_the_child_does_not_hold_the_relay() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("relay-ends-with-the-child");
+        crate::testing::disposable_test_folders::fixture("relay-ends-with-the-child");
     let group_file: std::path::PathBuf = root.join("group");
     // What: `$$` is the shell's own process number, which is also the number of the group it leads, and the job it puts
     //  in the background stays in that group.
@@ -279,7 +279,7 @@ fn end_the_group(group: libc::pid_t) {
             "the group {group} still holds a process {:?} after the child ended",
             began.elapsed()
         );
-        std::thread::sleep(crate::testing::test_support::WAIT_LOOK_EVERY);
+        std::thread::sleep(crate::testing::test_support::test_support_wait_bounds::WAIT_LOOK_EVERY);
     }
 }
 

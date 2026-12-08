@@ -15,21 +15,23 @@
 //! test("a descendant holding the pipe", () => { const answer = runUnderBound(setsidSleep, 1); expect(answer.heldOpen).toBe(true); });
 //! ```
 
-/// The bounded query under test and the grace it answers within.
-use super::{
-    FIXTURE_GIT_BOUND,
-    PIPE_GRACE,
-    QueryAnswer,
-    QueryEnding,
-    REAPING,
-    arm_the_ending_seam,
-    disarm_the_ending_seam,
-    real_git_within,
-};
+use super::REAPING;
 /// The disposable fixture directory and its removal.
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
+};
+use crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within;
+use crate::testing::test_support::fixture_git_commands::query_answer::QueryAnswer;
+/// The bounded query under test and the grace it answers within.
+use crate::testing::test_support::fixture_git_commands::query_bounds::{
+    FIXTURE_GIT_BOUND,
+    PIPE_GRACE,
+};
+use crate::testing::test_support::fixture_git_commands::query_ending::{
+    QueryEnding,
+    arm_the_ending_seam,
+    disarm_the_ending_seam,
 };
 /// `OsString` is owned operating-system text,
 /// which a query's arguments are.

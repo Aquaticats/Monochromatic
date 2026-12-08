@@ -28,11 +28,11 @@ use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::{
     PathState,
     ROOT_OWNER,
 };
-use crate::health::doctor_zfs_route::route_test_facts::{
+use crate::health::doctor_zfs_route::route_test_facts_names::{
     ACCOUNT,
     STAGING_PREFIX,
-    path_facts,
 };
+use crate::health::doctor_zfs_route::route_test_facts_paths::path_facts;
 use crate::subvolume::fs_mount_options::parse_mount_table;
 use std::path::PathBuf;
 
@@ -80,7 +80,7 @@ fn with_folder(staged: StagedFolder) -> StagingFolderFacts {
 #[test]
 fn no_staging_folder_passes() {
     assert!(matches!(
-        check_staging_folder(&crate::health::doctor_zfs_route::route_test_facts::healthy_staging()),
+        check_staging_folder(&crate::health::doctor_zfs_route::route_test_facts_mounts_and_staging_folder::healthy_staging()),
         super::CheckOutcome::Pass { .. }
     ));
 }

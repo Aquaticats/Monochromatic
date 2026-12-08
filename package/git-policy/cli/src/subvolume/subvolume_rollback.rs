@@ -49,8 +49,6 @@ use crate::subvolume::subvolume_rollback_subvolume_removal::{
     remove_subvolume_tree,
 };
 use crate::subvolume::subvolume_rollback_swap::swap_back;
-#[cfg(test)]
-pub(super) use crate::subvolume::subvolume_rollback_swap::swap_back_seamed;
 use crate::subvolume::subvolume_run::Run;
 use std::path::PathBuf;
 

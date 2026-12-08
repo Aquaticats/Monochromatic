@@ -14,14 +14,10 @@ use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::t
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::LifecycleContent;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::StageRequest;
 use crate::repo_read::repository_facts_git_provider::git_facts;
-use crate::testing::test_support::{
-    REAL_GIT,
-    fixture,
-    git,
-    git_context,
-    remove,
-    repository,
-};
+use crate::testing::test_support::{REAL_GIT, git_context};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
 use crate::transaction::transaction_git::run_git;
 use std::path::{

@@ -6,7 +6,7 @@
 //! differing slot and fresh-lookup mismatch refuses it naming what is wrong.
 
 use super::*;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

@@ -4,7 +4,7 @@
 //! and a named pipe at the record's name is not opened.
 
 use super::*;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

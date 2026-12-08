@@ -225,10 +225,6 @@ use crate::invocation::alias_value::lookup_alias;
 use crate::invocation::alias_value::shell_git_words;
 use crate::invocation::alias_value::split_alias_command;
 
-/// The one option the wrapper adds to the word that names no command,
-///  re-exported here so every caller reaches it beside the resolution that finds that route.
-pub(crate) use crate::invocation::forwarded_command_without_autocorrection::without_autocorrection;
-
 /// What:
 ///  The resolved command for the current arguments with a route.
 /// Why:

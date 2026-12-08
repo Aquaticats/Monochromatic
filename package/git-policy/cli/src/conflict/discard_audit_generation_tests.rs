@@ -22,7 +22,6 @@
 use crate::command::command_test_support::{
     fixture,
     os_arguments,
-    remove,
 };
 use crate::command::the_guarded_commands::GuardedCommand;
 use crate::conflict::discard_audit::{
@@ -43,6 +42,7 @@ use crate::foundation::log_lines_appended_without_a_lock::{
     ROTATE_AT_BYTES,
     append_line,
 };
+use crate::testing::disposable_test_folders::remove;
 use std::path::{
     Path,
     PathBuf,

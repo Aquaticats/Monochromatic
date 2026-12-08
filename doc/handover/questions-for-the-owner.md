@@ -145,6 +145,20 @@ Ranking:
 the first over the second,
 because both leave the shim's check in place,
 and the first also makes the three commands work in the layout where they find nothing today.
+Corrected by the coordinating session at 2026-12-08T07:22:24-05:00,
+from the read of the release 0.1.5-alpha.41:
+the shim's install step does not check that layout either.
+It skips a crate at the catalog root and runs the command,
+and the sentence it carries for the skip is not printed.
+That is read from the code:
+`relative_crate_dir` in `src/install_step.rs` answers nothing for an empty path,
+and `preflight_of` in `src/shadow_step.rs` turns the skip into running the command.
+No run has met it.
+So the second option's README sentence would say that the layout is not checked,
+and the ranking's reason is this:
+the first makes the tool check the layout,
+and the second writes down that it does not.
+A change that prints the skip's sentence is briefed and does not wait for this answer.
 The round that drafted this is recorded in
 `package/cargo-shadow/cli/doc/the-two-briefs-after-the-second-pass-read-of-0.1.5-alpha.40-and-one-sentence-for-each-finding-with-no-brief-measured-2026-12-08.md`.
 
@@ -567,6 +581,29 @@ under the section named.
   and within one library there is one copy.
 - `invocation/real_git.rs` loses three helpers to `real_git_candidate.rs` in the round that ended its loop,
   which takes it under the line budget.
+- The first lifted library (the test folders) was sent back after its first read with these rulings:
+  its manifest says `publish = false` and names no documentation page,
+  because no new crate name goes to the registry on the session's decision;
+  no code line of the package spells a `CLI_GIT_` variable name or the name of a test of the program,
+  which the program's tests hand in,
+  as the plan's line on `CLI_GIT_KEEP_FIXTURES` says,
+  and one control holds that;
+  an item of the package is `pub` only where a file outside the package names it,
+  and no list or guard of the library's published names is built now;
+  a ledger line of an unbounded test wait follows its file into the package,
+  as the plan decided at 2026-12-08T02:33:03-05:00;
+  three small copies of the program's values stay,
+  held equal by one control in the program;
+  the package's line in the linter's scope of older files is debt that moved with the files,
+  and the count it names may only go down.
+  The four later lifts copy this shape.
+- Round 6's count in the split's command leaves a re-export out only when its walk is certain at every step:
+  exactly one inline module of that name,
+  and an item written in it at the end.
+  Everything else counts,
+  two inline modules of one name and a glob over a module body that declares a file module among them.
+  The round was sent back a fourth time for such a shape,
+  which no file of the tree has.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
