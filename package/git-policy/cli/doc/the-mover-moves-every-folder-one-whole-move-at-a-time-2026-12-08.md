@@ -296,7 +296,7 @@ and the wrapper's own commit is the earlier page's subject.
   and the tree did not compile.
 - `step-7-rented-check-the-moved-tree-gt-r1.log`:
   exit 101,
-  `error[E0432]: unresolved import \`crate::worktree_clone_move_refusal\``
+  ``error[E0432]: unresolved import `crate::worktree_clone_move_refusal` ``
   in `src/native/invocation/entry_zfs_slot_commands.rs:46` and
   `entry_slot_refusals_read_every_spelling_tests.rs:97`:
   a folder named with its items in a brace group, or with one item it re-exports,
@@ -328,10 +328,10 @@ and each log begins with `git rev-parse HEAD` and the folder's name:
 
 - `step-7-rented-check-the-moved-tree-gt-r1-third-run.log`:
   exit 0,
-  `Finished \`dev\` profile ... in 32.37s` and `... in 11.94s`.
+  ``Finished `dev` profile ... in 32.37s`` and `... in 11.94s`.
 - `step-7-rented-clippy-the-moved-tree-gt-r1.log`:
   exit 0,
-  `Finished \`dev\` profile ... in 45.89s`,
+  ``Finished `dev` profile ... in 45.89s``,
   no `warning:` line.
 - `step-7-rented-test-the-moved-folder-gt-r1.log`:
   exit 0,
