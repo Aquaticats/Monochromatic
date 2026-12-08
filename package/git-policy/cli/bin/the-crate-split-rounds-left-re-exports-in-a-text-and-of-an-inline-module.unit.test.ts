@@ -1255,5 +1255,175 @@ await describe({
     },),
 
     //endregion The default: a statement counts unless the walk is certain
+
+    //region An item of the body, found rather than concluded
+
+    it({
+      name: 'an import of a visibility the plan does not read makes the outer line count',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         One body importing another file's name under `pub(in …)`, which is no re-export line of its own, and the line
+         the body's name is re-exported by.
+         */
+        const reading = oneTextRead({ text: 'mod other {\n'
+          + '    pub(in crate) use crate::elsewhere::B;\n'
+          + '}\n'
+          + 'pub(crate) use other::B;\n', },);
+        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+      },
+    },),
+
+    it({
+      name: 'an import of one of the three visibilities counts inside the body, and the line that names it counts too',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         One body importing another file's name under each visibility the command reads, and the line naming it, whose
+         count is the import's own line and the outer statement both.
+         */
+        for (const inner of ['pub(crate) use crate::elsewhere::B;', 'pub use crate::elsewhere::B;',]) {
+          const reading = oneTextRead({ text: `mod other {\n    ${inner}\n}\npub(crate) use other::B;\n`, },);
+          expect(reading.reason,).toBe('2 re-export lines in 1 files stand outside an index file',);
+        }
+      },
+    },),
+
+    it({
+      name: 'a private import of the body makes the line that names it count',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        const reading = oneTextRead({ text: 'mod other {\n'
+          + '    use crate::elsewhere::B;\n'
+          + '}\n'
+          + 'pub(crate) use other::B;\n', },);
+        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+      },
+    },),
+
+    it({
+      name: 'a name a body imports under another name is no item of it either',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        const reading = oneTextRead({ text: 'mod other {\n'
+          + '    pub(crate) use crate::elsewhere::B as C;\n'
+          + '}\n'
+          + 'pub(crate) use other::C;\n', },);
+        expect(reading.reason,).toBe('2 re-export lines in 1 files stand outside an index file',);
+      },
+    },),
+
+    it({
+      name: 'a brace list whose one entry is an import of the body counts, beside the entry that is an item',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        const reading = oneTextRead({ text: 'mod other {\n'
+          + '    pub struct A;\n'
+          + '    pub(crate) use crate::elsewhere::B;\n'
+          + '}\n'
+          + 'pub use other::{A, B};\n', },);
+        expect(reading.reason,).toBe('2 re-export lines in 1 files stand outside an index file',);
+      },
+    },),
+
+    it({
+      name: 'a glob over a body that imports a name under a visibility publishes it, so it counts',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        const reading = oneTextRead({ text: 'mod other {\n'
+          + '    pub struct A;\n'
+          + '    pub(crate) use crate::elsewhere::B;\n'
+          + '}\n'
+          + 'pub use other::*;\n', },);
+        expect(reading.reason,).toBe('2 re-export lines in 1 files stand outside an index file',);
+      },
+    },),
+
+    it({
+      name: 'one item by each keyword the rule reads, and a glob over items with private imports only, stay left out',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         One body declaring one name by each item keyword, each with a visibility or an attribute before it, and an
+         outer brace list naming all eight.
+         */
+        const items = oneTextRead({ text: 'mod other {\n'
+          + '    pub fn a() {}\n'
+          + '    #[derive(Debug)]\n'
+          + '    pub struct B;\n'
+          + '    pub enum C { One }\n'
+          + '    pub union D { one: u8 }\n'
+          + '    pub trait E {}\n'
+          + '    pub type F = u8;\n'
+          + '    pub const G: u8 = 1;\n'
+          + '    pub static H: u8 = 2;\n'
+          + '}\n'
+          + 'pub use other::{a, B, C, D, E, F, G, H};\n', },);
+        expect(items.reason,).toBe('no re-export stands outside an index file',);
+        /**
+         One body holding items and private imports only, globbed whole.
+         */
+        const globbed = oneTextRead({ text: 'mod other {\n'
+          + '    use crate::elsewhere::B;\n'
+          + '    pub struct A;\n'
+          + '}\n'
+          + 'pub use other::*;\n', },);
+        expect(globbed.reason,).toBe('no re-export stands outside an index file',);
+      },
+    },),
+
+    it({
+      name: 'the two real statements of the tree stay left out, with their bodies as they stand',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The store's body, its three names as the file declares them.
+         */
+        const store = oneTextRead({ text: '#[cfg(not(unix))]\n'
+          + 'mod other {\n'
+          + '    #[derive(Debug)]\n'
+          + '    pub enum OpenFailure {\n'
+          + '        Link,\n'
+          + '    }\n'
+          + '    #[derive(Debug)]\n'
+          + '    pub struct Directory(std::convert::Infallible);\n'
+          + '    #[derive(Debug)]\n'
+          + '    pub struct Store(std::convert::Infallible);\n'
+          + '}\n'
+          + '#[cfg(not(unix))]\n'
+          + 'pub use other::{\n'
+          + '    Directory,\n'
+          + '    OpenFailure,\n'
+          + '    Store,\n'
+          + '};\n', },);
+        expect(store.reason,).toBe('no re-export stands outside an index file',);
+        /**
+         The ladder's body, its four names as the file declares them.
+         */
+        const ladder = oneTextRead({ text: '#[cfg(not(target_os = "linux"))]\n'
+          + 'mod other {\n'
+          + '    pub struct Ladder;\n'
+          + '    pub struct LadderResult {\n'
+          + '        pub git: u8,\n'
+          + '    }\n'
+          + '    pub fn begin_ladder() -> Ladder {\n'
+          + '        return Ladder;\n'
+          + '    }\n'
+          + '    pub fn begin_ladder_holding() -> Ladder {\n'
+          + '        return Ladder;\n'
+          + '    }\n'
+          + '}\n'
+          + '#[cfg(not(target_os = "linux"))]\n'
+          + 'pub use other::{\n'
+          + '    Ladder,\n'
+          + '    LadderResult,\n'
+          + '    begin_ladder,\n'
+          + '    begin_ladder_holding,\n'
+          + '};\n', },);
+        expect(ladder.reason,).toBe('no re-export stands outside an index file',);
+      },
+    },),
+
+    //endregion An item of the body, found rather than concluded
   ],
 },);
