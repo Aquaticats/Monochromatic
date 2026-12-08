@@ -297,6 +297,52 @@ export function placementsIn(data: PlacementData, tree?: PlacementTree,): Placem
     crates: [...crates,].toSorted(),
   };
 }/**
+ Where one file's placement puts it: the folder path inside its crate, and the file name the move gives it.
+
+ The path is the whole one the plan's own step 7 writes
+ (`doc/planning/cli-git-source-layout-target-tree.md`, "Move order"): `<group>/<folder>/<file>.rs` under the owner's one
+ level of groups for a program folder that has a group, `<folder>/<file>.rs` for a program folder the data puts directly
+ under `src`, and the same without the group for a library's folder. A row that names no file name keeps the tree's own,
+ so its target ends at the folder.
+
+ @param row - where the plan puts the file
+
+ @param groups - the group each target folder of the program stands under, as the data names it
+
+ @returns the folder's path inside the crate, and the file name the move gives it, both empty where the row names none
+
+ @example
+ ```ts
+ const target = targetPathOf({ row: { crate: 'cli', folder: 'reading_the_command', file: 'one_module' }, groups: new Map([['reading_the_command', 'understanding_the_git_command_you_typed']]) });
+ ```
+ */
+export function targetPathOf({
+  row,
+  groups,
+}: {
+  readonly row: PlacementRow;
+  readonly groups: ReadonlyMap<string, string>;
+},): {
+  readonly folder: string;
+  readonly file: string;
+} {
+  /**
+   The group the data gives the row's folder, and the empty text for a folder it puts directly under `src`.
+   */
+  const group = groups.get(row.folder,) ?? '';
+  return {
+    folder: [
+      group,
+      row.folder,
+    ].filter(function isSegment(segment) {
+      return segment !== '';
+    },)
+      .join('/',),
+    file: row.file === '' ? '' : `${row.file}.rs`,
+  };
+}
+
+/**
  The last name of a path, which a reading prints instead of the path itself.
 
  @param path - the path to name
