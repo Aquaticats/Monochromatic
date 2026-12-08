@@ -33,6 +33,18 @@
 //! // theAnswer.keeps(join(root, 'cargo', 'fd-find', '10.2.0')) // boolean
 //! ```
 
+/// Imports the rule a path inside a printed sentence obeys,
+/// which shows every character of it nobody can see.
+/// Why:
+/// The one line this file says names the store,
+/// and a folder whose name holds a newline or a control character would otherwise be printed as two lines or as
+/// text a person cannot read back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { shownInASentence } from '../../a-path-in-a-printed-line.ts';
+/// ```
+use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// Imports the `statx(2)` call that reads a directory's birth,
 /// with the flags it is given.
 /// Why:
@@ -50,18 +62,6 @@ use rustix::fs::{
     StatxFlags,
     statx,
 };
-/// Imports the rule a path inside a printed sentence obeys,
-/// which shows every character of it nobody can see.
-/// Why:
-/// The one line this file says names the store,
-/// and a folder whose name holds a newline or a control character would otherwise be printed as two lines or as
-/// text a person cannot read back.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { shownInASentence } from '../../a-path-in-a-printed-line.ts';
-/// ```
-use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// Imports what this file uses from `std::path`:
 /// the borrowed version directory a question names,
 /// and the owned paths the answer carries.

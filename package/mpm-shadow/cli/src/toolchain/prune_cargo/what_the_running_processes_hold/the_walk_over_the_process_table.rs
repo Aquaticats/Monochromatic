@@ -466,9 +466,10 @@ pub(in crate::toolchain) fn what_the_running_processes_hold(
     // const line = theLineAboutTheProcessesThisRunCannotRead(toolchainRoot, answer.theProcessesThisRunCannotRead);
     // if (line !== undefined) say(line);
     // ```
-    if let Some(line) =
-        the_line_about_the_processes_this_run_cannot_read(toolchain_root, &answer.the_processes_this_run_cannot_read)
-    {
+    if let Some(line) = the_line_about_the_processes_this_run_cannot_read(
+        toolchain_root,
+        &answer.the_processes_this_run_cannot_read,
+    ) {
         crate::notices::say(&line);
     }
     return answer;

@@ -2458,7 +2458,8 @@ fn a_start_record_later_than_any_copy() -> String {
 /// Why:
 /// A control reads that line out of a standard error stream that carries other notices as well,
 /// one line per tool folder no lock names among them.
-const THE_LINE_ABOUT_A_PROCESS_THIS_RUN_COULD_NOT_READ: &str = "mpm-shadow: this run could not read ";
+const THE_LINE_ABOUT_A_PROCESS_THIS_RUN_COULD_NOT_READ: &str =
+    "mpm-shadow: this run could not read ";
 
 /// What:
 /// The lines of `stderr` that are about a process this run could not read,
