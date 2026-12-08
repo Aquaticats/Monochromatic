@@ -55,6 +55,27 @@ use mpm_shadow::toolchain::scope::{
     global_scope,
     repo_scope,
 };
+
+/// What:
+/// The variable that names the directory a run reads as this account's process table,
+/// and the name of the folder inside the fixture that such a run reads.
+/// Why:
+/// The prune keeps every copy a process that hides what it runs may have opened,
+/// so every run of the built binary this fixture starts hands the prune a table the fixture owns;
+/// a named table that exists and holds nothing names no process and keeps nothing,
+/// and the folder has to exist, because one this run cannot list keeps every copy.
+/// The variable's name is spelled here as well as in the crate because an integration test links the library
+/// without its test-only items.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_TABLE_A_CONTROL_NAMES = 'MPM_SHADOW_TEST_PROCESS_TABLE';
+/// const A_TABLE_THAT_NAMES_NO_PROCESS = 'a-table-that-names-no-process';
+/// ```
+const A_TABLE_A_CONTROL_NAMES: &str = "MPM_SHADOW_TEST_PROCESS_TABLE";
+
+/// The name of the folder inside the fixture that stands for this account's process table.
+const A_TABLE_THAT_NAMES_NO_PROCESS: &str = "a-table-that-names-no-process";
 /// Imports the writers that make the two unit texts,
 /// so a control plants exactly what an earlier release wrote rather than a copy of it that could drift,
 /// and the exposure link the service's `ExecStart=` names.
@@ -243,7 +264,14 @@ impl Fixture {
         // ```
         let directory =
             tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("make a fixture root");
-        for under in ["home", "data", "config", "work/sub", "programs"] {
+        for under in [
+            "home",
+            "data",
+            "config",
+            "work/sub",
+            "programs",
+            A_TABLE_THAT_NAMES_NO_PROCESS,
+        ] {
             fs::create_dir_all(directory.path().join(under))
                 .expect("make one folder of the fixture");
         }
@@ -544,7 +572,11 @@ impl Fixture {
             .env("HOME", self.home())
             .env("XDG_DATA_HOME", self.data())
             .env("XDG_CONFIG_HOME", self.config())
-            .env("PATH", "/usr/bin:/bin");
+            .env("PATH", "/usr/bin:/bin")
+            .env(
+                A_TABLE_A_CONTROL_NAMES,
+                self.directory.path().join(A_TABLE_THAT_NAMES_NO_PROCESS),
+            );
         return command;
     }
 

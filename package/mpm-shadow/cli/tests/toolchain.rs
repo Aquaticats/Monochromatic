@@ -61,6 +61,20 @@ use std::process::{
 /// ```
 const A_TABLE_A_CONTROL_NAMES: &str = "MPM_SHADOW_TEST_PROCESS_TABLE";
 
+/// What:
+/// The name of the folder inside a fixture that the built binary reads as this account's process table.
+/// Why:
+/// A named table that exists and holds nothing names no process and keeps nothing,
+/// which is what a control of a prune means when it puts no process of its own in one;
+/// the folder has to exist,
+/// because a folder this run cannot list is the arm of the walk that keeps every copy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_TABLE_THAT_NAMES_NO_PROCESS = 'a-table-that-names-no-process';
+/// ```
+const A_TABLE_THAT_NAMES_NO_PROCESS: &str = "a-table-that-names-no-process";
+
 /// The plan the tests write:
 /// two tools,
 /// one with a pinned version so no network is needed.
@@ -127,6 +141,8 @@ impl Fixture {
             tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("make a fixture root");
         fs::create_dir_all(directory.path().join("home")).expect("make the home");
         fs::create_dir_all(directory.path().join("work").join("sub")).expect("make the worktree");
+        fs::create_dir_all(directory.path().join(A_TABLE_THAT_NAMES_NO_PROCESS))
+            .expect("make the process table the fixture owns");
         fs::write(directory.path().join("work").join(PLAN_FILE_NAME), PLAN)
             .expect("write the plan");
         fs::write(directory.path().join("work").join(LOCK_FILE_NAME), OLD_LOCK)
@@ -156,6 +172,22 @@ impl Fixture {
         return self.directory.path().join("work");
     }
 
+    /// What:
+    /// The process table every run of the built binary this fixture starts reads.
+    /// Why:
+    /// The prune keeps every copy a process that hides what it runs may have opened,
+    /// so a run that read this machine's table would answer with whichever processes this account happens to be
+    /// running;
+    /// this folder holds no process, so the answer is the code's.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// theTableItReads(): string { return join(this.directory.path(), A_TABLE_THAT_NAMES_NO_PROCESS); }
+    /// ```
+    fn the_table_it_reads(&self) -> PathBuf {
+        return self.directory.path().join(A_TABLE_THAT_NAMES_NO_PROCESS);
+    }
+
     fn run(
         &self,
         arguments: &[&str],
@@ -174,16 +206,17 @@ impl Fixture {
             .env_clear()
             .env("HOME", self.directory.path().join("home"))
             .env("PATH", "/usr/bin:/bin")
+            .env(A_TABLE_A_CONTROL_NAMES, self.the_table_it_reads())
             .output()
             .expect("run mpm-shadow");
     }
 
     /// What:
     /// Runs the binary as `run` does,
-    /// with `table` named as this account's process table.
+    /// with `table` named as this account's process table instead of the fixture's own empty one.
     /// Why:
-    /// A run of this binary reads the table of the machine it is started on,
-    /// and a control that proves what the prune does with a process of that table has to hand the run a table it owns
+    /// A control that proves what the prune does with a process of the table has to write that process itself,
+    /// and every other run of this fixture takes the folder it owns
     /// (`MPM_SHADOW_TEST_PROCESS_TABLE`,
     /// which a build without the crate's `test-seams` feature never reads).
     ///
@@ -230,7 +263,8 @@ impl Fixture {
             .current_dir(self.work().join("sub"))
             .env_clear()
             .env("HOME", self.directory.path().join("home"))
-            .env("PATH", format!("{}:/usr/bin:/bin", programs.display()));
+            .env("PATH", format!("{}:/usr/bin:/bin", programs.display()))
+            .env(A_TABLE_A_CONTROL_NAMES, self.the_table_it_reads());
         for (name, value) in environment {
             command.env(name, value);
         }
@@ -279,6 +313,7 @@ impl Fixture {
             .env_clear()
             .env("HOME", self.directory.path().join("home"))
             .env("PATH", path_variable)
+            .env(A_TABLE_A_CONTROL_NAMES, self.the_table_it_reads())
             .output()
             .expect("run mpm-shadow");
     }

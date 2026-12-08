@@ -54,6 +54,27 @@ use mpm_shadow::toolchain::scope::{
 };
 
 /// What:
+/// The variable that names the directory a run reads as this account's process table,
+/// and the name of the folder inside the fixture that such a run reads.
+/// Why:
+/// The prune keeps every copy a process that hides what it runs may have opened,
+/// so an arm that counts the lines of a toolchain prune's report hands the run a table it owns;
+/// a named table that exists and holds nothing names no process and keeps nothing,
+/// and the folder has to exist, because one this run cannot list keeps every copy.
+/// The variable's name is spelled here as well as in the crate because an integration test links the library
+/// without its test-only items.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_TABLE_A_CONTROL_NAMES = 'MPM_SHADOW_TEST_PROCESS_TABLE';
+/// const A_TABLE_THAT_NAMES_NO_PROCESS = 'a-table-that-names-no-process';
+/// ```
+const A_TABLE_A_CONTROL_NAMES: &str = "MPM_SHADOW_TEST_PROCESS_TABLE";
+
+/// The name of the folder inside the fixture that stands for this account's process table.
+const A_TABLE_THAT_NAMES_NO_PROCESS: &str = "a-table-that-names-no-process";
+
+/// What:
 /// The plan every arm reads:
 /// one archive tool whose bin is `bin`,
 /// and the `go` entry a `go:` request needs before it can be added.
@@ -117,7 +138,14 @@ impl Fixture {
     fn new(stale_crates: usize) -> Fixture {
         let directory =
             tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("make a fixture root");
-        for under in ["home", "work/sub", "emptybin", "data", "config"] {
+        for under in [
+            "home",
+            "work/sub",
+            "emptybin",
+            "data",
+            "config",
+            A_TABLE_THAT_NAMES_NO_PROCESS,
+        ] {
             fs::create_dir_all(directory.path().join(under)).expect("make the fixture's folders");
         }
         fs::write(directory.path().join("work").join(PLAN_FILE_NAME), PLAN)
@@ -215,7 +243,9 @@ impl Fixture {
     /// with nothing inherited from the caller.
     /// Why:
     /// The report goes to whatever standard output the caller gave it,
-    /// which is the only thing these arms change.
+    /// which is the only thing these arms change,
+    /// and the process table the run reads is the fixture's own empty one,
+    /// so a copy a process of this account hides is no part of any count here.
     fn command(
         &self,
         arguments: &[&str],
@@ -229,7 +259,11 @@ impl Fixture {
             .env("XDG_DATA_HOME", self.directory.path().join("data"))
             .env("XDG_CONFIG_HOME", self.directory.path().join("config"))
             .env("CARGO_HOME", self.cargo())
-            .env("PATH", "/usr/bin:/bin");
+            .env("PATH", "/usr/bin:/bin")
+            .env(
+                A_TABLE_A_CONTROL_NAMES,
+                self.directory.path().join(A_TABLE_THAT_NAMES_NO_PROCESS),
+            );
         return command;
     }
 
@@ -676,6 +710,8 @@ fn two_version_directories_no_lock_names(fixture: &Fixture) -> Vec<String> {
             .expect("plant a version directory no lock names");
     }
     fixture.git_init();
+    // PLANTED DELAY, a measurement instrument of this round and never committed.
+    std::thread::sleep(std::time::Duration::from_millis(400));
     let output = fixture
         .command(&["prune", "--toolchain", "--dry-run"])
         .output()

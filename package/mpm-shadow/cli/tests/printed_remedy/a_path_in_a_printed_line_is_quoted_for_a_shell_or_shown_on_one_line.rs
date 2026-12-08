@@ -50,6 +50,10 @@ use std::process::{
     Output,
 };
 
+use crate::a_machine_with_both_scopes_installed::{
+    A_TABLE_A_CONTROL_NAMES,
+    A_TABLE_THAT_NAMES_NO_PROCESS,
+};
 use crate::the_words_a_shell_makes_of_a_printed_command::{
     HOSTILE_VALUES,
     command_of,
@@ -115,6 +119,8 @@ impl Account {
             value,
         };
         fs::create_dir_all(account.config()).expect("make the account's config folder");
+        fs::create_dir_all(account.the_table_it_reads())
+            .expect("make the process table the account owns");
         fs::write(
             account.plan(),
             "{\n  \"schemaVersion\": 1,\n  \"tools\": {}\n}\n",
@@ -130,6 +136,16 @@ impl Account {
     /// this is the one folder the binary is told is its account's own.
     fn home(&self) -> PathBuf {
         return self.root.path().join(format!("home{}", self.value));
+    }
+
+    /// What:
+    /// The process table every command this account runs a shell for reads.
+    /// Why:
+    /// The prune keeps every copy a process that hides what it runs may have opened,
+    /// so a shell here hands it a folder of the account's own;
+    /// the folder holds no process, so the verdict is the code's and not this account's.
+    fn the_table_it_reads(&self) -> PathBuf {
+        return self.root.path().join(A_TABLE_THAT_NAMES_NO_PROCESS);
     }
 
     /// What:
@@ -183,7 +199,8 @@ impl Account {
     /// Why:
     /// The binary is a program a person runs from a shell,
     /// and its own standard streams are what a person reads;
-    /// the environment is cleared so nothing of this session reaches it.
+    /// the environment is cleared so nothing of this session reaches it,
+    /// and the process table it reads is the account's own empty one.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -202,6 +219,7 @@ impl Account {
             .env_clear()
             .env("HOME", self.home())
             .env("PATH", path)
+            .env(A_TABLE_A_CONTROL_NAMES, self.the_table_it_reads())
             .output()
             .expect("run the command");
     }
