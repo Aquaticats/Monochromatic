@@ -262,7 +262,6 @@ missing-link src/push -> src/service
 missing-link src/push -> src/transaction
 missing-link src/push -> src/worktree
 missing-link src/push -> src/worktree_copying
-missing-link src/repair -> src
 missing-link src/repair -> src/foundation
 missing-link src/repair -> src/landing
 missing-link src/repair -> src/process
