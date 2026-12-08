@@ -21,6 +21,7 @@ import {
 
 import {
   type PlacementData,
+  PlacementDataError,
   placeSourceFiles,
   readDecidedRows,
   readPlacementData,
@@ -483,6 +484,25 @@ await describe({
           return entry.source.endsWith('lonely_tests.rs',);
         },);
         expect(refused?.message,).toContain('so its subject cannot be found',);
+      },
+    },),
+
+    it({
+      name: 'refuses a source folder the crate does not hold, naming it',
+      fn: async () => {
+        const fixture = await makeFixture();
+        let refused: unknown;
+        try {
+          await readSourceFiles({
+            crateRoot: fixture.root,
+            folder: 'native/a_folder_no_round_made',
+          },);
+        }
+        catch (error) {
+          refused = error;
+        }
+        expect(refused,).toBeInstanceOf(PlacementDataError,);
+        expect((refused as Error).message,).toContain('the source folder \'native/a_folder_no_round_made\' is not in this crate',);
       },
     },),
 

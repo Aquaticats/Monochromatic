@@ -470,7 +470,17 @@ export async function readSourceFiles({ crateRoot, folder, }: {
     'src',
     folder,
   );
-  const paths: readonly string[] = await sourceTreeFiles({ root: folderPath, },);
+  /**
+   The folder's files, or a refusal naming the folder when the crate holds none of that name.
+   */
+  let paths: readonly string[];
+  try {
+    paths = await sourceTreeFiles({ root: folderPath, },);
+  }
+  catch (error) {
+    if ((error as { readonly code?: unknown; }).code !== 'ENOENT') throw error;
+    throw new PlacementDataError(`the source folder '${folder}' is not in this crate: '${folderPath}' holds nothing`,);
+  }
   /**
    The folder's own Rust files, in the walk's order.
    */
