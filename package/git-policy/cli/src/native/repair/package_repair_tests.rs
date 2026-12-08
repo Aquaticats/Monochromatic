@@ -17,6 +17,7 @@ use crate::repair::package_repair_report::{
     WhatTheRepairDid,
 };
 use crate::repair::package_repair_request::CommonDirectoryAskedAtMostOnce;
+use crate::repair::package_repair_request::REPAIR_TOOL_CEILING;
 use crate::repair::package_repair_request::RepairEnvironment;
 use crate::repair::package_repair_request::RepairRequest;
 use crate::repair::package_repair_request::RepairSwitch;
@@ -192,8 +193,11 @@ fn scene(name: &str) -> Scene {
         search_path: Some(bin.clone().into_os_string()),
         quiet_window: Duration::from_secs(60),
         ceiling: Duration::from_secs(600),
+        notice_after: Duration::from_secs(3600),
+        start_ceiling: Duration::from_secs(60),
+        notice_write_ceiling: Duration::from_millis(250),
         workers: 2,
-        start_directory: crate::foundation::start_directory::StartDirectory::at(root.as_path()),
+        start_directory: Ok(root.to_path_buf()),
     };
     return Scene {
         root,
@@ -396,6 +400,34 @@ fn a_missing_tool_names_the_command_to_run() {
 }
 
 /// What:
+///  The ceiling the program hands every repair is past the quiet window,
+///  or the window would never end anything,
+///  and it is the repair's own published ceiling rather than a figure of its own.
+/// Why:
+///   The two bounds are read from the process's own values where the program begins,
+///  so a figure that drifted there would leave a tool that silence can never end,
+///  and this control names the one owner each value has.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const environment = theEnvironmentOfThisProcess();
+/// expect(environment.ceiling > environment.quietWindow).toBe(true);
+/// expect(environment.ceiling).toBe(REPAIR_TOOL_CEILING);
+/// ```
+#[test]
+fn the_shipped_ceiling_is_past_the_shipped_quiet_window() {
+    let environment: RepairEnvironment =
+        crate::repair::package_repair_prewarm_job::the_environment_of_this_process();
+    assert!(environment.ceiling > environment.quiet_window);
+    assert_eq!(environment.ceiling, REPAIR_TOOL_CEILING);
+}
+
+/// How long the fixture `pnpm` of the ceiling controls sleeps:
+/// far past any ceiling they give it,
+/// so only that ceiling ends it.
+const SLOW_SECONDS: u64 = 30;
+
+/// What:
 ///  A search path entry relative to the add's own directory still starts the program that entry names,
 ///  even when that directory's absolute name holds a colon.
 /// Why:
@@ -430,6 +462,98 @@ fn a_relative_search_entry_starts_the_program_the_add_resolved_here() {
     assert!(
         ran.contains(scene.destination.to_str().expect("utf8")),
         "the tool ran outside the worktree: {ran}"
+    );
+    remove(&scene.root);
+}
+
+/// What:
+///  The directory a repair searches a relative entry of its search path from is the one its request carries,
+///  and a request that carries another directory searches from that one instead.
+/// Why:
+///  The directory arrives as a value the caller read once where the program begins,
+///  because the repair reads no directory of its own,
+///  so this control is what shows the value is the one used:
+///  the fixture's `bin` is a relative entry of the scene's root,
+///  and the same request handed another root names no program at all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// scene.environment.startDirectory = Ok(root); expect(repair(scene).findings[0].outcome.kind).toBe('repaired');
+/// scene.environment.startDirectory = Ok(destination); expect(repair(scene).findings[0].reason).toContain('no `pnpm` could be found');
+/// ```
+#[test]
+fn the_repairs_directory_is_the_one_its_request_carries() {
+    let mut scene: Scene = scene("repair-the-directory-the-request-names");
+    a_repository_at(&scene);
+    fake_pnpm(&scene, 0);
+    // The add's search path is its own `bin`, which is a relative entry of the directory the request names.
+    scene.environment.search_path = Some(OsString::from("bin"));
+    scene.environment.start_directory = Ok(scene.root.clone());
+    let (findings, printed) = repair(&scene, RepairSwitch::default());
+    assert_eq!(findings.len(), 1, "{findings:?} {printed}");
+    assert!(
+        matches!(findings[0].outcome, Outcome::Repaired { .. }),
+        "the request's own directory was not the one searched: {findings:?} {printed}"
+    );
+    assert!(
+        scene.record.exists(),
+        "the tool the search path found through the request's own directory never started"
+    );
+    // The same relative entry, and a request that names another directory: it holds no `bin`, so no program is found.
+    scene.environment.start_directory = Ok(scene.destination.clone());
+    let (elsewhere, printed_elsewhere) = repair(&scene, RepairSwitch::default());
+    let found: &Outcome = elsewhere
+        .first()
+        .map(|finding| return &finding.outcome)
+        .expect("a repair that found no tool is one finding");
+    assert!(
+        matches!(found, Outcome::Failed { .. }),
+        "a directory holding no tool is no repair: {found:?} {printed_elsewhere}"
+    );
+    assert!(
+        printed_elsewhere.contains("pnpm"),
+        "the line names the tool the request's directory did not hold: {printed_elsewhere}"
+    );
+    remove(&scene.root);
+}
+
+/// What:
+///  The ceiling that ends a tool is the one its request carries,
+///  and a request that carries another ceiling ends the tool at that one instead.
+/// Why:
+///  The ceiling has one owner in the program and arrives as a value,
+///  so this control shows the same never-ending tool stopped at one second by one request
+///  and at two seconds by the next,
+///  where a ceiling read inside the repair could only ever answer one figure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// scene.environment.ceiling = 1s; expect(repair(scene).printed).toContain('ran for 1 seconds');
+/// scene.environment.ceiling = 2s; expect(repair(scene).printed).toContain('ran for 2 seconds');
+/// ```
+#[test]
+fn the_repairs_ceiling_is_the_one_its_request_carries() {
+    let mut scene: Scene = scene("repair-the-ceiling-the-request-names");
+    a_repository_at(&scene);
+    // A `pnpm` that never ends by itself, so only the ceiling ends it, and a quiet window no control reaches.
+    executable(
+        scene.bin.join("pnpm").as_path(),
+        format!("#!/bin/sh\nsleep {SLOW_SECONDS}\n").as_bytes(),
+    );
+    scene.environment.quiet_window = Duration::from_secs(SLOW_SECONDS);
+    scene.environment.ceiling = Duration::from_secs(1);
+    let (one_second, printed) = repair(&scene, RepairSwitch::default());
+    assert_eq!(one_second.len(), 1, "{one_second:?} {printed}");
+    assert!(
+        printed.contains("ran for 1 seconds"),
+        "the request's own ceiling did not end the tool: {printed}"
+    );
+    scene.environment.ceiling = Duration::from_secs(2);
+    let (two_seconds, printed_later) = repair(&scene, RepairSwitch::default());
+    assert_eq!(two_seconds.len(), 1, "{two_seconds:?} {printed_later}");
+    assert!(
+        printed_later.contains("ran for 2 seconds"),
+        "the next request's ceiling did not end the tool: {printed_later}"
     );
     remove(&scene.root);
 }

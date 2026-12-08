@@ -529,7 +529,9 @@ fn a_record_a_claim_takes_while_the_queue_is_read_is_still_counted() {
             common.as_path(),
             one.as_path(),
             &entry,
-            &git_policy_cli::foundation::start_directory::StartDirectory::unknown(),
+            &Err(String::from(
+                "the caller named no directory the command starts in",
+            )),
         )
         .expect("the record an add of this worktree writes");
     assert_eq!(

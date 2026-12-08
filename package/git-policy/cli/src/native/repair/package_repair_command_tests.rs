@@ -26,11 +26,37 @@ const GENEROUS: Duration = Duration::from_secs(60);
 /// A ceiling no control reaches unless the control is about the ceiling.
 const ROOMY: Duration = Duration::from_secs(3600);
 
-/// The limits of a control that is about the quiet window only.
+/// The bound after which a tool is announced,
+/// as `wait_ceilings.rs` ships it:
+/// the value every control that is about something else leaves as it is.
+const SHIPPED_NOTICE_AFTER: Duration = crate::service::wait_ceilings::REPAIR_TOOL_NOTICE_AFTER;
+
+/// The longest a tool's start is given,
+/// as `wait_ceilings.rs` ships it.
+const SHIPPED_START: Duration = crate::service::wait_ceilings::REPAIR_TOOL_START_CEILING;
+
+/// The longest a notice's write is given,
+/// as `wait_ceilings.rs` ships it.
+const SHIPPED_NOTICE_WRITE: Duration = crate::service::wait_ceilings::REPAIR_NOTICE_WRITE_CEILING;
+
+/// What:
+///  The limits of a control that is about the quiet window only.
+/// Why:
+///   The three bounds about the notice and the start stay the shipped ones,
+///  so such a control's figures are the run that ships,
+///  and a control that is about one of those names its own value instead.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const limits = (window) => ({ window, ceiling: ROOMY, noticeAfter: SHIPPED_NOTICE_AFTER, start: SHIPPED_START, noticeWriteCeiling: SHIPPED_NOTICE_WRITE });
+/// ```
 fn limits(window: Duration) -> ToolLimits {
     return ToolLimits {
         window,
         ceiling: ROOMY,
+        notice_after: SHIPPED_NOTICE_AFTER,
+        start: SHIPPED_START,
+        notice_write_ceiling: SHIPPED_NOTICE_WRITE,
     };
 }
 
@@ -60,7 +86,7 @@ fn finds_the_first_executable_in_search_order() {
         find_program(
             "tool",
             Some(search.as_os_str()),
-            &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/"))
+            &Ok(std::path::PathBuf::from(std::path::Path::new("/")))
         ),
         Some(first.join("tool"))
     );
@@ -84,7 +110,7 @@ fn a_relative_search_entry_names_the_file_the_lookup_found() {
     let found: Option<PathBuf> = find_program(
         "tool",
         Some(std::ffi::OsStr::new("bin")),
-        &crate::foundation::start_directory::StartDirectory::at(root.as_path()),
+        &Ok(std::path::PathBuf::from(root.as_path())),
     );
     let named: PathBuf = found.expect("the program the relative entry names");
     assert!(
@@ -107,7 +133,7 @@ fn reports_missing_and_non_executable_programs_as_absent() {
         find_program(
             "absent",
             Some(search.as_os_str()),
-            &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/"))
+            &Ok(std::path::PathBuf::from(std::path::Path::new("/")))
         ),
         None
     );
@@ -115,7 +141,7 @@ fn reports_missing_and_non_executable_programs_as_absent() {
         find_program(
             "plain",
             Some(search.as_os_str()),
-            &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/"))
+            &Ok(std::path::PathBuf::from(std::path::Path::new("/")))
         ),
         None
     );
@@ -123,7 +149,7 @@ fn reports_missing_and_non_executable_programs_as_absent() {
         find_program(
             "plain",
             None,
-            &crate::foundation::start_directory::StartDirectory::at(std::path::Path::new("/"))
+            &Ok(std::path::PathBuf::from(std::path::Path::new("/")))
         ),
         None
     );
@@ -435,6 +461,9 @@ fn a_program_that_keeps_working_is_ended_at_its_ceiling_with_its_whole_process_g
         ToolLimits {
             window: WORKING_WINDOW,
             ceiling: SHORT_CEILING,
+            notice_after: SHIPPED_NOTICE_AFTER,
+            start: SHIPPED_START,
+            notice_write_ceiling: SHIPPED_NOTICE_WRITE,
         },
     );
     assert_eq!(
@@ -495,6 +524,9 @@ fn a_helper_that_keeps_the_output_open_after_the_leader_exits_does_not_hold_the_
             ToolLimits {
                 window: GENEROUS,
                 ceiling: GENEROUS,
+                notice_after: SHIPPED_NOTICE_AFTER,
+                start: SHIPPED_START,
+                notice_write_ceiling: SHIPPED_NOTICE_WRITE,
             },
         ));
     });
@@ -547,6 +579,9 @@ fn a_helper_that_keeps_writing_after_the_leader_exits_does_not_hold_the_run() {
             ToolLimits {
                 window: GENEROUS,
                 ceiling: GENEROUS,
+                notice_after: SHIPPED_NOTICE_AFTER,
+                start: SHIPPED_START,
+                notice_write_ceiling: SHIPPED_NOTICE_WRITE,
             },
         ));
     });
@@ -597,6 +632,9 @@ fn a_helper_outside_the_process_group_that_holds_the_output_does_not_hold_the_ce
             ToolLimits {
                 window: WORKING_WINDOW,
                 ceiling: SHORT_CEILING,
+                notice_after: SHIPPED_NOTICE_AFTER,
+                start: SHIPPED_START,
+                notice_write_ceiling: SHIPPED_NOTICE_WRITE,
             },
         ));
     });
@@ -631,6 +669,9 @@ fn a_program_that_finishes_before_its_ceiling_succeeds() {
         ToolLimits {
             window: GENEROUS,
             ceiling: GENEROUS,
+            notice_after: SHIPPED_NOTICE_AFTER,
+            start: SHIPPED_START,
+            notice_write_ceiling: SHIPPED_NOTICE_WRITE,
         },
     );
     assert_eq!(run.end, ToolEnd::Succeeded);
@@ -707,6 +748,9 @@ fn output_past_the_snapshot_is_disclosed_to_the_person() {
         ToolLimits {
             window: GENEROUS,
             ceiling: GENEROUS,
+            notice_after: SHIPPED_NOTICE_AFTER,
+            start: SHIPPED_START,
+            notice_write_ceiling: SHIPPED_NOTICE_WRITE,
         },
     );
     let ToolEnd::Failed(text) = &run.end else {
@@ -731,6 +775,9 @@ fn output_past_the_snapshot_is_disclosed_to_the_person() {
         ToolLimits {
             window: GENEROUS,
             ceiling: GENEROUS,
+            notice_after: SHIPPED_NOTICE_AFTER,
+            start: SHIPPED_START,
+            notice_write_ceiling: SHIPPED_NOTICE_WRITE,
         },
     );
     assert_eq!(succeeded.end, ToolEnd::Succeeded);
@@ -779,6 +826,9 @@ fn a_stopped_tool_is_reaped_through_the_budgeted_reaper_after_its_output_is_rele
         ToolLimits {
             window: ROOMY,
             ceiling: Duration::from_secs(3),
+            notice_after: SHIPPED_NOTICE_AFTER,
+            start: SHIPPED_START,
+            notice_write_ceiling: SHIPPED_NOTICE_WRITE,
         },
         &async |mut leader: Child, captured: &Capture| -> bool {
             calls.set(calls.get() + 1);
@@ -842,6 +892,9 @@ fn a_wait_that_fails_stops_the_tool_and_releases_its_output() {
         ToolLimits {
             window: ROOMY,
             ceiling: ROOMY,
+            notice_after: SHIPPED_NOTICE_AFTER,
+            start: SHIPPED_START,
+            notice_write_ceiling: SHIPPED_NOTICE_WRITE,
         },
         &async |mut leader: Child, captured: &Capture| -> bool {
             calls.set(calls.get() + 1);
@@ -888,6 +941,9 @@ fn the_wait_for_a_running_tool_lets_other_tasks_run() {
             ToolLimits {
                 window: GENEROUS,
                 ceiling: GENEROUS,
+                notice_after: SHIPPED_NOTICE_AFTER,
+                start: SHIPPED_START,
+                notice_write_ceiling: SHIPPED_NOTICE_WRITE,
             },
             &async |leader: Child, _captured: &Capture| -> bool {
                 return reap_within(leader, Duration::from_secs(1)).await;
@@ -961,6 +1017,9 @@ fn a_tool_that_outlasts_the_notice_bound_says_once_what_it_waits_for() {
         ToolLimits {
             window: GENEROUS,
             ceiling: ROOMY,
+            notice_after: SHIPPED_NOTICE_AFTER,
+            start: SHIPPED_START,
+            notice_write_ceiling: SHIPPED_NOTICE_WRITE,
         },
     );
     assert_eq!(run.end, ToolEnd::Succeeded);
@@ -1012,6 +1071,9 @@ fn a_tool_that_ends_before_the_notice_bound_says_nothing() {
         ToolLimits {
             window: GENEROUS,
             ceiling: ROOMY,
+            notice_after: SHIPPED_NOTICE_AFTER,
+            start: SHIPPED_START,
+            notice_write_ceiling: SHIPPED_NOTICE_WRITE,
         },
     );
     assert_eq!(run.end, ToolEnd::Succeeded);
@@ -1100,6 +1162,9 @@ fn a_start_that_gives_no_answer_ends_the_run_at_its_bound_and_stops_the_child_it
         ToolLimits {
             window: BRIEF,
             ceiling: SHORT_CEILING,
+            notice_after: SHIPPED_NOTICE_AFTER,
+            start: SHIPPED_START,
+            notice_write_ceiling: SHIPPED_NOTICE_WRITE,
         },
         BRIEF_START,
         &reap_within_stop_grace,
@@ -1193,6 +1258,9 @@ fn a_start_that_gives_no_answer_never_lets_the_tool_run() {
         ToolLimits {
             window: BRIEF,
             ceiling: SHORT_CEILING,
+            notice_after: SHIPPED_NOTICE_AFTER,
+            start: SHIPPED_START,
+            notice_write_ceiling: SHIPPED_NOTICE_WRITE,
         },
         BRIEF_START,
         &reap_within_stop_grace,
@@ -1348,6 +1416,9 @@ fn a_child_that_was_let_go_and_did_not_come_up_is_stopped_and_said_to_be_stopped
         ToolLimits {
             window: BRIEF,
             ceiling: SHORT_CEILING,
+            notice_after: SHIPPED_NOTICE_AFTER,
+            start: SHIPPED_START,
+            notice_write_ceiling: SHIPPED_NOTICE_WRITE,
         },
         BRIEF_START,
         &reap_within_stop_grace,
@@ -1470,6 +1541,9 @@ fn a_child_handed_over_after_the_bound_is_stopped_collected_and_never_promised_u
         ToolLimits {
             window: GENEROUS,
             ceiling: ROOMY,
+            notice_after: SHIPPED_NOTICE_AFTER,
+            start: SHIPPED_START,
+            notice_write_ceiling: SHIPPED_NOTICE_WRITE,
         },
         AUDIT_START_BOUND,
         &reap_within_stop_grace,
@@ -1625,6 +1699,9 @@ fn a_standard_error_whose_reader_stopped_draining_does_not_hold_the_tool_past_it
             ToolLimits {
                 window: GENEROUS,
                 ceiling: NOTICE_CONTROL_CEILING,
+                notice_after: SHIPPED_NOTICE_AFTER,
+                start: SHIPPED_START,
+                notice_write_ceiling: SHIPPED_NOTICE_WRITE,
             },
         ));
     });

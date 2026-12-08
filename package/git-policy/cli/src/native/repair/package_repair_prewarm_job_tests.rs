@@ -578,7 +578,8 @@ fn publishing_a_staging_copy_never_replaces_a_directory() {
 /// The Cargo this control builds its fixture with,
 /// which the gate image provides.
 fn cargo_on_the_search_path() -> PathBuf {
-    let environment: RepairEnvironment = RepairEnvironment::from_process();
+    let environment: RepairEnvironment =
+        crate::repair::package_repair_relink_job::the_environment_of_this_process();
     return super::cargo_for(Path::new("/nonexistent"), &environment)
         .expect("this control needs cargo on the search path");
 }
@@ -1340,10 +1341,11 @@ fn an_environment_with_no_programs() -> RepairEnvironment {
         search_path: None,
         quiet_window: std::time::Duration::from_millis(200),
         ceiling: std::time::Duration::from_secs(5),
+        notice_after: std::time::Duration::from_secs(3600),
+        start_ceiling: std::time::Duration::from_secs(60),
+        notice_write_ceiling: std::time::Duration::from_millis(250),
         workers: 1,
-        start_directory: crate::foundation::start_directory::StartDirectory::at(
-            std::path::Path::new("/"),
-        ),
+        start_directory: Ok(std::path::PathBuf::from(std::path::Path::new("/"))),
     };
 }
 
@@ -1699,8 +1701,11 @@ fn the_services_environment(root: &Path) -> RepairEnvironment {
         search_path: Some(root.join("bin").into_os_string()),
         quiet_window: std::time::Duration::from_millis(200),
         ceiling: std::time::Duration::from_secs(5),
+        notice_after: std::time::Duration::from_secs(3600),
+        start_ceiling: std::time::Duration::from_secs(60),
+        notice_write_ceiling: std::time::Duration::from_millis(250),
         workers: 1,
-        start_directory: crate::foundation::start_directory::StartDirectory::at(root),
+        start_directory: Ok(root.to_path_buf()),
     };
 }
 

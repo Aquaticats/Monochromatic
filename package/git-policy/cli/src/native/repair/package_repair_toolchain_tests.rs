@@ -60,8 +60,11 @@ fn scene(name: &str) -> (PathBuf, PathBuf, PathBuf, RepairEnvironment) {
         search_path: Some(bin.clone().into_os_string()),
         quiet_window: Duration::from_secs(60),
         ceiling: Duration::from_secs(600),
+        notice_after: Duration::from_secs(3600),
+        start_ceiling: Duration::from_secs(60),
+        notice_write_ceiling: Duration::from_millis(250),
         workers: 1,
-        start_directory: crate::foundation::start_directory::StartDirectory::at(root.as_path()),
+        start_directory: Ok(root.to_path_buf()),
     };
     return (root, destination, bin, environment);
 }
