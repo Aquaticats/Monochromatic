@@ -9,10 +9,13 @@
  for its folder, or by a row written into `layout-placement/decided/`
  (`package/git-policy/cli/layout-placement/README.md`, section "Where a file's placement comes from").
 
- A sidecar, a file whose name ends in `_tests.rs`, has no row: it follows its subject. The subject is found from the
- `#[path]` line that declares the sidecar, because 370 of this crate's 1,770 `#[path]`-declared sidecars are declared by a
- file whose name is not their own prefix, most of them from the `mod.rs` of the folder they stand in. A sidecar no
- `#[path]` line declares, and whose name does not begin with the name of a module of its folder, is refused.
+ A sidecar, a file whose name ends in `_tests.rs`, has no row: it follows its subject, and the tree names a subject in
+ three places. A `#[path]` line of a file of the sidecar's own folder names it, which is how a module declares the controls
+ beside it and how a file declares the modules it was split into; a plain `mod` line of the folder's own index names it,
+ which is how a folder's index declares the controls of that folder; and the crate's manifest names it where the file is
+ the root of a test target, which is no sidecar at all and takes a row of its own. A `#[path]` line is read before a `mod`
+ line, and a sidecar whose name begins the name of a module of its folder follows that module when neither declares it. A
+ `_tests.rs` file no place finds is refused.
 
  This module reads and decides; it writes nothing. `bin/native-source-folder-move.ts` is what moves the files and rewrites
  the paths that name them. The program crate's name and the crate's source root are handed in by the caller
@@ -31,6 +34,7 @@ import {
 } from 'node:fs/promises';
 import {
   basename,
+  dirname,
   join,
   relative,
 } from 'node:path';
@@ -42,7 +46,20 @@ import {
   levelOfDataPaths,
   standingTwiceUnder,
 } from './the-crate-split-rounds-left-level-a-data-path-carries.ts';
+import {
+  linesOf,
+  wordsOf,
+} from './the-crate-split-rounds-left-lines.ts';
 import { type TheGroupOfEachTargetFolder, } from './the-group-of-each-target-folder.ts';
+
+/**
+ The sidecars one chain of subjects may follow before the mover refuses it.
+
+ A sidecar's subject is normally one file, and a chain of two is the longest this crate holds, so a longer chain is a
+ circle or a file that names itself rather than a shape of a moved tree. The command that counts the split bounds the
+ same walk at the same number (`MOST_SUBJECTS_IN_A_CHAIN` in `bin/the-crate-split-rounds-left-subjects-of-sidecars.ts`).
+ */
+const MOST_SUBJECTS_IN_A_CHAIN = 8;
 
 /**
  One row of the planning data's `placements` map: the crate, the target folder and the new file name of one module.
@@ -90,8 +107,20 @@ export interface SourceFile {
   readonly module: string;
   /** The file's text, read once so the mover rewrites the same bytes it placed. */
   readonly text: string;
-  /** Whether the file is a sidecar, which follows its subject rather than a row of its own. */
+  /**
+   Whether the file's name ends in `_tests.rs`.
+
+   A test target's root ends in it too, and the manifest names it where it stands, so this fact alone does not say that a
+   subject places the file (`isASidecarThatFollowsASubject` asks both).
+   */
   readonly sidecar: boolean;
+  /**
+   Whether the crate's manifest names the file as a test target's root.
+
+   A test target's root ends in `_tests.rs` like a sidecar and follows no subject: the manifest names where it stands, and
+   the row a round of the placement data writes for it plans it.
+   */
+  readonly testTarget: boolean;
 }
 
 /**
@@ -518,14 +547,227 @@ export async function readEveryDecidedRow({ path, }: {
 }
 
 /**
- Reads the files of one source folder, each with its text, and the `#[path]` declarations of the whole source tree.
+ The module name one line of an index file declares, when the line is a `mod` declaration.
+
+ A declaration ends with `;`, so a `mod` block (`mod a { ... }`) declares a module of the file itself and no file of the
+ folder beside it. A line that is a comment is skipped, because the plan and this package's docs quote the declaration in
+ prose.
+
+ @param line - one line of the index file's text, without its indentation
+
+ @returns the name its `mod` word declares, and an object with no `name` when the line declares no module
+
+ @example
+ ```ts
+ moduleNameOf({ line: 'pub(crate) mod a_control_tests;' }); // { name: 'a_control_tests' }
+ ```
+ */
+function moduleNameOf({ line, }: {
+  readonly line: string;
+},): { readonly name?: string } {
+  if (!line.endsWith(';',)) return {};
+  /**
+   The names the line spells, of which `mod` stands second to last in a declaration.
+   */
+  const words: readonly string[] = wordsOf({ line, },);
+  if (words.at(-2,) !== 'mod') return {};
+  /**
+   The module's own name, which the last name the line spells is.
+   */
+  const name: unknown = words.at(-1,);
+  if ((typeof name) !== 'string') return {};
+  return { name, };
+}
+
+/**
+ The module names one index file's own `mod` lines declare beside it.
+
+ Only an index file's `mod` line names a file of its own folder: a `mod` line of any other file names a file of the folder
+ below it, which is no sidecar of that file.
+
+ @param text - the index file's whole text
+
+ @returns the module names its `mod` lines declare, as the file names beside it without `.rs`
+
+ @example
+ ```ts
+ const names = modLinesOfAnIndex({ text: '#[cfg(test)]\nmod a_control_tests;\n' }); // new Set(['a_control_tests'])
+ ```
+ */
+function modLinesOfAnIndex({ text, }: {
+  readonly text: string;
+},): ReadonlySet<string> {
+  /**
+   The names found so far.
+   */
+  const names = new Set<string>();
+  for (const line of linesOf({ text, },)) {
+    /**
+     The line without its indentation, which is how a declaration is read here.
+     */
+    const trimmed: string = line.trim();
+    if (trimmed.startsWith('//',)) continue;
+    /**
+     The module's own name, when the line declares one.
+     */
+    const { name, } = moduleNameOf({ line: trimmed, },);
+    if (name !== undefined) names.add(name,);
+  }
+  return names;
+}
+
+/**
+ A text one line of a manifest assigns to a key, read the way `Cargo.toml` writes it.
+
+ @param line - one line of the manifest, without its indentation
+
+ @param key - the key the line assigns
+
+ @returns the text between the line's quotes, and an object with no `text` when the line assigns no such key
+
+ @example
+ ```ts
+ pathValueIn({ line: 'path = "src/binary/binary_tests.rs"', key: 'path' }); // { text: 'src/binary/binary_tests.rs' }
+ ```
+ */
+function pathValueIn({
+  line,
+  key,
+}: {
+  readonly line: string;
+  readonly key: string;
+},): { readonly text?: string } {
+  if (!(line.startsWith(`${key} `,) || line.startsWith(`${key}=`,))) return {};
+  /**
+   What follows the key, with the spaces before its `=` taken off.
+   */
+  const after: string = line.slice(key.length,)
+    .trimStart();
+  if (!after.startsWith('=',)) return {};
+  /**
+   The value's text, which begins at the quote the `=` is followed by.
+   */
+  const written: string = after.slice(1,)
+    .trimStart();
+  if (!written.startsWith('"',)) return {};
+  /**
+   Where the value's closing quote stands.
+   */
+  const close: number = written.indexOf(
+    '"',
+    1,
+  );
+  if (close === (-1)) return {};
+  return { text: written.slice(
+    1,
+    close,
+  ), };
+}
+
+/**
+ The crate's manifest, which names the root of each test target the crate builds.
+
+ @param crateRoot - the crate's root, whose `Cargo.toml` is read
+
+ @returns the manifest's whole text, and the empty text when the crate holds no manifest, which is a fixture with no target of its own
+
+ @throws Error when the crate's manifest cannot be read and the file is there
+
+ @example
+ ```ts
+ const text = await theCratesManifest({ crateRoot: '/repo/package/git-policy/cli' });
+ ```
+ */
+async function theCratesManifest({ crateRoot, }: {
+  readonly crateRoot: string;
+},): Promise<string> {
+  try {
+    return await readFile(
+      join(
+        crateRoot,
+        'Cargo.toml',
+      ),
+      'utf8',
+    );
+  }
+  catch (error) {
+    if (!Error.isError(error,)) throw error;
+    if (!('code' in error)) throw error;
+    if (error.code !== 'ENOENT') throw error;
+    return '';
+  }
+}
+
+/**
+ The test target roots the crate's manifest names, as their paths under the crate's `src` folder.
+
+ A `[[test]]` section names the file its target's tests stand in with a `path`, written from the crate's root, so the
+ `src/` that path begins with comes off and the rest is the path the file has here. The manifest is the one place a test
+ target's root is named, and no `#[path]` line and no `mod` line declares one, so this reading is what keeps such a file
+ from being refused for want of a subject.
+
+ @param crateRoot - the crate's root, whose `Cargo.toml` is read
+
+ @returns the path under `src/` of each test target's root
+
+ @example
+ ```ts
+ const targets = await testTargetRootsOf({ crateRoot: '/repo/package/git-policy/cli' });
+ ```
+ */
+async function testTargetRootsOf({ crateRoot, }: {
+  readonly crateRoot: string;
+},): Promise<ReadonlySet<string>> {
+  /**
+   The manifest's whole text, which holds no test target when the crate holds no manifest.
+   */
+  const text: string = await theCratesManifest({ crateRoot, },);
+  /**
+   The test target paths found so far, each a path under `src/`.
+   */
+  const targets = new Set<string>();
+  /**
+   Whether the lines being read stand in a `[[test]]` section, which is where a target's root is named.
+   */
+  let inATestSection = false;
+  for (const line of linesOf({ text, },)) {
+    /**
+     The line without its indentation, which is how a section header and a key are read here.
+     */
+    const trimmed: string = line.trim();
+    if (trimmed.startsWith('[',)) {
+      inATestSection = trimmed === '[[test]]';
+      continue;
+    }
+    if (!inATestSection) continue;
+    /**
+     The path this line assigns, and none when the line assigns no path.
+     */
+    const { text: named, } = pathValueIn({
+      line: trimmed,
+      key: 'path',
+    },);
+    if (named === undefined) continue;
+    if (!named.startsWith('src/',)) continue;
+    targets.add(named.slice('src/'.length,),);
+  }
+  return targets;
+}
+
+/**
+ Reads the files of one source folder, each with its text, the `#[path]` declarations of the whole source tree, and the
+ test target roots the crate's manifest names.
 
  The walk is `sourceTreeFiles`, which enters each folder once and never descends a link, so a folder whose `uses/` links
- point back into the tree is read once per file rather than once per chain of links above it.
+ point back into the tree is read once per file rather than once per chain of links above it. The manifest is read once
+ here beside the `#[path]` declarations, because both name a subject a file of the folder follows and neither changes
+ between two files of one folder.
 
- @param options - the crate's root and the source folder's path under `src/`
+ @param crateRoot - the crate's root
 
- @returns the folder's Rust files and the source file each sidecar name is declared by
+ @param folder - the source folder's path under `src/`
+
+ @returns the folder's Rust files, the source file each sidecar name is declared by, and each file's own test target fact
 
  @throws Error when a folder of the tree cannot be read
 
@@ -558,20 +800,36 @@ export async function readSourceFiles({ crateRoot, folder, }: {
     throw new PlacementDataError(`the source folder '${folder}' is not in this crate: '${folderPath}' holds nothing`,);
   }
   /**
+   The test target roots the crate's manifest names, which stand at a path under `src/` like every other source file.
+   */
+  const testTargets: ReadonlySet<string> = await testTargetRootsOf({ crateRoot, },);
+  /**
    The folder's own Rust files, in the walk's order, each by its path under the folder it stands in, so a folder that
    holds folders of its own places each file by the name it stands under and not by a flattened one.
    */
   const files: SourceFile[] = [];
   for (const path of paths) {
     if (!path.endsWith('.rs',)) continue;
+    /**
+     The file's path below the source folder, which the path under `src/` is built from.
+     */
+    const belowTheFolder: string = relative(
+      folderPath,
+      path,
+    );
+    /**
+     The file's path under `src/`, which is the path a decided row and the manifest's own path are keyed by.
+     */
+    const underSource: string = `${folder}/${belowTheFolder}`;
     files.push({
-      path: `${folder}/${relative(folderPath, path,)}`,
+      path: underSource,
       module: moduleOfFile({ file: path, },),
       text: await readFile(
         path,
         'utf8',
       ),
       sidecar: isSidecar({ file: path, },),
+      testTarget: testTargets.has(underSource,),
     },);
   }
   return {
@@ -633,17 +891,22 @@ export async function readPathDeclarations({ crateRoot, }: {
 /**
  The module a sidecar follows, and how the reading found it.
 
+ The tree names a subject in three places, and they are read in the order the command that counts the split reads them
+ (`bin/the-crate-split-rounds-left-subjects-of-sidecars.ts`, whose `subjectsOfSidecars` reads the same three): a `#[path]`
+ line of a file of the sidecar's own folder, then a `mod` line of that folder's index, and then the sidecar's own name.
+ The name is the last reading because a `#[path]` line or a `mod` line names the subject whatever the sidecar is called.
+
  @param options - the sidecar, the files of its folder and the `#[path]` declarations of the tree
 
  @returns the subject module's name and how it was found, or nothing when nothing declares the sidecar
 
  @example
  ```ts
- subjectOf({ sidecar: 'underlay_entry_immutable_guest_tests', files, declarations });
+ subjectOf({ sidecar: { module: 'underlay_entry_immutable_guest_tests', path: 'a/underlay_entry_immutable_guest_tests.rs' }, files, declarations });
  ```
  */
 function subjectOf({ sidecar, files, declarations, }: {
-  readonly sidecar: string;
+  readonly sidecar: SourceFile;
   readonly files: readonly SourceFile[];
   readonly declarations: ReadonlyMap<string, string>;
 },): {
@@ -653,7 +916,7 @@ function subjectOf({ sidecar, files, declarations, }: {
   /**
    The file whose `#[path]` line declares this sidecar, which is its subject whatever it is named.
    */
-  const declaring: string | undefined = declarations.get(`${sidecar}.rs`,);
+  const declaring = declarations.get(`${sidecar.module}.rs`,);
   if (declaring !== undefined) {
     return {
       module: moduleOfFile({ file: declaring, },),
@@ -661,15 +924,47 @@ function subjectOf({ sidecar, files, declarations, }: {
     };
   }
   /**
-   The longest module of the folder whose name the sidecar begins, which the name rule gives.
+   The index of the sidecar's own folder, which is the one file whose `mod` line declares a file of that folder.
    */
-  const named: SourceFile | undefined = files
+  const index = files.find(function isTheIndexOfThatFolder(candidate): boolean {
+    if (!isIndex({ module: candidate.module, },)) return false;
+    return dirname(candidate.path,) === dirname(sidecar.path,);
+  },);
+  if (index !== undefined) {
+    /**
+     The modules that index declares beside it.
+     */
+    const declared: ReadonlySet<string> = modLinesOfAnIndex({ text: index.text, },);
+    if (declared.has(sidecar.module,)) {
+      return {
+        module: index.module,
+        how: `its \`mod\` line in ${index.path}`,
+      };
+    }
+  }
+  /**
+   The sidecar's own module name, which the name rule compares with the name of each module of its folder.
+   */
+  const own: string = sidecar.module;
+  /**
+   The modules of the folder whose names this sidecar begins, which the name rule reads.
+   */
+  const beginnings: readonly SourceFile[] = files
     .filter(function isPrefix(candidate): boolean {
-      return !candidate.sidecar && sidecar.startsWith(`${candidate.module}_`,);
-    },)
+      if (candidate.sidecar) return false;
+      return own.startsWith(`${candidate.module}_`,);
+    },);
+  /**
+   The longest of them, which is the module the name rule follows.
+   */
+  const longest: readonly SourceFile[] = beginnings
     .toSorted(function longestFirst(left, right): number {
       return right.module.length - left.module.length;
-    },)[0];
+    },);
+  /**
+   The module itself, and none when the folder holds no module whose name this sidecar begins.
+   */
+  const [named,] = longest;
   if (named === undefined) return undefined;
   return {
     module: named.module,
@@ -838,6 +1133,35 @@ function placeOne({ data, decided, folder, files, declarations, file, oneTarget,
       rule: oneTarget === undefined
         ? 'the one target folder its own rows name'
         : `its source folder's one target ${folder}`,
+      group,
+      programCrate,
+      sourceFolder,
+    },);
+  }
+  /**
+   A test target's root, which the crate's manifest names at the path it stands at: it is no sidecar, so no subject places
+   it, and the row a round of the placement data writes in `layout-placement/decided/` plans it. The `#[path]` lines of
+   its own text declare the modules of its folder, which follow it as they follow any other subject.
+   */
+  if (file.testTarget) {
+    /**
+     The row a round of the placement data wrote for this test target's root, or nothing when no round wrote one.
+     */
+    const decidedRow = decidedRowOf({
+      file,
+      decided,
+      data,
+      group,
+      programCrate,
+      sourceFolder,
+    },);
+    if (decidedRow === undefined) {
+      return `'${file.path}' is the root of a test target the crate's manifest names, and it is no sidecar: no subject places it, and no row in layout-placement/decided/ plans it`;
+    }
+    return targetOf({
+      file,
+      row: decidedRow.row,
+      rule: 'its own decided row in layout-placement/decided/, which plans a test target\'s root',
       group,
       programCrate,
       sourceFolder,
@@ -1139,66 +1463,143 @@ function folderTargetsSentence({ folderTargets, }: {
 }
 
 /**
+ One sidecar's placement, as `placeSidecar` reads it.
+
+ A chain of subjects passes this whole answer on, with the sidecar of the next step in `file` and the sidecars it has
+ followed in `chain`.
+ */
+type SidecarPlacement = {
+  /**
+   The planning data, whose rows place the subject.
+   */
+  readonly data: PlacementData;
+  /**
+   Every decided row, keyed by the path its round wrote.
+   */
+  readonly decided: ReadonlyMap<string, PlacementRow>;
+  /**
+   The source folder's path under `src/`.
+   */
+  readonly folder: string;
+  /**
+   The folder's files, which hold the sidecar and its subject.
+   */
+  readonly files: readonly SourceFile[];
+  /**
+   The `#[path]` declarations of the whole tree.
+   */
+  readonly declarations: ReadonlyMap<string, string>;
+  /**
+   The sidecar this step places.
+   */
+  readonly file: SourceFile;
+  /**
+   The one target the data gives the folder, and none when it gives it none or several.
+   */
+  readonly oneTarget: FolderTarget | undefined;
+  /**
+   The group file, which names the shelf of each target folder.
+   */
+  readonly group: TheGroupOfEachTargetFolder;
+  /**
+   The program crate's name, which the placement data spells `cli`.
+   */
+  readonly programCrate: string;
+  /**
+   The source root's path under `src/`, empty when the sources stand at `src/` itself.
+   */
+  readonly sourceFolder: string;
+  /**
+   The root a caller names, when one does.
+   */
+  readonly root?: string | undefined;
+  /**
+   The sidecars this chain of subjects has followed so far.
+   */
+  readonly chain?: ReadonlySet<string>;
+};
+
+/**
  A placed sidecar, which goes wherever its subject goes and takes the subject's new name with `_tests` on it.
 
- @param options - the data, the decided rows, the folder, its files, its declarations, the sidecar, its one target,
- the program crate's name and the source root
+ @param options - the data, the decided rows, the folder and its files, the sidecar, its one target, the group file, the
+ program crate's name, the source root, and the sidecars its chain has followed so far
 
  @returns the sidecar's placement, or the refusal sentence
 
  @example
  ```ts
- placeSidecar({ data, decided, folder, files, declarations, file, oneTarget, programCrate: 'cli', sourceFolder: 'native' });
+ placeSidecar({ data, decided, folder, files, declarations, file, oneTarget, group, programCrate: 'cli', sourceFolder: 'native' });
  ```
  */
-function placeSidecar({ data, decided, folder, files, declarations, file, oneTarget, group, programCrate, sourceFolder, }: {
-  readonly data: PlacementData;
-  readonly decided: ReadonlyMap<string, PlacementRow>;
-  readonly folder: string;
-  readonly files: readonly SourceFile[];
-  readonly declarations: ReadonlyMap<string, string>;
-  readonly file: SourceFile;
-  readonly oneTarget: FolderTarget | undefined;
-  readonly group: TheGroupOfEachTargetFolder;
-  readonly programCrate: string;
-  readonly sourceFolder: string;
-  readonly root?: string | undefined;
-},): FilePlacement | string {
+function placeSidecar(options: SidecarPlacement,): FilePlacement | string {
   /**
-   The sidecar's subject and how the reading found it.
+   The answer this step of a chain was given, which a step further along passes on with its own sidecar.
    */
-  const subject: { readonly module: string; readonly how: string; } | undefined = subjectOf({
-    sidecar: file.module,
-    files,
-    declarations,
-  },);
-  if (subject === undefined) {
-    return `'${file.path}' has no placement: no \`#[path]\` line declares it and no module of its folder is a name it begins, so its subject cannot be found`;
-  }
-  /**
-   The subject's placement, which the sidecar takes the folder and the file name of.
-   */
-  const subjectFile: SourceFile | undefined = files.find(function isSubject(candidate): boolean {
-    return candidate.module === subject.module;
-  },);
-  if (subjectFile === undefined) {
-    return `'${file.path}' follows ${subject.module}, which is not a file of its own folder, so the sidecar has no subject to take a target folder from`;
-  }
-  const placed: FilePlacement | string = placeOne({
+  const {
     data,
     decided,
     folder,
     files,
     declarations,
-    file: {
-      ...subjectFile,
-      sidecar: false,
-    },
+    file,
     oneTarget,
     group,
     programCrate,
     sourceFolder,
+    chain,
+  } = options;
+  /**
+   The sidecar's subject and how the reading found it.
+   */
+  const subject = subjectOf({
+    sidecar: file,
+    files,
+    declarations,
   },);
+  if (subject === undefined) {
+    return `'${file.path}' has no placement: no \`#[path]\` line of its folder declares it, no \`mod\` line of its folder's index declares it, and no module of its folder is a name it begins, so its subject cannot be found`;
+  }
+  /**
+   The subject's placement, which the sidecar takes the folder and the file name of.
+   */
+  const subjectFile = files.find(function isSubject(candidate): boolean {
+    return candidate.module === subject.module;
+  },);
+  if (subjectFile === undefined) {
+    return `'${file.path}' follows ${subject.module}, which is not a file of its own folder, so the sidecar has no subject to take a target folder from`;
+  }
+  /**
+   The sidecars this chain has followed so far, which is none at its first step.
+   */
+  const followed: ReadonlySet<string> = chain ?? new Set();
+  /**
+   The subject's placement: a subject that follows a subject of its own is followed along its own chain, and every other
+   is placed by the rules of the data. A chain that runs in a circle or outlasts `MOST_SUBJECTS_IN_A_CHAIN` is refused
+   rather than followed, and a test target's root is no sidecar, so its own row places it.
+   */
+  const placed: FilePlacement | string = isASidecarThatFollowsASubject({ file: subjectFile, },)
+    ? placeTheSubjectOfASidecar({
+      options,
+      file,
+      subjectFile,
+      followed,
+    },)
+    : placeOne({
+      data,
+      decided,
+      folder,
+      files,
+      declarations,
+      file: {
+        ...subjectFile,
+        sidecar: false,
+      },
+      oneTarget,
+      group,
+      programCrate,
+      sourceFolder,
+    },);
   if (typeof placed === 'string') return placed;
   /**
    The sidecar's new name. A sidecar whose name is its subject's with `_tests` on it follows the subject's new name, and
@@ -1223,6 +1624,71 @@ function placeSidecar({ data, decided, folder, files, declarations, file, oneTar
     crate: placed.crate,
     rule: `the sidecar rule, which follows ${subject.module} (${subject.how})`,
   };
+}
+
+/**
+ Whether a file follows a subject of its own, which is what a sidecar does and what a test target's root does not.
+
+ A test target's root ends in `_tests.rs`, so its name reads as a sidecar's, and the crate's manifest names it where it
+ stands: it follows no subject and the row of its own places it.
+
+ @param file - the file
+
+ @returns whether the file ends in `_tests.rs` and is no test target's root
+
+ @example
+ ```ts
+ isASidecarThatFollowsASubject({ file: { module: 'lock_tests', testTarget: false, } }); // true
+ ```
+ */
+function isASidecarThatFollowsASubject({ file, }: {
+  readonly file: SourceFile;
+},): boolean {
+  if (!file.sidecar) return false;
+  return !file.testTarget;
+}
+
+/**
+ The placement of a sidecar's subject when that subject is itself a sidecar, which follows its own subject in turn.
+
+ A folder holds sidecars a sidecar declares, as `binary_conflict_side_hardening_tests.rs` is declared by
+ `binary_conflict_side_tests.rs`, which the crate's test target declares in turn. The chain ends at the file a row places,
+ and a chain that runs in a circle or outlasts `MOST_SUBJECTS_IN_A_CHAIN` is refused rather than followed.
+
+ @param options - everything `placeSidecar` was given, and the sidecar, its subject and the chain so far of this step
+
+ @returns the end of the chain's placement, or the sentence that refuses the chain
+
+ @example
+ ```ts
+ placeTheSubjectOfASidecar({ options, file, subjectFile, followed });
+ ```
+ */
+function placeTheSubjectOfASidecar({
+  options,
+  file,
+  subjectFile,
+  followed,
+}: {
+  readonly options: SidecarPlacement;
+  readonly file: SourceFile;
+  readonly subjectFile: SourceFile;
+  readonly followed: ReadonlySet<string>;
+},): FilePlacement | string {
+  if (followed.has(subjectFile.module,)) {
+    return `'${file.path}' follows ${subjectFile.module}, whose chain of subjects runs in a circle: its subject cannot be followed to a place`;
+  }
+  if (followed.size >= MOST_SUBJECTS_IN_A_CHAIN) {
+    return `'${file.path}' follows a chain of subjects longer than ${String(MOST_SUBJECTS_IN_A_CHAIN,)} sidecars, so its subject cannot be followed to a place`;
+  }
+  return placeSidecar({
+    ...options,
+    file: subjectFile,
+    chain: new Set([
+      ...followed,
+      subjectFile.module,
+    ],),
+  },);
 }
 
 /**

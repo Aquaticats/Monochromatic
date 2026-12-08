@@ -305,6 +305,12 @@
     "file": "binary_support_zfs_controls",
     "why": "The one place a control says that it needs a ZFS fixture root, and the ZFS fixture its arms run on, so it is test-only and joins the folder of what a test of the built program uses."
   },
+  "native/binary/binary_tests.rs": {
+    "crate": "cli",
+    "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+    "file": "binary_tests",
+    "why": "It is the root of the crate's `native_binary` test target, which the manifest names at this path and no `#[path]` line and no `mod` line declares, so it is a test target's root and takes a row of its own in the folder kept for the built program's tests."
+  },
   "native/binary/binary_word_merge_pass_gate.rs": {
     "crate": "cli",
     "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
