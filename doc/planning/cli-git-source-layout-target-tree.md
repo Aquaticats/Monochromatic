@@ -8039,6 +8039,40 @@ the lifts and the move rewrite more lines;
 and if a round of the fourteen is still open at the move,
 its ledger file keeps the name of a folder that no longer stands until its last line is paid.
 
+#### The eight rounds that wait only for the ledger's cut start before the cut has merged
+
+Decided by the coordinating session at 2026-12-08T04:52:33-05:00,
+on the owner's standing question "Can we parallelize better?",
+with the owner's veto open.
+
+The round that cuts the ledger into one file for each source folder ended its work at 2026-12-08T04:38:49-05:00.
+It changes the guard,
+which is Rust,
+so it cannot merge before the commit that takes the `native` level out of the tree,
+and after that it runs once more and is read.
+The eight rounds that pay the waits of the program's folders waited for that merge,
+and the session measured what stood idle meanwhile:
+21 rounds running under a ceiling of 40,
+no run cut by the writer pool in twenty minutes,
+and 19 GiB of memory available.
+
+The wait had one recorded reason:
+fourteen rounds deleting lines from one ledger file meet in that file.
+The reason is answered without the wait.
+Each of the eight does its own work first,
+which is to give each wait of its folders a bound,
+against the ledger as it stands at its base.
+Before its last checks it merges `main`.
+When the cut has merged by then,
+it deletes its entries from its own folders' files and from no other.
+When the cut has not,
+it ends saying so and is run once more for that merge alone.
+Each round got this as a note at its start.
+
+The six rounds that share the file of the executable's test folder still wait,
+for the cut and for the round on that folder's test-support files,
+as before.
+
 ### What the split's command reads once a library has left the crate
 
 Decided by the coordinating session at 2026-12-08T02:33:03-05:00,
