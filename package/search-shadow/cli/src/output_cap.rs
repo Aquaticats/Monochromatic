@@ -234,7 +234,7 @@ pub fn run_capped(
     // In TS you'd write (pseudocode):
     // ```ts
     // let vetted: Vetted;
-    // try { vetted = vet(real, name); } catch (refusal) { console.error(line({ tool: name, program: real, fault: refusal })); return EXEC_FAILED_EXIT_CODE; }
+    // try { vetted = vet(real, name); } catch (refusal) { for (const part of parts({ tool: name, program: real, fault: refusal })) console.error(part); return EXEC_FAILED_EXIT_CODE; }
     // ```
     let vetted: Vetted = match vet(real, std::ffi::OsStr::new(name)) {
         Ok(checked) => checked,
@@ -300,7 +300,7 @@ pub fn run_capped(
     // In TS you'd write (pseudocode):
     // ```ts
     // let child: Child;
-    // try { child = command.spawn(); } catch (error) { console.error(line({ tool: name, program: real, fault: { kind: 'system', error } })); return EXEC_FAILED_EXIT_CODE; }
+    // try { child = command.spawn(); } catch (error) { for (const part of parts({ tool: name, program: real, fault: { kind: 'system', error } })) console.error(part); return EXEC_FAILED_EXIT_CODE; }
     // ```
     let mut child: Child = match command.spawn() {
         Ok(started) => started,

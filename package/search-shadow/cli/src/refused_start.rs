@@ -12,7 +12,7 @@
 //! so they have to say which `rg` was tried,
 //! which of the faults this crate can tell apart happened,
 //! what to do about that one,
-//! and that the status `126` is this shadow's own convention for a program that was found and not started,
+//! and that the status `126` is the shell's convention for a program that was found and not started,
 //! rather than a status of the tool's own.
 //! The words about a shadow stay apart from the words about a program,
 //! because a shadow is not a fault of the file.
@@ -414,7 +414,7 @@ impl RefusedStart {
             // Why:      That is the one case where a sentence about a gone program is true.
             Err(absent) if absent.kind() == ErrorKind::NotFound => {
                 format!(
-                    "`{program}` is no longer there ({error}): the PATH lookup found it a moment earlier, so something moved it between that lookup and this start, and there was nothing to start. Run the command again; a lookup that finds nothing at all says so instead, and if this line returns, install the real `{tool}` again",
+                    "`{program}` is no longer there ({error}): the PATH lookup found it a moment earlier, so something moved it between that lookup and this start, and there was nothing to start. Run the command again; a lookup that finds nothing at all says so instead, and if this part comes back, install the real `{tool}` again",
                     program = self.program.display(),
                     tool = self.tool,
                 )
@@ -562,13 +562,33 @@ impl RefusedStart {
 /// and `Cow<str>`,
 /// which would keep a borrowed case alive).
 /// Why:
-/// A person who meets the number in a shell reads no reason for it anywhere else,
-/// and `pnpm-shadow` prints this same part for the same event
+/// A person who meets the number in a shell reads no reason for it anywhere else.
+/// `pnpm-shadow` prints this same sentence for the same event,
+/// with its own program's name in the label and `pnpm` where this one names the tool the person typed,
+/// so a person meets the same three parts whichever of the two shadows refuses
 /// (`package/pnpm-shadow/cli/src/refused_start.rs`,
-/// `the_message`),
-/// so one reading serves every shadow this project ships.
-/// A control reads the sentence here rather than typing it again,
-/// so the words cannot drift between what is printed and what is checked.
+/// `the_message`).
+/// The two other shadows this project ships do not print these parts yet (read 2026-12-07):
+/// `cargo-shadow` prints its cause and then a status part of its own,
+/// which says three things:
+/// the number,
+/// the shell convention,
+/// and that nothing of the tool ran.
+/// It names `cargo` where this one names the tool the person typed,
+/// and it prints no repair part before them,
+/// so every refusal of that shadow is two parts
+/// (`package/cargo-shadow/cli/src/refused_start.rs`,
+/// `printed`),
+/// and `mpm-shadow` prints three parts for a start its launcher mode meets,
+/// whose status part says the number and the shell convention and leaves out that nothing of the tool ran,
+/// and a longer message of its own parts for a start its shadow mode meets,
+/// with that same sentence indented and a separate part saying what completed
+/// (`package/mpm-shadow/cli/src/start_failure.rs`,
+/// `exit_status_sentence`).
+/// A control reads the label,
+/// the number and the tool's name out of the printed part itself,
+/// and holds the part equal to this function's answer,
+/// so neither the words nor the print can drift from the other.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

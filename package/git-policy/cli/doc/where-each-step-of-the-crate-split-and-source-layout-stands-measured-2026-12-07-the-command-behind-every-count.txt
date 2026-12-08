@@ -1,0 +1,77 @@
+# The measurements the report rests on, with the command each came from
+
+Run in the worktree
+`/home/user/Monochromatic/.claude/worktrees/pi-survey-briefs-for-measure-where-each-step-of-the-wrapper-s-crate-split-and-source-layout-stands-to-of-2026-12-07`
+at `HEAD` `9533394658`, and read again on `origin/main` `77c8c72000` where a line says so.
+Every command below is a read; none builds, tests, or writes.
+
+## What the tree holds
+
+- `git rev-parse HEAD` -> `9533394658f91ae1a37fff40ba981233fdf67c2e`
+- `git rev-parse origin/main` -> `77c8c7200070ea45faf15e9a3347e25729a45f24`
+- `git status --short | wc -l` -> 0
+- `git log --format=%cI -1 <commit>` for the base's own commit (the mpm-shadow merge) ->
+  `2026-12-07T18:50:27-05:00`
+- `git diff --name-only HEAD origin/main -- package/git-policy/cli/src | wc -l` -> 18
+- `git diff --name-only HEAD origin/main -- package/git-policy/cli/src/native/lib.rs package/git-policy/cli/layout-allow-list
+  package/git-policy/cli/src/native/source_guard/items_nameable_from_outside_release.txt
+  package/git-policy/cli/src/native/dependent_version package/git-policy/cli/src/native/kept_references
+  package/git-policy/cli/mise.toml | wc -l` -> 0
+- `find package/git-policy/cli/src/native -maxdepth 1 -mindepth 1 -type d | wc -l` -> 67 source folders
+- `git ls-tree -r --name-only origin/main -- package/git-policy/cli/src | rg -c '\.rs$'` -> 4549
+  (`find src/native -name '*.rs' | wc -l` at HEAD -> 4547)
+- `rg -c '^\s*pub mod |^\s*pub\(crate\) mod ' package/git-policy/cli/src/native/lib.rs` -> 67 declarations
+- `rg -c '^\s*pub(\(crate\))? use ' package/git-policy/cli/src/native/lib.rs` -> 0
+- `rg --count-matches '^\s*pub use ' src --glob '*.rs'` (in `package/git-policy/cli`) -> 872 lines, 269 files
+- `rg --count-matches '^\s*pub(\([a-z]+\))? use ' src --glob '*.rs' --glob '!**/mod.rs'` -> 846 lines, 287 files
+  - `^\s*pub use ` -> 566 lines, 236 files
+  - `^\s*pub\(crate\) use ` -> 253 lines, 118 files
+  - `^\s*pub\(super\) use ` -> 27 lines, 17 files
+  (566 + 253 + 27 = 846, which is the session's count at 2026-12-07T19:17 in
+  `doc/planning/a-hold-placed-for-a-goal-lifts-only-when-a-command-reads-the-goal-as-reached.md`)
+- `rg -c 'pub(\(crate\))? use [a-z_:]+::\*;' src/native --glob '*.rs'` -> 32 glob re-exports in all;
+  the release files among them are the 3 recorded on `layout-allow-list/folder-rule.txt:8`, `:9`, `:10`
+- `wc --lines package/git-policy/cli/layout-allow-list/folder-rule.txt` -> 952
+- `cut --delimiter=' ' --fields=1 package/git-policy/cli/layout-allow-list/folder-rule.txt | sort | uniq --count`
+  -> 7 comment lines, 3 `glob`, 62 `group-file`, 3 `link`, 335 `missing-link`, 34 `names-group`,
+  17 `summary-missing`, 1 `unused-link`, 490 `uses`
+- `wc --lines package/git-policy/cli/layout-allow-list/file-rule.txt` -> 22
+- `cut --delimiter=' ' --fields=1 .../file-rule.txt | sort | uniq --count` -> 7 comment lines, 15 `index-item`
+- `rg -c '^file-uses ' .../file-rule.txt` -> no match, so no file loop stands
+- `wc --lines package/git-policy/cli/src/native/source_guard/items_nameable_from_outside_release.txt` -> 13666
+- `find package/git-policy/cli/src/native -type d -name uses | wc -l` -> 32
+- `rg -c '^dependent_version::' .../items_nameable_from_outside_release.txt` -> 146
+- `rg -c '^kept_references::' .../items_nameable_from_outside_release.txt` -> 110
+- `rg -c 'src/native/policy' .../folder-rule.txt` -> 70; `rg -c 'src/native/dependent_version'` -> 14;
+  `rg -c 'src/native/kept_references'` -> 16
+- `rg -n 'src/native/(policy|dependent_version) -> src/native/(policy|dependent_version)'
+  patch.../folder-rule.txt` -> lines 125, 239, 523, 684 (the two directions of the one loop)
+- `rg -n '^version' package/git-policy/cli/Cargo.toml` -> `version = "0.6.1-alpha.67"` at line 3
+- `ls -d package/*/core-rust` -> 6 packages, none of them one of the nine library jobs
+- `ls package/git-policy/cli/src/native/dependent_version/*.rs | wc -l` -> 43 (24 release modules, 18 sidecars,
+  `mod.rs`), and `dependent_version/dependent_version_fixtures/unit_cases.json` read by `include_str!` at
+  `dependent_version_differential_tests.rs:33`
+- `ls package/git-policy/cli/src/native/kept_references/*.rs | wc -l` -> 19 (10 placed modules, 3 placed by the
+  prefix rule, 5 sidecars, `mod.rs`)
+
+## The file-size count (my own script, not the linter's rule)
+
+A Python walk of `package/git-policy/cli/src/native`, counting every non-blank line whose stripped text does not
+start with `//`:
+
+- `.rs` files read -> 4547
+- files over 300 code lines -> 639
+  - test-side (`*_tests.rs`, `testing/`, `binary/`) -> 625, which `monochromatic-lint.config.jsonc`'s
+    `rust-exemptions` block exempts from `rust/max-lines`
+  - release files -> 14, the widest being `invocation/entry.rs` 653, `invocation/management.rs` 549,
+    `invocation/wrapped_command_notices_snapshots_and_manual_push.rs` 490, `health/doctor.rs` 392
+
+## The running units
+
+`systemctl --user --no-ask-password list-units --type=service --state=running 'pi-*' --no-legend` -> 15 units,
+listed in the report's last section.
+
+## What was not run
+
+No `cargo`, no `mise run`, no `monochromatic-lint` run of the crate, no `podman`, no `mvm`, no `virsh`,
+no `systemd-run`, no build, no test, no guest. No file of the repository was written.

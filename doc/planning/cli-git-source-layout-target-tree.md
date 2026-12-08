@@ -7050,6 +7050,81 @@ and how the hold is tied to it:
 `doc/planning/a-hold-placed-for-a-goal-lifts-only-when-a-command-reads-the-goal-as-reached.md`.
 Progress is told against the thirteen rounds of the section "Next" and against nothing else.
 
+### How round 7 runs: one placement table and one mover
+
+Decided by the coordinating session at 2026-12-07T19:51:43-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+What was measured on `main` that evening:
+
+- `src/native/` holds 67 source folders and no target folder of the plan's table.
+- 2696 Rust files under `src/` are neither a sidecar nor an index.
+  The placement rules of `doc/planning/cli-git-source-layout-groups.json` (`after_the_reformat.placement_rules`)
+  place 2339 of them with no judgement:
+  1565 by a row of their own,
+  621 by the rule for a module split from a placed one,
+  and 153 by a source folder that has one target.
+- 357 need a decision:
+  154 stand in a source folder that has several targets,
+  and 203 stand in folders the data does not know.
+- The session had cut round 7 into one round for each source folder,
+  and those rounds must run one after another,
+  because each writes `src/native/lib.rs`,
+  the layout allow-list and the list of published names.
+  The hand move of the ZFS kernel gate,
+  a bottom folder of five modules,
+  had changed 58 files on its branch by 19:46.
+- The measuring round's report is
+  `package/git-policy/cli/doc/where-each-step-of-the-crate-split-and-source-layout-stands-measured-2026-12-07.md`.
+
+What the session decided:
+
+- Round 7 is one branch with one commit for each source folder,
+  bottom first,
+  as the section "Next" writes it,
+  and a tool makes each commit.
+- The placement of every file is data before any file moves.
+  The files the rules place are placed by the tool's own reading of the rules.
+  Each of the 357 others gets a row in `package/git-policy/cli/layout-placement/decided/`,
+  one file of rows for each source folder,
+  with one sentence of reason,
+  written by rounds that change no Rust.
+  This table replaces the third rescan step 1 asks for before step 7.
+- The mover is a tool of the package.
+  It refuses a file that has no placement.
+  After each folder's commit the crate's check passes,
+  the source guards pass,
+  and the layout allow-list has not grown.
+- An allow-list line whose key changed only because the move renamed its folder is the same finding,
+  not a new one.
+- The mover is built at once and applied after the removal of the re-exports outside index files has merged
+  and the wrapper rounds then running have merged,
+  since it rewrites the same `use` lines they do.
+- The two hand moves already running,
+  the `policy/` folder and the ZFS kernel gate,
+  finish and merge.
+  The other hand-move briefs are retired by name.
+
+Decided at the same time,
+on the questions the measuring round left:
+
+- `copy_file_exclusive` stays in `worktree_copying/` until its library is lifted,
+  because moving it now adds two allow-list lines.
+- `policy_added_path.rs` goes to the policy engine's folder,
+  as its placement row says,
+  and `policy_dependent_version_outcomes.rs` goes to `checking_version_bumps_in_a_commit/`,
+  beside the files it serves.
+- `environment_value` moves to `foundation/scratch_location.rs` with the change of that function's signature,
+  as a round of its own after the mover has run.
+- The group rule step 8 writes to is the checker's reading,
+  as the linter reports it today.
+- Which libraries are lifted is decided when round 10 is next.
+  The owner's answers of 2026-11-15 stand:
+  the test helpers become a separate library,
+  the libraries live under `package/<job>/core-rust`,
+  and their names are kept and exempted.
+
 ### Where each step stands today (2026-11-26)
 
 Measured on `aba76005c3` against the steps above,
