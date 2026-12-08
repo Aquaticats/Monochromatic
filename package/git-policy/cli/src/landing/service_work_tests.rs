@@ -2014,7 +2014,7 @@ fn the_retry_a_notice_promises_is_on_disk_before_the_notice_exists() {
     enqueue_all(&repo, &[item(&repo, WorkKind::Push, OID, BRANCH)]);
     let plans: PathBuf = repo
         .root
-        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+        .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     let recorder: Recorder =
         Recorder::answering(Verdict::Retry(String::from("the network is down")));
     // The worker's changes are never applied, as a kill before the loop applies them leaves them.
@@ -2111,7 +2111,7 @@ fn a_retryable_push_keeps_its_programs_only_while_a_plan_carries_it() {
     );
     let plans: PathBuf = planned
         .root
-        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+        .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     let _planned_drain: Drained = drain_planned(
         planned.common.as_path(),
         &retrying,
@@ -2167,7 +2167,7 @@ fn a_later_push_that_lands_gives_up_the_values_of_the_plan_it_cancels() {
     let planned: Repo = repo("work-retry-plan-cancelled-values");
     let plans: PathBuf = planned
         .root
-        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+        .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     let mut retries: PushRetries = PushRetries::restored(FIRST_PAUSE, plans.as_path());
     // The first push cannot finish: a plan carries it, so the values of the command that asked for it wait for that plan's next try.
     let first: WorkItem = item(&planned, WorkKind::Push, OID, BRANCH);
@@ -2279,7 +2279,7 @@ fn a_plan_replaced_by_a_later_pushs_plan_gives_up_the_values_of_the_record_it_ca
     let planned: Repo = repo("work-retry-plan-replaced-values");
     let plans: PathBuf = planned
         .root
-        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+        .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     let mut retries: PushRetries = PushRetries::restored(FIRST_PAUSE, plans.as_path());
     let first: WorkItem = item(&planned, WorkKind::Push, OID, BRANCH);
     enqueue_all(&planned, std::slice::from_ref(&first));
@@ -2377,7 +2377,7 @@ fn a_plan_kept_after_an_older_forget_survives_its_replay() {
     let repo: Repo = repo("work-retry-plan-replayed-forget");
     let plans: PathBuf = repo
         .root
-        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+        .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     let newest: WorkItem = item(&repo, WorkKind::Push, OID, BRANCH);
     // The round asks, in this order, for the branch to be forgotten (the earlier push landed) and for the next try to be planned;
     //  the plan reaches the disk at once, as the worker's keeps do.
@@ -2440,7 +2440,7 @@ fn a_plan_forgotten_and_planned_again_survives_a_kill_after_any_of_its_changes()
     let repo: Repo = repo("work-retry-plan-forget-plan");
     let plans: PathBuf = repo
         .root
-        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+        .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     let older: WorkItem = item(&repo, WorkKind::Push, OID, BRANCH);
     let newer: WorkItem = item(&repo, WorkKind::Push, OTHER_OID, BRANCH);
     let mut replanning: Replanning = Replanning {
@@ -2532,7 +2532,7 @@ fn a_retry_the_plan_cannot_keep_is_not_promised() {
     enqueue_all(&repo, &[item(&repo, WorkKind::Push, OID, BRANCH)]);
     let plans: PathBuf = repo
         .root
-        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+        .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     // A file where the plan directory must be makes saving any plan fail.
     std::fs::write(plans.as_path(), "in the way").expect("blocker");
     let recorder: Recorder =
@@ -2637,7 +2637,7 @@ fn the_record_of_a_terminal_failure_is_written_before_the_plans_file_goes() {
             let repo: Repo = repo("work-terminal-record-before-the-plan-goes");
             let plans: PathBuf = repo
                 .root
-                .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+                .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
             let due: WorkItem = item(&repo, WorkKind::Push, OID, BRANCH);
             let waiting: crate::push::push_retry_store_plan_record::StoredPlan =
                 crate::push::push_retry_store_plan_record::StoredPlan {
@@ -2752,7 +2752,7 @@ fn keeping_a_plan_writes_it_as_a_job_of_the_blocking_pool() {
             let repo: Repo = repo("work-plan-kept-in-a-job");
             let plans: PathBuf = repo
                 .root
-                .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+                .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
             let due: WorkItem = item(&repo, WorkKind::Push, OID, BRANCH);
             let replanning: Replanning = Replanning {
                 first: Some(FIRST_PAUSE),
@@ -2819,7 +2819,7 @@ fn forgetting_a_branch_takes_its_plan_file_as_a_job_of_the_blocking_pool() {
             let repo: Repo = repo("work-plan-removed-in-a-job");
             let plans: PathBuf = repo
                 .root
-                .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+                .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
             let due: WorkItem = item(&repo, WorkKind::Push, OID, BRANCH);
             crate::push::push_retry_store::save(
                 plans.as_path(),
@@ -3516,7 +3516,7 @@ fn the_worker_that_forgets_a_branch_removes_its_plan_file() {
     let repo: Repo = repo("work-retry-forget-takes-the-file");
     let plans: PathBuf = repo
         .root
-        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+        .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     let landed: WorkItem = item(&repo, WorkKind::Push, OID, BRANCH);
     crate::push::push_retry_store::save(
         plans.as_path(),
@@ -3564,7 +3564,7 @@ fn a_gone_repository_takes_the_file_of_its_plan() {
     let gone_repository: Repo = repo("work-retry-forget-when-unreachable");
     let plans: PathBuf = gone_repository
         .root
-        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+        .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     // A Git directory the fixture never made, which is what the proof of a deleted repository leaves.
     let gone: PathBuf = gone_repository.root.join("gone").join(".git");
     let due: WorkItem = item(&gone_repository, WorkKind::Push, OID, BRANCH);
@@ -3629,7 +3629,7 @@ fn a_repository_that_is_back_keeps_the_file_of_its_plan() {
     let back_repository: Repo = repo("work-retry-forget-when-reachable");
     let plans: PathBuf = back_repository
         .root
-        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+        .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     let back: WorkItem = item(&back_repository, WorkKind::Push, OID, BRANCH);
     crate::push::push_retry_store::save(
         plans.as_path(),
@@ -3689,7 +3689,7 @@ fn a_repository_that_returns_before_the_forget_lands_keeps_its_retry() {
     let returning: Repo = repo("work-retry-forget-returns");
     let plans: PathBuf = returning
         .root
-        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+        .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     let gone: PathBuf = returning.root.join("gone").join(".git");
     let due: WorkItem = item(&returning, WorkKind::Push, OID, BRANCH);
     crate::push::push_retry_store::save(
@@ -4453,7 +4453,7 @@ fn a_plan_that_carries_the_newest_push_gives_up_the_older_records_values() {
     );
     let plans: PathBuf = planned
         .root
-        .join(crate::push::push_retry_pauses::PLAN_DIRECTORY);
+        .join(crate::landing::work_item_state_directories_and_claim_names::PLAN_DIRECTORY);
     let _drained: Drained = drain_planned(
         planned.common.as_path(),
         &retrying,
