@@ -31,11 +31,11 @@ use super::commit::{
     remove_settled,
     wrapped_commit,
 };
-use super::support_observation_waiting_for_the_after_commit_work::settle_service_work;
 use super::strace::{
     strace_available_or_acknowledged,
     strace_program,
 };
+use super::support_observation_waiting_for_the_after_commit_work::settle_service_work;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
 use crate::support_native_git_command::direct;
@@ -807,6 +807,17 @@ fn require_budget(
             "{label}: the configured hook must not have run"
         );
     }
+    // What: the service's after-commit upkeep is waited for before anything is counted.
+    // Why:  the traced commit answers at its own end, and the pack the service writes afterwards is a file
+    //  `git count-objects -v` reports as garbage while it is written: `budget::a_commit_with_core_fsmonitor_true_costs_what_one_without_costs`
+    //  failed on `garbage: 3` with a `.tmp-<pid>-pack-*.pack` in `.git/objects/pack` before this wait stood here
+    //  (the whole executable target on the rented machine, 2026-12-08). The wait is the folder's own, bounded by its patience.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // settleServiceWork(repo);
+    // ```
+    settle_service_work(repo.as_path());
     assert_nothing_left(&fixture, repo.as_path());
     let text: String = std::fs::read_to_string(&trace).expect("trace");
     let counts: Counts = count(
