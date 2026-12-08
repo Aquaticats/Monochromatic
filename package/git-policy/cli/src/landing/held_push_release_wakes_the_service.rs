@@ -77,7 +77,7 @@ pub trait WakeTheService {
     /// Why:
     ///   A record a command settles here is one the service learns nothing about from the queue,
     /// and the values it
-    ///  was given live in the service's memory alone (`service_push_programs_held_in_memory`).
+    ///  was given live in the service's memory alone (`push_record_waiting_for_its_programs`).
     /// Best effort,
     /// as the wake is.
     fn forget_programs(

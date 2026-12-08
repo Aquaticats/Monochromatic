@@ -76,7 +76,7 @@ pub struct WorkItem {
     /// Why:
     ///   `GIT_SSH`,
     /// `GIT_SSH_COMMAND` and `GIT_PROXY_COMMAND` are held only in the memory of the service that runs the push
-    /// (`service_push_programs_held_in_memory`),
+    /// (`push_record_waiting_for_its_programs`),
     /// so a service that restarted has none of them;
     /// the record is then the only thing left that says the push must not run through the manager's transport instead,
     /// and a word can say so to the person (`push_without_its_transport`).

@@ -291,7 +291,7 @@ pub fn forget_the_push(
         // What: The service is told that these records can no longer run, so it gives up the programs and transport settings it
         //  holds against them.
         // Why:  They live in the service's memory alone, and the service learns nothing else from a record this command removed:
-        //  one of the values can hold a password (`service_push_programs_held_in_memory`). A record kept because its verdict could
+        //  one of the values can hold a password (`push_record_waiting_for_its_programs`). A record kept because its verdict could
         //  not be written keeps its values too, so this runs only when the record went.
         let gone: [String; 2] = [item.id(), item.id_before_the_branch()];
         wake.forget_programs(handoff.git_dir.as_path(), gone.as_slice());
@@ -348,7 +348,7 @@ fn push_item(
         tries: 0,
         // The record a landing held already says whether the request's command chose a transport; this one is written only when
         //  nothing was held, and then this command is what asked for the push, so its own environment answers.
-        transport: crate::service::service_push_programs_held_in_memory::of_this_process()
+        transport: crate::service::service_protocol_programs_of_a_request::of_this_process()
             .transport,
     };
 }

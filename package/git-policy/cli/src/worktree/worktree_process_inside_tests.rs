@@ -14,7 +14,11 @@ use super::{
     process_working_inside,
     started_before,
 };
+/// The wait for a child the control started and ends itself,
+/// under a ceiling of its own.
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::testing::child_test_process::{
+    CHILD_TEST_DEADLINE,
     ChildTest,
     started as start_the_test_binary,
 };
@@ -444,12 +448,29 @@ fn a_real_process_in_a_real_folder_is_found_through_the_hosts_own_entry() {
         table.as_path(),
         Some(Duration::ZERO),
     );
+    // What: the helper's own number, read while the child still lives, because a bounded wait takes the child by
+    //  value and the answer below names it.
+    // Why:  the walk's answer is about that number, so it is read before the child is ended.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const helperPid = child.id;
+    // ```
+    let helper_pid: u32 = child.id();
     let _ended = child.kill();
-    let _waited = child.wait();
+    // What: `wait_within` collects the ending of the helper this control killed, under `CHILD_TEST_DEADLINE`.
+    // Why:  the answer under test names a process this control must still be able to ask about, so the helper has to
+    //  end here rather than holding the run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const waited = waitWithin(child, CHILD_TEST_DEADLINE);   // throws at the ceiling
+    // ```
+    let _waited = wait_within(child, CHILD_TEST_DEADLINE);
     assert_eq!(
         found,
         Some(WorkingProcess::named(
-            child.id(),
+            helper_pid,
             WorkingFolder::Inside,
             true,
             "sleep"
@@ -1326,12 +1347,29 @@ fn a_real_process_holding_a_file_open_is_found_through_the_hosts_own_entry() {
         table.as_path(),
         Some(Duration::ZERO),
     );
+    // What: the helper's own number, read while the child still lives, because a bounded wait takes the child by value
+    //  and the answer below names it.
+    // Why:  the walk's answer is about that number, so it is read before the child is ended.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const helperPid = helper.id;
+    // ```
+    let helper_pid: u32 = helper.id();
     let _ended = helper.kill();
-    let _waited = helper.wait();
+    // What: `wait_within` collects the ending of the helper this control killed, under `CHILD_TEST_DEADLINE`.
+    // Why:  the walk's answer is about a helper that holds the file and then ends, so the ending must not be a wait
+    //  the run can be held by.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const waited = waitWithin(helper, CHILD_TEST_DEADLINE);   // throws at the ceiling
+    // ```
+    let _waited = wait_within(helper, CHILD_TEST_DEADLINE);
     assert_eq!(
         found,
         Some(WorkingProcess::named(
-            helper.id(),
+            helper_pid,
             WorkingFolder::OpenFile,
             true,
             "sh"
@@ -1402,12 +1440,29 @@ fn a_walk_before_the_helper_opens_the_file_names_nothing_and_a_walk_after_it_nam
         table.as_path(),
         Some(Duration::ZERO),
     );
+    // What: the helper's own number, read while the child still lives, because a bounded wait takes the child by value
+    //  and the answer below names it.
+    // Why:  the second walk's answer is about that number, so it is read before the child is ended.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const helperPid = helper.id;
+    // ```
+    let helper_pid: u32 = helper.id();
     let _ended = helper.kill();
-    let _waited = helper.wait();
+    // What: `wait_within` collects the ending of the helper this control killed, under `CHILD_TEST_DEADLINE`.
+    // Why:  the second walk is taken while the helper holds the file, and its ending must not be a wait the run can be
+    //  held by.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const waited = waitWithin(helper, CHILD_TEST_DEADLINE);   // throws at the ceiling
+    // ```
+    let _waited = wait_within(helper, CHILD_TEST_DEADLINE);
     assert_eq!(
         after,
         Some(WorkingProcess::named(
-            helper.id(),
+            helper_pid,
             WorkingFolder::OpenFile,
             true,
             "sh"
@@ -1452,7 +1507,16 @@ fn a_real_hidden_process_answers_every_read_and_keeps_the_worktree_with_its_prog
         }),
         "the child says it hid its working folder"
     );
-    let entry: PathBuf = Path::new("/proc").join(child.id().to_string());
+    // What: the child's own number, read while it still lives, because a bounded wait takes the child by value and the
+    //  words below name it.
+    // Why:  the kernel's answers are about that number, so it is read before the child is ended.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const childPid = child.id;
+    // ```
+    let child_pid: u32 = child.id();
+    let entry: PathBuf = Path::new("/proc").join(child_pid.to_string());
     let refused: std::io::Error = std::fs::read_link(entry.join("cwd")).expect_err(
         "the kernel must refuse the working folder of a process no reader may look into",
     );
@@ -1461,7 +1525,7 @@ fn a_real_hidden_process_answers_every_read_and_keeps_the_worktree_with_its_prog
     let may_be_inside: bool = super::could_be_working_inside(
         entry.as_path(),
         Path::new("/proc"),
-        child.id(),
+        child_pid,
         super::uptime_of(Path::new("/proc")),
         age_of_a_folder_older_than_the_child,
     );
@@ -1474,7 +1538,16 @@ fn a_real_hidden_process_answers_every_read_and_keeps_the_worktree_with_its_prog
             elsewhere.as_path(),
         );
     let _killed: std::io::Result<()> = child.kill();
-    let _waited: std::io::Result<std::process::ExitStatus> = child.wait();
+    // What: `wait_within` collects the ending of the child of this test binary this control killed, under
+    //  `CHILD_TEST_DEADLINE`.
+    // Why:  a child that never ends must fail this control at a stated ceiling instead of holding the run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const waited = waitWithin(child, CHILD_TEST_DEADLINE);   // throws at the ceiling
+    // ```
+    let _waited: std::io::Result<std::process::ExitStatus> =
+        wait_within(child, CHILD_TEST_DEADLINE);
     assert_ne!(
         refused.kind(),
         std::io::ErrorKind::NotFound,
@@ -1494,9 +1567,9 @@ fn a_real_hidden_process_answers_every_read_and_keeps_the_worktree_with_its_prog
         "nothing proves such a process is outside the worktree, so it keeps it"
     );
     let why: String =
-        WorkingProcess::named(child.id(), WorkingFolder::Unreadable, true, name.as_str()).why();
+        WorkingProcess::named(child_pid, WorkingFolder::Unreadable, true, name.as_str()).why();
     assert!(
-        why.contains(&format!("process {} ({name})", child.id())),
+        why.contains(&format!("process {} ({name})", child_pid)),
         "the words name the program: {why}"
     );
     assert!(why.contains("hides its working folder"), "{why}");
