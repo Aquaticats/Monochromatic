@@ -302,7 +302,7 @@ fn two_publishes_at_once_leave_one_whole_record() {
             scope.spawn(move || {
                 let _arrived: usize = shared.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
                 assert!(
-                    crate::testing::test_support::test_support_wait_bounds::wait_until(&|| {
+                    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until(&|| {
                         return shared.load(std::sync::atomic::Ordering::SeqCst) == writers;
                     }),
                     "both writers reached the gate before publishing"

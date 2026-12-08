@@ -36,18 +36,6 @@ use std::path::{
 use std::process::Command;
 
 /// What:
-///  The shared fixture helpers this file used to define,
-///  named here so every `crate::support_fixture_directories::name` and `support::name` path stays the same.
-/// Why:
-///  Both test targets now read one copy of the helpers
-///  (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/fixture_support_shared_by_both_test_targets.rs`),
-///  and a caller that named one of them through this module goes on working.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * from '../shared/fixture-support.ts';
-
-/// What:
 ///  Read the fixture's wrapper once per test process,
 /// so its pages are in the page cache before any bounded command
 ///  starts it,
@@ -235,23 +223,6 @@ pub fn fixture_in(
 pub fn remove(fixture: &Fixture) {
     remove_the_fixture(&fixture.root);
 }
-
-/// The one shape a helper process is started with,
-/// named here so the writer of a fixture's executable beside it owns the `tee` it starts,
-/// as every other helper this crate starts is owned,
-
-/// What:
-///  The two files this crate names by their old place under `src/native/testing`,
-///  which the crate split's round 10 lifted into the test-folders library.
-/// Why:
-///  This target reaches each of them as another crate does,
-///  so it holds no copy of its own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as fixtureExecutable from 'monochromatic-disposable-test-folders/…/fixture_executable';
-/// import * as textWithoutThePaths from 'monochromatic-disposable-test-folders/…/text_without_the_paths_a_fixture_chose';
-/// ```
 
 /// What:
 ///  The paths one fixture chose,

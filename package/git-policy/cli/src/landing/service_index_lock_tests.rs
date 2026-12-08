@@ -74,7 +74,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
-use crate::testing::test_support::test_support_wait_bounds::wait_until;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until;
 use std::cell::Cell;
 use std::sync::{
     Arc,
@@ -3221,7 +3221,7 @@ fn a_lock_that_is_a_named_pipe_names_no_marker_at_once() {
         .expect("named pipe");
     let named_pipe: PathBuf = lock_path.clone();
     let read: Option<Option<crate::landing::service_index_marker::Marked>> =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
             return marker_of(named_pipe.as_path());
         });
     let Some(marker) = read else {
@@ -3230,7 +3230,7 @@ fn a_lock_that_is_a_named_pipe_names_no_marker_at_once() {
     assert_eq!(marker, None);
     let described_path: PathBuf = lock_path.clone();
     let described: Option<String> =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
             return describe_lock(described_path.as_path());
         });
     let Some(description) = described else {

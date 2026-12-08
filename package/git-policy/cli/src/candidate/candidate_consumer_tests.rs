@@ -90,13 +90,6 @@ use std::process::{
 };
 use std::rc::Rc;
 
-/// What:
-///  The one file this target names by its old place under `src/native/testing`,
-///  which the crate split's round 10 lifted into the test-folders library.
-/// Why:
-///  This target reaches it as another crate does,
-///  so it holds no copy of its own.
-
 /// The real Git 2.56.0 executable installed in the verification image.
 const REAL_GIT: &str = "/usr/bin/git";
 

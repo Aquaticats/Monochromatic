@@ -92,8 +92,8 @@ fn finished(mut child: Child) -> Output {
         // const status = child.tryWait(); if (status !== undefined) return { status, stdout: whatThePipeHolds(out), stderr: whatThePipeHolds(err) };
         // ```
         if let Some(status) = child.try_wait().expect("the child's state") {
-            let stdout: Vec<u8> = crate::child_test_process::what_the_pipe_holds(out);
-            let stderr: Vec<u8> = crate::child_test_process::what_the_pipe_holds(err);
+            let stdout: Vec<u8> = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::what_the_pipe_holds(out);
+            let stderr: Vec<u8> = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::what_the_pipe_holds(err);
             return Output {
                 status,
                 stdout,

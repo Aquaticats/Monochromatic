@@ -5,7 +5,7 @@
 //! which names tools and no path.
 
 use super::*;
-// What:     `use crate::testing::test_support::{fixture, remove, repository, test_support_wait_bounds};`
+// What:     `use monochromatic_disposable_test_folders::…::{disposable_test_folders::fixture, fixture_repository_makers::repository, the_bounds_a_controls_wait_gives_up_under};`
 //           imports the fixture maker and the helper that removes it.
 // Why:      A control writes a real queue and a real worktree, so it takes the same fixture every
 //           control of this crate takes.

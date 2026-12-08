@@ -28,15 +28,6 @@ pub(crate) const REAL_GIT: &str = "/usr/bin/git";
 ///  named here so every `crate::testing::test_support::name` path stays the same.
 /// Why:
 /// What:
-///  Whether a test process still runs inside one fixture's folder,
-///  named here so every `crate::testing::test_support::name` path stays the same.
-/// Why:
-///  A fixture that a process still works in cannot be removed,
-///  and the file that answers the question is `test_alive.rs`.
-/// The folder chooser and the runtime directory built to a length inside it,
-/// named here so every `crate::testing::test_support::name` path stays the same.
-
-/// What:
 ///  Shows each notice to a buffer and answers the words it wrote,
 /// as a command's standard error would have received them
 ///  without the newline the show adds.

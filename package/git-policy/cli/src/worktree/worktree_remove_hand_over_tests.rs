@@ -2411,7 +2411,7 @@ fn a_failed_record_that_is_a_named_pipe_is_answered_at_once() {
         .expect("a named pipe where a removal record goes");
     let inside: PathBuf = common.clone();
     let answered =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
             return requeue_removals_an_earlier_release_refused(inside.as_path());
         });
     let Some(said) = answered else {
