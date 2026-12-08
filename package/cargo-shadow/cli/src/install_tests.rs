@@ -796,14 +796,18 @@ fn a_frozen_install_also_checks_every_locked_version_against_the_policy_like_pnp
     );
 }
 
-/// A frozen install of a satisfied lockfile that holds `dep@1.0.1`,
+/// An install of a satisfied lockfile that holds `dep@1.0.1`,
 /// whose history the trust policy refuses,
-/// under `trustLockfile`
-/// with the given lockfile text at the base revision.
-fn frozen_under_trust_lockfile(
-    base_lock: &str,
-    with_reader: bool,
-) -> Result<InstallReport, InstallError> {
+/// under `trustLockfile`,
+/// with the read of the base answering `answer` for every crate root;
+/// `None` gives the request no reader at all.
+/// The frozen and the local route are the same call here,
+/// and the fixture's root comes back beside the install's result,
+/// so a control can read the lockfile after the install.
+fn install_under_trust_lockfile(
+    answer: Option<LockBaseRead>,
+    frozen: bool,
+) -> (tempfile::TempDir, Result<InstallReport, InstallError>) {
     let (root, dirs) = repository(&[("package/a/one", &lock_with("dep", "1.0.1"))]);
     let cargo: FakeCargo = cargo_that_writes(SATISFIED);
     let registry: FakeRegistry = FakeRegistry {
@@ -817,54 +821,59 @@ fn frozen_under_trust_lockfile(
     };
     let mut catalog_settings: Settings = settings();
     catalog_settings.trust_lockfile = true;
-    let base: String = base_lock.to_string();
+    // `.is_some()`: says whether the optional answer is the present variant; the answer itself moves into the factory below.
+    let given: bool = answer.is_some();
+    // Closure `move ||`: an anonymous function that takes the answer it names; the request holds it as the factory of the base reader.
     let factory = move || -> Result<crate::install::LockBaseReader, String> {
-        // What:     `.clone()` makes an independent copy of an owned value (a new `String`, `Vec`, ...), leaving the original usable.
-        // Why:      The copy can be stored or moved elsewhere while the original stays in place.
-        // Gotcha:   Cloning a large value copies all of it; it is not free like passing a reference.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // structuredClone(value)  // or [...list] / {...object}
-        // ```
-        // What:     `let name: Type = value;` declares a variable with an explicit type, written after a colon, as in TS.
-        // Why:      The type is stated so the reader sees what the value is without tracing the right-hand side.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const name: Type = value;
-        // ```
-        let text: String = base.clone();
+        // `.expect(...)`: takes the value out of the present variant, and ends the control with the given text when it is absent.
+        // `.clone()`: an independent owned copy of the answer, because the factory is called more than once.
+        let held: LockBaseRead = answer
+            .clone()
+            .expect("the request carries a reader only when this fixture was given an answer");
         // `Ok(...)`: builds the success or the failure variant of a `Result`.
-        // `.clone()`: an independent owned copy.
         // Constructor `Box::new(`: an empty owned collection or a boxed value.
+        // Closure `move |_crate_dir: &str| -> LockBaseRead`: the reader itself, one answer per crate root asked.
         return Ok(Box::new(move |_crate_dir: &str| -> LockBaseRead {
-            return LockBaseRead::Text(text.clone());
+            // `.clone()`: an independent owned copy.
+            return held.clone();
         }));
     };
-    return install_rust_lockfiles(&InstallRequest {
+    // Typed binding: `result: Result<InstallReport, InstallError>`.
+    let result: Result<InstallReport, InstallError> = install_rust_lockfiles(&InstallRequest {
         root: root.path(),
         crate_dirs: &dirs,
-        frozen: true,
+        frozen,
         offline: true,
         dry_run: false,
         now: 0,
         settings: &catalog_settings,
         runner: &cargo,
         registry: &registry,
-        // What:     `Some(value)` is the "present" variant of `Option<T>` and `None` is the "absent" one (siblings: `Result<T, E>`, which carries an error; a TS `T | undefined`).
-        // Why:      Absence is a value the caller must check; there is no `null`.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // // Some(value) is  value
-        // // None        is  undefined
-        // ```
         // Borrow `&factory`: lends the value without copying or giving it away.
-        lock_base: if with_reader { Some(&factory) } else { None },
+        // `if given { Some(...) } else { None }`: the present or the absent variant of an `Option`.
+        lock_base: if given { Some(&factory) } else { None },
         trust_base: "HEAD",
         known_consistent: false,
     });
+    return (root, result);
+}
+
+/// A frozen install of a satisfied lockfile that holds `dep@1.0.1`,
+/// whose history the trust policy refuses,
+/// under `trustLockfile`,
+/// with the given lockfile text at the base revision.
+fn frozen_under_trust_lockfile(
+    base_lock: &str,
+    with_reader: bool,
+) -> Result<InstallReport, InstallError> {
+    // Typed binding: `answer: Option<LockBaseRead>`.
+    let answer: Option<LockBaseRead> = if with_reader {
+        // `LockBaseRead::Text(...)`: the base holds that lockfile, and this is its text.
+        Some(LockBaseRead::Text(base_lock.to_string()))
+    } else {
+        None
+    };
+    return install_under_trust_lockfile(answer, true).1;
 }
 
 #[test]
@@ -899,6 +908,78 @@ fn under_trust_lockfile_without_a_base_reader_the_install_refuses_instead_of_tru
         }) => assert!(message.contains("trustLockfile"), "{message}"),
         other => panic!("expected a refusal, got {other:?}"),
     }
+}
+
+/// What a base lockfile nobody read must say on either install route:
+/// which crate root could not be read,
+/// and that no version new since the base was checked against the release-age and trust policy.
+/// Neither text says what the command then does,
+/// because the shim runs a command with `--locked` where `cargo-shadow install` ends `1`.
+fn assert_base_read_refusal(message: &str) {
+    // Macro `assert!`: builds or prints text (or a list) from a template.
+    assert!(message.contains("package/a/one"), "{message}");
+    assert!(message.contains("could not be read"), "{message}");
+    assert!(
+        message.contains(
+            "no version new since the base was checked against the release-age and trust policy"
+        ),
+        "{message}"
+    );
+}
+
+/// Issue 6555:
+/// a frozen install reads the base revision's lockfiles,
+/// and a read that does not answer stops it instead of checking every version in that lockfile as new.
+/// The control reads what the install returns rather than what the shim prints,
+/// so it holds the frozen route's own arm,
+/// and the lockfile is exactly what it was.
+#[test]
+fn a_frozen_install_over_a_base_lockfile_nobody_read_refuses_and_says_what_was_not_checked() {
+    // Typed binding: `installed: (tempfile::TempDir, Result<InstallReport, InstallError>)`.
+    let (root, result) = install_under_trust_lockfile(Some(LockBaseRead::Unreadable), true);
+
+    // `match`: picks the arm whose pattern fits the value.
+    // `Err(InstallError::Io { message })`: the operational failure this route reports a read of the base as.
+    match result {
+        Err(InstallError::Io {
+            message,
+        }) => assert_base_read_refusal(&message),
+        other => panic!("expected the install's operational failure, got {other:?}"),
+    }
+    assert_eq!(
+        lock_text(root.path(), "package/a/one"),
+        lock_with("dep", "1.0.1"),
+        "a frozen install writes nothing"
+    );
+}
+
+/// Issue 6555:
+/// a local install under `trustLockfile` reads the base revision's lockfiles too,
+/// and a read that does not answer stops it before any release is set aside against a base nobody read.
+/// The fixture's lockfile already satisfies its manifests,
+/// so the update loop writes nothing and the read of the base is the only step left to refuse;
+/// a fresh fixture root holds no remembered pass (`.cache/cargo-shadow/verified`),
+/// so the read is asked.
+/// The control reads what the install returns rather than what the shim prints,
+/// and the lockfile is byte for byte what it was.
+#[test]
+fn a_local_install_over_a_base_lockfile_nobody_read_refuses_and_says_what_was_not_checked() {
+    // Typed binding: `installed: (tempfile::TempDir, Result<InstallReport, InstallError>)`.
+    let (root, result) = install_under_trust_lockfile(Some(LockBaseRead::Unreadable), false);
+
+    // `match`: picks the arm whose pattern fits the value.
+    // `Err(InstallError::Io { message })`: the operational failure this route reports a read of the base as.
+    match result {
+        Err(InstallError::Io {
+            message,
+        }) => assert_base_read_refusal(&message),
+        other => panic!("expected the install's operational failure, got {other:?}"),
+    }
+    assert_eq!(
+        lock_text(root.path(), "package/a/one"),
+        lock_with("dep", "1.0.1"),
+        "the local route puts every lockfile back"
+    );
 }
 
 /// A fake cargo that fails in `package/a/one` after another writer published `package/a/two`.
