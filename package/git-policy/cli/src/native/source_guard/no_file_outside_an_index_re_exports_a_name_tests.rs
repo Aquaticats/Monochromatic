@@ -211,7 +211,7 @@ fn findings_in(
             .map_err(|error| return format!("cannot read {}: {error}", source.path))?;
         for (line, statement) in naming_re_exports(text.as_str()) {
             found.push(NamingReExport {
-                file: source.path,
+                file: source.path.clone(),
                 line,
                 text: statement,
             });
