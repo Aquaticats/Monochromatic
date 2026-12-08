@@ -230,7 +230,7 @@ async fn read_until_the_child_ends_awaiting(
         Ok(bytes) => bytes,
         Err(error) => match cut_short(&error) {
             Some((bytes, sentence)) => {
-                crate::foundation::diagnostic_log::warn("stepOutput", sentence.as_str());
+                tracing::warn!(tag = "stepOutput", message = sentence.as_str());
                 bytes
             }
             None => return Err(error),
