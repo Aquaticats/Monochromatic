@@ -176,21 +176,25 @@ before and after,
 each once on the real tree.
 
 - Before:
+  the round's three tool files put back to `b1aedb6c9a`,
+  on the tree of the final commit:
   `folders: 58 read, 2 refused, 0 already at their target, 4 not in this crate, 0 left, 10 unnamed`,
-  and `placements: 4026 placed, 313 refused`.
+  and `placements: 4028 placed, 313 refused`.
 - After:
+  the same tree with this round's own tools:
   `folders: 66 read, 2 refused, 0 already at their target, 4 not in this crate, 0 left, 2 unnamed`,
-  and `placements: 4473 placed, 48 refused`.
+  and `placements: 4475 placed, 48 refused`.
 
-The same command run again on the merged tree at `8541709a53`,
-whose merge brought origin/main's own pair in `src/foundation/`,
-prints the same `folders:` line as the after arm.
-Its placements line reads `placements: 4475 placed, 48 refused`,
-and the two more files are that pair,
+The pair measured on the tree of `b1aedb6c9a` before `origin/main` was merged here:
+its before arm reads `folders: 58 read, 2 refused, 0 already at their target, 4 not in this crate, 0 left, 10 unnamed`,
+and `placements: 4026 placed, 313 refused`.
+Its after arm reads `folders: 66 read, 2 refused, 0 already at their target, 4 not in this crate, 0 left, 2 unnamed`,
+and `placements: 4473 placed, 48 refused`.
+The two more on the merged tree are `origin/main`'s own pair in `src/foundation/`,
 `the_bytes_that_separate_lines_paths_and_words.rs` and its sidecar,
 which this round's mends have no part in.
 
-The 447 placements added beyond the base's 4026,
+The 447 placements added beyond the base's 4028,
 by folder.
 A dry run counts a placement for each folder's own walk,
 so a nested folder's file is counted twice:
@@ -346,5 +350,12 @@ in `oneTargetOf` over `folderOf({ pathUnderSource, },)`.
   and two indexes no row places.
 - `bin/native-source-folder-move.ts` was read and not touched,
   because the index split's round owns it.
+- A dry run started from the package's folder prints a `require-root` finding of the installed wrapper,
+  and the move's tree guard reads an empty `git status` there.
+  The guard therefore checked no tree in any dry run of this round,
+  on either arm,
+  and in the rounds before it.
+  No placement reads that guard,
+  and the guard a real move owes is the fix its owner owes.
 - No Rust was built,
   and no `mise` task of a cargo build ran.
