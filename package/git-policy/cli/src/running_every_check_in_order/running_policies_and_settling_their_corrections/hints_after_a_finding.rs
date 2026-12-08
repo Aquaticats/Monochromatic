@@ -23,8 +23,8 @@
 //! and the commit-only diagnostics carry their own text in
 //!  `rule_commit_only_message.rs`.
 //!  The hint an engine failure and a configuration warning carry is worded beside the events
-//!  `invocation_config` renders,
-//!  in `invocation_config` itself.
+//!  `messages_as_json_lines` renders,
+//!  in that file itself.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -33,7 +33,7 @@
 
 /// The hint of one engine-failure code,
 /// which a manual push's missing content answers with.
-use crate::config::invocation_config::engine_failure_hint;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::engine_failure_hint;
 use crate::push::manual_push_cause::ManualPushCause;
 
 /// The policy codes whose messages already carry their own intent guess and next step.
