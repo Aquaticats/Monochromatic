@@ -60,6 +60,7 @@ import {
   dirname,
   join,
   relative,
+  resolve,
 } from 'node:path';
 
 import {
@@ -277,6 +278,8 @@ interface PathRewrite {
 export interface WritePlan {
   /** The crate's source root under `src/`, which every path the plan holds stands under. */
   readonly sourceRoot: string;
+  /** Whether this plan also takes the source root's own level, which every link's target follows. */
+  readonly levelTake: boolean;
   /** Every path the move renames, both ends, files and links. */
   readonly moved: readonly MovedPath[];
   /** Every file outside the moved folder whose text was rewritten, with the lines that changed. */
@@ -1411,6 +1414,7 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
   for (const [path, text] of indexes.texts) texts.set(path, text,);
   return {
     sourceRoot,
+    levelTake,
     moved,
     rewritten,
     texts,
@@ -1479,6 +1483,48 @@ function dropOneParent({ text, path, }: {
       return `${head}${ups.slice('../'.length,)}`;
     },
   );
+}
+
+/**
+ The path a link points at after the move, from the path it pointed at before.
+
+ A level the move takes comes off the front of the path, and the moved folder's own name becomes the name of the folder the
+ link now stands in. Every other folder keeps its name, so a link to it needs only the level's one `../` fewer.
+
+ @param options - the path the link pointed at, the source root, whether the level goes, the moved folder's name and the
+ folder the link now stands in
+
+ @returns the path the link points at after the move
+
+ @example
+ ```ts
+ movedPath({ path: '/repo/package/git-policy/cli/src/native/invocation', sourceRoot: 'native', levelTake: true, oldFolder: 'worktree_clone_move_refusal', targetFolder: 'the_record_and_the_lock_the_zfs_clone_route_keeps' });
+ ```
+ */
+function movedPath({ path, sourceRoot, levelTake, oldFolder, targetFolder }: {
+  readonly path: string;
+  readonly sourceRoot: string;
+  readonly levelTake: boolean;
+  readonly oldFolder: string;
+  readonly targetFolder: string;
+},): string {
+  /**
+   The path with the level taken off it, when this move takes the level.
+   */
+  let moved: string = levelTake
+    ? withoutLevel({
+      path,
+      sourceRoot,
+    },)
+    : path;
+  /**
+   The moved folder's own name in the path, which becomes the folder the link now stands in.
+   */
+  const segments: readonly string[] = moved.split('/',);
+  moved = segments.map(function renamed(segment, position): string {
+    return segment === oldFolder && segments[position - 1] === sourceRoot ? targetFolder : segment;
+  },).join('/',);
+  return moved;
 }
 
 /**
@@ -3636,19 +3682,27 @@ async function applyPlan({ options, plan, undo, }: {
      The target a link renamed after the folder it points at takes: the same relative walk, ending at the folder the
      link's own new name gives. A link whose name stayed points at the folder it always did.
      */
+    /**
+     The link's new target, read as the path it points at and written again from the place the link now stands.
+
+     A link whose own name stays but whose folder or whose target moved up a level needs a different count of `../`, so the
+     target is resolved against the old link's home and the same level and folder rewrites are applied to it.
+     */
     const newTarget: string | undefined = target === undefined
       ? undefined
-      : basename(moved.from,) === basename(moved.to,)
-        ? target
-        : relative(
-          dirname(to,),
-          join(
-            crateRoot,
-            'src',
-            plan.sourceRoot,
-            basename(moved.to,),
+      : relative(
+        dirname(to,),
+        movedPath({
+          path: resolve(
+            dirname(from,),
+            target,
           ),
-        );
+          sourceRoot: plan.sourceRoot,
+          levelTake: plan.levelTake,
+          oldFolder: lastSegment({ path: options.sourceFolder, },),
+          targetFolder: lastSegment({ path: moved.to, },),
+        },),
+      );
     if (newTarget !== undefined && renamed.has(moved.from,)) {
       undo.link({
         from: moved.from,
