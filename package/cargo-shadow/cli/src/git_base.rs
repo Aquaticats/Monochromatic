@@ -340,7 +340,9 @@ fn base_lock_without_an_answer(
     // Typed binding: `command: Command`.
     let mut command: Command = Command::new("git");
     // Borrow `&path`: lends the value without copying or giving it away.
-    command.args(["ls-tree", commit, "--", path]).current_dir(root);
+    command
+        .args(["ls-tree", commit, "--", path])
+        .current_dir(root);
     // Typed binding: `bound: Bound`.
     let bound: Bound = Bound {
         limit: Duration::from_secs(crate::git_refs::GIT_CALL_SECONDS),

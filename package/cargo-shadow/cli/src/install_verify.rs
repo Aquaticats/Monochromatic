@@ -77,6 +77,17 @@ use crate::crates::{
     read_locks,
 };
 /// What:
+/// `use crate::git_base::LockBaseRead;` imports what a read of a base lockfile answered.
+/// Why:
+/// The reader this module names answers that value,
+/// so a lockfile the base does not hold is told apart from one the base could not be read for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LockBaseRead } from 'crate/git_base';
+/// ```
+use crate::git_base::LockBaseRead;
+/// What:
 /// `use crate::install::{InstallError, InstallRequest, io_message, sources_of};` imports the install request and error types and the helpers that wrap a message as an error and list the lockfile texts.
 /// Why:
 /// The helpers here take the request and report the install's own errors.
@@ -142,17 +153,6 @@ use crate::verify::{
     ALL_ENTRIES_SCOPE,
     is_verified,
 };
-/// What:
-/// `use crate::git_base::LockBaseRead;` imports what a read of a base lockfile answered.
-/// Why:
-/// The reader this module names answers that value,
-/// so a lockfile the base does not hold is told apart from one the base could not be read for.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { LockBaseRead } from 'crate/git_base';
-/// ```
-use crate::git_base::LockBaseRead;
 
 /// What:
 /// A reader of one crate root's lockfile at the base revision:

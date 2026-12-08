@@ -97,6 +97,18 @@ use crate::crates::{
 /// ```
 use crate::file_owner::Claim;
 /// What:
+/// `use crate::git_base::LockBaseRead;` imports what a read of the base's lockfile answered.
+/// Why:
+/// The baseline this file builds from those reads may rest on a lockfile the base holds,
+/// or on none;
+/// it may not rest on a read that did not answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LockBaseRead } from 'crate/git_base';
+/// ```
+use crate::git_base::LockBaseRead;
+/// What:
 /// `use crate::install::{InstallReport, InstallRequest};` imports what an install is asked and what it answers.
 /// Why:
 /// The body takes the request and builds the report the entry point returns.
@@ -145,18 +157,6 @@ use crate::install_verify::{
     verification_cached,
     verification_scope,
 };
-/// What:
-/// `use crate::git_base::LockBaseRead;` imports what a read of the base's lockfile answered.
-/// Why:
-/// The baseline this file builds from those reads may rest on a lockfile the base holds,
-/// or on none;
-/// it may not rest on a read that did not answer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { LockBaseRead } from 'crate/git_base';
-/// ```
-use crate::git_base::LockBaseRead;
 /// What:
 /// `use crate::journal::run_recording;` imports the runner that records what a cargo call wrote.
 /// Why:

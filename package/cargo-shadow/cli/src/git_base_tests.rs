@@ -321,7 +321,8 @@ const BASE_COMMIT_VARIABLE: &str = "CARGO_SHADOW_GIT_BASE_COMMIT";
 /// ```ts
 /// const A_STAND_IN_GIT_THAT_CANNOT_READ_ITS_OBJECT_STORE = '#!/bin/sh\nprintf \'fatal: unable to read the object store of the stand-in\\n\' >&2\nexit 128\n';
 /// ```
-const A_STAND_IN_GIT_THAT_CANNOT_READ_ITS_OBJECT_STORE: &str = "#!/bin/sh\nprintf 'fatal: unable to read the object store of the stand-in\\n' >&2\nexit 128\n";
+const A_STAND_IN_GIT_THAT_CANNOT_READ_ITS_OBJECT_STORE: &str =
+    "#!/bin/sh\nprintf 'fatal: unable to read the object store of the stand-in\\n' >&2\nexit 128\n";
 
 /// Issue 6555:
 /// a lockfile the verification base could not be read for was read as an absent one there,

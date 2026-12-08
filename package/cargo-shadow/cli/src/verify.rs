@@ -488,16 +488,12 @@ pub fn verify_added_since_base(
 ) -> Result<Vec<String>, String> {
     // `Ok(...)`: builds the success or the failure variant of a `Result`.
     // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
-    return Ok(verify_added_since_base_outcome(
-        snapshots,
-        read_base_lock,
-        settings,
-        registry,
-        now,
-    )
-    // `.map_err(...)`: converts the callee's error into this function's error type.
-    .map_err(|failure| return failure.to_string())?
-    .problems);
+    return Ok(
+        verify_added_since_base_outcome(snapshots, read_base_lock, settings, registry, now)
+            // `.map_err(...)`: converts the callee's error into this function's error type.
+            .map_err(|failure| return failure.to_string())?
+            .problems,
+    );
 }
 
 /// What:
@@ -548,7 +544,8 @@ impl std::fmt::Display for BaseComparisonFailure {
         // `match`: picks the arm whose pattern fits the value.
         return match self {
             // Borrow `&message`: lends the value without copying or giving it away.
-            BaseComparisonFailure::Unreadable(message) | BaseComparisonFailure::Versions(message) => {
+            BaseComparisonFailure::Unreadable(message)
+            | BaseComparisonFailure::Versions(message) => {
                 write!(formatter, "{message}")
             }
         };
@@ -621,8 +618,8 @@ pub fn verify_added_since_base_outcome(
     }
     let current: Vec<String> = snapshots.iter().map(LockSnapshot::source_text).collect();
     // `.map_err(...)`: converts the callee's error into this function's error type.
-    let versions: Vec<LockedVersion> = added_versions(&base_sources, &current)
-        .map_err(BaseComparisonFailure::Versions)?;
+    let versions: Vec<LockedVersion> =
+        added_versions(&base_sources, &current).map_err(BaseComparisonFailure::Versions)?;
     eprintln!(
         "cargo-shadow: verifying {} versions newly locked since the base from {} lockfiles",
         versions.len(),

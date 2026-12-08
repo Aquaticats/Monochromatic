@@ -18,8 +18,8 @@ use crate::cargo_run::{
     CargoOutcome,
     CargoRunner,
 };
-use crate::http::RegistryError;
 use crate::git_base::LockBaseRead;
+use crate::http::RegistryError;
 use crate::install::{
     InstallError,
     InstallReport,
