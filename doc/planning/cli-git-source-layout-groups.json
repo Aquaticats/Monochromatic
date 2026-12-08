@@ -10500,8 +10500,8 @@
         "shared_notice_stream"
       ],
       "shell_quote": [
-        "text-time-and-log-line-formats",
-        "lines_printed_for_the_person",
+        "fix-packages-after-copying-a-folder",
+        "repairing_installed_packages",
         "quoting_bytes_for_a_shell_command"
       ],
       "shutdown_unmount_mode": [
