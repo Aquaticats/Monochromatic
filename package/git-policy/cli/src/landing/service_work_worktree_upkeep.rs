@@ -85,16 +85,14 @@ pub(super) fn prewarm_awaiting<'a>(
 ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
     return Box::pin(async move {
         // What: the bounds and the search path one tool runs under, built in the program whose figures they are.
-        // Why:  the repair library names no program constant, so the connected window arrives from here.
+        // Why:  the repair library names no program constant, so every bound arrives from here.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const environment = RepairEnvironment.fromProcess(CONNECTED_PUSH_QUIET_WINDOW);
+        // const environment = theEnvironmentOfThisProcess();
         // ```
         let environment: crate::repair::package_repair_request::RepairEnvironment =
-            crate::repair::package_repair_request::RepairEnvironment::from_process(
-                crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
-            );
+            crate::repair::package_repair_prewarm_job::the_environment_of_this_process();
         return crate::repair::package_repair_prewarm_job::prewarm_awaiting_with(
             item,
             &environment,
@@ -126,12 +124,10 @@ pub(super) fn relink_awaiting<'a>(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const environment = RepairEnvironment.fromProcess(CONNECTED_PUSH_QUIET_WINDOW);
+        // const environment = theEnvironmentOfThisProcess();
         // ```
         let environment: crate::repair::package_repair_request::RepairEnvironment =
-            crate::repair::package_repair_request::RepairEnvironment::from_process(
-                crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
-            );
+            crate::repair::package_repair_prewarm_job::the_environment_of_this_process();
         return crate::repair::package_repair_relink_job::relink_with(item, &environment).await;
     });
 }
