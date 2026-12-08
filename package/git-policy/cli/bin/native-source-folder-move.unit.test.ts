@@ -1956,7 +1956,7 @@ await describe({
          target folder and names the second's `beta` through the `super::` path the move rewrites. The pair is in no loop,
          so it takes the `missing-link` line the finding needs and no `uses` line.
          */
-        expect(report.allowList?.added.map(function proof(line): readonly string[] {
+        expect(report.allowList?.added.map(function proof(line): string {
           return line.line;
         },),).toEqual(['missing-link src/native/target_one -> src/native/target_two',],);
         expect(report.allowList?.added[0]?.usedBy,).toEqual(['src/native/split_folder/alpha.rs',],);

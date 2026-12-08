@@ -4547,7 +4547,6 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
   if (words[0] === 'uses' && words.length === 4
     && wordOf({ words, position: 2, },) === '->' && wordOf({ words, position: 3, },) === oldPath) {
     return splitUseLine({
-      line,
       other: second,
       placements,
       oldSourceText,
@@ -4563,7 +4562,6 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
   if (words[0] === 'uses' && words.length === 4
     && wordOf({ words, position: 2, },) === '->' && second === oldPath) {
     return splitUseLine({
-      line,
       other: wordOf({ words, position: 3, },),
       placements,
       oldSourceText,
@@ -4731,11 +4729,10 @@ function addedBeyondTheFirst({ lines, proofs, }: {
 
  @example
  ```ts
- const next = splitUseLine({ line, other, answer, oldSourceText, movedEnd: 'right', sourceRoot });
+ const next = splitUseLine({ other, answer, oldSourceText, movedEnd: 'right', sourceRoot });
  ```
  */
-function splitUseLine({ line, other, placements, oldSourceText, movedEnd, folderPaths, sourceFolder, crateRoot, splitIndexes, sourceRoot, levelTake, }: {
-  readonly line: string;
+function splitUseLine({ other, placements, oldSourceText, movedEnd, folderPaths, sourceFolder, crateRoot, splitIndexes, sourceRoot, levelTake, }: {
   readonly other: string;
   readonly placements: readonly FilePlacement[];
   readonly oldSourceText: ReadonlyMap<string, string>;
