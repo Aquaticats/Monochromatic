@@ -74,9 +74,9 @@ pub enum TrackedMode {
 pub struct TrackedPath {
     /// Repository-relative path,
     /// `/`-separated.
-    pub(crate) path: Vec<u8>,
+    pub path: Vec<u8>,
     /// Its mode in the candidate state.
-    pub(crate) mode: TrackedMode,
+    pub mode: TrackedMode,
 }
 
 /// What:

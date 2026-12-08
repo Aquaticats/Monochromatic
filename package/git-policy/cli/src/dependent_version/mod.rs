@@ -4,7 +4,7 @@
 //!  the decision the policy takes over it,
 //!  and the commit path's corrections.
 //! Why:
-//!  These three read the program's own types,
+//!  These four read the program's own types,
 //!  so they stand in the program while the planner itself is the library
 //!  `monochromatic-dependent-version-bump-check`.
 //!  A library's file may name no file of the program
@@ -16,6 +16,8 @@
 //!
 //! - `dependent_version_policy.rs`:
 //!   the decision and findings of `mono/dependent-version-bump`.
+//! - `dependent_version_lifecycle.rs`:
+//!   the dependent-version planner's view of a prepared candidate state.
 //! - `policy_dependent_version_commit.rs`:
 //!   the commit path's notes,
 //!   real-index listing and corrections.
@@ -35,6 +37,9 @@
 
 /// The decision and findings of `mono/dependent-version-bump`.
 pub mod dependent_version_policy;
+
+/// The dependent-version planner's view of a prepared candidate state.
+pub mod dependent_version_lifecycle;
 
 /// The commit path's notes,
 ///  real-index listing and corrections.
