@@ -382,14 +382,31 @@ fn wait_for_pnpm_runs(
 ///  it is the order a claim moves a record through:
 ///  `take_entry` writes `pending` into `recovering` and then into `claimed`,
 ///  and a settlement writes `claimed` into `done` or `failed`;
-///  a reader that reads a folder before it lists the next one counts a record a claim takes
-///  while the reader reads (`queued_records_holding`).
+///  a record the service moves forward while the reader walks them is counted once
+///  under the first of these folders the reader met it in (`queued_records_holding`).
 const WORK_STATES: &[&str] = &[
     git_policy_cli::landing::work_item_state_directories_and_claim_names::PENDING,
     git_policy_cli::landing::work_item_state_directories_and_claim_names::RECOVERING,
     git_policy_cli::landing::work_item_state_directories_and_claim_names::CLAIMED,
     git_policy_cli::landing::work_item_state_directories_and_claim_names::HELD,
     git_policy_cli::landing::work_item_holding_the_verdicts_and_the_promotion::BLOCKED,
+    git_policy_cli::landing::work_item_state_directories_and_claim_names::DONE,
+    git_policy_cli::landing::work_item_state_directories_and_claim_names::FAILED,
+];
+
+/// Every state a take leads a record of this queue through,
+/// its settlement's two included.
+/// Why:
+///  A control that reads an add's record names the state folder the reading met it in,
+///  and a state outside these is a record no take of this queue made:
+///  `held` and `blocked` are states a promotion puts a record in,
+///  and an add's record is never promoted before the commit service drains it.
+/// Why `failed` is listed:
+///  a settlement of the claim names it as well as `done`.
+const STATES_A_TAKE_LEADS_THE_ITEM_THROUGH: &[&str] = &[
+    git_policy_cli::landing::work_item_state_directories_and_claim_names::PENDING,
+    git_policy_cli::landing::work_item_state_directories_and_claim_names::RECOVERING,
+    git_policy_cli::landing::work_item_state_directories_and_claim_names::CLAIMED,
     git_policy_cli::landing::work_item_state_directories_and_claim_names::DONE,
     git_policy_cli::landing::work_item_state_directories_and_claim_names::FAILED,
 ];
@@ -454,7 +471,8 @@ struct QueueLook {
 }
 
 /// What:
-///  The name of the queue entry a path names: the path's last part,
+///  The name of the queue entry a path names:
+///  the path's last part,
 ///  and the empty name for a path that has none.
 /// Why:
 ///   The file name is what says which record an entry is:
@@ -497,6 +515,33 @@ fn entry_name_at(path: &Path) -> String {
 }
 
 /// What:
+///  The id of the record the queue files at `path`:
+///  the part of the entry's file name before the first `~` (`id_of_entry`).
+/// Why:
+///   The id is the one part of a record's name a move does not change,
+///   so it is what says two names of the queue are one record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// recordIdAt('claimed/relink-abc~t~s') // 'relink-abc'
+/// ```
+fn record_id_at(path: &Path) -> String {
+    // What: `String::from` copies the borrowed id text into an owned `String`, because the name it was read out of is
+    // a temporary this function made. The sibling `&str` would borrow that temporary and could not be returned.
+    // Why: the caller compares ids of entries it keeps past the loop's body.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return idOfEntry(entryNameAt(path));
+    // ```
+    return String::from(
+        git_policy_cli::landing::work_item_state_directories_and_claim_names::id_of_entry(
+            entry_name_at(path).as_str(),
+        ),
+    );
+}
+
+/// What:
 ///  `counted` as one entry for each record the queue holds,
 ///  each the first entry the reading met of that record.
 /// Why:
@@ -506,24 +551,24 @@ fn entry_name_at(path: &Path) -> String {
 ///   and a settlement renames that back to `<state>/<id>`.
 ///   A reading that walks the folders one at a time meets one record under two or three names,
 ///   and a reading that counted each name would answer one record of one worktree as two or three.
-/// What it does not do yet:
-///  it keeps every distinct name, so a record the reading met under the name a take gave it
-///  and again under the name its settlement gave it is still counted twice;
-///  `two_names_of_one_record_are_counted_once` holds the three cases.
+///   The id is the part of a file name before the first `~` (`id_of_entry`),
+///   and it is the one part a record keeps through every move:
+///   the generation and the reading a claim's name carries change with every renewal and every holder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function oneEntryForEachRecord(counted) {
 ///   const records = [];
 ///   for (const entry of counted) {
-///     const known = records.some(([, path]) => entryNameAt(path) === entryNameAt(entry[1]));
+///     const id = idOfEntry(entryNameAt(entry[1]));
+///     const known = records.some(([, path]) => idOfEntry(entryNameAt(path)) === id);
 ///     if (!known) records.push(entry);
 ///   }
 ///   return records;
 /// }
 /// ```
 fn one_entry_for_each_record(
-    counted: Vec<(String, PathBuf, String)>,
+    counted: Vec<(String, PathBuf, String)>
 ) -> Vec<(String, PathBuf, String)> {
     // What: an empty `Vec` of the entries, one per record, in the order the reading met them (its siblings a `HashMap`,
     // which would lose that order, and `&[...]`, which cannot grow).
@@ -535,25 +580,26 @@ fn one_entry_for_each_record(
     // ```
     let mut records: Vec<(String, PathBuf, String)> = Vec::new();
     for entry in counted {
-        // What: the file name the entry was counted under.
-        // Why: it is what the comparison below reads.
+        // What: the id the entry's file name carries, the part before the first `~`.
+        // Why: two names of one record differ after that part and nowhere before it.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const name = entryNameAt(entry[1]);
+        // const id = recordIdAt(entry[1]);
         // ```
-        let name: String = entry_name_at(entry.1.as_path());
+        let id: String = record_id_at(entry.1.as_path());
         // What: `any` answers whether a closure holds for one entry of the `Vec`; the closure takes one entry apart into
         // its state, path and line (the `_`-named two are the parts it does not read).
-        // Why: an entry already counted under this name is this record, and it is not counted again.
+        // Why: an entry already counted for this id is this record under another name the queue gave it, and it is not
+        // counted again.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const known = records.some(([, path]) => entryNameAt(path) === name);
+        // const known = records.some(([, path]) => recordIdAt(path) === id);
         // ```
         let known: bool = records
             .iter()
-            .any(|(_state, path, _line)| entry_name_at(path.as_path()) == name);
+            .any(|(_state, path, _line)| record_id_at(path.as_path()) == id);
         if !known {
             // What: `push` adds the entry at the end of the `Vec`.
             // Why: the record was met for the first time here, so this is the entry that stands for it.
@@ -591,12 +637,20 @@ fn one_entry_for_each_record(
 ///   Reading a folder's records at the moment that folder is listed puts a record taken
 ///   while the reading runs into a folder the reading has not opened yet,
 ///   which is why the folders are read in the order a record moves through them.
+///   A record taken forward while the reading runs therefore appears again,
+///  under the name that take gave it,
+///   in a folder the reading has not listed yet;
+///   the reading counts one entry for each id (`one_entry_for_each_record`),
+///   so the record is counted once,
+///  in the first folder the reading met it in.
 /// Gotcha:
 ///  A record that moves back into a folder the reading has already opened is not counted.
 ///  The moves back are a record a claim could not publish,
 ///  a claim recovered once `CLAIM_LEASE` ran out,
 ///  and the promotion of a held record,
 ///  and no record of the queue this reader reads meets one.
+///  A record the reading lists and then finds gone is named in `moved`,
+///  and its next name is counted where the reading meets it.
 fn queued_records_holding(
     work: &Path,
     wanted: &str,
@@ -661,9 +715,12 @@ fn queued_records_holding(
 ///  so what this control reads is the record's presence and not its time.
 ///  The record can also be claimed between the moment the reading lists it
 ///  and the moment the reading opens it,
-///  so the reading reads a folder's records at the moment it lists that folder (`queued_records_holding`).
+///  so the reading reads a folder's records at the moment it lists that folder (`queued_records_holding`),
+///  and the commit service can move the record on into the next folders while the reading walks them,
+///  so the reading counts one record once and names the state folder it met it in (`one_entry_for_each_record`).
 /// What it proves:
-///  a command cannot be told that work the add handed over is done while no record of it exists.
+///  a command cannot be told that work the add handed over is done while no record of it exists,
+///  and the record it reads is one record in one of the states a take leads it through.
 #[test]
 fn the_add_writes_the_record_it_hands_over_before_it_returns() {
     let fixture: Fixture = fixture("repair-record-at-return");
@@ -684,6 +741,21 @@ fn the_add_writes_the_record_it_hands_over_before_it_returns() {
         work.display(),
         look.counted,
         look.moved
+    );
+    // What: the state folder the reading met the record in, at the moment it listed that folder.
+    // Why: the count above is a count of records, and this says which folder the one record sat in:
+    // a state a take never leads the record through would be a record this queue did not make.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const state = look.counted[0][0];
+    // assert(STATES_A_TAKE_LEADS_THE_ITEM_THROUGH.includes(state));
+    // ```
+    let state: &str = look.counted[0].0.as_str();
+    assert!(
+        STATES_A_TAKE_LEADS_THE_ITEM_THROUGH.contains(&state),
+        "the record of the relink handed over for {} was in {state:?}, and a take leads a record of this queue through {STATES_A_TAKE_LEADS_THE_ITEM_THROUGH:?}",
+        one.display()
     );
     // The work is the service's from here, so the fixture goes only once the tool has run.
     wait_for_pnpm_runs(record.as_path(), 1);
@@ -750,7 +822,8 @@ fn a_record_a_claim_takes_while_the_queue_is_read_is_still_counted() {
 }
 
 /// What:
-///  Two names of one record are counted once, and two names whose ids differ are two records.
+///  Two names of one record are counted once,
+///  and two names whose ids differ are two records.
 /// Why:
 ///   The reading of the queue walks the state folders one at a time,
 ///   and the commit service moves a record between them while the reading runs:
@@ -759,7 +832,8 @@ fn a_record_a_claim_takes_while_the_queue_is_read_is_still_counted() {
 ///   So one record can be met under a claim's name and under the id its settlement gave it,
 ///   and a reading that counted names would answer one record as two.
 ///   This control holds the rule that decides it,
-///   without a queue, a service or a clock:
+///   without a queue,
+///  a service or a clock:
 ///   what it feeds `one_entry_for_each_record` is the names a reading holds.
 /// What it proves:
 ///  a record the service moves while the reading runs is counted once,
