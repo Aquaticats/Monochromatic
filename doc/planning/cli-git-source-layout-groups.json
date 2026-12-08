@@ -4716,8 +4716,13 @@
       ],
       "add_standing_notice": [
         "cli",
-        "making_a_worktree_quickly",
+        "recording_where_worktree_add_spent_its_time",
         "add_standing_notice"
+      ],
+      "add_standing_notice_step_words": [
+        "cli",
+        "recording_where_worktree_add_spent_its_time",
+        "add_standing_notice_step_words"
       ],
       "add_state_commands": [
         "cli",
@@ -5801,7 +5806,7 @@
       ],
       "conflict_side_modes": [
         "cli",
-        "saving_copies_of_what_a_command_would_throw_away",
+        "what_each_git_command_accepts",
         "conflict_side_modes"
       ],
       "conflict_side_source": [
@@ -5946,7 +5951,7 @@
       ],
       "descriptor_record": [
         "starting-and-watching-programs",
-        "starting_programs_catching_signals_and_keeping_their_output",
+        "which_programs_are_running_and_since_when",
         "descriptor_record"
       ],
       "diagnostic_lines_off_the_calling_thread": [
@@ -6521,7 +6526,7 @@
       ],
       "held_push_release_wakes_the_service": [
         "cli",
-        "pushing_what_the_commit_service_saved",
+        "asking_the_commit_service_to_save_a_commit",
         "held_push_release_wakes_the_service"
       ],
       "hexadecimal_of_bytes": [
@@ -6553,6 +6558,11 @@
         "cli",
         "finding_who_holds_a_zfs_clone_folder",
         "holder_scan_acceptance"
+      ],
+      "holder_scan_evidence": [
+        "starting-and-watching-programs",
+        "which_programs_are_running_and_since_when",
+        "holder_scan_evidence"
       ],
       "holder_scan_file": [
         "cli",
@@ -6651,12 +6661,12 @@
       ],
       "index_lock_evidence": [
         "cli",
-        "finding_who_holds_a_lock_file",
+        "holding_the_index_lock_for_the_commit_service",
         "evidence_about_a_foreign_index_lock"
       ],
       "index_lock_evidence_words": [
         "cli",
-        "finding_who_holds_a_lock_file",
+        "holding_the_index_lock_for_the_commit_service",
         "index_lock_evidence_words"
       ],
       "index_lock_holder_parsers": [
@@ -6666,7 +6676,7 @@
       ],
       "index_lock_holder_words": [
         "cli",
-        "finding_who_holds_a_lock_file",
+        "holding_the_index_lock_for_the_commit_service",
         "index_lock_holder_words"
       ],
       "index_lock_holders": [
@@ -7041,7 +7051,7 @@
       ],
       "lock_birth_times": [
         "cli",
-        "finding_who_holds_a_lock_file",
+        "clearing_leftover_reference_locks",
         "lock_birth_times"
       ],
       "lock_classification": [
@@ -7236,7 +7246,7 @@
       ],
       "member_signalled_through_its_pidfd": [
         "starting-and-watching-programs",
-        "starting_programs_catching_signals_and_keeping_their_output",
+        "watching_a_started_program_until_it_stops_making_progress",
         "member_signalled_through_its_pidfd"
       ],
       "merge_isolation": [
@@ -7271,7 +7281,7 @@
       ],
       "merge_isolation_apply_save": [
         "cli",
-        "merging_without_touching_your_files",
+        "recovering_a_merge_that_was_cut_short",
         "merge_isolation_apply_save"
       ],
       "merge_isolation_apply_stops": [
@@ -7681,18 +7691,23 @@
       ],
       "open_file_of_a_descriptor": [
         "starting-and-watching-programs",
-        "starting_programs_catching_signals_and_keeping_their_output",
+        "which_programs_are_running_and_since_when",
         "open_file_of_a_descriptor"
       ],
       "open_file_of_a_descriptor_in_a_child": [
         "starting-and-watching-programs",
-        "starting_programs_catching_signals_and_keeping_their_output",
+        "which_programs_are_running_and_since_when",
         "open_file_of_a_descriptor_in_a_child"
       ],
       "origin_cleanup_attempt": [
         "cli",
-        "cleaning_up_the_origin_of_a_zfs_clone",
+        "proving_a_zfs_clone_may_be_removed",
         "origin_cleanup_attempt"
+      ],
+      "origin_cleanup_attempt_identity": [
+        "cli",
+        "proving_a_zfs_clone_may_be_removed",
+        "origin_cleanup_attempt_identity"
       ],
       "origin_cleanup_bounds": [
         "cli",
@@ -7810,8 +7825,8 @@
         "package_repair_cargo_concurrent"
       ],
       "package_repair_cargo_hand_over": [
-        "cli",
-        "repairs_the_service_runs_for_a_new_worktree",
+        "fix-packages-after-copying-a-folder",
+        "repairing_installed_packages",
         "package_repair_cargo_hand_over"
       ],
       "package_repair_cargo_jobs": [
@@ -7845,13 +7860,13 @@
         "package_repair_prewarm"
       ],
       "package_repair_prewarm_job": [
-        "cli",
-        "repairs_the_service_runs_for_a_new_worktree",
+        "fix-packages-after-copying-a-folder",
+        "repairing_installed_packages",
         "package_repair_prewarm_job"
       ],
       "package_repair_prewarm_job_filling": [
-        "cli",
-        "repairs_the_service_runs_for_a_new_worktree",
+        "fix-packages-after-copying-a-folder",
+        "repairing_installed_packages",
         "package_repair_prewarm_job_filling"
       ],
       "package_repair_prewarm_job_names": [
@@ -7874,9 +7889,14 @@
         "repairs_the_service_runs_for_a_new_worktree",
         "package_repair_relink_failure"
       ],
+      "package_repair_relink_hand_over": [
+        "fix-packages-after-copying-a-folder",
+        "repairing_installed_packages",
+        "package_repair_relink_hand_over"
+      ],
       "package_repair_relink_job": [
-        "cli",
-        "repairs_the_service_runs_for_a_new_worktree",
+        "fix-packages-after-copying-a-folder",
+        "repairing_installed_packages",
         "package_repair_relink_job"
       ],
       "package_repair_relink_job_worktree_proof": [
@@ -7885,8 +7905,8 @@
         "package_repair_relink_job_worktree_proof"
       ],
       "package_repair_relink_notice": [
-        "cli",
-        "repairs_the_service_runs_for_a_new_worktree",
+        "fix-packages-after-copying-a-folder",
+        "repairing_installed_packages",
         "package_repair_relink_notice"
       ],
       "package_repair_report": [
@@ -9019,6 +9039,11 @@
         "running_policies_and_settling_their_corrections",
         "repository_facts_abort_discard"
       ],
+      "repository_facts_abort_discard_query_arguments_and_readings": [
+        "cli",
+        "rules_about_where_a_command_may_run",
+        "repository_facts_abort_discard_query_arguments_and_readings"
+      ],
       "repository_facts_abort_discard_record": [
         "cli",
         "running_policies_and_settling_their_corrections",
@@ -9211,7 +9236,7 @@
       ],
       "rule_linked_worktree_nested_repository_messages": [
         "cli",
-        "rules_about_where_a_command_may_run",
+        "saving_copies_of_what_a_command_would_throw_away",
         "rule_linked_worktree_nested_repository_messages"
       ],
       "rule_repository_stash": [
@@ -9614,6 +9639,11 @@
         "asking_the_commit_service_to_save_a_commit",
         "service_handoff"
       ],
+      "service_handoff_push_notices": [
+        "cli",
+        "pushing_what_the_commit_service_saved",
+        "service_handoff_push_notices"
+      ],
       "service_handoff_queued_push_words": [
         "cli",
         "work_left_for_the_service_to_finish_later",
@@ -9929,6 +9959,11 @@
         "messages_between_the_wrapper_and_the_commit_service",
         "service_messages_of_a_start_that_was_asked_and_did_not_come"
       ],
+      "service_messages_of_a_start_the_manager_did_not_finish": [
+        "cli",
+        "messages_between_the_wrapper_and_the_commit_service",
+        "service_messages_of_a_start_the_manager_did_not_finish"
+      ],
       "service_messages_of_a_wait_for_the_service": [
         "cli",
         "messages_between_the_wrapper_and_the_commit_service",
@@ -9943,6 +9978,16 @@
         "cli",
         "messages_between_the_wrapper_and_the_commit_service",
         "service_messages_of_an_interrupted_commit"
+      ],
+      "service_messages_the_failures_a_person_can_meet": [
+        "cli",
+        "messages_between_the_wrapper_and_the_commit_service",
+        "service_messages_the_failures_a_person_can_meet"
+      ],
+      "service_messages_what_a_failure_gives_a_person": [
+        "cli",
+        "messages_between_the_wrapper_and_the_commit_service",
+        "service_messages_what_a_failure_gives_a_person"
       ],
       "service_native": [
         "cli",
@@ -10606,7 +10651,7 @@
       ],
       "slot_state_mounts": [
         "cli",
-        "the_state_of_one_zfs_clone_slot",
+        "the_record_and_the_lock_the_zfs_clone_route_keeps",
         "slot_state_mounts"
       ],
       "slot_state_next_actions": [
@@ -10616,7 +10661,7 @@
       ],
       "slot_state_readings": [
         "cli",
-        "the_state_of_one_zfs_clone_slot",
+        "the_record_and_the_lock_the_zfs_clone_route_keeps",
         "slot_state_readings"
       ],
       "slot_state_report": [
@@ -11279,6 +11324,11 @@
         "cancelling_a_zfs_clone_removal",
         "the_removal_claim"
       ],
+      "the_removals_cancelling": [
+        "cli",
+        "copying_ignored_files_around_one_git_command",
+        "the_removals_cancelling"
+      ],
       "the_reversing_request": [
         "cli",
         "cancelling_a_zfs_clone_removal",
@@ -11736,13 +11786,23 @@
       ],
       "worktree_convert_inspection": [
         "cli",
-        "converting_a_linked_worktree",
+        "converting_the_main_checkout",
         "worktree_convert_inspection"
       ],
       "worktree_convert_journal": [
         "cli",
-        "converting_a_linked_worktree",
+        "converting_the_main_checkout",
         "worktree_convert_journal"
+      ],
+      "worktree_convert_journal_text": [
+        "cli",
+        "converting_the_main_checkout",
+        "worktree_convert_journal_text"
+      ],
+      "worktree_convert_journal_writes": [
+        "cli",
+        "converting_the_main_checkout",
+        "worktree_convert_journal_writes"
       ],
       "worktree_convert_leftover_stage_record": [
         "cli",
@@ -11758,6 +11818,11 @@
         "cli",
         "converting_a_linked_worktree",
         "worktree_convert_remove"
+      ],
+      "worktree_convert_stage_identity": [
+        "cli",
+        "converting_the_main_checkout",
+        "worktree_convert_stage_identity"
       ],
       "worktree_convert_unrecorded_stage": [
         "cli",
@@ -11779,9 +11844,14 @@
         "copying_ignored_files_around_one_git_command",
         "worktree_copy_after_refusal"
       ],
+      "worktree_copy_atomic_write": [
+        "cli",
+        "copying_ignored_files_into_a_stage",
+        "worktree_copy_atomic_write"
+      ],
       "worktree_copy_ceiling": [
         "cli",
-        "copying_ignored_files_around_one_git_command",
+        "copying_ignored_files_into_a_stage",
         "worktree_copy_ceiling"
       ],
       "worktree_copy_compare": [
@@ -11849,6 +11919,11 @@
         "copying_ignored_files_around_one_git_command",
         "worktree_copy_notices"
       ],
+      "worktree_copy_other_file_systems": [
+        "cli",
+        "copying_ignored_files_into_a_stage",
+        "worktree_copy_other_file_systems"
+      ],
       "worktree_copy_owed_copy": [
         "cli",
         "copying_ignored_files_around_one_git_command",
@@ -11879,6 +11954,11 @@
         "copying_ignored_files_into_a_stage",
         "worktree_copy_owner"
       ],
+      "worktree_copy_private_path": [
+        "cli",
+        "copying_ignored_files_into_a_stage",
+        "worktree_copy_private_path"
+      ],
       "worktree_copy_prune": [
         "cli",
         "copying_ignored_files_into_a_stage",
@@ -11886,17 +11966,32 @@
       ],
       "worktree_copy_publish_file": [
         "cli",
-        "copying_ignored_files_around_one_git_command",
+        "copying_ignored_files_into_a_stage",
         "worktree_copy_publish_file"
+      ],
+      "worktree_copy_publish_file_giving_it_its_name": [
+        "cli",
+        "copying_ignored_files_into_a_stage",
+        "worktree_copy_publish_file_giving_it_its_name"
+      ],
+      "worktree_copy_publish_file_making_the_file": [
+        "cli",
+        "copying_ignored_files_into_a_stage",
+        "worktree_copy_publish_file_making_the_file"
+      ],
+      "worktree_copy_publish_file_temporary_name": [
+        "cli",
+        "copying_ignored_files_into_a_stage",
+        "worktree_copy_publish_file_temporary_name"
       ],
       "worktree_copy_recovery": [
         "cli",
-        "copying_ignored_files_into_a_stage",
+        "copying_ignored_files_around_one_git_command",
         "worktree_copy_recovery"
       ],
       "worktree_copy_registration_naming": [
         "cli",
-        "copying_ignored_files_around_one_git_command",
+        "copying_ignored_files_into_a_stage",
         "worktree_copy_registration_naming"
       ],
       "worktree_copy_registry": [
@@ -11906,7 +12001,7 @@
       ],
       "worktree_copy_repository_path": [
         "cli",
-        "copying_ignored_files_around_one_git_command",
+        "copying_ignored_files_into_a_stage",
         "worktree_copy_repository_path"
       ],
       "worktree_copy_rollback": [
@@ -11921,7 +12016,7 @@
       ],
       "worktree_copy_settling": [
         "cli",
-        "copying_ignored_files_around_one_git_command",
+        "copying_ignored_files_into_a_stage",
         "worktree_copy_settling"
       ],
       "worktree_copy_source_still_being_filled": [
@@ -11946,7 +12041,7 @@
       ],
       "worktree_copy_stage_claim_owed_copy_elsewhere": [
         "cli",
-        "copying_ignored_files_into_a_stage",
+        "copying_ignored_files_around_one_git_command",
         "worktree_copy_stage_claim_owed_copy_elsewhere"
       ],
       "worktree_copy_stage_claim_pointer_presence": [
@@ -11956,8 +12051,13 @@
       ],
       "worktree_copy_stage_claim_reaping": [
         "cli",
-        "copying_ignored_files_into_a_stage",
+        "copying_ignored_files_around_one_git_command",
         "worktree_copy_stage_claim_reaping"
+      ],
+      "worktree_copy_stage_claim_reaping_of_a_claim": [
+        "cli",
+        "copying_ignored_files_around_one_git_command",
+        "worktree_copy_stage_claim_reaping_of_a_claim"
       ],
       "worktree_copy_stage_claim_swept_files": [
         "cli",
@@ -12001,7 +12101,7 @@
       ],
       "worktree_copy_symlink_target": [
         "cli",
-        "copying_ignored_files_around_one_git_command",
+        "copying_ignored_files_into_a_stage",
         "worktree_copy_symlink_target"
       ],
       "worktree_copy_synchronize": [
@@ -12011,7 +12111,7 @@
       ],
       "worktree_copy_transaction": [
         "cli",
-        "copying_ignored_files_into_a_stage",
+        "copying_ignored_files_around_one_git_command",
         "worktree_copy_transaction"
       ],
       "worktree_copy_unfilled_record": [
@@ -12036,7 +12136,7 @@
       ],
       "worktree_copy_vanished_entry": [
         "cli",
-        "copying_ignored_files_around_one_git_command",
+        "copying_ignored_files_into_a_stage",
         "worktree_copy_vanished_entry"
       ],
       "worktree_dirty_restore": [
@@ -12111,7 +12211,7 @@
       ],
       "worktree_landed_ignored_files": [
         "cli",
-        "making_a_worktree_quickly",
+        "copying_ignored_files_around_one_git_command",
         "worktree_landed_ignored_files"
       ],
       "worktree_landed_registrations": [
@@ -12156,7 +12256,7 @@
       ],
       "worktree_registration_proof": [
         "cli",
-        "making_a_worktree_quickly",
+        "planning_a_worktree_add_and_what_git_made",
         "worktree_registration_proof"
       ],
       "worktree_removal_around_begun": [
@@ -12326,13 +12426,23 @@
       ],
       "worktree_snapshot_index_step": [
         "cli",
-        "the_snapshots_a_removal_takes_before_it_goes",
+        "making_a_worktree_quickly",
         "worktree_snapshot_index_step"
       ],
       "worktree_snapshot_placeholders": [
         "cli",
-        "the_snapshots_a_removal_takes_before_it_goes",
+        "making_a_worktree_quickly",
         "worktree_snapshot_placeholders"
+      ],
+      "worktree_snapshot_placeholders_entries": [
+        "cli",
+        "making_a_worktree_quickly",
+        "worktree_snapshot_placeholders_entries"
+      ],
+      "worktree_snapshot_placeholders_hand_over": [
+        "cli",
+        "making_a_worktree_quickly",
+        "worktree_snapshot_placeholders_hand_over"
       ],
       "worktree_snapshot_source": [
         "cli",
@@ -12341,7 +12451,7 @@
       ],
       "worktree_snapshot_source_changed_paths": [
         "cli",
-        "the_snapshots_a_removal_takes_before_it_goes",
+        "making_a_worktree_quickly",
         "worktree_snapshot_source_changed_paths"
       ],
       "worktree_subvolume": [
@@ -12361,7 +12471,7 @@
       ],
       "worktree_trash_dispose_awaiting": [
         "cli",
-        "the_trash_a_worktree_removal_sets_aside",
+        "making_a_worktree_quickly",
         "worktree_trash_dispose_awaiting"
       ],
       "worktree_trash_entries": [
@@ -12411,7 +12521,7 @@
       ],
       "worktree_trash_unaccounted": [
         "cli",
-        "the_trash_a_worktree_removal_sets_aside",
+        "making_a_worktree_quickly",
         "worktree_trash_unaccounted"
       ],
       "worst_delay_seen_on_this_host": [
