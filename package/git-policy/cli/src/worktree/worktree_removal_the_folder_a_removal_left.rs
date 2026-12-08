@@ -59,9 +59,9 @@ use crate::subvolume::fs_beneath_identity::identity_at;
 // ```
 use crate::worktree::worktree_remove_reports::{
     AWriterOfOurs,
-    NAMED_NAMES,
     WhyItStayed,
     a_folder_that_came_back_report,
+    a_folders_first_names,
 };
 // What:     `use crate::worktree::worktree_trash_remove::{Removal, remove_tree_beneath};` imports the walk that
 //           removes one directory tree below a held parent, and its two answers.
@@ -181,59 +181,6 @@ use std::path::{
 /// const LOOKS = 3;
 /// ```
 pub(crate) const LOOKS: u32 = 3;
-
-/// What:
-///  The names of what a folder holds at its top,
-///  at most as many as the words name.
-/// Why:
-///  A person reading the line needs to know what wrote there rather than that something did,
-///  and the first names of the folder are what tells a copy of an ignored `node_modules` from
-///  something else;
-///  the listing reads the top only,
-///  follows no link,
-///  and counts nothing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function firstEntries(folder: string): { names: string[]; more: boolean };
-/// ```
-fn first_entries(folder: &Path) -> (Vec<String>, bool) {
-    // What:     the names kept, which the words print in one list.
-    // Why:      a folder of thousands of entries is one line, so the count of names is the bound.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const names: string[] = [];
-    // ```
-    let mut names: Vec<String> = Vec::new();
-    // What:     the listing of the folder, which a folder this process may not read answers as none.
-    // Why:      the words are worth less than the removal, so an unreadable listing is no failure here.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const listing = fs.readdirSync(folder, { withFileTypes: true }); // throws -> []
-    // ```
-    let listing = match std::fs::read_dir(folder) {
-        Ok(listing) => listing,
-        Err(_unreadable) => return (names, false),
-    };
-    // What:     the count of names the words name before they say "and more".
-    // Why:      one line stays one line, whatever a writer left behind, and the line a folder that
-    //           stays answers with reads the same count.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const NAMED = NAMED_NAMES;
-    // ```
-    let named: usize = NAMED_NAMES;
-    for entry in listing.flatten() {
-        if names.len() == named {
-            return (names, true);
-        }
-        names.push(entry.file_name().to_string_lossy().into_owned());
-    }
-    return (names, false);
-}
 
 /// What:
 ///  The records that name a worktree.
@@ -638,7 +585,7 @@ pub(crate) fn the_folder_a_look_finds(
         }
         Ok(_identity) => {}
     }
-    let (names, more): (Vec<String>, bool) = first_entries(folder.as_path());
+    let (names, more): (Vec<String>, bool) = a_folders_first_names(folder.as_path());
     return Some(a_folder_that_came_back_report(
         folder.as_path(),
         names.as_slice(),

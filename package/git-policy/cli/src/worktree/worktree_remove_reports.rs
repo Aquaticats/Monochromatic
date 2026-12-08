@@ -594,6 +594,125 @@ pub(crate) fn a_folder_that_came_back_report(
 }
 
 /// What:
+///  The one sentence a command says about a folder a removal that did not finish left standing
+///  while no registration of this repository serves it.
+/// Why:
+///  The record of that removal is the only thing left that names the folder,
+///  and the person has to read three things from it:
+///  which folder stands there,
+///  what stands in it,
+///  and what takes it,
+///  because `git worktree remove` cannot take a directory this repository does not register.
+///  The reason the removal stopped is the repository's own words for why it no longer serves the path,
+///  so a person reads the file that is missing rather than this program's guess at it,
+///  and the sentence says in plain words that nothing in the folder was deleted because nothing
+///  here proves the folder is still the worktree's.
+///  The names at the top are what tells a copy of this repository's ignored state from something
+///  a person wrote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aRemovalThatDidNotFinishLeftAFolderReport(commonDir: Path, target: Path, reason: string, names: string[], more: boolean): string;
+/// ```
+pub(crate) fn a_removal_that_did_not_finish_left_a_folder_report(
+    common_dir: &Path,
+    target: &Path,
+    reason: &str,
+    names: &[String],
+    more: bool,
+) -> String {
+    let operand_target: String = crate::worktree::shell_quote::operand_after_the_end_of_options(
+        target.as_os_str().as_encoded_bytes(),
+    );
+    // What: the names standing at the top of the folder, or the one line that says it could not be listed.
+    // Why:  a copy of an ignored `node_modules` is told from something else by those names, and a folder this process may
+    //       not read still has to be named.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const holds = names.length === 0 ? 'and nothing of it can be listed' : `holding ${names.join(', ')}${more ? ' and more' : ''}`;
+    // ```
+    let holds: String = match names.is_empty() {
+        true => String::from("and nothing of it can be listed"),
+        false => format!(
+            "holding {}{}",
+            names.join(", "),
+            if more { " and more" } else { "" }
+        ),
+    };
+    return format!(
+        "monochromatic-git-policy-cli: a removal of the worktree {target} that a merge handed over did not finish, and \
+         the folder stands at that path, {holds}. This repository does not serve a worktree there any more, so nothing \
+         proves the folder is still the one that removal was written for, and nothing in it was deleted: {reason}. \
+         `git worktree remove` cannot take a folder this repository does not register, so once you are sure it holds \
+         nothing of yours, `rm --recursive {operand_target}` takes it, and the `git worktree add` you want then finds \
+         the path free.",
+        target = target.display(),
+        holds = holds,
+        reason = reason.trim_end_matches('.'),
+        operand_target = operand_target
+    );
+}
+
+/// What:
+///  The names of what a folder holds at its top,
+///  at most as many as the words name.
+/// Why:
+///  A person reading a line about a folder needs to know what wrote there rather than that something did,
+///  and the first names are what tells a copy of an ignored `node_modules` from something else;
+///  the listing reads the top only,
+///  follows no link,
+///  and counts nothing.
+///  It stands in this file because two reports cut a folder's top to one line,
+///  one for a folder a writer of this program put back where a removal had freed the name
+///  (`worktree_removal_the_folder_a_removal_left.rs`)
+///  and one for a folder a removal that did not finish left behind
+///  (`worktree_removal_a_folder_a_failed_removal_left.rs`),
+///  and a folder has one top however many sentences are made about it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aFoldersFirstNames(folder: string): { names: string[]; more: boolean };
+/// ```
+pub(crate) fn a_folders_first_names(folder: &Path) -> (Vec<String>, bool) {
+    // What:     the names kept, which the words print in one list.
+    // Why:      a folder of thousands of entries is one line, so the count of names is the bound.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const names: string[] = [];
+    // ```
+    let mut names: Vec<String> = Vec::new();
+    // What:     the listing of the folder, which a folder this process may not read answers as none.
+    // Why:      the words are worth less than the removal, so an unreadable listing is no failure here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const listing = fs.readdirSync(folder, { withFileTypes: true }); // throws -> []
+    // ```
+    let listing = match std::fs::read_dir(folder) {
+        Ok(listing) => listing,
+        Err(_unreadable) => return (names, false),
+    };
+    // What:     the count of names the words name before they say "and more".
+    // Why:      one line stays one line, whatever a writer left behind, and the line a folder that
+    //           stays answers with reads the same count.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const named = NAMED_NAMES;
+    // ```
+    let named: usize = NAMED_NAMES;
+    for entry in listing.flatten() {
+        if names.len() == named {
+            return (names, true);
+        }
+        names.push(entry.file_name().to_string_lossy().into_owned());
+    }
+    return (names, false);
+}
+
+/// What:
 ///  Some of a list of names in one line,
 ///  saying that the list goes on when it does.
 /// Why:

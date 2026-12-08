@@ -307,6 +307,19 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
         // A closed terminal is not a reason to stop the command the person asked for.
         let _written = writeln!(notes, "{line}");
     }
+    // A removal a merge handed over may have ended with the worktree kept after the worktree's own `.git` file went, and
+    //  a registration that is gone is one the requeue above passes over: the record settles `failed`, which nothing else
+    //  scans, and a landed worktree's copies of this repository's ignored state then stand at that path for good with no
+    //  command ever naming them. This is the step that reads those records and says so once, and it reads the record and
+    //  the folder, never the worktree this command runs in.
+    for line in
+        crate::worktree::worktree_removal_a_folder_a_failed_removal_left::the_folders_a_failed_removal_left(
+            common_dir.as_path(),
+        )
+    {
+        // A closed terminal is not a reason to stop the command the person asked for.
+        let _written = writeln!(notes, "{line}");
+    }
     // The trash of the worktree this command runs in is named here when no record accounts for it: an add hands it to the
     // commit service of the repository, whose records live under the common directory, so a trash nothing there accounts for
     // is one no service will empty, and nothing else mentions it.
