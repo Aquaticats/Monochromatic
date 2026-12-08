@@ -1,0 +1,460 @@
+//! What:
+//!  The stacking of a failed explicit push as a step:
+//!  the push itself runs,
+//!  then the integration of the failed push is asked for one thing at a time,
+//!  and the merge push it needs is a command the top level runs.
+//! Why:
+//!  Several sessions push to one branch all day;
+//! a push rejected because the remote moved cannot succeed again,
+//!  and every caller would fetch,
+//! merge or rebase and retry by hand while racing the others.
+//!  The merge is pushed through the same push planning,
+//! with `STACKED_PUSH_MARKER` set in the planned environment,
+//! so the policies that gate any push read the integrated result
+//!  and the marker stops that push from stacking again.
+//! The wrapper never starts itself for this.
+//!  Only the top level runs a command,
+//!  so this file answers with the command that pushes the merge and is entered
+//!  again with its status
+//!  (`doc/planning/cli-git-source-layout-target-tree.md`,
+//!  "Run this next").
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! let state = { kind: 'the command itself', forward };
+//! while (true) {
+//!   const answer = stackingStep(state, lastCode);
+//!   if ('done' in answer) return answer.done;
+//!   lastCode = await runTheCommand(answer.command);
+//!   state = answer.resume;
+//! }
+//! ```
+
+/// The table-driven read of a push's options.
+use crate::command::command_push::stackable_option_tokens;
+/// The command a step hands the top level to run next.
+use crate::foundation::a_command_to_run_next::NextCommand;
+/// The diagnostic log of the wrapper.
+use crate::foundation::diagnostic_log::debug;
+use crate::push::auto_push_reconcile_awaiting::enter_the_runtime;
+/// What every line a run adds begins with,
+/// which the line about a push that sent nothing repeats.
+use crate::push::auto_push_reconcile_basics_and_limits::run_line_prefix;
+use crate::push::auto_push_reconcile_plan::Integrated;
+use crate::push::auto_push_reconcile_plan::{
+    Reconcile,
+    wording_of,
+};
+/// The reconcile of an integrated push,
+/// the step it answers with,
+/// and the way into the runtime for one of its steps.
+use crate::push::auto_push_reconcile_run::{
+    ReconcileStep,
+    Reconciling,
+};
+use crate::push::manual_push_probe::probe_manual_push_updates;
+/// The destination and object names the push would send.
+use crate::push::manual_push_update_and_query_limits::PushUpdate;
+/// The coordinator's Git,
+/// its read-only query runner,
+/// the attempt a push ended in,
+/// and its error type.
+use crate::push::one_push_attempt_and_its_failure::{
+    PushAttempt,
+    SingleFlightError,
+};
+/// The command that pushes the merge through this process's own gates.
+use crate::push::stacked_merge_push::gated_merge_push;
+/// Owned OS strings for Git arguments.
+use std::ffi::OsString;
+/// Standard error as a writable stream.
+use std::io::Write;
+
+/// Tag used for diagnostics from this module.
+const TAG: &str = "monochromatic-git-policy-cli";
+
+/// Controls for the stacking of a failed push,
+/// against real repositories and bare remotes.
+#[cfg(test)]
+#[path = "push_stacking_tests.rs"]
+mod tests;
+
+/// What:
+///  The stacking loop's state,
+///  carried from one step to the next.
+/// Why:
+///   A step is a function of its state and the status it asked for,
+///  so every fact the next step reads travels in this value:
+///  the push the person typed until it has run,
+///  and the integration of its failure afterwards.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type StackingState = { kind: 'the command itself'; forward: PushForward } | { kind: 'integrating'; integrating: Integrating };
+/// ```
+pub(crate) enum StackingState {
+    /// The push the person typed has not run.
+    TheCommandItself(Box<crate::invocation::action::PushForward>),
+    /// It failed and its integration is running.
+    Integrating(Box<Integrating>),
+}
+
+/// What:
+///  The failed push's integration:
+///  the words the merge push is built with,
+///  the status the push itself ended in,
+///  and the reconcile run.
+/// Why:
+///   The merge push is `git push` with the person's own options,
+///  marked so it never stacks again,
+///  and the run is the one decision of what to integrate and when to stop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Integrating = { globalPrefix: string[]; tokens: string[]; ended: number; reconciling: Reconciling };
+/// ```
+pub(crate) struct Integrating {
+    /// The global options before `push`,
+    /// which the merge push repeats.
+    global_prefix: Vec<OsString>,
+    /// The option tokens of the push the person typed,
+    /// which the merge push repeats.
+    tokens: Vec<OsString>,
+    /// The status the push itself ended in,
+    /// which stands when the integration changes nothing.
+    ended: i32,
+    /// The reconcile of the push that lost the race.
+    reconciling: Reconciling,
+}
+
+/// What:
+///  What the stacking loop answers the top level with.
+/// Why:
+///   A `Done` ends the loop with the status the command ends in,
+///  and a `RunThis` hands up the next command with the state to resume from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type StackingStep = { done: number } | { runThis: { command: NextCommand; resume: StackingState } };
+/// ```
+pub(crate) enum StackingStep {
+    /// The stacking is over with this status.
+    Done(i32),
+    /// Run this command,
+    /// then enter the stacking again with its status.
+    RunThis {
+        /// The command to run.
+        command: NextCommand,
+        /// What the stacking goes on with once that command answered.
+        resume: Box<StackingState>,
+    },
+}
+
+/// How the push the person typed ended,
+/// what an integration of its failure needs,
+/// and the run of that push itself.
+use crate::push::push_stacking_the_command_itself::{
+    PushOutcome,
+    already_holds_its_object,
+    the_push_itself,
+};
+
+/// What the integration decides before it starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type BeforeTheIntegration = { ended: number } | { integrating: Integrating };
+/// ```
+enum BeforeTheIntegration {
+    /// Nothing is integrated,
+    /// and the push's own status stands.
+    Ended(i32),
+    /// The integration runs.
+    Integrating(Box<Integrating>),
+}
+
+/// What:
+///  Decide whether the failed push can be integrated,
+/// and build the run that does it.
+/// Why:
+///   Only one update of one branch that is behind its destination is integrated;
+/// every other failure returns nothing and prints nothing,
+///  so the person sees only Git's own report,
+/// except a failure of a push whose destinations already hold every object it sends,
+///  which ends `0`
+/// with one line saying so,
+/// because another push of the same commits delivered them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function beforeTheIntegration(failed): BeforeTheIntegration
+/// ```
+fn before_the_integration(
+    failed: PushOutcome,
+    stderr: &mut dyn Write,
+) -> BeforeTheIntegration {
+    let PushOutcome::Failed {
+        git,
+        prefix,
+        region,
+        code,
+    } = failed
+    else {
+        // What: an outcome that is not a failure is `Ended` already, so this state cannot be reached.
+        // Why:  A branch that silently continued here would integrate a push that succeeded.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // throw new Error('a push that did not fail has no integration');
+        // ```
+        std::unreachable!("a push that did not fail has no integration");
+    };
+    let Some(tokens): Option<Vec<OsString>> = stackable_option_tokens(region.as_slice()) else {
+        return BeforeTheIntegration::Ended(code);
+    };
+    let updates = match probe_manual_push_updates(&git, prefix.as_slice(), region.as_slice()) {
+        Ok(found) => found,
+        Err(error) => {
+            debug(
+                TAG,
+                &format!(
+                    "the failed push's updates could not be read: {}",
+                    error.message
+                ),
+            );
+            return BeforeTheIntegration::Ended(code);
+        }
+    };
+    // What: a push whose destinations now hold exactly the objects it sends has delivered everything it was asked to.
+    // Why:  the commit's own auto-push publishes the same branch while a typed push is on its way, so the origin can refuse
+    //       that push for an expectation only the auto-push outran (`cannot lock ref ...: is at X but expected Y`); native
+    //       Git answers "Everything up-to-date" with status zero for the same state, so this push ends that way and says why.
+    if updates.iter().all(already_holds_its_object) {
+        debug(
+            TAG,
+            "every destination of the failed push already holds the object it sends, so nothing is left to push",
+        );
+        // Terminal output error: the report is advisory; the exit status already carries the result.
+        let _written = writeln!(
+            stderr,
+            "{}the remote already holds everything this push sends; nothing is left to push, so the push succeeds.",
+            run_line_prefix("push")
+        );
+        return BeforeTheIntegration::Ended(0);
+    }
+    let [update]: &[PushUpdate] = updates.as_slice() else {
+        return BeforeTheIntegration::Ended(code);
+    };
+    let Some(local) = update.local_oid.clone() else {
+        return BeforeTheIntegration::Ended(code);
+    };
+    if update.remote_oid.is_none() || !update.remote_ref.starts_with("refs/heads/") {
+        return BeforeTheIntegration::Ended(code);
+    }
+    // What: the branch the merge is into and the branch that follows it, which is the branch the person pushed.
+    // Why:  the remote ref an update names is the branch this push publishes to, so the merge's subject and body name it,
+    //       and no other branch is ever moved: the branch this worktree has checked out is not what a push of another one publishes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const branchRef = update.remoteRef; // `refs/heads/feat/topic`, the branch the push updates
+    // ```
+    let branch_ref: Option<String> = Some(update.remote_ref.clone());
+    let plan = Reconcile {
+        destination: crate::push::auto_push_destination_settings::Destination {
+            remote: update.remote_name.clone(),
+            merge_ref: update.remote_ref.clone(),
+        },
+        local,
+        branch_ref,
+        label: String::from("push"),
+        explicit: true,
+    };
+    // What: the rejected attempt the run starts from says only that the push failed, with Git's text already shown.
+    // Why:  an explicit push printed its own refusal, so the run keeps quiet about a failure it does not integrate.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rejected = { exitCode: code, signal: null, output: '' };
+    // ```
+    let rejected = PushAttempt {
+        exit_code: i64::from(code),
+        signal: None,
+        output: String::new(),
+    };
+    return BeforeTheIntegration::Integrating(Box::new(Integrating {
+        global_prefix: prefix,
+        tokens,
+        ended: code,
+        reconciling: Reconciling::start(git, plan, rejected),
+    }));
+}
+
+/// What:
+///  Ask the integration what it does next,
+///  and turn its answer into the loop's answer.
+/// Why:
+///   The status of the merge push arrives here,
+/// so a published merge is reported and a stale refusal makes another attempt;
+/// every other answer ends the stacking.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function continueTheIntegration(integrating, answered): StackingStep
+/// ```
+fn continue_the_integration(
+    mut integrating: Box<Integrating>,
+    answered: Option<i32>,
+    stderr: &mut dyn Write,
+) -> StackingStep {
+    let stepped: Result<ReconcileStep, SingleFlightError> = match answered {
+        Some(code) => enter_the_runtime(integrating.reconciling.answer(PushAttempt {
+            exit_code: i64::from(code),
+            signal: None,
+            output: String::new(),
+        })),
+        None => enter_the_runtime(integrating.reconciling.step()),
+    };
+    let next: ReconcileStep = match stepped {
+        Ok(step) => step,
+        Err(error) => {
+            return StackingStep::Done(the_words_of_a_stopped_integration(
+                &integrating,
+                error,
+                stderr,
+            ));
+        }
+    };
+    return match next {
+        ReconcileStep::Done(integrated) => StackingStep::Done(the_words_of_an_integration(
+            &integrating,
+            integrated,
+            stderr,
+        )),
+        ReconcileStep::PushMerge {
+            destination,
+            merge_oid,
+        } => {
+            let command: NextCommand = gated_merge_push(
+                integrating.reconciling.git(),
+                integrating.global_prefix.as_slice(),
+                integrating.tokens.as_slice(),
+                &destination,
+                merge_oid.as_str(),
+            );
+            return StackingStep::RunThis {
+                command,
+                resume: Box::new(StackingState::Integrating(integrating)),
+            };
+        }
+    };
+}
+
+/// What:
+///  The status the stacking ends in when the integration answered.
+/// Why:
+///   A merge that was published ends `0`,
+/// a run that integrated nothing keeps the push's own status,
+/// and a run that published nothing prints what it found,
+///  so the person's report is what Git said plus what the wrapper added.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theWordsOfAnIntegration(integrating, integratedAnswer): number
+/// ```
+fn the_words_of_an_integration(
+    integrating: &Integrating,
+    integrated_answer: Result<Integrated, SingleFlightError>,
+    stderr: &mut dyn Write,
+) -> i32 {
+    let integrated: Integrated = match integrated_answer {
+        Ok(integrated) => integrated,
+        Err(error) => {
+            return the_words_of_a_stopped_integration(integrating, error, stderr);
+        }
+    };
+    return match integrated {
+        Integrated::NotDivergent(_) => integrating.ended,
+        Integrated::Finished(attempt) => {
+            let text: &str = attempt.output.trim();
+            if !text.is_empty() {
+                // Terminal output error: the report is advisory; the exit status already carries the result.
+                let _written = writeln!(stderr, "{text}");
+            }
+            return i32::try_from(attempt.exit_code).unwrap_or(1);
+        }
+    };
+}
+
+/// What:
+///  The status the stacking ends in when the integration stopped on a failure of its own,
+///  and the line that says so.
+/// Why:
+///   The loop stopped on a command that failed,
+/// and its own report cannot say so,
+///  nor can the exit status,
+/// which stays Git's rejection of the push.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theWordsOfAStoppedIntegration(integrating, error): number
+/// ```
+fn the_words_of_a_stopped_integration(
+    integrating: &Integrating,
+    error: SingleFlightError,
+    stderr: &mut dyn Write,
+) -> i32 {
+    debug(TAG, &format!("stacking the failed push stopped: {error}"));
+    let plan: &Reconcile = integrating.reconciling.plan();
+    let wording = wording_of(plan);
+    let remote: &str = plan.destination.remote.as_str();
+    let kept: &str = plan.local.as_str();
+    // Terminal output error: the report is advisory; the exit status already carries the result.
+    let _written = writeln!(
+        stderr,
+        "{}the integration of {remote}/{} into {} did not finish, so {remote}/{} may or may not have taken the merge; \
+         {kept} is kept in this repository either way. What stopped it:\n{error}",
+        wording.line_prefix, wording.short, wording.merged_into, wording.short
+    );
+    return integrating.ended;
+}
+
+/// What:
+///  Ask the stacking for what it does next:
+///  run the person's push,
+///  or answer with the command that pushes the merge.
+/// Why:
+///   The top level runs every command,
+///  so the only thing this file cannot do itself is the merge push,
+///  which is handed up with the state to resume from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function stackingStep(state: StackingState, answered?: number, stderr): StackingStep
+/// ```
+pub(crate) fn stacking_step(
+    state: StackingState,
+    answered: Option<i32>,
+    stderr: &mut dyn Write,
+    forced_arm: &dyn crate::foundation::the_holders_a_forced_removal_hands_over::TheHoldersAForceEnds,
+) -> StackingStep {
+    return match state {
+        StackingState::TheCommandItself(forward) => {
+            let ending: PushOutcome = the_push_itself(&forward, forced_arm);
+            match ending {
+                PushOutcome::Ended(code) => StackingStep::Done(code),
+                PushOutcome::Failed {
+                    ..
+                } => match before_the_integration(ending, stderr) {
+                    BeforeTheIntegration::Ended(code) => StackingStep::Done(code),
+                    BeforeTheIntegration::Integrating(integrating) => {
+                        continue_the_integration(integrating, None, stderr)
+                    }
+                },
+            }
+        }
+        StackingState::Integrating(integrating) => {
+            continue_the_integration(integrating, answered, stderr)
+        }
+    };
+}

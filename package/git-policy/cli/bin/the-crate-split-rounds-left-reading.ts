@@ -2,7 +2,8 @@
  What a reading of the crate split's thirteen rounds is, and the paths where the plan's goals are written down.
 
  The predicates are in the sibling files this one is read by, one group for each way a reading is taken:
- `the-crate-split-rounds-left-code-readings.ts` and `the-crate-split-rounds-left-call-and-byte-readings.ts` (the code),
+ `the-crate-split-rounds-left-code-readings.ts`, `the-crate-split-rounds-left-call-and-byte-readings.ts` and
+ `the-crate-split-rounds-left-round-eight.ts` (the code),
  `the-crate-split-rounds-left-file-readings.ts` and `the-crate-split-rounds-left-round-twelve.ts` (one file of the tree
  each), `the-crate-split-rounds-left-round-five.ts`, `the-crate-split-rounds-left-round-seven.ts`,
  `the-crate-split-rounds-left-round-thirteen.ts` and `the-crate-split-rounds-left-library-and-folder-readings.ts` (the
@@ -145,9 +146,13 @@ export const FOLDER_RULE_ALLOW_LIST: string = `${PACKAGE_FOLDER}/layout-allow-li
 export const FILE_USES_ENTRY: string = 'file-uses';
 
 /**
- The name of the ledger that counts the test waits still given no bound, which round 12 empties.
+ The folder holding the ledger that counts the test waits still given no bound, which round 12 empties.
+
+ The ledger is one file for each source folder of the crate, named after that folder, so a round that pays one folder's
+ lines touches no file another such round touches. The folder's own files are read by their lines and never by their
+ names: the wait guard reads every file of it.
  */
-export const UNBOUNDED_WAIT_LEDGER: string = 'test_waits_not_yet_bounded.txt';
+export const UNBOUNDED_WAIT_LEDGER_FOLDER: string = 'test_waits_not_yet_bounded';
 
 /**
  The guard that reads that ledger, whose presence is what makes an empty ledger a reading rather than a missing file.

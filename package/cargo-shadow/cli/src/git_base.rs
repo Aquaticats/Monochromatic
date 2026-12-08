@@ -156,6 +156,60 @@ pub fn resolve_trust_base(
 }
 
 /// What:
+/// `fn lockfile_path_for_git(crate_dir: &str) -> String` is how one crate root's lockfile is spelled for `git`:
+/// the lockfile's own name when the crate root is the catalog root,
+/// and `{crate_dir}/{LOCKFILE_NAME}` when it is a folder below it.
+/// Why:
+/// Both Git calls run in the catalog root,
+/// and each reads the path it is given from that folder (`gitrevisions(7)`,
+/// `git-ls-tree(1)`),
+/// so a path built from an empty crate dir with a separator in front names a file outside the repository,
+/// which `git ls-tree` refuses.
+/// Gotcha:
+/// The empty text is the catalog root itself,
+/// which is a folder a reader can name,
+/// and not a missing value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lockfilePathForGit = (crateDir: string): string => crateDir === '' ? LOCKFILE_NAME : `${crateDir}/${LOCKFILE_NAME}`;
+/// ```
+fn lockfile_path_for_git(crate_dir: &str) -> String {
+    // `.is_empty()`: says whether the text holds no characters at all.
+    if crate_dir.is_empty() {
+        // `.to_string()`: copies the borrowed name into an owned `String`, because the caller gets one.
+        return LOCKFILE_NAME.to_string();
+    }
+    // Macro `format!`: builds a `String` from a template.
+    return format!("{crate_dir}/{LOCKFILE_NAME}");
+}
+
+/// What:
+/// `pub(crate) fn crate_root_spelled_for_a_person(crate_dir: &str) -> &str` is how one crate root is named in a line a person reads:
+/// `.` when the crate root is the catalog root,
+/// and the crate dir itself when it is a folder below it.
+/// Why:
+/// The update hands the catalog root over as the empty text,
+/// and a sentence that prints it as it stands names no folder at all
+/// (`AGENTS.md` rule `DGT`).
+/// The two lines that print a crate root beside an unreadable base take this one spelling,
+/// so they keep one text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const crateRootSpelledForAPerson = (crateDir: string): string => crateDir === '' ? '.' : crateDir;
+/// ```
+pub(crate) fn crate_root_spelled_for_a_person(crate_dir: &str) -> &str {
+    // `.is_empty()`: says whether the text holds no characters at all.
+    if crate_dir.is_empty() {
+        // What: `.` is the folder that holds `.git` and `rust-catalog.toml`, which is the crate root of this layout.
+        // Why: a person can open that folder, where an empty place names nothing.
+        return ".";
+    }
+    return crate_dir;
+}
+
+/// What:
 /// `enum LockBaseRead` is what a read of one crate root's lockfile at the verification base answered:
 /// the lockfile's own text,
 /// no lockfile there,
@@ -212,14 +266,46 @@ pub enum LockBaseRead {
 /// and answers which of the three states it found (see `LockBaseRead`).
 /// Both Git calls it makes read the lockfile's path from the folder they run in:
 /// the catalog root.
-/// So a catalog root below the top of the worktree still reads a lockfile the base holds.
+/// So a catalog root below the top of the worktree still reads a lockfile the base holds,
+/// and the empty crate dir,
+/// which is the catalog root itself,
+/// is spelled without its prefix
+/// (see `lockfile_path_for_git`).
 /// Why:
 /// The base is resolved once,
 /// so every read names the same commit.
+/// Both Git calls it makes are bounded by the one shipped number,
+/// and `git_lock_reader_within` is the same reader with that bound named by its caller.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export function gitLockReaderAt(root: string, commit: string): (crateDir: string) => LockBaseRead
+/// ```
+pub fn git_lock_reader_at(
+    root: &Path,
+    commit: &str,
+) -> Box<dyn Fn(&str) -> LockBaseRead> {
+    // What: `Duration::from_secs(GIT_CALL_SECONDS)` is the bound of one Git call, as a length of time.
+    // Why: production keeps the one number every Git call of this tool may take.
+    let limit: Duration = Duration::from_secs(crate::git_refs::GIT_CALL_SECONDS);
+    return git_lock_reader_within(root, commit, limit);
+}
+
+/// What:
+/// `pub(crate) fn git_lock_reader_within(root, commit, limit) -> LockReader` is the reader of `git_lock_reader_at` with the bound of both of
+/// its Git calls named by its caller.
+/// Why:
+/// A read that ends at its bound answers differently in each of the two calls:
+/// the stopped `git show` answers `Absent` at the base,
+/// and a stopped `git ls-tree` behind a read that did not answer makes the whole read `Unreadable`.
+/// A control of either answer has to reach that bound,
+/// and the shipped bound is a minute no test may wait,
+/// so the bound travels as an argument while production passes the shipped number and keeps its behaviour.
+/// This is the shape `is_git_ignored` and `is_git_ignored_with` already have for the bound of a `git check-ignore`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function gitLockReaderWithin(root: string, commit: string, limit: number): (crateDir: string) => LockBaseRead
 /// ```
 #[cfg_attr(
     dylint_lib = "monochromatic_lint_closure",
@@ -228,9 +314,10 @@ pub enum LockBaseRead {
         reason = "the returned reader keeps the repository root and the commit after this function returns"
     )
 )]
-pub fn git_lock_reader_at(
+pub(crate) fn git_lock_reader_within(
     root: &Path,
     commit: &str,
+    limit: Duration,
 ) -> Box<dyn Fn(&str) -> LockBaseRead> {
     let root_path = root.to_path_buf();
     // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
@@ -239,8 +326,7 @@ pub fn git_lock_reader_at(
     // Constructor `Box::new(`: an empty owned collection or a boxed value.
     return Box::new(move |crate_dir: &str| -> LockBaseRead {
         // Typed binding: `path: String`.
-        // Macro `format!`: builds or prints text (or a list) from a template.
-        let path: String = format!("{crate_dir}/{LOCKFILE_NAME}");
+        let path: String = lockfile_path_for_git(crate_dir);
         // Typed binding: `object: String`.
         // Macro `format!`: builds or prints text (or a list) from a template.
         // What:     `./` before the path makes `git show` read that path from the folder the call runs in, which is the catalog root, instead of from the top of the tree.
@@ -260,7 +346,9 @@ pub fn git_lock_reader_at(
             // ```ts
             // // TS has one type for this: T[] / Set / Map / number
             // ```
-            limit: Duration::from_secs(crate::git_refs::GIT_CALL_SECONDS),
+            // What:     `limit,` takes the bound this reader was built with, under the field's own name.
+            // Why:      The caller's number is the one both calls of this reader are bounded by.
+            limit,
             // Macro `format!`: builds or prints text (or a list) from a template.
             what: format!(
                 "`git show {object}` (cargo-shadow reads the lockfile of the verification base)"
@@ -308,6 +396,7 @@ pub fn git_lock_reader_at(
                     &path,
                     &object,
                     &what_the_read_did,
+                    limit,
                 )
             }
             Err(error) => {
@@ -321,6 +410,7 @@ pub fn git_lock_reader_at(
                     &path,
                     &object,
                     &what_the_read_did,
+                    limit,
                 )
             }
         };
@@ -328,10 +418,14 @@ pub fn git_lock_reader_at(
 }
 
 /// What:
-/// `fn base_lock_without_an_answer(root, commit, path, object, what_the_read_did) -> LockBaseRead` decides what a `git show` that did
+/// `fn base_lock_without_an_answer(root, commit, path, object, what_the_read_did, limit) -> LockBaseRead` decides what a `git show` that did
 /// not answer means for one lockfile,
 /// by asking `git ls-tree` whether the base holds that path at all.
 /// Why:
+/// The bound of that question is the caller's,
+/// so a control can stop it without waiting out the minute the shipped bound is.
+/// A stopped question is answered here as `Unreadable`,
+/// and never as an absence.
 /// The `git show` this question stands behind names the lockfile as `<commit>:./<path>`,
 /// which Git reads from the folder the call runs in:
 /// the catalog root.
@@ -352,7 +446,7 @@ pub fn git_lock_reader_at(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function baseLockWithoutAnAnswer(root: string, commit: string, path: string, object: string, whatTheReadDid: string): LockBaseRead
+/// function baseLockWithoutAnAnswer(root: string, commit: string, path: string, object: string, whatTheReadDid: string, limit: Duration): LockBaseRead
 /// ```
 fn base_lock_without_an_answer(
     root: &Path,
@@ -360,6 +454,7 @@ fn base_lock_without_an_answer(
     path: &str,
     object: &str,
     what_the_read_did: &str,
+    limit: Duration,
 ) -> LockBaseRead {
     // `let mut`: a binding that may change.
     // Typed binding: `command: Command`.
@@ -370,7 +465,9 @@ fn base_lock_without_an_answer(
         .current_dir(root);
     // Typed binding: `bound: Bound`.
     let bound: Bound = Bound {
-        limit: Duration::from_secs(crate::git_refs::GIT_CALL_SECONDS),
+        // What: `limit,` takes the bound this call was given, under the field's own name.
+        // Why: the reader's caller names one bound, and both calls it makes are bounded by it.
+        limit,
         // Macro `format!`: builds or prints text (or a list) from a template.
         what: format!(
             "`git ls-tree {commit} -- {path}` (cargo-shadow asks whether the verification base holds that lockfile)"

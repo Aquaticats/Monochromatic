@@ -22,14 +22,14 @@ import {
  judges: branch names, worktree folder names, the names programs of this repository give a branch or a worktree, and
  the two names the owner's answer exempts. One row per name, `<verdict>\t<name>`.
 
- The wrapper's own control (`package/git-policy/cli/src/native/running_every_check_in_order/the_built_in_policies/name_description_agreement_tests.rs`) reads the
+ The wrapper's own control (`package/git-policy/cli/src/running_every_check_in_order/the_built_in_policies/name_description_agreement_tests.rs`) reads the
  same file and requires its Rust classifier to answer the same verdict for every row, so a threshold that moves on
  either side stops the other side. The file lives in that crate because `include_str!` must find it in the published
  archive; this file reads it where it stands.
  */
 const AGREEMENT_TABLE = resolve(
   import.meta.dirname,
-  '../../../git-policy/cli/src/native/running_every_check_in_order/the_built_in_policies/name_description_agreement/verdict-per-name.tsv',
+  '../../../git-policy/cli/src/running_every_check_in_order/the_built_in_policies/name_description_agreement/verdict-per-name.tsv',
 );
 
 /**

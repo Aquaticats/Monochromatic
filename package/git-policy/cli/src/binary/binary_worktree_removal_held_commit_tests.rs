@@ -1,0 +1,1514 @@
+//! What:
+//!  Consumer-level controls for the commit a reference lock holds in a linked worktree,
+//!  through the built executable:
+//!  a removal or a prune keeps that commit where it cannot reach it,
+//!  and a removal stops,
+//! naming what is still held,
+//! when no reference can hold it.
+//! Why:
+//!  The wrapper hands the removal to Git and cannot look afterwards,
+//!  so only a command that starts the executable over a disposable repository
+//!  shows that the person's commit survives the command that deletes its last reference
+//!  (the owner's rule "never discard user data").
+//!  The states a person really leaves are the ones these controls build:
+//!  a checkout deleted before `git worktree prune`,
+//!  and a lock file standing on the reference the commit should be kept on.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const kept = runWrapped(fixture, repo, ['worktree', 'prune']); // the commit is still there after `git gc --prune=now`
+//! ```
+
+/// Import the shared fixtures and bounded process helpers.
+use super::commit::wrapped_commit;
+use crate::support_fixture_directories::{
+    fixture,
+    remove,
+};
+use crate::support_fixture_service::Fixture;
+use crate::support_fixture_service_log::service_log;
+use crate::support_observation::{
+    Observed,
+    observe_without_waiting_for_the_after_commit_work,
+};
+use crate::support_observation_waiting_for_the_after_commit_work::work_listing;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    run_direct,
+    run_wrapped,
+    stderr_of,
+};
+use git_policy_cli::landing::held_commit_record::{
+    Held,
+    write,
+};
+use git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory;
+use git_policy_cli::landing::work_item_record::WorkItem;
+use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
+    CLAIMED,
+    DONE,
+    FAILED,
+    PENDING,
+    RECOVERING,
+    state_directory,
+};
+use git_policy_cli::worktree::worktree_added_by_the_wrapper::record;
+use git_policy_cli::worktree::worktree_remove_hand_over_queue_and_wake::{
+    WORKTREE_REMOVAL_REFERENCE,
+    worktree_removal_item,
+};
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// The branch the linked worktree has checked out.
+const BRANCH: &str = "feature";
+
+/// The file the held commit changes.
+const EDITED: &str = "edited.txt";
+
+/// The batch number of the held commit.
+const SEQ: u64 = 7;
+
+/// The file the landed branch adds,
+/// which is the commit the merge brings in.
+const LANDED: &str = "feature.txt";
+
+/// The name of the linked worktree inside the repository's own registrations.
+const LINKED_REGISTRATION: &str = "worktrees/linked";
+
+/// How long a control waits for the removal a merge handed over,
+/// far beyond what a healthy run needs.
+const HANDOVER_PATIENCE: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// The pause between two looks at the worktree a handed-over removal names.
+const HANDOVER_STEP: std::time::Duration = std::time::Duration::from_millis(10);
+
+/// The kind a record of this queue carries when it names a subvolume to delete,
+/// which a landed removal's record and a leaving's and a snapshot-ahead hand-over's all carry.
+const RECORD_KIND: &str = "subvolume-delete-";
+
+/// Real Git's answer to a question,
+/// trimmed,
+/// as text.
+/// Why:
+///  A control compares the reference name real Git reports,
+/// and the binary harness has no reader of a direct command's standard output.
+fn git_said(
+    fixture: &Fixture,
+    directory: &Path,
+    arguments: &[&str],
+) -> String {
+    let output: std::process::Output = git(fixture, directory, arguments);
+    return String::from_utf8_lossy(output.stdout.as_slice())
+        .trim()
+        .to_string();
+}
+
+/// What one fixture holds:
+///  the repository the commands run in,
+/// and the linked worktree whose commit is held.
+struct HeldScene {
+    /// The fixture whose wrapper link every command starts.
+    fixture: Fixture,
+    /// The main checkout every command runs in.
+    repo: PathBuf,
+    /// The linked worktree the held commit belongs to.
+    linked: PathBuf,
+    /// The common Git directory of the repository.
+    common: PathBuf,
+    /// The commit no branch names.
+    held: String,
+}
+
+impl HeldScene {
+    /// The name the commit is kept on.
+    fn kept_name(&self) -> String {
+        return format!("refs/cli-git/kept/{SEQ}");
+    }
+
+    /// The name beside it,
+    /// written when the first cannot be.
+    fn rescue_name(&self) -> String {
+        return format!("refs/cli-git/kept/{SEQ}-rescue");
+    }
+
+    /// Plant the lock file an update of `name` refused,
+    /// as a killed or a concurrent Git leaves it.
+    fn plant_lock(
+        &self,
+        name: &str,
+    ) {
+        let lock: PathBuf = self.common.join(format!("{name}.lock"));
+        std::fs::create_dir_all(lock.parent().expect("the directory of the lock"))
+            .expect("the lock's directory");
+        std::fs::write(lock.as_path(), b"").expect("the lock file");
+    }
+
+    /// What real Git's own maintenance says about the commit:
+    /// its type,
+    /// or nothing when no object holds it any more.
+    fn object_type_after_maintenance(&self) -> String {
+        git(&self.fixture, self.repo.as_path(), &["gc", "--prune=now"]);
+        let asked: Observed = run_direct(
+            &self.fixture,
+            self.repo.as_path(),
+            &["cat-file", "-t", self.held.as_str()],
+        );
+        return String::from_utf8_lossy(asked.stdout.as_slice())
+            .trim()
+            .to_string();
+    }
+
+    /// Every reference of the common Git directory that names the held commit.
+    fn holders(&self) -> String {
+        return git_said(
+            &self.fixture,
+            &self.repo,
+            &[
+                "for-each-ref",
+                "--contains",
+                self.held.as_str(),
+                "--format=%(refname)",
+            ],
+        )
+        .trim()
+        .to_string();
+    }
+}
+
+/// A repository,
+/// a linked worktree of its own branch with the file the held commit changed,
+/// and the record of the hold the wrapper's own hold writes:
+/// the state a commit that met a reference lock leaves in that worktree.
+fn a_held_commit(label: &str) -> HeldScene {
+    let fixture: Fixture = fixture(label);
+    let repo: PathBuf = fixture.root.join("repo");
+    let linked: PathBuf = fixture.root.join("linked");
+    std::fs::create_dir(repo.as_path()).expect("the repository directory");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["init", "--quiet", "--initial-branch=main"],
+    );
+    std::fs::write(repo.join("base.txt"), b"base\n").expect("the base file");
+    git(&fixture, repo.as_path(), &["add", "--", "base.txt"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    let linked_text: String = linked.display().to_string();
+    git(
+        &fixture,
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            linked_text.as_str(),
+            "-b",
+            BRANCH,
+        ],
+    );
+    std::fs::write(linked.join(EDITED), b"the edit\n").expect("the edit");
+    git(&fixture, linked.as_path(), &["add", "--", EDITED]);
+    git(
+        &fixture,
+        linked.as_path(),
+        &["commit", "--quiet", "--message=the held edit"],
+    );
+    let held: String = git_said(&fixture, &linked, &["rev-parse", "HEAD"])
+        .trim()
+        .to_string();
+    // The reference lock refused the branch write, so the branch still names the commit before it, and no reflog names the
+    //  commit either: it was never on the branch, so the worktree's own reference is the only thing holding it.
+    git(
+        &fixture,
+        linked.as_path(),
+        &["reset", "--hard", "--quiet", "HEAD~1"],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["reflog", "expire", "--expire=now", "--all"],
+    );
+    git(
+        &fixture,
+        linked.as_path(),
+        &[
+            "update-ref",
+            "--no-deref",
+            format!("refs/worktree/cli-git-service/{SEQ}").as_str(),
+            held.as_str(),
+        ],
+    );
+    let common: PathBuf = repo.join(".git");
+    let worktree_git_dir: PathBuf = common.join("worktrees/linked");
+    let record: Held = Held {
+        seq: SEQ,
+        journal: fixture.root.join("journal"),
+        repository: linked.clone(),
+        common_dir: common.clone(),
+        git_dir: worktree_git_dir.clone(),
+        reference: git_policy_cli::foundation::ref_name::RefName::from_text(
+            format!("refs/heads/{BRANCH}").as_str(),
+        ),
+        old: git_said(&fixture, &linked, &["rev-parse", "HEAD"])
+            .trim()
+            .to_string(),
+        new: held.clone(),
+        commits: vec![held.clone()],
+        index: worktree_git_dir.join("index"),
+        reflog: b"commit: the held edit".to_vec(),
+        locks: vec![common.join(format!("refs/heads/{BRANCH}.lock"))],
+        created: String::from("2026-01-01T00:00:00+00:00"),
+    };
+    write(worktree_git_dir.as_path(), &record).expect("the record of the hold");
+    return HeldScene {
+        fixture,
+        repo,
+        linked,
+        common,
+        held,
+    };
+}
+
+/// What:
+///  Whether the file at `path` is the record of a whole-worktree removal,
+///  which is the only kind this wait is about.
+/// Why:
+///   A trash's record and a leaving's carry the same kind and the same file-name prefix,
+///  and a wait that counted one of those as this hand-over's would say the removal had run
+///  when nothing of this worktree had been touched.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isTheRemoval = (path) => decode(readFileSync(path)).ref === WORKTREE_REMOVAL_REFERENCE
+/// ```
+fn is_the_removal_of_a_whole_worktree(path: &Path) -> bool {
+    return std::fs::read_to_string(path)
+        .ok()
+        .and_then(|text| {
+            return WorkItem::decode(text.as_str()).ok();
+        })
+        .is_some_and(|item| {
+            return item.branch_ref == WORKTREE_REMOVAL_REFERENCE;
+        });
+}
+
+/// What the hand-over came to at one reading of its queue.
+/// Why:
+///   A wait has different work for each:
+///  a running hand-over is waited for,
+///  and a state that will never move is what makes the wait ask again
+///  and,
+/// if it is asked again and still does not move,
+/// stop and say why.
+enum TheHandover {
+    /// A removal's record stands in a folder a claim waits in or works from.
+    InFlight,
+    /// A removal's record settled in `done`.
+    Finished,
+    /// A removal's record settled in `failed`,
+    /// so the service decided to keep the worktree.
+    Kept,
+    /// No record of a whole-worktree removal is in the queue.
+    NoRecord,
+}
+
+/// What:
+///  Where the queue of a repository holds the records of a whole-worktree removal at one moment,
+///  with the names of those records in each folder.
+/// Why:
+///   The hand-over's whole progress is these five folders,
+///  and a wait that ended late has to say which of them the record was in when it gave up,
+///  in words that tell a record never written from one settled and a worktree left standing.
+///  The folders are read in the order a record moves through them,
+///  so a record a claim moves forward during the reading lands in a folder the reading has not read yet:
+///  that order is why one reading can decide (`A_RECORD_IN_FLIGHT_FOLDERS`
+///  in `binary_support_observation_waiting_for_the_after_commit_work.rs`).
+struct WhereTheRecordStands {
+    /// The records waiting for the service's claim.
+    pending: Vec<String>,
+    /// The records a claim is recovering.
+    recovering: Vec<String>,
+    /// The records a service claimed.
+    claimed: Vec<String>,
+    /// The removals that finished.
+    done: Vec<String>,
+    /// The removals that were kept.
+    failed: Vec<String>,
+}
+
+impl WhereTheRecordStands {
+    /// What:
+    ///  Read the queue of `work`,
+    ///  keeping only the records of a whole-worktree removal.
+    /// Why:
+    ///   The same queue holds a push's records and a maintenance's,
+    ///  and a reader counting those as this hand-over's would say the removal had not run.
+    fn of(work: &Path) -> WhereTheRecordStands {
+        let names_in = |state: &str| -> Vec<String> {
+            let mut names: Vec<String> = std::fs::read_dir(work.join(state))
+                .map(|listing| {
+                    return listing
+                        .flatten()
+                        .map(|entry| {
+                            return entry.path();
+                        })
+                        .filter(|path| {
+                            return path.file_name().is_some_and(|name| {
+                                return name.to_string_lossy().starts_with(RECORD_KIND);
+                            }) && is_the_removal_of_a_whole_worktree(path);
+                        })
+                        .filter_map(|path| {
+                            return path.file_name().map(|name| {
+                                return name.to_string_lossy().into_owned();
+                            });
+                        })
+                        .collect();
+                })
+                .unwrap_or_default();
+            names.sort();
+            return names;
+        };
+        return WhereTheRecordStands {
+            pending: names_in(PENDING),
+            recovering: names_in(RECOVERING),
+            claimed: names_in(CLAIMED),
+            done: names_in(DONE),
+            failed: names_in(FAILED),
+        };
+    }
+
+    /// What the hand-over came to at this reading.
+    /// Why:
+    ///   A wait acts on three states and only these:
+    ///  a record a claim is waiting for or working on,
+    ///  a removal that finished,
+    ///  and a removal that was kept,
+    ///  and what none of them holds says the sweep wrote no record at all.
+    fn came_to(&self) -> TheHandover {
+        if !self.done.is_empty() {
+            return TheHandover::Finished;
+        }
+        if !self.failed.is_empty() {
+            return TheHandover::Kept;
+        }
+        if !self.pending.is_empty() || !self.recovering.is_empty() || !self.claimed.is_empty() {
+            return TheHandover::InFlight;
+        }
+        return TheHandover::NoRecord;
+    }
+
+    /// Whether a removal's record reached the folder a claim settles into.
+    fn settled(&self) -> bool {
+        return !self.done.is_empty() || !self.failed.is_empty();
+    }
+
+    /// Whether the queue holds a removal's record at all.
+    fn any(&self) -> bool {
+        return !self.pending.is_empty()
+            || !self.recovering.is_empty()
+            || !self.claimed.is_empty()
+            || self.settled();
+    }
+
+    /// The five folders with the removal's records each holds,
+    /// in the order a record moves through them.
+    fn said(&self) -> String {
+        return format!(
+            "pending={:?} recovering={:?} claimed={:?} done={:?} failed={:?}",
+            self.pending, self.recovering, self.claimed, self.done, self.failed
+        );
+    }
+}
+
+/// What:
+///  What one wait for a handed-over removal saw,
+///  with the moment each step of the hand-over happened:
+///  the record leaving `pending`,
+///  the record settling,
+///  the worktree going,
+///  and its registration following.
+/// Why:
+///   A wait that ended near its bound,
+///  or at it,
+///  says which step took that time only if it measured the steps;
+///  a failure that names the queue alone says where the record stood and never when it got there.
+///  The line is a measurement of the control's own,
+///  so it goes to the control's own error stream,
+///  and every line it prints is a step that happened.
+struct HandoverSteps {
+    /// The moment the merge returned.
+    began: std::time::Instant,
+    /// How many looks the wait took.
+    looks: usize,
+    /// The words of the last look,
+    /// so a line prints only when the state moved.
+    last: String,
+    /// Whether an earlier look found the record still waiting in `pending`.
+    saw_pending: bool,
+    /// When the removal's record left `pending`.
+    left_pending: Option<u128>,
+    /// When the removal's record reached `done` or `failed`.
+    settled: Option<u128>,
+    /// When the worktree went.
+    worktree_gone: Option<u128>,
+    /// When the worktree's registration went.
+    registration_gone: Option<u128>,
+    /// The line the merge printed when its wake failed,
+    /// if it printed one.
+    wake_failed: Option<String>,
+}
+
+impl HandoverSteps {
+    /// What:
+    ///  Begin measuring at the moment the merge returned,
+    ///  keeping the merge's own warning when its wake failed.
+    /// Why:
+    ///   A hand-over that was recorded and not woken is the one state where nothing will ever claim the record,
+    ///  and the merge's warning is the only word that says so,
+    ///  so the trace keeps it beside the queue's own progress.
+    fn beginning_at_the_merge(
+        said: &str,
+        command_took: u128,
+    ) -> HandoverSteps {
+        let wake_failed: Option<String> = said
+            .lines()
+            .find(|line| {
+                return line.contains("recorded and not woken");
+            })
+            .map(|line| {
+                return line.trim().to_string();
+            });
+        // What the sweep did with the candidate, which is the line that says whether there is a record to wait for at all.
+        let route: Option<String> = said
+            .lines()
+            .find(|line| {
+                return line.contains("handed the removal of the worktree")
+                    || line.contains("removed the worktree")
+                    || line.contains("kept the worktree");
+            })
+            .map(|line| {
+                return line.trim().to_string();
+            });
+        eprintln!(
+            "[handed-over-removal] the merge took {command_took} ms and {}: {}",
+            match wake_failed {
+                Some(_) => "its own line says the removal was recorded and not woken",
+                None => "it printed no line saying the removal was not woken",
+            },
+            wake_failed.as_deref().unwrap_or("")
+        );
+        eprintln!(
+            "[handed-over-removal] what the sweep said it did: {}",
+            route.as_deref().unwrap_or("(no line about a worktree)")
+        );
+        return HandoverSteps {
+            began: std::time::Instant::now(),
+            looks: 0,
+            last: String::new(),
+            saw_pending: false,
+            left_pending: None,
+            settled: None,
+            worktree_gone: None,
+            registration_gone: None,
+            wake_failed,
+        };
+    }
+
+    /// What:
+    ///  Take one reading of the queue,
+    ///  the worktree and its registration,
+    ///  and print the state when it differs from the last look's.
+    /// Why:
+    ///   The wait looks every `HANDOVER_STEP` for up to the bound it is given,
+    ///  and printing the same state six thousand times hides the one line that moved.
+    fn look(
+        &mut self,
+        records: &WhereTheRecordStands,
+        linked_there: bool,
+        registration_there: bool,
+    ) {
+        self.looks += 1;
+        let now: u128 = self.began.elapsed().as_millis();
+        // A record never written leaves no moment, so a look that finds `pending` empty counts only when the queue
+        // holds the record in a folder a claim moved it to, or an earlier look saw it waiting.
+        if !records.pending.is_empty() {
+            self.saw_pending = true;
+        } else if self.left_pending.is_none() && (self.saw_pending || records.any()) {
+            self.left_pending = Some(now);
+        }
+        if self.settled.is_none() && records.settled() {
+            self.settled = Some(now);
+        }
+        if self.worktree_gone.is_none() && !linked_there {
+            self.worktree_gone = Some(now);
+        }
+        if self.registration_gone.is_none() && !registration_there {
+            self.registration_gone = Some(now);
+        }
+        let words: String = format!(
+            "worktree={} registration={} {}",
+            match linked_there {
+                true => "still there",
+                false => "gone",
+            },
+            match registration_there {
+                true => "still stands",
+                false => "gone",
+            },
+            records.said()
+        );
+        if words != self.last {
+            eprintln!("[handed-over-removal] +{now} ms: {words}");
+            self.last = words;
+        }
+    }
+
+    /// What:
+    ///  The one line that says how long the hand-over took and what each step of it took.
+    /// Why:
+    ///   A reader of a whole run compares this line across the controls that ran,
+    ///  so the slow step is the one with the number,
+    ///  never the whole.
+    fn finished(&self) -> String {
+        return format!(
+            "[handed-over-removal] the hand-over {} after {} ms and {} looks: record left pending at {}, settled at {}, worktree gone at {}, registration gone at {}, and the wake {}",
+            match self.worktree_gone.is_some() && self.registration_gone.is_some() {
+                true => "finished",
+                false => "did not finish",
+            },
+            self.began.elapsed().as_millis(),
+            self.looks,
+            millis_or_never(self.left_pending),
+            millis_or_never(self.settled),
+            millis_or_never(self.worktree_gone),
+            millis_or_never(self.registration_gone),
+            match self.wake_failed.as_ref() {
+                Some(line) => format!("failed and the merge said so ({line})"),
+                None => String::from("landed, as the merge printed no warning"),
+            }
+        );
+    }
+}
+
+/// A step's moment in the wait,
+/// in milliseconds after the merge returned,
+/// or that it never happened.
+fn millis_or_never(moment: Option<u128>) -> String {
+    return match moment {
+        Some(millis) => format!("+{millis} ms"),
+        None => String::from("never"),
+    };
+}
+
+/// What:
+///  Wait,
+/// bounded,
+/// for the worktree whose landed branch a merge handed to the commit service to go,
+/// and for its registration to go with it.
+/// Why:
+///   The merge records that removal and returns
+///  (`SPEC.md`,
+///  "A worktree whose branch a merge landed is removed by those same routes"),
+///  so the worktree stands until the service runs Git there,
+///  and the sweep's own line says as much
+///  (`done` under the record means the worktree is gone).
+///  Reading the worktree right after the merge is therefore reading a state the merge is allowed to leave
+///  (issue 6345).
+///  Git deletes the worktree's files and then its registration
+///  (`builtin/worktree.c`,
+/// `remove_worktree`),
+///  so the worktree is gone before the registration is,
+///  and a wait for the directory alone lets the next assertion read the moment between the two.
+///  A worktree that stays is the product's own answer,
+///  and what the queue and the repository say about it is what a failure names,
+///  so a failure says whether no record was ever written,
+/// whether the record settled and left the files,
+///  or whether the service wrote a reason for keeping it.
+///  The wait reads the record on its own pause,
+///  so a record that settled is a state it names at once,
+///  and never one it spends the bound on,
+///  and a record still in flight is waited for to the bound:
+///  both end in the same failure,
+///  and the end that names it says which one.
+///  The bound is a parameter because a control that stages a slow hand-over waits a short one,
+///  so the state the wait names is read in a second instead of a minute;
+///  every control of a real hand-over passes `HANDOVER_PATIENCE`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await waitForTheHandedOverRemoval(scene, sweepLine, patience); // throws with the reason when the worktree stays
+/// ```
+fn the_handed_over_removal_finishes(
+    scene: &HeldScene,
+    said: &str,
+    command_took: u128,
+    patience: std::time::Duration,
+) -> Result<(), String> {
+    let registration: PathBuf = scene.common.join(LINKED_REGISTRATION);
+    let work: PathBuf = work_directory(scene.common.as_path());
+    let mut steps: HandoverSteps = HandoverSteps::beginning_at_the_merge(said, command_took);
+    let mut read_nothing: bool = false;
+    while steps.began.elapsed() < patience {
+        if !scene.linked.exists() && !registration.exists() {
+            let records: WhereTheRecordStands = WhereTheRecordStands::of(work.as_path());
+            steps.look(&records, false, false);
+            eprintln!("{}", steps.finished());
+            return Ok(());
+        }
+        let records: WhereTheRecordStands = WhereTheRecordStands::of(work.as_path());
+        steps.look(&records, scene.linked.exists(), registration.exists());
+        // What the record says now is what a failure names, and a record that settled moves nothing again:
+        // the service settles a claim once, so waiting out the bound on one says nothing a reader lacks.
+        let settled: Option<String> = match records.came_to() {
+            TheHandover::InFlight => {
+                read_nothing = false;
+                None
+            }
+            // A record moving between two folders of one reading is missed by that reading, so a second reading has to
+            // agree before the queue is said to hold no record of a removal.
+            TheHandover::NoRecord => match read_nothing {
+                true => Some(String::from("no record of a removal was ever written")),
+                false => {
+                    read_nothing = true;
+                    None
+                }
+            },
+            TheHandover::Finished => Some(String::from(
+                "the record of the removal settled in `done` and the worktree still stands",
+            )),
+            TheHandover::Kept => Some(String::from(
+                "the record of the removal settled in `failed`, so the service kept the worktree",
+            )),
+        };
+        if let Some(why) = settled {
+            return Err(the_handover_did_not_finish(
+                scene,
+                said,
+                &steps,
+                why.as_str(),
+                patience,
+            ));
+        }
+        std::thread::sleep(HANDOVER_STEP);
+    }
+    let why: String = format!(
+        "the record of the removal was still in flight when the bound of {patience:?} passed"
+    );
+    return Err(the_handover_did_not_finish(
+        scene,
+        said,
+        &steps,
+        why.as_str(),
+        patience,
+    ));
+}
+
+/// What:
+///  The sentence a hand-over that did not finish fails with,
+///  with the state the wait read when it gave up.
+/// Why:
+///   The queue's five folders,
+///  the repository's kept-worktree notices,
+///  every moment of the hand-over this wait measured,
+///  the service's own log and the merge's own words are what name the step,
+///  and a reader of a whole run reads them without a console that captured the service's stream
+///  (issue 6345,
+///  and the section "What the next occurrence must capture" of cause N of
+///  `doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const said = theHandoverDidNotFinish(scene, mergeLine, steps, why); // the failure's whole sentence
+/// ```
+fn the_handover_did_not_finish(
+    scene: &HeldScene,
+    said: &str,
+    steps: &HandoverSteps,
+    why: &str,
+    patience: std::time::Duration,
+) -> String {
+    let registration: PathBuf = scene.common.join(LINKED_REGISTRATION);
+    let notices: Vec<String> = match std::fs::read_dir(
+        git_policy_cli::worktree::worktree_kept_notices::kept_notice_directory(
+            scene.common.as_path(),
+        )
+        .as_path(),
+    ) {
+        Ok(listing) => listing
+            .flatten()
+            .filter_map(|entry| {
+                return std::fs::read_to_string(entry.path()).ok();
+            })
+            .collect(),
+        Err(_unreadable) => Vec::new(),
+    };
+    let state: &str = match scene.linked.exists() {
+        true => "still there",
+        false => "gone",
+    };
+    let steps_said: String = steps.finished();
+    eprintln!("{steps_said}");
+    // The service's own words are the only record of what it did with the record, and a panic removes the fixture they
+    // were written beside, so a failure carries them.
+    let service_said: String = service_log(scene.fixture.root.as_path());
+    return format!(
+        "the hand-over the merge made did not finish within {patience:?}: {why}; the worktree {} is {state}, its registration {}, and the queue says {}; what this repository recorded about keeping it is {notices:?}. {steps_said}. {service_said}. What the merge said: {said}",
+        scene.linked.display(),
+        match registration.exists() {
+            true => "still stands",
+            false => "is gone",
+        },
+        what_the_queue_says(work_directory(scene.common.as_path()).as_path())
+    );
+}
+
+/// What:
+///  What the repository's work queue says about the removal the merge handed over,
+///  in words that tell a record never written from one that settled and left the worktree standing.
+/// Why:
+///   The merge's line promises that `failed` means the worktree was kept with the reason on the next command,
+///  and a reader of a failed control needs to know which of those two states it met beyond the raw listing:
+/// an empty queue is a hand-over that wrote nothing,
+///  and `done` with the worktree standing is a removal that reported itself finished without removing it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const said = whatTheQueueSays(workDir(scene.common));
+/// ```
+fn what_the_queue_says(work: &Path) -> String {
+    let listing: String = work_listing(work);
+    // Only a removal's record, because a queue holding a push or a maintenance record is not one of these states,
+    // and the control's scene must not read the one as the other.
+    let counted: usize = [PENDING, RECOVERING, CLAIMED, DONE, FAILED]
+        .iter()
+        .map(|state| {
+            return std::fs::read_dir(work.join(state))
+                .map(|entries| {
+                    return entries
+                        .flatten()
+                        .filter(|entry| {
+                            return entry.file_name().to_string_lossy().starts_with(RECORD_KIND);
+                        })
+                        .count();
+                })
+                .unwrap_or(0);
+        })
+        .sum();
+    return match counted {
+        0 => format!("no record of a removal was ever written ({listing})"),
+        _ => format!("the record of the removal stands as {listing}"),
+    };
+}
+
+/// What:
+///  The same held state in a repository where the merge lands the linked worktree's branch,
+///  which is what hands that worktree to the automatic removal after the merge.
+/// Why:
+///   The held commit lives in the worktree's own Git directory and on its per-worktree reference,
+///  and the removal of a landed worktree deletes both,
+///  so only a merge that lands the branch and a maintenance run after it show whether the commit survives
+///  (the owner's rule "never discard user data").
+///  The branch holds a commit of its own,
+///  because a branch that has never moved is not one a merge landed,
+///  and main holds one too,
+///  so the merge is a merge and not a fast-forward.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const scene = aHeldCommitAMergeLands('binary-removal-held-landed-sweep');
+/// const ran = await wrapped(['merge', '--no-edit', BRANCH]);
+/// ```
+fn a_held_commit_a_merge_lands(label: &str) -> HeldScene {
+    let fixture: Fixture = fixture(label);
+    let repo: PathBuf = fixture.root.join("repo");
+    let linked: PathBuf = fixture.root.join("linked");
+    std::fs::create_dir(repo.as_path()).expect("the repository directory");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["init", "--quiet", "--initial-branch=main"],
+    );
+    std::fs::write(repo.join("base.txt"), b"base\n").expect("the base file");
+    git(&fixture, repo.as_path(), &["add", "--", "base.txt"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    let linked_text: String = linked.display().to_string();
+    git(
+        &fixture,
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            linked_text.as_str(),
+            "-b",
+            BRANCH,
+        ],
+    );
+    // The record a `git worktree add` of this program leaves, which is what lets the sweep remove it by itself.
+    record(repo.join(".git").as_path(), linked.as_path())
+        .expect("the record of a worktree this program made");
+    std::fs::write(linked.join(LANDED), b"the landed work\n").expect("the landed edit");
+    git(&fixture, linked.as_path(), &["add", "--", LANDED]);
+    git(
+        &fixture,
+        linked.as_path(),
+        &["commit", "--quiet", "--message=the landed work"],
+    );
+    // The held commit: a child of the branch's own commit that no branch names, held only by the per-worktree
+    //  reference and by the record beside it, exactly as a commit that met a reference lock leaves it.
+    let tree: String = git_said(&fixture, &linked, &["rev-parse", "HEAD^{tree}"]);
+    let held: String = git_said(
+        &fixture,
+        &linked,
+        &[
+            "commit-tree",
+            tree.as_str(),
+            "-p",
+            "HEAD",
+            "-m",
+            "the held edit",
+        ],
+    );
+    git(
+        &fixture,
+        linked.as_path(),
+        &[
+            "update-ref",
+            "--no-deref",
+            format!("refs/worktree/cli-git-service/{SEQ}").as_str(),
+            held.as_str(),
+        ],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["reflog", "expire", "--expire=now", "--all"],
+    );
+    let common: PathBuf = repo.join(".git");
+    let worktree_git_dir: PathBuf = common.join(LINKED_REGISTRATION);
+    let record_of_the_hold: Held = Held {
+        seq: SEQ,
+        journal: fixture.root.join("journal"),
+        repository: linked.clone(),
+        common_dir: common.clone(),
+        git_dir: worktree_git_dir.clone(),
+        reference: git_policy_cli::foundation::ref_name::RefName::from_text(
+            format!("refs/heads/{BRANCH}").as_str(),
+        ),
+        old: git_said(&fixture, &linked, &["rev-parse", "HEAD"])
+            .trim()
+            .to_string(),
+        new: held.clone(),
+        commits: vec![held.clone()],
+        index: worktree_git_dir.join("index"),
+        reflog: b"commit: the held edit".to_vec(),
+        locks: vec![common.join(format!("refs/heads/{BRANCH}.lock"))],
+        created: String::from("2026-01-01T00:00:00+00:00"),
+    };
+    write(worktree_git_dir.as_path(), &record_of_the_hold).expect("the record of the hold");
+    // Meanwhile main moves on its own, so the merge is a merge and the commit it lands is the linked worktree's.
+    std::fs::write(repo.join("main.txt"), b"the main work\n").expect("the main work");
+    git(&fixture, repo.as_path(), &["add", "--", "main.txt"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=the main work"],
+    );
+    return HeldScene {
+        fixture,
+        repo,
+        linked,
+        common,
+        held,
+    };
+}
+
+/// What:
+///  `git worktree prune` after a person deleted the checkout keeps the held commit,
+///  which the registration and the per-worktree reference were the only holders of.
+/// Why:
+///  The question about the kept reference and its write ran Git in the deleted checkout,
+///  which Git cannot start in,
+///  so the wrapper warned and handed the prune to Git:
+///  the record,
+/// the per-worktree reference and,
+/// with real Git's own maintenance,
+/// the commit went
+///  (a review of `ee545033ad`,
+///  finding 1).
+#[test]
+fn a_prune_keeps_the_held_commit_of_a_checkout_that_is_gone() {
+    let scene: HeldScene = a_held_commit("binary-removal-held-prune-checkout-gone");
+    std::fs::remove_dir_all(scene.linked.as_path()).expect("the checkout a person deleted");
+    let ran: Observed = run_wrapped(&scene.fixture, scene.repo.as_path(), &["worktree", "prune"]);
+    assert_eq!(ran.code, Some(0), "the prune ran: {}", stderr_of(&ran));
+    let said: String = stderr_of(&ran);
+    assert!(
+        said.contains(scene.kept_name().as_str()),
+        "the person is told where the commit is kept: {said}"
+    );
+    assert!(
+        said.contains(BRANCH),
+        "the person is told which branch stays where it is: {said}"
+    );
+    assert_eq!(
+        git_said(
+            &scene.fixture,
+            &scene.repo,
+            &["rev-parse", scene.kept_name().as_str()]
+        )
+        .trim(),
+        scene.held,
+        "the kept reference names the held commit"
+    );
+    assert!(
+        !scene.common.join("worktrees/linked").exists(),
+        "the prune took the registration of the deleted checkout"
+    );
+    assert_eq!(
+        scene.object_type_after_maintenance(),
+        "commit",
+        "the commit is not lost with the registration"
+    );
+    remove(&scene.fixture);
+}
+
+/// What:
+///  A lock standing on the batch's own kept reference keeps the commit on the reference beside it,
+///  and the removal the person asked for still finishes.
+/// Why:
+///  The wrapper reported the failed write and handed the removal to Git,
+///  which deleted the worktree's reference and,
+/// with real Git's own maintenance,
+/// the commit
+///  (a review of `ee545033ad`,
+///  finding 2).
+#[test]
+fn a_forced_removal_keeps_the_held_commit_beside_a_locked_kept_reference() {
+    let scene: HeldScene = a_held_commit("binary-removal-held-kept-locked");
+    scene.plant_lock(scene.kept_name().as_str());
+    let linked_text: String = scene.linked.display().to_string();
+    let ran: Observed = run_wrapped(
+        &scene.fixture,
+        scene.repo.as_path(),
+        &["worktree", "remove", "--force", linked_text.as_str()],
+    );
+    assert_eq!(
+        ran.code,
+        Some(0),
+        "the removal the person asked for ran: {}",
+        stderr_of(&ran)
+    );
+    let said: String = stderr_of(&ran);
+    assert!(
+        said.contains(scene.rescue_name().as_str()),
+        "the person is told the reference the commit is kept at: {said}"
+    );
+    assert!(
+        !scene.linked.exists(),
+        "Git removed the worktree the person asked to remove"
+    );
+    assert_eq!(
+        git_said(
+            &scene.fixture,
+            &scene.repo,
+            &["rev-parse", scene.rescue_name().as_str()]
+        )
+        .trim(),
+        scene.held,
+        "the reference beside the locked one names the held commit"
+    );
+    assert_eq!(
+        scene.object_type_after_maintenance(),
+        "commit",
+        "the commit is not lost with the worktree"
+    );
+    assert_eq!(
+        scene.holders(),
+        scene.rescue_name(),
+        "the reference beside the locked one is the one holder left"
+    );
+    remove(&scene.fixture);
+}
+
+/// What:
+///  When neither of the two names can be written,
+///  the removal does not run:
+///  it exits 2,
+/// names the commit and the references it tried,
+///  says nothing was removed,
+///  and gives the lock that stands in the way with the command that removes it.
+/// Why:
+///  The wrapper reported the failed write and handed the removal to Git anyway,
+///  which deleted the only reference that named the commit
+///  (a review of `ee545033ad`,
+///  finding 2);
+///  a command that must stop names what it kept and where.
+#[test]
+fn a_forced_removal_stops_when_no_reference_can_hold_the_held_commit() {
+    let scene: HeldScene = a_held_commit("binary-removal-held-nothing-keeps");
+    scene.plant_lock(scene.kept_name().as_str());
+    scene.plant_lock(scene.rescue_name().as_str());
+    let linked_text: String = scene.linked.display().to_string();
+    let ran: Observed = run_wrapped(
+        &scene.fixture,
+        scene.repo.as_path(),
+        &["worktree", "remove", "--force", linked_text.as_str()],
+    );
+    let said: String = stderr_of(&ran);
+    assert_eq!(
+        ran.code,
+        Some(2),
+        "the command that must stop exits 2: {said}"
+    );
+    assert!(
+        said.contains(scene.held.as_str()),
+        "the answer names the commit: {said}"
+    );
+    assert!(
+        said.contains(scene.kept_name().as_str()),
+        "the answer names the reference tried first: {said}"
+    );
+    assert!(
+        said.contains(scene.rescue_name().as_str()),
+        "the answer names the reference tried beside it: {said}"
+    );
+    assert!(
+        said.contains("nothing was removed"),
+        "the answer says nothing changed: {said}"
+    );
+    assert!(
+        said.contains(format!("{}.lock", scene.kept_name()).as_str()),
+        "the answer names the lock that stands there: {said}"
+    );
+    assert!(
+        said.contains("rm -- "),
+        "the answer gives the command that removes a lock nothing holds: {said}"
+    );
+    assert!(
+        scene.linked.is_dir(),
+        "Git never ran, so the worktree is where it was"
+    );
+    assert!(
+        scene.common.join("worktrees/linked").is_dir(),
+        "the registration the prune would have taken is where it was"
+    );
+    assert_eq!(
+        git_said(
+            &scene.fixture,
+            &scene.linked,
+            &[
+                "for-each-ref",
+                "--contains",
+                scene.held.as_str(),
+                "--format=%(refname)"
+            ]
+        )
+        .trim(),
+        format!("refs/worktree/cli-git-service/{SEQ}"),
+        "the worktree's own reference still names the commit the answer kept"
+    );
+    // The person removes the two locks nothing holds and runs the same command again, which is what the answer asks for.
+    std::fs::remove_file(scene.common.join(format!("{}.lock", scene.kept_name())))
+        .expect("the lock on the batch's kept name");
+    std::fs::remove_file(scene.common.join(format!("{}.lock", scene.rescue_name())))
+        .expect("the lock on the name beside it");
+    let again: Observed = run_wrapped(
+        &scene.fixture,
+        scene.repo.as_path(),
+        &["worktree", "remove", "--force", linked_text.as_str()],
+    );
+    assert_eq!(
+        again.code,
+        Some(0),
+        "the same command keeps the commit once the locks are gone: {}",
+        stderr_of(&again)
+    );
+    let said_again: String = stderr_of(&again);
+    assert!(
+        said_again.contains(scene.kept_name().as_str()),
+        "the second answer names the reference the commit is kept at: {said_again}"
+    );
+    assert!(
+        !scene.linked.exists(),
+        "the removal the person asked for ran the second time"
+    );
+    assert_eq!(
+        git_said(
+            &scene.fixture,
+            &scene.repo,
+            &["rev-parse", scene.kept_name().as_str()]
+        )
+        .trim(),
+        scene.held,
+        "the kept reference names the held commit"
+    );
+    assert_eq!(
+        scene.object_type_after_maintenance(),
+        "commit",
+        "the commit survives the maintenance the answer made room for"
+    );
+    remove(&scene.fixture);
+}
+
+/// What:
+///  A merge that lands the branch of a worktree holding a commit behind a reference lock keeps that commit
+///  on a reference of this repository before the automatic removal deletes the worktree,
+///  and the person reads where it is before reading that the worktree went.
+/// Why:
+///  The sweep the merge wakes removed the landed worktree by one of its own removal routes,
+///  which skip what a person's `git worktree remove` does first:
+///  the worktree's own record of the hold went,
+///  its per-worktree reference went,
+///  and so did the commit,
+///  which real Git's own maintenance then pruned
+///  (Kimi K3.1 Pro's audit of `97aeffe75b`,
+///  "Landed sweep drops the only reference to an unmerged held commit").
+///  The commit a reference lock holds is the one state where the wrapper's own words say it kept something,
+///  so the removal that follows may not take the only reference that names it.
+#[test]
+fn a_merge_that_lands_a_branch_keeps_the_held_commit_of_the_worktree_it_removes() {
+    let scene: HeldScene = a_held_commit_a_merge_lands("binary-removal-held-landed-sweep");
+    the_landing_merge_control(&scene, HANDOVER_PATIENCE);
+    remove(&scene.fixture);
+}
+
+/// What:
+///  The merge that lands the linked worktree's branch,
+///  observed without the wait every other observed command makes for the after-commit work.
+/// Why:
+///   That wait reads the same queue for the same 60 s bound,
+/// and it is this round's fix that the hand-over's own wait reads the removal instead:
+///  a removal the service was held in made that general wait reach its own bound first,
+///  so it failed with its own sentence and the trace of the hand-over's steps was never printed (issue 6345).
+///  The after-commit work of this repository is read afterwards anyway,
+///  because every later command of the control waits for it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ran = observeWithoutWaitingForTheAfterCommitWork(wrappedCommit(fixture, repo, ['merge', '--no-ff', BRANCH]), '');
+/// ```
+fn the_landing_merge(scene: &HeldScene) -> Observed {
+    return observe_without_waiting_for_the_after_commit_work(
+        &mut wrapped_commit(
+            &scene.fixture,
+            scene.repo.as_path(),
+            &[
+                "merge",
+                "--no-edit",
+                "--no-ff",
+                "--message=land the feature",
+                BRANCH,
+            ],
+        ),
+        b"",
+    );
+}
+
+/// What:
+///  The merge of the named control,
+///  every reading it takes of the repository before that merge,
+///  and every reading it takes after the hand-over finished.
+/// Why:
+///  A measure that holds the removal still needs the merge and the assertions to be the same ones,
+///  so the two controls that read a hand-over,
+///  the merge's own and the one that waits a short bound for a slow removal,
+///  both call this,
+///  and `the_landing_merge` is the one place the merge command is built.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theLandingMergeControl(scene: HeldScene, patience: Duration): void // the merge, the wait, and five readings
+/// ```
+fn the_landing_merge_control(
+    scene: &HeldScene,
+    patience: std::time::Duration,
+) {
+    let branch_tip: String = git_said(
+        &scene.fixture,
+        &scene.repo,
+        &["rev-parse", format!("refs/heads/{BRANCH}").as_str()],
+    )
+    .trim()
+    .to_string();
+    assert_eq!(
+        git_said(
+            &scene.fixture,
+            &scene.repo,
+            &["rev-parse", format!("{}^", scene.held).as_str()]
+        )
+        .trim(),
+        branch_tip,
+        "the held commit is the child of the commit the branch kept, so the branch did not land it"
+    );
+    assert_eq!(
+        git_said(
+            &scene.fixture,
+            &scene.linked,
+            &[
+                "for-each-ref",
+                "--contains",
+                scene.held.as_str(),
+                "--format=%(refname)"
+            ]
+        )
+        .trim(),
+        format!("refs/worktree/cli-git-service/{SEQ}"),
+        "the worktree's own reference is the only thing that names the commit the removal would take"
+    );
+    let began_at_the_command: std::time::Instant = std::time::Instant::now();
+    let ran: Observed = the_landing_merge(scene);
+    let command_took: u128 = began_at_the_command.elapsed().as_millis();
+    let said: String = stderr_of(&ran);
+    assert_eq!(ran.code, Some(0), "the merge ran: {said}");
+    assert!(
+        said.contains(scene.kept_name().as_str()),
+        "the person is told where the commit is kept: {said}"
+    );
+    // The merge records the removal for the commit service and returns, so the worktree stands until that service has
+    // run Git there: the control waits for the outcome the merge named instead of reading the state the merge may
+    // leave (issue 6345), and a worktree that stays is the product's own answer, with its words below.
+    the_handed_over_removal_finishes(scene, said.as_str(), command_took, patience)
+        .expect("the removal the merge handed over finished");
+    assert!(
+        !scene.linked.exists(),
+        "the sweep removed the worktree whose branch landed: {said}"
+    );
+    assert!(
+        !scene.common.join(LINKED_REGISTRATION).exists(),
+        "the removal took the worktree's registration: {said}"
+    );
+    assert_eq!(
+        git_said(
+            &scene.fixture,
+            &scene.repo,
+            &["rev-parse", scene.kept_name().as_str()]
+        )
+        .trim(),
+        scene.held,
+        "the kept reference names the held commit"
+    );
+    assert_eq!(
+        git_said(
+            &scene.fixture,
+            &scene.repo,
+            &["rev-parse", format!("refs/heads/{BRANCH}").as_str()]
+        )
+        .trim(),
+        branch_tip,
+        "the branch the person has to move by hand stays where the lock left it"
+    );
+    assert_eq!(
+        scene.object_type_after_maintenance(),
+        "commit",
+        "the commit is not lost with the worktree the merge removed"
+    );
+}
+
+/// What:
+///  Write the record of this worktree's removal into the folder a service has settled,
+///  which is the state a gate met:
+///  the queue holds the record,
+///  the worktree stands,
+///  and nothing will move.
+/// Why:
+///  The service settles a record it keeps into `failed` and one it skipped into `done`,
+///  and the worktree standing beside it is the state the wait has to read
+///  (`worktree_remove_hand_over_service_removal.rs`).
+fn a_removal_settled_without_removing_it(scene: &HeldScene) {
+    let written: PathBuf = a_removal_record_waiting_for_the_service(scene);
+    let name: std::ffi::OsString = written
+        .file_name()
+        .expect("the record's own name")
+        .to_owned();
+    let work: PathBuf = work_directory(scene.common.as_path());
+    let settled: PathBuf = state_directory(work.as_path(), FAILED);
+    std::fs::create_dir_all(settled.as_path()).expect("the folder a record is settled in");
+    std::fs::rename(written.as_path(), settled.join(name))
+        .expect("the record the service settled without removing the worktree");
+}
+
+/// What:
+///  Write the product's own record of this worktree's removal into the folder a claim waits in,
+///  and answer the path it was written at.
+/// Why:
+///   A control that means to read what the wait says about a record the service holds writes that record the way the
+///  hand-over writes it (`worktree_removal_item`),
+///  so the queue's own naming and the service's own claim are the product's,
+///  and only the moment the record appeared is the control's.
+///  The service claims a record it finds in `pending` when the next command drains that repository's queue,
+///  which a commit does (cause N of `doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pending = aRemovalRecordWaitingForTheService(scene); // the file the record was written at
+/// ```
+fn a_removal_record_waiting_for_the_service(scene: &HeldScene) -> PathBuf {
+    let registration: PathBuf = scene.common.join(LINKED_REGISTRATION);
+    let item: WorkItem = worktree_removal_item(
+        scene.common.as_path(),
+        scene.linked.as_path(),
+        registration.as_path(),
+    );
+    let work: PathBuf = work_directory(scene.common.as_path());
+    let pending: PathBuf = state_directory(work.as_path(), PENDING);
+    std::fs::create_dir_all(pending.as_path()).expect("the folder a record waits in");
+    let written: PathBuf = pending.join(item.id());
+    std::fs::write(written.as_path(), item.encode()).expect("the record of the removal");
+    return written;
+}
+
+/// What:
+///  A removal whose record settled without removing the worktree fails the wait,
+///  and the failure names the record's folder,
+///  every moment the wait measured and the service's own log.
+/// Why:
+///   A settled record is what a service that kept or skipped a removal leaves
+///  (issues 6353,
+///  6354 and 6355),
+///  and nothing in the queue moves after it,
+///  so the control must fail and never pass,
+///  and its sentence must name the step a reader of a whole run needs.
+///  The state is staged rather than waited for,
+///  and the wait fails on it at its first reading,
+///  so the bound of 60 s is not spent on a state nothing moves.
+#[test]
+fn a_removal_that_settled_without_removing_the_worktree_fails_naming_the_record() {
+    let scene: HeldScene = a_held_commit_a_merge_lands("binary-removal-held-settled-not-removed");
+    let _runtime: PathBuf = crate::support_fixture_service_start::service_runtime(&scene.fixture)
+        .expect("the fixture's service");
+    a_removal_settled_without_removing_it(&scene);
+    let said: &str = "stand-in for the merge's line: this control settled the record itself and left the worktree";
+    let failure: String = the_handed_over_removal_finishes(&scene, said, 0, HANDOVER_PATIENCE)
+        .expect_err(
+            "a hand-over whose record settled without removing the worktree fails the wait",
+        );
+    assert!(
+        failure.contains("settled in `failed`, so the service kept the worktree"),
+        "the failure names what the record came to: {failure}"
+    );
+    assert!(
+        failure.contains("failed=[\"subvolume-delete-"),
+        "the failure lists the folder the record settled in: {failure}"
+    );
+    assert!(
+        failure.contains("[handed-over-removal] the hand-over did not finish"),
+        "the failure carries the moments the wait measured: {failure}"
+    );
+    assert!(
+        failure.contains("the service logged"),
+        "the failure carries the service's own words: {failure}"
+    );
+    assert!(
+        failure.contains(said),
+        "the failure carries what the merge said: {failure}"
+    );
+    assert!(
+        scene.linked.exists(),
+        "a control of a failure removes nothing: the worktree the product kept stands"
+    );
+    remove(&scene.fixture);
+}
+
+/// How long the service's removal is held when a control arms the stall point,
+/// in milliseconds.
+/// Why:
+///  The hold is longer than the bound the one control that arms it gives the wait,
+///  so the record is still claimed when that wait gives up,
+///  and it is short enough that the whole binary target pays a few seconds for it once.
+const STALLED_REMOVAL_MILLISECONDS: &str = "5000";
+
+/// The bound a control gives the wait when it means to read a slow hand-over,
+/// which is longer than a claim takes and far shorter than the hold.
+const SLOW_HANDOVER_PATIENCE: std::time::Duration = std::time::Duration::from_millis(3000);
+
+/// What:
+///  The record of this worktree's removal is written where a claim waits for it,
+///  the service claims it,
+///  and the wait that reads the record names the step the removal is held in.
+/// Why:
+///   The named control failed three whole gates and no log named the step,
+/// because the wait that would have named it never ran:
+///  every observed command waits for the after-commit work under a bound of the same sixty seconds,
+///  so a removal that is slow made that wait reach its bound first,
+///  and its own sentence,
+///  which names no record and prints no step,
+///  is what a gate read (issue 6345).
+///  What this control stages is the state a slow removal leaves:
+/// the record claimed,
+///  every proof behind it,
+///  and nothing of the worktree deleted.
+///  The service's removal is held at the instant it is claimed,
+///  by the two switches a build without the test-only feature answers nothing for,
+///  and the record is the product's own (`worktree_removal_item`),
+///  written where the hand-over writes it.
+///  What the wait must say is where the record stands,
+///  how long each step of the hand-over took,
+///  and what the service logged,
+///  and the service's log is where the stall names its own point.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const failure = theHandedOverRemovalFinishes(scene, said, took, SLOW_HANDOVER_PATIENCE); // must name `claimed` and the stall
+/// ```
+#[test]
+fn a_slow_hand_over_is_named_by_the_wait_that_reads_the_record() {
+    let scene: HeldScene = a_held_commit_a_merge_lands("binary-removal-held-slow-hand-over");
+    super::support::give_service_environment(
+        &scene.fixture,
+        git_policy_cli::service::service_fault::STALL_VARIABLE,
+        git_policy_cli::service::service_fault::WORKTREE_REMOVAL_CLAIMED,
+    );
+    super::support::give_service_environment(
+        &scene.fixture,
+        git_policy_cli::service::service_fault::STALL_MILLISECONDS_VARIABLE,
+        STALLED_REMOVAL_MILLISECONDS,
+    );
+    let pending: PathBuf = a_removal_record_waiting_for_the_service(&scene);
+    assert!(
+        pending.exists(),
+        "the record of this worktree's removal waits for a claim"
+    );
+    let said: &str = "stand-in for the merge's line: this control wrote the record and a commit woke the service";
+    let began_at_the_command: std::time::Instant = std::time::Instant::now();
+    let ran: Observed = observe_without_waiting_for_the_after_commit_work(
+        &mut wrapped_commit(
+            &scene.fixture,
+            scene.repo.as_path(),
+            &["commit", "--allow-empty", "--message=wake the service"],
+        ),
+        b"",
+    );
+    let command_took: u128 = began_at_the_command.elapsed().as_millis();
+    assert_eq!(ran.code, Some(0), "the commit ran: {}", stderr_of(&ran));
+    let failure: String =
+        the_handed_over_removal_finishes(&scene, said, command_took, SLOW_HANDOVER_PATIENCE)
+            .expect_err("a hand-over the service was held in fails the wait that reads the record");
+    assert!(
+        failure.contains("was still in flight when the bound"),
+        "the failure names the bound the record outlasted: {failure}"
+    );
+    assert!(
+        failure.contains("claimed=[\"subvolume-delete-"),
+        "the failure names the folder the record was claimed into: {failure}"
+    );
+    assert!(
+        failure.contains("test stall at worktree-removal-claimed for"),
+        "the failure carries the service's own line naming the step it was held in: {failure}"
+    );
+    assert!(
+        failure.contains("[handed-over-removal] the hand-over did not finish"),
+        "the failure carries the steps the hand-over took: {failure}"
+    );
+    remove(&scene.fixture);
+}

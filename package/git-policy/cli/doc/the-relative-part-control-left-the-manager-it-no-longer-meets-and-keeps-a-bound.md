@@ -162,6 +162,12 @@ The place the `..` folds to is `<holder>/name/run` and not `<holder>/run`:
 The machine's own `readlink -f` corrected the round's first reading of that before the assertion was written,
 and the assertion's message names the place.
 
+A note of 2026-12-08 records that the ledger is a folder of files now,
+`src/native/source_guard/test_waits_not_yet_bounded/`,
+one `.txt` file for each source folder,
+and the row this section names stood in the one file until that day.
+See `doc/the-ledger-of-unbounded-test-waits-is-one-file-for-each-source-folder-2026-12-08.md`.
+
 ## The waits this control keeps, and the ledger
 
 Two rows of `src/native/source_guard/test_waits_not_yet_bounded.txt` named this control:

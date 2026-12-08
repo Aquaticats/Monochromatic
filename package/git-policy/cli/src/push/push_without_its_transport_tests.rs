@@ -1,0 +1,297 @@
+//! Controls for the words a push stops with when the transport settings of its command are gone:
+//! what they say,
+//! and that the command they name pushes the branch as printed.
+
+use super::*;
+use std::path::PathBuf;
+
+/// What:
+///  A repository on `main`,
+///  its bare origin,
+///  the push's Git,
+///  and the commit the branch names.
+/// Why:
+///   The command the words name must be run against a real repository and a real remote,
+/// so the proof is that the remote holds the commit afterwards,
+/// not that the line reads correctly.
+struct World {
+    /// The root of this control's fixtures.
+    root: PathBuf,
+    /// The working repository.
+    repo: PathBuf,
+    /// Its bare origin.
+    origin: PathBuf,
+    /// The commit the branch names.
+    commit: String,
+}
+
+/// Build the world of one control.
+fn world(name: &str) -> World {
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture(name);
+    let origin: PathBuf = root.join("origin.git");
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        root.as_path(),
+        &[
+            "init",
+            "--quiet",
+            "--bare",
+            "--initial-branch=main",
+            origin.to_str().expect("a root that is text"),
+        ],
+    );
+    let repo: PathBuf =
+        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        repo.as_path(),
+        &[
+            "remote",
+            "add",
+            "origin",
+            origin.to_str().expect("a root that is text"),
+        ],
+    );
+    let commit: String =
+        crate::testing::test_support::git_text(repo.as_path(), &["rev-parse", "HEAD"]);
+    return World {
+        root,
+        repo,
+        origin,
+        commit,
+    };
+}
+
+/// The push's Git,
+/// asking the fixture's own real Git with no configuration of the account's.
+fn push_git(world: &World) -> PushGit {
+    return PushGit {
+        real_git: PathBuf::from(crate::testing::test_support::REAL_GIT),
+        cwd: world.repo.clone(),
+        environment: crate::testing::test_support::scratch_environment(),
+        lfs: false,
+    };
+}
+
+/// The push record an earlier `git push` of this branch would have written.
+fn push_item(world: &World) -> WorkItem {
+    return WorkItem {
+        kind: crate::landing::work_item_kinds_and_their_names::WorkKind::Push,
+        repository: world.repo.clone(),
+        git_dir: world.repo.join(".git"),
+        branch_ref: String::from("refs/heads/main"),
+        oid: world.commit.clone(),
+        parent: String::new(),
+        created: String::from("2026-11-12T12:00:00.000Z"),
+        tries: 0,
+        transport: true,
+    };
+}
+
+/// The words for the push of `world`,
+/// as the person's next command shows them,
+/// for the settings that are gone.
+fn words_of(
+    world: &World,
+    gone: TransportGone,
+) -> String {
+    let git: PushGit = push_git(world);
+    let item: WorkItem = push_item(world);
+    return crate::foundation::lazy_runtime::run_on_runtime(super::words(&git, &item, gone))
+        .expect("the plan asks only the local repository");
+}
+
+/// What:
+///  The words name the repository,
+///  the branch,
+///  why the settings are gone,
+///  and the command that pushes instead,
+///  as the last line and nothing else on it.
+/// Why:
+///   A person copies the line,
+/// and a control runs exactly what was printed,
+/// so the command may carry no other text.
+#[test]
+fn the_words_name_the_push_and_the_command_that_makes_it() {
+    let world: World = world("transport-gone");
+    let words: String = words_of(&world, TransportGone::TheServiceWasStartedAgain);
+    assert!(
+        words.contains(world.repo.to_str().expect("a path that is text")),
+        "{words}"
+    );
+    assert!(words.contains("refs/heads/main"), "{words}");
+    assert!(
+        words.contains("held only in the memory of the commit service"),
+        "{words}"
+    );
+    assert!(
+        words.contains("nothing was sent through another transport"),
+        "{words}"
+    );
+    let last: &str = words
+        .rsplit('\n')
+        .next()
+        .expect("the words have a last line");
+    assert!(
+        last.starts_with(&format!("Run this in {}: ", world.repo.display())),
+        "{last}"
+    );
+    let command: &str = last.split_once(": ").expect("the line names a command").1;
+    assert_eq!(
+        command,
+        format!("git push --set-upstream origin refs/heads/main:refs/heads/main"),
+        "the command is the one this push would have run: the branch, its remote and the upstream a branch without one takes"
+    );
+    crate::testing::disposable_test_folders::remove(world.root.as_path());
+}
+
+/// What:
+///  The command the words print pushes the branch,
+///  run exactly as printed.
+/// Why:
+///   A message that hands a person a command that fails is worse than no command:
+/// the push it replaces was stopped so that the commit could still reach the remote by hand.
+#[test]
+fn the_command_that_is_printed_pushes_the_branch() {
+    let world: World = world("transport-gone-runs");
+    let words: String = words_of(&world, TransportGone::TheServiceWasStartedAgain);
+    let command: String = words
+        .rsplit('\n')
+        .next()
+        .expect("the words have a last line")
+        .split_once(": ")
+        .expect("the line names a command")
+        .1
+        .to_string();
+    let run = std::process::Command::new("/bin/sh")
+        .current_dir(world.repo.as_path())
+        .arg("-c")
+        .arg(command.as_str())
+        .env_clear()
+        .env("PATH", "/usr/bin:/bin")
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
+        .output()
+        .expect("the printed command runs");
+    assert!(
+        run.status.success(),
+        "the printed command pushes: {}\n{}",
+        String::from_utf8_lossy(run.stdout.as_slice()),
+        String::from_utf8_lossy(run.stderr.as_slice())
+    );
+    let on_the_remote: std::process::Output =
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+            world.origin.as_path(),
+            &["rev-parse", "refs/heads/main"],
+        );
+    assert_eq!(
+        String::from_utf8_lossy(on_the_remote.stdout.as_slice()).trim(),
+        world.commit,
+        "the remote holds the commit the stopped push would have sent"
+    );
+    crate::testing::disposable_test_folders::remove(world.root.as_path());
+}
+
+/// What:
+///  A branch with no upstream and no `origin` has nowhere to be pushed,
+///  so the words name no command rather than one that cannot work.
+/// Why:
+///   The push this replaces would have been skipped for the same reason,
+/// and a command naming a remote that does not exist sends the person to a second failure.
+#[test]
+fn a_branch_with_nowhere_to_go_names_no_command() {
+    let world: World = world("transport-gone-nowhere");
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        world.repo.as_path(),
+        &["remote", "remove", "origin"],
+    );
+    let words: String = words_of(&world, TransportGone::TheServiceWasStartedAgain);
+    assert!(words.contains("names no remote to push to"), "{words}");
+    assert!(
+        !words.contains("git push"),
+        "no command is printed: {words}"
+    );
+    crate::testing::disposable_test_folders::remove(world.root.as_path());
+}
+
+/// What:
+///  A transport setting the request could not carry is told apart from a service that was started again:
+///  the words say the value is not text and never reached the service,
+///  and still print the command that pushes the branch.
+/// Why:
+///   A value that is not valid text cannot travel in a request line,
+/// so the push stops for a reason that no restart explains;
+/// words that blamed a restart would send the person to restart a service that is running.
+#[test]
+fn the_words_name_a_value_that_could_not_travel_apart_from_a_restart() {
+    let world: World = world("transport-unspellable");
+    let words: String = words_of(&world, TransportGone::TheValueCouldNotTravel);
+    assert!(words.contains("not valid text"), "{words}");
+    assert!(words.contains("could not travel"), "{words}");
+    assert!(
+        !words.contains("started again"),
+        "no restart is blamed for a value the request could not carry: {words}"
+    );
+    assert!(
+        words.contains("nothing was sent through another transport"),
+        "{words}"
+    );
+    let last: &str = words
+        .rsplit('\n')
+        .next()
+        .expect("the words have a last line");
+    assert!(
+        last.starts_with(&format!("Run this in {}: ", world.repo.display())),
+        "the command is printed: {last}"
+    );
+    crate::testing::disposable_test_folders::remove(world.root.as_path());
+}
+
+/// What:
+///  The reason a push stops is read from the record and from the list this service holds:
+///  a command that chose no transport may run,
+///  one whose list is gone stops for a restart,
+///  and one whose chosen value could not travel stops for that.
+/// Why:
+///   The decision used to sit inline where the push runs,
+/// and the two reasons it picks between owe a person different next steps;
+///  a wrong answer would blame a restart that never happened or let the manager's transport speak.
+#[test]
+fn the_reason_a_push_stops_is_read_from_the_record_and_the_list_it_holds() {
+    use crate::service::service_push_programs_held_in_memory::{
+        PushPrograms,
+        of,
+    };
+    let chosen: Vec<(std::ffi::OsString, std::ffi::OsString)> = vec![(
+        std::ffi::OsString::from("GIT_SSH_COMMAND"),
+        std::ffi::OsString::from("ssh -i /nowhere/key"),
+    )];
+    let carried: PushPrograms = of(chosen.as_slice());
+    assert_eq!(
+        super::gone(None, false),
+        None,
+        "a command that chose no transport never stops here"
+    );
+    assert_eq!(
+        super::gone(Some(&carried), false),
+        None,
+        "a list alone does not stop a push"
+    );
+    assert_eq!(
+        super::gone(None, true),
+        Some(TransportGone::TheServiceWasStartedAgain),
+        "a service that holds no list took the choice away"
+    );
+    assert_eq!(
+        super::gone(Some(&carried), true),
+        None,
+        "the list holds the chosen value, so the push runs with it"
+    );
+    let unspellable: PushPrograms = of(&[(std::ffi::OsString::from("GIT_SSH_COMMAND"), {
+        use std::os::unix::ffi::OsStringExt;
+        std::ffi::OsString::from_vec(b"ssh -i /nowhere/\xff".to_vec())
+    })]);
+    assert_eq!(
+        super::gone(Some(&unspellable), true),
+        Some(TransportGone::TheValueCouldNotTravel),
+        "the name travelled and the value could not, which is its own reason"
+    );
+}

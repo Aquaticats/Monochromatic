@@ -1,0 +1,191 @@
+//! Controls of the text a wait and a failure give the address of a service:
+//! a path a person can look at,
+//! an abstract name that is said to be a name,
+//! the descriptor the service manager passed in,
+//! and the one taker of a stale address whose claim the others leave alone.
+
+use super::*;
+use std::os::unix::net::UnixStream;
+use std::path::PathBuf;
+use std::time::Duration;
+
+/// The longest this control waits for anything of its own.
+/// Why a named window:
+///  the control's own wait is for a state its first taker reaches in a few instructions,
+/// and this window is what keeps a taker that never reaches it from holding the suite.
+const PATIENCE: Duration = Duration::from_secs(60);
+
+/// What:
+///  Every kind of address is named in words a person can act on,
+/// and an address that is no path never claims to be one.
+/// Why:
+///   The notice and the failure that end a wait name the address,
+/// which is the one fact that tells two worktrees'
+///  services apart;
+/// an abstract name has no file to look at,
+/// so naming it as a path would send the person to a file that does not exist.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(addressText({ path: '/run/user/1000/x.sock' })).toBe('/run/user/1000/x.sock');
+/// ```
+#[test]
+fn every_kind_of_address_is_named_in_words_a_person_can_act_on() {
+    let socket: PathBuf = PathBuf::from(
+        "/run/user/1000/monochromatic-git-policy-cli/0123456789abcdef0123456789abcdef.sock",
+    );
+    assert_eq!(
+        address_text(&Bind::Path(socket.clone())),
+        socket.display().to_string(),
+        "a path is the path"
+    );
+    let name: String = String::from("monochromatic-git-policy-cli-0123");
+    assert_eq!(
+        address_text(&Bind::Abstract(name.clone())),
+        format!("the name {name}"),
+        "an abstract name is said to be a name and never a path"
+    );
+    assert_eq!(
+        address_text(&Bind::Inherited),
+        String::from("the one this service was started with"),
+        "the descriptor the service manager passed in names no address of its own"
+    );
+}
+
+/// What:
+///  One of two servers that meet the same stale socket takes the address over,
+///  and the other leaves that address alone.
+/// Why:
+///  The review of `76a08c9fac` reproduced two live services for one worktree:
+///  the takeover was probe,
+///  unlink,
+///  bind,
+///  and two servers that both probed the same stale socket both unlinked and bound,
+///  the second unlink removing the first's live socket.
+///  The hold point here is inside the takeover,
+///  between the claim and the unlink,
+///  which is the window a tracer was needed to hold open before;
+///  nothing about it is timing.
+#[test]
+fn one_taker_of_a_stale_address_wins_and_the_other_leaves_the_winner_alone() {
+    // What: A folder of this control's own, short enough for a socket address.
+    // Why:  A socket address holds 107 bytes of path, so a fixture under the build directory could not name one.
+    let root: PathBuf = crate::testing::runtime_directory_folders::runtime_directory_parent(
+        "bind-one-winner",
+        usize::MAX,
+    );
+    // The address the two takers meet at.
+    let path: PathBuf = root.join("3f9a.sock");
+    // What: A socket a killed service left, bound once and given up.
+    // Why:  A refused socket file is the state a service killed at any instruction leaves behind.
+    drop(UnixListener::bind(path.as_path()).expect("a socket a service left"));
+
+    // What: A channel the first taker tells this control it stands inside the takeover through, and one the
+    //       control releases it on.
+    // Why:  The second taker must run its whole takeover while the first holds the claim, and a channel is what
+    //       lets the control wait for that state, bounded, rather than for a guess about timing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [told, heard] = channel(); const [letGo, waitHere] = channel();
+    // ```
+    let (told, heard) = std::sync::mpsc::channel::<()>();
+    let (let_go, wait_here) = std::sync::mpsc::channel::<()>();
+    // The address the first taker is handed, which it owns because the thread outlives this scope.
+    let first_path: PathBuf = path.clone();
+    // What: The first taker, a thread whose body is one bind at the seam.
+    // Why:  The control's own thread cannot stand inside the seam it must let another taker act beside.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const first = startThread(() => bindPathSeamed(path, () => { told.send(); waitHere.recv(); }));
+    // ```
+    let first = std::thread::spawn(move || {
+        return bind_path_seamed(first_path.as_path(), &mut move || {
+            // Tell this control the first taker stands inside its takeover.
+            let _told = told.send(());
+            // Wait until the second taker has run its whole takeover.
+            let _released = wait_here.recv();
+        });
+    });
+    // What: Wait for the first taker to stand inside its takeover, refused and claimed.
+    // Why:  A first taker that failed before its seam would never send, and the control must fail at its own bound
+    //       rather than hold the suite for a state that is not coming.
+    heard
+        .recv_timeout(PATIENCE)
+        .expect("the first taker stands inside its takeover");
+    // What: The second taker's whole takeover, run while the first holds the claim.
+    // Why:  Its answer is what the control is about: it must take nothing over.
+    let second: std::io::Result<UnixListener> = bind_path(path.as_path());
+    // Let the first taker finish its own takeover.
+    let _go = let_go.send(());
+    // The address the first taker bound, once its thread ended.
+    let winner: UnixListener = first
+        .join()
+        .expect("the first taker ends")
+        .expect("the first taker takes the address over");
+
+    // What: The refusal the second taker got, or a panic saying it bound an address another was taking over.
+    // Why:  Both takers binding is the defect this control holds.
+    let second_error: std::io::Error =
+        second.expect_err("the second taker must not bind an address another is taking over");
+    assert_eq!(
+        second_error.kind(),
+        std::io::ErrorKind::AddrInUse,
+        "the second taker leaves the address as it is: {second_error}"
+    );
+    // What: What the winner bound is what the path names: a connection at the address reaches the winner's own
+    //       listener, so nothing unlinked its file after it bound and no second socket stands there.
+    // Why:  Two live services for one worktree is what the review reproduced, and the address answering at the
+    //       winner is what says there is one.
+    assert!(
+        path.exists(),
+        "the address's file is there after the takeover"
+    );
+    // A connection at the address, which the winner must accept.
+    let _reaches: UnixStream =
+        UnixStream::connect(path.as_path()).expect("and it answers at the address");
+    // What: The connection the winner accepted, which is the one made at the address just above.
+    // Why:  Accepting it is what proves the path names the winner's own socket rather than another one.
+    let (at_the_address, _) = winner
+        .accept()
+        .expect("the connection at the address reaches the winner's own listener");
+    // Let the accepted connection go, as its own scope ends.
+    drop(at_the_address);
+}
+
+/// What:
+///  A takeover of a stale address leaves no claim file behind.
+/// Why:
+///  The claim is the kernel's lock on a file beside the address,
+///  made for the three system calls of a takeover and for nothing else;
+///  a file that stayed was a file the wrapper left in a runtime directory it served for good,
+///  which the review of `55f236a0a8`,
+///  finding 3,
+///  names.
+#[test]
+fn a_takeover_of_a_stale_address_leaves_no_claim_file() {
+    // A folder of this control's own, short enough for a socket address.
+    let root: std::path::PathBuf =
+        crate::testing::runtime_directory_folders::runtime_directory_parent(
+            "bind-claim-gone",
+            usize::MAX,
+        );
+    // The address this control takes over.
+    let path: std::path::PathBuf = root.join("3f9a.sock");
+    // What: The claim's own file beside the address, which is the file a takeover makes for its three calls.
+    // Why:  The control asks the claim's own answer for the name rather than spelling the ending itself.
+    let claim: std::path::PathBuf =
+        crate::service::service_address_takeover_claim::path(path.as_path());
+    // A socket a killed service left, bound once and given up.
+    drop(UnixListener::bind(path.as_path()).expect("a socket a killed service left"));
+    // The listener this takeover bound.
+    let taken: UnixListener = bind_path(path.as_path()).expect("a refused socket is taken over");
+    assert!(
+        !claim.exists(),
+        "the claim file goes with the takeover that made it: {}",
+        claim.display()
+    );
+    // Let the listener go, as its own scope ends.
+    drop(taken);
+}

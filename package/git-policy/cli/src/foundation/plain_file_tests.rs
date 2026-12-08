@@ -1,0 +1,199 @@
+//! Controls for reading only plain files.
+
+use super::*;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
+use std::path::PathBuf;
+
+/// A plain file is read whole,
+/// and one larger than the caller's limit is refused instead of truncated.
+#[test]
+fn a_plain_file_is_read_whole_and_a_larger_one_is_refused() {
+    let parent: PathBuf = fixture("plain-file-bytes");
+    let path: PathBuf = parent.join("record");
+    std::fs::write(path.as_path(), b"a record\n").expect("record");
+    assert_eq!(
+        read_plain_file(path.as_path(), 64).expect("read"),
+        b"a record\n"
+    );
+    assert_eq!(read_plain_text(path.as_path()).expect("text"), "a record\n");
+    std::fs::write(path.as_path(), vec![b'x'; 65]).expect("a longer record");
+    let refused: String = read_plain_file(path.as_path(), 64)
+        .expect_err("refused")
+        .to_string();
+    assert!(refused.contains("larger"), "{refused}");
+    remove(parent.as_path());
+}
+
+/// A caller's own limit bounds the text it reads,
+/// so a file the system's state sizes is refused rather than read whole.
+/// Why:
+///  The mount tables and child lists a command reads under `/proc` are as long as the mounts and children that exist,
+///  and the limit is the caller's because no one bound fits both a mount table and a process name.
+#[test]
+fn the_text_reader_takes_the_callers_own_limit() {
+    let parent: PathBuf = fixture("plain-file-text-limit");
+    let path: PathBuf = parent.join("table");
+    std::fs::write(path.as_path(), "a record\n").expect("record");
+    assert_eq!(
+        read_plain_text_at(path.as_path(), 64).expect("text"),
+        "a record\n"
+    );
+    std::fs::write(path.as_path(), vec![b'x'; 65]).expect("a longer record");
+    let refused: String = read_plain_text_at(path.as_path(), 64)
+        .expect_err("refused")
+        .to_string();
+    assert!(refused.contains("larger"), "{refused}");
+    assert_eq!(
+        read_plain_text_at(path.as_path(), MOUNT_TABLE_LIMIT)
+            .expect("under the mount table's own bound")
+            .len(),
+        65
+    );
+    remove(parent.as_path());
+}
+
+/// A named pipe and a directory are each refused at once,
+/// and a symbolic link is not followed.
+#[test]
+fn anything_that_is_not_a_plain_file_is_refused_at_once() {
+    let parent: PathBuf = fixture("plain-file-kinds");
+    let pipe: PathBuf = parent.join("pipe");
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(pipe.as_path(), 0o600)
+        .expect("named pipe");
+    let read = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+        return read_plain_file(pipe.as_path(), SMALL_FILE_LIMIT).map_err(|error| {
+            return error.to_string();
+        });
+    });
+    let Some(outcome) = read else {
+        panic!("reading a named pipe did not finish within five seconds")
+    };
+    let refused: String = outcome.expect_err("refused");
+    assert!(refused.contains("not a plain file"), "{refused}");
+    let directory: PathBuf = parent.join("directory");
+    std::fs::create_dir(directory.as_path()).expect("directory");
+    assert!(
+        read_plain_file(directory.as_path(), SMALL_FILE_LIMIT)
+            .expect_err("refused")
+            .to_string()
+            .contains("not a plain file")
+    );
+    let record: PathBuf = parent.join("record");
+    std::fs::write(record.as_path(), b"a record\n").expect("record");
+    let link: PathBuf = parent.join("link");
+    std::os::unix::fs::symlink(record.as_path(), link.as_path()).expect("link");
+    assert!(
+        read_plain_file(link.as_path(), SMALL_FILE_LIMIT).is_err(),
+        "a link is not followed"
+    );
+    assert_eq!(
+        read_plain_file(record.as_path(), SMALL_FILE_LIMIT).expect("the file itself"),
+        b"a record\n"
+    );
+    remove(parent.as_path());
+}
+
+/// What:
+///  A plain file is written whole,
+/// and a link,
+/// a named pipe or a directory at the name is refused.
+/// Why:
+///   A write that follows a link replaces the file it points at,
+/// and one that opens a named pipe waits for a reader;
+///  both are entries another process may leave at a name the wrapper writes.
+#[test]
+fn a_plain_file_is_written_and_anything_else_is_refused() {
+    let parent: PathBuf = fixture("plain-file-write");
+    let record: PathBuf = parent.join("record");
+    write_plain_file(record.as_path(), b"a manifest\n").expect("an ordinary name is written");
+    assert_eq!(
+        read_plain_file(record.as_path(), SMALL_FILE_LIMIT).expect("read"),
+        b"a manifest\n"
+    );
+    write_plain_file(record.as_path(), b"shorter")
+        .expect("a name that is already a plain file is written over");
+    assert_eq!(
+        read_plain_file(record.as_path(), SMALL_FILE_LIMIT).expect("read"),
+        b"shorter"
+    );
+    let link: PathBuf = parent.join("link");
+    std::os::unix::fs::symlink(record.as_path(), link.as_path()).expect("link");
+    assert!(
+        write_plain_file(link.as_path(), b"through").is_err(),
+        "a link is not written through"
+    );
+    assert_eq!(
+        read_plain_file(record.as_path(), SMALL_FILE_LIMIT).expect("read"),
+        b"shorter",
+        "the file it points at keeps its bytes"
+    );
+    let pipe: PathBuf = parent.join("pipe");
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(pipe.as_path(), 0o600)
+        .expect("named pipe");
+    let written =
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            return write_plain_file(pipe.as_path(), b"into a pipe")
+                .map_err(|error| return error.to_string());
+        });
+    let Some(finished) = written else {
+        panic!("writing a named pipe did not finish within five seconds")
+    };
+    let refused: String = finished.expect_err("refused");
+    assert!(refused.contains("not a plain file"), "{refused}");
+    let directory: PathBuf = parent.join("directory");
+    std::fs::create_dir(directory.as_path()).expect("directory");
+    assert!(
+        write_plain_file(directory.as_path(), b"into a directory").is_err(),
+        "a directory is refused"
+    );
+    remove(parent.as_path());
+}
+
+/// Text that is not UTF-8 is refused as not text,
+/// and the same bytes are still read as bytes.
+#[test]
+fn bytes_that_are_not_text_are_refused_as_text() {
+    let parent: PathBuf = fixture("plain-file-text");
+    let path: PathBuf = parent.join("record");
+    std::fs::write(path.as_path(), [0xff_u8, 0xfe]).expect("bytes");
+    let refused: String = read_plain_text(path.as_path())
+        .expect_err("not text")
+        .to_string();
+    assert!(refused.contains("not text"), "{refused}");
+    assert_eq!(
+        read_plain_file(path.as_path(), SMALL_FILE_LIMIT).expect("bytes"),
+        [0xff_u8, 0xfe]
+    );
+    remove(parent.as_path());
+}
+
+/// A named pipe and a directory both open at once through the non-blocking open,
+/// which asks nothing about the type,
+/// so a caller that sets a time on a name cannot be made to wait (issue 6415).
+#[test]
+fn the_non_blocking_open_answers_a_pipe_and_a_directory_at_once() {
+    let parent: PathBuf = fixture("plain-file-open-without-blocking");
+    let pipe: PathBuf = parent.join("pipe");
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(pipe.as_path(), 0o600)
+        .expect("named pipe");
+    let directory: PathBuf = parent.join("directory");
+    std::fs::create_dir(directory.as_path()).expect("directory");
+    let opened =
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            let on_a_pipe: bool = open_without_blocking(pipe.as_path()).is_ok();
+            let on_a_directory: bool = open_without_blocking(directory.as_path()).is_ok();
+            return (on_a_pipe, on_a_directory);
+        });
+    let Some((on_a_pipe, on_a_directory)) = opened else {
+        panic!("the non-blocking open waited on a name it should answer at once")
+    };
+    assert!(on_a_pipe, "a pipe opens without a writer");
+    assert!(
+        on_a_directory,
+        "a directory opens, because a caller may set its time"
+    );
+    remove(parent.as_path());
+}

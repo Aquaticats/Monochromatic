@@ -31,11 +31,11 @@ A file neither the rows nor these rules place has a row in `decided/`.
 
 One JSON file for each source folder,
 named for the folder's path under `src/` with each slash written as two underscores:
-`native/lock` is `decided/native__lock.json`.
+`lock` is `decided/native__lock.json`.
 
 Each file is one JSON object.
 A key is a source file's path under `src/`,
-such as `native/lock/index_lock_evidence.rs`.
+such as `lock/index_lock_evidence.rs`.
 Its value is an object of four strings:
 
 - `crate`:
@@ -54,6 +54,32 @@ A sidecar,
 a file whose name ends in `_tests.rs`,
 has no row:
 it follows its subject.
+The tree names a sidecar's subject in three places,
+read in this order:
+a `#[path = "..."]` line of a file of the sidecar's own folder,
+a plain `mod` line of that folder's own index file,
+and the crate's `Cargo.toml`,
+whose `[[test]]` sections name the root of a test target.
+The command that counts the split reads the same three places,
+in `bin/the-crate-split-rounds-left-subjects-of-sidecars.ts`,
+and `bin/native-source-folder-placement.ts` is the tool that places a file by them.
+A file a `#[path]` line names follows the file that holds the line,
+wherever the sidecar's own name would have sent it.
+A file the folder's index declares with a `mod` line follows that index like any other sidecar,
+so it stands where the index's placement puts it and keeps its own name;
+an index no row and no rule places leaves that file nowhere to follow,
+so the move refuses the file too,
+naming the index's own refusal,
+and a file the index declares whose name also begins a module beside it follows the index and never that module,
+which is why `push/push_minimum_rate_socket_tests.rs` and
+`testing/fixture_root_taking_any_name_of_unit_tests.rs` are refused with their index's refusal
+until the round that splits an index has merged.
+The root of a test target is no sidecar and follows no subject:
+the crate's manifest names where it stands,
+and a row of its own in `decided/` plans it,
+while the `#[path]` lines of its own text declare the modules of its folder,
+which follow it as they follow any other subject.
+A `_tests.rs` file no place finds is refused by name.
 It follows its subject however the subject is placed:
 by a row of the planning data,
 by the split rule,
@@ -205,3 +231,11 @@ The tool that moves the files reads the planning data,
 the rules and these rows,
 refuses a file that none of them places,
 and writes each target folder's new index with that folder's `what_it_holds` as the first line of its top doc.
+It reads `the-group-of-each-target-folder.json` for the shelf a target folder stands under,
+and `the-libraries-the-split-lifts.json` for the crate names it may place a file under,
+and it writes the path each file takes from those two files:
+a folder of a group stands under its shelf,
+an entry of one folder stands in `src/` itself,
+a lifted library's folders stand under the folder its name is spelled as,
+and a folded library's folders stand under the shelf its own row gives,
+so a folded name has no interim folder and no folder is named for it.

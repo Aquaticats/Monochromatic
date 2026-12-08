@@ -1,0 +1,430 @@
+//! What:
+//!  The merge a command saved beside an open merge,
+//!  made again by the next command on the head the open merge concluded at:
+//!  the clean making,
+//!  the conflict that keeps today's ending,
+//!  a name that is gone,
+//!  the person's own bytes in the way,
+//!  and a capture that leaves the ending alone.
+//! Why:
+//!  The owner decided on 2026-12-04 what this state ends in
+//!  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+//!  "After the open merge is concluded,
+//!  the next git command merges the typed branch again"),
+//!  and every state the decision does not cover keeps the ending the tool already has:
+//!  the saved commit on its side ref,
+//!  named.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! expect(outcomes[0].action).toEqual('merged-again'); expect(await keptRefs()).toEqual([]);
+//! ```
+
+use super::fixtures::{
+    A_CONTROLS_MERGE,
+    World,
+    dead_owner,
+    place,
+    saved_beside_an_open_merge_of,
+    world,
+};
+use crate::merge::merge_isolation_journal::{
+    MergeIntent,
+    write_merge_intent,
+};
+use crate::merge::merge_isolation_recovery_record::MergeRecoveryAction;
+use crate::merge::merge_isolation_recovery_records::recover_interrupted_merges;
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::git_text;
+use std::path::PathBuf;
+
+/// The side ref a control's saved merge is kept on.
+const THE_SIDE_REF: &str = "refs/cli-git/kept/7";
+
+/// The ref the control typed,
+/// which the world's own `feature` branch holds.
+const THE_TYPED_REF: &str = "refs/heads/feature";
+
+/// What:
+///  The commit that concludes the open merge,
+///  which is an unrelated file in the branch,
+///  and the commit the branch names after it.
+/// Why:
+///  The conclusion is what moves the branch the saved merge was computed on,
+///  and it is the head the make-again is computed on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aConclusionOn(world, file): string { write(world.repo, file, 'concluded'); git(['add', file]); git(['commit', '--quiet', '-m', 'concluded']); return revParse('main'); }
+/// ```
+fn a_conclusion_on(
+    world: &World,
+    file: &str,
+) -> String {
+    std::fs::write(world.repo.join(file), b"concluded\n").expect("the conclusion's file");
+    git(world.repo.as_path(), &["add", "--", file]);
+    git(
+        world.repo.as_path(),
+        &["commit", "--quiet", "--message=concluded", "--", file],
+    );
+    return git_text(world.repo.as_path(), &["rev-parse", "main"]);
+}
+
+/// What:
+///  Every record in the worktree's record folder,
+///  as the next command would list them.
+/// Why:
+///  A record that stayed is one the next command settles again,
+///  and the make-again removes it once the merge is in the branch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const recordsLeft = (world) => readdir(world.gitDir + '/monochromatic-git-policy-cli-merges').filter((n) => n.endsWith('.json'));
+/// ```
+fn records_left(world: &World) -> Vec<PathBuf> {
+    return crate::merge::merge_isolation_journal::list_merge_intents(world.git_dir.as_path())
+        .expect("the record folder");
+}
+
+/// What:
+///  The side refs the worktree keeps,
+///  read the way a person lists them.
+/// Why:
+///  A control that reads one ref by name cannot tell a ref that went from a Git that failed,
+///  and the fixture's own Git refuses to answer for a ref that names nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const keptRefs = (world) => git('for-each-ref', '--format=%(refname)', 'refs/cli-git/kept').split('\n').filter(Boolean);
+/// ```
+fn kept_refs(world: &World) -> Vec<String> {
+    let listed: String = git_text(
+        world.repo.as_path(),
+        &["for-each-ref", "--format=%(refname)", "refs/cli-git/kept"],
+    );
+    return listed
+        .lines()
+        .map(|line| return line.trim().to_owned())
+        .filter(|name| return !name.is_empty())
+        .collect();
+}
+
+/// What:
+///  A saved merge beside an open merge whose branch has moved is made again on the head it now names:
+///  the branch names a merge of the branch that was typed,
+///  the side ref goes with the record,
+///  and the line says what was done.
+/// Why:
+///  That is the ending the owner chose for this state,
+///  and it is the one the controls of the tool did not have before:
+///  the record went,
+///  the side ref stayed,
+///  and the line said the merge could not land as it was saved.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = savedBesideAnOpenMerge(world, id, side, 'refs/heads/feature'); const concluded = aConclusionOn(world, 'z.txt');
+/// const outcomes = await recover(...); expect(outcomes[0].action).toEqual('merged-again');
+/// expect(parents('main')).toEqual([concluded, await revParse('feature')]); expect(await keptRefs()).toEqual([]); expect(exists(record)).toBe(false);
+/// ```
+#[test]
+fn a_saved_merge_is_made_again_on_the_head_the_branch_moved_to() {
+    let world: World = world("merge-recovery-made-again");
+    let record: PathBuf =
+        saved_beside_an_open_merge_of(&world, A_CONTROLS_MERGE, THE_SIDE_REF, THE_TYPED_REF);
+    let feature: String = git_text(world.repo.as_path(), &["rev-parse", "feature"]);
+    let concluded: String = a_conclusion_on(&world, "z.txt");
+    let mut said: Vec<u8> = Vec::new();
+    let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
+        .expect("the command goes on");
+    let text: String = String::from_utf8(said).expect("the notices are UTF-8");
+    assert_eq!(outcomes[0].action, MergeRecoveryAction::MergedAgain);
+    assert!(
+        text.contains(&format!("the merge saved on {THE_SIDE_REF} was made again")),
+        "the line says the merge was made again: {text}"
+    );
+    assert!(
+        text.contains("feature merges cleanly into what main now holds"),
+        "the line names what was merged and where: {text}"
+    );
+    assert!(
+        text.contains(world.new_oid.as_str()),
+        "the line names the commit that was saved first: {text}"
+    );
+    let landed: String = git_text(world.repo.as_path(), &["rev-parse", "main"]);
+    let parents: Vec<String> = git_text(
+        world.repo.as_path(),
+        &["rev-list", "--parents", "-n", "1", landed.as_str()],
+    )
+    .split_whitespace()
+    .skip(1)
+    .map(String::from)
+    .collect();
+    assert_eq!(
+        parents,
+        vec![concluded, feature],
+        "the branch names a merge of the branch that was typed on the head the conclusion made"
+    );
+    assert!(
+        kept_refs(&world).is_empty(),
+        "the side ref went with the record"
+    );
+    assert!(
+        world.repo.join("dir/new.txt").exists(),
+        "the merge the person typed is in the checkout"
+    );
+    assert!(!record.exists(), "the record is gone");
+    assert!(
+        records_left(&world).is_empty(),
+        "nothing is left for the next command to settle"
+    );
+    git(world.repo.as_path(), &["fsck", "--strict", "--no-dangling"]);
+    remove(world.parent.as_path());
+}
+
+/// What:
+///  A saved merge whose branch would conflict with the head it moved to keeps the ending the tool has:
+///  nothing is written,
+///  the record goes,
+///  and the side ref keeps the commit.
+/// Why:
+///  The owner's answer starts nothing when what was typed would conflict there,
+///  and this is the state the tool already answers with a named side ref.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = savedBesideAnOpenMerge(world, id, side, 'refs/heads/feature'); const concluded = aConclusionOn(world, 'f.txt');
+/// const outcomes = await recover(...); expect(outcomes[0].action).toEqual('saved-branch-moved');
+/// expect(revParse('main')).toEqual(concluded); expect(revParse(side)).toEqual(world.newOid); expect(exists(record)).toBe(false);
+/// ```
+#[test]
+fn a_saved_merge_that_would_conflict_stays_on_its_side_ref() {
+    let world: World = world("merge-recovery-made-again-conflict");
+    let record: PathBuf =
+        saved_beside_an_open_merge_of(&world, A_CONTROLS_MERGE, THE_SIDE_REF, THE_TYPED_REF);
+    // The typed branch changes `f.txt`, so a conclusion that changes it too is what the second merge conflicts with.
+    let concluded: String = a_conclusion_on(&world, "f.txt");
+    let mut said: Vec<u8> = Vec::new();
+    let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
+        .expect("the command goes on");
+    let text: String = String::from_utf8(said).expect("the notices are UTF-8");
+    assert_eq!(outcomes[0].action, MergeRecoveryAction::SavedBranchMoved);
+    assert!(
+        text.contains(&format!("the merge saved on {THE_SIDE_REF} does not apply"))
+            && text.contains("cannot land as it was saved"),
+        "the line is the one the tool prints today: {text}"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["rev-parse", "main"]),
+        concluded,
+        "the branch was not moved"
+    );
+    assert_eq!(
+        kept_refs(&world),
+        vec![String::from(THE_SIDE_REF)],
+        "the saved commit is still on its side ref"
+    );
+    assert!(!record.exists(), "the record is gone");
+    remove(world.parent.as_path());
+}
+
+/// What:
+///  A saved merge whose typed ref is gone keeps the ending the tool has,
+///  and the record of a release before this one is the same case.
+/// Why:
+///  The owner's answer merges the branch that was typed again,
+///  which no command can do for a name that resolves to nothing or for a record that names no name at all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = savedBesideAnOpenMerge(world, id, side, 'refs/heads/feature'); git(['branch', '-D', 'feature']);
+/// const concluded = aConclusionOn(world, 'z.txt'); const outcomes = await recover(...);
+/// expect(outcomes[0].action).toEqual('saved-branch-moved'); expect(revParse('main')).toEqual(concluded);
+/// ```
+#[test]
+fn a_saved_merge_whose_typed_ref_is_gone_stays_on_its_side_ref() {
+    let world: World = world("merge-recovery-made-again-ref-gone");
+    let record: PathBuf =
+        saved_beside_an_open_merge_of(&world, A_CONTROLS_MERGE, THE_SIDE_REF, THE_TYPED_REF);
+    git(
+        world.repo.as_path(),
+        &["branch", "--delete", "--force", "feature"],
+    );
+    let concluded: String = a_conclusion_on(&world, "z.txt");
+    let mut said: Vec<u8> = Vec::new();
+    let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
+        .expect("the command goes on");
+    assert_eq!(outcomes[0].action, MergeRecoveryAction::SavedBranchMoved);
+    assert_eq!(
+        git_text(world.repo.as_path(), &["rev-parse", "main"]),
+        concluded,
+        "the branch was not moved"
+    );
+    assert!(
+        !record.exists(),
+        "the record goes, so nothing stops the next command"
+    );
+    assert_eq!(
+        kept_refs(&world),
+        vec![String::from(THE_SIDE_REF)],
+        "the saved commit is still on its side ref"
+    );
+    remove(world.parent.as_path());
+}
+
+/// What:
+///  A record that names no ref that was typed keeps the ending the tool has,
+///  which is what a record written by the release before this one gets.
+/// Why:
+///  The name the make-again resolves is the one field a record of version 2 does not carry,
+///  and a merge nothing can be made again for stays where it was saved.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = savedBesideAnOpenMerge(world, id, side); const concluded = aConclusionOn(world, 'z.txt');
+/// const outcomes = await recover(...); expect(outcomes[0].action).toEqual('saved-branch-moved'); expect(revParse('main')).toEqual(concluded);
+/// ```
+#[test]
+fn a_record_that_names_no_typed_ref_stays_on_its_side_ref() {
+    let world: World = world("merge-recovery-made-again-no-ref");
+    git(
+        world.repo.as_path(),
+        &[
+            "update-ref",
+            "--no-deref",
+            THE_SIDE_REF,
+            world.new_oid.as_str(),
+        ],
+    );
+    let intent: MergeIntent = MergeIntent {
+        owner: dead_owner(A_CONTROLS_MERGE),
+        repository_root: world.repo.clone(),
+        target_ref: Some(String::from("refs/heads/main")),
+        old_oid: world.old_oid.clone(),
+        new_oid: world.new_oid.clone(),
+        side_ref: Some(String::from(THE_SIDE_REF)),
+        carried: None,
+        typed_ref: None,
+    };
+    let record: PathBuf =
+        write_merge_intent(world.git_dir.as_path(), &intent).expect("the record of a saved merge");
+    let concluded: String = a_conclusion_on(&world, "z.txt");
+    let mut said: Vec<u8> = Vec::new();
+    let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
+        .expect("the command goes on");
+    assert_eq!(outcomes[0].action, MergeRecoveryAction::SavedBranchMoved);
+    assert_eq!(
+        git_text(world.repo.as_path(), &["rev-parse", "main"]),
+        concluded,
+        "the branch was not moved"
+    );
+    assert!(!record.exists(), "the record is gone");
+    remove(world.parent.as_path());
+}
+
+/// What:
+///  A saved merge whose second merge would write over a path holding the person's own bytes keeps the ending the
+///  tool has,
+///  and their bytes are still there.
+/// Why:
+///  No merge of this command writes over the person's own work,
+///  and the put-back the ending the tool has performs leaves those bytes where they are.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = savedBesideAnOpenMerge(world, id, side, 'refs/heads/feature'); const concluded = aConclusionOn(world, 'z.txt');
+/// write(world.repo, 'f.txt', 'the person');
+/// const outcomes = await recover(...); expect(outcomes[0].action).toEqual('saved-branch-moved'); expect(read('f.txt')).toEqual('the person');
+/// ```
+#[test]
+fn a_saved_merge_over_the_persons_own_bytes_stays_on_its_side_ref() {
+    let world: World = world("merge-recovery-made-again-personal-bytes");
+    let record: PathBuf =
+        saved_beside_an_open_merge_of(&world, A_CONTROLS_MERGE, THE_SIDE_REF, THE_TYPED_REF);
+    let concluded: String = a_conclusion_on(&world, "z.txt");
+    std::fs::write(world.repo.join("f.txt"), b"the person's own line\n")
+        .expect("the person's file");
+    let mut said: Vec<u8> = Vec::new();
+    let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
+        .expect("the command goes on");
+    assert_eq!(outcomes[0].action, MergeRecoveryAction::SavedBranchMoved);
+    assert_eq!(
+        git_text(world.repo.as_path(), &["rev-parse", "main"]),
+        concluded,
+        "the branch was not moved"
+    );
+    assert_eq!(
+        std::fs::read_to_string(world.repo.join("f.txt")).expect("the person's file"),
+        "the person's own line\n",
+        "their bytes are exactly where they were"
+    );
+    assert!(!record.exists(), "the record is gone");
+    remove(world.parent.as_path());
+}
+
+/// What:
+///  A saved merge whose record captured the person's own work leaves the ending to the tool,
+///  because the put-back of those bytes is what that ending does.
+/// Why:
+///  The make-again would write the merge's paths over a capture's bytes,
+///  and the owner's writing about a lock that kept them is the ending that puts them back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = savedBesideAnOpenMerge(world, id, side, 'refs/heads/feature', capture); const concluded = aConclusionOn(world, 'z.txt');
+/// const outcomes = await recover(...); expect(outcomes[0].action).toEqual('saved-branch-moved'); expect(revParse('main')).toEqual(concluded);
+/// ```
+#[test]
+fn a_saved_merge_that_captured_the_persons_work_stays_on_its_side_ref() {
+    let world: World = world("merge-recovery-made-again-capture");
+    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+        crate::testing::test_support::git_context();
+    std::fs::write(world.repo.join("f.txt"), b"the person's own line\n")
+        .expect("the person's file");
+    let capture: crate::merge::merge_isolation_carry_parts::Capture =
+        crate::merge::merge_isolation_carry_ref::keep_capture(
+            &context,
+            world.repo.as_path(),
+            &crate::merge::merge_isolation_carry::capture_work(
+                &context,
+                world.repo.as_path(),
+                &[b"f.txt".to_vec()],
+            )
+            .expect("the capture"),
+        )
+        .expect("kept");
+    git(
+        world.repo.as_path(),
+        &[
+            "update-ref",
+            "--no-deref",
+            THE_SIDE_REF,
+            world.new_oid.as_str(),
+        ],
+    );
+    let intent: MergeIntent = MergeIntent {
+        owner: dead_owner(A_CONTROLS_MERGE),
+        repository_root: world.repo.clone(),
+        target_ref: Some(String::from("refs/heads/main")),
+        old_oid: world.old_oid.clone(),
+        new_oid: world.new_oid.clone(),
+        side_ref: Some(String::from(THE_SIDE_REF)),
+        carried: Some(capture),
+        typed_ref: Some(String::from(THE_TYPED_REF)),
+    };
+    let record: PathBuf =
+        write_merge_intent(world.git_dir.as_path(), &intent).expect("the record of a saved merge");
+    let concluded: String = a_conclusion_on(&world, "z.txt");
+    let mut said: Vec<u8> = Vec::new();
+    let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
+        .expect("the command goes on");
+    assert_eq!(outcomes[0].action, MergeRecoveryAction::SavedBranchMoved);
+    assert_eq!(
+        git_text(world.repo.as_path(), &["rev-parse", "main"]),
+        concluded,
+        "the branch was not moved"
+    );
+    assert!(!record.exists(), "the record is gone");
+    remove(world.parent.as_path());
+}

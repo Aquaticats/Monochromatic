@@ -5,963 +5,959 @@
 # How: a line is `uses <folder> -> <folder>`, paths relative to package/git-policy/cli.
 #      A line matches only while the use is still made and its two folders are still in one loop.
 #      A line that matches nothing is a finding, so a round that untangles a use deletes its line.
-glob src/native/service/service_server_land_group.rs crate::service::service_server_land_group_owed_pushes
-glob src/native/worktree_copying/worktree_copy_stage_claim_reaping.rs crate::worktree_copying::worktree_copy_interrupted_add_settlement
-group-file src/native/health checkout_layout.rs
-group-file src/native/health doctor.rs
-group-file src/native/health doctor_config.rs
-group-file src/native/health doctor_filesystem.rs
-group-file src/native/health doctor_fsmonitor.rs
-group-file src/native/health doctor_hook_entries.rs
-group-file src/native/health external_hooks.rs
-group-file src/native/health hooks_path_values.rs
-group-file src/native/health lfs_shims.rs
-group-file src/native/health traditional_hook_warning.rs
-group-file src/native/invocation action.rs
-group-file src/native/invocation alias_value.rs
-group-file src/native/invocation announced_query.rs
-group-file src/native/invocation chain_starts_record.rs
-group-file src/native/invocation child_environment.rs
-group-file src/native/invocation effective_target.rs
-group-file src/native/invocation entry.rs
-group-file src/native/invocation entry_forward_action_planning.rs
-group-file src/native/invocation entry_push_stacking_and_lfs_upload.rs
-group-file src/native/invocation entry_repository_link_stop.rs
-group-file src/native/invocation entry_rules_text_change_warm.rs
-group-file src/native/invocation entry_run_forwarded_actions.rs
-group-file src/native/invocation entry_zfs_slot_commands.rs
-group-file src/native/invocation entry_zfs_slot_commands_the_unread_place.rs
-group-file src/native/invocation escape_hatch.rs
-group-file src/native/invocation exit_report_written.rs
-group-file src/native/invocation external_git_command.rs
-group-file src/native/invocation external_git_command_the_git_dir_the_shell_reads.rs
-group-file src/native/invocation forwarded_command.rs
-group-file src/native/invocation forwarded_command_without_autocorrection.rs
-group-file src/native/invocation forwarding.rs
-group-file src/native/invocation git_builtins.rs
-group-file src/native/invocation git_version.rs
-group-file src/native/invocation git_version_cache.rs
-group-file src/native/invocation global_arguments.rs
-group-file src/native/invocation global_arguments_pathspec_modes.rs
-group-file src/native/invocation guarded_forwarded_command.rs
-group-file src/native/invocation hooks_off.rs
-group-file src/native/invocation lfs_install_arguments.rs
-group-file src/native/invocation lfs_install_request.rs
-group-file src/native/invocation management.rs
-group-file src/native/invocation management_action_notes.rs
-group-file src/native/invocation management_arguments.rs
-group-file src/native/invocation management_direct_commands.rs
-group-file src/native/invocation management_selection.rs
-group-file src/native/invocation management_service_repository_selection.rs
-group-file src/native/invocation management_service_settle_earlier_batches.rs
-group-file src/native/invocation management_service_stop.rs
-group-file src/native/invocation management_service_stop_units_of_removed_worktrees.rs
-group-file src/native/invocation panic_notice.rs
-group-file src/native/invocation real_git.rs
-group-file src/native/invocation real_git_candidate.rs
-group-file src/native/invocation real_git_record.rs
-group-file src/native/invocation real_git_resolution.rs
-group-file src/native/invocation repository_selection.rs
-group-file src/native/invocation start_marker.rs
-group-file src/native/invocation started_as_git.rs
-group-file src/native/invocation startup_gate.rs
-group-file src/native/invocation wrapped_command.rs
-group-file src/native/invocation wrapped_command_notices_snapshots_and_manual_push.rs
-group-file src/native/invocation wrapper_controls.rs
-group-file src/native/invocation wrapper_invocation.rs
-link src/native/checkout_boot_units/uses/testing not-a-source-folder
-link src/native/the_dataset_the_checkout_sits_on/uses/testing not-a-source-folder
-link src/native/worktree_clone_removal_cancel/uses/testing not-a-source-folder
-missing-link src/native/account_companion -> src/native/foundation
-missing-link src/native/account_companion -> src/native/process
-missing-link src/native/account_companion -> src/native/start_probe
-missing-link src/native/candidate -> src/native/config
-missing-link src/native/candidate -> src/native/conflict
-missing-link src/native/candidate -> src/native/foundation
-missing-link src/native/candidate -> src/native/push
-missing-link src/native/candidate -> src/native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
-missing-link src/native/candidate -> src/native/repo_read
-missing-link src/native/candidate -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
-missing-link src/native/candidate -> src/native/service
-missing-link src/native/candidate -> src/native/transaction
-missing-link src/native/candidate -> src/native/worktree_copying
-missing-link src/native/command -> src/native/conflict
-missing-link src/native/command -> src/native/foundation
-missing-link src/native/command -> src/native/repo_read
-missing-link src/native/command -> src/native/subvolume
-missing-link src/native/command -> src/native/transaction
-missing-link src/native/command -> src/native/worktree
-missing-link src/native/commit -> src/native/candidate
-missing-link src/native/commit -> src/native/command
-missing-link src/native/commit -> src/native/config
-missing-link src/native/commit -> src/native/conflict
-missing-link src/native/commit -> src/native/foundation
-missing-link src/native/commit -> src/native/index
-missing-link src/native/commit -> src/native/landing
-missing-link src/native/commit -> src/native/markdown
-missing-link src/native/commit -> src/native/process
-missing-link src/native/commit -> src/native/push
-missing-link src/native/commit -> src/native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
-missing-link src/native/commit -> src/native/repo_read
-missing-link src/native/commit -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
-missing-link src/native/commit -> src/native/running_every_check_in_order/the_built_in_policies
-missing-link src/native/commit -> src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs
-missing-link src/native/commit -> src/native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
-missing-link src/native/commit -> src/native/service
-missing-link src/native/commit -> src/native/shadow
-missing-link src/native/commit -> src/native/transaction
-missing-link src/native/commit -> src/native/understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper
-missing-link src/native/commit -> src/native/worktree
-missing-link src/native/config -> src/native/conflict
-missing-link src/native/config -> src/native/foundation
-missing-link src/native/config -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
-missing-link src/native/config -> src/native/transaction
-missing-link src/native/config -> src/native/understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper
-missing-link src/native/config -> src/native/worktree
-missing-link src/native/conflict -> src/native/command
-missing-link src/native/conflict -> src/native/config
-missing-link src/native/conflict -> src/native/foundation
-missing-link src/native/conflict -> src/native/repo_read
-missing-link src/native/conflict -> src/native/service
-missing-link src/native/conflict -> src/native/shadow
-missing-link src/native/conflict -> src/native/subvolume
-missing-link src/native/conflict -> src/native/transaction
-missing-link src/native/conflict -> src/native/worktree
-missing-link src/native/dependent_version -> src/native/candidate
-missing-link src/native/dependent_version -> src/native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
-missing-link src/native/dependent_version -> src/native/repo_read
-missing-link src/native/dependent_version -> src/native/running_every_check_in_order/checking_version_bumps_in_a_commit
-missing-link src/native/dependent_version -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
-missing-link src/native/dependent_version -> src/native/worktree
-missing-link src/native/foundation -> src/native/landing
-missing-link src/native/foundation -> src/native/lfs
-missing-link src/native/foundation -> src/native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
-missing-link src/native/foundation -> src/native/service
-missing-link src/native/foundation -> src/native/worktree
-missing-link src/native/health/doctor_zfs_route -> src/native/subvolume
-missing-link src/native/health/doctor_zfs_route -> src/native/worktree_clone_binding_record
-missing-link src/native/health/doctor_zfs_route -> src/native/worktree_clone_managed_lock
-missing-link src/native/health/doctor_zfs_route -> src/native/worktree_clone_mount
-missing-link src/native/health/doctor_zfs_route -> src/native/worktree_clone_mount_handler
-missing-link src/native/health/doctor_zfs_route -> src/native/worktree_clone_mount_protocol
-missing-link src/native/health/doctor_zfs_route -> src/native/worktree_clone_removal_proof_and_plan
-missing-link src/native/health/doctor_zfs_route -> src/native/worktree_clone_slot_state
-missing-link src/native/health/doctor_zfs_route -> src/native/worktree_clone_unmount
-missing-link src/native/health/doctor_zfs_route -> src/native/worktree_removal_deferred_origin_check
-missing-link src/native/health/sanoid_coverage -> src/native/health/doctor_zfs_route
-missing-link src/native/health/sanoid_coverage -> src/native/worktree_clone_mount_handler
-missing-link src/native/index -> src/native/foundation
-missing-link src/native/index -> src/native/landing
-missing-link src/native/index -> src/native/repo_read
-missing-link src/native/index -> src/native/service
-missing-link src/native/index -> src/native/subvolume
-missing-link src/native/index -> src/native/transaction
-missing-link src/native/index -> src/native/worktree
-missing-link src/native/invocation/typed_network_command_relay -> src/native/command
-missing-link src/native/invocation/typed_network_command_relay -> src/native/foundation
-missing-link src/native/invocation/typed_network_command_relay -> src/native/lfs
-missing-link src/native/invocation/typed_network_command_relay -> src/native/lock
-missing-link src/native/invocation/typed_network_command_relay -> src/native/process
-missing-link src/native/invocation/typed_network_command_relay -> src/native/push
-missing-link src/native/invocation/typed_network_command_relay -> src/native/service
-missing-link src/native/kept_references -> src/native
-missing-link src/native/kept_references -> src/native/foundation
-missing-link src/native/kept_references -> src/native/landing
-missing-link src/native/kept_references -> src/native/push
-missing-link src/native/kept_references -> src/native/transaction
-missing-link src/native/landing -> src/native
-missing-link src/native/landing -> src/native/candidate
-missing-link src/native/landing -> src/native/command
-missing-link src/native/landing -> src/native/commit
-missing-link src/native/landing -> src/native/config
-missing-link src/native/landing -> src/native/conflict
-missing-link src/native/landing -> src/native/foundation
-missing-link src/native/landing -> src/native/index
-missing-link src/native/landing -> src/native/invocation/typed_network_command_relay
-missing-link src/native/landing -> src/native/kept_references
-missing-link src/native/landing -> src/native/lfs
-missing-link src/native/landing -> src/native/lock
-missing-link src/native/landing -> src/native/merge
-missing-link src/native/landing -> src/native/process
-missing-link src/native/landing -> src/native/push
-missing-link src/native/landing -> src/native/repair
-missing-link src/native/landing -> src/native/repo_read
-missing-link src/native/landing -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
-missing-link src/native/landing -> src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs
-missing-link src/native/landing -> src/native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
-missing-link src/native/landing -> src/native/service
-missing-link src/native/landing -> src/native/shadow
-missing-link src/native/landing -> src/native/standards_review
-missing-link src/native/landing -> src/native/subvolume
-missing-link src/native/landing -> src/native/transaction
-missing-link src/native/landing -> src/native/worktree
-missing-link src/native/landing -> src/native/worktree_copying
-missing-link src/native/lfs -> src/native/command
-missing-link src/native/lfs -> src/native/commit
-missing-link src/native/lfs -> src/native/config
-missing-link src/native/lfs -> src/native/foundation
-missing-link src/native/lfs -> src/native/lock
-missing-link src/native/lfs -> src/native/process
-missing-link src/native/lfs -> src/native/push
-missing-link src/native/lfs -> src/native/repo_read
-missing-link src/native/lfs -> src/native/service
-missing-link src/native/lock -> src/native/command
-missing-link src/native/lock -> src/native/conflict
-missing-link src/native/lock -> src/native/foundation
-missing-link src/native/lock -> src/native/landing
-missing-link src/native/lock -> src/native/merge
-missing-link src/native/lock -> src/native/process
-missing-link src/native/lock -> src/native/push
-missing-link src/native/lock -> src/native/repo_read
-missing-link src/native/lock -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
-missing-link src/native/lock -> src/native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
-missing-link src/native/lock -> src/native/service
-missing-link src/native/lock -> src/native/subvolume
-missing-link src/native/lock -> src/native/transaction
-missing-link src/native/lock -> src/native/worktree
-missing-link src/native/lock -> src/native/worktree_copying
-missing-link src/native/markdown -> src/native/candidate
-missing-link src/native/markdown -> src/native/config
-missing-link src/native/markdown -> src/native/foundation
-missing-link src/native/markdown -> src/native/process
-missing-link src/native/markdown -> src/native/push
-missing-link src/native/markdown -> src/native/repo_read
-missing-link src/native/markdown -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
-missing-link src/native/markdown -> src/native/service
-missing-link src/native/markdown -> src/native/worktree
-missing-link src/native/merge -> src/native/command
-missing-link src/native/merge -> src/native/conflict
-missing-link src/native/merge -> src/native/foundation
-missing-link src/native/merge -> src/native/landing
-missing-link src/native/merge -> src/native/lock
-missing-link src/native/merge -> src/native/push
-missing-link src/native/merge -> src/native/repo_read
-missing-link src/native/merge -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
-missing-link src/native/merge -> src/native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
-missing-link src/native/merge -> src/native/service
-missing-link src/native/merge -> src/native/transaction
-missing-link src/native/merge -> src/native/worktree
-missing-link src/native/merge -> src/native/worktree_copying
-missing-link src/native/process -> src/native/commit
-missing-link src/native/process -> src/native/foundation
-missing-link src/native/process -> src/native/lock
-missing-link src/native/process -> src/native/push
-missing-link src/native/process -> src/native/service
-missing-link src/native/push -> src/native
-missing-link src/native/push -> src/native/candidate
-missing-link src/native/push -> src/native/command
-missing-link src/native/push -> src/native/config
-missing-link src/native/push -> src/native/foundation
-missing-link src/native/push -> src/native/invocation/typed_network_command_relay
-missing-link src/native/push -> src/native/landing
-missing-link src/native/push -> src/native/lfs
-missing-link src/native/push -> src/native/lock
-missing-link src/native/push -> src/native/merge
-missing-link src/native/push -> src/native/process
-missing-link src/native/push -> src/native/repo_read
-missing-link src/native/push -> src/native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
-missing-link src/native/push -> src/native/service
-missing-link src/native/push -> src/native/transaction
-missing-link src/native/push -> src/native/worktree
-missing-link src/native/push -> src/native/worktree_copying
-missing-link src/native/repair -> src/native
-missing-link src/native/repair -> src/native/foundation
-missing-link src/native/repair -> src/native/landing
-missing-link src/native/repair -> src/native/process
-missing-link src/native/repair -> src/native/push
-missing-link src/native/repair -> src/native/service
-missing-link src/native/repair -> src/native/subvolume
-missing-link src/native/repair -> src/native/worktree
-missing-link src/native/repair -> src/native/worktree_copying
-missing-link src/native/repo_read -> src/native/candidate
-missing-link src/native/repo_read -> src/native/command
-missing-link src/native/repo_read -> src/native/commit
-missing-link src/native/repo_read -> src/native/conflict
-missing-link src/native/repo_read -> src/native/foundation
-missing-link src/native/repo_read -> src/native/index
-missing-link src/native/repo_read -> src/native/landing
-missing-link src/native/repo_read -> src/native/process
-missing-link src/native/repo_read -> src/native/push
-missing-link src/native/repo_read -> src/native/service
-missing-link src/native/repo_read -> src/native/transaction
-missing-link src/native/repo_read -> src/native/worktree
-missing-link src/native/repository_link_check -> src/native/foundation
-missing-link src/native/repository_link_check -> src/native/landing
-missing-link src/native/repository_link_check -> src/native/subvolume
-missing-link src/native/service -> src/native
-missing-link src/native/service -> src/native/commit
-missing-link src/native/service -> src/native/foundation
-missing-link src/native/service -> src/native/landing
-missing-link src/native/service -> src/native/lfs
-missing-link src/native/service -> src/native/lock
-missing-link src/native/service -> src/native/process
-missing-link src/native/service -> src/native/push
-missing-link src/native/service -> src/native/repo_read
-missing-link src/native/service -> src/native/repository_link_check
-missing-link src/native/service -> src/native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
-missing-link src/native/service -> src/native/shadow
-missing-link src/native/service -> src/native/standards_review
-missing-link src/native/service -> src/native/transaction
-missing-link src/native/shadow -> src/native/candidate
-missing-link src/native/shadow -> src/native/commit
-missing-link src/native/shadow -> src/native/config
-missing-link src/native/shadow -> src/native/foundation
-missing-link src/native/shadow -> src/native/landing
-missing-link src/native/shadow -> src/native/merge
-missing-link src/native/shadow -> src/native/repo_read
-missing-link src/native/shadow -> src/native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
-missing-link src/native/shadow -> src/native/service
-missing-link src/native/shadow -> src/native/transaction
-missing-link src/native/shadow -> src/native/worktree
-missing-link src/native/standards_review -> src/native/foundation
-missing-link src/native/standards_review -> src/native/process
-missing-link src/native/standards_review -> src/native/service
-missing-link src/native/standards_review -> src/native/transaction
-missing-link src/native/subvolume -> src/native/foundation
-missing-link src/native/subvolume -> src/native/lock
-missing-link src/native/subvolume -> src/native/process
-missing-link src/native/subvolume -> src/native/repo_read
-missing-link src/native/subvolume -> src/native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
-missing-link src/native/subvolume -> src/native/worktree
-missing-link src/native/subvolume -> src/native/worktree_copying
-missing-link src/native/transaction -> src/native/commit
-missing-link src/native/transaction -> src/native/foundation
-missing-link src/native/transaction -> src/native/process
-missing-link src/native/transaction -> src/native/push
-missing-link src/native/transaction -> src/native/repo_read
-missing-link src/native/transaction -> src/native/service
-missing-link src/native/transaction -> src/native/worktree
-missing-link src/native/worktree -> src/native
-missing-link src/native/worktree -> src/native/config
-missing-link src/native/worktree -> src/native/conflict
-missing-link src/native/worktree -> src/native/foundation
-missing-link src/native/worktree -> src/native/index
-missing-link src/native/worktree -> src/native/kept_references
-missing-link src/native/worktree -> src/native/landing
-missing-link src/native/worktree -> src/native/lfs
-missing-link src/native/worktree -> src/native/lock
-missing-link src/native/worktree -> src/native/merge
-missing-link src/native/worktree -> src/native/process
-missing-link src/native/worktree -> src/native/push
-missing-link src/native/worktree -> src/native/repo_read
-missing-link src/native/worktree -> src/native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
-missing-link src/native/worktree -> src/native/service
-missing-link src/native/worktree -> src/native/shadow
-missing-link src/native/worktree -> src/native/subvolume
-missing-link src/native/worktree -> src/native/transaction
-missing-link src/native/worktree -> src/native/worktree_copying
-missing-link src/native/worktree_clone_add_route -> src/native/account_companion
-missing-link src/native/worktree_clone_add_route -> src/native/command
-missing-link src/native/worktree_clone_add_route -> src/native/foundation
-missing-link src/native/worktree_clone_add_route -> src/native/health/doctor_zfs_route
-missing-link src/native/worktree_clone_add_route -> src/native/lock
-missing-link src/native/worktree_clone_add_route -> src/native/repair
-missing-link src/native/worktree_clone_add_route -> src/native/repo_read
-missing-link src/native/worktree_clone_add_route -> src/native/subvolume
-missing-link src/native/worktree_clone_add_route -> src/native/transaction
-missing-link src/native/worktree_clone_add_route -> src/native/worktree
-missing-link src/native/worktree_clone_add_route -> src/native/worktree_clone_binding_record
-missing-link src/native/worktree_clone_add_route -> src/native/worktree_clone_link_repair
-missing-link src/native/worktree_clone_add_route -> src/native/worktree_clone_managed_lock
-missing-link src/native/worktree_clone_add_route -> src/native/worktree_clone_mount
-missing-link src/native/worktree_clone_add_route -> src/native/worktree_clone_mount_handler
-missing-link src/native/worktree_clone_add_route -> src/native/worktree_clone_mount_protocol
-missing-link src/native/worktree_clone_add_route -> src/native/worktree_clone_removal_cancel
-missing-link src/native/worktree_clone_add_route -> src/native/worktree_clone_removal_proof_and_plan
-missing-link src/native/worktree_clone_add_route -> src/native/worktree_copying
-missing-link src/native/worktree_clone_add_route -> src/native/zfs_mounted_dataset
-missing-link src/native/worktree_clone_mount_handler -> src/native/lock
-missing-link src/native/worktree_clone_record_settling -> src/native/subvolume
-missing-link src/native/worktree_clone_removal_proof_and_plan -> src/native/clone_holder_scan
-missing-link src/native/worktree_clone_removal_proof_and_plan -> src/native/mount_namespace_scan
-missing-link src/native/worktree_clone_removal_proof_and_plan -> src/native/process
-missing-link src/native/worktree_clone_removal_proof_and_plan -> src/native/worktree_clone_managed_lock
-missing-link src/native/worktree_clone_removal_proof_and_plan -> src/native/worktree_clone_mount_handler
-missing-link src/native/worktree_clone_removal_proof_and_plan -> src/native/worktree_clone_origin_cleanup
-missing-link src/native/worktree_clone_removal_proof_and_plan -> src/native/worktree_clone_snapshot_batch
-missing-link src/native/worktree_clone_removal_proof_and_plan -> src/native/worktree_clone_unmount
-missing-link src/native/worktree_copying -> src/native/foundation
-missing-link src/native/worktree_copying -> src/native/invocation/typed_network_command_relay
-missing-link src/native/worktree_copying -> src/native/lock
-missing-link src/native/worktree_copying -> src/native/process
-missing-link src/native/worktree_copying -> src/native/repair
-missing-link src/native/worktree_copying -> src/native/repo_read
-missing-link src/native/worktree_copying -> src/native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
-missing-link src/native/worktree_copying -> src/native/subvolume
-missing-link src/native/worktree_copying -> src/native/transaction
-missing-link src/native/worktree_copying -> src/native/worktree
-missing-link src/native/worktree_copying -> src/native/worktree_clone_add_route
-missing-link src/native/worktree_copying -> src/native/worktree_clone_binding_record
-missing-link src/native/worktree_copying -> src/native/worktree_clone_link_repair
-missing-link src/native/worktree_copying -> src/native/worktree_clone_removal_proof_and_plan
-missing-link src/native/worktree_copying -> src/native/worktree_clone_slot_state
-missing-link src/native/worktree_copying -> src/native/zfs_mounted_dataset
-names-group src/native/candidate src/native/invocation
-names-group src/native/command src/native/invocation
-names-group src/native/commit src/native/health
-names-group src/native/commit src/native/invocation
-names-group src/native/config src/native/invocation
-names-group src/native/conflict src/native/invocation
-names-group src/native/foundation src/native/invocation
-names-group src/native/invocation/typed_network_command_relay src/native/invocation
-names-group src/native/kept_references src/native/invocation
-names-group src/native/landing src/native/health
-names-group src/native/landing src/native/invocation
-names-group src/native/lfs src/native/invocation
-names-group src/native/lock src/native/invocation
-names-group src/native/merge src/native/invocation
-names-group src/native/process src/native/invocation
-names-group src/native/push src/native/invocation
-names-group src/native/repo_read src/native/health
-names-group src/native/repo_read src/native/invocation
-names-group src/native/repository_link_check src/native/invocation
-names-group src/native/running_every_check_in_order/running_policies_and_settling_their_corrections src/native/invocation
-names-group src/native/running_every_check_in_order/the_built_in_policies src/native/invocation
-names-group src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs src/native/invocation
-names-group src/native/service src/native/health
-names-group src/native/service src/native/invocation
-names-group src/native/shadow src/native/invocation
-names-group src/native/transaction src/native/invocation
-names-group src/native/worktree src/native/health
-names-group src/native/worktree src/native/invocation
-names-group src/native/worktree_clone_add_route src/native/invocation
-names-group src/native/worktree_clone_managed_lock src/native/health
-names-group src/native/worktree_clone_managed_lock src/native/invocation
-names-group src/native/worktree_clone_move_refusal src/native/invocation
-names-group src/native/worktree_clone_prune_pointer src/native/health
-names-group src/native/worktree_copying src/native/invocation
-summary-missing src/native/health src/native/subvolume
-summary-missing src/native/health src/native/worktree_clone_binding_record
-summary-missing src/native/health src/native/worktree_clone_managed_lock
-summary-missing src/native/health src/native/worktree_clone_mount
-summary-missing src/native/health src/native/worktree_clone_mount_handler
-summary-missing src/native/health src/native/worktree_clone_mount_protocol
-summary-missing src/native/health src/native/worktree_clone_removal_proof_and_plan
-summary-missing src/native/health src/native/worktree_clone_slot_state
-summary-missing src/native/health src/native/worktree_clone_unmount
-summary-missing src/native/health src/native/worktree_removal_deferred_origin_check
-summary-missing src/native/invocation src/native/command
-summary-missing src/native/invocation src/native/foundation
-summary-missing src/native/invocation src/native/lfs
-summary-missing src/native/invocation src/native/lock
-summary-missing src/native/invocation src/native/process
-summary-missing src/native/invocation src/native/push
-summary-missing src/native/invocation src/native/service
-unused-link src/native/worktree_clone_removal_cancel/uses/lock
-uses src/native/account_companion -> src/native/foundation
-uses src/native/account_companion -> src/native/process
-uses src/native/account_companion -> src/native/start_probe
-uses src/native/candidate -> src/native/config
-uses src/native/candidate -> src/native/conflict
-uses src/native/candidate -> src/native/foundation
-uses src/native/candidate -> src/native/invocation
-uses src/native/candidate -> src/native/push
-uses src/native/candidate -> src/native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
-uses src/native/candidate -> src/native/repo_read
-uses src/native/candidate -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
-uses src/native/candidate -> src/native/service
-uses src/native/candidate -> src/native/transaction
-uses src/native/candidate -> src/native/worktree_copying
-uses src/native/clone_holder_scan -> src/native/foundation
-uses src/native/clone_holder_scan -> src/native/mount_namespace_scan
-uses src/native/clone_holder_scan -> src/native/subvolume
-uses src/native/clone_holder_scan -> src/native/worktree_clone_mount_protocol
-uses src/native/command -> src/native/conflict
-uses src/native/command -> src/native/foundation
-uses src/native/command -> src/native/invocation
-uses src/native/command -> src/native/repo_read
-uses src/native/command -> src/native/subvolume
-uses src/native/command -> src/native/transaction
-uses src/native/command -> src/native/worktree
-uses src/native/commit -> src/native/candidate
-uses src/native/commit -> src/native/command
-uses src/native/commit -> src/native/config
-uses src/native/commit -> src/native/conflict
-uses src/native/commit -> src/native/foundation
-uses src/native/commit -> src/native/health
-uses src/native/commit -> src/native/index
-uses src/native/commit -> src/native/invocation
-uses src/native/commit -> src/native/landing
-uses src/native/commit -> src/native/markdown
-uses src/native/commit -> src/native/process
-uses src/native/commit -> src/native/push
-uses src/native/commit -> src/native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
-uses src/native/commit -> src/native/repo_read
-uses src/native/commit -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
-uses src/native/commit -> src/native/running_every_check_in_order/the_built_in_policies
-uses src/native/commit -> src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs
-uses src/native/commit -> src/native/service
-uses src/native/commit -> src/native/shadow
-uses src/native/commit -> src/native/transaction
-uses src/native/commit -> src/native/worktree
-uses src/native/config -> src/native/conflict
-uses src/native/config -> src/native/foundation
-uses src/native/config -> src/native/invocation
-uses src/native/config -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
-uses src/native/config -> src/native/transaction
-uses src/native/config -> src/native/worktree
-uses src/native/conflict -> src/native/command
-uses src/native/conflict -> src/native/config
-uses src/native/conflict -> src/native/foundation
-uses src/native/conflict -> src/native/invocation
-uses src/native/conflict -> src/native/repo_read
-uses src/native/conflict -> src/native/service
-uses src/native/conflict -> src/native/shadow
-uses src/native/conflict -> src/native/subvolume
-uses src/native/conflict -> src/native/transaction
-uses src/native/conflict -> src/native/worktree
-uses src/native/dependent_version -> src/native/candidate
-uses src/native/dependent_version -> src/native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
-uses src/native/dependent_version -> src/native/repo_read
-uses src/native/dependent_version -> src/native/running_every_check_in_order/checking_version_bumps_in_a_commit
-uses src/native/dependent_version -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
-uses src/native/dependent_version -> src/native/worktree
-uses src/native/foundation -> src/native/invocation
-uses src/native/foundation -> src/native/landing
-uses src/native/foundation -> src/native/lfs
-uses src/native/foundation -> src/native/service
-uses src/native/foundation -> src/native/worktree
-uses src/native/health -> src/native/config
-uses src/native/health -> src/native/conflict
-uses src/native/health -> src/native/foundation
-uses src/native/health -> src/native/invocation
-uses src/native/health -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
-uses src/native/health -> src/native/service
-uses src/native/health -> src/native/shadow
-uses src/native/health -> src/native/subvolume
-uses src/native/health -> src/native/transaction
-uses src/native/health -> src/native/worktree
-uses src/native/health/doctor_zfs_route -> src/native/subvolume
-uses src/native/health/doctor_zfs_route -> src/native/worktree_clone_binding_record
-uses src/native/health/doctor_zfs_route -> src/native/worktree_clone_managed_lock
-uses src/native/health/doctor_zfs_route -> src/native/worktree_clone_mount
-uses src/native/health/doctor_zfs_route -> src/native/worktree_clone_mount_handler
-uses src/native/health/doctor_zfs_route -> src/native/worktree_clone_mount_protocol
-uses src/native/health/doctor_zfs_route -> src/native/worktree_clone_removal_proof_and_plan
-uses src/native/health/doctor_zfs_route -> src/native/worktree_clone_slot_state
-uses src/native/health/doctor_zfs_route -> src/native/worktree_clone_unmount
-uses src/native/health/doctor_zfs_route -> src/native/worktree_removal_deferred_origin_check
-uses src/native/health/sanoid_coverage -> src/native/worktree_clone_mount_handler
-uses src/native/index -> src/native/foundation
-uses src/native/index -> src/native/landing
-uses src/native/index -> src/native/repo_read
-uses src/native/index -> src/native/service
-uses src/native/index -> src/native/subvolume
-uses src/native/index -> src/native/transaction
-uses src/native/index -> src/native/worktree
-uses src/native/invocation -> src/native/candidate
-uses src/native/invocation -> src/native/command
-uses src/native/invocation -> src/native/commit
-uses src/native/invocation -> src/native/config
-uses src/native/invocation -> src/native/conflict
-uses src/native/invocation -> src/native/foundation
-uses src/native/invocation -> src/native/health
-uses src/native/invocation -> src/native/invocation/typed_network_command_relay
-uses src/native/invocation -> src/native/kept_references
-uses src/native/invocation -> src/native/landing
-uses src/native/invocation -> src/native/lfs
-uses src/native/invocation -> src/native/lock
-uses src/native/invocation -> src/native/merge
-uses src/native/invocation -> src/native/process
-uses src/native/invocation -> src/native/push
-uses src/native/invocation -> src/native/repo_read
-uses src/native/invocation -> src/native/repository_link_check
-uses src/native/invocation -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
-uses src/native/invocation -> src/native/running_every_check_in_order/the_built_in_policies
-uses src/native/invocation -> src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs
-uses src/native/invocation -> src/native/service
-uses src/native/invocation -> src/native/shadow
-uses src/native/invocation -> src/native/subvolume
-uses src/native/invocation -> src/native/transaction
-uses src/native/invocation -> src/native/worktree
-uses src/native/invocation -> src/native/worktree_clone_binding_record
-uses src/native/invocation -> src/native/worktree_clone_link_repair
-uses src/native/invocation -> src/native/worktree_clone_move_refusal
-uses src/native/invocation -> src/native/worktree_clone_prune_pointer
-uses src/native/invocation -> src/native/worktree_copying
-uses src/native/invocation -> src/native/zfs_mounted_dataset
-uses src/native/invocation/typed_network_command_relay -> src/native/command
-uses src/native/invocation/typed_network_command_relay -> src/native/foundation
-uses src/native/invocation/typed_network_command_relay -> src/native/invocation
-uses src/native/invocation/typed_network_command_relay -> src/native/lfs
-uses src/native/invocation/typed_network_command_relay -> src/native/lock
-uses src/native/invocation/typed_network_command_relay -> src/native/process
-uses src/native/invocation/typed_network_command_relay -> src/native/push
-uses src/native/invocation/typed_network_command_relay -> src/native/service
-uses src/native/kept_references -> src/native/foundation
-uses src/native/kept_references -> src/native/invocation
-uses src/native/kept_references -> src/native/landing
-uses src/native/kept_references -> src/native/push
-uses src/native/kept_references -> src/native/transaction
-uses src/native/landing -> src/native/candidate
-uses src/native/landing -> src/native/command
-uses src/native/landing -> src/native/commit
-uses src/native/landing -> src/native/config
-uses src/native/landing -> src/native/conflict
-uses src/native/landing -> src/native/foundation
-uses src/native/landing -> src/native/health
-uses src/native/landing -> src/native/index
-uses src/native/landing -> src/native/invocation
-uses src/native/landing -> src/native/invocation/typed_network_command_relay
-uses src/native/landing -> src/native/kept_references
-uses src/native/landing -> src/native/lfs
-uses src/native/landing -> src/native/lock
-uses src/native/landing -> src/native/merge
-uses src/native/landing -> src/native/process
-uses src/native/landing -> src/native/push
-uses src/native/landing -> src/native/repair
-uses src/native/landing -> src/native/repo_read
-uses src/native/landing -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
-uses src/native/landing -> src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs
-uses src/native/landing -> src/native/service
-uses src/native/landing -> src/native/shadow
-uses src/native/landing -> src/native/standards_review
-uses src/native/landing -> src/native/subvolume
-uses src/native/landing -> src/native/transaction
-uses src/native/landing -> src/native/worktree
-uses src/native/landing -> src/native/worktree_copying
-uses src/native/lfs -> src/native/command
-uses src/native/lfs -> src/native/commit
-uses src/native/lfs -> src/native/config
-uses src/native/lfs -> src/native/foundation
-uses src/native/lfs -> src/native/invocation
-uses src/native/lfs -> src/native/lock
-uses src/native/lfs -> src/native/process
-uses src/native/lfs -> src/native/push
-uses src/native/lfs -> src/native/repo_read
-uses src/native/lfs -> src/native/service
-uses src/native/lock -> src/native/command
-uses src/native/lock -> src/native/conflict
-uses src/native/lock -> src/native/foundation
-uses src/native/lock -> src/native/invocation
-uses src/native/lock -> src/native/landing
-uses src/native/lock -> src/native/merge
-uses src/native/lock -> src/native/process
-uses src/native/lock -> src/native/push
-uses src/native/lock -> src/native/repo_read
-uses src/native/lock -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
-uses src/native/lock -> src/native/service
-uses src/native/lock -> src/native/subvolume
-uses src/native/lock -> src/native/transaction
-uses src/native/lock -> src/native/worktree
-uses src/native/lock -> src/native/worktree_copying
-uses src/native/markdown -> src/native/candidate
-uses src/native/markdown -> src/native/config
-uses src/native/markdown -> src/native/foundation
-uses src/native/markdown -> src/native/process
-uses src/native/markdown -> src/native/push
-uses src/native/markdown -> src/native/repo_read
-uses src/native/markdown -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
-uses src/native/markdown -> src/native/service
-uses src/native/markdown -> src/native/worktree
-uses src/native/merge -> src/native/command
-uses src/native/merge -> src/native/conflict
-uses src/native/merge -> src/native/foundation
-uses src/native/merge -> src/native/invocation
-uses src/native/merge -> src/native/landing
-uses src/native/merge -> src/native/lock
-uses src/native/merge -> src/native/push
-uses src/native/merge -> src/native/repo_read
-uses src/native/merge -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
-uses src/native/merge -> src/native/service
-uses src/native/merge -> src/native/transaction
-uses src/native/merge -> src/native/worktree
-uses src/native/merge -> src/native/worktree_copying
-uses src/native/mount_namespace_scan -> src/native/foundation
-uses src/native/mount_namespace_scan -> src/native/subvolume
-uses src/native/mount_namespace_scan -> src/native/worktree_clone_mount
-uses src/native/process -> src/native/commit
-uses src/native/process -> src/native/foundation
-uses src/native/process -> src/native/invocation
-uses src/native/process -> src/native/lock
-uses src/native/process -> src/native/push
-uses src/native/process -> src/native/service
-uses src/native/push -> src/native/candidate
-uses src/native/push -> src/native/command
-uses src/native/push -> src/native/config
-uses src/native/push -> src/native/foundation
-uses src/native/push -> src/native/invocation
-uses src/native/push -> src/native/invocation/typed_network_command_relay
-uses src/native/push -> src/native/landing
-uses src/native/push -> src/native/lfs
-uses src/native/push -> src/native/lock
-uses src/native/push -> src/native/merge
-uses src/native/push -> src/native/process
-uses src/native/push -> src/native/repo_read
-uses src/native/push -> src/native/service
-uses src/native/push -> src/native/transaction
-uses src/native/push -> src/native/worktree
-uses src/native/push -> src/native/worktree_copying
-uses src/native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index -> src/native/candidate
-uses src/native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index -> src/native/repo_read
-uses src/native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index -> src/native/running_every_check_in_order/the_built_in_policies
-uses src/native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index -> src/native/worktree_copying
-uses src/native/repair -> src/native/foundation
-uses src/native/repair -> src/native/landing
-uses src/native/repair -> src/native/process
-uses src/native/repair -> src/native/push
-uses src/native/repair -> src/native/service
-uses src/native/repair -> src/native/subvolume
-uses src/native/repair -> src/native/worktree
-uses src/native/repair -> src/native/worktree_copying
-uses src/native/repo_read -> src/native/candidate
-uses src/native/repo_read -> src/native/command
-uses src/native/repo_read -> src/native/commit
-uses src/native/repo_read -> src/native/conflict
-uses src/native/repo_read -> src/native/foundation
-uses src/native/repo_read -> src/native/health
-uses src/native/repo_read -> src/native/index
-uses src/native/repo_read -> src/native/invocation
-uses src/native/repo_read -> src/native/landing
-uses src/native/repo_read -> src/native/process
-uses src/native/repo_read -> src/native/push
-uses src/native/repo_read -> src/native/service
-uses src/native/repo_read -> src/native/transaction
-uses src/native/repo_read -> src/native/worktree
-uses src/native/repository_link_check -> src/native/foundation
-uses src/native/repository_link_check -> src/native/invocation
-uses src/native/repository_link_check -> src/native/landing
-uses src/native/repository_link_check -> src/native/subvolume
-uses src/native/running_every_check_in_order/checking_version_bumps_in_a_commit -> src/native/candidate
-uses src/native/running_every_check_in_order/checking_version_bumps_in_a_commit -> src/native/dependent_version
-uses src/native/running_every_check_in_order/checking_version_bumps_in_a_commit -> src/native/repo_read
-uses src/native/running_every_check_in_order/checking_version_bumps_in_a_commit -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
-uses src/native/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/native/candidate
-uses src/native/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/native/command
-uses src/native/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/native/commit
-uses src/native/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/native/config
-uses src/native/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/native/foundation
-uses src/native/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/native/invocation
-uses src/native/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/native/push
-uses src/native/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
-uses src/native/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/native/repo_read
-uses src/native/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/native/transaction
-uses src/native/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/native/worktree
-uses src/native/running_every_check_in_order/the_built_in_policies -> src/native/candidate
-uses src/native/running_every_check_in_order/the_built_in_policies -> src/native/command
-uses src/native/running_every_check_in_order/the_built_in_policies -> src/native/config
-uses src/native/running_every_check_in_order/the_built_in_policies -> src/native/conflict
-uses src/native/running_every_check_in_order/the_built_in_policies -> src/native/foundation
-uses src/native/running_every_check_in_order/the_built_in_policies -> src/native/invocation
-uses src/native/running_every_check_in_order/the_built_in_policies -> src/native/process
-uses src/native/running_every_check_in_order/the_built_in_policies -> src/native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
-uses src/native/running_every_check_in_order/the_built_in_policies -> src/native/repo_read
-uses src/native/running_every_check_in_order/the_built_in_policies -> src/native/repository_link_check
-uses src/native/running_every_check_in_order/the_built_in_policies -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
-uses src/native/running_every_check_in_order/the_built_in_policies -> src/native/service
-uses src/native/running_every_check_in_order/the_built_in_policies -> src/native/subvolume
-uses src/native/running_every_check_in_order/the_built_in_policies -> src/native/transaction
-uses src/native/running_every_check_in_order/the_built_in_policies -> src/native/worktree
-uses src/native/running_every_check_in_order/the_built_in_policies -> src/native/worktree_copying
-uses src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/native/command
-uses src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/native/conflict
-uses src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/native/dependent_version
-uses src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/native/foundation
-uses src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/native/invocation
-uses src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/native/lfs
-uses src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/native/markdown
-uses src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
-uses src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/native/repo_read
-uses src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/native/running_every_check_in_order/running_policies_and_settling_their_corrections
-uses src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/native/running_every_check_in_order/the_built_in_policies
-uses src/native/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/native/worktree
-uses src/native/service -> src/native/commit
-uses src/native/service -> src/native/foundation
-uses src/native/service -> src/native/health
-uses src/native/service -> src/native/invocation
-uses src/native/service -> src/native/landing
-uses src/native/service -> src/native/lfs
-uses src/native/service -> src/native/lock
-uses src/native/service -> src/native/process
-uses src/native/service -> src/native/push
-uses src/native/service -> src/native/repo_read
-uses src/native/service -> src/native/repository_link_check
-uses src/native/service -> src/native/shadow
-uses src/native/service -> src/native/standards_review
-uses src/native/service -> src/native/transaction
-uses src/native/shadow -> src/native/candidate
-uses src/native/shadow -> src/native/commit
-uses src/native/shadow -> src/native/config
-uses src/native/shadow -> src/native/foundation
-uses src/native/shadow -> src/native/invocation
-uses src/native/shadow -> src/native/landing
-uses src/native/shadow -> src/native/merge
-uses src/native/shadow -> src/native/repo_read
-uses src/native/shadow -> src/native/service
-uses src/native/shadow -> src/native/transaction
-uses src/native/shadow -> src/native/worktree
-uses src/native/standards_review -> src/native/foundation
-uses src/native/standards_review -> src/native/process
-uses src/native/standards_review -> src/native/service
-uses src/native/standards_review -> src/native/transaction
-uses src/native/start_probe -> src/native/foundation
-uses src/native/start_probe -> src/native/mount_namespace_scan
-uses src/native/start_probe -> src/native/subvolume
-uses src/native/start_probe -> src/native/zfs_mounted_dataset
-uses src/native/subvolume -> src/native/foundation
-uses src/native/subvolume -> src/native/lock
-uses src/native/subvolume -> src/native/process
-uses src/native/subvolume -> src/native/repo_read
-uses src/native/subvolume -> src/native/worktree
-uses src/native/subvolume -> src/native/worktree_copying
-uses src/native/transaction -> src/native/commit
-uses src/native/transaction -> src/native/foundation
-uses src/native/transaction -> src/native/invocation
-uses src/native/transaction -> src/native/process
-uses src/native/transaction -> src/native/push
-uses src/native/transaction -> src/native/repo_read
-uses src/native/transaction -> src/native/service
-uses src/native/transaction -> src/native/worktree
-uses src/native/worktree -> src/native/config
-uses src/native/worktree -> src/native/conflict
-uses src/native/worktree -> src/native/foundation
-uses src/native/worktree -> src/native/health
-uses src/native/worktree -> src/native/index
-uses src/native/worktree -> src/native/invocation
-uses src/native/worktree -> src/native/kept_references
-uses src/native/worktree -> src/native/landing
-uses src/native/worktree -> src/native/lfs
-uses src/native/worktree -> src/native/lock
-uses src/native/worktree -> src/native/merge
-uses src/native/worktree -> src/native/process
-uses src/native/worktree -> src/native/push
-uses src/native/worktree -> src/native/repo_read
-uses src/native/worktree -> src/native/service
-uses src/native/worktree -> src/native/shadow
-uses src/native/worktree -> src/native/subvolume
-uses src/native/worktree -> src/native/transaction
-uses src/native/worktree -> src/native/worktree_copying
-uses src/native/worktree_clone_add_route -> src/native/account_companion
-uses src/native/worktree_clone_add_route -> src/native/command
-uses src/native/worktree_clone_add_route -> src/native/foundation
-uses src/native/worktree_clone_add_route -> src/native/health/doctor_zfs_route
-uses src/native/worktree_clone_add_route -> src/native/invocation
-uses src/native/worktree_clone_add_route -> src/native/lock
-uses src/native/worktree_clone_add_route -> src/native/repair
-uses src/native/worktree_clone_add_route -> src/native/repo_read
-uses src/native/worktree_clone_add_route -> src/native/subvolume
-uses src/native/worktree_clone_add_route -> src/native/transaction
-uses src/native/worktree_clone_add_route -> src/native/worktree
-uses src/native/worktree_clone_add_route -> src/native/worktree_clone_binding_record
-uses src/native/worktree_clone_add_route -> src/native/worktree_clone_link_repair
-uses src/native/worktree_clone_add_route -> src/native/worktree_clone_managed_lock
-uses src/native/worktree_clone_add_route -> src/native/worktree_clone_mount
-uses src/native/worktree_clone_add_route -> src/native/worktree_clone_mount_handler
-uses src/native/worktree_clone_add_route -> src/native/worktree_clone_mount_protocol
-uses src/native/worktree_clone_add_route -> src/native/worktree_clone_removal_cancel
-uses src/native/worktree_clone_add_route -> src/native/worktree_clone_removal_proof_and_plan
-uses src/native/worktree_clone_add_route -> src/native/worktree_copying
-uses src/native/worktree_clone_add_route -> src/native/zfs_mounted_dataset
-uses src/native/worktree_clone_binding_record -> src/native/foundation
-uses src/native/worktree_clone_binding_record -> src/native/landing
-uses src/native/worktree_clone_binding_record -> src/native/subvolume
-uses src/native/worktree_clone_binding_record -> src/native/worktree_clone_mount
-uses src/native/worktree_clone_binding_record -> src/native/worktree_clone_mount_protocol
-uses src/native/worktree_clone_link_repair -> src/native/worktree
-uses src/native/worktree_clone_link_repair -> src/native/worktree_clone_binding_record
-uses src/native/worktree_clone_link_repair -> src/native/worktree_clone_prune_pointer
-uses src/native/worktree_clone_link_repair -> src/native/worktree_clone_slot_state
-uses src/native/worktree_clone_link_repair -> src/native/zfs_mounted_dataset
-uses src/native/worktree_clone_managed_lock -> src/native/foundation
-uses src/native/worktree_clone_managed_lock -> src/native/health
-uses src/native/worktree_clone_managed_lock -> src/native/invocation
-uses src/native/worktree_clone_managed_lock -> src/native/landing
-uses src/native/worktree_clone_managed_lock -> src/native/subvolume
-uses src/native/worktree_clone_managed_lock -> src/native/worktree_clone_binding_record
-uses src/native/worktree_clone_managed_lock -> src/native/worktree_clone_mount
-uses src/native/worktree_clone_managed_lock -> src/native/worktree_clone_mount_protocol
-uses src/native/worktree_clone_managed_lock -> src/native/worktree_clone_slot_state
-uses src/native/worktree_clone_managed_lock -> src/native/zfs_mounted_dataset
-uses src/native/worktree_clone_mount -> src/native/foundation
-uses src/native/worktree_clone_mount -> src/native/subvolume
-uses src/native/worktree_clone_mount_handler -> src/native/clone_holder_scan
-uses src/native/worktree_clone_mount_handler -> src/native/foundation
-uses src/native/worktree_clone_mount_handler -> src/native/lock
-uses src/native/worktree_clone_mount_handler -> src/native/mount_namespace_scan
-uses src/native/worktree_clone_mount_handler -> src/native/start_probe
-uses src/native/worktree_clone_mount_handler -> src/native/subvolume
-uses src/native/worktree_clone_mount_handler -> src/native/worktree_clone_mount
-uses src/native/worktree_clone_mount_handler -> src/native/worktree_clone_mount_protocol
-uses src/native/worktree_clone_mount_handler -> src/native/worktree_clone_unmount
-uses src/native/worktree_clone_mount_handler -> src/native/zfs_mounted_dataset
-uses src/native/worktree_clone_mount_protocol -> src/native/foundation
-uses src/native/worktree_clone_move_refusal -> src/native/invocation
-uses src/native/worktree_clone_move_refusal -> src/native/worktree
-uses src/native/worktree_clone_move_refusal -> src/native/worktree_clone_binding_record
-uses src/native/worktree_clone_move_refusal -> src/native/worktree_clone_slot_state
-uses src/native/worktree_clone_origin_cleanup -> src/native/foundation
-uses src/native/worktree_clone_origin_cleanup -> src/native/worktree_clone_binding_record
-uses src/native/worktree_clone_origin_cleanup -> src/native/worktree_clone_mount_protocol
-uses src/native/worktree_clone_origin_cleanup -> src/native/worktree_clone_removal_proof_and_plan
-uses src/native/worktree_clone_origin_cleanup -> src/native/worktree_removal_deferred_origin_check
-uses src/native/worktree_clone_prune_pointer -> src/native/foundation
-uses src/native/worktree_clone_prune_pointer -> src/native/health
-uses src/native/worktree_clone_prune_pointer -> src/native/subvolume
-uses src/native/worktree_clone_prune_pointer -> src/native/worktree_clone_binding_record
-uses src/native/worktree_clone_prune_pointer -> src/native/worktree_clone_managed_lock
-uses src/native/worktree_clone_prune_pointer -> src/native/worktree_clone_slot_state
-uses src/native/worktree_clone_prune_pointer -> src/native/zfs_mounted_dataset
-uses src/native/worktree_clone_record_settling -> src/native/lock
-uses src/native/worktree_clone_record_settling -> src/native/subvolume
-uses src/native/worktree_clone_record_settling -> src/native/worktree_clone_binding_record
-uses src/native/worktree_clone_record_settling -> src/native/worktree_clone_mount_handler
-uses src/native/worktree_clone_record_settling -> src/native/worktree_clone_mount_protocol
-uses src/native/worktree_clone_record_settling -> src/native/worktree_clone_origin_cleanup
-uses src/native/worktree_clone_record_settling -> src/native/worktree_clone_removal_proof_and_plan
-uses src/native/worktree_clone_record_settling -> src/native/worktree_clone_slot_state
-uses src/native/worktree_clone_record_settling -> src/native/zfs_mounted_dataset
-uses src/native/worktree_clone_removal_cancel -> src/native/foundation
-uses src/native/worktree_clone_removal_cancel -> src/native/process
-uses src/native/worktree_clone_removal_cancel -> src/native/subvolume
-uses src/native/worktree_clone_removal_cancel -> src/native/worktree_clone_binding_record
-uses src/native/worktree_clone_removal_cancel -> src/native/worktree_clone_mount
-uses src/native/worktree_clone_removal_cancel -> src/native/worktree_clone_mount_handler
-uses src/native/worktree_clone_removal_cancel -> src/native/worktree_clone_mount_protocol
-uses src/native/worktree_clone_removal_cancel -> src/native/worktree_clone_removal_proof_and_plan
-uses src/native/worktree_clone_removal_cancel -> src/native/worktree_clone_slot_state
-uses src/native/worktree_clone_removal_cancel -> src/native/worktree_clone_unmount
-uses src/native/worktree_clone_removal_cancel -> src/native/zfs_mounted_dataset
-uses src/native/worktree_clone_removal_proof_and_plan -> src/native/clone_holder_scan
-uses src/native/worktree_clone_removal_proof_and_plan -> src/native/foundation
-uses src/native/worktree_clone_removal_proof_and_plan -> src/native/lock
-uses src/native/worktree_clone_removal_proof_and_plan -> src/native/mount_namespace_scan
-uses src/native/worktree_clone_removal_proof_and_plan -> src/native/process
-uses src/native/worktree_clone_removal_proof_and_plan -> src/native/subvolume
-uses src/native/worktree_clone_removal_proof_and_plan -> src/native/worktree_clone_binding_record
-uses src/native/worktree_clone_removal_proof_and_plan -> src/native/worktree_clone_managed_lock
-uses src/native/worktree_clone_removal_proof_and_plan -> src/native/worktree_clone_mount_handler
-uses src/native/worktree_clone_removal_proof_and_plan -> src/native/worktree_clone_mount_protocol
-uses src/native/worktree_clone_removal_proof_and_plan -> src/native/worktree_clone_origin_cleanup
-uses src/native/worktree_clone_removal_proof_and_plan -> src/native/worktree_clone_unmount
-uses src/native/worktree_clone_removal_proof_and_plan -> src/native/worktree_removal_deferred_origin_check
-uses src/native/worktree_clone_slot_state -> src/native/worktree_clone_binding_record
-uses src/native/worktree_clone_slot_state -> src/native/worktree_clone_mount_protocol
-uses src/native/worktree_clone_slot_state -> src/native/zfs_mounted_dataset
-uses src/native/worktree_clone_unmount -> src/native/foundation
-uses src/native/worktree_clone_unmount -> src/native/subvolume
-uses src/native/worktree_clone_unmount -> src/native/worktree_clone_mount
-uses src/native/worktree_clone_unmount -> src/native/worktree_clone_mount_protocol
-uses src/native/worktree_clone_unmount -> src/native/worktree_copying
-uses src/native/worktree_clone_watch_rebinding -> src/native/subvolume
-uses src/native/worktree_clone_watch_rebinding -> src/native/worktree
-uses src/native/worktree_copying -> src/native/foundation
-uses src/native/worktree_copying -> src/native/invocation
-uses src/native/worktree_copying -> src/native/invocation/typed_network_command_relay
-uses src/native/worktree_copying -> src/native/lock
-uses src/native/worktree_copying -> src/native/process
-uses src/native/worktree_copying -> src/native/repair
-uses src/native/worktree_copying -> src/native/repo_read
-uses src/native/worktree_copying -> src/native/subvolume
-uses src/native/worktree_copying -> src/native/transaction
-uses src/native/worktree_copying -> src/native/worktree
-uses src/native/worktree_copying -> src/native/worktree_clone_add_route
-uses src/native/worktree_copying -> src/native/worktree_clone_binding_record
-uses src/native/worktree_copying -> src/native/worktree_clone_link_repair
-uses src/native/worktree_copying -> src/native/worktree_clone_removal_proof_and_plan
-uses src/native/worktree_copying -> src/native/worktree_clone_slot_state
-uses src/native/worktree_copying -> src/native/zfs_mounted_dataset
-uses src/native/worktree_removal_deferred_origin_check -> src/native/worktree_clone_mount_handler
-uses src/native/worktree_removal_deferred_origin_check -> src/native/worktree_clone_mount_protocol
-uses src/native/zfs_mounted_dataset -> src/native/foundation
-uses src/native/zfs_mounted_dataset -> src/native/subvolume
-uses src/native/zfs_mounted_dataset -> src/native/worktree_clone_mount
+group-file src/health checkout_layout.rs
+group-file src/health doctor.rs
+group-file src/health doctor_config.rs
+group-file src/health doctor_filesystem.rs
+group-file src/health doctor_fsmonitor.rs
+group-file src/health doctor_hook_entries.rs
+group-file src/health external_hooks.rs
+group-file src/health hooks_path_values.rs
+group-file src/health lfs_shims.rs
+group-file src/health traditional_hook_warning.rs
+group-file src/invocation action.rs
+group-file src/invocation alias_value.rs
+group-file src/invocation announced_query.rs
+group-file src/invocation chain_starts_record.rs
+group-file src/invocation child_environment.rs
+group-file src/invocation effective_target.rs
+group-file src/invocation entry.rs
+group-file src/invocation entry_forward_action_planning.rs
+group-file src/invocation entry_push_stacking_and_lfs_upload.rs
+group-file src/invocation entry_repository_link_stop.rs
+group-file src/invocation entry_rules_text_change_warm.rs
+group-file src/invocation entry_run_forwarded_actions.rs
+group-file src/invocation entry_zfs_slot_commands.rs
+group-file src/invocation entry_zfs_slot_commands_the_unread_place.rs
+group-file src/invocation escape_hatch.rs
+group-file src/invocation exit_report_written.rs
+group-file src/invocation external_git_command.rs
+group-file src/invocation external_git_command_the_git_dir_the_shell_reads.rs
+group-file src/invocation forwarded_command.rs
+group-file src/invocation forwarded_command_without_autocorrection.rs
+group-file src/invocation forwarding.rs
+group-file src/invocation git_builtins.rs
+group-file src/invocation git_version.rs
+group-file src/invocation git_version_cache.rs
+group-file src/invocation global_arguments.rs
+group-file src/invocation global_arguments_pathspec_modes.rs
+group-file src/invocation guarded_forwarded_command.rs
+group-file src/invocation hooks_off.rs
+group-file src/invocation lfs_install_arguments.rs
+group-file src/invocation lfs_install_request.rs
+group-file src/invocation management.rs
+group-file src/invocation management_action_notes.rs
+group-file src/invocation management_arguments.rs
+group-file src/invocation management_direct_commands.rs
+group-file src/invocation management_selection.rs
+group-file src/invocation management_service_repository_selection.rs
+group-file src/invocation management_service_settle_earlier_batches.rs
+group-file src/invocation management_service_stop.rs
+group-file src/invocation management_service_stop_units_of_removed_worktrees.rs
+group-file src/invocation panic_notice.rs
+group-file src/invocation real_git.rs
+group-file src/invocation real_git_candidate.rs
+group-file src/invocation real_git_record.rs
+group-file src/invocation real_git_resolution.rs
+group-file src/invocation repository_selection.rs
+group-file src/invocation start_marker.rs
+group-file src/invocation started_as_git.rs
+group-file src/invocation startup_gate.rs
+group-file src/invocation wrapped_command.rs
+group-file src/invocation wrapped_command_notices_snapshots_and_manual_push.rs
+group-file src/invocation wrapper_controls.rs
+group-file src/invocation wrapper_invocation.rs
+link src/checkout_boot_units/uses/testing not-a-source-folder
+link src/the_dataset_the_checkout_sits_on/uses/testing not-a-source-folder
+link src/worktree_clone_removal_cancel/uses/testing not-a-source-folder
+missing-link src/account_companion -> src/foundation
+missing-link src/account_companion -> src/process
+missing-link src/account_companion -> src/start_probe
+missing-link src/candidate -> src/config
+missing-link src/candidate -> src/conflict
+missing-link src/candidate -> src/foundation
+missing-link src/candidate -> src/push
+missing-link src/candidate -> src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
+missing-link src/candidate -> src/repo_read
+missing-link src/candidate -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
+missing-link src/candidate -> src/service
+missing-link src/candidate -> src/transaction
+missing-link src/candidate -> src/worktree_copying
+missing-link src/command -> src/conflict
+missing-link src/command -> src/foundation
+missing-link src/command -> src/repo_read
+missing-link src/command -> src/subvolume
+missing-link src/command -> src/transaction
+missing-link src/command -> src/worktree
+missing-link src/commit -> src/candidate
+missing-link src/commit -> src/command
+missing-link src/commit -> src/config
+missing-link src/commit -> src/conflict
+missing-link src/commit -> src/foundation
+missing-link src/commit -> src/index
+missing-link src/commit -> src/landing
+missing-link src/commit -> src/markdown
+missing-link src/commit -> src/process
+missing-link src/commit -> src/push
+missing-link src/commit -> src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
+missing-link src/commit -> src/repo_read
+missing-link src/commit -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
+missing-link src/commit -> src/running_every_check_in_order/the_built_in_policies
+missing-link src/commit -> src/running_every_check_in_order/the_list_of_checks_every_commit_runs
+missing-link src/commit -> src/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
+missing-link src/commit -> src/service
+missing-link src/commit -> src/shadow
+missing-link src/commit -> src/transaction
+missing-link src/commit -> src/understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper
+missing-link src/commit -> src/worktree
+missing-link src/config -> src/conflict
+missing-link src/config -> src/foundation
+missing-link src/config -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
+missing-link src/config -> src/transaction
+missing-link src/config -> src/understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper
+missing-link src/config -> src/worktree
+missing-link src/conflict -> src/command
+missing-link src/conflict -> src/config
+missing-link src/conflict -> src/foundation
+missing-link src/conflict -> src/repo_read
+missing-link src/conflict -> src/service
+missing-link src/conflict -> src/shadow
+missing-link src/conflict -> src/subvolume
+missing-link src/conflict -> src/transaction
+missing-link src/conflict -> src/worktree
+missing-link src/dependent_version -> src/candidate
+missing-link src/dependent_version -> src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
+missing-link src/dependent_version -> src/repo_read
+missing-link src/dependent_version -> src/running_every_check_in_order/checking_version_bumps_in_a_commit
+missing-link src/dependent_version -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
+missing-link src/dependent_version -> src/worktree
+missing-link src/foundation -> src/landing
+missing-link src/foundation -> src/lfs
+missing-link src/foundation -> src/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
+missing-link src/foundation -> src/service
+missing-link src/foundation -> src/worktree
+missing-link src/health/doctor_zfs_route -> src/subvolume
+missing-link src/health/doctor_zfs_route -> src/worktree_clone_binding_record
+missing-link src/health/doctor_zfs_route -> src/worktree_clone_managed_lock
+missing-link src/health/doctor_zfs_route -> src/worktree_clone_mount
+missing-link src/health/doctor_zfs_route -> src/worktree_clone_mount_handler
+missing-link src/health/doctor_zfs_route -> src/worktree_clone_mount_protocol
+missing-link src/health/doctor_zfs_route -> src/worktree_clone_removal_proof_and_plan
+missing-link src/health/doctor_zfs_route -> src/worktree_clone_slot_state
+missing-link src/health/doctor_zfs_route -> src/worktree_clone_unmount
+missing-link src/health/doctor_zfs_route -> src/worktree_removal_deferred_origin_check
+missing-link src/health/sanoid_coverage -> src/health/doctor_zfs_route
+missing-link src/health/sanoid_coverage -> src/worktree_clone_mount_handler
+missing-link src/index -> src/foundation
+missing-link src/index -> src/landing
+missing-link src/index -> src/repo_read
+missing-link src/index -> src/service
+missing-link src/index -> src/subvolume
+missing-link src/index -> src/transaction
+missing-link src/index -> src/worktree
+missing-link src/invocation/typed_network_command_relay -> src/command
+missing-link src/invocation/typed_network_command_relay -> src/foundation
+missing-link src/invocation/typed_network_command_relay -> src/lfs
+missing-link src/invocation/typed_network_command_relay -> src/lock
+missing-link src/invocation/typed_network_command_relay -> src/process
+missing-link src/invocation/typed_network_command_relay -> src/push
+missing-link src/invocation/typed_network_command_relay -> src/service
+missing-link src/kept_references -> src
+missing-link src/kept_references -> src/foundation
+missing-link src/kept_references -> src/landing
+missing-link src/kept_references -> src/push
+missing-link src/kept_references -> src/transaction
+missing-link src/landing -> src
+missing-link src/landing -> src/candidate
+missing-link src/landing -> src/command
+missing-link src/landing -> src/commit
+missing-link src/landing -> src/config
+missing-link src/landing -> src/conflict
+missing-link src/landing -> src/foundation
+missing-link src/landing -> src/index
+missing-link src/landing -> src/invocation/typed_network_command_relay
+missing-link src/landing -> src/kept_references
+missing-link src/landing -> src/lfs
+missing-link src/landing -> src/lock
+missing-link src/landing -> src/merge
+missing-link src/landing -> src/process
+missing-link src/landing -> src/push
+missing-link src/landing -> src/repair
+missing-link src/landing -> src/repo_read
+missing-link src/landing -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
+missing-link src/landing -> src/running_every_check_in_order/the_list_of_checks_every_commit_runs
+missing-link src/landing -> src/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
+missing-link src/landing -> src/service
+missing-link src/landing -> src/shadow
+missing-link src/landing -> src/standards_review
+missing-link src/landing -> src/subvolume
+missing-link src/landing -> src/transaction
+missing-link src/landing -> src/worktree
+missing-link src/landing -> src/worktree_copying
+missing-link src/lfs -> src/command
+missing-link src/lfs -> src/commit
+missing-link src/lfs -> src/config
+missing-link src/lfs -> src/foundation
+missing-link src/lfs -> src/lock
+missing-link src/lfs -> src/process
+missing-link src/lfs -> src/push
+missing-link src/lfs -> src/repo_read
+missing-link src/lfs -> src/service
+missing-link src/lock -> src/command
+missing-link src/lock -> src/conflict
+missing-link src/lock -> src/foundation
+missing-link src/lock -> src/landing
+missing-link src/lock -> src/merge
+missing-link src/lock -> src/process
+missing-link src/lock -> src/push
+missing-link src/lock -> src/repo_read
+missing-link src/lock -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
+missing-link src/lock -> src/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
+missing-link src/lock -> src/service
+missing-link src/lock -> src/subvolume
+missing-link src/lock -> src/transaction
+missing-link src/lock -> src/worktree
+missing-link src/lock -> src/worktree_copying
+missing-link src/markdown -> src/candidate
+missing-link src/markdown -> src/config
+missing-link src/markdown -> src/foundation
+missing-link src/markdown -> src/process
+missing-link src/markdown -> src/push
+missing-link src/markdown -> src/repo_read
+missing-link src/markdown -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
+missing-link src/markdown -> src/service
+missing-link src/markdown -> src/worktree
+missing-link src/merge -> src/command
+missing-link src/merge -> src/conflict
+missing-link src/merge -> src/foundation
+missing-link src/merge -> src/landing
+missing-link src/merge -> src/lock
+missing-link src/merge -> src/push
+missing-link src/merge -> src/repo_read
+missing-link src/merge -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
+missing-link src/merge -> src/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
+missing-link src/merge -> src/service
+missing-link src/merge -> src/transaction
+missing-link src/merge -> src/worktree
+missing-link src/merge -> src/worktree_copying
+missing-link src/process -> src/commit
+missing-link src/process -> src/foundation
+missing-link src/process -> src/lock
+missing-link src/process -> src/push
+missing-link src/process -> src/service
+missing-link src/push -> src
+missing-link src/push -> src/candidate
+missing-link src/push -> src/command
+missing-link src/push -> src/config
+missing-link src/push -> src/foundation
+missing-link src/push -> src/invocation/typed_network_command_relay
+missing-link src/push -> src/landing
+missing-link src/push -> src/lfs
+missing-link src/push -> src/lock
+missing-link src/push -> src/merge
+missing-link src/push -> src/process
+missing-link src/push -> src/repo_read
+missing-link src/push -> src/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
+missing-link src/push -> src/service
+missing-link src/push -> src/transaction
+missing-link src/push -> src/worktree
+missing-link src/push -> src/worktree_copying
+missing-link src/repair -> src
+missing-link src/repair -> src/foundation
+missing-link src/repair -> src/landing
+missing-link src/repair -> src/process
+missing-link src/repair -> src/push
+missing-link src/repair -> src/service
+missing-link src/repair -> src/subvolume
+missing-link src/repair -> src/worktree
+missing-link src/repair -> src/worktree_copying
+missing-link src/repo_read -> src/candidate
+missing-link src/repo_read -> src/command
+missing-link src/repo_read -> src/commit
+missing-link src/repo_read -> src/conflict
+missing-link src/repo_read -> src/foundation
+missing-link src/repo_read -> src/index
+missing-link src/repo_read -> src/process
+missing-link src/repo_read -> src/push
+missing-link src/repo_read -> src/service
+missing-link src/repo_read -> src/transaction
+missing-link src/repo_read -> src/worktree
+missing-link src/repository_link_check -> src/foundation
+missing-link src/repository_link_check -> src/landing
+missing-link src/repository_link_check -> src/subvolume
+missing-link src/service -> src
+missing-link src/service -> src/commit
+missing-link src/service -> src/foundation
+missing-link src/service -> src/landing
+missing-link src/service -> src/lfs
+missing-link src/service -> src/lock
+missing-link src/service -> src/process
+missing-link src/service -> src/push
+missing-link src/service -> src/repo_read
+missing-link src/service -> src/repository_link_check
+missing-link src/service -> src/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
+missing-link src/service -> src/shadow
+missing-link src/service -> src/standards_review
+missing-link src/service -> src/transaction
+missing-link src/shadow -> src/candidate
+missing-link src/shadow -> src/commit
+missing-link src/shadow -> src/config
+missing-link src/shadow -> src/foundation
+missing-link src/shadow -> src/landing
+missing-link src/shadow -> src/merge
+missing-link src/shadow -> src/repo_read
+missing-link src/shadow -> src/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
+missing-link src/shadow -> src/service
+missing-link src/shadow -> src/transaction
+missing-link src/shadow -> src/worktree
+missing-link src/standards_review -> src/foundation
+missing-link src/standards_review -> src/process
+missing-link src/standards_review -> src/service
+missing-link src/standards_review -> src/transaction
+missing-link src/subvolume -> src/foundation
+missing-link src/subvolume -> src/lock
+missing-link src/subvolume -> src/process
+missing-link src/subvolume -> src/repo_read
+missing-link src/subvolume -> src/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
+missing-link src/subvolume -> src/worktree
+missing-link src/subvolume -> src/worktree_copying
+missing-link src/transaction -> src/commit
+missing-link src/transaction -> src/foundation
+missing-link src/transaction -> src/process
+missing-link src/transaction -> src/push
+missing-link src/transaction -> src/repo_read
+missing-link src/transaction -> src/service
+missing-link src/transaction -> src/worktree
+missing-link src/worktree -> src
+missing-link src/worktree -> src/config
+missing-link src/worktree -> src/conflict
+missing-link src/worktree -> src/foundation
+missing-link src/worktree -> src/index
+missing-link src/worktree -> src/kept_references
+missing-link src/worktree -> src/landing
+missing-link src/worktree -> src/lfs
+missing-link src/worktree -> src/lock
+missing-link src/worktree -> src/merge
+missing-link src/worktree -> src/process
+missing-link src/worktree -> src/push
+missing-link src/worktree -> src/repo_read
+missing-link src/worktree -> src/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
+missing-link src/worktree -> src/service
+missing-link src/worktree -> src/shadow
+missing-link src/worktree -> src/subvolume
+missing-link src/worktree -> src/transaction
+missing-link src/worktree -> src/worktree_copying
+missing-link src/worktree_clone_add_route -> src/account_companion
+missing-link src/worktree_clone_add_route -> src/command
+missing-link src/worktree_clone_add_route -> src/foundation
+missing-link src/worktree_clone_add_route -> src/health/doctor_zfs_route
+missing-link src/worktree_clone_add_route -> src/lock
+missing-link src/worktree_clone_add_route -> src/repair
+missing-link src/worktree_clone_add_route -> src/repo_read
+missing-link src/worktree_clone_add_route -> src/subvolume
+missing-link src/worktree_clone_add_route -> src/transaction
+missing-link src/worktree_clone_add_route -> src/worktree
+missing-link src/worktree_clone_add_route -> src/worktree_clone_binding_record
+missing-link src/worktree_clone_add_route -> src/worktree_clone_link_repair
+missing-link src/worktree_clone_add_route -> src/worktree_clone_managed_lock
+missing-link src/worktree_clone_add_route -> src/worktree_clone_mount
+missing-link src/worktree_clone_add_route -> src/worktree_clone_mount_handler
+missing-link src/worktree_clone_add_route -> src/worktree_clone_mount_protocol
+missing-link src/worktree_clone_add_route -> src/worktree_clone_removal_cancel
+missing-link src/worktree_clone_add_route -> src/worktree_clone_removal_proof_and_plan
+missing-link src/worktree_clone_add_route -> src/worktree_copying
+missing-link src/worktree_clone_add_route -> src/zfs_mounted_dataset
+missing-link src/worktree_clone_mount_handler -> src/lock
+missing-link src/worktree_clone_record_settling -> src/subvolume
+missing-link src/worktree_clone_removal_proof_and_plan -> src/clone_holder_scan
+missing-link src/worktree_clone_removal_proof_and_plan -> src/mount_namespace_scan
+missing-link src/worktree_clone_removal_proof_and_plan -> src/process
+missing-link src/worktree_clone_removal_proof_and_plan -> src/worktree_clone_managed_lock
+missing-link src/worktree_clone_removal_proof_and_plan -> src/worktree_clone_mount_handler
+missing-link src/worktree_clone_removal_proof_and_plan -> src/worktree_clone_origin_cleanup
+missing-link src/worktree_clone_removal_proof_and_plan -> src/worktree_clone_snapshot_batch
+missing-link src/worktree_clone_removal_proof_and_plan -> src/worktree_clone_unmount
+missing-link src/worktree_copying -> src/foundation
+missing-link src/worktree_copying -> src/invocation/typed_network_command_relay
+missing-link src/worktree_copying -> src/lock
+missing-link src/worktree_copying -> src/process
+missing-link src/worktree_copying -> src/repair
+missing-link src/worktree_copying -> src/repo_read
+missing-link src/worktree_copying -> src/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
+missing-link src/worktree_copying -> src/subvolume
+missing-link src/worktree_copying -> src/transaction
+missing-link src/worktree_copying -> src/worktree
+missing-link src/worktree_copying -> src/worktree_clone_add_route
+missing-link src/worktree_copying -> src/worktree_clone_binding_record
+missing-link src/worktree_copying -> src/worktree_clone_link_repair
+missing-link src/worktree_copying -> src/worktree_clone_removal_proof_and_plan
+missing-link src/worktree_copying -> src/worktree_clone_slot_state
+missing-link src/worktree_copying -> src/zfs_mounted_dataset
+names-group src/candidate src/invocation
+names-group src/command src/invocation
+names-group src/commit src/health
+names-group src/commit src/invocation
+names-group src/config src/invocation
+names-group src/conflict src/invocation
+names-group src/foundation src/invocation
+names-group src/invocation/typed_network_command_relay src/invocation
+names-group src/kept_references src/invocation
+names-group src/landing src/health
+names-group src/landing src/invocation
+names-group src/lfs src/invocation
+names-group src/lock src/invocation
+names-group src/merge src/invocation
+names-group src/process src/invocation
+names-group src/push src/invocation
+names-group src/repo_read src/health
+names-group src/repo_read src/invocation
+names-group src/repository_link_check src/invocation
+names-group src/running_every_check_in_order/running_policies_and_settling_their_corrections src/invocation
+names-group src/running_every_check_in_order/the_built_in_policies src/invocation
+names-group src/running_every_check_in_order/the_list_of_checks_every_commit_runs src/invocation
+names-group src/service src/health
+names-group src/service src/invocation
+names-group src/shadow src/invocation
+names-group src/transaction src/invocation
+names-group src/worktree src/health
+names-group src/worktree src/invocation
+names-group src/worktree_clone_add_route src/invocation
+names-group src/worktree_clone_managed_lock src/health
+names-group src/worktree_clone_managed_lock src/invocation
+names-group src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps src/invocation
+names-group src/worktree_clone_prune_pointer src/health
+names-group src/worktree_copying src/invocation
+summary-missing src/health src/subvolume
+summary-missing src/health src/worktree_clone_binding_record
+summary-missing src/health src/worktree_clone_managed_lock
+summary-missing src/health src/worktree_clone_mount
+summary-missing src/health src/worktree_clone_mount_handler
+summary-missing src/health src/worktree_clone_mount_protocol
+summary-missing src/health src/worktree_clone_removal_proof_and_plan
+summary-missing src/health src/worktree_clone_slot_state
+summary-missing src/health src/worktree_clone_unmount
+summary-missing src/health src/worktree_removal_deferred_origin_check
+summary-missing src/invocation src/command
+summary-missing src/invocation src/foundation
+summary-missing src/invocation src/lfs
+summary-missing src/invocation src/lock
+summary-missing src/invocation src/process
+summary-missing src/invocation src/push
+summary-missing src/invocation src/service
+unused-link src/worktree_clone_removal_cancel/uses/lock
+uses src/account_companion -> src/foundation
+uses src/account_companion -> src/process
+uses src/account_companion -> src/start_probe
+uses src/candidate -> src/config
+uses src/candidate -> src/conflict
+uses src/candidate -> src/foundation
+uses src/candidate -> src/invocation
+uses src/candidate -> src/push
+uses src/candidate -> src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
+uses src/candidate -> src/repo_read
+uses src/candidate -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
+uses src/candidate -> src/service
+uses src/candidate -> src/transaction
+uses src/candidate -> src/worktree_copying
+uses src/clone_holder_scan -> src/foundation
+uses src/clone_holder_scan -> src/mount_namespace_scan
+uses src/clone_holder_scan -> src/subvolume
+uses src/clone_holder_scan -> src/worktree_clone_mount_protocol
+uses src/command -> src/conflict
+uses src/command -> src/foundation
+uses src/command -> src/invocation
+uses src/command -> src/repo_read
+uses src/command -> src/subvolume
+uses src/command -> src/transaction
+uses src/command -> src/worktree
+uses src/commit -> src/candidate
+uses src/commit -> src/command
+uses src/commit -> src/config
+uses src/commit -> src/conflict
+uses src/commit -> src/foundation
+uses src/commit -> src/health
+uses src/commit -> src/index
+uses src/commit -> src/invocation
+uses src/commit -> src/landing
+uses src/commit -> src/markdown
+uses src/commit -> src/process
+uses src/commit -> src/push
+uses src/commit -> src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
+uses src/commit -> src/repo_read
+uses src/commit -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
+uses src/commit -> src/running_every_check_in_order/the_built_in_policies
+uses src/commit -> src/running_every_check_in_order/the_list_of_checks_every_commit_runs
+uses src/commit -> src/service
+uses src/commit -> src/shadow
+uses src/commit -> src/transaction
+uses src/commit -> src/worktree
+uses src/config -> src/conflict
+uses src/config -> src/foundation
+uses src/config -> src/invocation
+uses src/config -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
+uses src/config -> src/transaction
+uses src/config -> src/worktree
+uses src/conflict -> src/command
+uses src/conflict -> src/config
+uses src/conflict -> src/foundation
+uses src/conflict -> src/invocation
+uses src/conflict -> src/repo_read
+uses src/conflict -> src/service
+uses src/conflict -> src/shadow
+uses src/conflict -> src/subvolume
+uses src/conflict -> src/transaction
+uses src/conflict -> src/worktree
+uses src/dependent_version -> src/candidate
+uses src/dependent_version -> src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
+uses src/dependent_version -> src/repo_read
+uses src/dependent_version -> src/running_every_check_in_order/checking_version_bumps_in_a_commit
+uses src/dependent_version -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
+uses src/dependent_version -> src/worktree
+uses src/foundation -> src/invocation
+uses src/foundation -> src/landing
+uses src/foundation -> src/lfs
+uses src/foundation -> src/service
+uses src/foundation -> src/worktree
+uses src/health -> src/config
+uses src/health -> src/conflict
+uses src/health -> src/foundation
+uses src/health -> src/invocation
+uses src/health -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
+uses src/health -> src/service
+uses src/health -> src/shadow
+uses src/health -> src/subvolume
+uses src/health -> src/transaction
+uses src/health -> src/worktree
+uses src/health/doctor_zfs_route -> src/subvolume
+uses src/health/doctor_zfs_route -> src/worktree_clone_binding_record
+uses src/health/doctor_zfs_route -> src/worktree_clone_managed_lock
+uses src/health/doctor_zfs_route -> src/worktree_clone_mount
+uses src/health/doctor_zfs_route -> src/worktree_clone_mount_handler
+uses src/health/doctor_zfs_route -> src/worktree_clone_mount_protocol
+uses src/health/doctor_zfs_route -> src/worktree_clone_removal_proof_and_plan
+uses src/health/doctor_zfs_route -> src/worktree_clone_slot_state
+uses src/health/doctor_zfs_route -> src/worktree_clone_unmount
+uses src/health/doctor_zfs_route -> src/worktree_removal_deferred_origin_check
+uses src/health/sanoid_coverage -> src/worktree_clone_mount_handler
+uses src/index -> src/foundation
+uses src/index -> src/landing
+uses src/index -> src/repo_read
+uses src/index -> src/service
+uses src/index -> src/subvolume
+uses src/index -> src/transaction
+uses src/index -> src/worktree
+uses src/invocation -> src/candidate
+uses src/invocation -> src/command
+uses src/invocation -> src/commit
+uses src/invocation -> src/config
+uses src/invocation -> src/conflict
+uses src/invocation -> src/foundation
+uses src/invocation -> src/health
+uses src/invocation -> src/invocation/typed_network_command_relay
+uses src/invocation -> src/kept_references
+uses src/invocation -> src/landing
+uses src/invocation -> src/lfs
+uses src/invocation -> src/lock
+uses src/invocation -> src/merge
+uses src/invocation -> src/process
+uses src/invocation -> src/push
+uses src/invocation -> src/repo_read
+uses src/invocation -> src/repository_link_check
+uses src/invocation -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
+uses src/invocation -> src/running_every_check_in_order/the_built_in_policies
+uses src/invocation -> src/running_every_check_in_order/the_list_of_checks_every_commit_runs
+uses src/invocation -> src/service
+uses src/invocation -> src/shadow
+uses src/invocation -> src/subvolume
+uses src/invocation -> src/transaction
+uses src/invocation -> src/worktree
+uses src/invocation -> src/worktree_clone_binding_record
+uses src/invocation -> src/worktree_clone_link_repair
+uses src/invocation -> src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps
+uses src/invocation -> src/worktree_clone_prune_pointer
+uses src/invocation -> src/worktree_copying
+uses src/invocation -> src/zfs_mounted_dataset
+uses src/invocation/typed_network_command_relay -> src/command
+uses src/invocation/typed_network_command_relay -> src/foundation
+uses src/invocation/typed_network_command_relay -> src/invocation
+uses src/invocation/typed_network_command_relay -> src/lfs
+uses src/invocation/typed_network_command_relay -> src/lock
+uses src/invocation/typed_network_command_relay -> src/process
+uses src/invocation/typed_network_command_relay -> src/push
+uses src/invocation/typed_network_command_relay -> src/service
+uses src/kept_references -> src/foundation
+uses src/kept_references -> src/invocation
+uses src/kept_references -> src/landing
+uses src/kept_references -> src/push
+uses src/kept_references -> src/transaction
+uses src/landing -> src/candidate
+uses src/landing -> src/command
+uses src/landing -> src/commit
+uses src/landing -> src/config
+uses src/landing -> src/conflict
+uses src/landing -> src/foundation
+uses src/landing -> src/health
+uses src/landing -> src/index
+uses src/landing -> src/invocation
+uses src/landing -> src/invocation/typed_network_command_relay
+uses src/landing -> src/kept_references
+uses src/landing -> src/lfs
+uses src/landing -> src/lock
+uses src/landing -> src/merge
+uses src/landing -> src/process
+uses src/landing -> src/push
+uses src/landing -> src/repair
+uses src/landing -> src/repo_read
+uses src/landing -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
+uses src/landing -> src/running_every_check_in_order/the_list_of_checks_every_commit_runs
+uses src/landing -> src/service
+uses src/landing -> src/shadow
+uses src/landing -> src/standards_review
+uses src/landing -> src/subvolume
+uses src/landing -> src/transaction
+uses src/landing -> src/worktree
+uses src/landing -> src/worktree_copying
+uses src/lfs -> src/command
+uses src/lfs -> src/commit
+uses src/lfs -> src/config
+uses src/lfs -> src/foundation
+uses src/lfs -> src/invocation
+uses src/lfs -> src/lock
+uses src/lfs -> src/process
+uses src/lfs -> src/push
+uses src/lfs -> src/repo_read
+uses src/lfs -> src/service
+uses src/lock -> src/command
+uses src/lock -> src/conflict
+uses src/lock -> src/foundation
+uses src/lock -> src/invocation
+uses src/lock -> src/landing
+uses src/lock -> src/merge
+uses src/lock -> src/process
+uses src/lock -> src/push
+uses src/lock -> src/repo_read
+uses src/lock -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
+uses src/lock -> src/service
+uses src/lock -> src/subvolume
+uses src/lock -> src/transaction
+uses src/lock -> src/worktree
+uses src/lock -> src/worktree_copying
+uses src/markdown -> src/candidate
+uses src/markdown -> src/config
+uses src/markdown -> src/foundation
+uses src/markdown -> src/process
+uses src/markdown -> src/push
+uses src/markdown -> src/repo_read
+uses src/markdown -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
+uses src/markdown -> src/service
+uses src/markdown -> src/worktree
+uses src/merge -> src/command
+uses src/merge -> src/conflict
+uses src/merge -> src/foundation
+uses src/merge -> src/invocation
+uses src/merge -> src/landing
+uses src/merge -> src/lock
+uses src/merge -> src/push
+uses src/merge -> src/repo_read
+uses src/merge -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
+uses src/merge -> src/service
+uses src/merge -> src/transaction
+uses src/merge -> src/worktree
+uses src/merge -> src/worktree_copying
+uses src/mount_namespace_scan -> src/foundation
+uses src/mount_namespace_scan -> src/subvolume
+uses src/mount_namespace_scan -> src/worktree_clone_mount
+uses src/process -> src/commit
+uses src/process -> src/foundation
+uses src/process -> src/invocation
+uses src/process -> src/lock
+uses src/process -> src/push
+uses src/process -> src/service
+uses src/push -> src/candidate
+uses src/push -> src/command
+uses src/push -> src/config
+uses src/push -> src/foundation
+uses src/push -> src/invocation
+uses src/push -> src/invocation/typed_network_command_relay
+uses src/push -> src/landing
+uses src/push -> src/lfs
+uses src/push -> src/lock
+uses src/push -> src/merge
+uses src/push -> src/process
+uses src/push -> src/repo_read
+uses src/push -> src/service
+uses src/push -> src/transaction
+uses src/push -> src/worktree
+uses src/push -> src/worktree_copying
+uses src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index -> src/candidate
+uses src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index -> src/repo_read
+uses src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index -> src/running_every_check_in_order/the_built_in_policies
+uses src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index -> src/worktree_copying
+uses src/repair -> src/foundation
+uses src/repair -> src/landing
+uses src/repair -> src/process
+uses src/repair -> src/push
+uses src/repair -> src/service
+uses src/repair -> src/subvolume
+uses src/repair -> src/worktree
+uses src/repair -> src/worktree_copying
+uses src/repo_read -> src/candidate
+uses src/repo_read -> src/command
+uses src/repo_read -> src/commit
+uses src/repo_read -> src/conflict
+uses src/repo_read -> src/foundation
+uses src/repo_read -> src/health
+uses src/repo_read -> src/index
+uses src/repo_read -> src/invocation
+uses src/repo_read -> src/process
+uses src/repo_read -> src/push
+uses src/repo_read -> src/service
+uses src/repo_read -> src/transaction
+uses src/repo_read -> src/worktree
+uses src/repository_link_check -> src/foundation
+uses src/repository_link_check -> src/invocation
+uses src/repository_link_check -> src/landing
+uses src/repository_link_check -> src/subvolume
+uses src/running_every_check_in_order/checking_version_bumps_in_a_commit -> src/candidate
+uses src/running_every_check_in_order/checking_version_bumps_in_a_commit -> src/dependent_version
+uses src/running_every_check_in_order/checking_version_bumps_in_a_commit -> src/repo_read
+uses src/running_every_check_in_order/checking_version_bumps_in_a_commit -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
+uses src/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/candidate
+uses src/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/command
+uses src/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/commit
+uses src/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/config
+uses src/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/foundation
+uses src/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/invocation
+uses src/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/push
+uses src/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
+uses src/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/repo_read
+uses src/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/transaction
+uses src/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/worktree
+uses src/running_every_check_in_order/the_built_in_policies -> src/candidate
+uses src/running_every_check_in_order/the_built_in_policies -> src/command
+uses src/running_every_check_in_order/the_built_in_policies -> src/config
+uses src/running_every_check_in_order/the_built_in_policies -> src/conflict
+uses src/running_every_check_in_order/the_built_in_policies -> src/foundation
+uses src/running_every_check_in_order/the_built_in_policies -> src/invocation
+uses src/running_every_check_in_order/the_built_in_policies -> src/process
+uses src/running_every_check_in_order/the_built_in_policies -> src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
+uses src/running_every_check_in_order/the_built_in_policies -> src/repo_read
+uses src/running_every_check_in_order/the_built_in_policies -> src/repository_link_check
+uses src/running_every_check_in_order/the_built_in_policies -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
+uses src/running_every_check_in_order/the_built_in_policies -> src/service
+uses src/running_every_check_in_order/the_built_in_policies -> src/subvolume
+uses src/running_every_check_in_order/the_built_in_policies -> src/transaction
+uses src/running_every_check_in_order/the_built_in_policies -> src/worktree
+uses src/running_every_check_in_order/the_built_in_policies -> src/worktree_copying
+uses src/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/command
+uses src/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/conflict
+uses src/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/dependent_version
+uses src/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/foundation
+uses src/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/invocation
+uses src/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/lfs
+uses src/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/markdown
+uses src/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
+uses src/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/repo_read
+uses src/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
+uses src/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/running_every_check_in_order/the_built_in_policies
+uses src/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/worktree
+uses src/service -> src/commit
+uses src/service -> src/foundation
+uses src/service -> src/health
+uses src/service -> src/invocation
+uses src/service -> src/landing
+uses src/service -> src/lfs
+uses src/service -> src/lock
+uses src/service -> src/process
+uses src/service -> src/push
+uses src/service -> src/repo_read
+uses src/service -> src/repository_link_check
+uses src/service -> src/shadow
+uses src/service -> src/standards_review
+uses src/service -> src/transaction
+uses src/shadow -> src/candidate
+uses src/shadow -> src/commit
+uses src/shadow -> src/config
+uses src/shadow -> src/foundation
+uses src/shadow -> src/invocation
+uses src/shadow -> src/landing
+uses src/shadow -> src/merge
+uses src/shadow -> src/repo_read
+uses src/shadow -> src/service
+uses src/shadow -> src/transaction
+uses src/shadow -> src/worktree
+uses src/standards_review -> src/foundation
+uses src/standards_review -> src/process
+uses src/standards_review -> src/service
+uses src/standards_review -> src/transaction
+uses src/start_probe -> src/foundation
+uses src/start_probe -> src/mount_namespace_scan
+uses src/start_probe -> src/subvolume
+uses src/start_probe -> src/zfs_mounted_dataset
+uses src/subvolume -> src/foundation
+uses src/subvolume -> src/lock
+uses src/subvolume -> src/process
+uses src/subvolume -> src/repo_read
+uses src/subvolume -> src/worktree
+uses src/subvolume -> src/worktree_copying
+uses src/transaction -> src/commit
+uses src/transaction -> src/foundation
+uses src/transaction -> src/invocation
+uses src/transaction -> src/process
+uses src/transaction -> src/push
+uses src/transaction -> src/repo_read
+uses src/transaction -> src/service
+uses src/transaction -> src/worktree
+uses src/worktree -> src/config
+uses src/worktree -> src/conflict
+uses src/worktree -> src/foundation
+uses src/worktree -> src/health
+uses src/worktree -> src/index
+uses src/worktree -> src/invocation
+uses src/worktree -> src/kept_references
+uses src/worktree -> src/landing
+uses src/worktree -> src/lfs
+uses src/worktree -> src/lock
+uses src/worktree -> src/merge
+uses src/worktree -> src/process
+uses src/worktree -> src/push
+uses src/worktree -> src/repo_read
+uses src/worktree -> src/service
+uses src/worktree -> src/shadow
+uses src/worktree -> src/subvolume
+uses src/worktree -> src/transaction
+uses src/worktree -> src/worktree_copying
+uses src/worktree_clone_add_route -> src/account_companion
+uses src/worktree_clone_add_route -> src/command
+uses src/worktree_clone_add_route -> src/foundation
+uses src/worktree_clone_add_route -> src/health/doctor_zfs_route
+uses src/worktree_clone_add_route -> src/invocation
+uses src/worktree_clone_add_route -> src/lock
+uses src/worktree_clone_add_route -> src/repair
+uses src/worktree_clone_add_route -> src/repo_read
+uses src/worktree_clone_add_route -> src/subvolume
+uses src/worktree_clone_add_route -> src/transaction
+uses src/worktree_clone_add_route -> src/worktree
+uses src/worktree_clone_add_route -> src/worktree_clone_binding_record
+uses src/worktree_clone_add_route -> src/worktree_clone_link_repair
+uses src/worktree_clone_add_route -> src/worktree_clone_managed_lock
+uses src/worktree_clone_add_route -> src/worktree_clone_mount
+uses src/worktree_clone_add_route -> src/worktree_clone_mount_handler
+uses src/worktree_clone_add_route -> src/worktree_clone_mount_protocol
+uses src/worktree_clone_add_route -> src/worktree_clone_removal_cancel
+uses src/worktree_clone_add_route -> src/worktree_clone_removal_proof_and_plan
+uses src/worktree_clone_add_route -> src/worktree_copying
+uses src/worktree_clone_add_route -> src/zfs_mounted_dataset
+uses src/worktree_clone_binding_record -> src/foundation
+uses src/worktree_clone_binding_record -> src/landing
+uses src/worktree_clone_binding_record -> src/subvolume
+uses src/worktree_clone_binding_record -> src/worktree_clone_mount
+uses src/worktree_clone_binding_record -> src/worktree_clone_mount_protocol
+uses src/worktree_clone_link_repair -> src/worktree
+uses src/worktree_clone_link_repair -> src/worktree_clone_binding_record
+uses src/worktree_clone_link_repair -> src/worktree_clone_prune_pointer
+uses src/worktree_clone_link_repair -> src/worktree_clone_slot_state
+uses src/worktree_clone_link_repair -> src/zfs_mounted_dataset
+uses src/worktree_clone_managed_lock -> src/foundation
+uses src/worktree_clone_managed_lock -> src/health
+uses src/worktree_clone_managed_lock -> src/invocation
+uses src/worktree_clone_managed_lock -> src/landing
+uses src/worktree_clone_managed_lock -> src/subvolume
+uses src/worktree_clone_managed_lock -> src/worktree_clone_binding_record
+uses src/worktree_clone_managed_lock -> src/worktree_clone_mount
+uses src/worktree_clone_managed_lock -> src/worktree_clone_mount_protocol
+uses src/worktree_clone_managed_lock -> src/worktree_clone_slot_state
+uses src/worktree_clone_managed_lock -> src/zfs_mounted_dataset
+uses src/worktree_clone_mount -> src/foundation
+uses src/worktree_clone_mount -> src/subvolume
+uses src/worktree_clone_mount_handler -> src/clone_holder_scan
+uses src/worktree_clone_mount_handler -> src/foundation
+uses src/worktree_clone_mount_handler -> src/lock
+uses src/worktree_clone_mount_handler -> src/mount_namespace_scan
+uses src/worktree_clone_mount_handler -> src/start_probe
+uses src/worktree_clone_mount_handler -> src/subvolume
+uses src/worktree_clone_mount_handler -> src/worktree_clone_mount
+uses src/worktree_clone_mount_handler -> src/worktree_clone_mount_protocol
+uses src/worktree_clone_mount_handler -> src/worktree_clone_unmount
+uses src/worktree_clone_mount_handler -> src/zfs_mounted_dataset
+uses src/worktree_clone_mount_protocol -> src/foundation
+uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps -> src/invocation
+uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps -> src/worktree
+uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps -> src/worktree_clone_binding_record
+uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps -> src/worktree_clone_slot_state
+uses src/worktree_clone_origin_cleanup -> src/foundation
+uses src/worktree_clone_origin_cleanup -> src/worktree_clone_binding_record
+uses src/worktree_clone_origin_cleanup -> src/worktree_clone_mount_protocol
+uses src/worktree_clone_origin_cleanup -> src/worktree_clone_removal_proof_and_plan
+uses src/worktree_clone_origin_cleanup -> src/worktree_removal_deferred_origin_check
+uses src/worktree_clone_prune_pointer -> src/foundation
+uses src/worktree_clone_prune_pointer -> src/health
+uses src/worktree_clone_prune_pointer -> src/subvolume
+uses src/worktree_clone_prune_pointer -> src/worktree_clone_binding_record
+uses src/worktree_clone_prune_pointer -> src/worktree_clone_managed_lock
+uses src/worktree_clone_prune_pointer -> src/worktree_clone_slot_state
+uses src/worktree_clone_prune_pointer -> src/zfs_mounted_dataset
+uses src/worktree_clone_record_settling -> src/lock
+uses src/worktree_clone_record_settling -> src/subvolume
+uses src/worktree_clone_record_settling -> src/worktree_clone_binding_record
+uses src/worktree_clone_record_settling -> src/worktree_clone_mount_handler
+uses src/worktree_clone_record_settling -> src/worktree_clone_mount_protocol
+uses src/worktree_clone_record_settling -> src/worktree_clone_origin_cleanup
+uses src/worktree_clone_record_settling -> src/worktree_clone_removal_proof_and_plan
+uses src/worktree_clone_record_settling -> src/worktree_clone_slot_state
+uses src/worktree_clone_record_settling -> src/zfs_mounted_dataset
+uses src/worktree_clone_removal_cancel -> src/foundation
+uses src/worktree_clone_removal_cancel -> src/process
+uses src/worktree_clone_removal_cancel -> src/subvolume
+uses src/worktree_clone_removal_cancel -> src/worktree_clone_binding_record
+uses src/worktree_clone_removal_cancel -> src/worktree_clone_mount
+uses src/worktree_clone_removal_cancel -> src/worktree_clone_mount_handler
+uses src/worktree_clone_removal_cancel -> src/worktree_clone_mount_protocol
+uses src/worktree_clone_removal_cancel -> src/worktree_clone_removal_proof_and_plan
+uses src/worktree_clone_removal_cancel -> src/worktree_clone_slot_state
+uses src/worktree_clone_removal_cancel -> src/worktree_clone_unmount
+uses src/worktree_clone_removal_cancel -> src/zfs_mounted_dataset
+uses src/worktree_clone_removal_proof_and_plan -> src/clone_holder_scan
+uses src/worktree_clone_removal_proof_and_plan -> src/foundation
+uses src/worktree_clone_removal_proof_and_plan -> src/lock
+uses src/worktree_clone_removal_proof_and_plan -> src/mount_namespace_scan
+uses src/worktree_clone_removal_proof_and_plan -> src/process
+uses src/worktree_clone_removal_proof_and_plan -> src/subvolume
+uses src/worktree_clone_removal_proof_and_plan -> src/worktree_clone_binding_record
+uses src/worktree_clone_removal_proof_and_plan -> src/worktree_clone_managed_lock
+uses src/worktree_clone_removal_proof_and_plan -> src/worktree_clone_mount_handler
+uses src/worktree_clone_removal_proof_and_plan -> src/worktree_clone_mount_protocol
+uses src/worktree_clone_removal_proof_and_plan -> src/worktree_clone_origin_cleanup
+uses src/worktree_clone_removal_proof_and_plan -> src/worktree_clone_unmount
+uses src/worktree_clone_removal_proof_and_plan -> src/worktree_removal_deferred_origin_check
+uses src/worktree_clone_slot_state -> src/worktree_clone_binding_record
+uses src/worktree_clone_slot_state -> src/worktree_clone_mount_protocol
+uses src/worktree_clone_slot_state -> src/zfs_mounted_dataset
+uses src/worktree_clone_unmount -> src/foundation
+uses src/worktree_clone_unmount -> src/subvolume
+uses src/worktree_clone_unmount -> src/worktree_clone_mount
+uses src/worktree_clone_unmount -> src/worktree_clone_mount_protocol
+uses src/worktree_clone_unmount -> src/worktree_copying
+uses src/worktree_clone_watch_rebinding -> src/subvolume
+uses src/worktree_clone_watch_rebinding -> src/worktree
+uses src/worktree_copying -> src/foundation
+uses src/worktree_copying -> src/invocation
+uses src/worktree_copying -> src/invocation/typed_network_command_relay
+uses src/worktree_copying -> src/lock
+uses src/worktree_copying -> src/process
+uses src/worktree_copying -> src/repair
+uses src/worktree_copying -> src/repo_read
+uses src/worktree_copying -> src/subvolume
+uses src/worktree_copying -> src/transaction
+uses src/worktree_copying -> src/worktree
+uses src/worktree_copying -> src/worktree_clone_add_route
+uses src/worktree_copying -> src/worktree_clone_binding_record
+uses src/worktree_copying -> src/worktree_clone_link_repair
+uses src/worktree_copying -> src/worktree_clone_removal_proof_and_plan
+uses src/worktree_copying -> src/worktree_clone_slot_state
+uses src/worktree_copying -> src/zfs_mounted_dataset
+uses src/worktree_removal_deferred_origin_check -> src/worktree_clone_mount_handler
+uses src/worktree_removal_deferred_origin_check -> src/worktree_clone_mount_protocol
+uses src/zfs_mounted_dataset -> src/foundation
+uses src/zfs_mounted_dataset -> src/subvolume
+uses src/zfs_mounted_dataset -> src/worktree_clone_mount
