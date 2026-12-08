@@ -41,7 +41,7 @@ use crate::landing::service_index_wait::wait_for_service_hold_here;
 /// and for the commit service's own hold.
 use crate::lock::index_holder_wait::wait_for_index_release_here;
 /// The forward being run and how it ended.
-use crate::lock::index_writer_forward::{
+use crate::lock::index_writer_forward_run_types::{
     CoordinatedForward,
     CoordinatedRun,
 };

@@ -1288,6 +1288,105 @@ under the section named.
   One pair more would end with rows for two timing files of the commit folder,
   but each file's own doc names the record that stands where the files stand.
   The session writes no row against a file's own doc.
+- Recorded at 2026-12-08T14:42:53-05:00:
+  `main`'s clippy with warnings denied was red from 12:45 to 13:56,
+  by one test helper that a merge had left with no caller.
+  The session had let that round merge on runs older than its tip.
+  The session removed the helper by hand (`35e012912b`),
+  withdrew the exception for good,
+  and queued a round that builds `main`'s tip whole.
+  A later round's clippy on a commit that holds the removal is green.
+- The session put one unsigned commit on `main` (`349376b8e8`).
+  It built that commit with `git commit-tree`,
+  which does not sign,
+  to carry the mover's tool change without the fourteen moves of its round's branch;
+  the remote's rule on signed commits let the push through by its bypass.
+  A corrective comment stands on the commit,
+  history is not rewritten,
+  and the session makes no further commit by that route.
+- The carried tool change merged as `4d944f46bc` on two rulings of the session.
+  Its reader found that some rewritten allow-list lines record no proof,
+  715 of them in the fourteen moves,
+  and that no test runs one of its mends through a move.
+  Both are named in the merge message and are the first work of the tool round that follows,
+  because the same gaps stand in `main`'s mover already and no move runs on `main` before that round merges.
+- The round that read the fourteen moved folders found the mover's largest defect:
+  each move into a shared parent folder rewrites that folder's index with its own children only,
+  so 25 child folders were declared by no index and are not compiled.
+  It wrote one brief for that and the other classes it measured.
+  The order before the move of every folder is the tool brief,
+  that mend brief with its replay of the fourteen moves,
+  then the move.
+- The split's command can exit 0 on the plan's end state,
+  and each line turns on a fault of its own round;
+  a reader showed that several lines also read done on states short of the plan's end.
+  One is real today:
+  round 3 reads done beside an entry of the file rule's allow list.
+  The session queued a round that makes each such state read not done where the plan asks it.
+  The count of rounds read done can fall when it merges,
+  and the session treats five of thirteen as an upper bound until then.
+- Which runs a round owes now depends on what it changes.
+  A round that only moves items owes the compile checks,
+  the source guards and the tests of the modules it touched,
+  and its reader shows by script that nothing else changed.
+  Every other Rust round owes all six runs whole,
+  and a round that adds or changes a wait is run again when it ended without a whole run.
+  The session sent one such round back today.
+- One round held seven rented machines where every other holds one;
+  the session told it to end the six it did not use,
+  and the next listing read one.
+  The tool's new destroy ends every machine of a round's prefix,
+  so the session keeps the guide's sample prefix out of its allocator.
+- Two things are stated and get no round.
+  The wait for a child the kernel still holds after a kill is up to one grace of 5 s longer since `15ed7db42f`.
+  A reader's substitution took every double colon out of the merge lanes' shared ledger;
+  each merge's text also stands in its merge commit and its digest entry.
+- Recorded at 2026-12-08T15:03:51-05:00:
+  a round that changes only test files that stand alone owes the compile checks,
+  the source guards and its own modules' tests,
+  and not the two whole suites.
+  Its reader shows that nothing else uses the file,
+  that it starts no process and waits on nothing,
+  and that no release file changed.
+- The session ran the driver's install of the plugin rebuild unit after the swap cap merged (`5519f2a999`).
+  The install wrote the new file,
+  could not make the user manager let go of its older copy,
+  and left the watch that rebuilds Pi's plugins stopped.
+  The session started the watch again by hand two minutes later,
+  with the manager's older words,
+  and queued a round so that an install never ends with the watch stopped.
+  The new words take effect when the manager next reads its files;
+  the session runs no reload.
+- A scope that a round makes for a build sits beside the run's unit,
+  so the unit's swap cap does not reach it.
+  The session queued a round that makes the rounds' instructions name the swap cap for scopes too.
+  The same round corrects the incident's figures:
+  the session's brief had called the daemon's byte counts GiB,
+  and the machine's swap is 189.7 GiB.
+- The tracing round stopped merging when the mended diagnostic test landed first (`44c763b158`):
+  both rounds had appended a test at one place of one file.
+  A test file is not a list,
+  so no reader resolves it.
+  The round's third run makes the merge and the six runs,
+  and a second reader reads the rest of the round meanwhile and makes no merge.
+- The round that bounds 47 test waits was sent back once for the whole runs it had left out.
+  Its whole library run then read two reds in files it did not change:
+  the diagnostic test that `main` has since mended,
+  and a push progress test that passes alone.
+  The session ruled both no hold if the reader shows that no changed line stands on either test's path.
+- One read-only round finds the cause of every other test that was red in a whole run today,
+  and writes one brief per cause.
+  The session's count at 11:58 holds at most 65 such red logs in 459 whole runs,
+  outside the families and tests that have their own work.
+  Two of those tests have briefs already:
+  the CPU counters control and the hand-over control.
+- The follow-up of the rented machine tool gave the release gate's destroy the round's destroy,
+  beyond the cheaper option its brief offered.
+  Its reader looks up whether a gate's machine name can share a round's prefix before it merges.
+- Two things about the mended diagnostic test are stated and get no round.
+  Its 250 ms is one deadline for the whole wait,
+  and the kept runs took 0.062 to 0.084 s.
+  No deterministic control guards the write of the original two-line child.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 

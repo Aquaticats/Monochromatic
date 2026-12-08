@@ -625,6 +625,17 @@ The limits of the service are each sized from that measurement,
 and each is explained beside its value in `src/the-pi-plugins-rebuild-unit.ts`:
 
 - `MemoryMax=3G` against a measured peak of 1.05 GiB across the rebuild of every plugin.
+- `MemorySwapMax=3G`,
+  the same value as `MemoryMax`,
+  so the pass's whole allowance is twice what the measurement sized,
+  and a build that ran away cannot page the machine out:
+  on 2026-12-08 two rounds' units with a memory cap and no swap cap held 77.4 and 87.6 GiB of swap,
+  and `systemd-oomd` killed both whole
+  (`doc/troubleshooting/systemd-oomd-kills-a-whole-unit-that-swaps-past-its-memory-cap.md`).
+- `OOMPolicy=continue`,
+  so a build the kernel kills for memory is the plugin it was for:
+  the pass reports that plugin and rebuilds every other one,
+  rather than losing the whole pass.
 - `CPUQuota=400%` against 16.0 CPU seconds in 8.1 s,
   which is 198% of one processor on a machine with two.
 - `TasksMax=1024` against a measured peak of 334 processes and threads,
@@ -2162,6 +2173,42 @@ A run that finds something its build needs missing names it in its report
 The unit's `RuntimeMaxSec` is the run's wall clock plus what the driver needs to put the run away,
 which is the only bound that reaches a driver stuck in a file system call.
 
+What a run's unit is given,
+as `--property=` words of `systemd-run`:
+
+- `--property=MemoryMax=<the memory the run asked for>`,
+  which is the run's `--memory`.
+- `--property=MemorySwapMax=<the same value>`,
+  so the unit's whole allowance is twice the memory it asked for,
+  and no second number exists
+  (`swapCapOf` in `src/unit-command-of-a-run.ts`).
+  A memory cap with no swap cap is no cap:
+  on 2026-12-08 at 13:39 two rounds' units capped at 8 GiB held 77.4 and 87.6 GiB of swap,
+  and `systemd-oomd` killed both units whole,
+  each a run of more than two hours.
+  The same moment's fifteen healthy rounds' units held 0.0 to 0.3 GiB of swap each.
+- `--property=OOMPolicy=continue`,
+  so the kernel's kill of one process of the unit,
+  a command the agent wrote that ran away,
+  costs that command and not the run:
+  the agent reads `Killed` and exit status 137 in its tool result,
+  and writes a smaller command.
+  The default,
+  `stop`,
+  terminates the unit's processes cleanly and loses the run
+  (`OOMPolicy=` in `systemd.service(5)`).
+- `--property=CPUQuota=<the run's --cpu, in percent>`,
+  `--property=TasksMax=<the run's --tasks>`,
+  and `--property=IOWeight=10`.
+
+No `OOMScoreAdjust=` is set:
+the kernel picks the process holding the most memory,
+resident and swapped,
+so a command of several gibibytes is picked long before the driver or Pi.
+At 13:41 that moment's unit held one `python3 -` at 7437 MiB resident and 2789 MiB swapped,
+while Pi held 220 MiB and the driver's `node` 201 MiB
+(`doc/troubleshooting/systemd-oomd-kills-a-whole-unit-that-swaps-past-its-memory-cap.md`).
+
 The wait for the unit is the launcher's own:
 it starts the waiter,
 and asks the manager for the unit's `ActiveState` every minute,
@@ -2603,9 +2650,12 @@ Its caps are the batch's own:
 four processors,
 16G of memory and 4096 tasks,
 since the launchers only make worktrees and wait while the agents work in units of theirs,
+its swap capped at that same 16G,
 and its `RuntimeMaxSec` is two days,
 which bounds the longest run,
 a flex pool's doubled wall clock and the wakes that may resume it.
+Its `OOMPolicy=continue` keeps the batch going when the kernel kills one launcher for memory:
+that entry is reported as failed and the rest of the list still starts.
 Both streams go to the list's own name and `.out` beside it,
 and nowhere else,
 because a unit has no terminal.
@@ -4043,8 +4093,9 @@ a transient user unit in `agent-work.slice`:
 
 ```sh
 systemd-run --user --unit=disk-ceiling-probe-<level>-<time> --collect --slice=agent-work.slice \
-  --expand-environment=no --property=MemoryMax=512M --property=CPUQuota=100% \
-  --property=TasksMax=64 --property=IOWeight=1 --property=RuntimeMaxSec=<hold plus 900> \
+  --expand-environment=no --property=MemoryMax=512M --property=MemorySwapMax=512M \
+  --property=CPUQuota=100% --property=TasksMax=64 --property=IOWeight=1 \
+  --property=RuntimeMaxSec=<hold plus 900> \
   -- node <the checkout>/package/pi-shared/subagent-driver/src/hold-the-write-and-sync-probe.ts \
   --level=<level> --hold-seconds=<seconds> --bound-milliseconds=<milliseconds> \
   --period-seconds=<seconds> --readings-file=<file> --program=<the built probe> \
@@ -4062,6 +4113,12 @@ and `0` when the hold it was given ran out.
 The arms are timed one call each per round and never interleaved,
 because hyperfine 2.0.0 has no interleave option,
 and the two datasets are found with `findmnt` at start rather than trusted from the page.
+
+The probe's unit carries `MemorySwapMax` at its own `MemoryMax` value,
+because a probe that runs away must not page this machine out,
+and it keeps the default `OOMPolicy=stop`,
+because a level read beside an arm the kernel killed is a number nobody should read:
+a kill ends the probe loudly instead of writing that number.
 
 ## Reviewing a change
 
