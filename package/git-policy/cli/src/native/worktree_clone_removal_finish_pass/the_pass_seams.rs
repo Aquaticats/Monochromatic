@@ -19,10 +19,10 @@
 //! const pass = { commonDir, folder, gate, probe, settle };
 //! ```
 
+use crate::the_zfs_kernel_gate::BeforeRequests;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::DatasetReader;
 use crate::worktree_clone_removal_finish_pass::the_plans_folder::ThePlansFolder;
 use crate::worktree_clone_removal_proof_and_plan::removal_settle::RegistrationSettle;
-use crate::zfs_compatibility_gate::BeforeRequests;
 use std::path::Path;
 
 /// What:
