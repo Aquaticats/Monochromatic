@@ -1,6 +1,6 @@
 {
   "note": "Unapproved and non-final: this file is the coordinating session's reading, written under the owner's 'Make decisions yourself until after the split.', with the owner's veto open. It changes no Rust file and moves nothing. Every target folder the four row sources name stands under one shelf named here, and the path each folder has after the move is read from its shelf. A group's index file and its top doc are written by the tool that moves folders, from that group's `purpose` and `children` here, so each purpose is one plain sentence that can stand as that doc's first line; a group's `uses/` summary is written by the tool of round 9 that writes links. No order of the shelves is decided here: most of them reach each other, so the order the measured page prints is a measurement.",
-  "decided": "doc/planning/cli-git-source-layout-target-tree.md, section \"Round 9's real size: the folder loop, and the group level the move must create\"",
+  "decided": "doc/planning/cli-git-source-layout-target-tree.md, sections \"Round 7: where a folder of a folded library stands, and who writes a group's files\" and \"Round 9's real size: the folder loop, and the group level the move must create\"",
   "reads": {
     "the rows": "doc/planning/cli-git-source-layout-groups.json, after_the_reformat: placements, folder_placement and new_target_folders name the target folders, and target_folder_uses names the uses between them.",
     "the map of 2026-11-07": "the same file, after_adopted_crates.program_groups: entries, groups, group_uses and order_from_bottom.",
