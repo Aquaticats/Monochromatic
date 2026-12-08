@@ -20,7 +20,7 @@
 //! theRunStatesThis({ fixtureRoot: process.env.CLI_GIT_TEST_ROOT, fixturesAreKept: process.env.CLI_GIT_KEEP_FIXTURES !== undefined, ... });
 //! ```
 
-use crate::testing::the_statements_of_the_run::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_statements_of_the_run::{
     TheStatementsOfTheRun,
     the_run_states_this as hand_the_statements_to_the_library,
 };
