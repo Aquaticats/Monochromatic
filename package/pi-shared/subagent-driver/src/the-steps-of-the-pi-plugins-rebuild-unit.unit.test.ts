@@ -893,9 +893,13 @@ await describe({
               [SERVICE_UNIT_NAME, SERVICE_WITH_SETTINGS_TEXT,],
               [PATH_UNIT_NAME, PATH_WITH_SETTINGS_TEXT,],
             ],);
-            for (const [unitName, unitText,] of units) {
+            // Each unit file is written beside the other, because neither write reads what the other wrote.
+            await Promise.all([...units,].map(async function writeTheUnit([unitName, unitText,]: readonly [
+              string,
+              string
+            ],) {
               await writeFile(join(fixture.unitDirectory, unitName,), unitText, 'utf8',);
-            }
+            },),);
             const reflog = join(fixture.unitDirectory, 'main',);
             await writeFile(reflog, '', 'utf8',);
             const exitCode = await checkTheUnits({
@@ -1047,9 +1051,13 @@ await describe({
               [SERVICE_UNIT_NAME, SERVICE_WITH_SETTINGS_TEXT,],
               [PATH_UNIT_NAME, PATH_WITH_SETTINGS_TEXT,],
             ],);
-            for (const [unitName, unitText,] of units) {
+            // Each unit file is written beside the other, because neither write reads what the other wrote.
+            await Promise.all([...units,].map(async function writeTheUnit([unitName, unitText,]: readonly [
+              string,
+              string
+            ],) {
               await writeFile(join(fixture.unitDirectory, unitName,), unitText, 'utf8',);
-            }
+            },),);
             const reflog = join(fixture.unitDirectory, 'main',);
             await writeFile(reflog, '', 'utf8',);
             const exitCode = await checkTheUnits({
