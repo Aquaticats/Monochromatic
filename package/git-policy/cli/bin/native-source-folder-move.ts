@@ -976,6 +976,77 @@ function refuseCollisions({ crateRoot, answer, }: {
 }
 
 /**
+ Every link a move would write whose name already holds a link pointing where the move would point it.
+
+ Two source folders' files can land in one target folder, and the earlier move writes the folder's `uses/` link for the
+ pair; the later move then finds the name taken by a link that already says what it would say. Keeping it writes nothing
+ and loses nothing, and the later folder still moves.
+
+ @param options - the crate's root, the links the move would write, the moved folder and the facts a link's new target is
+ read from
+
+ @returns the old path of each link the move keeps as it stands
+
+ @example
+ ```ts
+ const kept = await linksAlreadyAimed({ crateRoot, links, sourceFolder: 'conflict', sourceRoot: '', levelTake: false, folderPaths });
+ ```
+ */
+async function linksAlreadyAimed({ crateRoot, links, sourceFolder, sourceRoot, levelTake, folderPaths, }: {
+  readonly crateRoot: string;
+  readonly links: readonly MovedPath[];
+  readonly sourceFolder: string;
+  readonly sourceRoot: string;
+  readonly levelTake: boolean;
+  readonly folderPaths: ReadonlyMap<string, string>;
+},): Promise<ReadonlySet<string>> {
+  /**
+   The old path of each link the move finds already aimed where it would write it.
+   */
+  const kept: Set<string> = new Set();
+  for (const link of links) {
+    const from: string = join(
+      crateRoot,
+      link.from,
+    );
+    const to: string = join(
+      crateRoot,
+      link.to,
+    );
+    /**
+     A link re-aimed at the name it already holds is written in place, so it is no link to keep.
+     */
+    if (from === to) continue;
+    if (!await isALink({ path: from, },)) continue;
+    if (!await isALink({ path: to, },)) continue;
+    /**
+     The target the move would write at the standing link's own name, read as `applyPlan` reads it.
+     */
+    const newTarget: string | undefined = linkTargetAfterTheMove({
+      oldTarget: resolve(
+        dirname(from,),
+        await readlink(from,),
+      ),
+      newLink: to,
+      crateRoot,
+      sourceFolder,
+      sourceRoot,
+      levelTake,
+      folderPaths,
+    },);
+    if (newTarget === undefined) continue;
+    if (resolve(
+      dirname(to,),
+      await readlink(to,),
+    ) === resolve(
+      dirname(to,),
+      newTarget,
+    )) kept.add(link.from,);
+  }
+  return kept;
+}
+
+/**
  Refuses a move whose link would be written at a name another entry already holds, before its first write.
 
  A link the move re-aims is written at a name the tree may already hold: an earlier move's link, or a hand-written one.
@@ -1845,6 +1916,18 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
     levelTake,
   },);
   /**
+   Every link this move would write whose name already holds a link pointing where the move would point it: an earlier
+   move of another folder that lands in the same target folder wrote it, so the move keeps it and writes nothing.
+   */
+  const alreadyAimed: ReadonlySet<string> = await linksAlreadyAimed({
+    crateRoot,
+    links,
+    sourceFolder,
+    sourceRoot,
+    levelTake,
+    folderPaths,
+  },);
+  /**
    Every path this move renames: the placed files, the links, and, when the level goes, every other entry of the source
    root's folder. The level's own list leaves out every path a placement or a link already carries, so nothing is renamed
    twice.
@@ -1859,7 +1942,9 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
       },).concat(removed,),),
     },) : [],
     ...links,
-  ];
+  ].filter(function notAlreadyAimed(path): boolean {
+    return !alreadyAimed.has(path.from,);
+  },);
   await refuseTakenLinkNames({
     crateRoot,
     moved,
