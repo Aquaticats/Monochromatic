@@ -363,7 +363,7 @@ await describe({
          */
         const answer = oneIndexPerTargetFolder({
           text,
-          folder: 'native/two-targets',
+          folder: 'two-targets',
           placements: new Map([
             ['first', { targetFolder: 'a_folder', targetModule: 'first', },],
             ['second', { targetFolder: 'b_folder', targetModule: 'second', },],
@@ -425,7 +425,7 @@ await describe({
          */
         const answer = oneIndexPerTargetFolder({
           text,
-          folder: 'native/renamed-module',
+          folder: 'renamed-module',
           placements: new Map([
             ['the_old_name', { targetFolder: 'the_new_folder', targetModule: 'the_new_name', },],
           ],),
@@ -472,7 +472,7 @@ await describe({
          */
         const answer = oneIndexPerTargetFolder({
           text,
-          folder: 'native/reexports',
+          folder: 'reexports',
           placements: new Map([
             ['module_placed', { targetFolder: 'the_reexports', targetModule: 'module_renamed', },],
           ],),
@@ -521,7 +521,7 @@ await describe({
          */
         const answer = oneIndexPerTargetFolder({
           text,
-          folder: 'native/list-entry',
+          folder: 'list-entry',
           placements: new Map([
             ['first', { targetFolder: 'the_target', targetModule: 'the_new_file', },],
           ],),
@@ -568,7 +568,7 @@ await describe({
          */
         const answer = oneIndexPerTargetFolder({
           text,
-          folder: 'native/holds-a-function',
+          folder: 'holds-a-function',
           placements: new Map([
             ['placed', { targetFolder: 'the_target', targetModule: 'placed', },],
           ],),
@@ -585,7 +585,7 @@ await describe({
         if (finding === undefined) throw new Error('the fixture owes a finding for its function',);
         expect(finding.line,).toBe(3,);
         expect(finding.reason,).toBe('code in the index',);
-        expect(finding.message,).toContain('\'native/holds-a-function\'',);
+        expect(finding.message,).toContain('\'holds-a-function\'',);
         expect(finding.message,).toContain('line 3',);
         /**
          The one index the module answered, whose text is the answer for the lines around the function.
@@ -617,7 +617,7 @@ await describe({
          */
         const answer = oneIndexPerTargetFolder({
           text,
-          folder: 'native/unplaced-module',
+          folder: 'unplaced-module',
           placements: new Map([
             ['placed', { targetFolder: 'the_target', targetModule: 'placed', },],
           ],),
@@ -667,7 +667,7 @@ await describe({
          */
         const answer = oneIndexPerTargetFolder({
           text,
-          folder: 'native/unplaced-sidecar',
+          folder: 'unplaced-sidecar',
           placements: new Map(),
           preambles: new Map(),
         },);
@@ -710,7 +710,7 @@ await describe({
          */
         const answer = oneIndexPerTargetFolder({
           text,
-          folder: 'native/unclosed-use',
+          folder: 'unclosed-use',
           placements: new Map(),
           preambles: new Map(),
         },);
@@ -751,7 +751,7 @@ await describe({
          */
         const answer = oneIndexPerTargetFolder({
           text,
-          folder: 'native/no-sentence',
+          folder: 'no-sentence',
           placements: new Map([
             ['first', { targetFolder: 'the_target', targetModule: 'first', },],
           ],),
@@ -796,7 +796,7 @@ await describe({
          */
         const answer = oneIndexPerTargetFolder({
           text,
-          folder: 'native/receives-nothing',
+          folder: 'receives-nothing',
           placements: new Map([
             ['first', { targetFolder: 'the_receiving_folder', targetModule: 'first', },],
           ],),
@@ -874,7 +874,7 @@ await describe({
          */
         const answer = oneIndexPerTargetFolder({
           text,
-          folder: 'native/refused-use-item',
+          folder: 'refused-use-item',
           placements: new Map(),
           preambles: new Map(),
         },);
@@ -920,7 +920,7 @@ await describe({
          */
         const answer = oneIndexPerTargetFolder({
           text,
-          folder: 'native/refused-list-entry',
+          folder: 'refused-list-entry',
           placements: new Map(),
           preambles: new Map(),
         },);
@@ -957,7 +957,7 @@ await describe({
          */
         const answer = oneIndexPerTargetFolder({
           text,
-          folder: 'native/whole',
+          folder: 'whole',
           placements: new Map([
             ['carried_module', { targetFolder: 'first_target', targetModule: 'carried_module', },],
             ['renamed_module', { targetFolder: 'second_target', targetModule: 'renamed_module_new', },],
