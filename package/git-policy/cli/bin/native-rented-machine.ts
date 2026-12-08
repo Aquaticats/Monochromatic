@@ -22,8 +22,10 @@
  arrives and ending with the action's exit status. The machine's build folder outlives the call, so a second call
  compiles only what changed. A create refuses to stand beside another machine of the round's prefix, because one round
  keeps one machine at a time, and `destroy` ends every machine of that prefix: it lists the prefix, ends one name at a
- time, and lists it again before it says nothing is left, so a round that typed two names leaves neither behind. A call
- that is interrupted says which machine stands and the line that deletes it.
+ time, says which machine a failed step left and goes on to the names after it, and lists the prefix again before it says
+ nothing is left, so a round that typed two names leaves neither behind. A listing that fails ends the call nonzero in
+ the words of the step that asked it, which names the listing and what a person runs next. A call that is interrupted
+ says which machine stands and the line that deletes it.
 
  The machine is made and taken away by the guest recipe this package already borrows for its guest arms
  (`package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts`): its `create` refuses a name a listing already
