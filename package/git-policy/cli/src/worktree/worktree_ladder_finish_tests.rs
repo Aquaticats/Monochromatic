@@ -19,8 +19,8 @@ use crate::testing::disposable_test_folders::{
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output;
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::testing::test_support::{
-    FIXTURE_GIT_BOUND,
     REAL_GIT,
     git_context,
     git_text,
