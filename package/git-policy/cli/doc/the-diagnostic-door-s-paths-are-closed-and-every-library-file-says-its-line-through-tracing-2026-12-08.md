@@ -115,22 +115,32 @@ at `src/service/service_timing_log_entry.rs:160` and `:174`.
 In a wrapper run the old call took the second,
 and printed `monochromatic-git-policy-cli-service: <words> at_ms=<epoch milliseconds>` through the service log's own
 queue.
-The same call now prints `[error] [<ISO time>] [monochromatic-git-policy-cli] [packageRepairToolchain] <words>`
-through the diagnostics' queue,
-with the URL masking the builder has always done.
-In the resident service the old call took the first arm,
+In the resident service it took the first arm,
 a journal entry with the `err` priority and `CLI_GIT_AT_MS`,
 and the service does reach these two lines:
 `landing/service_work_drain_waves_of_one_kind.rs:49` calls `relink_awaiting`,
 which reaches `repair_toolchain_awaiting`
 and then the toolchain removal that says them.
-The line still reaches the journal there,
-because the service's standard error is the journal's stream,
-but as a plain stream line:
-it loses that priority and those two fields.
-Keeping them would take the output layer delegating an event to `log_entry` when the event carries a field that asks
-for the service log's route,
-and the repair's two events carrying such a field.
-This round states the limit and builds no delegation:
-the decision that closes round 5 names no route but `tracing`,
-and no run these lines met reaches them with the service's context stated.
+
+**Both routes are kept.**
+The library file may name no file of the program,
+so each of the two lines states the route it wants and the output layer answers it:
+an event that carries `route = "service-log"` is handed to `service_timing_log_entry::log_entry`
+with the priority of its level,
+which is the call `service_error!` made.
+A service run therefore still writes a journal entry of priority `err` carrying `CLI_GIT_AT_MS`,
+and a wrapper run still writes the service log's
+`monochromatic-git-policy-cli-service: <words> at_ms=<epoch milliseconds>` line.
+The word is the contract between the two files,
+and the two controls in `repair/package_repair_toolchain_copy_removal_tests.rs` fail by name when either side of it
+moves.
+
+**A process that installs no layer says no library line.**
+The layer is installed by the program's start,
+and by its own `debug` and `warn`;
+a process that installs none prints nothing for that line,
+where the program's own door printed it before this round:
+a library test's child that says only a library line is one such process,
+and a fuzz target is another.
+The door's `debug` and `warn` install the layer themselves,
+so every line of the program and every line its tests say through the door still prints.

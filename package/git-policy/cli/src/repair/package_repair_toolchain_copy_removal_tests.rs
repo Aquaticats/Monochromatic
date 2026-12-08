@@ -29,6 +29,8 @@ use super::super::names_and_bounds::{
 /// The removal the two lines are said from,
 ///  which the fixture reaches through the module they stand in.
 use super::remove_what_no_install_rewrites;
+/// The program's one output layer, which a line said through the tracer reaches only once it is installed.
+use crate::foundation::diagnostic_log::install_the_output_layer;
 /// The service's priority of an entry,
 ///  which a control reads off a captured one.
 use crate::service::journald_native_the_words_of_one_entry::Priority;
@@ -159,6 +161,8 @@ fn the_one_entry_of(body: impl FnOnce()) -> Captured {
 ///  whose words name the file the person must move or remove.
 #[test]
 fn the_line_about_a_kept_record_with_no_git_directory_is_an_error_entry_of_the_service_s_log() {
+    // The layer this program installs at its start, which a test binary's own start is no part of.
+    install_the_output_layer();
     let destination: PathBuf =
         a_record_a_dead_pass_left_aside("toolchain-kept-record-with-no-git-directory", false);
     let entry: Captured = the_one_entry_of(|| {
@@ -194,6 +198,8 @@ fn the_line_about_a_kept_record_with_no_git_directory_is_an_error_entry_of_the_s
 #[test]
 fn the_line_about_a_kept_record_whose_notice_cannot_be_written_is_an_error_entry_of_the_service_s_log()
  {
+    // The layer this program installs at its start, for the reason the control above states.
+    install_the_output_layer();
     let destination: PathBuf = a_record_a_dead_pass_left_aside(
         "toolchain-kept-record-whose-notice-cannot-be-written",
         true,
