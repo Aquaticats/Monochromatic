@@ -1,8 +1,0 @@
-{
-  "native/dependent_version/dependent_version_test_support.rs": {
-    "crate": "dependent-version-bump-check",
-    "folder": "planning_version_bumps_of_dependents",
-    "file": "dependent_version_test_support",
-    "why": "It is test-only support that answers the content seam from memory, and the planning data names its crate as this library's."
-  }
-}

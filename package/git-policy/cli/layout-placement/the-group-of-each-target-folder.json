@@ -1169,13 +1169,6 @@
       "why": "Holds the systemd D-Bus call and its wire format, the asking of the user manager for the unit the helper runs in; the crate name folds away because that shelf owns the unit.",
       "what_it_holds": "Talks to the per-person service manager that starts and stops background programs, over the channel those programs use to call each other, naming the calls it makes and the errors it answers with."
     },
-    "dependent-version-bump-check/planning_version_bumps_of_dependents": {
-      "crate": "dependent-version-bump-check",
-      "folder": "planning_version_bumps_of_dependents",
-      "stands_under": "dependent_version_bump_check",
-      "why": "Holds the dependent version graph, manifest and plan files, the planning of a version bump of a dependents' package, and this library's folders stand together under one folder named for the library until its lift.",
-      "what_it_holds": "Plans the version bump of every published package that depends on a package whose version changed, and keeps the exact text of each package file before and after."
-    },
     "fix-packages-after-copying-a-folder/repairing_installed_packages": {
       "crate": "fix-packages-after-copying-a-folder",
       "folder": "repairing_installed_packages",
@@ -1263,8 +1256,8 @@
     "dependent-version-bump-check": {
       "spelled_as": "dependent_version_bump_check",
       "stands": "lifted",
-      "holds_target_folders": true,
-      "why": "Lifted by round 11 with the parallel budget, the other crate that uses none of ours; until then its one folder stands under this folder."
+      "holds_target_folders": false,
+      "why": "Lifted by round 11 with the parallel budget, the other crate that uses none of ours: its one folder stands in its own package now, so no row of the placement data names a target folder of this crate."
     },
     "starting-and-watching-programs": {
       "spelled_as": "starting_and_watching_programs",
