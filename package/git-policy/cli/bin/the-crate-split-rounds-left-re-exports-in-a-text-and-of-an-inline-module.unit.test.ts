@@ -989,7 +989,7 @@ await describe({
                 code,
                 at: placeAfterUse({ code, line },),
                 enclosing: shape.enclosingOfLine[line] ?? 0,
-                declarations: shape.declarations,
+                shape,
               },),).toBe(true,);
             }
           },
@@ -1014,7 +1014,7 @@ await describe({
                 code,
                 at: placeAfterUse({ code, line },),
                 enclosing: shape.enclosingOfLine[line] ?? 0,
-                declarations: shape.declarations,
+                shape,
               },),).toBe(false,);
             }
           },
@@ -1032,8 +1032,7 @@ await describe({
               code: nested,
               at: placeAfterUse({ code: nested, line: 1 },),
               enclosing: -1,
-              declarations: moduleShapeOf({ text: nested, },)
-                .declarations,
+              shape: moduleShapeOf({ text: nested, },),
             },),).toBe(false,);
             /**
              One file's code whose body of that name stands beside a file module of it.
@@ -1043,8 +1042,7 @@ await describe({
               code: both,
               at: placeAfterUse({ code: both, line: 2 },),
               enclosing: -1,
-              declarations: moduleShapeOf({ text: both, },)
-                .declarations,
+              shape: moduleShapeOf({ text: both, },),
             },),).toBe(false,);
             /**
              One file's code whose body of that name stands in the body the statement stands in, while a file module
@@ -1057,8 +1055,7 @@ await describe({
               at: placeAfterUse({ code: inside, line: 3 },),
               enclosing: moduleShapeOf({ text: inside, },)
                 .enclosingOfLine[3] ?? 0,
-              declarations: moduleShapeOf({ text: inside, },)
-                .declarations,
+              shape: moduleShapeOf({ text: inside, },),
             },),).toBe(true,);
           },
         }),
@@ -1081,13 +1078,13 @@ await describe({
               code,
               at: placeAfterUse({ code, line: 6 },),
               enclosing: shape.enclosingOfLine[6] ?? 0,
-              declarations: shape.declarations,
+              shape,
             },),).toBe(false,);
             expect(reExportsANameOfAnInlineModule({
               code,
               at: placeAfterUse({ code, line: 7 },),
               enclosing: shape.enclosingOfLine[7] ?? 0,
-              declarations: shape.declarations,
+              shape,
             },),).toBe(true,);
           },
         }),
@@ -1109,13 +1106,13 @@ await describe({
               code,
               at: placeAfterUse({ code, line: 1 },),
               enclosing: shape.enclosingOfLine[1] ?? 0,
-              declarations: shape.declarations,
+              shape,
             },),).toBe(true,);
             expect(reExportsANameOfAnInlineModule({
               code,
               at: placeAfterUse({ code, line: 2 },),
               enclosing: shape.enclosingOfLine[2] ?? 0,
-              declarations: shape.declarations,
+              shape,
             },),).toBe(false,);
           },
         }),

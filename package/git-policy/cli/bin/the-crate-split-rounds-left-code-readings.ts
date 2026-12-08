@@ -115,8 +115,8 @@ export function roundSix({
      */
     const code = textOutsideItsCommentsAndLiterals({ text, },);
     /**
-     The `mod` declarations this file's code writes, with the level each stands at, and the level each of its lines
-     starts at.
+     The `mod` declarations this file's code writes, with the body each stands in and the body it opens, the body each
+     of its lines starts in, and the `macro_rules!` bodies its bodies hold.
      */
     const shape = moduleShapeOf({ text: code, },);
     /**
@@ -138,7 +138,7 @@ export function roundSix({
           code,
           at: (shape.offsetOfLine[index] ?? 0) + written.at,
           enclosing: shape.enclosingOfLine[index] ?? (-1),
-          declarations: shape.declarations,
+          shape,
         },);
       },)
       .length;
