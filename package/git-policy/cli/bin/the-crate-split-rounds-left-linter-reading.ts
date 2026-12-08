@@ -36,7 +36,7 @@ import {
 import {
   libraryManifestPathOf,
   libraryPackageFolderOf,
-} from './the-crate-split-rounds-left-whether-a-library-has-left.ts';
+} from './the-crate-split-rounds-left-names-of-a-lifted-package.ts';
 import { runCommand, } from './native-verification-process.ts';
 import { sourceTreeFiles, } from './source-tree-files.ts';
 

@@ -2,9 +2,11 @@
  One whole gate of the wrapper on a rented machine, from one command.
 
  This is `native:rented:gate`, and it is the shared rented-machine route made wider (`bin/native-rented-machine.ts`): a
- machine is made when none of its name is listed, prepared, given this worktree, and the gate is run on it as the
- workstation runs it, with the package's three TypeScript checks beside it. The call streams the machine's own output and
- ends with the gate's status.
+ machine is made when the listing holds no machine of the round's prefix, prepared, given this worktree, and the gate is
+ run on it as the workstation runs it, with the package's three TypeScript checks beside it. The call streams the
+ machine's own output and ends with the gate's status. A second machine of the round's prefix is refused, as the shared
+ route refuses one, and `destroy <machine>` is the round's own destroy: it ends every machine of that prefix, says which
+ end failed and which still stand, and reads the listing again before it says nothing of the prefix is left.
 
  Every step is told the round's own prefix with `--prefix`, and the machine's name begins with it: no source file is
  edited to run a gate, and a call that gives no prefix is refused before any machine is made. `checks` lays the pushed
@@ -15,12 +17,13 @@
  containers ran on.
 
  ```sh
- # package/git-policy/cli: the round's prefix, the size the question is measured at, and the machine's name
- mise run //package/git-policy/cli:native:rented:gate -- --prefix xb- --backend ovh --flavor c3-16-flex xb-r1
+ # package/git-policy/cli: the round's two letters, the size the question is measured at, and the machine's name; the
+ # sample name and the sample prefix word are refused on purpose, so a pasted example reaches no provider
+ mise run //package/git-policy/cli:native:rented:gate -- --prefix sample --backend ovh --flavor c3-16-flex sample-r1
  # package/git-policy/cli: the same machine, checks only, while a check is mended
- mise run //package/git-policy/cli:native:rented:gate -- --prefix xb- checks xb-r1
- # package/git-policy/cli: and this takes the machine away
- mise run //package/git-policy/cli:native:rented:gate -- --prefix xb- destroy xb-r1
+ mise run //package/git-policy/cli:native:rented:gate -- --prefix sample checks sample-r1
+ # package/git-policy/cli: and this ends every machine of the round's prefix, the machine named among them
+ mise run //package/git-policy/cli:native:rented:gate -- --prefix sample destroy sample-r1
  ```
 
  A call that is interrupted says which machine stands and prints the line that deletes it, and so does every call that
@@ -63,7 +66,6 @@ import {
 import {
   prepareTheGate,
   readMachineFile,
-  runDestroy,
   runTheChecks,
   runTheGate,
 } from './native-rented-gate-run.ts';
@@ -81,6 +83,9 @@ import {
   makeTheMachineWhenNoneIsListed,
   prepareTheMachine,
 } from './native-rented-machine.ts';
+import {
+  destroyTheMachinesOfTheRound,
+} from './native-rented-machine-destroy-of-the-round.ts';
 import {
   gateTailOf,
   pidNamespaceControlLinesOf,
@@ -118,13 +123,15 @@ const WORKTREE_ROOT: string = resolve(
 
  @param argv - the words after the script's path
 
- @returns the gate's own exit status, and zero for a `destroy`
+ @returns the gate's own exit status, and for a `destroy` the status the round's destroy answers: zero only when the
+ listing it read after the destroys named no machine of the round's prefix
 
  @throws RentedMachineError when the call cannot go on, which names the machine and what a person does next
 
  @example
  ```ts
- const status = await main({ argv: ['gate', 'xb-r1'] });
+ // The sample machine name is refused before any call reaches a provider, so a pasted example rents nothing.
+ const status = await main({ argv: ['gate', 'sample-r1'] });
  ```
  */
 export async function main({ argv, }: { readonly argv: readonly string[]; },): Promise<number> {
@@ -171,12 +178,13 @@ export async function main({ argv, }: { readonly argv: readonly string[]; },): P
     },
   );
   if (options.step === 'destroy') {
-    await runDestroy({
+    // The round's own destroy, and not one name: a gate call names one machine, and another machine of the round's prefix
+    // left by an interrupted call or a second name typed beside it bills beside it until every name of the prefix is
+    // ended (`bin/native-rented-machine-destroy-of-the-round.ts`).
+    return await destroyTheMachinesOfTheRound({
       chosen,
       backend,
     },);
-    console.error(`git-policy rented gate: '${chosen.name}' is destroyed and nothing of it is left`,);
-    return 0;
   }
   /**
    The watch every interrupt of this call is answered by, taken away as this call ends.
