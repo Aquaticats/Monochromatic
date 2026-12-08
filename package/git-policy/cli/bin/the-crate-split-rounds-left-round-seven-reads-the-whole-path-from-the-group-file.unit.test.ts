@@ -31,9 +31,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import {
-  type RoundReading,
-} from './the-crate-split-rounds-left-reading.ts';
+import type { RoundReading, } from './the-crate-split-rounds-left-reading.ts';
 import { roundSeven, } from './the-crate-split-rounds-left-round-seven.ts';
 import { readCrateSources, } from './the-crate-split-rounds-left-sources.ts';
 

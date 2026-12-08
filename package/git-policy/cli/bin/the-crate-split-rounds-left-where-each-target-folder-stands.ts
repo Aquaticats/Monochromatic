@@ -119,11 +119,11 @@ type ShelvesOfTargetFolders = {
 
  @param name - the member's own name
 
- @returns the member's text, and nothing when the row holds no such member or holds one of another kind
+ @returns the member's text, absent when the row holds no such member or holds one of another kind
 
  @example
  ```ts
- const shelf = textOf({ holder: { stands_under: 'a_shelf' }, name: 'stands_under' });
+ const { text: shelf } = textOf({ holder: { stands_under: 'a_shelf' }, name: 'stands_under' });
  ```
  */
 function textOf({
@@ -132,9 +132,9 @@ function textOf({
 }: {
   readonly holder: unknown;
   readonly name: string;
-},): string | undefined {
+},): { readonly text?: string } {
   if (!isAnObject(holder,))
-    return undefined;
+    return {};
   /**
    The member's entry, when the row holds one of that name.
    */
@@ -143,12 +143,12 @@ function textOf({
       return entry[0] === name;
     },);
   if (held === undefined)
-    return undefined;
+    return {};
   /**
    The member's value, which a reading uses only when it is a text.
    */
   const value: unknown = held.at(1,);
-  return (typeof value) === 'string' ? value : undefined;
+  return (typeof value) === 'string' ? { text: value, } : {};
 }
 
 //endregion Reading one member of a row
@@ -161,9 +161,16 @@ function textOf({
  Every key this reading needs is asked for, and a file that lacks one answers a refusal naming the row it lacks it from:
  a reading that filled the gap would compare a tree with a place no decision gives it.
  */
-type ShelvesReading =
-  | { readonly shelves: ShelvesOfTargetFolders }
-  | { readonly problem: string };
+type ShelvesReading = {
+  /**
+   The shelves the file holds, absent when a key this reading needs is missing.
+   */
+  readonly shelves?: ShelvesOfTargetFolders;
+  /**
+   The first key the file lacks, named with the row it was read from, absent when it holds every one.
+   */
+  readonly problem?: string;
+};
 
 /**
  Read the shelf of each target folder, the spelled folder of each library, and the libraries the split lifts.
@@ -208,7 +215,7 @@ function shelvesIn({ written, }: {
     /**
      The shelf this row names.
      */
-    const shelf = textOf({
+    const { text: shelf, } = textOf({
       holder: row,
       name: STANDS_UNDER,
     },);
@@ -226,19 +233,23 @@ function shelvesIn({ written, }: {
    The crate each spelled folder names, and the crate names the split lifts.
    */
   const crateOfSpelledFolder = new Map<string, string>();
+  /**
+   The crate names the split lifts into packages of their own, whose files stand under their spelled folder until the
+   lift.
+   */
   const liftedCrates = new Set<string>();
   for (const [crate, row,] of Object.entries(libraries,)) {
     /**
      The folder this crate's files stand under until its lift, and whether the split lifts it.
      */
-    const spelled = textOf({
+    const { text: spelled, } = textOf({
       holder: row,
       name: SPELLED_AS,
     },);
     /**
      Whether the split lifts this crate into a package of its own.
      */
-    const stands = textOf({
+    const { text: stands, } = textOf({
       holder: row,
       name: STANDS,
     },);
@@ -303,7 +314,10 @@ function standingIn({
   const shelf = shelves.shelfOf
     .get(key,);
   if (shelf === undefined)
-    return { missing: key, };
+    return {
+      folder: '',
+      missing: key,
+    };
   if (shelves.liftedCrates
     .has(row.crate,))
     return { folder: row.folder, };
@@ -360,18 +374,25 @@ export async function whereEachTargetFolderStandsOf(context: ReadingContext,): P
      The shelves it holds, or the first key it lacks.
      */
     const reading = shelvesIn({ written: parsed, },);
-    if ('problem' in reading)
-      return { problem: reading.problem, };
+    /**
+     The shelves it holds, and nothing when it lacks a key this reading needs.
+     */
+    const {
+      shelves,
+      problem,
+    } = reading;
+    if (shelves === undefined)
+      return { problem: String(problem,), };
     return {
       stands: {
-        standingOf: function standingOf(row) {
+        standingOf: function standingOf(row): TargetFolderStanding {
           return standingIn({
-            shelves: reading.shelves,
+            shelves,
             row,
           },);
         },
-        crateOfSpelledFolder: reading.shelves.crateOfSpelledFolder,
-        rows: reading.shelves.shelfOf
+        crateOfSpelledFolder: shelves.crateOfSpelledFolder,
+        rows: shelves.shelfOf
           .size,
       },
     };

@@ -23,16 +23,16 @@
 import { join, } from 'node:path';
 
 import { decidedRowsOf, } from './the-crate-split-rounds-left-decided-rows.ts';
-import type { WhereEachTargetFolderStands, } from './the-crate-split-rounds-left-data-shapes.ts';
-import { liftedLibrariesIn, } from './the-crate-split-rounds-left-lifted-libraries.ts';
-import { whereEachTargetFolderStandsOf, } from './the-crate-split-rounds-left-where-each-target-folder-stands.ts';
 import {
   type PlacementData,
   type PlacementRow,
+  type WhereEachTargetFolderStands,
   isAnObject,
   memberOf,
   rowOf,
 } from './the-crate-split-rounds-left-data-shapes.ts';
+import { liftedLibrariesIn, } from './the-crate-split-rounds-left-lifted-libraries.ts';
+import { whereEachTargetFolderStandsOf, } from './the-crate-split-rounds-left-where-each-target-folder-stands.ts';
 import {
   PLACEMENT_DATA,
   type ReadingContext,

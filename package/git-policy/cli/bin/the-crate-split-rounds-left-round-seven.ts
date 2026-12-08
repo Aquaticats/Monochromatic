@@ -177,7 +177,7 @@ export async function roundSeven({
    Where each target folder of the plan's data stands after the move, and nothing when the file that names them could not
    be read.
    */
-  const stands = placements.stands;
+  const { stands, } = placements;
   /**
    The crate names the plan folds into the program, whose files stand in the program crate after the move.
    */
@@ -243,7 +243,7 @@ export async function roundSeven({
       row,
       stands,
     },);
-    if ('missing' in target) {
+    if (target.missing !== undefined) {
       found.missingTargetFolders
         .add(target.missing,);
       found.missingTargetFiles += 1;

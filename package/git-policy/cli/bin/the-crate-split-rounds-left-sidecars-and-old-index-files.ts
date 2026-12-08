@@ -155,7 +155,8 @@ function placeOfSidecar({
    */
   const own = crateAndPathOf({
     pathUnderSource: under,
-    crateOfSpelledFolder: places.stands.crateOfSpelledFolder,
+    crateOfSpelledFolder: places.stands
+      .crateOfSpelledFolder,
   },);
   /**
    The folder the subject's placement names, inside the subject's own crate.
@@ -238,7 +239,7 @@ function standsAtRow({
     row,
     stands,
   },);
-  if ('missing' in target)
+  if (target.missing !== undefined)
     return false;
   return (own.crate === crateOfRow({
     row,

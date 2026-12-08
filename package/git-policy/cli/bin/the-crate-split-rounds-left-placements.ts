@@ -76,17 +76,20 @@ export type PlacementRule = RowRule | 'the sidecar rule, following its subject';
  One file's place inside its crate: its path under the crate's `src` folder, the folder it sits in, and the file name the
  move gives it.
  */
-export type TargetPath =
-  | {
-    /** the folder's path inside its crate, and the empty text for a file the row puts at the crate's root */
-    readonly folder: string;
-    /** the file name the move gives it, and the empty text for a row that names none */
-    readonly file: string
-  }
-  | {
-    /** the `crate/folder` key the file that names each target folder's shelf holds no row for */
-    readonly missing: string
-  };
+export type TargetPath = {
+  /**
+   The folder's path inside its crate, and the empty text for a file the row puts at the crate's root.
+   */
+  readonly folder: string;
+  /**
+   The file name the move gives it, and the empty text for a row that names none.
+   */
+  readonly file: string;
+  /**
+   The `crate/folder` key the file that names each target folder's shelf holds no row for, absent when it holds one.
+   */
+  readonly missing?: string;
+};
 
 /**
  The placing of every file of one crate, as the plan's data and its rules answer it.
@@ -253,6 +256,28 @@ function subjectPathOf({
 }
 
 /**
+ The path a reading asks about, written with forward slashes whatever this machine's separator is.
+
+ A reading of the plan's data compares paths it writes itself, and a path a caller hands in may carry this machine's
+ separator, so every path is asked in the one spelling the data uses.
+
+ @param pathUnderSource - the file's path under the crate's `src` folder
+
+ @returns the same path, with `/` as its separator
+
+ @example
+ ```ts
+ const asked = asTheDataWritesIt({ pathUnderSource: 'native/lock/mod.rs' });
+ ```
+ */
+function asTheDataWritesIt({ pathUnderSource, }: {
+  readonly pathUnderSource: string;
+},): string {
+  return pathUnderSource.split(sep,)
+    .join('/',);
+}
+
+/**
  The placing of every file of one crate, read from the plan's data and, when the caller hands it over, from the tree.
 
  @param data - the plan's placement data
@@ -346,24 +371,6 @@ export function placementsIn(data: PlacementData, tree?: PlacementTree,): Placem
         .get(folderOf({ pathUnderSource, },),),
     },);
   }
-  /**
-   The path a reading asks about, written with forward slashes whatever this machine's separator is.
-
-   @param pathUnderSource - the file's path under the crate's `src` folder
-
-   @returns the same path, with `/` as its separator
-
-   @example
-   ```ts
-   const asked = asTheDataWritesIt({ pathUnderSource: 'native/lock/mod.rs' });
-   ```
-   */
-  function asTheDataWritesIt({ pathUnderSource, }: {
-    readonly pathUnderSource: string;
-  },): string {
-    return pathUnderSource.split(sep,)
-      .join('/',);
-  }
   return {
     rowOf: function rowOf(pathUnderSource): {
       readonly row?: PlacementRow;
@@ -423,11 +430,10 @@ export function targetPathOf({
    Where the row's target folder stands inside its crate.
    */
   const standing = stands.standingOf(row,);
-  if ('missing' in standing)
-    return { missing: standing.missing, };
   return {
     folder: standing.folder,
     file: row.file === '' ? '' : `${row.file}.rs`,
+    ...(standing.missing === undefined ? {} : { missing: standing.missing, }),
   };
 }
 

@@ -18,15 +18,17 @@ export type PlacementRow = {
  Where one target folder stands inside its crate: its path under that crate's `src` folder, and the folder's key when the
  file holds no row for it.
  */
-export type TargetFolderStanding =
-  | {
-    /** the folder's path inside its crate, and the empty text for a file the row puts at the crate's root */
-    readonly folder: string
-  }
-  | {
-    /** the `crate/folder` key the file holds no row for */
-    readonly missing: string
-  };
+export type TargetFolderStanding = {
+  /**
+   The folder's path inside its crate, and the empty text for a file the row puts at the crate's root.
+   */
+  readonly folder: string;
+  /**
+   The `crate/folder` key the file holds no row for, absent when it holds one: the folder is then no place a reading can
+   compare.
+   */
+  readonly missing?: string;
+};
 
 /**
  Where every target folder of the plan's data stands, read from the file that names each one's shelf.
