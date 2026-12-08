@@ -2,23 +2,17 @@
 //! every item runs,
 //! the report keeps input order however the items finish,
 //! the items really overlap,
-//! a lane's items run one after another,
-//! and an item that awaits a Git child is what this form exists for.
+//! and a lane's items run one after another.
+//! The control of an item that awaits a real Git child needs the program's Git context and its fixture repository,
+//! so it stands beside the program's own awaited Git step and not beside this file.
 
 use super::*;
 use crate::foundation::line_sink::LineSink;
 use crate::foundation::parallel_runner::Event;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    fixture,
-    remove,
-};
 use crate::testing::parallel_test_support::{
     PATIENCE,
     Rendezvous,
 };
-use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::testing::test_support::git_context;
-use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -267,96 +261,6 @@ fn a_lane_runs_its_items_one_after_another() {
         first_of_the_first_lane < second_of_the_first_lane,
         "the second item of the lane entered before the first left: {seen:?}"
     );
-}
-
-/// A Git question asked by an item of this run is answered,
-/// which no job of the blocking pool can do:
-/// its work is awaited on the runtime,
-/// and the child's end is awaited through its pidfd.
-struct AskGit {
-    /// The repository the question is put to.
-    context: crate::transaction::transaction_git_request_and_reply_types::GitContext,
-    /// The directory of the repository.
-    directory: PathBuf,
-}
-
-impl OrderedAwaitingWork<u64, Option<String>> for AskGit {
-    fn run<'a>(
-        &'a self,
-        _index: usize,
-        _item: &'a u64,
-        _say: LinesToTheConsumer<Option<String>>,
-    ) -> Pin<Box<dyn Future<Output = Option<String>> + Send + 'a>> {
-        return Box::pin(async move {
-            let request: crate::transaction::transaction_git_request_and_reply_types::GitRequest =
-                crate::transaction::transaction_git_request_and_reply_types::GitRequest::new(
-                    self.directory.as_path(),
-                    &["rev-parse", "--show-toplevel"],
-                );
-            let output = crate::transaction::transaction_git_awaiting::run_git_awaiting(
-                &self.context,
-                &request,
-            )
-            .await
-            .ok()?;
-            return Some(
-                String::from_utf8_lossy(output.stdout.as_slice())
-                    .trim()
-                    .to_string(),
-            );
-        });
-    }
-}
-
-/// The answers of the items,
-/// as text.
-#[derive(Default)]
-struct SeenAnswers {
-    /// One answer per item.
-    answers: Vec<String>,
-}
-
-impl OrderedEvents<Option<String>> for SeenAnswers {
-    fn on_event(
-        &mut self,
-        event: Event<'_, Option<String>>,
-    ) {
-        if let Event::End(_index, answer) = event {
-            self.answers
-                .push(answer.unwrap_or_else(|| return String::from("no answer")));
-        }
-    }
-}
-
-/// An item may await a Git child,
-/// which is why this form exists beside the blocking one.
-#[test]
-fn an_item_may_await_a_git_child() {
-    let root: PathBuf = fixture("parallel-runner-awaiting-git");
-    let repo: PathBuf = repository(root.as_path(), "repo");
-    let work: Arc<AskGit> = Arc::new(AskGit {
-        context: git_context(),
-        directory: repo.clone(),
-    });
-    let mut seen: SeenAnswers = SeenAnswers::default();
-    let finished: Result<(), OrderedRunError> = crate::foundation::lazy_runtime::run_on_runtime(
-        run_ordered_awaiting_on_the_runtime(OrderedRunOfAwaitingOwned {
-            items: Arc::from(vec![0; ITEMS]),
-            lanes: single_lanes(ITEMS),
-            workers: ITEMS,
-            work,
-            on_event: &mut seen,
-        }),
-    )
-    .expect("the runtime");
-    finished.expect("the run finished");
-    let expected: String = repo.display().to_string();
-    assert_eq!(
-        seen.answers,
-        vec![expected; ITEMS],
-        "every item is answered by the Git child it awaited"
-    );
-    remove(root.as_path());
 }
 
 /// An item whose work is a job of the blocking pool says its lines as it works,

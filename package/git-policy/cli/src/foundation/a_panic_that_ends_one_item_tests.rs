@@ -7,6 +7,39 @@ use super::*;
 use std::time::Duration;
 
 /// What:
+///  `fn awaited_on_the_runtime<Output>(work) -> Output` awaits one future on this library's own runtime and gives its
+///  answer back, and panics with the runtime's own words when the runtime refused to run the work.
+///  `impl std::future::Future<Output = Output>` is the trait's own position, so any future type fits,
+///  and `Output` is a type parameter whose sibling would be one concrete type such as `u32`.
+/// Why:
+///  Every item of a wave is awaited on the runtime, so these controls need the answer of work that runs there;
+///  the runtime they must run on is the one this library builds,
+///  and a call to another module's test helper would name a file of the program,
+///  which a library that stands on its own may not name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function awaitedOnTheRuntime<Output>(work: Promise<Output>): Output {
+///   const answer = onTheRuntime(work); // throws when the runtime refused the work
+///   return answer;
+/// }
+/// ```
+fn awaited_on_the_runtime<Output>(work: impl std::future::Future<Output = Output>) -> Output {
+    // What:     `run_on_runtime(work)` runs the future on this process's one runtime and answers
+    //           `Result<Output, RuntimeError>`; `.expect("the runtime runs the work")` takes the answer out and panics
+    //           with those words when the runtime refused.
+    // Why:      A control that could not run its work has nothing to assert,
+    //           so a refusal is raised here, naming what failed, rather than being read as an answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return onTheRuntime(work).expect('the runtime runs the work');
+    // ```
+    return crate::foundation::lazy_runtime::run_on_runtime(work)
+        .expect("the runtime runs the work");
+}
+
+/// What:
 ///  A future that answers gives its answer back unchanged,
 ///  so guarding an item changes nothing about an item that does not panic.
 /// Why:
@@ -15,10 +48,9 @@ use std::time::Duration;
 ///  in value and in the moment it arrives.
 #[test]
 fn an_answer_passes_through_unchanged() {
-    let answered: Result<u32, String> =
-        crate::merge::merge_second_pass::tests::await_it(keep_a_panic_awaiting(async {
-            return 7;
-        }));
+    let answered: Result<u32, String> = awaited_on_the_runtime(keep_a_panic_awaiting(async {
+        return 7;
+    }));
     assert_eq!(
         answered,
         Ok(7),
@@ -34,11 +66,10 @@ fn an_answer_passes_through_unchanged() {
 /// a clone or a push that takes a second is awaited for that second.
 #[test]
 fn an_item_that_waited_answers_after_its_wait() {
-    let answered: Result<u32, String> =
-        crate::merge::merge_second_pass::tests::await_it(keep_a_panic_awaiting(async {
-            tokio::time::sleep(Duration::from_millis(20)).await;
-            return 9;
-        }));
+    let answered: Result<u32, String> = awaited_on_the_runtime(keep_a_panic_awaiting(async {
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        return 9;
+    }));
     assert_eq!(answered, Ok(9));
 }
 
@@ -51,11 +82,10 @@ fn an_item_that_waited_answers_after_its_wait() {
 /// and the line that settles its record says what happened.
 #[test]
 fn a_panic_comes_back_as_the_words_it_left() {
-    let answered: Result<u32, String> =
-        crate::merge::merge_second_pass::tests::await_it(keep_a_panic_awaiting(async {
-            tokio::time::sleep(Duration::from_millis(10)).await;
-            panic!("a handler stopped unexpectedly");
-        }));
+    let answered: Result<u32, String> = awaited_on_the_runtime(keep_a_panic_awaiting(async {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+        panic!("a handler stopped unexpectedly");
+    }));
     let said: String = answered.expect_err("a panic is not an answer");
     assert!(
         said.contains("stopped unexpectedly"),
@@ -75,10 +105,9 @@ fn a_panic_comes_back_as_the_words_it_left() {
 /// and a record settled with no reason would tell the person nothing.
 #[test]
 fn a_panic_whose_payload_is_not_text_still_says_the_work_stopped() {
-    let answered: Result<u32, String> =
-        crate::merge::merge_second_pass::tests::await_it(keep_a_panic_awaiting(async {
-            std::panic::panic_any(404_u32);
-        }));
+    let answered: Result<u32, String> = awaited_on_the_runtime(keep_a_panic_awaiting(async {
+        std::panic::panic_any(404_u32);
+    }));
     let said: String = answered.expect_err("a panic is not an answer");
     assert!(said.contains("stopped unexpectedly"), "{said}");
     assert!(

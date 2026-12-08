@@ -356,3 +356,8 @@ pub async fn run_git_checked_awaiting(
 #[cfg(test)]
 #[path = "transaction_git_awaiting_tests.rs"]
 mod tests;
+
+/// The control of an item that awaits a real Git child stays out of the release executable too.
+#[cfg(test)]
+#[path = "an_item_may_await_a_git_child_tests.rs"]
+mod an_item_may_await_a_git_child_tests;
