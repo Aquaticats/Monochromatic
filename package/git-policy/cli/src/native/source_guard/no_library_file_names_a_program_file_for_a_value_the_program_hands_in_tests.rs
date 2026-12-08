@@ -38,7 +38,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const findings = PLACED_IN_THE_FIVE_LIBRARIES.flatMap((file) => codeLinesNamingOneOf(file, THE_TEN_PROGRAM_FILES, file));
+//! const findings = PLACED_IN_THE_FIVE_LIBRARIES.flatMap((file) => codeLinesNamingOneOf(file, THE_NINE_PROGRAM_FILES, file));
 //! expect(findings).toEqual([]);
 //! ```
 
@@ -85,7 +85,7 @@ pub(crate) const THE_EIGHTEEN_FILES_THE_TABLE_PLACES_IN_THE_FIVE_LIBRARIES: &[&s
 ];
 
 /// What:
-///  `THE_TEN_PROGRAM_FILES` is the last segment of each program file the plan's change 3 stops a library naming:
+///  `THE_NINE_PROGRAM_FILES` is the last segment of each program file the plan's change 3 stops a library naming:
 ///  the names this program keeps on disk,
 ///  the read of a test-only switch,
 ///  the ceiling of one warning line,
@@ -98,14 +98,13 @@ pub(crate) const THE_EIGHTEEN_FILES_THE_TABLE_PLACES_IN_THE_FIVE_LIBRARIES: &[&s
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_TEN_PROGRAM_FILES: readonly string[] = ['wrapper_names_old_and_new', 'test_only_switches', 'wait_ceilings', 'push_deadline_and_patience_settings', 'push_limit_held_for_an_ordering'];
+/// const THE_NINE_PROGRAM_FILES: readonly string[] = ['wrapper_names_old_and_new', 'test_only_switches', 'wait_ceilings', 'push_deadline_and_patience_settings', 'child_environment'];
 /// ```
-const THE_TEN_PROGRAM_FILES: &[&str] = &[
+const THE_NINE_PROGRAM_FILES: &[&str] = &[
     "wrapper_names_old_and_new",
     "test_only_switches",
     "wait_ceilings",
     "push_deadline_and_patience_settings",
-    "push_limit_held_for_an_ordering",
     "child_environment",
     "forwarding",
     "stopped_git_locks",
@@ -136,7 +135,7 @@ struct Excused {
     /// counting from one.
     number: usize,
     /// The program file's last segment,
-    /// as `THE_TEN_PROGRAM_FILES` spells it.
+    /// as `THE_NINE_PROGRAM_FILES` spells it.
     word: &'static str,
     /// The record that keeps the line,
     /// named by its file and its section.
@@ -238,7 +237,7 @@ const EXCUSED: &[Excused] = &[
 ];
 
 /// What:
-///  `Finding` is one code line of a library file that names one of `THE_TEN_PROGRAM_FILES`:
+///  `Finding` is one code line of a library file that names one of `THE_NINE_PROGRAM_FILES`:
 ///  the file's identity,
 ///  the line's number counting from one,
 ///  and the line.
@@ -322,7 +321,7 @@ fn names(
 }
 
 /// What:
-///  `findings_in` is every code line of the file `file` that names one of `THE_TEN_PROGRAM_FILES`.
+///  `findings_in` is every code line of the file `file` that names one of `THE_NINE_PROGRAM_FILES`.
 /// Why:
 ///  The reading is the plan's own check:
 ///  every use of a program file by a library file,
@@ -358,7 +357,7 @@ fn findings_in(file: &'static str) -> Vec<Finding> {
         if line.trim_start().starts_with("//") {
             continue;
         }
-        let Some(word) = THE_TEN_PROGRAM_FILES
+        let Some(word) = THE_NINE_PROGRAM_FILES
             .iter()
             .copied()
             .find(|word| return names(line, word))
@@ -376,7 +375,7 @@ fn findings_in(file: &'static str) -> Vec<Finding> {
 }
 
 /// What:
-///  `THE_TEN_PROGRAM_FILE_PATHS` is the release file each of `THE_TEN_PROGRAM_FILES` is written in,
+///  `THE_NINE_PROGRAM_FILE_PATHS` is the release file each of `THE_NINE_PROGRAM_FILES` is written in,
 ///  by its identity under `src/native`.
 /// Why:
 ///   The anchor reads each one,
@@ -384,14 +383,13 @@ fn findings_in(file: &'static str) -> Vec<Finding> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_TEN_PROGRAM_FILE_PATHS: readonly string[] = ['foundation/wrapper_names_old_and_new.rs', 'foundation/test_only_switches.rs', 'service/wait_ceilings.rs', 'push/push_deadline_and_patience_settings.rs', 'push/push_limit_held_for_an_ordering.rs'];
+/// const THE_NINE_PROGRAM_FILE_PATHS: readonly string[] = ['foundation/wrapper_names_old_and_new.rs', 'foundation/test_only_switches.rs', 'service/wait_ceilings.rs', 'push/push_deadline_and_patience_settings.rs', 'invocation/child_environment.rs'];
 /// ```
-const THE_TEN_PROGRAM_FILE_PATHS: &[&str] = &[
+const THE_NINE_PROGRAM_FILE_PATHS: &[&str] = &[
     "foundation/wrapper_names_old_and_new.rs",
     "foundation/test_only_switches.rs",
     "service/wait_ceilings.rs",
     "push/push_deadline_and_patience_settings.rs",
-    "push/push_limit_held_for_an_ordering.rs",
 ];
 
 /// What:
@@ -417,9 +415,9 @@ fn no_library_file_names_a_program_file_for_a_value_the_program_now_hands_in() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // THE_TEN_PROGRAM_FILE_PATHS.forEach((file) => expect(sourceText(file).length).toBeGreaterThan(0));
+    // THE_NINE_PROGRAM_FILE_PATHS.forEach((file) => expect(sourceText(file).length).toBeGreaterThan(0));
     // ```
-    for file in THE_TEN_PROGRAM_FILE_PATHS.iter().copied() {
+    for file in THE_NINE_PROGRAM_FILE_PATHS.iter().copied() {
         let text: String = source_text(file);
         assert!(
             !text.is_empty(),

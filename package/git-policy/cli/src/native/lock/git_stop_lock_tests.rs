@@ -32,12 +32,14 @@ use crate::push::bounded_push::run_bounded_push;
 use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
 use crate::push::child_watch_one_shot_run::output_watched;
 use crate::push::child_watch_step_bounds_and_errors::StepBound;
-use crate::push::push_limit_held_for_an_ordering::{
+use crate::push::push_progress::Patience;
+/// The hold a control puts on a run's limit until the ordering it needs has happened,
+///  which the clock's own file now holds.
+use crate::push::push_progress::{
     LimitHeldForAnOrdering,
     LimitHoldGuard,
     hold_limit_for_an_ordering,
 };
-use crate::push::push_progress::Patience;
 use crate::push::stop_cause_and_words::STOPPED_EXIT_CODE;
 use crate::service::wait_ceilings::OBJECT_STEP_CEILING;
 use crate::testing::strace_the_controls_run_under::{

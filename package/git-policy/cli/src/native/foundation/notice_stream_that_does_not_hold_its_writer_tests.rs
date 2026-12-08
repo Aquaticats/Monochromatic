@@ -276,7 +276,7 @@ fn the_commit_command_hands_its_waiting_notices_to_this_stream() {
     };
     let submission: String = squeeze(include_str!("../landing/service_commit_waiting_notices.rs"));
     assert!(
-        submission.contains(&squeeze("NoticeStreamThatDoesNotHoldItsWriter::start(Box::new(crate::foundation::standard_error_descriptor::StandardErrorDescriptor), WARNING_WRITE_CEILING)")),
+        submission.contains(&squeeze("NoticeStreamThatDoesNotHoldItsWriter::start(Box::new(crate::foundation::standard_error_descriptor::StandardErrorDescriptor), WARNING_WRITE_CEILING,)")),
         "the submission starts the stream of its waiting notices on this process's standard error descriptor"
     );
     assert!(

@@ -82,9 +82,6 @@
 //! - `push_failure_notice_cleared_after_a_push.rs`:
 //!   the records a push of a branch makes no longer true,
 //!   and the step that removes them once such a push succeeded.
-//! - `push_limit_held_for_an_ordering.rs`:
-//!   where a control holds a run's limit until the ordering it needs has happened,
-//!   so a stop is never decided by elapsed time alone.
 //! - `push_minimum_rate.rs`:
 //!   the least traffic a push's connection must carry in one window and still count as progress,
 //!   the variable that sets it and its measured default.
@@ -504,10 +501,6 @@ pub mod stop_cause_and_words;
 
 /// The stop of a running push and the sweep of the lock files it and what it started leave.
 pub mod stop_of_a_push_and_sweep_of_its_locks;
-
-/// Where a control holds a run's limit until the ordering it needs has happened,
-/// so a stop is never decided by elapsed time alone.
-pub mod push_limit_held_for_an_ordering;
 
 /// What one look at a push's tree finds:
 /// the bytes each process moved,

@@ -66,10 +66,11 @@ pub(crate) fn submit_saying_where_it_stands(
     // Why:  A reader that stopped draining holds the writer thread inside its write, and the shared
     //       handle's lock is one for the whole process: a line waiting there would make every later
     //       write of this command wait behind it with no end (`standard_error_descriptor.rs`).
+    // The bound the stream gives its last line is this program's own ceiling for one warning line,
+    //  which the library hands no further.
     let mut notices: NoticeStreamThatDoesNotHoldItsWriter =
         NoticeStreamThatDoesNotHoldItsWriter::start(
             Box::new(crate::foundation::standard_error_descriptor::StandardErrorDescriptor),
-            // The bound is the program's own ceiling for one warning line, which the stream hands no further.
             WARNING_WRITE_CEILING,
         );
     let answered: Result<Submitted, ClientFailure> =
