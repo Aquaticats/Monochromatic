@@ -127,10 +127,8 @@ fn runnable_strace() -> Option<PathBuf> {
         // ```ts
         // return finishedWithinAt(THE_TRACER_ANSWERS_WITHIN, () => command.output()) !== undefined;
         // ```
-        return finished_within_at(THE_TRACER_ANSWERS_WITHIN, move || {
-            return command.output();
-        })
-        .is_some();
+        return finished_within_at(THE_TRACER_ANSWERS_WITHIN, move || return command.output())
+            .is_some();
     });
 }
 

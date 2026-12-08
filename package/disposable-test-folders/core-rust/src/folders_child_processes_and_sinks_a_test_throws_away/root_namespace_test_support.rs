@@ -140,9 +140,7 @@ pub fn this_host_makes_user_namespaces(
     // const probe = finishedWithinAt(CHILD_TEST_DEADLINE, () => command.output());   // undefined at the deadline
     // ```
     let probe: Option<std::io::Result<std::process::Output>> =
-        finished_within_at(CHILD_TEST_DEADLINE, move || {
-            return command.output();
-        });
+        finished_within_at(CHILD_TEST_DEADLINE, move || return command.output());
     // What: the host allowed the namespace when the probe ended successfully before its bound.
     // Why:  `unshare` answers 0 only when `/bin/true` really ran inside the namespace it made.
     //

@@ -710,11 +710,10 @@ fn a_repository_at(scene: &Scene) {
     // ```ts
     // const made = finishedWithinAt(FIXTURE_GIT_BOUND, () => command.output());
     // ```
-    let made: std::process::Output = finished_within_at(FIXTURE_GIT_BOUND, move || {
-        return command.output();
-    })
-    .expect("git answers within the span one command a control builds")
-    .expect("the fixture Git starts");
+    let made: std::process::Output =
+        finished_within_at(FIXTURE_GIT_BOUND, move || return command.output())
+            .expect("git answers within the span one command a control builds")
+            .expect("the fixture Git starts");
     assert!(
         made.status.success(),
         "{}",

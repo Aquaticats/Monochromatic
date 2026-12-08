@@ -76,11 +76,10 @@ fn from_bash(quoted: &str) -> Vec<u8> {
     // ```ts
     // const ran = finishedWithinAt(THE_SHELL_ANSWERS_WITHIN, () => command.output());
     // ```
-    let ran: std::process::Output = finished_within_at(THE_SHELL_ANSWERS_WITHIN, move || {
-        return command.output();
-    })
-    .expect("bash answers within the span one command a control builds")
-    .expect("bash starts");
+    let ran: std::process::Output =
+        finished_within_at(THE_SHELL_ANSWERS_WITHIN, move || return command.output())
+            .expect("bash answers within the span one command a control builds")
+            .expect("bash starts");
     assert!(
         ran.status.success(),
         "{script}: {}",

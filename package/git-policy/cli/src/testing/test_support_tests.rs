@@ -155,11 +155,10 @@ fn a_process_a_test_starts_may_not_write_a_core_dump() {
     // ```ts
     // const output = finishedWithinAt(FIXTURE_GIT_BOUND, () => command.output()).unwrap().unwrap();
     // ```
-    let output: std::process::Output = finished_within_at(FIXTURE_GIT_BOUND, move || {
-        return command.output();
-    })
-    .expect("the shell answers within the span one command a control builds")
-    .expect("sh starts");
+    let output: std::process::Output =
+        finished_within_at(FIXTURE_GIT_BOUND, move || return command.output())
+            .expect("the shell answers within the span one command a control builds")
+            .expect("sh starts");
     assert_eq!(
         String::from_utf8_lossy(&output.stdout)
             .split_whitespace()
