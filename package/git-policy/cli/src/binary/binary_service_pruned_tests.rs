@@ -57,7 +57,6 @@ use super::commit::{
     remove_settled,
     wrapped_commit,
 };
-use crate::support_fixture_directories::fixture;
 use crate::support_observation::{
     Observed,
     observe,
