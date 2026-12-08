@@ -285,12 +285,11 @@ export { isInside, } from './finished-worktrees.ts';
  */
 export {
   LAUNCHER_MINIMUM_AGE_SECONDS,
+  NO_RUN_RECORD,
   RUN_ENDED_GRACE_SECONDS,
   type LauncherPastItsUnit,
   type LauncherProcess,
   type SignalProcess,
-  type SummaryOfTheNewestFinishedRun,
-  type WhatOutlived,
   STOP_SIGNAL,
   childrenOf,
   launcherLineOf,

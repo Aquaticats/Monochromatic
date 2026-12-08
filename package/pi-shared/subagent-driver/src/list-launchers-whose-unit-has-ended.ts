@@ -19,6 +19,7 @@
 
 import {
   argv,
+  env,
   stdout,
 } from 'node:process';
 import {
@@ -27,6 +28,7 @@ import {
 } from './going-runs.ts';
 import {
   LAUNCHER_MINIMUM_AGE_SECONDS,
+  NO_RUN_RECORD,
   childrenOf,
   launcherLineOf,
   launchersIn,
@@ -52,7 +54,6 @@ import {
   unitStateOf,
 } from './wait-for-a-unit-to-end.ts';
 import { MILLISECONDS_PER_SECOND, } from './driver-constants.ts';
-import { env, } from 'node:process';
 
 /**
  The command's command line, for the error message.
@@ -187,6 +188,9 @@ const runsFolderGiven = optionIn({
   commandLine: words,
   option: RUNS_FOLDER_OPTION,
 },);
+/**
+ The folder the runs live in: the caller's own, or the folder every command of this package writes runs into.
+ */
 const runsFolder = (runsFolderGiven === '')
   ? join(
     env.HOME ?? '',
@@ -251,7 +255,7 @@ const past = await launchersPastTheirUnits({
       runName: launcher.name,
     },);
     if (runFolder === NO_FINISHED_RUN_OF_THAT_NAME) {
-      return undefined;
+      return NO_RUN_RECORD;
     }
     try {
       /**
@@ -271,7 +275,7 @@ const past = await launchersPastTheirUnits({
       // A summary removed between the folder's read and this one is no record of an end, and the launcher is named by its unit
       // alone; any other refusal is the operating system's and the caller reads it.
       if (errorCodeOf(error,) === MISSING_PATH_CODE) {
-        return undefined;
+        return NO_RUN_RECORD;
       }
       throw error;
     }

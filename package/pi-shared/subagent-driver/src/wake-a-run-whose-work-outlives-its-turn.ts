@@ -489,7 +489,9 @@ export function ownWorkGraceSecondsOf({
  The run's wall clock is no bound of its own: it is the clock of a run that has ended, and it can be a day, which is what a
  launcher waited for the work a finished run had left on 2026-12-08.
 
- @param request - the launcher's environment, and how long the run was allowed to last, in seconds
+ @param environment - the launcher's own environment, which a test names a grace in
+
+ @param wallSeconds - how long the run was allowed to last, in seconds
 
  @returns how long the wait may last, in milliseconds
 

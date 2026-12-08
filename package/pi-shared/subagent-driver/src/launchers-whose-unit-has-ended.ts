@@ -263,6 +263,26 @@ export type SummaryOfTheNewestFinishedRun = {
 };
 
 /**
+ The answer of a caller that reads no runs folder: no run of that name left a summary it can read, so the launcher it describes is
+ named by its unit alone.
+ */
+export const NO_RUN_RECORD: unique symbol = Symbol('the newest finished run of that name left no summary to read',);
+
+/**
+ Reads no run's record, for a caller that reads no runs folder.
+
+ @returns the one answer such a caller can give
+
+ @example
+ ```ts
+ const summary = await noRunRecord();
+ ```
+ */
+function noRunRecord(): Promise<typeof NO_RUN_RECORD> {
+  return Promise.resolve(NO_RUN_RECORD,);
+}
+
+/**
  Reads the launchers whose unit has ended, among those old enough to have made one.
 
  An answer that names no state is not an end: a manager that could not be asked says nothing about the unit, and a launcher it
@@ -302,10 +322,7 @@ export async function launchersPastTheirUnits({
   unitStateOf,
   stateIsRunning,
   childrenOfParent,
-  readSummaryOfTheNewestFinishedRun = async function noRunRecord() {
-    // A caller that reads no runs folder names a launcher by its unit alone.
-    return undefined;
-  },
+  readSummaryOfTheNewestFinishedRun = noRunRecord,
   runEndedGraceSeconds = RUN_ENDED_GRACE_SECONDS,
 }: {
   readonly launchers: readonly LauncherProcess[];
@@ -315,7 +332,7 @@ export async function launchersPastTheirUnits({
   readonly childrenOfParent: (pid: number) => readonly ProcessUnderARun[];
   readonly readSummaryOfTheNewestFinishedRun?: (
     launcher: LauncherProcess,
-  ) => Promise<SummaryOfTheNewestFinishedRun | undefined>;
+  ) => Promise<SummaryOfTheNewestFinishedRun | typeof NO_RUN_RECORD>;
   readonly runEndedGraceSeconds?: number;
 },): Promise<readonly LauncherPastItsUnit[]> {
   /**
@@ -328,55 +345,58 @@ export async function launchersPastTheirUnits({
    What each launcher outlived, or nothing for one whose unit may still run, whose state could not be read, or whose run's record
    says it is still clearing up.
    */
-  const past = await Promise.all(launchers.map(async function ofLauncher(launcher, index,): Promise<LauncherPastItsUnit | undefined> {
-    /**
-     The state systemd answered for its unit.
-     */
-    const unitState = states[index] ?? '';
-    // A manager that answered nothing describes no unit, and a unit that reads as running is a run still going: neither is a
-    // launcher this command may name or end.
-    if ((unitState === '') || stateIsRunning(unitState,)) {
-      return undefined;
-    }
-    /**
-     The processes the launcher started.
-     */
-    const children = childrenOfParent(launcher.pid,);
-    if (launcher.elapsedSeconds >= minimumAgeSeconds) {
-      return {
+  const past = await Promise.all(launchers.map(
+    async function ofLauncher(
+      launcher,
+      index,
+    ): Promise<readonly LauncherPastItsUnit[]> {
+      /**
+       The state systemd answered for its unit.
+       */
+      const unitState = states[index] ?? '';
+      // A manager that answered nothing describes no unit, and a unit that reads as running is a run still going: neither is a
+      // launcher this command may name or end.
+      if ((unitState === '') || stateIsRunning(unitState,)) {
+        return [];
+      }
+      /**
+       The processes the launcher started.
+       */
+      const children = childrenOfParent(launcher.pid,);
+      if (launcher.elapsedSeconds >= minimumAgeSeconds) {
+        return [{
+          launcher,
+          unitState,
+          children,
+          found: { by: 'unit-ended', },
+        },];
+      }
+      /**
+       What the newest finished run of this name left, when the runs folder holds one.
+       */
+      const summary = await readSummaryOfTheNewestFinishedRun(launcher,);
+      // The summary has to have been written after this launcher started, or it is an earlier attempt's and this launcher has not
+      // made its unit yet; and it has to be older than the grace, or the launcher is still clearing up after it.
+      if (
+        ((typeof summary) === 'symbol')
+          || (!(summary.summaryAgeSeconds < launcher.elapsedSeconds))
+          || (summary.summaryAgeSeconds < runEndedGraceSeconds)
+      ) {
+        return [];
+      }
+      return [{
         launcher,
         unitState,
         children,
-        found: { by: 'unit-ended', },
-      };
-    }
-    /**
-     What the newest finished run of this name left, when the runs folder holds one.
-     */
-    const summary = await readSummaryOfTheNewestFinishedRun(launcher,);
-    // The summary has to have been written after this launcher started, or it is an earlier attempt's and this launcher has not made
-    // its unit yet; and it has to be older than the grace, or the launcher is still clearing up after it.
-    if (
-      (summary === undefined)
-        || (!(summary.summaryAgeSeconds < launcher.elapsedSeconds))
-        || (summary.summaryAgeSeconds < runEndedGraceSeconds)
-    ) {
-      return undefined;
-    }
-    return {
-      launcher,
-      unitState,
-      children,
-      found: {
-        by: 'run-ended',
-        runFolder: summary.runFolder,
-        summaryAgeSeconds: summary.summaryAgeSeconds,
-      },
-    };
-  },));
-  return past.filter(function isAnEntry(entry,): entry is LauncherPastItsUnit {
-    return entry !== undefined;
-  },);
+        found: {
+          by: 'run-ended',
+          runFolder: summary.runFolder,
+          summaryAgeSeconds: summary.summaryAgeSeconds,
+        },
+      },];
+    },
+  ),);
+  return past.flat();
 }
 
 /**

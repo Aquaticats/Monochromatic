@@ -28,6 +28,7 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import {
   LAUNCHER_ENTRY_NAMES,
   LAUNCHER_MINIMUM_AGE_SECONDS,
+  NO_RUN_RECORD,
   RUN_ENDED_GRACE_SECONDS,
   SUMMARY_FILE_NAME,
   type LauncherProcess,
@@ -483,7 +484,7 @@ await describe({
                 return [];
               },
               readSummaryOfTheNewestFinishedRun: async function summaryOf(launcher,) {
-                return summaries.get(launcher.name,);
+                return summaries.get(launcher.name,) ?? NO_RUN_RECORD;
               },
             },);
             expect(past.map(function nameOf(entry,) {
