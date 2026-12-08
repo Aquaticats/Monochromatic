@@ -42,6 +42,7 @@ use super::support::{
     fixture,
     git,
     repository,
+    settle_service_work,
 };
 /// The crate's command wait that keeps a ceiling.
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
@@ -563,6 +564,19 @@ fn prepared_repository(
             std::fs::write(repo.join("a.txt"), b"one").expect("edit a without its final newline");
         }
     }
+    // What: the service's after-commit work is waited for before the control counts anything.
+    // Why:  the two scenarios that make a first wrapped commit here wait for that commit with a bound of the control's own,
+    //  which answers at the command's own end; the commit service's after-commit upkeep (the packs it writes) still runs,
+    //  and a count read while it writes sees Git's temporary pack files as garbage:
+    //  `budget::a_warm_commit_stays_within_its_budget` failed on `garbage: 2` with `tmp_idx_`, `tmp_pack_` and `tmp_rev_`
+    //  in `.git/objects/pack` before this wait stood here (the whole executable target on the rented machine, 2026-12-08).
+    //  `settle_service_work` is the folder's own wait for exactly that work, bounded by its own patience.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // settleServiceWork(repo);
+    // ```
+    settle_service_work(repo.as_path());
     return repo;
 }
 
