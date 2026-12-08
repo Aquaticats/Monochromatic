@@ -243,22 +243,29 @@ fn callers_that_ask_together_for_the_name_of_a_build_read_it_once() {
     // const start = new Barrier(NAME_CALLERS); // held by reference, since TS threads share the object
     // ```
     let start: Arc<Barrier> = Arc::new(Barrier::new(NAME_CALLERS));
+    // What: the three borrows each caller's closure carries: the two counters and the cell the build's name is read into.
+    // Why:  a `move` closure takes what it names by value, and a borrow is what every caller may take, because all of them
+    //       read and write the same two counters and the same cell.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const readsCount = reads; const arrivedCount = arrived; const theCell = cell;
+    // ```
+    let reads_count: &AtomicUsize = &reads;
+    let arrived_count: &AtomicUsize = &arrived;
+    let the_cell: &OnceLock<BuildName> = &cell;
     let names: Vec<String> = std::thread::scope(|scope| {
         let handles: Vec<_> = (0..NAME_CALLERS)
             .map(|_| {
-                // What: `Arc::clone(&start)` takes another handle to the one barrier, and the three borrowed locals
-                //       hand the scoped closure what it reads and writes after the rendezvous.
-                // Why:  one barrier is what makes the callers meet, and the cell, the counters and the answers outlive
-                //       this loop.
+                // What: `Arc::clone(&start)` takes another handle to the one barrier for this caller's own `move` closure.
+                // Why:  one barrier is what makes the callers meet, and a handle of its own is what the closure may carry
+                //       into a thread that outlives this loop.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
                 // const atTheStart = start;
                 // ```
                 let at_the_start: Arc<Barrier> = Arc::clone(&start);
-                let arrived: &AtomicUsize = &arrived;
-                let reads: &AtomicUsize = &reads;
-                let cell: &OnceLock<BuildName> = &cell;
                 return scope.spawn(move || {
                     // What: `finished_within_at(...)` runs the arrival on a thread of its own and answers `Some` once
                     //       all `NAME_CALLERS` have arrived; `.is_some()` is false when the window ended with one away.
@@ -274,12 +281,12 @@ fn callers_that_ask_together_for_the_name_of_a_build_read_it_once() {
                             .is_some(),
                         "every caller reached the barrier within {ARRIVAL_DEADLINE:?}"
                     );
-                    arrived.fetch_add(1, Ordering::SeqCst);
-                    return name_once(cell, || {
-                        reads.fetch_add(1, Ordering::SeqCst);
+                    arrived_count.fetch_add(1, Ordering::SeqCst);
+                    return name_once(the_cell, || {
+                        reads_count.fetch_add(1, Ordering::SeqCst);
                         let deadline: std::time::Instant =
                             std::time::Instant::now() + ARRIVAL_DEADLINE;
-                        while arrived.load(Ordering::SeqCst) < NAME_CALLERS
+                        while arrived_count.load(Ordering::SeqCst) < NAME_CALLERS
                             && std::time::Instant::now() < deadline
                         {
                             std::thread::yield_now();
