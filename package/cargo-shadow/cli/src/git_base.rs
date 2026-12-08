@@ -156,6 +156,60 @@ pub fn resolve_trust_base(
 }
 
 /// What:
+/// `fn lockfile_path_for_git(crate_dir: &str) -> String` is how one crate root's lockfile is spelled for `git`:
+/// the lockfile's own name when the crate root is the catalog root,
+/// and `{crate_dir}/{LOCKFILE_NAME}` when it is a folder below it.
+/// Why:
+/// Both Git calls run in the catalog root,
+/// and each reads the path it is given from that folder (`gitrevisions(7)`,
+/// `git-ls-tree(1)`),
+/// so a path built from an empty crate dir with a separator in front names a file outside the repository,
+/// which `git ls-tree` refuses.
+/// Gotcha:
+/// The empty text is the catalog root itself,
+/// which is a folder a reader can name,
+/// and not a missing value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lockfilePathForGit = (crateDir: string): string => crateDir === '' ? LOCKFILE_NAME : `${crateDir}/${LOCKFILE_NAME}`;
+/// ```
+fn lockfile_path_for_git(crate_dir: &str) -> String {
+    // `.is_empty()`: says whether the text holds no characters at all.
+    if crate_dir.is_empty() {
+        // `.to_string()`: copies the borrowed name into an owned `String`, because the caller gets one.
+        return LOCKFILE_NAME.to_string();
+    }
+    // Macro `format!`: builds a `String` from a template.
+    return format!("{crate_dir}/{LOCKFILE_NAME}");
+}
+
+/// What:
+/// `pub(crate) fn crate_root_spelled_for_a_person(crate_dir: &str) -> &str` is how one crate root is named in a line a person reads:
+/// `.` when the crate root is the catalog root,
+/// and the crate dir itself when it is a folder below it.
+/// Why:
+/// The update hands the catalog root over as the empty text,
+/// and a sentence that prints it as it stands names no folder at all
+/// (`AGENTS.md` rule `DGT`).
+/// The two lines that print a crate root beside an unreadable base take this one spelling,
+/// so they keep one text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const crateRootSpelledForAPerson = (crateDir: string): string => crateDir === '' ? '.' : crateDir;
+/// ```
+pub(crate) fn crate_root_spelled_for_a_person(crate_dir: &str) -> &str {
+    // `.is_empty()`: says whether the text holds no characters at all.
+    if crate_dir.is_empty() {
+        // What: `.` is the folder that holds `.git` and `rust-catalog.toml`, which is the crate root of this layout.
+        // Why: a person can open that folder, where an empty place names nothing.
+        return ".";
+    }
+    return crate_dir;
+}
+
+/// What:
 /// `enum LockBaseRead` is what a read of one crate root's lockfile at the verification base answered:
 /// the lockfile's own text,
 /// no lockfile there,
@@ -212,7 +266,9 @@ pub enum LockBaseRead {
 /// and answers which of the three states it found (see `LockBaseRead`).
 /// Both Git calls it makes read the lockfile's path from the folder they run in:
 /// the catalog root.
-/// So a catalog root below the top of the worktree still reads a lockfile the base holds.
+/// So a catalog root below the top of the worktree still reads a lockfile the base holds,
+/// and the empty crate dir, which is the catalog root itself, is spelled without its prefix
+/// (see `lockfile_path_for_git`).
 /// Why:
 /// The base is resolved once,
 /// so every read names the same commit.
@@ -239,8 +295,7 @@ pub fn git_lock_reader_at(
     // Constructor `Box::new(`: an empty owned collection or a boxed value.
     return Box::new(move |crate_dir: &str| -> LockBaseRead {
         // Typed binding: `path: String`.
-        // Macro `format!`: builds or prints text (or a list) from a template.
-        let path: String = format!("{crate_dir}/{LOCKFILE_NAME}");
+        let path: String = lockfile_path_for_git(crate_dir);
         // Typed binding: `object: String`.
         // Macro `format!`: builds or prints text (or a list) from a template.
         // What:     `./` before the path makes `git show` read that path from the folder the call runs in, which is the catalog root, instead of from the top of the tree.
