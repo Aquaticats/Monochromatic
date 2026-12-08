@@ -52,6 +52,10 @@ use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
     RECOVERING,
     state_directory,
 };
+/// The crate's own wait for a command, under a ceiling the control names, rather than `.output()`, whose wait has none.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+/// The crate's own wait for a child that has been asked to end, under a ceiling, rather than `.wait()`, whose wait has none.
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::worktree::worktree_added_by_the_wrapper::record;
 use git_policy_cli::worktree::worktree_landed_removal_records::{
     KeptWorktree,
@@ -182,10 +186,10 @@ fn the_process_the_merge_named(said: &str) -> Option<String> {
     {
         return None;
     }
-    let output: std::process::Output = Command::new("ps")
-        .args(["--pid", pid, "--format", "ppid=,lstart=,args="])
-        .output()
-        .ok()?;
+    let mut command: Command = Command::new("ps");
+    command.args(["--pid", pid, "--format", "ppid=,lstart=,args="]);
+    let output: std::process::Output =
+        output_of_within_bound(&mut command, PROCESS_RECORD_CEILING).ok()?;
     if !output.status.success() {
         return None;
     }
@@ -1835,6 +1839,18 @@ fn a_merge_that_kept_the_landed_worktree_is_named_by_the_line_it_printed() {
     remove(&scene.fixture);
 }
 
+/// How long `ps` may take to answer for the process a merge named.
+/// Why:
+///  A read of one program's own record is milliseconds, and a ceiling keeps a host that holds it from holding the control:
+///  the crate's wait kills the command at the ceiling, and a record that could not be read then means nothing here.
+const PROCESS_RECORD_CEILING: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// How long a child this control killed may take to be reaped.
+/// Why:
+///  A killed child is reaped in milliseconds, and the crate's wait kills and reaps it at the ceiling,
+///  so a host that holds the reap fails this control by name instead of holding the suite.
+const A_CHILD_END_CEILING: std::time::Duration = std::time::Duration::from_secs(10);
+
 /// The variable that turns this test binary into a child that hides its working folder from this account.
 /// Why:
 ///  The child must be a process this binary ran, because `PR_SET_DUMPABLE` is reset by `execve`,
@@ -1970,7 +1986,11 @@ fn a_merge_that_kept_the_worktree_for_a_hidden_process_is_named_by_its_line() {
         "the commit is not lost with the worktree the merge kept"
     );
     let _killed = child.kill();
-    let _waited = child.wait();
+    let _ended: std::io::Result<std::process::ExitStatus> = wait_within(child, A_CHILD_END_CEILING);
+    assert!(
+        _ended.is_ok(),
+        "the child this control started must end when it is killed"
+    );
     remove(&scene.fixture);
 }
 
