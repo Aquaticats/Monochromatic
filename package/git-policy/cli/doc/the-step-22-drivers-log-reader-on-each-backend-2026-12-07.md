@@ -476,12 +476,17 @@ on the tree at the tip of this branch:
   `native:rented:check` exited 0 with `Finished dev profile` in 1m 52s,
   the `clippy` call exited 0 with its own `Finished dev profile` in 1m 33s,
   and `source_guard` exited 0 with `Summary [  21.651s] 275 tests run: 275 passed, 12348 skipped` (`rented-check-clippy-source-guard-fs-r3-at-the-final-tip.txt`).
-  All three machines were destroyed,
+  A fourth machine,
+  `fs-r4`,
+  then ran the whole `source_guard` module on the tree after the round's last merge of `main`,
+  and answered `Summary [  21.946s] 275 tests run: 275 passed, 12348 skipped` (`rented-source-guard-fs-r4-after-the-final-merge.txt`).
+  Every machine the round made was destroyed,
   and `mise exec -- mvm --backend ovh list --prefix fs-` answers `no VM begins this round's prefix` at the round's end (`rented-destroy-fs-r1.txt`,
   `rented-destroy-fs-r2.txt`,
   `rented-destroy-fs-r3.txt`,
+  `rented-destroy-fs-r4-after-the-final-merge.txt`,
   `step-6-driver-destroy.txt`,
-  and the kept listing `listing-fs-prefix-at-the-end.txt`).
+  and the kept listings `listing-fs-prefix-at-the-end.txt` and `listing-fs-prefix-at-the-end-2.txt`).
 
 - The repository's linter read every file this round changed and exited 0 on each,
   with no finding on a line the round wrote (`repository-linter-changed-files-step-8.txt`).
