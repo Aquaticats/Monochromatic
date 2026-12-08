@@ -357,7 +357,8 @@ fn the_merge_kept_it_for_a_process_it_could_not_see_into(said: &str) -> bool {
 ///  the notice that sends a person to the record).
 ///  The folder is the one every record of this repository lives in,
 ///  which is the listing this control's own failure prints,
-///  because the name one record takes is made by `record_name`, which the library keeps to itself.
+///  because the name one record takes is made by `record_name`,
+///  which the library keeps to itself.
 ///  The fixture this control makes holds one linked worktree,
 ///  so the listing names the worktree the waiting removal was about and no other.
 ///
@@ -405,7 +406,8 @@ fn the_records_of_kept_worktrees(scene: &HeldScene) -> Vec<String> {
 ///  A control that asks the merge's own standard error alone accepts that decision only when the merge itself made it,
 ///  and the product's hand-over line sends a person to the record for the reason.
 ///  The record is read for the one reason this control accepts and for no other:
-///  a worktree kept for a lock, for an ignored file or for a process really working there is still this control's failure.
+///  a worktree kept for a lock,
+///  for an ignored file or for a process really working there is still this control's failure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -443,26 +445,26 @@ fn the_kept_reason_names_a_process_the_kernel_hides(
 }
 
 /// The line a landing merge prints when it hands a landed worktree's removal to the commit service,
-/// built the way the producer builds it
-/// (`worktree_landed_sweep_notice.rs`, its `handed_over` line)
+/// built the way `worktree_landed_sweep_notice.rs` builds its `handed_over` line,
 /// with this control's own paths,
 /// and holding no reason why the worktree would stand.
 /// Why:
-///  This is the reading two whole runs of 2026-12-08 met: the merge's own answer about a handed-over removal,
+///  This is the reading two whole runs of 2026-12-08 met:
+///  the merge's own answer about a handed-over removal,
 ///  which names where the outcome is read and never why the worktree stayed.
 const THE_LINE_A_MERGE_HANDS_A_REMOVAL_OVER_WITH: &str = "monochromatic-git-policy-cli: handed the removal of the worktree /a-fixture/linked to the commit service, though its branch refs/heads/feature is now on main: removing it is Git's own reading of every tracked file there, and no merge waits for that. The branch stays. What became of it is the record /a-fixture/repo/.git/monochromatic-git-policy-cli/work carries the record subvolume-delete-3efd90824bb0468ca1c0431224bcaa03f52d2c40-958552f9ff61507f: `done` under it means the worktree is gone, and `failed` means it was kept, with the reason on your next command's standard error. If nothing there is yours and you want it gone now, `git worktree remove -- /a-fixture/linked` removes it.";
 
 /// The words a repository's record holds when a service kept the worktree for a process of this account whose working
 /// folder the kernel refuses,
-/// which the producer writes (`worktree_process_inside_answers.rs`, its `Unreadable` arm)
+/// which `worktree_process_inside_answers.rs` writes for its `Unreadable` arm,
 /// and which a whole run of 2026-12-08 recorded.
 /// Why:
-///  This is the one reason this control accepts a kept worktree for, and a record holding it proves the product decided
-///  the state nothing of the repository decided.
+///  This is the one reason this control accepts a kept worktree for,
+///  and a record holding it proves the product decided the state nothing of the repository decided.
 const THE_REASON_A_RECORD_HOLDS_FOR_A_PROCESS_THE_KERNEL_HIDES: &str = "process 4242 (which the kernel no longer shows, having ended) belongs to this account, and hides its working folder, so the kernel refuses this account every answer that would say where it stands: its working folder, its root, the program it runs, the files it holds open and its mount namespace. Nothing the kernel still answers about it shows it outside this worktree, and nothing shows it started before this worktree was made, so it may be working in it. What the kernel does answer is what it runs and when it started, and `ps --pid 4242 --format lstart=,args=` shows both to a person. End that program and run the command again; unlocking the screen ends the screen locker";
 
 /// The words a repository's record holds when a service kept the worktree for a process that really works in it,
-/// which the producer writes (`worktree_process_inside_answers.rs`, its `Inside` arm)
+/// which `worktree_process_inside_answers.rs` writes for its `Inside` arm,
 /// and which is a reason this control must still refuse.
 /// Why:
 ///  The table of processes a whole run shares holds every other control's children,
@@ -477,7 +479,8 @@ const THE_REASON_A_RECORD_HOLDS_FOR_A_PROCESS_WORKING_THERE: &str = "process 424
 /// Why:
 ///   Two whole runs of 2026-12-08 were red on a worktree the service kept for a process the kernel hides,
 ///  because the merge's own standard error held the hand-over line and the reason stood in the repository's record.
-///  The three readings are handed to the decision here, with no repository and no process of the machine behind them,
+///  The three readings are handed to the decision here,
+///  with no repository and no process of the machine behind them,
 ///  so the answer this control must give is shown whatever the machine's process table holds.
 #[test]
 fn a_kept_reason_is_accepted_only_for_a_process_the_kernel_hides() {
