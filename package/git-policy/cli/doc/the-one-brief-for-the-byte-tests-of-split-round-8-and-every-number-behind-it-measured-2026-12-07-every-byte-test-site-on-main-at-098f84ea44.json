@@ -1,0 +1,626 @@
+[
+ {
+  "file": "native/candidate/blob_batch.rs",
+  "line": 156,
+  "name": "is_newline",
+  "text": "fn is_newline(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/candidate/candidate_attribute.rs",
+  "line": 152,
+  "name": "is_nul_byte",
+  "text": "fn is_nul_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/candidate/candidate_batch.rs",
+  "line": 327,
+  "name": "is_space",
+  "text": "fn is_space(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/candidate/candidate_prediction_tests.rs",
+  "line": 962,
+  "name": "is_nul",
+  "text": "fn is_nul(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/candidate/candidate_record.rs",
+  "line": 120,
+  "name": "is_nul",
+  "text": "fn is_nul(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/candidate/candidate_record.rs",
+  "line": 125,
+  "name": "is_space",
+  "text": "fn is_space(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/candidate/candidate_stage.rs",
+  "line": 166,
+  "name": "is_nul",
+  "text": "fn is_nul(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/candidate/candidate_stage.rs",
+  "line": 180,
+  "name": "is_space",
+  "text": "fn is_space(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/candidate/candidate_store_commit_listings.rs",
+  "line": 266,
+  "name": "is_line_feed_byte",
+  "text": "fn is_line_feed_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/candidate/candidate_store_commit_listings.rs",
+  "line": 281,
+  "name": "is_space_byte",
+  "text": "fn is_space_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/candidate/candidate_store_commit_listings.rs",
+  "line": 296,
+  "name": "is_nul_byte",
+  "text": "fn is_nul_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/candidate/candidate_tree.rs",
+  "line": 106,
+  "name": "is_nul",
+  "text": "fn is_nul(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/candidate/candidate_tree.rs",
+  "line": 120,
+  "name": "is_space",
+  "text": "fn is_space(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/command/command_clean_nested_repositories.rs",
+  "line": 545,
+  "name": "is_newline",
+  "text": "fn is_newline(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/command/rule_branch_worktree.rs",
+  "line": 261,
+  "name": "is_line_feed",
+  "text": "fn is_line_feed(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/command/rule_branch_worktree.rs",
+  "line": 266,
+  "name": "is_slash",
+  "text": "fn is_slash(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/command/rule_worktree_dirty.rs",
+  "line": 459,
+  "name": "is_nul",
+  "text": "fn is_nul(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/commit/commit_index_listings.rs",
+  "line": 58,
+  "name": "is_nul_byte",
+  "text": "fn is_nul_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/commit/commit_named_ignored_files.rs",
+  "line": 359,
+  "name": "is_nul_byte",
+  "text": "fn is_nul_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/commit/commit_staged_additions.rs",
+  "line": 129,
+  "name": "is_nul_byte",
+  "text": "fn is_nul_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/commit/commit_staged_deletions.rs",
+  "line": 199,
+  "name": "is_nul_byte",
+  "text": "fn is_nul_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/commit/commit_worktree_records.rs",
+  "line": 115,
+  "name": "is_nul_byte",
+  "text": "fn is_nul_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/config/config_rules_file.rs",
+  "line": 105,
+  "name": "is_slash",
+  "text": "fn is_slash(character: char) -> bool {"
+ },
+ {
+  "file": "native/config/config_snapshot.rs",
+  "line": 182,
+  "name": "is_line_feed_byte",
+  "text": "fn is_line_feed_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/config/config_snapshot.rs",
+  "line": 197,
+  "name": "is_nul_byte",
+  "text": "fn is_nul_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/conflict/autostash_carry.rs",
+  "line": 127,
+  "name": "is_nul_byte",
+  "text": "fn is_nul_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/conflict/autostash_carry.rs",
+  "line": 133,
+  "name": "is_space_byte",
+  "text": "fn is_space_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/conflict/conflict_markers.rs",
+  "line": 109,
+  "name": "is_line_feed_byte",
+  "text": "fn is_line_feed_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/conflict/conflict_markers.rs",
+  "line": 115,
+  "name": "is_nul_byte",
+  "text": "fn is_nul_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/conflict/conflict_side_guard.rs",
+  "line": 177,
+  "name": "is_slash",
+  "text": "fn is_slash(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/dependent_version/policy_added_path.rs",
+  "line": 349,
+  "name": "is_nul_byte",
+  "text": "fn is_nul_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/dependent_version/policy_added_path.rs",
+  "line": 380,
+  "name": "is_space_byte",
+  "text": "fn is_space_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/foundation/the_lines_of_a_log_compared_and_appended.rs",
+  "line": 101,
+  "name": "is_newline",
+  "text": "fn is_newline(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/health/doctor_fsmonitor.rs",
+  "line": 100,
+  "name": "is_nul_byte",
+  "text": "fn is_nul_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/health/doctor_fsmonitor.rs",
+  "line": 115,
+  "name": "is_line_feed_byte",
+  "text": "fn is_line_feed_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/index/index_byte_search.rs",
+  "line": 26,
+  "name": "is_slash",
+  "text": "pub fn is_slash(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/invocation/alias_value.rs",
+  "line": 140,
+  "name": "is_space",
+  "text": "fn is_space(byte: u8) -> bool {"
+ },
+ {
+  "file": "native/landing/owed_index_entries.rs",
+  "line": 78,
+  "name": "is_space_byte",
+  "text": "fn is_space_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/lfs/lfs_object_plan.rs",
+  "line": 104,
+  "name": "is_line_feed_byte",
+  "text": "fn is_line_feed_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/lfs/lfs_output_mask.rs",
+  "line": 122,
+  "name": "is_slash",
+  "text": "fn is_slash(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/lfs/lfs_output_mask.rs",
+  "line": 443,
+  "name": "is_line_feed",
+  "text": "fn is_line_feed(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/lfs/lfs_pointer.rs",
+  "line": 63,
+  "name": "is_line_feed_byte",
+  "text": "fn is_line_feed_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/lfs/lfs_pointer.rs",
+  "line": 71,
+  "name": "is_space_byte",
+  "text": "fn is_space_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/lfs/lfs_pointer_scan_object_reads.rs",
+  "line": 233,
+  "name": "is_line_feed_byte",
+  "text": "fn is_line_feed_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/markdown/markdown_exclude.rs",
+  "line": 181,
+  "name": "is_slash",
+  "text": "fn is_slash(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/merge/merge_isolation_carry_objects.rs",
+  "line": 38,
+  "name": "is_nul",
+  "text": "fn is_nul(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/merge/merge_isolation_carry_reads.rs",
+  "line": 37,
+  "name": "is_nul",
+  "text": "fn is_nul(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/merge/merge_isolation_changes.rs",
+  "line": 91,
+  "name": "is_nul_byte",
+  "text": "fn is_nul_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/merge/merge_isolation_git_reads.rs",
+  "line": 39,
+  "name": "is_nul_byte",
+  "text": "fn is_nul_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/merge/merge_isolation_marks_the_status_hides.rs",
+  "line": 74,
+  "name": "is_nul",
+  "text": "fn is_nul(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/merge/merge_isolation_open_merge.rs",
+  "line": 112,
+  "name": "is_nul",
+  "text": "fn is_nul(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/merge/merge_second_pass_conflicts.rs",
+  "line": 58,
+  "name": "is_nul_byte",
+  "text": "pub fn is_nul_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/merge/merge_second_pass_conflicts.rs",
+  "line": 65,
+  "name": "is_space_byte",
+  "text": "fn is_space_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/merge/merge_second_pass_finish_words.rs",
+  "line": 108,
+  "name": "is_line_feed_byte",
+  "text": "fn is_line_feed_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/merge/pull_isolation_merge_stated.rs",
+  "line": 235,
+  "name": "is_nul_byte",
+  "text": "fn is_nul_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/merge/pull_untracked_paths_in_the_way.rs",
+  "line": 84,
+  "name": "is_nul_byte",
+  "text": "fn is_nul_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/policy/policy_catalog_specifiers.rs",
+  "line": 77,
+  "name": "is_slash",
+  "text": "fn is_slash(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/policy/policy_final_newline.rs",
+  "line": 82,
+  "name": "is_slash",
+  "text": "fn is_slash(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/process/holder_identity_parts_and_the_readers_own_facts.rs",
+  "line": 256,
+  "name": "is_space",
+  "text": "fn is_space(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/push/auto_push_dirty_paths.rs",
+  "line": 70,
+  "name": "is_nul",
+  "text": "fn is_nul(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/push/bounded_push_output.rs",
+  "line": 79,
+  "name": "is_line_feed",
+  "text": "fn is_line_feed(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/repo_read/object_abbreviation_byte_and_prefix_checks.rs",
+  "line": 20,
+  "name": "is_nul",
+  "text": "pub(crate) fn is_nul(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/repo_read/repo_read_diff.rs",
+  "line": 250,
+  "name": "is_slash",
+  "text": "fn is_slash(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/repo_read/repo_read_main_worktree.rs",
+  "line": 77,
+  "name": "is_nul",
+  "text": "fn is_nul(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/repo_read/repo_read_query_refs.rs",
+  "line": 112,
+  "name": "is_newline",
+  "text": "fn is_newline(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/repo_read/repository_facts_abort_discard_query_arguments_and_readings.rs",
+  "line": 164,
+  "name": "is_line_feed",
+  "text": "fn is_line_feed(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/repo_read/repository_facts_staged_entries.rs",
+  "line": 75,
+  "name": "is_nul",
+  "text": "fn is_nul(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/repo_read/repository_facts_staged_entries.rs",
+  "line": 85,
+  "name": "is_space",
+  "text": "fn is_space(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/repo_read/repository_facts_the_marks_the_index_hides.rs",
+  "line": 515,
+  "name": "is_space",
+  "text": "pub(super) fn is_space(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/repo_read/repository_location.rs",
+  "line": 127,
+  "name": "is_line_feed",
+  "text": "fn is_line_feed(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/repo_read/the_answers_about_commits_trees_and_objects.rs",
+  "line": 49,
+  "name": "is_newline",
+  "text": "fn is_newline(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/repo_read/the_fields_and_subject_of_a_commit.rs",
+  "line": 27,
+  "name": "is_newline",
+  "text": "fn is_newline(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/service/service_warm_request.rs",
+  "line": 107,
+  "name": "is_nul",
+  "text": "fn is_nul(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/shadow/replay_patch.rs",
+  "line": 96,
+  "name": "is_line_feed_byte",
+  "text": "fn is_line_feed_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/shadow/replay_patch.rs",
+  "line": 108,
+  "name": "is_space_byte",
+  "text": "fn is_space_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/shadow/replay_shared_paths.rs",
+  "line": 31,
+  "name": "is_nul_byte",
+  "text": "fn is_nul_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/shadow/shadow_config.rs",
+  "line": 92,
+  "name": "is_nul_byte",
+  "text": "fn is_nul_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/shadow/shadow_config.rs",
+  "line": 98,
+  "name": "is_line_feed_byte",
+  "text": "fn is_line_feed_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/shadow/shadow_refs.rs",
+  "line": 68,
+  "name": "is_line_feed_byte",
+  "text": "fn is_line_feed_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/shadow/shadow_refs.rs",
+  "line": 75,
+  "name": "is_nul_byte",
+  "text": "fn is_nul_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/standards_review/standards_review_append.rs",
+  "line": 84,
+  "name": "is_line_feed_byte",
+  "text": "fn is_line_feed_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/standards_review/standards_review_patch.rs",
+  "line": 41,
+  "name": "is_line_feed_byte",
+  "text": "pub(crate) fn is_line_feed_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/standards_review/standards_review_source.rs",
+  "line": 59,
+  "name": "is_line_feed_byte",
+  "text": "fn is_line_feed_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/standards_review/standards_review_source.rs",
+  "line": 74,
+  "name": "is_nul_byte",
+  "text": "fn is_nul_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/subvolume/fs_mount_options.rs",
+  "line": 154,
+  "name": "is_space",
+  "text": "fn is_space(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/subvolume/fs_mount_options.rs",
+  "line": 160,
+  "name": "is_newline",
+  "text": "fn is_newline(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/transaction/the_git_facts_a_package_repair_is_given.rs",
+  "line": 57,
+  "name": "is_nul_byte",
+  "text": "fn is_nul_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/worktree/worktree_add_plan_path_questions.rs",
+  "line": 29,
+  "name": "is_slash",
+  "text": "pub fn is_slash(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/worktree/worktree_attributes.rs",
+  "line": 120,
+  "name": "is_newline",
+  "text": "fn is_newline(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/worktree/worktree_attributes.rs",
+  "line": 133,
+  "name": "is_nul",
+  "text": "fn is_nul(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/worktree/worktree_attributes.rs",
+  "line": 146,
+  "name": "is_slash",
+  "text": "fn is_slash(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/worktree/worktree_audit.rs",
+  "line": 286,
+  "name": "is_newline",
+  "text": "fn is_newline(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/worktree/worktree_audit.rs",
+  "line": 392,
+  "name": "is_nul_byte",
+  "text": "fn is_nul_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/worktree/worktree_branch_reflog.rs",
+  "line": 168,
+  "name": "is_space",
+  "text": "fn is_space(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/worktree/worktree_clean_untracked_scan.rs",
+  "line": 44,
+  "name": "is_nul_byte",
+  "text": "fn is_nul_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/worktree/worktree_dirty_restore_stage_git_questions.rs",
+  "line": 38,
+  "name": "is_nul_byte",
+  "text": "pub(super) fn is_nul_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/worktree/worktree_identity.rs",
+  "line": 263,
+  "name": "is_line_feed",
+  "text": "fn is_line_feed(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/worktree/worktree_removal_interrupted_destroy.rs",
+  "line": 381,
+  "name": "is_newline",
+  "text": "fn is_newline(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/worktree/worktree_removal_leaving_that_outlives_its_record.rs",
+  "line": 318,
+  "name": "is_newline",
+  "text": "fn is_newline(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/worktree/worktree_snapshot_source_changed_paths.rs",
+  "line": 99,
+  "name": "is_nul_byte",
+  "text": "fn is_nul_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/worktree_clone_add_route/add_source_the_restore_cannot_prove.rs",
+  "line": 246,
+  "name": "is_nul_byte",
+  "text": "fn is_nul_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/worktree_copying/worktree_copy_install_log.rs",
+  "line": 140,
+  "name": "is_line_feed",
+  "text": "fn is_line_feed(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/worktree_copying/worktree_copy_registry.rs",
+  "line": 263,
+  "name": "is_nul_byte",
+  "text": "fn is_nul_byte(byte: &u8) -> bool {"
+ },
+ {
+  "file": "native/worktree_copying/worktree_copy_selection.rs",
+  "line": 154,
+  "name": "is_nul_byte",
+  "text": "fn is_nul_byte(byte: &u8) -> bool {"
+ }
+]
