@@ -56,11 +56,18 @@ use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 /// const status = waitWithin(child, ceiling); // throws when the ceiling is reached
 /// ```
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
-use crate::testing::test_support::git_text;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::{
     REAL_GIT,
     git_context,
+    git_text,
 };
 use crate::transaction::transaction_owner::current_transaction_owner;
 use crate::worktree::worktree_identity::resolve_worktree_identity;

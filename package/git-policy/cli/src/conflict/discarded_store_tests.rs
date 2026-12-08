@@ -27,6 +27,7 @@ use crate::conflict::discarded_store_records::{
     MAX_DEPTH,
     Tally,
 };
+use crate::testing::disposable_test_folders::remove;
 /// What:
 ///  `wait_until` waits for a condition a control states,
 ///  for as long as the run keeps working,
