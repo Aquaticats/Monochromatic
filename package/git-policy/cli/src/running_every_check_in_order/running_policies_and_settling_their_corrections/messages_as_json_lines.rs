@@ -18,7 +18,8 @@
 /// The JSON string escaping a hint's text takes,
 /// which the hint field shares with every other text field.
 use crate::foundation::json_record::quote;
-/// The code a failure names, which the renderers of the service protocol's lines spell.
+/// The code a failure names,
+/// which the renderers of the service protocol's lines spell.
 use crate::service::service_protocol_messages_and_name_checks::EngineFailureCode;
 
 /// What:

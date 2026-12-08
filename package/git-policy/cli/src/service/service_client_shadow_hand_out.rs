@@ -29,7 +29,8 @@
 //! const deadline = 250; // DRAWN_ANSWER_DEADLINE, the span one ask has
 //! ```
 
-/// The span of one ask, which its deadline is written in.
+/// The span of one ask,
+/// which its deadline is written in.
 use std::time::Duration;
 
 /// The span one ask has,

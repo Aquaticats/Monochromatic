@@ -24,15 +24,18 @@ use crate::landing::service_durable_syncs::SyncFigure;
 use crate::landing::service_durable_the_background_sync_thread::Pending;
 /// The markers made ahead for the next batches of a landing.
 use crate::landing::service_index_prestage_the_markers_made_ahead::Slot;
-/// The identity of a lock, which the state of a landing names.
+/// The identity of a lock,
+/// which the state of a landing names.
 use crate::lock::index_lock_evidence::LockMetadata;
-/// A cell, and a cell that lends its contents to the landing's own code.
+/// A cell,
+/// and a cell that lends its contents to the landing's own code.
 use std::cell::{
     Cell,
     RefCell,
 };
 use std::collections::HashMap;
-/// `PathBuf` is the owned form of a filesystem path, whose borrowed sibling is `Path`.
+/// `PathBuf` is the owned form of a filesystem path,
+/// whose borrowed sibling is `Path`.
 use std::path::PathBuf;
 /// What:
 ///  `Rc<[u8]>` is a shared handle to a byte string nothing may change,

@@ -38,12 +38,14 @@ use crate::process::process_identity::{
     current_birth_identity,
     process_birth_identity,
 };
-/// The copy's failure, and the failure a refused platform answer becomes.
+/// The copy's failure,
+/// and the failure a refused platform answer becomes.
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     raw_failure_of,
 };
-/// `Path` is the borrowed form of a filesystem path, whose owned sibling is `PathBuf`.
+/// `Path` is the borrowed form of a filesystem path,
+/// whose owned sibling is `PathBuf`.
 use std::path::Path;
 
 /// Owner record schema;
@@ -451,7 +453,8 @@ impl CopyOwner {
     /// `is_alive` from a standing that was read already,
     /// so one decision never reads the age twice.
     /// It is `pub(crate)` because the rule that asks whether an owner is dead,
-    /// `token_owner_is_dead`, stands in `worktree_copying/worktree_copy_owner.rs`
+    /// `token_owner_is_dead`,
+    /// stands in `worktree_copying/worktree_copy_owner.rs`
     /// and hands this one method the standing it read.
     pub(crate) fn alive_by(
         &self,

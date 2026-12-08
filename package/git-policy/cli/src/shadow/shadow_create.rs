@@ -31,7 +31,8 @@ use crate::foundation::unix_socket_connect_within_a_deadline::connect_within;
 /// A reader of the answers,
 /// and the failure of a socket that closed.
 use crate::service::service_client_listen_and_ask_to_retire::read_message;
-/// The span one ask has, from the connection to the last byte of its answer.
+/// The span one ask has,
+/// from the connection to the last byte of its answer.
 use crate::service::service_client_shadow_hand_out::DRAWN_ANSWER_DEADLINE;
 /// Where the service listens.
 use crate::service::service_instance::Bind;

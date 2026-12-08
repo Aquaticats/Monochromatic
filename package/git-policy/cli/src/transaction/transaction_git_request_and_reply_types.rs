@@ -28,7 +28,8 @@
 use crate::foundation::current_step_record::CurrentStepRecord;
 /// The callback a runner names the Git it started to.
 use crate::invocation::forwarding::ChildStarted;
-/// The copy's failure, which a step answers with.
+/// The copy's failure,
+/// which a step answers with.
 use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
 /// `OsStr`/`OsString` are borrowed/owned operating-system text of raw bytes.
 use std::ffi::{

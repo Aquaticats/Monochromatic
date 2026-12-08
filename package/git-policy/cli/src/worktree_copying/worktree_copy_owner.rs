@@ -37,7 +37,8 @@ use crate::process::process_identity::{
     current_birth_identity,
     process_birth_identity,
 };
-/// The owner type an item of a copy names, which stands with the transaction's owner record.
+/// The owner type an item of a copy names,
+/// which stands with the transaction's owner record.
 use crate::transaction::transaction_owner::CopyOwner;
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
