@@ -18,9 +18,9 @@ use crate::service::service_journal_file_names::{
     OPEN_EXTENSION,
     batch_path,
 };
+use crate::testing::disposable_test_folders::remove;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::git_text;
-use crate::testing::disposable_test_folders::remove;
 
 /// Commits `path` with `content` as the branch's tip,
 /// so a landing starts from an index that has an entry for it.
@@ -367,7 +367,8 @@ fn conflicted_autostash(
         .env("GIT_INDEX_FILE", scratch.join("commit.index"))
         .args(["update-index", "--index-info"])
         .stdin(std::process::Stdio::piped());
-    let mut child = crate::testing::test_process_owner::spawn_owned(&mut command).expect("update-index");
+    let mut child =
+        crate::testing::test_process_owner::spawn_owned(&mut command).expect("update-index");
     child
         .stdin
         .take()

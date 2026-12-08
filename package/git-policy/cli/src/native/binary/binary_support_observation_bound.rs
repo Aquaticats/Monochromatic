@@ -40,7 +40,6 @@
 //! const answer = waitUnderBound(child, group, line, input); // { status, stdout, stderr, ending, heldOpen }
 //! ```
 
-use crate::supervisor_registry::{Occupied, waiting_for};
 use crate::supervisor_kills::take_kill;
 use crate::supervisor_pin::{
     Delivered,
@@ -49,6 +48,10 @@ use crate::supervisor_pin::{
 use crate::supervisor_proc::{
     stat_of,
     tick,
+};
+use crate::supervisor_registry::{
+    Occupied,
+    waiting_for,
 };
 use std::ffi::{
     OsStr,

@@ -26,7 +26,10 @@ use crate::repair::package_repair_relink_work_item::{
     item_of,
     object_name_of,
 };
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 
 /// An entry naming both tools of this release,
 /// rooted at the worktree the notice is about.
@@ -486,11 +489,10 @@ fn a_worktree_whose_own_git_directory_refuses_the_words_is_told_in_the_drain_dir
     );
     std::fs::set_permissions(admin.as_path(), std::fs::Permissions::from_mode(0o555))
         .expect("the registration refuses writes");
-    let told: bool =
-        crate::landing::service_work_given_up_notices::tell_about_given_up(
-            common.as_path(),
-            std::slice::from_ref(&item),
-        );
+    let told: bool = crate::landing::service_work_given_up_notices::tell_about_given_up(
+        common.as_path(),
+        std::slice::from_ref(&item),
+    );
     std::fs::set_permissions(admin.as_path(), std::fs::Permissions::from_mode(0o755))
         .expect("the registration takes writes again");
     assert!(
@@ -580,9 +582,10 @@ fn a_notice_that_is_a_named_pipe_is_answered_at_once() {
     )
     .expect("a named pipe where a notice goes");
     let inside: PathBuf = root.clone();
-    let answered = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
-        return take_notices(inside.as_path()).len();
-    });
+    let answered =
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            return take_notices(inside.as_path()).len();
+        });
     let Some(count) = answered else {
         panic!("a notice that is a named pipe held the command")
     };

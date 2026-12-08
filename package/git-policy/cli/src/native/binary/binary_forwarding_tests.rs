@@ -21,18 +21,27 @@ use super::supervisor_pin::{
 /// One process's start time,
 /// read from the kernel's table.
 use super::supervisor_proc::stat_of;
+use super::support::bounded;
+use crate::support::wrapped;
+use crate::support_fixture_directories::fixture_executable::executable;
 use crate::support_fixture_directories::in_a_fixture_root_taking_any_name;
+use crate::support_fixture_directories::{
+    fixture,
+    remove,
+};
 /// Import the shared fixtures and bounded process helpers.
 use crate::support_fixture_service::Fixture;
-use crate::support_observation::{Observed, observe};
-use crate::support_program_names_and_time_bound::REAL_GIT;
-use super::support::bounded;
 use crate::support_native_git_command::direct;
-use crate::support_fixture_directories::fixture_executable::executable;
-use crate::support_fixture_directories::{fixture, remove};
-use crate::support_running_a_command_and_reading_the_answer::{git, repository};
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_program_names_and_time_bound::REAL_GIT;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+};
 use crate::test_process_owner::spawn_owned;
-use crate::support::wrapped;
 use std::ffi::{
     OsStr,
     OsString,

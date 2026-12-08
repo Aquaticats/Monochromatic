@@ -21,12 +21,23 @@
 
 /// Import the shared fixtures and bounded process helpers.
 use super::commit::wrapped_commit;
-use crate::support_fixture_service::Fixture;
-use crate::support_observation::{Observed, observe_without_waiting_for_the_after_commit_work};
-use crate::support_fixture_directories::{fixture, remove};
-use crate::support_running_a_command_and_reading_the_answer::{git, run_direct, run_wrapped, stderr_of};
-use crate::support_fixture_service_log::service_log;
 use super::support::work_listing;
+use crate::support_fixture_directories::{
+    fixture,
+    remove,
+};
+use crate::support_fixture_service::Fixture;
+use crate::support_fixture_service_log::service_log;
+use crate::support_observation::{
+    Observed,
+    observe_without_waiting_for_the_after_commit_work,
+};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    run_direct,
+    run_wrapped,
+    stderr_of,
+};
 use git_policy_cli::landing::held_commit_record::{
     Held,
     write,

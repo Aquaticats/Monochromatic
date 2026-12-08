@@ -20,12 +20,12 @@ use crate::landing::service_built_checks::{
     read_commit,
 };
 use crate::landing::service_land_follow_index_reset_git_questions::classify;
-use crate::landing::service_land_git_steps_and_import_stream::batch_text::{commits_from_marks, import_stream};
+use crate::landing::service_land_git_steps_and_import_stream::batch_text::{
+    commits_from_marks,
+    import_stream,
+};
 use crate::landing::service_land_git_steps_and_import_stream::run;
 use crate::landing::service_land_settings::Settings;
-use crate::landing::the_write_of_a_side_reference::ASideRefWrite;
-use crate::landing::the_side_references_a_commit_is_kept_on::keep_on_the_scratch_reference;
-use crate::landing::the_commit_a_side_reference_did_not_keep::remember_the_tip_a_side_reference_does_not_hold;
 use crate::landing::service_land_without_its_scratch_reference::remember_why_it_has_none;
 use crate::landing::service_scratch_ref_marker_of_a_batch::record_scratch_ref;
 use crate::landing::side_reference_written_here::{
@@ -33,6 +33,9 @@ use crate::landing::side_reference_written_here::{
     SideReferenceWritePlan,
     write_side_reference,
 };
+use crate::landing::the_commit_a_side_reference_did_not_keep::remember_the_tip_a_side_reference_does_not_hold;
+use crate::landing::the_side_references_a_commit_is_kept_on::keep_on_the_scratch_reference;
+use crate::landing::the_write_of_a_side_reference::ASideRefWrite;
 use crate::service::service_fault::reach;
 use crate::service::service_protocol_messages_and_name_checks::{
     CommitRequest,

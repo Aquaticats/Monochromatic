@@ -27,12 +27,27 @@ use super::commit::{
     COMMIT_BOUND_SECONDS,
     remove_settled,
 };
-use crate::support_fixture_service::{Fixture, FixtureService};
-use crate::support_observation::{Observed, observe};
-use super::support::{bounded_for, give_service_environment, service_runtime, start_fixture_service, wrapper_first_path};
-use crate::support_fixture_directories::fixture;
-use crate::support_running_a_command_and_reading_the_answer::{git, repository};
+use super::support::{
+    bounded_for,
+    give_service_environment,
+    service_runtime,
+    start_fixture_service,
+    wrapper_first_path,
+};
 use crate::support::hermetic;
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::{
+    Fixture,
+    FixtureService,
+};
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+};
 use crate::test_process_owner::spawn_owned;
 use git_policy_cli::commit::commit_timing::TIMING_FILE;
 use git_policy_cli::landing::the_names_of_the_index_lock::{

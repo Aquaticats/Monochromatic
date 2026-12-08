@@ -218,8 +218,9 @@ pub(crate) fn git_with_input(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     // Owned, so a control that fails while it writes the input leaves no Git waiting for it.
-    let mut child: std::process::Child = crate::testing::test_process_owner::spawn_owned(&mut command)
-        .expect("native Git fixture command");
+    let mut child: std::process::Child =
+        crate::testing::test_process_owner::spawn_owned(&mut command)
+            .expect("native Git fixture command");
     child
         .stdin
         .take()

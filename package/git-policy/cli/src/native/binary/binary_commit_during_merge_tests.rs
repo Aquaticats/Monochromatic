@@ -34,9 +34,6 @@ use super::service_commit::{
     through_service,
     through_service_with,
 };
-use crate::support_fixture_service::Fixture;
-use crate::support_fixture_directories::fixture;
-use crate::support_running_a_command_and_reading_the_answer::{git, repository};
 /// The full pipe nobody drains,
 /// the bytes it still holds and the bounded wait for a command given one.
 use super::support_a_full_standard_error::{
@@ -44,6 +41,12 @@ use super::support_a_full_standard_error::{
     pending_bytes,
     started_on_a_full_pipe,
     wait_bounded,
+};
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::Fixture;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
 };
 use std::ffi::OsStr;
 /// The descriptor whose waiting bytes a control counts.

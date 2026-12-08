@@ -51,22 +51,38 @@ use super::fault::{
     verify_recovery_with,
 };
 use super::fault_limits::check_limited_run;
-use crate::fault_run_a_stand_in_for_the_manager::{a_manager_that_traces_the_service_it_starts, with_manager, with_the_fixtures_manager};
-use super::fault_run::{end_the_pressure, run_unsettled, run_watched, spawn_watched, unbounded_wrapper};
-use crate::fault_run_a_sweep_of_fault_cases::in_batches;
+use super::fault_run::{
+    end_the_pressure,
+    run_unsettled,
+    run_watched,
+    spawn_watched,
+    unbounded_wrapper,
+};
 use super::strace::{
     strace_available_or_acknowledged,
     strace_program,
 };
+use super::support::{
+    service_runtime,
+    wrapper_first_path,
+};
+use crate::fault_run_a_stand_in_for_the_manager::{
+    a_manager_that_traces_the_service_it_starts,
+    with_manager,
+    with_the_fixtures_manager,
+};
+use crate::fault_run_a_sweep_of_fault_cases::in_batches;
+use crate::fixture_support_shared_by_both_test_targets::fixture_root;
+use crate::support::hermetic;
 use crate::support_btrfs_controls::ABSENT_ACKNOWLEDGED_VARIABLE;
+use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
 use crate::support_program_names_and_time_bound::NATIVE_GIT_BOUND_SECONDS;
 use crate::support_resource_limits::ServiceLaunch;
-use crate::support_fixture_directories::fixture;
-use crate::fixture_support_shared_by_both_test_targets::fixture_root;
-use crate::support_running_a_command_and_reading_the_answer::{git, git_within};
-use crate::support::hermetic;
-use super::support::{service_runtime, wrapper_first_path};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    git_within,
+};
 use git_policy_cli::subvolume::fs_kind::may_clone;
 use std::collections::HashMap;
 use std::ffi::OsString;
@@ -1995,7 +2011,11 @@ fn a_worktree_whose_own_checkout_a_kill_cut_short_is_named_and_the_command_it_pr
         }
     }
     let whole: crate::support_observation::Observed =
-        crate::support_running_a_command_and_reading_the_answer::run_direct(&fixture, worktree.as_path(), &["status", "--porcelain=v1"]);
+        crate::support_running_a_command_and_reading_the_answer::run_direct(
+            &fixture,
+            worktree.as_path(),
+            &["status", "--porcelain=v1"],
+        );
     let source_state: std::collections::BTreeMap<Vec<u8>, String> =
         ignored_state(&fixture, repo.as_path());
     let worktree_state: std::collections::BTreeMap<Vec<u8>, String> =

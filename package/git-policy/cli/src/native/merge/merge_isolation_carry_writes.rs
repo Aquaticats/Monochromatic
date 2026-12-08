@@ -21,8 +21,15 @@
 //! await writeSteps({ context, root, gitDir, steps, out }); // one update-index call, then one file at a time
 //! ```
 
-use crate::merge::merge_isolation_carry_place_judgement::{JudgedFile, Placed, is_still_the_judged_entry};
-use crate::merge::merge_isolation_carry_place::{SetAsides, place_file_awaiting};
+use crate::merge::merge_isolation_carry_place::{
+    SetAsides,
+    place_file_awaiting,
+};
+use crate::merge::merge_isolation_carry_place_judgement::{
+    JudgedFile,
+    Placed,
+    is_still_the_judged_entry,
+};
 use crate::merge::merge_isolation_carry_reads::run_bytes_awaiting;
 use crate::merge::merge_isolation_carry_write_batches::Batch;
 use crate::merge::merge_isolation_carry_write_failures::CarryFailure;

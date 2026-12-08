@@ -114,7 +114,9 @@ pub(crate) fn hold_the_index_lock(
                 the.seq,
                 crate::service::service_journal_file_names::OPEN_EXTENSION,
             ));
-        crate::service::service_server_land_group_owed_pushes::forget_what_a_batch_owes(&built.intent);
+        crate::service::service_server_land_group_owed_pushes::forget_what_a_batch_owes(
+            &built.intent,
+        );
         let _let_go =
             crate::landing::the_commit_a_side_reference_did_not_keep::let_go_of_a_reference_only_while_it_names(
                 &the.git,

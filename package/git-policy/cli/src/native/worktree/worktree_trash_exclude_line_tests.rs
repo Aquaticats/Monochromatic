@@ -5,15 +5,18 @@ use super::{
     TRASH_EXCLUDE_LINE,
     ensure_trash_is_excluded,
 };
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::file_size_limit_child_test_support::{
     LIMITED_DIRECTORY_VARIABLE,
     run_child_under_file_size_limit,
 };
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::disposable_test_folders::{fixture, remove};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::git_text;
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_text;
 use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
 use crate::worktree::worktree_trash_ignore_rule::trash_location_is_ignored;
 use std::ffi::OsStr;

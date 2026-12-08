@@ -88,7 +88,8 @@ fn a_second_take_while_the_first_lives_names_the_owner_and_its_file() {
 
 #[test]
 fn a_controls_claim_holds_nothing_and_creates_no_file() {
-    let common: std::path::PathBuf = crate::testing::disposable_test_folders::fixture("cancel-claim-control");
+    let common: std::path::PathBuf =
+        crate::testing::disposable_test_folders::fixture("cancel-claim-control");
     let _control: HeldClaim = HeldClaim::AControl;
     let home: std::path::PathBuf =
         crate::worktree_clone_binding_record::registration_home::home_folder(common.as_path());

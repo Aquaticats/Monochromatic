@@ -83,7 +83,7 @@ use crate::worktree_clone_forced_removal::process_session_record::ReadOutcome;
 /// import { readProcessRecord } from '.../process_session_record';
 /// ```
 use crate::worktree_clone_forced_removal::process_session_record::read_process_record;
-use crate::worktree_clone_forced_removal::the_detached_child::{
+use crate::worktree_clone_forced_removal::the_holds_a_control_plants_for_the_child::{
     AChildHeld,
     a_child_held,
 };
@@ -828,7 +828,9 @@ fn two_forces_hand_a_holder_of_the_removal_s_own_unit_to_the_child() {
             .join("it-hid-itself");
     let mut hidden: Child = a_task_no_reader_may_look_into(ready.as_path());
     assert!(
-        crate::testing::test_support::test_support_wait_bounds::wait_until(&|| return ready.exists()),
+        crate::testing::test_support::test_support_wait_bounds::wait_until(
+            &|| return ready.exists()
+        ),
         "the task this control plants says it hid itself"
     );
     let held: AHolderHoldingTheClone = a_holder_holding_the_clone("forced-act-spares-a-holder");
@@ -917,7 +919,9 @@ fn two_forces_hand_a_holder_of_the_removal_s_own_unit_to_the_child() {
     // ```
     let _killed: std::io::Result<()> = hidden.kill();
     let ended: Option<std::io::Result<std::process::ExitStatus>> =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || return hidden.wait());
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            return hidden.wait();
+        });
     assert!(
         ended.is_some_and(|ending| return ending.is_ok()),
         "the task this control planted ended with it"
@@ -1113,12 +1117,15 @@ impl AHolderNamespacesTasks for AWalkAControlStatesAndTheKernelsReads {
 /// ```
 #[test]
 fn a_task_the_kernel_refuses_to_describe_refuses_the_read_of_holders() {
-    let ready: PathBuf =
-        crate::testing::disposable_test_folders::fixture("forced-act-a-task-no-reader-looks-into-read")
-            .join("it-hid-itself");
+    let ready: PathBuf = crate::testing::disposable_test_folders::fixture(
+        "forced-act-a-task-no-reader-looks-into-read",
+    )
+    .join("it-hid-itself");
     let mut hidden: Child = a_task_no_reader_may_look_into(ready.as_path());
     assert!(
-        crate::testing::test_support::test_support_wait_bounds::wait_until(&|| return ready.exists()),
+        crate::testing::test_support::test_support_wait_bounds::wait_until(
+            &|| return ready.exists()
+        ),
         "the task this control plants says it hid itself"
     );
     // What: the planted task's own process folder, which is what every read of it names.
@@ -1197,7 +1204,9 @@ fn a_task_the_kernel_refuses_to_describe_refuses_the_read_of_holders() {
     // ```
     let _killed: std::io::Result<()> = hidden.kill();
     let ended: Option<std::io::Result<std::process::ExitStatus>> =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || return hidden.wait());
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            return hidden.wait();
+        });
     assert!(
         ended.is_some_and(|ending| return ending.is_ok()),
         "the task this control planted ended with it"
@@ -3933,7 +3942,7 @@ fn the_threads_of_one_removal_at_the_fork(
     // ```ts
     // const reading = aControlReadsTheThreadsAtTheFork(readingAt);
     // ```
-    let reading = crate::worktree_clone_forced_removal::the_detached_child::a_control_reads_the_threads_at_the_fork(
+    let reading = crate::worktree_clone_forced_removal::the_holds_a_control_plants_for_the_child::a_control_reads_the_threads_at_the_fork(
         reading_at,
     );
     // What: the threads this process had the moment before the removal was asked, which is what the removal's own
@@ -4034,7 +4043,8 @@ fn the_names_one_reading_has_more_of(
 /// expect(without.atTheFork).toEqual(without.before);
 /// ```
 fn the_threads_at_the_fork_in_both_arms() -> (TheThreadsOfOneArm, TheThreadsOfOneArm) {
-    let here: PathBuf = crate::testing::disposable_test_folders::fixture("the-threads-at-the-hand-over-fork");
+    let here: PathBuf =
+        crate::testing::disposable_test_folders::fixture("the-threads-at-the-hand-over-fork");
     let reading_without: PathBuf = here.join("without-the-runtime.txt");
     let reading_with: PathBuf = here.join("with-the-runtime.txt");
     let without_the_runtime: TheThreadsOfOneArm = the_threads_of_one_removal_at_the_fork(

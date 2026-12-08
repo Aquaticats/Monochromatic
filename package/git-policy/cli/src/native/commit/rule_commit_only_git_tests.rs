@@ -15,8 +15,15 @@
 
 /// The decision,
 ///  the fact mappings and the real-Git fixture helpers.
-use crate::command::command_test_support::{git, git_output, git_status, os_arguments, output_text, repository_with_tracked_file, start_conflicted_merge};
-use crate::testing::disposable_test_folders::remove;
+use crate::command::command_test_support::{
+    git,
+    git_output,
+    git_status,
+    os_arguments,
+    output_text,
+    repository_with_tracked_file,
+    start_conflicted_merge,
+};
 use crate::commit::rule_commit_index::{
     IndexVsHead,
     index_query_arguments,
@@ -30,6 +37,7 @@ use crate::commit::rule_commit_only::{
     resolve_sequencer_state,
 };
 use crate::commit::rule_commit_sequencer::SequencerState;
+use crate::testing::disposable_test_folders::remove;
 use std::ffi::OsString;
 use std::path::{
     Path,

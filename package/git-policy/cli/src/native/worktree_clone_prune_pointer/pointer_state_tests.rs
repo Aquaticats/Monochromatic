@@ -2,7 +2,10 @@
 //! and for which copy of it the slot shows.
 
 use super::*;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::worktree_clone_managed_lock::reading_a_bounded_file::ARefusedReading;
 use crate::worktree_clone_slot_state::slot_state_mounts::CloneMount;
 use std::path::PathBuf;

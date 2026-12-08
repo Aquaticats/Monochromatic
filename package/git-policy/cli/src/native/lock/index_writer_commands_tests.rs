@@ -7,12 +7,16 @@
 //!  separators and non-built-in routes.
 
 use super::*;
-use crate::command::command_test_support::{git, git_status, repository_with_tracked_file};
-use crate::testing::disposable_test_folders::remove;
+use crate::command::command_test_support::{
+    git,
+    git_status,
+    repository_with_tracked_file,
+};
 use crate::invocation::forwarded_command::{
     ResolvedCommand,
     Route,
 };
+use crate::testing::disposable_test_folders::remove;
 use std::ffi::OsString;
 use std::path::PathBuf;
 

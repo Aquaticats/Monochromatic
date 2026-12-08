@@ -5,9 +5,12 @@
 //! and it keeps the honest "not known" for both.
 
 use super::*;
-use crate::testing::disposable_test_folders::{fixture, remove};
-use crate::testing::test_support::git_context;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_context;
 use std::path::PathBuf;
 
 /// What:

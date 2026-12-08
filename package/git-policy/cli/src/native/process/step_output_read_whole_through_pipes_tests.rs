@@ -129,8 +129,8 @@ fn the_ceiling_of_a_query_that_could_not_be_ended_says_it_was_left_running() {
         let pipes: StepPipes = attach_pipes_awaiting(&mut command)
             .await
             .expect("the pipes of the query");
-        let child: Child =
-            crate::testing::test_process_owner::spawn_owned(&mut command).expect("the query starts");
+        let child: Child = crate::testing::test_process_owner::spawn_owned(&mut command)
+            .expect("the query starts");
         release_write_ends(&mut command);
         let pid: u32 = child.id();
         // The signal of the ceiling is refused, and the child ends by itself after this control has read the answer.

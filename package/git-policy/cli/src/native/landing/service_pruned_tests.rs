@@ -11,9 +11,12 @@ use crate::service::service_protocol_messages_and_name_checks::{
     ALLOWED_MODES,
     Change,
 };
-use crate::testing::disposable_test_folders::{fixture, remove};
-use crate::testing::test_support::git_context;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output;
+use crate::testing::test_support::git_context;
 use std::path::{
     Path,
     PathBuf,

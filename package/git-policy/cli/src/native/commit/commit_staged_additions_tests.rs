@@ -20,10 +20,17 @@ use crate::commit::commit_named_ignored_files::{
 };
 use crate::commit::commit_selection_staging_failure::SelectionStagingFailure;
 use crate::commit::private_index_request::CaptureIndexes;
-use crate::testing::test_support::{REAL_GIT, git_context, git_text};
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{
+    REAL_GIT,
+    git_context,
+    git_text,
+};
 use crate::transaction::transaction_journal::TransactionMode;
 use std::path::{
     Path,

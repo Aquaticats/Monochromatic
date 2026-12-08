@@ -4,9 +4,15 @@
 //! unfinished trailing appends and corruption.
 
 use super::*;
-use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::{take_directory_syncs, take_file_syncs};
+use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::{
+    take_directory_syncs,
+    take_file_syncs,
+};
 use crate::foundation::private_storage::write_private_file;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 
 /// One created-entry record.
 fn created(

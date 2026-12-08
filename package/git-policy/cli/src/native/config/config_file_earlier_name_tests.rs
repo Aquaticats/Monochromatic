@@ -34,7 +34,10 @@ use std::path::{
 
 /// Create one empty fixture directory owned by this test process and test name.
 fn fixture(name: &str) -> PathBuf {
-    return crate::testing::disposable_test_folders::fixture_with_prefix("native-config-earlier", name);
+    return crate::testing::disposable_test_folders::fixture_with_prefix(
+        "native-config-earlier",
+        name,
+    );
 }
 
 /// A settings document that sets one policy to the given severity word.

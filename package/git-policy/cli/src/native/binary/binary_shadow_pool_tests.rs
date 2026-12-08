@@ -24,11 +24,18 @@
 //! // runWrapped(fixture, repo, ['status', '--short']); expect(poolOfGoneWorktree).not.toExist();
 //! ```
 
+use crate::support_fixture_directories::{
+    fixture,
+    remove,
+};
 /// The fixture and the bounded wrapped command.
 use crate::support_fixture_service::Fixture;
 use crate::support_observation::Observed;
-use crate::support_fixture_directories::{fixture, remove};
-use crate::support_running_a_command_and_reading_the_answer::{git, run_wrapped, stderr_of};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    run_wrapped,
+    stderr_of,
+};
 use git_policy_cli::foundation::wrapper_names_old_and_new::{
     SHADOW_DRAWN_FOLDER,
     SHADOW_POOL_FOLDER,
@@ -79,7 +86,10 @@ fn a_pool_folder(
 #[test]
 fn a_wrapped_command_removes_the_pool_of_a_worktree_git_no_longer_lists() {
     let fixture: Fixture = fixture("pool-of-a-pruned-worktree");
-    let repo: PathBuf = crate::support_running_a_command_and_reading_the_answer::repository(&fixture, OsStr::new("repo"));
+    let repo: PathBuf = crate::support_running_a_command_and_reading_the_answer::repository(
+        &fixture,
+        OsStr::new("repo"),
+    );
     let common: PathBuf = repo.join(".git");
     let gone: PathBuf = a_pool_folder(common.as_path(), "worktree-a-worktree-that-was-pruned");
     let main: PathBuf = a_pool_folder(common.as_path(), "main");
@@ -118,7 +128,10 @@ fn a_wrapped_command_removes_the_pool_of_a_worktree_git_no_longer_lists() {
 #[test]
 fn a_wrapped_command_removes_a_drawn_shadow_nothing_renewed_and_leaves_a_fresh_one() {
     let fixture: Fixture = fixture("drawn-shadow-swept");
-    let repo: PathBuf = crate::support_running_a_command_and_reading_the_answer::repository(&fixture, OsStr::new("repo"));
+    let repo: PathBuf = crate::support_running_a_command_and_reading_the_answer::repository(
+        &fixture,
+        OsStr::new("repo"),
+    );
     let common: PathBuf = repo.join(".git");
     let drawn: PathBuf = common.join(SHADOW_DRAWN_FOLDER).join("main");
     let held: PathBuf = drawn.join("drawn-a-tree-a-commit-holds");
@@ -155,7 +168,10 @@ fn a_wrapped_command_removes_a_drawn_shadow_nothing_renewed_and_leaves_a_fresh_o
 #[test]
 fn a_wrapped_command_keeps_the_pool_of_a_worktree_git_lists() {
     let fixture: Fixture = fixture("pool-of-a-listed-worktree");
-    let repo: PathBuf = crate::support_running_a_command_and_reading_the_answer::repository(&fixture, OsStr::new("repo"));
+    let repo: PathBuf = crate::support_running_a_command_and_reading_the_answer::repository(
+        &fixture,
+        OsStr::new("repo"),
+    );
     let common: PathBuf = repo.join(".git");
     git(
         &fixture,

@@ -10,18 +10,21 @@ use crate::repair::package_repair_prewarm_job::filling::publish;
 use crate::repair::package_repair_prewarm_job::filling::what_to_do_next;
 #[cfg(test)]
 use crate::repair::package_repair_prewarm_job::names::marker_of;
+use crate::repair::package_repair_prewarm_job::names::staging_of;
 #[cfg(test)]
 use crate::repair::package_repair_prewarm_job::names::target_of;
 #[cfg(test)]
 use crate::repair::package_repair_prewarm_job::names::write_marker;
 #[cfg(test)]
 use crate::repair::package_repair_prewarm_job::staged_state::EXCLUDED_STAGING_PATTERNS;
+use crate::repair::package_repair_prewarm_job::staged_state::Staged;
 #[cfg(test)]
 use crate::repair::package_repair_prewarm_job::staged_state::exclude_the_staging_names;
-use crate::repair::package_repair_prewarm_job::staged_state::Staged;
 use crate::repair::package_repair_prewarm_job::staged_state::stage_the_worktrees_own_state;
-use crate::repair::package_repair_prewarm_job::names::staging_of;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use std::path::PathBuf;
 
 use crate::repair::package_repair_cargo_clean_arguments::manual_command;
@@ -212,8 +215,10 @@ fn a_failed_clean_leaves_no_staging_directory_and_no_destination() {
     let staged: PathBuf = staging_of(entry.to.as_path());
     std::fs::create_dir_all(staged.join("left-by-a-killed-run"))
         .expect("a staging directory an earlier run left");
-    crate::repair::package_repair_prewarm_job::names::write_marker(crate::repair::package_repair_prewarm_job::names::marker_of(staged.as_path()).as_path())
-        .expect("the marker an earlier run left");
+    crate::repair::package_repair_prewarm_job::names::write_marker(
+        crate::repair::package_repair_prewarm_job::names::marker_of(staged.as_path()).as_path(),
+    )
+    .expect("the marker an earlier run left");
     let failed: Result<Filled, String> = super::fill_one_in_a_control(&fill_of_nowhere(), &entry);
     assert!(
         failed.is_err(),
@@ -259,8 +264,10 @@ fn a_filling_killed_after_it_published_leaves_nothing_of_its_own() {
     let staged: PathBuf = staging_of(entry.to.as_path());
     std::fs::create_dir_all(staged.as_path())
         .expect("the staging directory the publish left empty");
-    crate::repair::package_repair_prewarm_job::names::write_marker(crate::repair::package_repair_prewarm_job::names::marker_of(staged.as_path()).as_path())
-        .expect("the marker the killed filling wrote first");
+    crate::repair::package_repair_prewarm_job::names::write_marker(
+        crate::repair::package_repair_prewarm_job::names::marker_of(staged.as_path()).as_path(),
+    )
+    .expect("the marker the killed filling wrote first");
     let filled: Filled = super::fill_one_in_a_control(&fill_of_nowhere(), &entry)
         .expect("a filled destination is kept");
     assert_eq!(
@@ -311,8 +318,11 @@ fn a_staged_state_the_add_moved_aside_is_cleaned_and_published() {
         .expect("a file of the copy");
     let git_directory: PathBuf = root.join("git-directory");
     let staged: Staged =
-        crate::repair::package_repair_prewarm_job::staged_state::stage_the_worktrees_own_state(entry.to.as_path(), Some(git_directory.as_path()))
-            .expect("the state is moved aside");
+        crate::repair::package_repair_prewarm_job::staged_state::stage_the_worktrees_own_state(
+            entry.to.as_path(),
+            Some(git_directory.as_path()),
+        )
+        .expect("the state is moved aside");
     let Staged::Staged(staged_in) = staged else {
         panic!("the state is moved aside");
     };
@@ -332,7 +342,10 @@ fn a_staged_state_the_add_moved_aside_is_cleaned_and_published() {
         ..entry.clone()
     };
     let cargo: PathBuf = root.join("cargo");
-    crate::testing::test_support::fixture_executable::executable(cargo.as_path(), b"#!/bin/sh\nexit 0\n");
+    crate::testing::test_support::fixture_executable::executable(
+        cargo.as_path(),
+        b"#!/bin/sh\nexit 0\n",
+    );
     let fill: Fill = Fill {
         cargo,
         limits: ToolLimits {
@@ -376,8 +389,11 @@ fn a_build_that_got_there_first_keeps_its_own_and_the_staged_state_is_given_back
     std::fs::create_dir_all(entry.to.join("debug")).expect("the copied build state");
     let git_directory: PathBuf = root.join("git-directory");
     let Staged::Staged(staged_in) =
-        crate::repair::package_repair_prewarm_job::staged_state::stage_the_worktrees_own_state(entry.to.as_path(), Some(git_directory.as_path()))
-            .expect("the state is moved aside")
+        crate::repair::package_repair_prewarm_job::staged_state::stage_the_worktrees_own_state(
+            entry.to.as_path(),
+            Some(git_directory.as_path()),
+        )
+        .expect("the state is moved aside")
     else {
         panic!("the state is moved aside");
     };
@@ -424,7 +440,10 @@ fn a_staging_name_another_writer_holds_is_never_renamed_over() {
     std::fs::create_dir_all(staging.as_path())
         .expect("somebody else\'s directory at the staging name");
     let refused: Result<Staged, String> =
-        crate::repair::package_repair_prewarm_job::staged_state::stage_the_worktrees_own_state(entry.to.as_path(), Some(git_directory.as_path()));
+        crate::repair::package_repair_prewarm_job::staged_state::stage_the_worktrees_own_state(
+            entry.to.as_path(),
+            Some(git_directory.as_path()),
+        );
     assert!(
         refused.is_err(),
         "a name this wrapper did not take is refused: {refused:?}"
@@ -453,8 +472,11 @@ fn a_worktree_with_no_build_state_has_nothing_to_move_aside() {
     let entry: PrewarmEntry = entry_of(root.as_path());
     let git_directory: PathBuf = root.join("git-directory");
     let staged: Staged =
-        crate::repair::package_repair_prewarm_job::staged_state::stage_the_worktrees_own_state(entry.to.as_path(), Some(git_directory.as_path()))
-            .expect("nothing is nothing");
+        crate::repair::package_repair_prewarm_job::staged_state::stage_the_worktrees_own_state(
+            entry.to.as_path(),
+            Some(git_directory.as_path()),
+        )
+        .expect("nothing is nothing");
     assert_eq!(staged, Staged::Nothing);
     assert!(
         !staging_of(entry.to.as_path()).exists(),
@@ -500,8 +522,14 @@ fn the_exclude_file_keeps_its_own_lines_and_names_the_staging_once() {
         b"# a person's own line\nhand-written/\n",
     )
     .expect("the person's exclude file");
-    crate::repair::package_repair_prewarm_job::staged_state::exclude_the_staging_names(git_dir.as_path()).expect("the patterns are named");
-    crate::repair::package_repair_prewarm_job::staged_state::exclude_the_staging_names(git_dir.as_path()).expect("naming them again is nothing");
+    crate::repair::package_repair_prewarm_job::staged_state::exclude_the_staging_names(
+        git_dir.as_path(),
+    )
+    .expect("the patterns are named");
+    crate::repair::package_repair_prewarm_job::staged_state::exclude_the_staging_names(
+        git_dir.as_path(),
+    )
+    .expect("naming them again is nothing");
     let named: String =
         std::fs::read_to_string(git_dir.join("info/exclude")).expect("the exclude file");
     assert!(
@@ -509,7 +537,12 @@ fn the_exclude_file_keeps_its_own_lines_and_names_the_staging_once() {
         "the person's own line stays: {named}"
     );
     assert_eq!(
-        named.matches(crate::repair::package_repair_prewarm_job::staged_state::EXCLUDED_STAGING_PATTERNS[0]).count(),
+        named
+            .matches(
+                crate::repair::package_repair_prewarm_job::staged_state::EXCLUDED_STAGING_PATTERNS
+                    [0]
+            )
+            .count(),
         1,
         "the pattern is named once: {named}"
     );
@@ -567,7 +600,10 @@ fn publishing_a_staging_copy_never_replaces_a_directory() {
     std::fs::create_dir_all(staged.as_path()).expect("the staging copy");
     std::fs::write(staged.join("a-dependency-build"), b"dependency").expect("the file");
     assert_eq!(
-        crate::repair::package_repair_prewarm_job::filling::publish(staged.as_path(), destination.as_path()),
+        crate::repair::package_repair_prewarm_job::filling::publish(
+            staged.as_path(),
+            destination.as_path()
+        ),
         Ok(true),
         "a directory nothing had is published"
     );
@@ -577,7 +613,10 @@ fn publishing_a_staging_copy_never_replaces_a_directory() {
     );
     std::fs::create_dir_all(staged.as_path()).expect("a second staging copy");
     assert_eq!(
-        crate::repair::package_repair_prewarm_job::filling::publish(staged.as_path(), destination.as_path()),
+        crate::repair::package_repair_prewarm_job::filling::publish(
+            staged.as_path(),
+            destination.as_path()
+        ),
         Ok(false),
         "a directory that exists is not replaced"
     );
@@ -950,7 +989,10 @@ fn cargo_that_takes_the_persons_lock_as_it_runs(root: &Path) -> PathBuf {
         resolved = THE_RESOLUTIONS_LOCK,
         persons = THE_PERSONS_LOCK,
     );
-    crate::testing::test_support::fixture_executable::executable(program.as_path(), body.as_bytes());
+    crate::testing::test_support::fixture_executable::executable(
+        program.as_path(),
+        body.as_bytes(),
+    );
     return program;
 }
 
@@ -1088,7 +1130,10 @@ fn a_lock_that_is_current_costs_no_resolution_and_is_never_written() {
         "#!/bin/sh\necho \"$*\" >> '{record}'\nexit 0\n",
         record = record.display()
     );
-    crate::testing::test_support::fixture_executable::executable(program.as_path(), body.as_bytes());
+    crate::testing::test_support::fixture_executable::executable(
+        program.as_path(),
+        body.as_bytes(),
+    );
     let fill: Fill = Fill {
         cargo: program,
         limits: ToolLimits {
@@ -1121,7 +1166,10 @@ fn a_lock_that_is_current_costs_no_resolution_and_is_never_written() {
 /// for a control that is not about the clean.
 fn cargo_that_succeeds(root: &Path) -> PathBuf {
     let program: PathBuf = root.join("cargo-that-succeeds");
-    crate::testing::test_support::fixture_executable::executable(program.as_path(), b"#!/bin/sh\nexit 0\n");
+    crate::testing::test_support::fixture_executable::executable(
+        program.as_path(),
+        b"#!/bin/sh\nexit 0\n",
+    );
     return program;
 }
 
@@ -1166,7 +1214,8 @@ fn a_directory_at_the_staging_name_that_this_job_did_not_make_is_never_removed()
         std::fs::create_dir_all(staged.join("keep-me"))
             .expect("a directory this filling did not make");
         std::fs::write(staged.join("keep-me/a-file"), b"someone's work").expect("the file");
-        let marker: PathBuf = crate::repair::package_repair_prewarm_job::names::marker_of(staged.as_path());
+        let marker: PathBuf =
+            crate::repair::package_repair_prewarm_job::names::marker_of(staged.as_path());
         if stranger == "marker" {
             // A file at the marker name that does not hold this job's text claims nothing.
             std::fs::write(marker.as_path(), b"a person's own note")
@@ -1377,7 +1426,10 @@ fn the_worktrees_own_cargo_link_is_found_from_the_worktree_root_for_a_nested_wor
     let own: PathBuf = worktree.join(".cache/toolchain-bin/cargo");
     std::fs::create_dir_all(own.parent().expect("the link has a directory"))
         .expect("the toolchain directory");
-    crate::testing::test_support::fixture_executable::executable(own.as_path(), b"#!/bin/sh\nexit 0\n");
+    crate::testing::test_support::fixture_executable::executable(
+        own.as_path(),
+        b"#!/bin/sh\nexit 0\n",
+    );
     let destination_build: PathBuf = root.join("worktree-build");
     // A build got there first, so nothing is cloned or cleaned and only the lookup is under test.
     std::fs::create_dir_all(destination_build.as_path()).expect("a build directory a build made");
@@ -1478,21 +1530,25 @@ fn a_named_pipe_at_the_marker_name_never_holds_the_filling() {
     let root: PathBuf = fixture("prewarm-marker-pipe");
     let entry: PrewarmEntry = an_entry_with_a_source_build(root.as_path());
     let staged: PathBuf = staging_of(entry.to.as_path());
-    let marker: PathBuf = crate::repair::package_repair_prewarm_job::names::marker_of(staged.as_path());
+    let marker: PathBuf =
+        crate::repair::package_repair_prewarm_job::names::marker_of(staged.as_path());
     named_pipe_at(marker.as_path());
     let covered: PathBuf = root.clone();
     let waiting: Option<Result<Filled, String>> =
-        crate::testing::test_support::test_support_wait_bounds::finished_within_at(FILLING_DEADLINE, move || {
-            let fill: Fill = Fill {
-                cargo: cargo_that_succeeds(root.as_path()),
-                limits: ToolLimits {
-                    window: std::time::Duration::from_secs(5),
-                    ceiling: FILLING_DEADLINE,
-                },
-                kept_in: None,
-            };
-            return super::fill_one_in_a_control(&fill, &entry);
-        });
+        crate::testing::test_support::test_support_wait_bounds::finished_within_at(
+            FILLING_DEADLINE,
+            move || {
+                let fill: Fill = Fill {
+                    cargo: cargo_that_succeeds(root.as_path()),
+                    limits: ToolLimits {
+                        window: std::time::Duration::from_secs(5),
+                        ceiling: FILLING_DEADLINE,
+                    },
+                    kept_in: None,
+                };
+                return super::fill_one_in_a_control(&fill, &entry);
+            },
+        );
     let filled: Result<Filled, String> =
         waiting.expect("the filling must not wait on a named pipe at the marker name");
     assert_eq!(
@@ -1527,7 +1583,8 @@ fn a_file_that_wins_the_race_to_the_marker_name_is_never_removed() {
     let root: PathBuf = fixture("prewarm-marker-race");
     let entry: PrewarmEntry = an_entry_with_a_source_build(root.as_path());
     let staged: PathBuf = staging_of(entry.to.as_path());
-    let marker: PathBuf = crate::repair::package_repair_prewarm_job::names::marker_of(staged.as_path());
+    let marker: PathBuf =
+        crate::repair::package_repair_prewarm_job::names::marker_of(staged.as_path());
     let planted: PathBuf = marker.clone();
     crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
         *hook.borrow_mut() = Some(Box::new(move || {
@@ -1579,7 +1636,10 @@ fn a_stopped_clean_names_the_lock_command_only_when_cargo_named_the_lock() {
         "error: cannot update the lock file {}/{LOCK_FILE} because --locked was passed to prevent this",
         entry.root.display()
     );
-    let remedy: String = crate::repair::package_repair_prewarm_job::filling::what_to_do_next(&entry, cargo_refusal.as_str());
+    let remedy: String = crate::repair::package_repair_prewarm_job::filling::what_to_do_next(
+        &entry,
+        cargo_refusal.as_str(),
+    );
     let own_clean: String = manual_command(entry.root.as_path(), entry.members.as_slice());
     assert!(
         remedy.contains("cargo update --offline --workspace"),
@@ -1593,7 +1653,10 @@ fn a_stopped_clean_names_the_lock_command_only_when_cargo_named_the_lock() {
         remedy.contains(own_clean.as_str()),
         "the remedy names the clean the add would have run ({own_clean}): {remedy}"
     );
-    let elsewhere: String = crate::repair::package_repair_prewarm_job::filling::what_to_do_next(&entry, "a program that is not there");
+    let elsewhere: String = crate::repair::package_repair_prewarm_job::filling::what_to_do_next(
+        &entry,
+        "a program that is not there",
+    );
     assert!(
         !elsewhere.contains("cargo update"),
         "a failure that names no lock is not answered with one: {elsewhere}"
@@ -1651,8 +1714,10 @@ struct APrewarmedWorktree {
 /// ```
 fn a_prewarmed_worktree(name: &str) -> APrewarmedWorktree {
     let root: PathBuf = fixture(name);
-    let repository: PathBuf =
-        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repository");
+    let repository: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(
+        root.as_path(),
+        "repository",
+    );
     crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         repository.as_path(),
         &["worktree", "add", "--quiet", "--detach", "../worktree"],
@@ -1678,7 +1743,10 @@ fn a_prewarmed_worktree(name: &str) -> APrewarmedWorktree {
     //  a program the service could not find.
     let bin: PathBuf = root.join("bin");
     std::fs::create_dir_all(bin.as_path()).expect("the service's own search path");
-    crate::testing::test_support::fixture_executable::executable(bin.join("cargo").as_path(), b"#!/bin/sh\nexit 0\n");
+    crate::testing::test_support::fixture_executable::executable(
+        bin.join("cargo").as_path(),
+        b"#!/bin/sh\nexit 0\n",
+    );
     let item: WorkItem = crate::repair::package_repair_prewarm::item_of(
         repository.join(".git").as_path(),
         worktree.as_path(),

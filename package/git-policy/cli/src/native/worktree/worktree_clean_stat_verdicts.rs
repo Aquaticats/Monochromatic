@@ -19,7 +19,11 @@ use crate::index::index_full::{
     INTENT_TO_ADD,
     SKIP_WORKTREE,
 };
-use crate::subvolume::subvolume_index_file_stat_fields::{fields_of, matches_stored, matches_stored_exactly};
+use crate::subvolume::subvolume_index_file_stat_fields::{
+    fields_of,
+    matches_stored,
+    matches_stored_exactly,
+};
 use crate::subvolume::subvolume_index_rewrite_contract::{
     StatFields,
     StoredStat,

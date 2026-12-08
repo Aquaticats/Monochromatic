@@ -18,7 +18,10 @@
 //! ```
 
 use super::detached_head;
-use crate::testing::disposable_test_folders::{age, fixture};
+use crate::testing::disposable_test_folders::{
+    age,
+    fixture,
+};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::git_context;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
@@ -148,10 +151,11 @@ fn a_commit_only_a_reftable_detached_head_names_keeps_the_worktree() {
         "ref: refs/heads/.invalid",
         "a reftable repository keeps this line in a linked worktree's own HEAD file"
     );
-    let symbolic: std::process::Output = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
-        fixture.worktree.as_path(),
-        &["symbolic-ref", "--quiet", "HEAD"],
-    );
+    let symbolic: std::process::Output =
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+            fixture.worktree.as_path(),
+            &["symbolic-ref", "--quiet", "HEAD"],
+        );
     assert!(
         !symbolic.status.success(),
         "Git says the worktree is detached: {}",
@@ -198,10 +202,11 @@ fn a_worktree_of_a_reftable_repository_on_a_branch_lets_the_removal_go() {
         "ref: refs/heads/.invalid",
         "a reftable repository keeps the same line in the record of a worktree on a branch"
     );
-    let symbolic: std::process::Output = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
-        fixture.worktree.as_path(),
-        &["symbolic-ref", "--quiet", "HEAD"],
-    );
+    let symbolic: std::process::Output =
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+            fixture.worktree.as_path(),
+            &["symbolic-ref", "--quiet", "HEAD"],
+        );
     assert!(
         symbolic.status.success(),
         "Git names the branch this worktree is on: {}",

@@ -26,7 +26,14 @@ use super::{
     sequencer_state,
     sequencer_state_when_query_fails,
 };
-use crate::command::command_test_support::{fixture, git, git_output, os_arguments, repository_with_tracked_file, start_conflicted_merge};
+use crate::command::command_test_support::{
+    fixture,
+    git,
+    git_output,
+    os_arguments,
+    repository_with_tracked_file,
+    start_conflicted_merge,
+};
 use crate::testing::disposable_test_folders::remove;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use std::path::{

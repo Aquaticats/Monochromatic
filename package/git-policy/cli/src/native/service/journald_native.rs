@@ -1,4 +1,3 @@
-
 /// The `SYSLOG_IDENTIFIER` of an entry the wrapper itself sends,
 /// as the command a person ran,
 /// beside the service's own.

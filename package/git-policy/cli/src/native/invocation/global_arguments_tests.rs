@@ -21,11 +21,11 @@ use crate::invocation::git_version::{
     parse_git_version,
 };
 use crate::invocation::global_arguments_pathspec_modes::without_pathspec_mode_options;
-use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
-use crate::testing::test_support::fixture_git_commands::query_answer::QueryAnswer;
-use crate::testing::test_support::fixture_git_commands::query_ending::QueryEnding;
 use crate::testing::test_support::REAL_GIT;
 use crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within;
+use crate::testing::test_support::fixture_git_commands::query_answer::QueryAnswer;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::testing::test_support::fixture_git_commands::query_ending::QueryEnding;
 use std::ffi::OsString;
 use std::path::Path;
 

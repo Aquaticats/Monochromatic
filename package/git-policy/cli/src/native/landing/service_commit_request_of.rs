@@ -28,9 +28,9 @@ use crate::commit::commit_transaction::{
 /// The commit the service builds from captured changes,
 /// and the one Git built.
 use crate::landing::service_amend_replayed::request_for_git_built;
+use crate::landing::service_amend_replayed::the_amendment_lands_as_new;
 /// The amended commit of an amend whose branch moved.
 use crate::landing::service_amend_replayed_the_commit_made_again::AmendedCommit;
-use crate::landing::service_amend_replayed::the_amendment_lands_as_new;
 /// The message embedded in the command line,
 /// and the arguments after the subcommand.
 use crate::landing::service_commit_input_notes_and_embedded_commit::{

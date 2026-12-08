@@ -2,13 +2,26 @@
 //! where they live and that they go away however their test ends
 //! (issue 1809).
 
-use crate::fixture_support_shared_by_both_test_targets::{FIXTURE_ROOT_VARIABLE, missing_fixture_root_report, remove_patiently, settle_fixture, system_temporary_directories};
-use crate::support_fixture_service::{Fixture, FixtureService};
-use crate::support_resource_limits::ServiceLaunch;
+use super::support::{
+    give_service_environment,
+    service_runtime,
+    start_fixture_service,
+};
+use crate::fixture_support_shared_by_both_test_targets::{
+    FIXTURE_ROOT_VARIABLE,
+    missing_fixture_root_report,
+    remove_patiently,
+    settle_fixture,
+    system_temporary_directories,
+};
 use crate::support_fixture_directories::fixture;
-use super::support::{give_service_environment, service_runtime, start_fixture_service};
-use crate::support_running_a_command_and_reading_the_answer::repository;
+use crate::support_fixture_service::{
+    Fixture,
+    FixtureService,
+};
 use crate::support_fixture_service_readiness::service_is_serving;
+use crate::support_resource_limits::ServiceLaunch;
+use crate::support_running_a_command_and_reading_the_answer::repository;
 use crate::test_process_owner::spawn_owned;
 use git_policy_cli::service::service_server_socket_binding::Bind;
 use std::path::{
@@ -265,7 +278,10 @@ fn shared_extent_count(path: &Path) -> Option<usize> {
 fn a_byte_copy_of_the_wrapper_shares_no_storage_with_the_built_executable() {
     let created: Fixture = fixture("copy-storage");
     let copy: PathBuf = created.root.join("byte-copy");
-    crate::support_fixture_directories::copy_executable(Path::new(crate::support_program_names_and_time_bound::WRAPPER), copy.as_path());
+    crate::support_fixture_directories::copy_executable(
+        Path::new(crate::support_program_names_and_time_bound::WRAPPER),
+        copy.as_path(),
+    );
     match shared_extent_count(copy.as_path()) {
         Some(shared) => assert_eq!(
             shared,

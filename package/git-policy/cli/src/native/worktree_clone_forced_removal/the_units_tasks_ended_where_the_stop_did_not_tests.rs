@@ -20,8 +20,8 @@ use crate::process::a_service_unit_stopped_through_the_accounts_manager::{
     UnitNotStopped,
 };
 use crate::process::the_units_state_after_the_last_signal::TheUnitsStateAfterTheLastSignal;
-use crate::testing::test_process_owner;
 use crate::testing::disposable_test_folders::spawn_owned_quiet;
+use crate::testing::test_process_owner;
 use crate::worktree_clone_forced_removal::blocker_end::{
     Blocker,
     EndResult,

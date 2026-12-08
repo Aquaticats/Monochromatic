@@ -8,8 +8,15 @@
 
 use super::*;
 use crate::subvolume::fs_primitive_error::PrimitiveError;
+use crate::subvolume::subvolume_test_support_fixtures::{
+    backdate,
+    make_checkout,
+};
 use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
-use crate::subvolume::subvolume_test_support_fixtures::{backdate, make_checkout};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::parallel_test_support::{
     ONE_PLACE,
     PATIENCE,
@@ -17,7 +24,6 @@ use crate::testing::parallel_test_support::{
     hold_the_only_place,
     room_for,
 };
-use crate::testing::disposable_test_folders::{fixture, remove};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::test_support_wait_bounds::wait_until;
 use crate::worktree::worktree_convert_arguments::RISK_NOTICE;

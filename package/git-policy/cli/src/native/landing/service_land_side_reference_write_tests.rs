@@ -34,20 +34,38 @@ use super::tests::{
 };
 use super::*;
 use crate::landing::service_land_outcomes::Outcome;
-use crate::landing::the_commit_a_side_reference_did_not_keep::{AKeptCommit, keep_unlanded, keep_unlanded_awaiting};
-use crate::landing::the_write_of_a_side_reference::ASideRefWrite;
-use crate::landing::the_side_references_a_commit_is_kept_on::{keep_on_a_side_ref, keep_on_the_scratch_reference, keep_on_the_scratch_reference_awaiting};
-use crate::landing::service_scratch_ref_names_and_values::{ScratchRefRemoval, kept_ref, scratch_ref};
+use crate::landing::service_scratch_ref_names_and_values::{
+    ScratchRefRemoval,
+    kept_ref,
+    scratch_ref,
+};
 use crate::landing::service_scratch_ref_of_a_dropped_batch::clear_after_dropped_batch;
+use crate::landing::the_commit_a_side_reference_did_not_keep::{
+    AKeptCommit,
+    keep_unlanded,
+    keep_unlanded_awaiting,
+};
 use crate::landing::the_names_of_the_index_lock::{
     Announce,
     Announcer,
 };
-use crate::testing::disposable_test_folders::{fixture, remove};
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::{git_context, git_text};
-use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::landing::the_side_references_a_commit_is_kept_on::{
+    keep_on_a_side_ref,
+    keep_on_the_scratch_reference,
+    keep_on_the_scratch_reference_awaiting,
+};
+use crate::landing::the_write_of_a_side_reference::ASideRefWrite;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_alive::while_test_lives;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{
+    git_context,
+    git_text,
+};
 use crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD;
 use std::cell::RefCell;
 use std::os::unix::fs::PermissionsExt;
@@ -331,10 +349,11 @@ fn a_competing_kept_commit_is_not_replaced_by_the_write_after_an_unknown_one() {
     });
     let actual: String = git_text(world.repo.as_path(), &["rev-parse", "refs/cli-git/kept/1"]);
     git(world.repo.as_path(), &["gc", "--prune=now"]);
-    let surviving: std::process::Output = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
-        world.repo.as_path(),
-        &["cat-file", "-e", competing.as_str()],
-    );
+    let surviving: std::process::Output =
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+            world.repo.as_path(),
+            &["cat-file", "-e", competing.as_str()],
+        );
     remove(world.root.as_path());
     assert_eq!(
         actual, competing,
@@ -463,10 +482,11 @@ fn a_symbolic_kept_reference_does_not_let_the_scratch_reference_go() {
     );
     let removal: ScratchRefRemoval =
         clear_after_dropped_batch(&world.context.git, world.repo.as_path(), 1);
-    let scratch_read: std::process::Output = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
-        world.repo.as_path(),
-        &["rev-parse", "--verify", "--quiet", scratch.as_str()],
-    );
+    let scratch_read: std::process::Output =
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+            world.repo.as_path(),
+            &["rev-parse", "--verify", "--quiet", scratch.as_str()],
+        );
     let still: String = String::from_utf8_lossy(scratch_read.stdout.as_slice())
         .trim()
         .to_string();
@@ -539,10 +559,11 @@ fn a_kept_reference_another_command_wrote_after_the_read_is_not_replaced() {
         clear_after_dropped_batch(&git_context, world.repo.as_path(), 1);
     let kept_still: String = git_text(world.repo.as_path(), &["rev-parse", kept_ref(1).as_str()]);
     git(world.repo.as_path(), &["gc", "--prune=now"]);
-    let surviving: std::process::Output = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
-        world.repo.as_path(),
-        &["cat-file", "-e", competing.as_str()],
-    );
+    let surviving: std::process::Output =
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+            world.repo.as_path(),
+            &["cat-file", "-e", competing.as_str()],
+        );
     remove(world.root.as_path());
     assert_eq!(
         removal,
@@ -627,18 +648,20 @@ fn a_scratch_reference_another_command_wrote_after_the_read_is_not_removed() {
     };
     let removal: ScratchRefRemoval =
         clear_after_dropped_batch(&git_context, world.repo.as_path(), 1);
-    let scratch_read: std::process::Output = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
-        world.repo.as_path(),
-        &["rev-parse", "--verify", "--quiet", scratch.as_str()],
-    );
+    let scratch_read: std::process::Output =
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+            world.repo.as_path(),
+            &["rev-parse", "--verify", "--quiet", scratch.as_str()],
+        );
     let scratch_still: String = String::from_utf8_lossy(scratch_read.stdout.as_slice())
         .trim()
         .to_string();
     git(world.repo.as_path(), &["gc", "--prune=now"]);
-    let surviving: std::process::Output = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
-        world.repo.as_path(),
-        &["cat-file", "-e", competing.as_str()],
-    );
+    let surviving: std::process::Output =
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+            world.repo.as_path(),
+            &["cat-file", "-e", competing.as_str()],
+        );
     remove(world.root.as_path());
     assert_eq!(
         removal,
@@ -739,8 +762,7 @@ fn the_awaited_kept_commit_is_the_one_the_synchronous_line_names() {
     let context: GitContext = git_context();
     let tip: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
     let kept: String = crate::landing::service_scratch_ref_names_and_values::kept_ref(BATCH);
-    let scratch: String =
-        crate::landing::service_scratch_ref_names_and_values::scratch_ref(BATCH);
+    let scratch: String = crate::landing::service_scratch_ref_names_and_values::scratch_ref(BATCH);
     let synchronous: AKeptCommit = keep_unlanded(
         &context,
         repo.as_path(),
@@ -861,18 +883,21 @@ fn a_commit_no_reference_can_keep_is_named_to_the_person() {
                 &announced,
             );
         });
-    let kept_read: std::process::Output = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
-        world.repo.as_path(),
-        &["rev-parse", "--verify", "--quiet", kept_ref(1).as_str()],
-    );
-    let scratch_read: std::process::Output = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
-        world.repo.as_path(),
-        &["rev-parse", "--verify", "--quiet", scratch_ref(1).as_str()],
-    );
-    let still_there: std::process::Output = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
-        world.repo.as_path(),
-        &["cat-file", "-e", commit.as_str()],
-    );
+    let kept_read: std::process::Output =
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+            world.repo.as_path(),
+            &["rev-parse", "--verify", "--quiet", kept_ref(1).as_str()],
+        );
+    let scratch_read: std::process::Output =
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+            world.repo.as_path(),
+            &["rev-parse", "--verify", "--quiet", scratch_ref(1).as_str()],
+        );
+    let still_there: std::process::Output =
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+            world.repo.as_path(),
+            &["cat-file", "-e", commit.as_str()],
+        );
     let lines: Vec<String> = announced.0.borrow().clone();
     let asked: String = invocations_of(&world);
     remove(world.root.as_path());

@@ -20,9 +20,14 @@
 //! const mounted = openDirectoryAtAMount(worktrees, 'my-slot');                 // crosses an existing mount at the slot
 //! ```
 
-use crate::subvolume::fs_beneath_open::{RESOLVE_BENEATH, RESOLVE_NO_MAGICLINKS, RESOLVE_NO_SYMLINKS, open_beneath_by};
 use crate::subvolume::fs_beneath_identity::device_of;
 use crate::subvolume::fs_beneath_open::open_directory_at;
+use crate::subvolume::fs_beneath_open::{
+    RESOLVE_BENEATH,
+    RESOLVE_NO_MAGICLINKS,
+    RESOLVE_NO_SYMLINKS,
+    open_beneath_by,
+};
 use std::ffi::{
     OsStr,
     OsString,

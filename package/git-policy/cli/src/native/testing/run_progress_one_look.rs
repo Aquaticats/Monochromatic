@@ -32,7 +32,10 @@ use super::readers::{
 };
 /// The reading of a `stat` line,
 /// the states that count as work.
-use crate::push::push_progress_meter::{is_working, parse_activity};
+use crate::push::push_progress_meter::{
+    is_working,
+    parse_activity,
+};
 /// Every process this one started,
 /// so their work counts too.
 use std::collections::HashSet;

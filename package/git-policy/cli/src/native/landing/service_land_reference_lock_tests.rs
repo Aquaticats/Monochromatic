@@ -24,7 +24,10 @@ use super::{
 /// A judgement that takes any lock as old enough and plants the processes it judges.
 use crate::lock::stale_ref_lock_killed_git::judge;
 /// Its own disposable directory.
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use std::path::PathBuf;
 use std::time::{
     Duration,

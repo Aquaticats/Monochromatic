@@ -73,7 +73,10 @@ fn a_bad_index_is_refused() {
 /// as the pack's index path,
 /// and the names of its objects.
 fn packed_repository(root: &std::path::Path) -> (std::path::PathBuf, Vec<Vec<u8>>) {
-        use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{git, git_output};
+    use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+        git,
+        git_output,
+    };
     let repo = root.join("repo");
     std::fs::create_dir(&repo).expect("dir");
     git(

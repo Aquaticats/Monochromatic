@@ -100,8 +100,7 @@ mod fixture_repository_copy;
 /// named once here for the plan helper both test targets include by `#[path]`:
 /// that helper reaches these names through `super::`,
 /// and the library's unit tests declare the same module over their own paths to them.
-mod the_destruction_plans_writer {
-                        }
+mod the_destruction_plans_writer {}
 
 /// The destruction plan a control plants,
 /// published by the removal's own writer;

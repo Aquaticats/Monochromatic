@@ -6,10 +6,14 @@
 //! and the records the words name a writer by.
 
 use super::*;
-use crate::testing::disposable_test_folders::{age, fixture, remove};
+use crate::testing::disposable_test_folders::{
+    age,
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::git_context;
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_context;
 use crate::worktree::worktree_command_facts::RemovePlan;
 use crate::worktree::worktree_removal_holds_the_worktree::Held;
 use crate::worktree::worktree_remove_operations::RemoveOperations;

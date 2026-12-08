@@ -6,8 +6,14 @@
 use super::*;
 use crate::push::auto_push_awaiting::push_once;
 use crate::push::auto_push_single_flight::PushGit;
-use crate::testing::disposable_test_folders::{fixture, remove};
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{git, git_output};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+    git,
+    git_output,
+};
 use std::collections::{
     BTreeMap,
     BTreeSet,

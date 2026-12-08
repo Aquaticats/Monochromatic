@@ -60,7 +60,10 @@
 //! ```
 
 use crate::landing::held_commit_record::list;
-use crate::landing::service_scratch_ref_names_and_values::{kept_ref, rescue_ref};
+use crate::landing::service_scratch_ref_names_and_values::{
+    kept_ref,
+    rescue_ref,
+};
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_removal_held_commits_keeping::{
     Keeping,

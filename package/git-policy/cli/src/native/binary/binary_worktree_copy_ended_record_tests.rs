@@ -18,12 +18,19 @@
 //! // const said = run(wrapped, other, ['rev-parse', '--is-inside-work-tree']); expect(said.stderr).not.toContain('holds less than');
 //! ```
 
+use super::support::dead_copy_owner;
+use crate::support_fixture_directories::{
+    fixture,
+    remove,
+};
 /// The shared fixtures and the bounded process helpers.
 use crate::support_fixture_service::Fixture;
 use crate::support_observation::Observed;
-use super::support::dead_copy_owner;
-use crate::support_fixture_directories::{fixture, remove};
-use crate::support_running_a_command_and_reading_the_answer::{repository, run_wrapped, stderr_of};
+use crate::support_running_a_command_and_reading_the_answer::{
+    repository,
+    run_wrapped,
+    stderr_of,
+};
 use git_policy_cli::worktree::worktree_add_binding_registration_path::path_identity;
 use git_policy_cli::worktree_copying::worktree_copy_journal::ensure_journal_root;
 use git_policy_cli::worktree_copying::worktree_copy_unfilled_record::remember_unfilled;

@@ -34,8 +34,10 @@ use crate::service::service_journal_folder_of_an_instance::journal_of;
 use crate::service::service_server_socket_binding::Bind;
 use crate::service::service_unit_folders_and_the_worktree_of_an_instance::UnitFolders;
 use crate::service::wait_ceilings::A_FINISHED_RECORD_IS_READ;
-use crate::testing::disposable_test_folders::fixture;
-use crate::testing::disposable_test_folders::track_for_this_thread;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    track_for_this_thread,
+};
 use std::path::PathBuf;
 
 /// The record the journal keeps of a landing that is in flight.

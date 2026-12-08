@@ -19,10 +19,13 @@
 //!  a question that declined it would send an add to the ladder for no reason.
 
 use super::reasons_the_restore_cannot_prove;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::git_context;
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_context;
 use crate::worktree::worktree_identity::WorktreeIdentity;
 use crate::worktree::worktree_snapshot_source::{
     SnapshotSource,

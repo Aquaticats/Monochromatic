@@ -11,10 +11,10 @@ use crate::service::service_journal_file_names::{
 };
 use crate::service::service_journal_folder_of_an_instance::JOURNAL_FOLDER;
 use crate::service::service_journal_intent_text_and_parse::intent_text;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::git_text;
 use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_text;
 
 /// The identity of the request the controls send.
 const ID: &str = "0d1e2f3a-4b5c-6d7e-8f90-a1b2c3d4e5f6";
@@ -115,7 +115,8 @@ fn a_finished_batch_names_the_commit_the_request_became() {
 /// and only the open record says which commit it is.
 #[test]
 fn an_open_batch_names_the_commit_the_branch_holds() {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("looking-open-on-the-branch");
+    let root: PathBuf =
+        crate::testing::disposable_test_folders::fixture("looking-open-on-the-branch");
     let repo: PathBuf = repository(root.as_path(), "repo");
     let before: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
     git(

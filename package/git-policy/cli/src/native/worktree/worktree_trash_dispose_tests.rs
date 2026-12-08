@@ -7,7 +7,10 @@ use crate::subvolume::fs_beneath_open::{
     open_directory_at,
     open_root,
 };
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::worktree::the_names_and_the_manifest_of_the_trash::MANIFEST_FILE_NAME;
 use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
 use crate::worktree::worktree_trash_dispose_after_the_entries::remove_the_manifest;

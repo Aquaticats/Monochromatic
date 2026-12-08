@@ -18,16 +18,6 @@
 //! // expect(physicalExtent('../topic/big.bin')).toBe(physicalExtent('big.bin'));
 //! ```
 
-use crate::support_btrfs_controls::on_btrfs_or_acknowledged;
-/// Import the shared fixtures and the helpers of the snapshot controls.
-use crate::support_fixture_service::Fixture;
-use crate::support_observation::Observed;
-use crate::support_first_physical_extent::first_physical_extent;
-use crate::support_fixture_directories::{fixture, remove};
-use crate::support_running_a_command_and_reading_the_answer::{git, porcelain, repository, run_direct, run_wrapped, stderr_of};
-use crate::support_whole_tree_limit_controls::{on_a_filesystem_with_no_whole_tree_limit, on_a_filesystem_with_the_whole_tree_limit};
-use crate::support_reflink_controls::on_a_reflink_capable_fixture;
-use crate::support_zfs_controls::run_wrapped_verbose;
 use super::worktree_snapshot::{
     add_pair,
     age,
@@ -35,6 +25,29 @@ use super::worktree_snapshot::{
     tracked,
     tracked_content,
 };
+use crate::support_btrfs_controls::on_btrfs_or_acknowledged;
+use crate::support_first_physical_extent::first_physical_extent;
+use crate::support_fixture_directories::{
+    fixture,
+    remove,
+};
+/// Import the shared fixtures and the helpers of the snapshot controls.
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::Observed;
+use crate::support_reflink_controls::on_a_reflink_capable_fixture;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    porcelain,
+    repository,
+    run_direct,
+    run_wrapped,
+    stderr_of,
+};
+use crate::support_whole_tree_limit_controls::{
+    on_a_filesystem_with_no_whole_tree_limit,
+    on_a_filesystem_with_the_whole_tree_limit,
+};
+use crate::support_zfs_controls::run_wrapped_verbose;
 use git_policy_cli::subvolume::fs_kind::{
     FilesystemKind,
     filesystem_kind,

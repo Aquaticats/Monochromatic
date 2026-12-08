@@ -63,9 +63,9 @@ use crate::landing::service_work_common_directory::{
     is_bare_common_directory,
 };
 use crate::landing::service_work_drain_pending_claims::drain_pending_awaiting;
+use crate::landing::service_work_drained_and_replanning::Replanning;
 use crate::landing::service_work_git_handlers::GitHandlers;
 use crate::landing::service_work_handlers_and_verdicts::WorkHandlers;
-use crate::landing::service_work_drained_and_replanning::Replanning;
 use crate::landing::service_work_kinds_and_a_wake::{
     SLOW_KINDS,
     Wake,

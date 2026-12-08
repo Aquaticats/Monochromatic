@@ -31,8 +31,11 @@ use super::service_commit::{
     start_worktree,
 };
 use crate::support_fixture_service::Fixture;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
 use crate::support_program_names_and_time_bound::NATIVE_GIT_BOUND_SECONDS;
-use crate::support_observation::{Observed, observe};
 use std::path::{
     Path,
     PathBuf,

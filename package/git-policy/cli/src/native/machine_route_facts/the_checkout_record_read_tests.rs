@@ -33,10 +33,14 @@ use crate::health::doctor_zfs_route::checkout_record_checks::{
     CheckoutRecordFacts,
     TheRecordAtThePath,
 };
+use crate::health::doctor_zfs_route::route_test_facts_boot_and_sanoid::THE_RECORDED_GUID;
 /// The names the design's layout fixes,
 /// which the record a control wrote holds.
-use crate::health::doctor_zfs_route::route_test_facts_names::{CHECKOUT_DATASET, CONTAINER_DATASET, POOL};
-use crate::health::doctor_zfs_route::route_test_facts_boot_and_sanoid::THE_RECORDED_GUID;
+use crate::health::doctor_zfs_route::route_test_facts_names::{
+    CHECKOUT_DATASET,
+    CONTAINER_DATASET,
+    POOL,
+};
 /// The record's own format version.
 use crate::worktree_clone_mount_handler::record_checkout_mode_record::RECORD_VERSION;
 /// A borrowed path.

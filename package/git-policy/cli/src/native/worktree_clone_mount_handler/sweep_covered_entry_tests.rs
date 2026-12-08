@@ -136,8 +136,9 @@ impl EntryReader for ScriptedEntry {
 /// One fixture folder holding a checkout path,
 /// removed however the control ends.
 fn a_fixture_holding_a_checkout(name: &str) -> PathBuf {
-    let root: PathBuf =
-        crate::testing::disposable_test_folders::fixture(format!("sweep-covered-entry-{name}").as_str());
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture(
+        format!("sweep-covered-entry-{name}").as_str(),
+    );
     let checkout: PathBuf = root.join("home").join("checkout");
     std::fs::create_dir_all(checkout.as_path()).expect("the checkout path is made");
     return checkout;

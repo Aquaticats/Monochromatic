@@ -26,7 +26,10 @@ use super::the_tasks_in_the_callers_session;
 /// What stands at one path.
 use crate::health::doctor_zfs_route::PathState;
 /// One fixture folder of the control's own.
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use std::os::unix::fs::{
     PermissionsExt as _,
     symlink,

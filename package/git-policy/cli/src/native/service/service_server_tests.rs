@@ -259,7 +259,10 @@ fn a_restart_says_each_batch_it_settled() {
     std::fs::create_dir_all(&journal).expect("journal");
     // A real repository whose branch is still at the intent's old value: the batch never landed and Git says so. (A repository
     //  Git cannot read gives no answer, and the batch then stays open with an error entry instead.)
-    let worktree = crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "worktree");
+    let worktree = crate::testing::test_support::fixture_repository_makers::repository(
+        root.as_path(),
+        "worktree",
+    );
     let git_dir = worktree.join(".git");
     let head = crate::testing::test_support::git_text(worktree.as_path(), &["rev-parse", "HEAD"]);
     // The batch's commit, which the intent names because the objects are written before it: nothing points at it while the

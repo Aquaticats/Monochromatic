@@ -49,18 +49,23 @@ use crate::checkout_boot_units::boot_unit_install_plan::install_plan;
 /// The folder systemd reads a unit from,
 /// which the plan's paths hang under.
 use crate::checkout_boot_units::boot_unit_names::SYSTEM_UNIT_DIRECTORY;
+use crate::health::doctor_zfs_route::route_test_facts_boot_and_sanoid::THE_RECORDED_GUID;
 /// One mount row in the kernel's grammar,
 /// which the route's own test facts already build.
 use crate::health::doctor_zfs_route::route_test_facts_mounts_and_staging_folder::mount_row;
 /// The names the design's layout fixes.
-use crate::health::doctor_zfs_route::route_test_facts_names::{CHECKOUT_DATASET, CONTAINER_DATASET, LIVE_BOOT, POOL};
-use crate::health::doctor_zfs_route::route_test_facts_boot_and_sanoid::THE_RECORDED_GUID;
-/// A mount table whose text a control writes,
-/// which is the reader a control hands a gather.
-use crate::testing::mounted_dataset_table::ScriptedMountTable;
+use crate::health::doctor_zfs_route::route_test_facts_names::{
+    CHECKOUT_DATASET,
+    CONTAINER_DATASET,
+    LIVE_BOOT,
+    POOL,
+};
 /// One fixture folder of the run's own,
 /// removed when the test thread ends.
 use crate::testing::disposable_test_folders::fixture;
+/// A mount table whose text a control writes,
+/// which is the reader a control hands a gather.
+use crate::testing::mounted_dataset_table::ScriptedMountTable;
 /// The facts of a checkout's covered entry,
 /// and the reading of one.
 use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::{

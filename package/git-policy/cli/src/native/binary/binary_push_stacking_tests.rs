@@ -9,9 +9,17 @@
 //! No hook of the pushing repository is used:
 //! the wrapper runs no configured hook.
 
+use crate::support_fixture_directories::{
+    fixture,
+    remove,
+};
 use crate::support_fixture_service::Fixture;
-use crate::support_fixture_directories::{fixture, remove};
-use crate::support_running_a_command_and_reading_the_answer::{git, repository, run_wrapped, stderr_of};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+    run_wrapped,
+    stderr_of,
+};
 use crate::test_process_owner::spawn_owned;
 use std::ffi::OsStr;
 use std::os::unix::fs::PermissionsExt;

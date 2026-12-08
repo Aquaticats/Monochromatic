@@ -12,7 +12,10 @@ use super::*;
 use crate::foundation::plain_file::take_reads;
 use crate::landing::held_push_release_wakes_the_service::WakeTheService;
 use crate::landing::service_work_acceptable_records_and_claims::work_directory;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use std::path::PathBuf;
 
 /// How many records of other kinds stand beside the one trash record in the control's queue.

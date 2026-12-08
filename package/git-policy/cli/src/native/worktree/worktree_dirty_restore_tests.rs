@@ -8,10 +8,19 @@
 //! and a restore never runs in the source.
 
 use super::*;
-use crate::testing::test_support::{REAL_GIT, git_context};
-use crate::testing::disposable_test_folders::{fixture, remove};
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{git, git_output};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+    git,
+    git_output,
+};
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{
+    REAL_GIT,
+    git_context,
+};
 use crate::worktree::worktree_clean_stat_verdicts::StatEntry;
 use crate::worktree::worktree_dirty_restore_left_out::left_out_note;
 use crate::worktree::worktree_ladder_test_support::{
@@ -512,7 +521,10 @@ fn a_failed_step_or_a_failed_proof_is_an_error() {
         "#!/bin/sh\ncase \" $* \" in *\" clean \"*) exit 0;; esac\nexec {} \"$@\"\n",
         crate::testing::test_support::REAL_GIT
     );
-    crate::testing::test_support::fixture_executable::executable(idle_clean.as_path(), script.as_bytes());
+    crate::testing::test_support::fixture_executable::executable(
+        idle_clean.as_path(),
+        script.as_bytes(),
+    );
     let mut leaving: GitContext = git_context();
     leaving.real_git = idle_clean;
     assert!(
@@ -862,7 +874,8 @@ fn the_note_counts_paths() {
 /// ```
 #[test]
 fn a_collapsed_untracked_directory_is_carried_only_when_all_of_it_is() {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("restore-carried-ancestor");
+    let root: PathBuf =
+        crate::testing::disposable_test_folders::fixture("restore-carried-ancestor");
     let repo: PathBuf = committed(root.as_path());
     let target: Target = target_of(repo.as_path());
     std::fs::create_dir_all(repo.join("cache/private")).expect("the ignored directories");

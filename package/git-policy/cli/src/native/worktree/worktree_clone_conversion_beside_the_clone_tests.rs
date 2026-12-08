@@ -11,10 +11,16 @@
 use super::*;
 use crate::subvolume::fs_beneath_open::open_root;
 use crate::subvolume::subvolume_index_file_stat_fields::fields_of;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::{git_context, git_text};
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{
+    git_context,
+    git_text,
+};
 use crate::worktree::worktree_clean_state::stored_stats;
 use crate::worktree::worktree_clone_conversion_fence_attributes::fence_the_attributes;
 use crate::worktree::worktree_clone_index::PendingIndex;
@@ -268,7 +274,7 @@ fn the_installed_index_vouches_for_no_path_git_still_has_to_write() {
         "the worktree holds no index while a path Git must write has none of Git's bytes"
     );
     assert!(
-        !crate::worktree_copying::worktree_copy_interrupted_add_settlement::add_is_finished(
+        !crate::worktree_copying::worktree_copy_interrupted_add_settlement_checkout_proof::add_is_finished(
             destination.as_path(),
             admin.as_path()
         ),
@@ -356,7 +362,7 @@ fn the_installed_index_vouches_for_no_path_git_still_has_to_write() {
         "Git wrote its own conversion"
     );
     assert!(
-        crate::worktree_copying::worktree_copy_interrupted_add_settlement::add_is_finished(
+        crate::worktree_copying::worktree_copy_interrupted_add_settlement_checkout_proof::add_is_finished(
             destination.as_path(),
             admin.as_path()
         ),

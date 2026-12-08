@@ -7,9 +7,6 @@
 //! and the two names it writes.
 
 use super::*;
-use crate::worktree::worktree_snapshot_ahead_names::ahead_key;
-use crate::worktree::worktree_snapshot_ahead_names::made_at;
-use crate::worktree::worktree_snapshot_ahead_names::over_kept;
 use crate::landing::work_item_state_directories_and_claim_names::{
     FAILED,
     PENDING,
@@ -20,7 +17,10 @@ use crate::subvolume::fs_btrfs_ioctl::{
     subvolume_create_at,
 };
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::git_context;
 use crate::worktree::worktree_command_facts::AddPlan;
 use crate::worktree::worktree_ladder_test_support::{
@@ -33,13 +33,16 @@ use crate::worktree::worktree_ladder_test_support::{
 use crate::worktree::worktree_snapshot_ahead_asks::AHEAD_REFERENCE;
 use crate::worktree::worktree_snapshot_ahead_asks::AheadService;
 use crate::worktree::worktree_snapshot_ahead_asks::request_item;
-use crate::worktree::worktree_snapshot_ahead_claim_facts::identity_of_name;
 use crate::worktree::worktree_snapshot_ahead_claim::look_for_a_snapshot_ahead;
+use crate::worktree::worktree_snapshot_ahead_claim_facts::identity_of_name;
 use crate::worktree::worktree_snapshot_ahead_names::AHEAD_KEPT;
 use crate::worktree::worktree_snapshot_ahead_names::AHEAD_OLDEST;
 use crate::worktree::worktree_snapshot_ahead_names::AHEAD_PREFIX;
+use crate::worktree::worktree_snapshot_ahead_names::ahead_key;
 use crate::worktree::worktree_snapshot_ahead_names::ahead_name;
 use crate::worktree::worktree_snapshot_ahead_names::kept_in;
+use crate::worktree::worktree_snapshot_ahead_names::made_at;
+use crate::worktree::worktree_snapshot_ahead_names::over_kept;
 use crate::worktree::worktree_snapshot_source::choose_snapshot_source;
 use std::cell::RefCell;
 use std::time::{

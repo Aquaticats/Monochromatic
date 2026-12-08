@@ -30,8 +30,8 @@ use crate::service::service_protocol_messages_and_name_checks::{
 };
 use crate::service::service_server_batch_and_idle_limits::IDLE_EXIT;
 use crate::service::service_server_serve_settings::ServeSettings;
-use crate::testing::test_support::git_text;
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_text;
 use std::io::{
     BufReader,
     Write,

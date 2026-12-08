@@ -21,8 +21,11 @@
 
 use crate::landing::service_built_checks::commit_content;
 use crate::landing::service_land_context::LandContext;
-use crate::landing::service_land_git_steps_and_import_stream::{holders_of, transports_of};
 use crate::landing::service_land_git_steps_and_import_stream::batch_text::ids_of;
+use crate::landing::service_land_git_steps_and_import_stream::{
+    holders_of,
+    transports_of,
+};
 use crate::landing::service_land_reflog::{
     Committed,
     conclusion_copy,

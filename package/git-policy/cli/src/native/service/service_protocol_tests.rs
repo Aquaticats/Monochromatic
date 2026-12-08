@@ -3,7 +3,6 @@
 //! and every refusal the decoder promises is real.
 
 use crate::command::command_test_support::fixture;
-use crate::testing::disposable_test_folders::remove;
 use crate::service::service_protocol_decode_lines_to_messages::decode_client;
 use crate::service::service_protocol_decode_service_answers::decode_service;
 use crate::service::service_protocol_encode_client_messages::encode_client;
@@ -31,6 +30,7 @@ use crate::service::service_protocol_messages_and_name_checks::{
     LandingSync,
 };
 use crate::service::service_review_key::ReviewKey;
+use crate::testing::disposable_test_folders::remove;
 use std::path::PathBuf;
 
 const BLOB: &str = "0123456789abcdef0123456789abcdef01234567";

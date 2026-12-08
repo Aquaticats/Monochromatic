@@ -16,14 +16,11 @@
 //! // expect(run(join(fixture, 'bin/git'), ['--version'], { PATH: wrappersThenGit }).stdout).toBe(gitVersionLine() + banner);
 //! ```
 
-/// Import the shared fixtures and bounded process helpers.
-use crate::support_fixture_service::Fixture;
-use crate::support_observation::{Observed, TIMED_OUT_SIGNAL, observe, observe_under};
-use crate::support_program_names_and_time_bound::{REAL_GIT, TIME_BOUND_SECONDS};
-use super::support::{bounded, bounded_for, link_real_git};
-use crate::support_fixture_directories::{copy_executable, fixture, remove};
-use crate::support_native_git_command::direct;
-use crate::support_fixture_directories::fixture_executable::executable;
+use super::support::{
+    bounded,
+    bounded_for,
+    link_real_git,
+};
 /// What:
 ///  `crate::supervisor` is the hang guard of the binary tests:
 ///  the limits it judges a command by (`Limits`),
@@ -37,7 +34,29 @@ use crate::support_fixture_directories::fixture_executable::executable;
 /// ```ts
 /// import { Limits, SHARED } from './binary_supervisor.ts';
 /// ```
-use crate::supervisor_limits::{Limits, SHARED};
+use crate::supervisor_limits::{
+    Limits,
+    SHARED,
+};
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_directories::{
+    copy_executable,
+    fixture,
+    remove,
+};
+/// Import the shared fixtures and bounded process helpers.
+use crate::support_fixture_service::Fixture;
+use crate::support_native_git_command::direct;
+use crate::support_observation::{
+    Observed,
+    TIMED_OUT_SIGNAL,
+    observe,
+    observe_under,
+};
+use crate::support_program_names_and_time_bound::{
+    REAL_GIT,
+    TIME_BOUND_SECONDS,
+};
 use std::ffi::{
     OsStr,
     OsString,

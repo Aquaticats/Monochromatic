@@ -30,14 +30,14 @@ use super::commit::{
     git_text,
     wrapped_commit,
 };
-use crate::support_fixture_service::Fixture;
-use crate::support_running_a_command_and_reading_the_answer::git;
-use crate::test_process_owner::spawn_owned;
 use super::the_unit_files_an_earlier_release_left::{
     THE_FOLDER_AN_EARLIER_RELEASE_WROTE_IN,
     THE_SHARED_SERVICE_UNIT_NAME,
     THE_SHARED_SOCKET_UNIT_NAME,
 };
+use crate::support_fixture_service::Fixture;
+use crate::support_running_a_command_and_reading_the_answer::git;
+use crate::test_process_owner::spawn_owned;
 use git_policy_cli::service::service_instance::{
     LEGACY_SOCKET_RELATIVE,
     earlier_socket_unit_instance,
@@ -165,7 +165,10 @@ fn a_stand_in_for_the_managers_client(
         words.display(),
         service.id()
     );
-    crate::support_fixture_directories::fixture_executable::executable(program.as_path(), text.as_bytes());
+    crate::support_fixture_directories::fixture_executable::executable(
+        program.as_path(),
+        text.as_bytes(),
+    );
     return program;
 }
 

@@ -161,9 +161,10 @@ pub(crate) fn wait_until_for(waiting: WaitingFor<'_>) -> bool {
         }
         std::thread::sleep(WAIT_LOOK_EVERY);
         // The look is taken after the wait for the event, so a run that stopped working while the event was checked is still seen to have moved.
-        if let Some(ending) =
-            judge.observe(began.elapsed(), crate::testing::run_progress::watchdog::look_now())
-        {
+        if let Some(ending) = judge.observe(
+            began.elapsed(),
+            crate::testing::run_progress::watchdog::look_now(),
+        ) {
             eprintln!(
                 "a control's wait gave up after {:.1} s because the run {ending}",
                 began.elapsed().as_secs_f64()

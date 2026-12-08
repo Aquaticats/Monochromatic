@@ -20,12 +20,25 @@
 //! expect(run(wrapper, ['monochromatic-git-policy-cli', 'service', 'run', '--journal', dir]).code).toBe(3); expect(exists(dir)).toBe(false);
 //! ```
 
+use super::support::{
+    service_command,
+    service_executable,
+    short_runtime_directory,
+};
+use crate::support::{
+    hermetic,
+    wrapped,
+};
+use crate::support_fixture_directories::{
+    fixture,
+    remove,
+};
 use crate::support_fixture_service::Fixture;
-use crate::support_fixture_directories::{fixture, remove};
-use crate::support::{hermetic, wrapped};
-use crate::support_fixture_service_log::{kept_stderr_pipe, service_log};
+use crate::support_fixture_service_log::{
+    kept_stderr_pipe,
+    service_log,
+};
 use crate::support_running_a_command_and_reading_the_answer::repository;
-use super::support::{service_command, service_executable, short_runtime_directory};
 use crate::test_process_owner::spawn_owned;
 use std::path::{
     Path,
@@ -270,8 +283,8 @@ fn the_same_start_with_the_real_git_listens() {
         if ended.is_some() {
             // The service's own end closed its stream, so the copy of it ends; the message waits for that instead of
             //  racing the thread that carries what it said.
-            let _waited: Result<(), std::sync::mpsc::RecvTimeoutError> =
-                when_the_copy_ends.recv_timeout(crate::support_fixture_service::SERVICE_LOG_END_BOUND);
+            let _waited: Result<(), std::sync::mpsc::RecvTimeoutError> = when_the_copy_ends
+                .recv_timeout(crate::support_fixture_service::SERVICE_LOG_END_BOUND);
         }
         assert!(
             ended.is_none(),

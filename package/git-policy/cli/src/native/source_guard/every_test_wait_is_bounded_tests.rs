@@ -101,7 +101,11 @@ use super::test_children_owned_tests::{
     test_sources_in,
 };
 use crate::source_guard::source_scan_tests::tree::CrateRoot;
-use crate::source_guard::source_scan_tests::{real_roots, source_root, write_tree};
+use crate::source_guard::source_scan_tests::{
+    real_roots,
+    source_root,
+    write_tree,
+};
 
 /// The ledger of the child waits that are given no bound yet,
 /// one line per site with the file it is written in,

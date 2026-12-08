@@ -20,7 +20,10 @@ use super::{
     finish_budget,
     nesting_allows,
 };
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use std::path::Path;
 
 /// One todo file of a fixture,

@@ -4,18 +4,38 @@
 //! and the
 //! landing's follow-up then runs `git reset --no-refresh` on the same file.
 
-use crate::index::index_reset_file::support::scene_asked_for::{Edit, Plan, Scene};
-use crate::index::index_reset_file::support::scene_and_copy::{copy_of, finish, scene};
-use crate::index::index_reset_file::support::git_starts::{git_reset, git_with};
-use crate::index::index_reset_file::support::reads_after_a_reset::{index_bytes, named};
-use crate::index::index_reset_file::support::the_landings_reset::{landing_reset, landing_reset_copy};
 use super::*;
+use crate::index::index_reset_file::support::git_starts::{
+    git_reset,
+    git_with,
+};
+use crate::index::index_reset_file::support::reads_after_a_reset::{
+    index_bytes,
+    named,
+};
+use crate::index::index_reset_file::support::scene_and_copy::{
+    copy_of,
+    finish,
+    scene,
+};
+use crate::index::index_reset_file::support::scene_asked_for::{
+    Edit,
+    Plan,
+    Scene,
+};
+use crate::index::index_reset_file::support::the_landings_reset::{
+    landing_reset,
+    landing_reset_copy,
+};
 use crate::repo_read::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE;
 use crate::testing::recording_git::{
     recorded_starts,
     recording_context,
 };
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{git, git_output};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+    git,
+    git_output,
+};
 use crate::testing::test_support::git_context;
 use std::path::PathBuf;
 
@@ -433,9 +453,9 @@ fn git_refuses_the_protected_names_the_update_declines() {
 /// ordinary link name in the same position is taken by both and gives equal files.
 #[test]
 fn ntfs_short_names_are_refused_by_git_and_declined_by_the_update() {
-        use crate::index::index_reset_file::support::the_landings_reset::commit_with_raw_entry;
-    use crate::index::index_reset_file::support::scene_and_copy::copy_of;
     use crate::index::index_reset_file::support::git_starts::git_reset_status;
+    use crate::index::index_reset_file::support::scene_and_copy::copy_of;
+    use crate::index::index_reset_file::support::the_landings_reset::commit_with_raw_entry;
     for name in ["GI7EBA~1", "gi7eba~2", "GI7EBA~1 .", "GITMOD~3", "GI7EBA~9"] {
         let scene: Scene = changed_a("index-fallback-short-name");
         let commit: String = commit_with_raw_entry(&scene, name, "120000", b"target");

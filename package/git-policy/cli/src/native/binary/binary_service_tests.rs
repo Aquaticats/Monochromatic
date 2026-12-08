@@ -31,10 +31,13 @@ use super::commit::{
     git_text,
     remove_settled,
 };
+use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
 use crate::support_resource_limits::ServiceLaunch;
-use crate::support_fixture_directories::fixture;
-use crate::support_running_a_command_and_reading_the_answer::{git, repository};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+};
 use crate::test_process_owner::spawn_owned;
 use git_policy_cli::landing::service_messages_of_a_wait_for_the_service::{
     STARTING_NOTICE,
@@ -879,7 +882,11 @@ fn run_settle_past_a_refusal(
 ) -> crate::support_observation::Observed {
     let begun: Instant = Instant::now();
     loop {
-        let observed = crate::support_running_a_command_and_reading_the_answer::run_wrapped(fixture, repo, SETTLE_WORDS);
+        let observed = crate::support_running_a_command_and_reading_the_answer::run_wrapped(
+            fixture,
+            repo,
+            SETTLE_WORDS,
+        );
         // Every hold exits 1 with nothing on standard output and changes nothing on disk; anything else is the control's answer.
         let refused: bool = observed.code == Some(1) && observed.stdout.is_empty();
         if !refused || begun.elapsed() >= PATIENCE {
@@ -1057,7 +1064,8 @@ fn the_settle_command_is_not_held_by_a_service_another_control_is_starting() {
         earlier.as_path(),
         "beside",
     );
-    let other: Fixture = crate::support_fixture_directories::fixture("service-settle-the-other-start");
+    let other: Fixture =
+        crate::support_fixture_directories::fixture("service-settle-the-other-start");
     let _other_repo: PathBuf = repository(&other, OsStr::new("repo"));
     *other.service_launch.lock().expect("the service launch") = ServiceLaunch {
         prefix: [

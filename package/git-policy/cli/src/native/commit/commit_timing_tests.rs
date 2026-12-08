@@ -23,7 +23,6 @@ use super::{
     whole_milliseconds,
 };
 use crate::command::command_test_support::fixture;
-use crate::testing::disposable_test_folders::remove;
 /// The record and its writer.
 use crate::commit::commit_accounting::Accounting;
 use crate::commit::commit_prepare_part_durations::PreparePart;
@@ -43,6 +42,7 @@ use crate::service::service_protocol_messages_and_name_checks::{
     LandingSync,
     RELEASE,
 };
+use crate::testing::disposable_test_folders::remove;
 use std::path::{
     Path,
     PathBuf,

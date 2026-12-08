@@ -31,7 +31,12 @@ use crate::health::doctor_zfs_route::delegation_reply::Grant;
 /// so a scripted pool answers the kernel's own shape.
 use crate::health::doctor_zfs_route::route_test_facts_datasets::DatasetBuilder;
 /// The names the design's layout fixes.
-use crate::health::doctor_zfs_route::route_test_facts_names::{CHECKOUT_DATASET, CLONE_DATASET, CONTAINER_DATASET, POOL};
+use crate::health::doctor_zfs_route::route_test_facts_names::{
+    CHECKOUT_DATASET,
+    CLONE_DATASET,
+    CONTAINER_DATASET,
+    POOL,
+};
 /// The device's state and the layout gate's three answers.
 use crate::health::doctor_zfs_route::zfs_checks_machine_prerequisites::{
     AbiFacts,

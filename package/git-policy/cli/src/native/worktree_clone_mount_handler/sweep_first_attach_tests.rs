@@ -86,7 +86,8 @@ fn the_release_recorder_claims_writes_the_boot_and_publishes_one_outcome() {
 /// and the record the first one wrote stands.
 #[test]
 fn a_second_recorder_claims_nothing() {
-    let directory: PathBuf = crate::testing::disposable_test_folders::fixture("sweep-first-attach-taken");
+    let directory: PathBuf =
+        crate::testing::disposable_test_folders::fixture("sweep-first-attach-taken");
     let place: FirstAttachPlace = FirstAttachPlace::at(directory);
     let first: LiveFirstAttach = LiveFirstAttach::at(place.clone());
     let second: LiveFirstAttach = LiveFirstAttach::at(place.clone());

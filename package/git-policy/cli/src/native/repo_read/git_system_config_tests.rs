@@ -18,10 +18,13 @@ use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::repo_read::repo_read_config_scan::ScopeEnvironment;
 use crate::repo_read::repo_read_layout::read_layout_with;
 use crate::service::wait_ceilings::PLUMBING_STEP_CEILING;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
 use crate::testing::test_support::REAL_GIT;
 use crate::testing::test_support::fixture_executable::executable;
-use crate::testing::disposable_test_folders::{fixture, remove};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use std::cell::{

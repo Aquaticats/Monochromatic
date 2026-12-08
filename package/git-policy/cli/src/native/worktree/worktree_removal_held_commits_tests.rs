@@ -15,7 +15,10 @@ use crate::landing::held_commit_record::{
     write,
 };
 use crate::landing::the_side_references_a_commit_is_kept_on::keep_on_a_side_ref;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::git_text;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;

@@ -32,12 +32,18 @@ use super::fault::{
     staged_repository,
     verify_recovery,
 };
-use crate::support_fixture_service::Fixture;
-use super::support::{bounded, wrapper_first_path};
-use crate::support_pipes_and_pseudo_terminals::close_on_exec_pipe;
-use crate::support_native_git_command::direct_held;
+use super::support::{
+    bounded,
+    wrapper_first_path,
+};
 use crate::support_fixture_directories::fixture;
-use crate::support_running_a_command_and_reading_the_answer::{git, repository};
+use crate::support_fixture_service::Fixture;
+use crate::support_native_git_command::direct_held;
+use crate::support_pipes_and_pseudo_terminals::close_on_exec_pipe;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+};
 use std::os::fd::{
     FromRawFd,
     OwnedFd,

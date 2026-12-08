@@ -21,9 +21,12 @@ use crate::repair::package_repair_request::RepairEnvironment;
 use crate::repair::package_repair_request::RepairRequest;
 use crate::repair::package_repair_request::RepairSwitch;
 use crate::repair::package_repair_request::workers_for;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_executable::executable;
 use crate::testing::test_support::fixture_notice_sinks::SharedSink;
-use crate::testing::disposable_test_folders::{fixture, remove};
 use crate::testing::test_support::git_context;
 use std::ffi::OsString;
 use std::path::PathBuf;

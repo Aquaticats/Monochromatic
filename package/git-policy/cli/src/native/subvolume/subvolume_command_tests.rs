@@ -8,9 +8,16 @@
 //!  may run on any fixture).
 
 use super::*;
+use crate::subvolume::subvolume_test_support_fixtures::{
+    make_checkout,
+    migrate_arguments,
+    run_command,
+};
 use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
-use crate::subvolume::subvolume_test_support_fixtures::{make_checkout, migrate_arguments, run_command};
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
 
@@ -102,9 +109,10 @@ fn a_named_pipe_where_the_gitfile_belongs_is_refused_at_once() {
     std::fs::create_dir_all(start.as_path()).expect("directory");
     crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(start.join(".git").as_path(), 0o600)
         .expect("named pipe");
-    let discovery = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
-        return main_checkout_root(start.as_path());
-    });
+    let discovery =
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            return main_checkout_root(start.as_path());
+        });
     let Some(outcome) = discovery else {
         panic!("discovery did not finish within five seconds")
     };
@@ -135,9 +143,10 @@ fn a_named_pipe_where_the_commondir_belongs_is_refused_at_once() {
     crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(common.as_path(), 0o600)
         .expect("named pipe");
     let start: PathBuf = parent.join("linked");
-    let discovery = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
-        return main_checkout_root(start.as_path());
-    });
+    let discovery =
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            return main_checkout_root(start.as_path());
+        });
     let Some(outcome) = discovery else {
         panic!("discovery did not finish within five seconds")
     };
@@ -278,8 +287,9 @@ fn names(directory: &Path) -> Vec<String> {
 /// Several refusals are each printed with their remedy and one closing line.
 #[test]
 fn every_refusal_is_printed_with_its_remedy_and_one_closing_line() {
-    let (parent, root) =
-        crate::subvolume::subvolume_test_support_fixtures::checkout_with_worktree("command-refusals");
+    let (parent, root) = crate::subvolume::subvolume_test_support_fixtures::checkout_with_worktree(
+        "command-refusals",
+    );
     std::fs::write(root.join(".git/MERGE_HEAD"), b"x").expect("marker");
     std::fs::write(root.join(".git/CHERRY_PICK_HEAD"), b"x").expect("marker");
     let (code, lines) = run_command(

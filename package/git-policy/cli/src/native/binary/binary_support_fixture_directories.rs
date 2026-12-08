@@ -23,6 +23,11 @@
 //! const fixture = await mkdtemp(...); await symlink(wrapper, join(fixture, "bin/git"));
 //! ```
 
+use crate::fixture_support_shared_by_both_test_targets::fixture_root;
+use crate::fixture_support_shared_by_both_test_targets::forbid_core_dumps;
+use crate::fixture_support_shared_by_both_test_targets::made_fixture_folder;
+use crate::fixture_support_shared_by_both_test_targets::remove_the_fixture;
+use crate::fixture_support_shared_by_both_test_targets::run_fixture_root;
 use crate::support_fixture_service::Fixture;
 use crate::support_program_names_and_time_bound::WRAPPER;
 use crate::support_resource_limits::ServiceLaunch;
@@ -31,11 +36,6 @@ use std::path::{
     PathBuf,
 };
 use std::process::Command;
-use crate::fixture_support_shared_by_both_test_targets::fixture_root;
-use crate::fixture_support_shared_by_both_test_targets::forbid_core_dumps;
-use crate::fixture_support_shared_by_both_test_targets::made_fixture_folder;
-use crate::fixture_support_shared_by_both_test_targets::remove_the_fixture;
-use crate::fixture_support_shared_by_both_test_targets::run_fixture_root;
 
 /// What:
 ///  Read the fixture's wrapper once per test process,

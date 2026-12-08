@@ -4,8 +4,11 @@
 //! the push shapes that never need it.
 
 use super::*;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_executable::executable;
-use crate::testing::disposable_test_folders::{fixture, remove};
 
 /// An argument list from words.
 fn words(items: &[&str]) -> Vec<OsString> {

@@ -14,12 +14,19 @@ use super::commit::{
     remove_settled,
     wrapped_commit,
 };
-use crate::support_fixture_service::Fixture;
-use crate::support_observation::{Observed, observe};
 use super::support::decline_in_process_lfs_scan;
-use crate::support_fixture_directories::fixture_executable::executable;
 use crate::support_fixture_directories::fixture;
-use crate::support_running_a_command_and_reading_the_answer::{git, repository, stderr_of};
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+    stderr_of,
+};
 use git_policy_cli::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use git_policy_cli::push::push_deadline_and_patience_settings::PUSH_DEADLINE_VARIABLE;
 use std::ffi::OsStr;

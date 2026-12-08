@@ -274,8 +274,8 @@ fn a_program_the_kernel_refused_to_signal_is_recorded_in_the_stop() {
         .arg("sleep 600 & echo $!; wait")
         .stdout(Stdio::piped())
         .stdin(Stdio::null());
-    let mut step: Child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("a step with a helper");
+    let mut step: Child = crate::testing::test_process_owner::spawn_owned(&mut command)
+        .expect("a step with a helper");
     let helper: i32 = number_below(&mut step);
     // The step's own descriptor is opened first, so the refusal falls on the helper's.
     let owned: OwnedChild = adopt(step);
@@ -507,8 +507,8 @@ fn a_program_the_step_started_is_ended_with_it() {
         .arg("sleep 600 & echo $!; wait")
         .stdout(Stdio::piped())
         .stdin(Stdio::null());
-    let mut step: Child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("a step with a helper");
+    let mut step: Child = crate::testing::test_process_owner::spawn_owned(&mut command)
+        .expect("a step with a helper");
     let ceiling: Duration = Duration::from_millis(400);
     let helper: i32 = {
         use std::io::{

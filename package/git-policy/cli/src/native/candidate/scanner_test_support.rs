@@ -14,7 +14,10 @@
 //! ```
 
 /// Shared disposable-directory fixtures and native path and process types.
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use std::ffi::OsStr;
 use std::path::{
     Path,

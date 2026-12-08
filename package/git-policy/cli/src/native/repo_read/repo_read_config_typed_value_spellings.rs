@@ -17,8 +17,18 @@
 //! const accepted: boolean = isAccepted(kindOf(key), value);
 //! ```
 
-use crate::repo_read::repo_read_config_value_words::{ATTRIBUTE_WORDS, BRIGHT_COLOR_WORDS, FALSE_WORDS, PLAIN_COLOR_WORDS, TRUE_WORDS};
-use crate::repo_read::repo_read_config_value_kinds::{Kind, MAXIMUM_ABBREVIATION, MINIMUM_ABBREVIATION};
+use crate::repo_read::repo_read_config_value_kinds::{
+    Kind,
+    MAXIMUM_ABBREVIATION,
+    MINIMUM_ABBREVIATION,
+};
+use crate::repo_read::repo_read_config_value_words::{
+    ATTRIBUTE_WORDS,
+    BRIGHT_COLOR_WORDS,
+    FALSE_WORDS,
+    PLAIN_COLOR_WORDS,
+    TRUE_WORDS,
+};
 
 /// The most digits of a number the proof accepts,
 /// so no accepted spelling can overflow the integer Git parses into.

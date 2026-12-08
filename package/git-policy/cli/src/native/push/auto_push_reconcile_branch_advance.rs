@@ -14,8 +14,6 @@
 //! ```ts
 //! const advanced = await advanceLocalBranch(git, branchRef, local, mergeOid); // false | true | refusal text
 //! ```
-use crate::push::auto_push_reconcile_branch_move::BranchMove;
-use crate::push::auto_push_reconcile_branch_move::SHIPPED_MOVE;
 /// Import the paths of a dirty worktree and of a fast-forward,
 /// and their overlap.
 /// Where the landing a run serves writes the step it is inside.
@@ -51,6 +49,8 @@ use crate::push::auto_push_reconcile_basics_and_limits::{
     TAG,
     argv,
 };
+use crate::push::auto_push_reconcile_branch_move::BranchMove;
+use crate::push::auto_push_reconcile_branch_move::SHIPPED_MOVE;
 /// Import the probe's Git runner and its awaited queries.
 use crate::push::auto_push_single_flight::{
     PushGit,

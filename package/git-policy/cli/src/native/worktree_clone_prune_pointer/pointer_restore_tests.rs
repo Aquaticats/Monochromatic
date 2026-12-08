@@ -4,7 +4,10 @@
 //! and every shape it refuses.
 
 use super::*;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::PathBuf;
 

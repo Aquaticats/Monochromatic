@@ -61,9 +61,12 @@ fn started_within(
 ) -> Option<(PushRetries, ClaimWatch)> {
     let (plan_of_the_read, watch_of_the_read): (std::path::PathBuf, std::path::PathBuf) =
         (plan.to_path_buf(), watch.to_path_buf());
-    return crate::testing::test_support::test_support_wait_bounds::finished_within_at(PATIENCE, move || {
-        return restored_within(ceiling, plan_of_the_read, watch_of_the_read, instance);
-    });
+    return crate::testing::test_support::test_support_wait_bounds::finished_within_at(
+        PATIENCE,
+        move || {
+            return restored_within(ceiling, plan_of_the_read, watch_of_the_read, instance);
+        },
+    );
 }
 
 /// What:
@@ -78,9 +81,12 @@ fn started_within(
 /// const reached = await reachedWithin(PATIENCE, reachedWait);
 /// ```
 fn the_read_was_reached(reached: tokio::sync::oneshot::Receiver<()>) -> Option<bool> {
-    return crate::testing::test_support::test_support_wait_bounds::finished_within_at(PATIENCE, move || {
-        return reached.blocking_recv().is_ok();
-    });
+    return crate::testing::test_support::test_support_wait_bounds::finished_within_at(
+        PATIENCE,
+        move || {
+            return reached.blocking_recv().is_ok();
+        },
+    );
 }
 
 /// What:
@@ -103,7 +109,8 @@ fn the_read_was_reached(reached: tokio::sync::oneshot::Receiver<()>) -> Option<b
 /// so "gives no answer" is a state of the code and not a duration.
 #[test]
 fn a_read_that_gives_no_answer_within_its_ceiling_leaves_both_directories_and_reads_them_again() {
-    let root: std::path::PathBuf = crate::testing::disposable_test_folders::fixture("journal-restore-held");
+    let root: std::path::PathBuf =
+        crate::testing::disposable_test_folders::fixture("journal-restore-held");
     let plan: std::path::PathBuf = root.join("push-retries");
     let watch: std::path::PathBuf = root.join("watched");
     std::fs::create_dir_all(plan.as_path()).expect("the plan's directory");

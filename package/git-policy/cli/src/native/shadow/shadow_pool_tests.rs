@@ -31,10 +31,16 @@ use crate::shadow::shadow_create_template::ShadowTemplate;
 use crate::shadow::shadow_create_the_commit_free_parts::create_shadow_template;
 use crate::shadow::shadow_pool_sweeps::FILLING_STALE_AFTER;
 use crate::shadow::shadow_pool_sweeps::sweep_gone_worktrees;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::{git_context, git_text};
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{
+    git_context,
+    git_text,
+};
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::transaction::transaction_journal::TransactionMode;
 use std::ffi::OsString;

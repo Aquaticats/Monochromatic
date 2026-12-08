@@ -6,7 +6,10 @@
 //! so two controls of a threaded run took each other's place and both could not pass (issue 6497).
 
 use super::*;
-use crate::landing::service_claim_watch::{ClaimWatch, WATCH_DIRECTORY};
+use crate::landing::service_claim_watch::{
+    ClaimWatch,
+    WATCH_DIRECTORY,
+};
 use crate::landing::service_claim_watch_writing_a_note::next_service_note_point;
 use crate::landing::work_item_record::WORK_DIRECTORY;
 use crate::service::service_fault::hooks::{

@@ -48,9 +48,6 @@ use super::push_failure_notice_record_parsed::{
 /// which the controls read.
 #[cfg(test)]
 use super::push_failure_notice_record_text::branch_prefix;
-use crate::push::push_failure_notice_record_text::ADDRESS_FIELD;
-use crate::push::push_failure_notice_record_text::BRANCH_FIELD;
-use crate::push::push_failure_notice_record_text::COMMIT_FIELD;
 /// Import the first lines a record can carry,
 /// the kinds they name,
 /// and the record's name in its directory.
@@ -87,6 +84,9 @@ use crate::push::push_failure_notice_claimed_by_one_command::{
     record_of_claim,
     take_over,
 };
+use crate::push::push_failure_notice_record_text::ADDRESS_FIELD;
+use crate::push::push_failure_notice_record_text::BRANCH_FIELD;
+use crate::push::push_failure_notice_record_text::COMMIT_FIELD;
 use crate::push::push_failure_notice_record_text::ORPHAN_NOTICE_DIRECTORY;
 use crate::push::push_failure_notice_record_text::clean_reason;
 use crate::push::push_failure_notice_record_text::notice_directory;

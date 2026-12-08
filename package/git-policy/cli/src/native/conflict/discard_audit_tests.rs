@@ -26,10 +26,13 @@ use super::{
     parent_process,
     record_audit,
 };
-use crate::command::command_test_support::{fixture, os_arguments};
-use crate::testing::disposable_test_folders::remove;
+use crate::command::command_test_support::{
+    fixture,
+    os_arguments,
+};
 use crate::command::the_guarded_commands::GuardedCommand;
 use crate::conflict::discard_audit_record::AuditOutcome;
+use crate::testing::disposable_test_folders::remove;
 use crate::worktree::worktree_identity::WorktreeIdentity;
 use std::path::{
     Path,

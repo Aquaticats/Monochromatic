@@ -14,10 +14,13 @@ use super::{
     common_directory_of,
     is_bare_common_directory,
 };
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 /// Fixture folders,
 /// their removal and a bound on the wait.
 use crate::testing::test_support::test_support_wait_bounds::finished_within;
-use crate::testing::disposable_test_folders::{fixture, remove};
 use std::path::PathBuf;
 
 /// A `commondir` that climbs out of the file system root names no directory,

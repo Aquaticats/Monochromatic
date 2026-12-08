@@ -21,11 +21,17 @@
 //! // held('GIT_OBJECT_DIRECTORY')({ status: 0 }, stderrOf(add)).routes === ['snapshot' | 'filesystem']
 //! ```
 
-use crate::support_fixture_service::Fixture;
-use crate::support_observation::{Observed, observe};
-use crate::support_fixture_directories::fixture;
-use crate::support_running_a_command_and_reading_the_answer::{git, repository};
 use crate::support::wrapped;
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+};
 use git_policy_cli::worktree::worktree_slow_route_words::LEAD;
 use git_policy_cli::worktree::worktree_trash::MAIN_SNAPSHOT_NOTE;
 use std::ffi::OsStr;

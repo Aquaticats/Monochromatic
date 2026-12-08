@@ -21,7 +21,10 @@ use super::{
     remove_record,
     write_if_absent,
 };
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -137,15 +140,17 @@ fn a_record_that_is_a_named_pipe_is_answered_at_once() {
     )
     .expect("a named pipe where a record goes");
     let inside: PathBuf = root.clone();
-    let answered = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
-        crate::kept_references::kept_reference_record::sweep_records_of_references_that_are_gone(
+    let answered = crate::testing::test_support::test_support_wait_bounds::finished_within(
+        move || {
+            crate::kept_references::kept_reference_record::sweep_records_of_references_that_are_gone(
             inside.as_path(),
             &[],
             10_000_000,
             std::time::Duration::ZERO,
         );
-        return read_record(inside.as_path(), "refs/cli-git/kept/13");
-    });
+            return read_record(inside.as_path(), "refs/cli-git/kept/13");
+        },
+    );
     let Some(record) = answered else {
         panic!("a record that is a named pipe held the pass")
     };

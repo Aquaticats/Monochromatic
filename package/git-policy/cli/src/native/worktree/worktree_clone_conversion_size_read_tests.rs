@@ -5,6 +5,21 @@
 //! and the cost an add states for a read it never used.
 
 use super::*;
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+    git,
+    git_output,
+};
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_context;
+use crate::worktree::add_timing::{
+    ADD_TIMING_FILE,
+    finish as finish_timing,
+};
+use crate::worktree::add_timing_steps::begin as begin_timing;
+use crate::worktree::worktree_clone_conversion_fence::fence_the_clone;
+use crate::worktree::worktree_clone_conversion_size_read_answer::SizeReadBesideTheCheck;
 #[cfg(test)]
 use crate::worktree::worktree_clone_conversion_size_read_answer::deadline::a_control_shortens_the_deadline_to;
 #[cfg(test)]
@@ -19,18 +34,6 @@ use crate::worktree::worktree_clone_conversion_size_read_seams::a_control_holds_
 use crate::worktree::worktree_clone_conversion_size_read_seams::a_control_makes_the_read_die;
 #[cfg(test)]
 use crate::worktree::worktree_clone_conversion_size_read_seams::the_sizes_hold_was_reached;
-use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{git, git_output};
-use crate::testing::test_support::git_context;
-use crate::testing::disposable_test_folders::remove;
-use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::worktree::add_timing::{
-    ADD_TIMING_FILE,
-    finish as finish_timing,
-};
-use crate::worktree::add_timing_steps::begin as begin_timing;
-use crate::worktree::worktree_clone_conversion_fence::fence_the_clone;
-use crate::worktree::worktree_clone_conversion_size_read_answer::SizeReadBesideTheCheck;
 use crate::worktree::worktree_clone_conversion_size_read_start::start_beside_the_check;
 use crate::worktree::worktree_ladder_run::Ladder;
 use crate::worktree::worktree_ladder_run_rung_and_refusal::Rung;
@@ -57,8 +60,8 @@ use std::path::{
 /// const root = mkdtemp(join(fixtureRoot(), 'size-read-settled'));
 /// ```
 fn fixture(name: &str) -> PathBuf {
-    let root: PathBuf =
-        crate::testing::fixture_support_shared_by_both_test_targets::fixture_root().join(format!("size-read-{name}"));
+    let root: PathBuf = crate::testing::fixture_support_shared_by_both_test_targets::fixture_root()
+        .join(format!("size-read-{name}"));
     let _gone = std::fs::remove_dir_all(root.as_path());
     std::fs::create_dir_all(root.as_path()).expect("the fixture root");
     return root;

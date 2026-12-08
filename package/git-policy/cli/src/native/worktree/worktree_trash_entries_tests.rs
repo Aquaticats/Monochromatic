@@ -8,6 +8,10 @@
 use super::*;
 use crate::subvolume::fs_beneath_identity::identity_at;
 use crate::subvolume::fs_beneath_open::open_root;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::parallel_test_support::{
     ONE_PLACE,
     PATIENCE,
@@ -16,7 +20,6 @@ use crate::testing::parallel_test_support::{
     hold_the_only_place,
     room_for,
 };
-use crate::testing::disposable_test_folders::{fixture, remove};
 use crate::worktree::worktree_trash_remove::remove_tree_beneath;
 use std::path::PathBuf;
 use std::sync::atomic::{

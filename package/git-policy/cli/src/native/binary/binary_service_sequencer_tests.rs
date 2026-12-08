@@ -26,11 +26,11 @@ use super::service_commit::{
     start,
     through_service,
 };
+use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
 use crate::support_native_git_command::direct;
-use crate::support_fixture_directories::fixture;
-use crate::support_running_a_command_and_reading_the_answer::git;
 use crate::support_observation::without_wait_notices;
+use crate::support_running_a_command_and_reading_the_answer::git;
 use git_policy_cli::service::service_journal_file_names::DONE_EXTENSION;
 use std::path::{
     Path,
@@ -131,7 +131,10 @@ impl State {
         fixture: &Fixture,
         name: &str,
     ) -> PathBuf {
-        let repo: PathBuf = crate::support_running_a_command_and_reading_the_answer::repository(fixture, std::ffi::OsStr::new(name));
+        let repo: PathBuf = crate::support_running_a_command_and_reading_the_answer::repository(
+            fixture,
+            std::ffi::OsStr::new(name),
+        );
         git(
             fixture,
             &repo,

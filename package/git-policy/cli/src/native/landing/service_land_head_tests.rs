@@ -23,9 +23,15 @@ use crate::service::service_journal_file_names::{
     batch_path,
 };
 use crate::service::service_journal_intent_text_and_parse::parse_intent;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::{git_context, git_text};
+use crate::testing::test_support::{
+    git_context,
+    git_text,
+};
 
 /// A context whose Git is pointed at a Git directory that does not exist,
 /// so every question it is asked ends with status 128.
@@ -266,7 +272,10 @@ fn a_restart_that_cannot_read_the_head_leaves_the_batch_open() {
         world.context.journal.as_path(),
     );
     assert!(
-        matches!(settled, crate::landing::service_land_finish_replay_gate::Settled::Open),
+        matches!(
+            settled,
+            crate::landing::service_land_finish_replay_gate::Settled::Open
+        ),
         "the batch stays open"
     );
     assert!(

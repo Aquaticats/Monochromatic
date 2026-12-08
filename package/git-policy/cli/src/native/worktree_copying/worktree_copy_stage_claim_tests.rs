@@ -1,20 +1,32 @@
 //! Tests of the stage claim and the cleanup of stages an interrupted copy left behind.
 
 use super::*;
+use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::{
+    take_directory_syncs,
+    take_file_syncs,
+};
 use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
 use crate::foundation::json_record::quote;
-use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::{take_directory_syncs, take_file_syncs};
 use crate::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::test_support_dead_copy_owner::dead_copy_owner;
-use crate::testing::disposable_test_folders::{fixture, remove};
-use crate::testing::test_support::git_context;
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_context;
+use crate::testing::test_support_dead_copy_owner::dead_copy_owner;
 use crate::worktree::worktree_add_binding::bind_registration;
 use crate::worktree::worktree_add_binding_record::{
     Recorded,
     decode_record,
 };
+use crate::worktree_copying::worktree_copy_interrupted_add_settlement::Settlement;
+use crate::worktree_copying::worktree_copy_interrupted_add_settlement::finish_instructions;
+use crate::worktree_copying::worktree_copy_interrupted_add_settlement::registration_directory;
+use crate::worktree_copying::worktree_copy_interrupted_add_settlement::settle_interrupted_add;
+use crate::worktree_copying::worktree_copy_interrupted_add_settlement::settle_marker;
+use crate::worktree_copying::worktree_copy_interrupted_add_settlement::settle_text;
 use crate::worktree_copying::worktree_copy_interrupted_add_settlement_checkout_proof::INDEX;
 use crate::worktree_copying::worktree_copy_interrupted_add_settlement_checkout_proof::INDEX_LOCK;
 use crate::worktree_copying::worktree_copy_journal::{
@@ -28,12 +40,6 @@ use crate::worktree_copying::worktree_copy_selection::CopySelection;
 use crate::worktree_copying::worktree_copy_stage::stage_ignored_snapshot;
 use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
 use crate::worktree_copying::worktree_copy_stage_claim_reaping::*;
-use crate::worktree_copying::worktree_copy_interrupted_add_settlement::Settlement;
-use crate::worktree_copying::worktree_copy_interrupted_add_settlement::finish_instructions;
-use crate::worktree_copying::worktree_copy_interrupted_add_settlement::registration_directory;
-use crate::worktree_copying::worktree_copy_interrupted_add_settlement::settle_interrupted_add;
-use crate::worktree_copying::worktree_copy_interrupted_add_settlement::settle_marker;
-use crate::worktree_copying::worktree_copy_interrupted_add_settlement::settle_text;
 use crate::worktree_copying::worktree_copy_stage_claim_record::read_claim;
 use std::ffi::OsString;
 use std::os::unix::ffi::{
@@ -708,8 +714,14 @@ fn killed_add(
     let repo: PathBuf =
         std::fs::canonicalize(repository(root.as_path(), "repo")).expect("canonical");
     std::fs::write(repo.join("file.txt"), b"content\n").expect("file");
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(repo.as_path(), &["add", "file.txt"]);
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(repo.as_path(), &["commit", "--quiet", "--message=first"]);
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        repo.as_path(),
+        &["add", "file.txt"],
+    );
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message=first"],
+    );
     let claim_dir: PathBuf = repo.join(".git");
     let destination_wanted: PathBuf = std::fs::canonicalize(root.as_path())
         .expect("canonical")
@@ -806,7 +818,10 @@ fn an_add_killed_before_its_binding_is_recorded_is_named_until_it_is_finished() 
         "the next command says the same"
     );
     // The person finishes the checkout the report names.
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(destination.as_path(), &["reset", "--hard"]);
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        destination.as_path(),
+        &["reset", "--hard"],
+    );
     let finished: Vec<String> =
         reap_abandoned_stages(repo.join(".git").as_path()).expect("after finishing");
     assert_eq!(finished.len(), 1, "{finished:?}");
@@ -954,7 +969,10 @@ fn an_interrupted_add_is_named_by_every_recovery_until_it_is_finished_or_removed
     );
     // The person finishes the checkout the way the line tells them to; the copy that never recorded a completion is
     //  named once, and then the worktree is not reported again.
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(destination.as_path(), &["reset", "--hard"]);
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        destination.as_path(),
+        &["reset", "--hard"],
+    );
     let finished: Vec<String> =
         reap_abandoned_stages(repo.join(".git").as_path()).expect("after finishing");
     assert_eq!(finished.len(), 1, "{finished:?}");
@@ -1045,7 +1063,10 @@ fn a_leftover_index_lock_is_named_and_the_remedy_works() {
     );
     // The premise: the command the report offered cannot run while the lock stands.
     let blocked: std::process::Output =
-        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(destination.as_path(), &["reset", "--hard"]);
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+            destination.as_path(),
+            &["reset", "--hard"],
+        );
     assert_eq!(
         blocked.status.code(),
         Some(128),
@@ -1059,7 +1080,10 @@ fn a_leftover_index_lock_is_named_and_the_remedy_works() {
     );
     // The remedy the report prints: the named file goes once no Git runs there, and then the checkout finishes.
     std::fs::remove_file(lock.as_path()).expect("the named lock");
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(destination.as_path(), &["reset", "--hard"]);
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        destination.as_path(),
+        &["reset", "--hard"],
+    );
     let remedy: Vec<String> =
         reap_abandoned_stages(repo.join(".git").as_path()).expect("after the remedy");
     // The checkout the remedy finishes is one the ignored-state copy never reached, and that is said once.
@@ -1345,8 +1369,14 @@ fn the_records_of_an_add_are_published_whole_and_flush_nothing() {
     let repo: PathBuf =
         std::fs::canonicalize(repository(root.as_path(), "repo")).expect("canonical");
     std::fs::write(repo.join("file.txt"), b"content\n").expect("file");
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(repo.as_path(), &["add", "file.txt"]);
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(repo.as_path(), &["commit", "--quiet", "--message=first"]);
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        repo.as_path(),
+        &["add", "file.txt"],
+    );
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message=first"],
+    );
     let destination_wanted: PathBuf = std::fs::canonicalize(root.as_path())
         .expect("canonical")
         .join("topic");
@@ -1661,7 +1691,10 @@ fn an_add_interrupted_in_a_worktree_of_an_empty_tree_settles_once_its_checkout_i
         "an add whose checkout never ran is named: {first:?}"
     );
     // The person finishes the checkout the report names: an empty tree writes nothing beside the pointer.
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(destination.as_path(), &["reset", "--hard"]);
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        destination.as_path(),
+        &["reset", "--hard"],
+    );
     assert_eq!(
         std::fs::read_dir(destination.as_path())
             .expect("listing")
@@ -1947,7 +1980,10 @@ fn a_checkout_another_process_restored_partly_is_settled_as_whole() {
     for name in ["a.txt", "b.txt"] {
         std::fs::write(repo.join(name), format!("{name}\n").as_bytes()).expect("a tracked file");
     }
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(repo.as_path(), &["add", "a.txt", "b.txt"]);
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        repo.as_path(),
+        &["add", "a.txt", "b.txt"],
+    );
     crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["commit", "--quiet", "--message=two files"],
@@ -1981,7 +2017,10 @@ fn a_checkout_another_process_restored_partly_is_settled_as_whole() {
     // The process dies here: the claim is neither released nor dropped cleanly.
     std::mem::forget(claim);
     // Another process installs the index without the files, then copies one of the two.
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(destination.as_path(), &["read-tree", "HEAD"]);
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        destination.as_path(),
+        &["read-tree", "HEAD"],
+    );
     std::fs::write(destination.join("a.txt"), b"a.txt\n").expect("one file only");
     let notices: Vec<String> = reap_abandoned_stages(repo.join(".git").as_path()).expect("reap");
     // The proof reads an index and a file and settles the checkout; the copy the record was made for never recorded a

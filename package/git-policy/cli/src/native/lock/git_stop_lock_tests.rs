@@ -40,15 +40,21 @@ use crate::push::push_limit_held_for_an_ordering::{
 use crate::push::push_progress::Patience;
 use crate::push::stop_cause_and_words::STOPPED_EXIT_CODE;
 use crate::service::wait_ceilings::OBJECT_STEP_CEILING;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::strace_the_controls_run_under::{
     strace_available_or_acknowledged,
     strace_program,
 };
-use crate::testing::disposable_test_folders::{fixture, remove};
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::{git_text, scratch_environment};
-use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_alive::while_test_lives;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{
+    git_text,
+    scratch_environment,
+};
 use std::cell::Cell;
 use std::os::unix::process::CommandExt;
 use std::path::{

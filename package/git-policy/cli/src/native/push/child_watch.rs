@@ -257,7 +257,9 @@ impl ChildWatch {
             crate::push::child_watch_signalling_only_the_child_that_was_started::pin_at_start(pid);
         // Whether that pin proves the process decides, later, whether this watch can end the step it watches at all.
         let could_end_the_step: bool =
-            crate::push::child_watch_signalling_only_the_child_that_was_started::the_root_is_proven(&root_pin);
+            crate::push::child_watch_signalling_only_the_child_that_was_started::the_root_is_proven(
+                &root_pin,
+            );
         let (ended, finished): (std::sync::mpsc::Sender<()>, std::sync::mpsc::Receiver<()>) =
             std::sync::mpsc::channel();
         // The task holds `ended` and drops it however it ends (a panic or an abort included), which `finished` reads as a

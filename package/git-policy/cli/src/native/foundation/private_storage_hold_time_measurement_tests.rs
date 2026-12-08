@@ -11,7 +11,10 @@
 #![cfg(unix)]
 
 use super::*;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use std::path::PathBuf;
 use std::time::Instant;
 

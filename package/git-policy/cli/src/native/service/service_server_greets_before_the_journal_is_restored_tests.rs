@@ -25,8 +25,8 @@ use crate::service::service_protocol_messages_and_name_checks::{
 };
 use crate::service::service_server_batch_and_idle_limits::IDLE_EXIT;
 use crate::service::service_server_serve_settings::ServeSettings;
-use crate::testing::test_support::git_text;
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_text;
 use std::io::{
     BufReader,
     Write,
@@ -207,9 +207,12 @@ fn a_client_is_greeted_beaten_and_landed_while_the_journals_plan_gives_no_answer
     });
     // The read it holds can only be reached after the acceptor started, so this says the service is up and its journal is not read.
     let reached_the_read: Option<bool> =
-        crate::testing::test_support::test_support_wait_bounds::finished_within_at(PATIENCE, move || {
-            return reached.blocking_recv().is_ok();
-        });
+        crate::testing::test_support::test_support_wait_bounds::finished_within_at(
+            PATIENCE,
+            move || {
+                return reached.blocking_recv().is_ok();
+            },
+        );
     assert_eq!(
         reached_the_read,
         Some(true),

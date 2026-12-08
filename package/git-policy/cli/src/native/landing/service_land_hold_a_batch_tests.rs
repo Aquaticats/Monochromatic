@@ -15,7 +15,10 @@ use super::{
     end_a_batch_the_write_never_started,
 };
 use crate::landing::service_land_context::LandContext;
-use crate::landing::service_scratch_ref_names_and_values::{kept_ref, scratch_ref};
+use crate::landing::service_scratch_ref_names_and_values::{
+    kept_ref,
+    scratch_ref,
+};
 use crate::landing::the_names_of_the_index_lock::Announce;
 use crate::service::service_journal::write_intent;
 use crate::service::service_journal_file_names::{
@@ -24,10 +27,19 @@ use crate::service::service_journal_file_names::{
 };
 use crate::service::service_journal_intent_text_and_parse::Intent;
 use crate::service::service_protocol_messages_and_name_checks::FailureCode;
-use crate::testing::disposable_test_folders::{fixture, remove};
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{git, git_output};
-use crate::testing::test_support::{git_context, git_text};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+    git,
+    git_output,
+};
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{
+    git_context,
+    git_text,
+};
 use std::path::PathBuf;
 
 /// The batch these controls give back.

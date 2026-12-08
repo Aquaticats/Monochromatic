@@ -84,7 +84,10 @@ use crate::repair::package_repair_command_words::{
 };
 /// Import the bounded start of the tool,
 /// and the stop of the group it leads.
-use crate::repair::package_repair_start::{ToolStart, start_within};
+use crate::repair::package_repair_start::{
+    ToolStart,
+    start_within,
+};
 use crate::repair::package_repair_start_gate::stop_group;
 /// Import the bound after which a tool is announced.
 use crate::service::wait_ceilings::REPAIR_TOOL_NOTICE_AFTER;

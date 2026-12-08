@@ -26,12 +26,18 @@ use super::{
     SharedRemoteWrite,
     shared_remote_write,
 };
-use crate::command::command_test_support::{fixture, git, git_status, os_arguments, output_text};
-use crate::testing::disposable_test_folders::remove;
-use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::command::command_test_support::{
+    fixture,
+    git,
+    git_status,
+    os_arguments,
+    output_text,
+};
 /// The refusal text,
 ///  whose words the README has to carry too.
 use crate::command::rule_shared_remote_messages::shared_remote_settings_message;
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::fixture_repository_makers::repository;
 /// A linked worktree's shared configuration file is what the real-Git facts below read.
 use std::path::{
     Path,

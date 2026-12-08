@@ -23,10 +23,16 @@
 //! ```
 
 use super::commit::remove_settled;
-use crate::support_fixture_service::{Fixture, FixtureService};
-use crate::support_fixture_directories::fixture;
-use crate::support_running_a_command_and_reading_the_answer::{git, repository};
 use super::support::start_fixture_service;
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::{
+    Fixture,
+    FixtureService,
+};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+};
 use git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory;
 use git_policy_cli::landing::work_item_enqueue::enqueue;
 use git_policy_cli::landing::work_item_kinds_and_their_names::WorkKind;

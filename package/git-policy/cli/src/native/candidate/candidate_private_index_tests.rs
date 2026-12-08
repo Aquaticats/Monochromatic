@@ -28,7 +28,10 @@ use crate::candidate::candidate_error::{
     CandidateError,
     CandidateFailure,
 };
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,

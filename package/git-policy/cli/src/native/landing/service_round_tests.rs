@@ -19,12 +19,15 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     DONE,
     state_directory,
 };
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::parallel_test_support::{
     PATIENCE,
     Rendezvous,
     SERIAL_PATIENCE,
 };
-use crate::testing::disposable_test_folders::{fixture, remove};
 use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::atomic::{
@@ -268,20 +271,23 @@ fn repositories_are_drained_side_by_side() {
             return repository.common.clone();
         })
         .collect();
-    let ran = crate::testing::test_support::test_support_wait_bounds::finished_within_at(PATIENCE, move || {
-        let assignments: Vec<Assignment> = directories
-            .iter()
-            .map(|directory: &PathBuf| {
-                return Assignment::plain(directory.clone());
-            })
-            .collect();
-        return drain_directories(&RoundDrain {
-            directories: assignments.as_slice(),
-            handlers: shared,
-            now: &ClaimTime::read(),
-            host: TheHostOfABatch::Stated(LARGE_HOST),
-        });
-    });
+    let ran = crate::testing::test_support::test_support_wait_bounds::finished_within_at(
+        PATIENCE,
+        move || {
+            let assignments: Vec<Assignment> = directories
+                .iter()
+                .map(|directory: &PathBuf| {
+                    return Assignment::plain(directory.clone());
+                })
+                .collect();
+            return drain_directories(&RoundDrain {
+                directories: assignments.as_slice(),
+                handlers: shared,
+                now: &ClaimTime::read(),
+                host: TheHostOfABatch::Stated(LARGE_HOST),
+            });
+        },
+    );
     assert!(
         ran.is_some(),
         "the round brought every repository to the point within {PATIENCE:?}, so its lanes ran side by side"
@@ -1013,7 +1019,8 @@ impl WorkHandlers for PanicsOn {
 #[test]
 fn a_git_read_asked_inside_a_blocking_job_of_the_pool_is_refused() {
     let root: PathBuf = fixture("round-git-inside-a-job");
-    let repo: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
+    let repo: PathBuf =
+        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
     let context = crate::testing::test_support::git_context();
     let request: crate::transaction::transaction_git_request_and_reply_types::GitRequest =
         crate::transaction::transaction_git_request_and_reply_types::GitRequest::new(

@@ -21,7 +21,10 @@ use super::{
     say_then_run_the_removal,
     the_opening_line,
 };
-use crate::testing::test_support::fixture_notice_sinks::{AStreamThatRefusesEveryByte, SharedSink};
+use crate::testing::test_support::fixture_notice_sinks::{
+    AStreamThatRefusesEveryByte,
+    SharedSink,
+};
 use crate::worktree_clone_removal_proof_and_plan::removal_command_path::{
     REMOVED_EXIT_CODE,
     TheRemovalAnswer,

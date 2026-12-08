@@ -61,7 +61,10 @@ use crate::checkout_boot_units::boot_unit_names::{
 use crate::health::doctor_zfs_route::route_test_facts_datasets::DatasetBuilder;
 /// The design's pool and checkout dataset,
 /// which the fixture's own layout names.
-use crate::health::doctor_zfs_route::route_test_facts_names::{CHECKOUT_DATASET, POOL};
+use crate::health::doctor_zfs_route::route_test_facts_names::{
+    CHECKOUT_DATASET,
+    POOL,
+};
 /// The two `canmount` values the owner's answer V4 decides between.
 use crate::health::doctor_zfs_route::zfs_checks_limits::{
     CANMOUNT_NOAUTO,

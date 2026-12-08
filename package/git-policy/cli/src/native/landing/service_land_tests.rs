@@ -12,7 +12,10 @@ use crate::landing::service_land_finish::Handled;
 use crate::landing::service_land_finish::RecoveryReport;
 use crate::landing::service_land_finish::recover;
 use crate::landing::service_land_finish::recover_instance;
-use crate::landing::service_land_git_steps_and_import_stream::batch_text::{commits_from_marks, overlaps};
+use crate::landing::service_land_git_steps_and_import_stream::batch_text::{
+    commits_from_marks,
+    overlaps,
+};
 use crate::landing::service_land_outcomes::Outcome;
 use crate::landing::service_land_settings::LANDING_ATTEMPTS;
 use crate::landing::the_names_of_the_index_lock::Announce;
@@ -26,11 +29,20 @@ use crate::service::service_protocol_messages_and_name_checks::{
     ALLOWED_MODES,
     Change,
 };
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::disposable_test_folders::{fixture, remove};
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{git, git_output};
-use crate::testing::test_support::{git_context, git_text};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+    git,
+    git_output,
+};
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{
+    git_context,
+    git_text,
+};
 use std::sync::Arc;
 use std::sync::atomic::{
     AtomicUsize,
@@ -391,7 +403,7 @@ fn the_changes_of_a_worktree_hold_a_name_that_is_not_text() {
 /// a byte that could end the line is the octal escape `fast-import` reads.
 #[test]
 fn a_name_that_is_not_text_is_quoted_as_its_bytes() {
-        use crate::landing::service_land_git_steps_and_import_stream::batch_text::quoted;
+    use crate::landing::service_land_git_steps_and_import_stream::batch_text::quoted;
     assert_eq!(
         quoted(b"caf\xff.txt"),
         b"\"caf\xff.txt\"".to_vec(),
@@ -1581,16 +1593,20 @@ fn a_branch_write_that_outlasts_the_step_ceiling_is_not_ended() {
         crate::transaction::transaction_git_step_bounds::EXTRA_WAIT_FOR_THIS_THREAD.with(|cell| {
             cell.set(Some(std::time::Duration::from_secs(1)));
         });
-        crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
-            cell.set(Some(SHORT_STEP_CEILING));
-        });
+        crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(
+            |cell| {
+                cell.set(Some(SHORT_STEP_CEILING));
+            },
+        );
         let said: std::sync::Mutex<Vec<Announce>> = std::sync::Mutex::new(Vec::new());
         let answered = land_batch_announcing(&context, 1, &[request], &|note: Announce| {
             said.lock().expect("lock").push(note);
         });
-        crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
-            cell.set(None);
-        });
+        crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(
+            |cell| {
+                cell.set(None);
+            },
+        );
         let outcomes = answered.expect("the branch write was waited for, so the commit landed");
         let Outcome::Landed {
             commit,
@@ -1678,16 +1694,20 @@ fn a_read_step_ended_at_its_ceiling_ends_the_landing_with_the_step_named() {
             .git
             .overlay
             .extend(crate::repo_read::the_switch_that_turns_the_answers_off::switch_off());
-        crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
-            cell.set(Some(SHORT_STEP_CEILING));
-        });
+        crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(
+            |cell| {
+                cell.set(Some(SHORT_STEP_CEILING));
+            },
+        );
         let said: std::sync::Mutex<Vec<Announce>> = std::sync::Mutex::new(Vec::new());
         let answered = land_batch_announcing(&context, 1, &[request], &|note: Announce| {
             said.lock().expect("lock").push(note);
         });
-        crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
-            cell.set(None);
-        });
+        crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(
+            |cell| {
+                cell.set(None);
+            },
+        );
         assert_eq!(answered, Err(FailureCode::StepTooSlow));
         assert_eq!(git_text(world.repo.as_path(), &["rev-parse", "HEAD"]), head);
         assert_eq!(
@@ -4020,8 +4040,7 @@ fn a_ceiling_landing_whose_keep_is_refused_leaves_the_commit_on_the_reference_th
         let world: World = world("service-land-ceiling-keep-refused");
         let request: CommitRequest = request(&world, "mine", "mine.txt", "mine\n");
         let head: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
-        let scratch: String =
-            crate::landing::service_scratch_ref_names_and_values::scratch_ref(1);
+        let scratch: String = crate::landing::service_scratch_ref_names_and_values::scratch_ref(1);
         let built: String = a_commit_off_the_branch(&world, "the commit the batch built");
         git(
             world.repo.as_path(),
@@ -4097,8 +4116,7 @@ fn a_ceiling_landing_does_not_remove_a_scratch_reference_another_command_wrote()
     crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         let world: World = world("service-land-ceiling-scratch-written");
         let request: CommitRequest = request(&world, "mine", "mine.txt", "mine\n");
-        let scratch: String =
-            crate::landing::service_scratch_ref_names_and_values::scratch_ref(1);
+        let scratch: String = crate::landing::service_scratch_ref_names_and_values::scratch_ref(1);
         let built: String = a_commit_off_the_branch(&world, "the commit the batch built");
         let competing: String = a_commit_off_the_branch(&world, "another command's commit");
         git(

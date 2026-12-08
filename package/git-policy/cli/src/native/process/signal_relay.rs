@@ -50,7 +50,6 @@
 //!  and the publishing the handler reaches it through.
 //!  `rust/max-lines` splits the relay by role,
 //!  and the guard with its handler is the role that catches and owns the signals.
-use crate::process::signal_relay_child_published_to_the_handler::CeilingDuty;
 use super::signal_relay_child_published_to_the_handler::{
     PENDING,
     relay_pending,
@@ -59,6 +58,7 @@ use super::signal_relay_child_published_to_the_handler::{
 use crate::foundation::lazy_runtime::run_on_runtime;
 use crate::invocation::forwarding::ChildOutcome;
 use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::CeilingStop;
+use crate::process::signal_relay_child_published_to_the_handler::CeilingDuty;
 use crate::process::signal_report::read_report;
 #[cfg(unix)]
 use std::ffi::c_int;

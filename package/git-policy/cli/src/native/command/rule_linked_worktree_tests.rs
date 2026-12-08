@@ -21,9 +21,12 @@ use super::{
     dirty_question,
     resolve_linked_worktree,
 };
-use crate::command::command_test_support::{fixture, git, git_status, os_arguments};
-use crate::testing::disposable_test_folders::remove;
-use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::command::command_test_support::{
+    fixture,
+    git,
+    git_status,
+    os_arguments,
+};
 /// The dirty refusal,
 ///  which moved into a sibling file of its own so the texts' module stays inside the linter's limit.
 use crate::command::rule_linked_worktree_dirty_refusal::{
@@ -44,6 +47,8 @@ use crate::command::rule_linked_worktree_target_tree::{
 use crate::command::rule_worktree_dirty::DirtyScope;
 use crate::command::the_guarded_commands::GuardedCommand;
 use crate::invocation::effective_target::EffectiveTarget;
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::ffi::OsString;
 use std::path::{
     Path,

@@ -132,7 +132,8 @@ fn the_first_command_makes_the_folder_private() {
 /// and a record mid-write is the same home's record.
 #[test]
 fn the_home_says_whether_it_holds_a_record() {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("registration-home-records");
+    let root: PathBuf =
+        crate::testing::disposable_test_folders::fixture("registration-home-records");
     let common: PathBuf = root.join(".git");
     std::fs::create_dir_all(common.as_path()).expect("the common directory");
     assert!(

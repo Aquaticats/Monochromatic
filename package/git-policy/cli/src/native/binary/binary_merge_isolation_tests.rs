@@ -24,13 +24,26 @@ use super::commit::{
     remove_settled,
     wrapped_commit,
 };
-use crate::support_fixture_service::Fixture;
-use crate::support_observation::{Observed, SERVICE_INSIDE_WRITE_NOTICE_PREFIX, SERVICE_STUCK_WRITE_NOTICE_PREFIX, TIMED_OUT_SIGNAL, WAIT_NOTICE_PREFIX, is_a_wait_notice, observe, without_hint_fields, without_wait_notices};
-use crate::support_native_git_command::direct;
-use crate::support_fixture_directories::fixture_executable::executable;
 use crate::support_fixture_directories::fixture;
-use crate::support_running_a_command_and_reading_the_answer::{git, repository};
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_service::Fixture;
+use crate::support_native_git_command::direct;
+use crate::support_observation::{
+    Observed,
+    SERVICE_INSIDE_WRITE_NOTICE_PREFIX,
+    SERVICE_STUCK_WRITE_NOTICE_PREFIX,
+    TIMED_OUT_SIGNAL,
+    WAIT_NOTICE_PREFIX,
+    is_a_wait_notice,
+    observe,
+    without_hint_fields,
+    without_wait_notices,
+};
 use crate::support_pipes_and_pseudo_terminals::pseudo_terminal_slave_name;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+};
 use crate::test_process_owner::spawn_owned;
 use git_policy_cli::merge::merge_isolation_journal::{
     MergeIntent,

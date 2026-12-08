@@ -230,7 +230,8 @@ fn a_helper_killed_before_it_records_leaves_the_claim_and_the_attempt_under_it()
     let mut helper: std::process::Command = std::process::Command::new("/usr/bin/sleep");
     helper.arg("60");
     let mut child: std::process::Child =
-        crate::testing::test_process_owner::spawn_owned(&mut helper).expect("the stand-in helper starts");
+        crate::testing::test_process_owner::spawn_owned(&mut helper)
+            .expect("the stand-in helper starts");
     child.kill().expect("the control kills the stand-in helper");
     let ended: std::process::ExitStatus = child.wait().expect("the stand-in helper ends");
     assert!(!ended.success(), "the stand-in died by a signal: {ended:?}");

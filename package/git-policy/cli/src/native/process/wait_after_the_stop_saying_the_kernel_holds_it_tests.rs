@@ -572,7 +572,8 @@ fn a_helper_held_below_the_step_is_the_process_the_line_names() {
         .arg("sleep 600 & echo $!; wait")
         .stdout(std::process::Stdio::piped());
     let mut step: std::process::Child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("a step with a helper");
+        crate::testing::test_process_owner::spawn_owned(&mut command)
+            .expect("a step with a helper");
     let helper_number: i32 = {
         use std::io::{
             BufRead,

@@ -321,7 +321,8 @@ fn a_document_that_does_not_parse_is_refused() {
 /// and a file that is there and unreadable still is.
 #[test]
 fn a_missing_file_is_no_refusal_and_an_unreadable_one_is() {
-    let folder: PathBuf = crate::testing::disposable_test_folders::fixture("probe-configuration-unreadable");
+    let folder: PathBuf =
+        crate::testing::disposable_test_folders::fixture("probe-configuration-unreadable");
     let absent: PathBuf = folder.join("nothing.jsonc");
     assert_eq!(
         read_configuration(absent.as_path()).expect("a missing file is no refusal"),
@@ -387,7 +388,8 @@ fn a_configuration_another_account_could_write_is_refused_with_its_own_word() {
 /// and the message says an empty file is not the same as no file.
 #[test]
 fn an_empty_file_is_refused_and_says_it_is_not_the_same_as_no_file() {
-    let folder: PathBuf = crate::testing::disposable_test_folders::fixture("probe-configuration-empty");
+    let folder: PathBuf =
+        crate::testing::disposable_test_folders::fixture("probe-configuration-empty");
     let file: PathBuf = folder.join("git-worktree-clone-mounts.jsonc");
     write_a_fixture_configuration_only_this_account_may_write(file.as_path(), "");
     let refusal: SourceRefusal =
@@ -410,7 +412,8 @@ fn an_empty_file_is_refused_and_says_it_is_not_the_same_as_no_file() {
 /// The file is read from disk and both names come from the same bytes.
 #[test]
 fn the_file_is_read_once_and_both_names_come_from_it() {
-    let folder: PathBuf = crate::testing::disposable_test_folders::fixture("probe-configuration-read");
+    let folder: PathBuf =
+        crate::testing::disposable_test_folders::fixture("probe-configuration-read");
     let file: PathBuf = folder.join("git-worktree-clone-mounts.jsonc");
     write_a_fixture_configuration_only_this_account_may_write(
         file.as_path(),

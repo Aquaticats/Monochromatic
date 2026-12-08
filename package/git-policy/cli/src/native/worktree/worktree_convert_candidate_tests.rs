@@ -15,7 +15,10 @@
 /// The rules under test.
 use super::inspect;
 /// Fixture folders and their removal.
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use std::path::{
     Path,
     PathBuf,

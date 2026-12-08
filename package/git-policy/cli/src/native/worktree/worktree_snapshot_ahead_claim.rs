@@ -49,8 +49,10 @@ use crate::worktree::add_timing_steps::{
 };
 use crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment;
 use crate::worktree::worktree_command_facts::AddPlan;
-use crate::worktree::worktree_snapshot_ahead::{AheadLook, pool_folder};
-use crate::worktree::worktree_snapshot_ahead_names::{POLL, ahead_key, candidates, made_at, over_kept};
+use crate::worktree::worktree_snapshot_ahead::{
+    AheadLook,
+    pool_folder,
+};
 use crate::worktree::worktree_snapshot_ahead_asks::AheadService;
 use crate::worktree::worktree_snapshot_ahead_claim_facts::identity_of_name;
 /// Import the plain facts the claim and its wait are written from.
@@ -63,6 +65,13 @@ use crate::worktree::worktree_snapshot_ahead_claim_facts::{
 use crate::worktree::worktree_snapshot_ahead_names::{
     AHEAD_KEPT,
     kept_in,
+};
+use crate::worktree::worktree_snapshot_ahead_names::{
+    POLL,
+    ahead_key,
+    candidates,
+    made_at,
+    over_kept,
 };
 use crate::worktree::worktree_snapshot_index_step::{
     Proof,

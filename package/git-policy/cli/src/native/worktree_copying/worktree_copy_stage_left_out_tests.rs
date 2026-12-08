@@ -4,7 +4,10 @@
 
 use super::*;
 use crate::foundation::path_bytes_in_records::hex_of_bytes;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 
 /// What:
 /// The five lists one stage records come back as they were written,

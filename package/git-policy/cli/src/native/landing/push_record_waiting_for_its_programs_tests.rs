@@ -33,7 +33,10 @@ use super::{
     with_programs_from,
 };
 use crate::landing::held_push_holder_and_verdict::proven_gone;
-use crate::landing::work_item_claim_taking::{ClaimsOfALook, claim_all_of};
+use crate::landing::work_item_claim_taking::{
+    ClaimsOfALook,
+    claim_all_of,
+};
 use crate::landing::work_item_enqueue::enqueue_waiting_for_its_programs;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_record::{
@@ -50,7 +53,10 @@ use crate::service::service_push_programs_held_in_memory::{
     held,
     remember,
 };
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_process_owner::spawn_owned;
 use std::path::{
     Path,

@@ -39,7 +39,8 @@ fn world(name: &str) -> World {
             origin.to_str().expect("a root that is text"),
         ],
     );
-    let repo: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
+    let repo: PathBuf =
+        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
     crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &[
@@ -198,7 +199,10 @@ fn the_command_that_is_printed_pushes_the_branch() {
 #[test]
 fn a_branch_with_nowhere_to_go_names_no_command() {
     let world: World = world("transport-gone-nowhere");
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(world.repo.as_path(), &["remote", "remove", "origin"]);
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        world.repo.as_path(),
+        &["remote", "remove", "origin"],
+    );
     let words: String = words_of(&world, TransportGone::TheServiceWasStartedAgain);
     assert!(words.contains("names no remote to push to"), "{words}");
     assert!(

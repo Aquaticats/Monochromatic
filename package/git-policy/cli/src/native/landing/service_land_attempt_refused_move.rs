@@ -130,7 +130,9 @@ pub(crate) fn judge_the_refused_move(
                     the.seq,
                     OPEN_EXTENSION,
                 ));
-                crate::service::service_server_land_group_owed_pushes::forget_what_a_batch_owes(&built.intent);
+                crate::service::service_server_land_group_owed_pushes::forget_what_a_batch_owes(
+                    &built.intent,
+                );
                 remove_start(the.context.journal.as_path(), the.seq);
                 let _let_go = crate::landing::the_commit_a_side_reference_did_not_keep::let_go_of_a_reference_only_while_it_names(&the.git, the.repository, the.scratch.as_str(), built.new.as_str());
                 return Ok(WhatTheRefusalSays::WriteAgain);

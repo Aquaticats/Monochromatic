@@ -3,7 +3,10 @@
 //! and is every other failure still a failure.
 
 use super::*;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use std::path::PathBuf;
 
 /// An absent entry is an answer:

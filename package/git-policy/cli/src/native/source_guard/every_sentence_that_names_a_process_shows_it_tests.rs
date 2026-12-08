@@ -50,8 +50,17 @@
 //! expect(formatCallsWithARawName(releaseSources())).toEqual([]);
 //! ```
 
-use crate::source_guard::source_scan_tests::tree::{CrateRoot, SourceFile, classified_sources};
-use crate::source_guard::source_scan_tests::{real_roots, release_root, source_root, write_tree};
+use crate::source_guard::source_scan_tests::tree::{
+    CrateRoot,
+    SourceFile,
+    classified_sources,
+};
+use crate::source_guard::source_scan_tests::{
+    real_roots,
+    release_root,
+    source_root,
+    write_tree,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -640,7 +649,8 @@ fn no_release_sentence_interpolates_a_name_another_program_chose_without_the_esc
 /// ```
 #[test]
 fn the_scan_finds_a_planted_sentence_that_does_not_show_its_name() {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("source-guard-process-names");
+    let root: PathBuf =
+        crate::testing::disposable_test_folders::fixture("source-guard-process-names");
     write_tree(
         root.as_path(),
         &[
@@ -690,7 +700,8 @@ fn the_scan_finds_a_planted_sentence_that_does_not_show_its_name() {
 /// ```
 #[test]
 fn a_sentence_that_binds_a_name_to_a_local_of_another_spelling_is_not_seen() {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("source-guard-process-name-locals");
+    let root: PathBuf =
+        crate::testing::disposable_test_folders::fixture("source-guard-process-name-locals");
     write_tree(
         root.as_path(),
         &[

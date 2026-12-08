@@ -20,15 +20,25 @@
 //! // expect(stderr).toContain('uncommitted changes in 1 path (for example shared.txt)');
 //! ```
 
+use super::worktree_snapshot::subvolume_repository;
+use crate::support::wrapped;
 use crate::support_btrfs_controls::on_btrfs_or_acknowledged;
+use crate::support_fixture_directories::{
+    fixture,
+    remove,
+};
 /// Import the shared fixtures,
 /// and the helpers of the snapshot controls.
 use crate::support_fixture_service::Fixture;
-use crate::support_observation::{Observed, observe};
-use crate::support_fixture_directories::{fixture, remove};
-use crate::support_running_a_command_and_reading_the_answer::{git, run_wrapped, stderr_of};
-use crate::support::wrapped;
-use super::worktree_snapshot::subvolume_repository;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    run_wrapped,
+    stderr_of,
+};
 use std::path::{
     Path,
     PathBuf,

@@ -4,8 +4,14 @@
 //! a stream cut at every length) panics the reader.
 
 use super::*;
-use crate::testing::disposable_test_folders::{fixture, remove};
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{git, git_output};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+    git,
+    git_output,
+};
 use crate::testing::test_support::fixture_repository_makers::repository;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{

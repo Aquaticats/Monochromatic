@@ -6,7 +6,10 @@
 use super::*;
 use crate::invocation::action::PushForward;
 use crate::push::auto_push_single_flight::PushGit;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use std::os::unix::process::ExitStatusExt;
 use std::path::{
@@ -508,7 +511,10 @@ fn a_push_whose_git_a_signal_ended_keeps_the_signal() {
     if std::env::var_os(PUSH_SIGNAL_CHILD_VARIABLE).is_some() {
         let root: PathBuf = fixture("push-signal");
         let stand_in: PathBuf = root.join("git");
-        crate::testing::test_support::fixture_executable::executable(stand_in.as_path(), b"#!/bin/sh\nkill -TERM $$\n");
+        crate::testing::test_support::fixture_executable::executable(
+            stand_in.as_path(),
+            b"#!/bin/sh\nkill -TERM $$\n",
+        );
         let forward = PushForward {
             real_git: stand_in,
             arguments: vec![

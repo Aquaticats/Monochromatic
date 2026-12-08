@@ -19,12 +19,18 @@
 
 use super::*;
 use crate::config::config_snapshot::read_config_snapshot;
-use crate::subvolume::subvolume_index_file_stat_fields::{fields_of, matches_stored};
+use crate::subvolume::subvolume_index_file_stat_fields::{
+    fields_of,
+    matches_stored,
+};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::fixture_content_decision::content_environment;
-use crate::testing::disposable_test_folders::{fixture, remove};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::git_context;
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_context;
 use crate::worktree::worktree_clean_state::CleanSource;
 use crate::worktree::worktree_ladder_test_support::hide_an_edit;
 use std::os::unix::ffi::OsStrExt;

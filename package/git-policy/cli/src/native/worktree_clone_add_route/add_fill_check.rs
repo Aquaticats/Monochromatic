@@ -57,10 +57,11 @@ pub(super) fn check_the_result(input: &FillInput<'_>) -> Result<(), String> {
             "the filled worktree's .git is not the pointer this add saved, so the fill is not the worktree the record names",
         ));
     }
-    let registration: PathBuf = crate::worktree::worktree_add_binding_registration_path::pointer_target(
-        input.clone_root,
-        pointer.as_slice(),
-    )?;
+    let registration: PathBuf =
+        crate::worktree::worktree_add_binding_registration_path::pointer_target(
+            input.clone_root,
+            pointer.as_slice(),
+        )?;
     if registration != input.admin_path {
         return Err(format!(
             "the filled worktree's pointer names {}, and this add's registration is {}",
@@ -80,15 +81,16 @@ pub(super) fn check_the_result(input: &FillInput<'_>) -> Result<(), String> {
                     "the registration's commondir is not there, so the fill is not whole",
                 );
             })?;
-    let resolved: PathBuf = crate::worktree::worktree_add_binding_registration_path::resolve_lexically(
-        registration.as_path(),
-        commondir
-            .strip_suffix(b"\n")
-            .unwrap_or(commondir.as_slice()),
-    )
-    .map_err(|()| {
-        return String::from("the registration's commondir leaves the file system root");
-    })?;
+    let resolved: PathBuf =
+        crate::worktree::worktree_add_binding_registration_path::resolve_lexically(
+            registration.as_path(),
+            commondir
+                .strip_suffix(b"\n")
+                .unwrap_or(commondir.as_slice()),
+        )
+        .map_err(|()| {
+            return String::from("the registration's commondir leaves the file system root");
+        })?;
     if resolved != input.common_dir
         && std::fs::canonicalize(resolved.as_path()).ok()
             != std::fs::canonicalize(input.common_dir).ok()

@@ -21,8 +21,15 @@
 use std::path::Path;
 
 use super::source_code_places_tests::is_code;
-use crate::source_guard::source_scan_tests::tree::{CrateRoot, classified_sources};
-use super::source_scan_tests::{real_roots, source_root, write_tree};
+use super::source_scan_tests::{
+    real_roots,
+    source_root,
+    write_tree,
+};
+use crate::source_guard::source_scan_tests::tree::{
+    CrateRoot,
+    classified_sources,
+};
 
 /// The call that starts a child the shipped relay reads and ends itself.
 const STARTS_A_RELAYED_CHILD: &str = "start_relaying(";

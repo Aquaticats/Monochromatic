@@ -13,18 +13,21 @@
 
 /// The reading under test.
 use super::untracked_files_the_tree_tracks;
-/// A disposable repository,
-/// its real Git and its removal.
-use crate::testing::test_support::REAL_GIT;
-use crate::command::command_test_support::{fixture, git};
-use crate::testing::disposable_test_folders::remove;
-use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::command::command_test_support::{
+    fixture,
+    git,
+};
 /// The provider,
 /// built on a fixture repository.
 use crate::repo_read::repository_facts_git_provider::{
     GitFacts,
     git_facts,
 };
+use crate::testing::disposable_test_folders::remove;
+/// A disposable repository,
+/// its real Git and its removal.
+use crate::testing::test_support::REAL_GIT;
+use crate::testing::test_support::fixture_repository_makers::repository;
 /// The file operations the controls make.
 use std::ffi::{
     OsStr,

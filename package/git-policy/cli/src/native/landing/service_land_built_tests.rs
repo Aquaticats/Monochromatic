@@ -13,9 +13,9 @@ use super::tests::{
 use super::*;
 use crate::landing::service_land_context::LandContext;
 use crate::landing::service_land_outcomes::Outcome;
+use crate::testing::disposable_test_folders::remove;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::git_text;
-use crate::testing::disposable_test_folders::remove;
 
 /// How many times the landing's Git children named `command`,
 /// from Git's trace2 start events.

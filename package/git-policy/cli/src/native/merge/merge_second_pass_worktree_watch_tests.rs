@@ -43,6 +43,11 @@ use crate::merge::merge_second_pass_worktree_watch_index::{
 };
 use crate::repo_read::repo_read_index::parse_index;
 use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::testing::helper_process_test_support::{
     helper_directory,
     in_a_helper_then,
@@ -50,10 +55,8 @@ use crate::testing::helper_process_test_support::{
     wait_for_file_while_a_helper_runs,
 };
 use crate::testing::test_support::REAL_GIT;
-use crate::testing::disposable_test_folders::{fixture, remove};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::worktree::worktree_identity::{
     WorktreeIdentity,
     resolve_worktree_identity,
@@ -774,7 +777,10 @@ fn the_answer_is_the_one_the_whole_file_parse_gives() {
     // const merged = gitOutput(repo, ['merge', 'topic']); expect(merged.status).toBe(1);
     // ```
     let merged: std::process::Output =
-        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(repo.as_path(), &["merge", "topic"]);
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+            repo.as_path(),
+            &["merge", "topic"],
+        );
     assert_eq!(
         merged.status.code(),
         Some(1),

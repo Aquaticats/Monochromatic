@@ -81,7 +81,8 @@ fn only_two_known_and_different_names_are_another_namespace() {
 /// one past it has.
 #[test]
 fn a_foreign_record_expires_only_after_the_patience() {
-    let directory: std::path::PathBuf = crate::testing::disposable_test_folders::fixture("pid-namespace-1");
+    let directory: std::path::PathBuf =
+        crate::testing::disposable_test_folders::fixture("pid-namespace-1");
     let fresh: std::path::PathBuf = record_aged(directory.as_path(), Duration::from_secs(60));
     assert!(!age_outlives_patience(measured_age(fresh.as_path())));
     let old: std::path::PathBuf = record_aged(directory.as_path(), forever_past());
@@ -108,7 +109,8 @@ fn a_foreign_record_expires_only_after_the_patience() {
 /// finding 3).
 #[test]
 fn a_record_with_no_measurable_time_says_which_case_it_is_and_a_gone_record_is_gone() {
-    let directory: std::path::PathBuf = crate::testing::disposable_test_folders::fixture("pid-namespace-2");
+    let directory: std::path::PathBuf =
+        crate::testing::disposable_test_folders::fixture("pid-namespace-2");
     assert_eq!(
         foreign_record_age(directory.join("absent.json").as_path()),
         RecordAge::Gone,
@@ -173,7 +175,8 @@ fn a_foreign_record_that_is_gone_is_finished_and_not_refused() {
 #[test]
 #[cfg(target_os = "linux")]
 fn a_foreign_owner_is_alive_until_its_record_expires() {
-    let directory: std::path::PathBuf = crate::testing::disposable_test_folders::fixture("pid-namespace-3");
+    let directory: std::path::PathBuf =
+        crate::testing::disposable_test_folders::fixture("pid-namespace-3");
     let fresh: std::path::PathBuf = record_aged(directory.as_path(), Duration::from_secs(60));
     let own: String = current_pid_namespace().expect("namespace");
     assert_eq!(

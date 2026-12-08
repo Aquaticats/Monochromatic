@@ -57,6 +57,11 @@ use crate::service::service_journal_records_read_from_the_journal::{
     DONE_RETAINED,
     prune_done,
 };
+use crate::service::service_own_worktree_gone_and_the_stop_of_its_socket::{
+    OwnWorktree,
+    own_worktree_state,
+    stop_own_socket_when_the_worktree_is_gone,
+};
 use crate::service::service_protocol_messages_and_name_checks::PROTOCOL_VERSION;
 use crate::service::service_server::serve;
 use crate::service::service_server_batch_and_idle_limits::IDLE_EXIT;
@@ -67,7 +72,6 @@ use crate::service::service_server_socket_binding::{
 };
 use crate::service::service_timing_life_lines::started_line;
 use crate::service::service_timing_log_entry::log;
-use crate::service::service_own_worktree_gone_and_the_stop_of_its_socket::{OwnWorktree, own_worktree_state, stop_own_socket_when_the_worktree_is_gone};
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::ffi::OsString;
 use std::path::PathBuf;

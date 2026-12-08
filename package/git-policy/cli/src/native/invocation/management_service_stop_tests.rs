@@ -20,7 +20,11 @@ use crate::service::service_protocol_messages_and_name_checks::{
     PROTOCOL_VERSION,
     ServiceMessage,
 };
-use crate::testing::disposable_test_folders::{fixture, remove, spawn_owned_quiet};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+    spawn_owned_quiet,
+};
 use crate::testing::test_process_owner::spawn_owned;
 use std::io::{
     Read,

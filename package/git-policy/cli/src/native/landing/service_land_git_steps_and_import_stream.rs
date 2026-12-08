@@ -29,7 +29,12 @@
 //! ```
 
 use crate::landing::service_land_follow_index_reset_git_questions::classify;
-use crate::landing::the_answer_of_one_git_step_of_a_side_reference::{StepAnswer, answering, answering_awaiting, take_ceiling_step};
+use crate::landing::the_answer_of_one_git_step_of_a_side_reference::{
+    StepAnswer,
+    answering,
+    answering_awaiting,
+    take_ceiling_step,
+};
 use crate::landing::the_commit_a_side_reference_did_not_keep::keep_an_unlanded_commit;
 use crate::service::service_protocol_messages_and_name_checks::{
     CommitRequest,

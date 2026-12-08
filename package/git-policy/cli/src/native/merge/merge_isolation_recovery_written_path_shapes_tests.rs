@@ -31,9 +31,9 @@ use super::readings::{
     the_mode_git_checks_out,
 };
 use crate::merge::merge_isolation_recovery_record::MergeRecoveryAction;
+use crate::testing::disposable_test_folders::remove;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::git_text;
-use crate::testing::disposable_test_folders::remove;
 use std::path::PathBuf;
 
 use crate::merge::merge_isolation_recovery_records::recover_interrupted_merges;

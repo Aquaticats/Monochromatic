@@ -385,7 +385,8 @@ fn a_program_that_cannot_start_is_a_start_failure() {
 #[cfg(unix)]
 #[test]
 fn a_child_released_late_is_swept_and_its_lock_stays_named() {
-    let root: std::path::PathBuf = crate::testing::disposable_test_folders::fixture("sweep-after-exit");
+    let root: std::path::PathBuf =
+        crate::testing::disposable_test_folders::fixture("sweep-after-exit");
     let heads: std::path::PathBuf = root.join(".git").join("refs").join("heads");
     std::fs::create_dir_all(heads.as_path()).expect("ref directory");
     let lock: std::path::PathBuf = heads.join("late.lock");
@@ -450,7 +451,8 @@ const HELD_UP_TEST_THREAD: Duration = Duration::from_millis(1500);
 #[cfg(unix)]
 #[test]
 fn a_tree_still_running_after_the_grace_is_swept_when_it_ends_and_its_lock_stays() {
-    let root: std::path::PathBuf = crate::testing::disposable_test_folders::fixture("sweep-lingering-member");
+    let root: std::path::PathBuf =
+        crate::testing::disposable_test_folders::fixture("sweep-lingering-member");
     let heads: std::path::PathBuf = root.join(".git").join("refs").join("heads");
     std::fs::create_dir_all(heads.as_path()).expect("ref directory");
     let lock: std::path::PathBuf = heads.join("lingering.lock");
@@ -458,8 +460,8 @@ fn a_tree_still_running_after_the_grace_is_swept_when_it_ends_and_its_lock_stays
     command.current_dir(root.as_path());
     let locks: LockLedger = LockLedger::before_start(&command)
         .with_judge(crate::lock::stale_ref_lock_killed_git::judge());
-    let mut ended: Child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("start the collected child");
+    let mut ended: Child = crate::testing::test_process_owner::spawn_owned(&mut command)
+        .expect("start the collected child");
     // `cat` lives until its input is closed, which the control does when it wants the member to end.
     let mut lingering: Child = crate::testing::test_process_owner::spawn_owned(
         Command::new("cat")

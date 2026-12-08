@@ -32,7 +32,10 @@ use std::path::{
 
 /// Create one empty fixture directory owned by this test process and test name.
 fn fixture(name: &str) -> PathBuf {
-    return crate::testing::disposable_test_folders::fixture_with_prefix("native-config-file", name);
+    return crate::testing::disposable_test_folders::fixture_with_prefix(
+        "native-config-file",
+        name,
+    );
 }
 
 /// Remove only the fixture directory this test created.

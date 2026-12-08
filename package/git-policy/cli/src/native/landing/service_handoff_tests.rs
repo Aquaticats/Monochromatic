@@ -18,7 +18,10 @@ use crate::landing::work_item_state_directories_and_claim_names::{
 };
 use crate::service::service_client_settings_and_watches::Activation;
 use crate::service::service_server_socket_binding::Bind;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_process_owner::spawn_owned;
 use std::time::Duration;
 
@@ -456,11 +459,13 @@ fn the_verdict_a_commit_records_flushes_nothing() {
         "and its directory once"
     );
     crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
-    crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs();
+    crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs(
+    );
     crate::landing::work_item_holding::hold(work.as_path(), &item, "1/2/3")
         .expect("the push is held");
     crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
-    crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs();
+    crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs(
+    );
     promote_the_push(&handoff, OID).expect("the gate approved the backup");
     assert_eq!(
         crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs(),
@@ -1338,7 +1343,8 @@ fn a_refusal_is_flushed_before_its_record_is_given_up() {
         crate::landing::work_item_holding_the_verdicts_and_the_promotion::BLOCKED,
     );
     crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
-    crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs();
+    crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs(
+    );
 
     let _reported = forget_the_push(
         &handoff,
@@ -1347,7 +1353,8 @@ fn a_refusal_is_flushed_before_its_record_is_given_up() {
         &Woken::default(),
     );
 
-    let files: Vec<std::path::PathBuf> = crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
+    let files: Vec<std::path::PathBuf> =
+        crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs();
     let directories: Vec<std::path::PathBuf> =
         crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_directory_syncs();
     assert!(
@@ -1488,20 +1495,21 @@ fn a_record_that_is_a_named_pipe_is_answered_at_once() {
         )
         .expect("an old record");
     let inside: std::path::PathBuf = handoff.git_dir.clone();
-    let answered = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
-        let held_lines: Vec<String> = held_push_notices(
-            inside.as_path(),
-            &TheRemoteHolds(false),
-            &the_service_is_not_woken(),
-        );
-        let queued_lines: Vec<String> = queued_push_notices(
-            inside.as_path(),
-            std::time::SystemTime::now(),
-            &TheRemoteHolds(false),
-            &the_service_is_not_woken(),
-        );
-        return (held_lines, queued_lines);
-    });
+    let answered =
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            let held_lines: Vec<String> = held_push_notices(
+                inside.as_path(),
+                &TheRemoteHolds(false),
+                &the_service_is_not_woken(),
+            );
+            let queued_lines: Vec<String> = queued_push_notices(
+                inside.as_path(),
+                std::time::SystemTime::now(),
+                &TheRemoteHolds(false),
+                &the_service_is_not_woken(),
+            );
+            return (held_lines, queued_lines);
+        });
     let Some((held_lines, queued_lines)) = answered else {
         panic!("a record that is a named pipe held the notices")
     };

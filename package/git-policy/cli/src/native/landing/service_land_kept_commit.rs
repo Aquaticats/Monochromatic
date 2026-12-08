@@ -27,8 +27,12 @@
 //! keepWhatTheBranchDoesNotShow(intent) // write refs/cli-git/kept/<seq>, or say why it could not be written
 //! ```
 
+use crate::landing::service_scratch_ref_names_and_values::{
+    RefValue,
+    kept_ref,
+    value_of,
+};
 use crate::landing::the_side_references_a_commit_is_kept_on::keep_the_batches_commit;
-use crate::landing::service_scratch_ref_names_and_values::{RefValue, kept_ref, value_of};
 use crate::service::service_journal_intent_text_and_parse::Intent;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 

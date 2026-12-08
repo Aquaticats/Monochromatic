@@ -6,7 +6,10 @@
 //! differing slot and fresh-lookup mismatch refuses it naming what is wrong.
 
 use super::*;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::worktree_clone_mount::clone_folder_identity::CloneFolderIdentity;
 use crate::worktree_clone_mount::clone_slot_walk_refusals::{
     WalkRefusal,

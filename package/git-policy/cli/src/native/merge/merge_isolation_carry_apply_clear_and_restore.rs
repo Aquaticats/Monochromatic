@@ -30,15 +30,20 @@ use crate::merge::merge_isolation_carry_notice::note_left_alone;
 use crate::merge::merge_isolation_carry_parts::Capture;
 /// What stood at a path when it was judged.
 use crate::merge::merge_isolation_carry_place_judgement::judged_of;
+/// The one step that lands a batch of writes,
+/// and what it came to.
+use crate::merge::merge_isolation_carry_write_batches::Batch;
 /// The write plan of one path.
 use crate::merge::merge_isolation_carry_write_forms::{
     FileWrite,
     IndexWrite,
 };
-/// The one step that lands a batch of writes,
-/// and what it came to.
-use crate::merge::merge_isolation_carry_write_batches::Batch;
-use crate::merge::merge_isolation_carry_writes::{LockWait, Step, StepResult, write_steps_awaiting};
+use crate::merge::merge_isolation_carry_writes::{
+    LockWait,
+    Step,
+    StepResult,
+    write_steps_awaiting,
+};
 /// The paths the merge changes,
 /// the state a path holds now,
 /// and the identity the write step checks before it replaces anything.

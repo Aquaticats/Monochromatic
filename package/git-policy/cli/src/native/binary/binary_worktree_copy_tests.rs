@@ -15,13 +15,24 @@
 //! // run(wrappedGit, ['worktree', 'add', ...]); expect(run(wrappedGit, ['monochromatic-git-policy-cli', 'check', '--all']).status).toBe(1);
 //! ```
 
+use super::support::dead_copy_owner;
+use crate::support::wrapped;
+use crate::support_fixture_directories::{
+    fixture,
+    remove,
+};
 /// Import the shared fixtures and the bounded process helpers.
 use crate::support_fixture_service::Fixture;
-use crate::support_observation::{Observed, observe};
-use super::support::dead_copy_owner;
-use crate::support_fixture_directories::{fixture, remove};
-use crate::support_running_a_command_and_reading_the_answer::{git, repository, run_wrapped, stderr_of};
-use crate::support::wrapped;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+    run_wrapped,
+    stderr_of,
+};
 use git_policy_cli::foundation::current_step_record::CurrentStepRecord;
 use git_policy_cli::transaction::transaction_git_request_and_reply_types::GitContext;
 use git_policy_cli::worktree_copying::worktree_copy_journal::{

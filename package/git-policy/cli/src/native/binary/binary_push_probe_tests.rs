@@ -12,12 +12,18 @@ use super::lfs_pre_push::{
     world,
     wrapped,
 };
-use crate::support_fixture_service::Fixture;
-use crate::support_observation::{Observed, observe};
-use crate::support_program_names_and_time_bound::REAL_GIT;
-use crate::support_fixture_directories::fixture_executable::executable;
 use crate::support_fixture_directories::fixture;
-use crate::support_running_a_command_and_reading_the_answer::{git, stderr_of};
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_program_names_and_time_bound::REAL_GIT;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    stderr_of,
+};
 use std::ffi::OsString;
 use std::path::{
     Path,

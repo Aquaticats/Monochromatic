@@ -64,7 +64,14 @@ use crate::command::command_test_completion::{
     git_completion,
     render_completion,
 };
-use crate::command::command_test_support::{assert_table_invariants, fixture, git, git_status, os_arguments, output_text};
+use crate::command::command_test_support::{
+    assert_table_invariants,
+    fixture,
+    git,
+    git_status,
+    os_arguments,
+    output_text,
+};
 use crate::testing::disposable_test_folders::remove;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use std::path::PathBuf;

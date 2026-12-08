@@ -23,14 +23,9 @@ use crate::worktree::worktree_add_binding_record::{
     Recorded,
     decode_record,
 };
-/// What proves the checkout whole or gone,
-/// re-exported so a reader and a control of the proof keep this module's path.
-pub(crate) use crate::worktree_copying::worktree_copy_interrupted_add_settlement_checkout_proof::{
-    INDEX,
-    INDEX_LOCK,
-    add_is_finished,
-};
-use crate::worktree_copying::worktree_copy_stage_claim::COMPLETE_SUFFIX;
+use crate::worktree_copying::worktree_copy_interrupted_add_settlement_checkout_proof::INDEX_LOCK;
+use crate::worktree_copying::worktree_copy_interrupted_add_settlement_checkout_proof::add_is_finished;
+use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::COMPLETE_SUFFIX;
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::{
     Path,
@@ -250,8 +245,11 @@ pub(crate) fn registration_directory(destination: &Path) -> Option<PathBuf> {
     )
     .ok()?;
     let resolved: PathBuf =
-        crate::worktree::worktree_add_binding_registration_path::pointer_target(destination, pointer.as_slice())
-            .ok()?;
+        crate::worktree::worktree_add_binding_registration_path::pointer_target(
+            destination,
+            pointer.as_slice(),
+        )
+        .ok()?;
     return resolved.is_dir().then_some(resolved);
 }
 

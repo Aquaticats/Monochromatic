@@ -25,11 +25,14 @@ use super::service_commit::{
     through_service,
     through_service_with,
 };
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_directories::fixture_executable::executable;
 use crate::support_fixture_service::Fixture;
 use crate::support_native_git_command::direct;
-use crate::support_fixture_directories::fixture_executable::executable;
-use crate::support_fixture_directories::fixture;
-use crate::support_running_a_command_and_reading_the_answer::{git, repository};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+};
 use git_policy_cli::foundation::the_build_of_the_process_runtime::SLOW_BUILD_VARIABLE;
 use git_policy_cli::service::service_journal_file_names::DONE_EXTENSION;
 use std::ffi::OsStr;
@@ -1440,7 +1443,8 @@ fn a_switch_to_another_branch_releases_the_attempt_tree_where_no_runtime_worker_
         )],
     );
     let stderr: String = the_switch_stopped_the_commit(&fixture, &scenario, &output);
-    let scratch: Vec<String> = crate::support_scratch_left_behind::left_behind(scenario.repo.as_path());
+    let scratch: Vec<String> =
+        crate::support_scratch_left_behind::left_behind(scenario.repo.as_path());
     assert!(scratch.is_empty(), "left {scratch:?}: {stderr}");
     let _killed = scenario.service.kill();
     let _waited = scenario.service.wait();

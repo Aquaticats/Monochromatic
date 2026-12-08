@@ -88,7 +88,8 @@ fn another_filesystem_names_no_dataset() {
 /// its source and its propagation.
 #[test]
 fn the_live_reader_finds_the_mount_holding_a_fixture_folder() {
-    let folder: PathBuf = crate::testing::disposable_test_folders::fixture("sweep-checkout-mount-live");
+    let folder: PathBuf =
+        crate::testing::disposable_test_folders::fixture("sweep-checkout-mount-live");
     std::fs::create_dir_all(folder.as_path()).expect("the fixture folder is made");
     let mount: CheckoutMount = LiveCheckoutMounts
         .mount_holding(folder.as_path())

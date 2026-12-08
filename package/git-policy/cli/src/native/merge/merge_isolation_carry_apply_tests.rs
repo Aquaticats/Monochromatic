@@ -14,10 +14,16 @@ use crate::merge::merge_isolation_carry_reads::changes_between;
 /// The ref of its own that keeps the capture's objects from `git gc`.
 use crate::merge::merge_isolation_carry_ref::keep_capture;
 use crate::merge::merge_isolation_carry_writes::LockWait;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::{git_context, git_text};
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{
+    git_context,
+    git_text,
+};
 use std::path::{
     Path,
     PathBuf,

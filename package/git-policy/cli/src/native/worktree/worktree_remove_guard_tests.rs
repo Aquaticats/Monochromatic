@@ -28,10 +28,18 @@ use crate::push::push_failure_notice::{
 };
 use crate::push::push_failure_notice_words::PushOutcome;
 use crate::subvolume::fs_beneath_names::handle_path;
-use crate::testing::disposable_test_folders::{age, fixture, remove, spawn_owned_quiet};
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{git, git_output};
-use crate::testing::test_support::git_context;
+use crate::testing::disposable_test_folders::{
+    age,
+    fixture,
+    remove,
+    spawn_owned_quiet,
+};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+    git,
+    git_output,
+};
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_context;
 use crate::worktree::worktree_clean::check_clean;
 // What:     `use crate::worktree::worktree_clean_stat_verdicts::CleanRefusalKind;` imports the kinds a
 //           cleanliness refusal names the state by.
@@ -1014,7 +1022,10 @@ fn a_finished_removal_keeps_a_submodules_repository_when_it_carried_no_force() {
         &["init", "--quiet", "--initial-branch=main"],
     );
     std::fs::write(submodule.join("unpushed.txt"), b"the only copy\n").expect("the file");
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(submodule.as_path(), &["add", "unpushed.txt"]);
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        submodule.as_path(),
+        &["add", "unpushed.txt"],
+    );
     crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         submodule.as_path(),
         &["commit", "--quiet", "--message=unpushed work"],

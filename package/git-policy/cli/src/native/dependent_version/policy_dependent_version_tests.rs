@@ -458,7 +458,10 @@ fn conflict_elsewhere(repo: &Path) {
         repo,
         &["commit", "--quiet", "--message=main", "--", "x.txt"],
     );
-    let _ = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(repo, &["merge", "--quiet", "side"]);
+    let _ = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+        repo,
+        &["merge", "--quiet", "side"],
+    );
 }
 
 /// Content the planner cannot use,
@@ -660,9 +663,12 @@ fn commit_naming(
     paths: &[&str],
 ) -> (LifecycleContent, PathBuf) {
     let head: String = String::from_utf8_lossy(
-        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(repo, &["rev-parse", "HEAD"])
-            .stdout
-            .as_slice(),
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+            repo,
+            &["rev-parse", "HEAD"],
+        )
+        .stdout
+        .as_slice(),
     )
     .trim()
     .to_string();

@@ -152,7 +152,8 @@ fn the_parent_record_and_every_slot_record_keep_their_bytes() {
 /// file where it was.
 #[test]
 fn a_store_without_staging_forms_loses_nothing() {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("doctor-staging-removal-none");
+    let root: PathBuf =
+        crate::testing::disposable_test_folders::fixture("doctor-staging-removal-none");
     let store_path: PathBuf = root.join("store");
     std::fs::create_dir(&store_path).expect("store folder");
     let identity: CloneFolderIdentity = CloneFolderIdentity {

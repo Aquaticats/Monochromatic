@@ -29,8 +29,8 @@ use super::fault::{
     verify_recovery,
 };
 use super::strace::strace_available_or_acknowledged;
-use crate::support_fixture_service::Fixture;
 use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::Fixture;
 use git_policy_cli::push::child_class::{
     CHILD_WAIT_VARIABLE,
     ChildClass,

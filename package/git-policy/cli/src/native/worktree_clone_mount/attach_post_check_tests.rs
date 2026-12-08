@@ -4,7 +4,10 @@
 
 use super::*;
 use crate::subvolume::fs_beneath_mount_facts::mount_id_of;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::worktree_clone_mount::STORE_HEADER;
 use crate::worktree_clone_mount::attached_mount_identity::{
     ATTACH_MOUNT_FLAGS,

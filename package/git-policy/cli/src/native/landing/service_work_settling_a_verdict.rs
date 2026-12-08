@@ -19,13 +19,19 @@
 //! ```
 
 use super::service_work_handlers_replanning_and_acceptance::*;
+use crate::landing::service_claim_renewal::HeldClaims;
 use crate::landing::service_work_drained_and_replanning::Replanning;
+use crate::landing::service_work_handlers_and_verdicts::Verdict;
 use crate::landing::service_work_planned_retry::PlannedRetry;
 use crate::landing::service_work_planned_retry::outcome_of;
 use crate::landing::service_work_planned_retry::planned_retry;
-use crate::landing::service_claim_renewal::HeldClaims;
-use crate::landing::service_work_handlers_and_verdicts::Verdict;
-use crate::landing::service_work_storage_awaited::{clear_push_failures_before_awaiting, record_no_remote_at_the_address_awaiting, record_push_failure_awaiting, record_push_report_awaiting, record_push_skip_awaiting};
+use crate::landing::service_work_storage_awaited::{
+    clear_push_failures_before_awaiting,
+    record_no_remote_at_the_address_awaiting,
+    record_push_failure_awaiting,
+    record_push_report_awaiting,
+    record_push_skip_awaiting,
+};
 use crate::landing::service_work_storage_claims_awaited::settle_all_awaiting;
 use crate::landing::work_item_record::Claimed;
 use crate::landing::work_item_state_directories_and_claim_names::{

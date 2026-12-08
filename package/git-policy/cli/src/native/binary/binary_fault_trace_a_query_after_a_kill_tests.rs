@@ -25,9 +25,12 @@ use super::fault::{
     panic_text,
     recovery_query_text,
 };
-use crate::support_fixture_service::Fixture;
-use crate::support_program_names_and_time_bound::{NATIVE_GIT_BOUND_SECONDS, RECOVERY_QUERY_BOUND_SECONDS};
 use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::Fixture;
+use crate::support_program_names_and_time_bound::{
+    NATIVE_GIT_BOUND_SECONDS,
+    RECOVERY_QUERY_BOUND_SECONDS,
+};
 use crate::support_running_a_command_and_reading_the_answer::repository;
 use std::ffi::OsStr;
 use std::panic::{

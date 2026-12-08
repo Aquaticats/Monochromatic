@@ -8,7 +8,10 @@ use crate::process::process_use_targets_and_answers::PROCESS_SCAN_CEILING;
 use crate::process::process_use_targets_and_answers::Unread;
 use crate::process::process_use_targets_and_answers::UseScan;
 use crate::process::process_use_targets_and_answers::UseTarget;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_process_owner::spawn_owned;
 use std::os::unix::fs::MetadataExt;
 use std::process::Command;

@@ -674,7 +674,10 @@ mod a_commit_reads_each_corrected_copy_once {
             refusal = refusal,
             real_git = crate::testing::test_support::REAL_GIT,
         );
-        crate::testing::test_support::fixture_executable::executable(shim.as_path(), script.as_bytes());
+        crate::testing::test_support::fixture_executable::executable(
+            shim.as_path(),
+            script.as_bytes(),
+        );
         // What: the context whose Git is the stand-in, with the in-process readers off.
         // Why:  an in-process reader would answer the listing without a start, and the count is of the starts.
         //

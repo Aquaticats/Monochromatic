@@ -8,10 +8,16 @@ use crate::foundation::blocking_jobs_within_the_budget::a_controls_answer::{
     AStatesAnswer,
     state_the_answer,
 };
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::{git_context, git_text};
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{
+    git_context,
+    git_text,
+};
 
 /// What:
 ///  A repository whose `core.abbrev` asks for a name longer than the last resort,

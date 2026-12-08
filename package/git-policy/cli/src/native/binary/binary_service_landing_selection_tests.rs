@@ -24,13 +24,22 @@ use super::service_commit::{
     Running,
     start,
 };
-use super::service_landing_support::{Case, case, compare, copy_beside};
+use super::service_landing_support::{
+    Case,
+    case,
+    compare,
+    copy_beside,
+};
 use crate::service_landing_support_the_record_a_landing_writes::finished;
 use crate::service_landing_support_what_a_repository_holds::text_of;
-use crate::support_fixture_service::Fixture;
 use crate::support_fixture_directories::fixture;
-use crate::support_running_a_command_and_reading_the_answer::{git, repository, run_direct};
+use crate::support_fixture_service::Fixture;
 use crate::support_observation::observe;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+    run_direct,
+};
 use std::ffi::OsStr;
 use std::path::{
     Path,
@@ -305,7 +314,8 @@ fn a_dry_run_and_the_status_formats_need_neither_the_transaction_nor_the_service
                 .exists(),
             "{line:?}: the transaction's area was not made"
         );
-        let left: Vec<String> = crate::support_scratch_left_behind::left_behind(served_repo.as_path());
+        let left: Vec<String> =
+            crate::support_scratch_left_behind::left_behind(served_repo.as_path());
         assert!(
             left.is_empty(),
             "{line:?}: no scratch directory of the service was made, and these were: {left:?}"

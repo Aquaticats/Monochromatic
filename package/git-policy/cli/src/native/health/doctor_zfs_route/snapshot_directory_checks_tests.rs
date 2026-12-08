@@ -35,8 +35,15 @@ use crate::health::doctor_zfs_route::check_outcome::{
     Check,
     CheckOutcome,
 };
-use crate::health::doctor_zfs_route::route_test_facts_names::{CHECKOUT, CHECKOUT_DATASET, CONTAINER_DATASET};
-use crate::health::doctor_zfs_route::route_test_facts_datasets::{DatasetBuilder, dataset};
+use crate::health::doctor_zfs_route::route_test_facts_datasets::{
+    DatasetBuilder,
+    dataset,
+};
+use crate::health::doctor_zfs_route::route_test_facts_names::{
+    CHECKOUT,
+    CHECKOUT_DATASET,
+    CONTAINER_DATASET,
+};
 use crate::health::doctor_zfs_route::zfs_checks_dataset_roles::{
     DatasetFacts,
     DatasetRole,

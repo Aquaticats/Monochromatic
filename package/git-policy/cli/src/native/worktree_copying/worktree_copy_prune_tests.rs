@@ -5,7 +5,10 @@
 //! and the run-record toggle.
 
 use super::*;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 
 /// The rule with run records skipped,
 /// which is what the crate ships.

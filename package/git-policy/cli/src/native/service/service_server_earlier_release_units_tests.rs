@@ -179,7 +179,10 @@ fn a_stand_in_client(
         "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\n{body}",
         record.display()
     );
-    crate::testing::test_support::fixture_executable::executable(program.as_path(), text.as_bytes());
+    crate::testing::test_support::fixture_executable::executable(
+        program.as_path(),
+        text.as_bytes(),
+    );
     return program;
 }
 

@@ -38,7 +38,10 @@ use crate::repo_read::repo_read_tree::{
     flatten_tree,
 };
 use crate::repo_read::the_fields_and_subject_of_a_commit::parse_commit;
-use crate::subvolume::subvolume_index_bytes::{be32, walk_entries};
+use crate::subvolume::subvolume_index_bytes::{
+    be32,
+    walk_entries,
+};
 use crate::subvolume::subvolume_index_file_options::repository_hash_length;
 use crate::subvolume::subvolume_index_rewrite_contract::StoredStat;
 use crate::worktree::worktree_clean_stat_verdicts::{

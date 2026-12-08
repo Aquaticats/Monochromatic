@@ -14,6 +14,7 @@ use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::
     PRIVATE_FILE_MODE,
     protect_path,
 };
+use crate::testing::disposable_test_folders::remove;
 use crate::testing::fixture_zfs_binding_record::{
     RegisteredSlot,
     a_registered_slot,
@@ -25,7 +26,6 @@ use crate::testing::mounted_dataset_table::{
     row,
 };
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::disposable_test_folders::remove;
 use crate::worktree::worktree_clean_stat_verdicts::{
     CleanRefusal,
     CleanRefusalKind,

@@ -22,11 +22,17 @@ use super::commit::{
     remove_settled,
     wrapped_commit,
 };
+use super::support::{
+    start_fixture_service,
+    start_fixture_service_in,
+};
+use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
 use crate::support_fixture_service_readiness::end_what_answers;
-use crate::support_fixture_directories::fixture;
-use crate::support_running_a_command_and_reading_the_answer::{git, repository};
-use super::support::{start_fixture_service, start_fixture_service_in};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+};
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::service::service_address_of_a_worktree::{
     socket_address_of,

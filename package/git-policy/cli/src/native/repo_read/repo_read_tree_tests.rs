@@ -100,8 +100,14 @@ fn subjects_join_the_first_paragraph() {
 #[test]
 fn a_tree_listed_before_is_not_read_again() {
     use crate::repo_read::repo_read_object::from_hex;
-        use crate::testing::disposable_test_folders::{fixture, remove};
-    use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{git, git_output};
+    use crate::testing::disposable_test_folders::{
+        fixture,
+        remove,
+    };
+    use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+        git,
+        git_output,
+    };
     let root = fixture("repo-read-tree-shared");
     let repo = root.join("repo");
     std::fs::create_dir(&repo).expect("dir");

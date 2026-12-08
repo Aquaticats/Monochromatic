@@ -9,9 +9,15 @@
 
 use super::*;
 use crate::push::auto_push_single_flight::PushGit;
-use crate::testing::test_support::{REAL_GIT, git_text};
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::{
+    REAL_GIT,
+    git_text,
+};
 use std::ffi::OsString;
 use std::path::{
     Path,

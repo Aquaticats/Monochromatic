@@ -26,14 +26,26 @@
 //! ```
 
 use super::commit::COMMIT_BOUND_SECONDS;
-use crate::support_fixture_service::Fixture;
-use crate::support_observation::{Observed, observe};
-use super::support::{bounded_for, wrapper_first_path};
-use crate::support_fixture_directories::{fixture, remove};
-use crate::support_running_a_command_and_reading_the_answer::{git, repository};
+use super::support::{
+    bounded_for,
+    wrapper_first_path,
+};
 /// The one place a test body runs in a child under a chosen mask,
 /// written once for both test targets.
 use super::umask_child_test_support::run_the_body_under_umask;
+use crate::support_fixture_directories::{
+    fixture,
+    remove,
+};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+};
 use std::path::{
     Path,
     PathBuf,

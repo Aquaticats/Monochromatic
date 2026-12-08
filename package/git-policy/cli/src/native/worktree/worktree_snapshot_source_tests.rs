@@ -5,14 +5,17 @@
 
 use super::*;
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
+use crate::testing::disposable_test_folders::{
+    age,
+    remove,
+};
 use crate::testing::parallel_test_support::{
     PATIENCE,
     hold_the_only_place,
 };
-use crate::testing::disposable_test_folders::{age, remove};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::git_context;
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_context;
 use crate::worktree::worktree_ladder_test_support::{
     commit_all,
     main_identity,
@@ -290,7 +293,8 @@ fn changed_paths_lists_nothing_for_files_the_stat_data_cannot_vouch_for_and_one_
 /// and a missed one would let a restore run under rules it never checked.
 #[test]
 fn changed_paths_notices_an_untracked_deep_attributes_file_under_literal_pathspec_mode() {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("changed-paths-literal-mode");
+    let root: PathBuf =
+        crate::testing::disposable_test_folders::fixture("changed-paths-literal-mode");
     let repo: PathBuf = repository(root.as_path(), "repo");
     tracked(repo.as_path(), "top.txt", b"top\n");
     commit_all(repo.as_path(), "first");

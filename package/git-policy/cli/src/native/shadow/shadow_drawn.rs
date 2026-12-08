@@ -62,11 +62,14 @@ use crate::shadow::shadow_drawn_renewal_reading::{
 /// and whether the worktree keeps its own `info`.
 use crate::shadow::shadow_links::keeps_its_own_info;
 /// The pool a member is drawn out of.
-use crate::shadow::shadow_pool::{members, pool_root};
-use crate::shadow::shadow_pool_sweeps::pool_key;
+use crate::shadow::shadow_pool::{
+    members,
+    pool_root,
+};
 /// What a tree must be for this invocation,
 /// which is the question a claim asks and a draw asks the same way.
 use crate::shadow::shadow_pool_member::refusal;
+use crate::shadow::shadow_pool_sweeps::pool_key;
 /// One Git start.
 use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,

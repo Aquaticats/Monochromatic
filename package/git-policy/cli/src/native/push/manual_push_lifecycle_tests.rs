@@ -8,7 +8,10 @@
 //! so `git show 642b6d72cb^` holds it.
 
 use super::*;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use std::path::{
     Path,

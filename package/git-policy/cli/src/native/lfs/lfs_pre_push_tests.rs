@@ -16,8 +16,11 @@ use crate::lfs::lfs_program_search::{
     ProgramSearch,
     missing_program_message,
 };
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_executable::executable;
-use crate::testing::disposable_test_folders::{fixture, remove};
 use std::path::PathBuf;
 
 /// A snapshot of `git config --list -z --show-scope` built from `(scope, key, value)` triples.

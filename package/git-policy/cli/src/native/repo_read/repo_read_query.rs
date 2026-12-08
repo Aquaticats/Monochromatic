@@ -36,8 +36,11 @@ use crate::repo_read::repo_read_layout::{
 };
 use crate::repo_read::repo_read_layout_environment_rules::env_config_avoids;
 use crate::repo_read::repo_read_object::name_length;
-use crate::repo_read::the_configuration_listing_and_a_remote_address::{config_list, remote_url};
-use crate::repo_read::repo_read_query_refs::{for_each_ref, rev_parse, symbolic_ref};
+use crate::repo_read::repo_read_query_refs::{
+    for_each_ref,
+    rev_parse,
+    symbolic_ref,
+};
 use crate::repo_read::repo_read_query_request_answer_and_context::Answer;
 use crate::repo_read::repo_read_query_request_answer_and_context::Query;
 use crate::repo_read::repo_read_query_request_answer_and_context::{
@@ -54,6 +57,10 @@ use crate::repo_read::the_answers_about_commits_trees_and_objects::{
 use crate::repo_read::the_answers_about_the_index_and_the_working_tree::{
     diff_cached,
     list_files,
+};
+use crate::repo_read::the_configuration_listing_and_a_remote_address::{
+    config_list,
+    remote_url,
 };
 use crate::repo_read::the_environment_and_config_a_content_answer_needs::{
     content_config_is_plain,

@@ -11,12 +11,12 @@
 //! so a reader checks each of those in a file that adds one.
 
 use super::*;
-#[cfg(test)]
-use crate::service::systemd_dbus_session_address::is_the_system_bus;
 use crate::service::systemd_dbus_manager_calls_and_error_names::MANAGER_INTERFACE;
 use crate::service::systemd_dbus_manager_calls_and_error_names::MANAGER_NAME;
 use crate::service::systemd_dbus_manager_calls_and_error_names::MANAGER_PATH;
 use crate::service::systemd_dbus_manager_calls_and_error_names::NO_SUCH_UNIT;
+#[cfg(test)]
+use crate::service::systemd_dbus_session_address::is_the_system_bus;
 use crate::service::systemd_dbus_session_address::session_bus_path;
 /// A comparison of two names that the control of issue 6813 asks about,
 /// which is named beside the other names this file reads rather than in the module it belongs to.

@@ -6,7 +6,10 @@
 use super::*;
 use crate::push::auto_push_awaiting::push_once;
 use crate::push::auto_push_single_flight::PushGit;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::git_text;
 use std::collections::BTreeMap;
@@ -781,10 +784,11 @@ fn a_branch_made_without_a_tracked_upstream_is_pushed_to_origin_as_before() {
             &format!("origin/{default}"),
         ],
     );
-    let upstream_before = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
-        &repo,
-        &["rev-parse", "--abbrev-ref", "feature@{upstream}"],
-    );
+    let upstream_before =
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+            &repo,
+            &["rev-parse", "--abbrev-ref", "feature@{upstream}"],
+        );
     assert!(
         !upstream_before.status.success(),
         "a branch made with --no-track tracks nothing"
@@ -976,15 +980,16 @@ fn remote_tip(
     remote: &Path,
     branch: &str,
 ) -> Option<String> {
-    let output = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
-        remote,
-        &[
-            "rev-parse",
-            "--verify",
-            "--quiet",
-            &format!("refs/heads/{branch}"),
-        ],
-    );
+    let output =
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+            remote,
+            &[
+                "rev-parse",
+                "--verify",
+                "--quiet",
+                &format!("refs/heads/{branch}"),
+            ],
+        );
     return output.status.success().then(|| {
         return String::from_utf8_lossy(&output.stdout).trim().to_owned();
     });

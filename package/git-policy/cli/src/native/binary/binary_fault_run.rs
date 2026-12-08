@@ -25,19 +25,25 @@
 //! process.kill(wrapper.pid, 'SIGTERM'); // the wrapper alone
 //! ```
 
-use crate::supervisor_judge::Judge;
-use crate::supervisor_limits::{Limits, Reason};
 use super::supervisor_proc::{
     Look,
     look_at,
     stat_of,
     tick,
 };
-use crate::support_fixture_service::Fixture;
-use crate::support_resource_limits::ServiceLaunch;
+use super::support::{
+    service_runtime,
+    wrapper_first_path,
+};
+use crate::supervisor_judge::Judge;
+use crate::supervisor_limits::{
+    Limits,
+    Reason,
+};
 use crate::support::hermetic;
+use crate::support_fixture_service::Fixture;
 use crate::support_native_git_command::read_from_start;
-use super::support::{service_runtime, wrapper_first_path};
+use crate::support_resource_limits::ServiceLaunch;
 use crate::test_process_owner::spawn_owned;
 use std::path::Path;
 use std::process::{

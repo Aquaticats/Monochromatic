@@ -32,17 +32,21 @@
 //! rememberRepository(commonDir); recordThisProcess(commonDir); noteChildStarted(child.pid);
 //! ```
 
-/// The identity of this process:
-/// its birth,
-/// the boot,
-/// the PID namespace and the machine.
-use crate::process::holder_identity_parts_and_the_readers_own_facts::{current_boot_id, current_machine_id, is_machine_id};
 /// The one identity spelling the commit service's marker uses,
 /// so one reader judges both.
 use crate::landing::service_index_identity::{
     BOOT_SEPARATOR,
     current_pid_scope,
     own_identity,
+};
+/// The identity of this process:
+/// its birth,
+/// the boot,
+/// the PID namespace and the machine.
+use crate::process::holder_identity_parts_and_the_readers_own_facts::{
+    current_boot_id,
+    current_machine_id,
+    is_machine_id,
 };
 /// The birth identity the platform reports for a process.
 use crate::process::process_identity::process_birth_identity;

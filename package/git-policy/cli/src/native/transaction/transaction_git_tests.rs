@@ -1,16 +1,6 @@
 //! Controls for the transaction Git runner against real Git.
 
 use super::*;
-#[cfg(test)]
-use crate::transaction::transaction_git_step_about_to_start::build_command;
-#[cfg(test)]
-use crate::transaction::transaction_git_step_about_to_start::input_file;
-#[cfg(test)]
-use crate::transaction::transaction_git_step_bounds::EXTRA_WAIT_FOR_THIS_THREAD;
-#[cfg(test)]
-use crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD;
-use crate::transaction::transaction_git_step_about_to_start::refused_by_the_system;
-use crate::transaction::transaction_git_step_rerun_and_end_rules::NO_REFLOG_SETTING;
 /// Where the landing a run serves writes the step it is inside.
 use crate::foundation::current_step_record::CurrentStepRecord;
 use crate::push::child_class::ChildClass;
@@ -19,17 +9,36 @@ use crate::service::wait_ceilings::{
     OBJECT_STEP_CEILING,
     PLUMBING_STEP_CEILING,
 };
-use crate::testing::test_support::fixture_notice_sinks::{ActionSink, SharedSink};
-use crate::testing::test_support::fixture_executable::executable;
-use crate::testing::disposable_test_folders::{fixture, remove};
-use crate::testing::test_support::{git_context, git_text};
-use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_alive::while_test_lives;
+use crate::testing::test_support::fixture_executable::executable;
+use crate::testing::test_support::fixture_notice_sinks::{
+    ActionSink,
+    SharedSink,
+};
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{
+    git_context,
+    git_text,
+};
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::transaction::transaction_git_request_and_reply_types::GitFailure;
 use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
 use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
 use crate::transaction::transaction_git_request_and_reply_types::command_text;
+#[cfg(test)]
+use crate::transaction::transaction_git_step_about_to_start::build_command;
+#[cfg(test)]
+use crate::transaction::transaction_git_step_about_to_start::input_file;
+use crate::transaction::transaction_git_step_about_to_start::refused_by_the_system;
+#[cfg(test)]
+use crate::transaction::transaction_git_step_bounds::EXTRA_WAIT_FOR_THIS_THREAD;
+#[cfg(test)]
+use crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD;
+use crate::transaction::transaction_git_step_rerun_and_end_rules::NO_REFLOG_SETTING;
 use crate::transaction::transaction_git_step_rerun_and_end_rules::{
     is_branch_write,
     is_side_ref_write,

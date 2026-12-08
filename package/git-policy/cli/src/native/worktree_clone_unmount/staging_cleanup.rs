@@ -397,7 +397,10 @@ pub fn make_staging_folder(
     return match made {
         Ok(made_now) => Ok(made_now),
         Err(error) => {
-            match crate::subvolume::fs_beneath_entries::a_directory_stands_at(cache, name.as_os_str()) {
+            match crate::subvolume::fs_beneath_entries::a_directory_stands_at(
+                cache,
+                name.as_os_str(),
+            ) {
                 Ok(true) => Ok(false),
                 Ok(false) | Err(_) => Err(format!(
                     "the staging folder {name:?} could not be made: {error}"

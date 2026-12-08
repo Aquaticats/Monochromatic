@@ -36,10 +36,6 @@ use crate::command::command_push::stackable_option_tokens;
 use crate::foundation::a_command_to_run_next::NextCommand;
 /// The diagnostic log of the wrapper.
 use crate::foundation::diagnostic_log::debug;
-/// The reconcile of an integrated push,
-/// the step it answers with,
-/// and the way into the runtime for one of its steps.
-use crate::push::auto_push_reconcile_run::{ReconcileStep, Reconciling};
 use crate::push::auto_push_reconcile_awaiting::enter_the_runtime;
 /// What every line a run adds begins with,
 /// which the line about a push that sent nothing repeats.
@@ -48,6 +44,13 @@ use crate::push::auto_push_reconcile_plan::Integrated;
 use crate::push::auto_push_reconcile_plan::{
     Reconcile,
     wording_of,
+};
+/// The reconcile of an integrated push,
+/// the step it answers with,
+/// and the way into the runtime for one of its steps.
+use crate::push::auto_push_reconcile_run::{
+    ReconcileStep,
+    Reconciling,
 };
 use crate::push::manual_push_probe::probe_manual_push_updates;
 /// The destination and object names the push would send.

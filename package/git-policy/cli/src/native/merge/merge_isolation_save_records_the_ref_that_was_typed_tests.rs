@@ -19,10 +19,16 @@
 /// The reading this file's controls hold to its answers.
 use super::the_ref_the_person_typed;
 use crate::merge::merge_isolation_git_reads::Session;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::{git_context, git_text};
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{
+    git_context,
+    git_text,
+};
 /// Real Git with the repository a control names,
 /// as an attempt names it.
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;

@@ -23,7 +23,10 @@ use crate::subvolume::subvolume_sync_pass_state_and_checks::SyncOptions;
 use crate::subvolume::subvolume_sync_pass_state_and_checks::SyncStats;
 use crate::subvolume::subvolume_test_support_hooked_platform::Hooked;
 use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use std::ffi::OsString;
 use std::fs::File;
 use std::os::unix::ffi::OsStrExt;

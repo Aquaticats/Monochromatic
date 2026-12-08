@@ -13,7 +13,10 @@ use crate::landing::service_index_placement::SYSTEM;
 use crate::landing::the_names_of_the_index_lock::Announce;
 use crate::landing::the_names_of_the_index_lock::lock_path_of;
 use crate::service::service_protocol_messages_and_name_checks::FailureCode;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use std::cell::{
     Cell,
     RefCell,
@@ -198,9 +201,10 @@ fn a_stale_marked_lock_stays_where_no_claim_can_be_placed() {
     let (root, index) = index_in("lock-creation-stale-marked");
     let lock: PathBuf = lock_path_of(&index);
     let dead: i64 = {
-        let mut child =
-            crate::testing::test_process_owner::spawn_owned(&mut std::process::Command::new("true"))
-                .expect("a short process");
+        let mut child = crate::testing::test_process_owner::spawn_owned(
+            &mut std::process::Command::new("true"),
+        )
+        .expect("a short process");
         let pid: i64 = i64::from(child.id());
         child.wait().expect("reaped");
         pid

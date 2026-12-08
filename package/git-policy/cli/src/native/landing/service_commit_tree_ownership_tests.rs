@@ -20,7 +20,10 @@ use crate::landing::service_prepare_ready_shapes::Scratch;
 /// What a submission came to.
 use crate::service::service_client_what_a_request_came_to::Submitted;
 /// Its own disposable directory.
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use std::path::PathBuf;
 
 /// What:

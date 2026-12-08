@@ -1,10 +1,13 @@
 //! Controls for shadow requests and removal.
 
 use super::*;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::git_context;
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_context;
 use crate::transaction::transaction_git::run_git_checked;
 use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
 

@@ -46,8 +46,17 @@ use std::path::{
     PathBuf,
 };
 
-use crate::source_guard::source_scan_tests::tree::{CrateRoot, SourceFile, classified_sources};
-use crate::source_guard::source_scan_tests::{real_roots, release_root, source_root, write_tree};
+use crate::source_guard::source_scan_tests::tree::{
+    CrateRoot,
+    SourceFile,
+    classified_sources,
+};
+use crate::source_guard::source_scan_tests::{
+    real_roots,
+    release_root,
+    source_root,
+    write_tree,
+};
 
 /// The wording that says a test-only wait is inside the release executable,
 /// which no document of this crate writes but this control's own file:
@@ -485,7 +494,8 @@ fn the_places_and_the_excuse_name_sources_this_crate_builds() {
 ///  so the control plants the wording where it belongs and reads the line it lands on.
 #[test]
 fn the_scan_finds_a_planted_sentence() {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("source-guard-marker-compiled-in");
+    let root: PathBuf =
+        crate::testing::disposable_test_folders::fixture("source-guard-marker-compiled-in");
     write_tree(
         root.as_path(),
         &[

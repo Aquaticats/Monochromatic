@@ -20,7 +20,10 @@
 use super::*;
 use crate::index::index_full::FullIndex;
 use crate::repo_read::repo_read_object_format::ObjectFormat;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use std::path::PathBuf;
 
 /// The length of one object name in a SHA-1 repository.

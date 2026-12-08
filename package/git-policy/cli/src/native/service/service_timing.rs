@@ -1,4 +1,3 @@
-
 /// The lines,
 /// their fields,
 /// and the escaping.

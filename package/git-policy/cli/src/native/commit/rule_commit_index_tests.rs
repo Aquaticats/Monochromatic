@@ -18,7 +18,12 @@ use super::{
     index_query_arguments,
     index_state_from_exit,
 };
-use crate::command::command_test_support::{git, git_output, os_arguments, repository_with_tracked_file};
+use crate::command::command_test_support::{
+    git,
+    git_output,
+    os_arguments,
+    repository_with_tracked_file,
+};
 use crate::testing::disposable_test_folders::remove;
 use std::ffi::OsString;
 use std::path::PathBuf;
@@ -115,13 +120,13 @@ fn real_git_exit_statuses_map_to_the_three_states() {
 #[test]
 fn the_index_check_starts_no_git() {
     use crate::repo_read::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE;
+    use crate::testing::disposable_test_folders::fixture;
     use crate::testing::recording_git::{
         recorded_starts,
         recording_context,
     };
-        use crate::testing::disposable_test_folders::fixture;
-    use crate::testing::test_support::git_text;
     use crate::testing::test_support::fixture_repository_makers::repository;
+    use crate::testing::test_support::git_text;
     use crate::transaction::transaction_git::run_git;
     use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
     let root: PathBuf = fixture("rule-commit-index-no-start");

@@ -37,15 +37,31 @@ use super::commit::{
     remove_settled,
     wrapped_commit,
 };
-use crate::supervisor_registry::{IdleHold, hold_idle_judgment};
-use crate::support_fixture_service::{Fixture, FixtureService};
-use crate::support_observation::{Observed, observe_raw};
-use crate::support_program_names_and_time_bound::REAL_GIT;
-use crate::support_native_git_command::direct;
-use crate::support_fixture_directories::fixture_executable::executable;
+use super::support::{
+    give_service_environment,
+    path_of_a_folder_that_links_only,
+};
+use crate::supervisor_registry::{
+    IdleHold,
+    hold_idle_judgment,
+};
 use crate::support_fixture_directories::fixture;
-use crate::support_running_a_command_and_reading_the_answer::{git, repository, stderr_of};
-use super::support::{give_service_environment, path_of_a_folder_that_links_only};
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_service::{
+    Fixture,
+    FixtureService,
+};
+use crate::support_native_git_command::direct;
+use crate::support_observation::{
+    Observed,
+    observe_raw,
+};
+use crate::support_program_names_and_time_bound::REAL_GIT;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+    stderr_of,
+};
 use git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory;
 use git_policy_cli::landing::work_item_kinds_and_their_names::WorkKind;
 use git_policy_cli::landing::work_item_record::WorkItem;

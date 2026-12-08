@@ -97,8 +97,9 @@ fn this_uid() -> u32 {
 ///  writes no readiness record of this machine
 ///  and opens no store or device of it.
 fn fixture_places(name: &str) -> ShutdownUnmountPlaces {
-    let root: PathBuf =
-        crate::testing::disposable_test_folders::fixture(format!("shutdown-unmount-mode-{name}").as_str());
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture(
+        format!("shutdown-unmount-mode-{name}").as_str(),
+    );
     let checkout: PathBuf = root.join("checkout");
     std::fs::create_dir_all(checkout.as_path()).expect("the fixture checkout is made");
     let places: ShutdownUnmountPlaces = ShutdownUnmountPlaces {

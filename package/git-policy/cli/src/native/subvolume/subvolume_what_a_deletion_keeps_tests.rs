@@ -4,7 +4,10 @@
 //! so the rule holds on any filesystem and needs no subvolume.
 
 use super::*;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 

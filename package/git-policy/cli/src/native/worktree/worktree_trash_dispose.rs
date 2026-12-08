@@ -44,6 +44,11 @@ use crate::foundation::blocking_jobs_within_the_budget::run_a_slow_job_or_in_tur
 use crate::foundation::parallel_budget::HostResources;
 use crate::landing::service_work_handlers_and_verdicts::Verdict;
 use crate::landing::work_item_record::WorkItem;
+use crate::worktree::worktree_trash_dispose_after_the_entries::settle_trash_removal;
+use crate::worktree::worktree_trash_dispose_the_reason_a_trash_stays::TrashLeft;
+use crate::worktree::worktree_trash_dispose_the_trash_held_open::ATrashToOpen;
+use crate::worktree::worktree_trash_dispose_the_trash_held_open::HeldTrash;
+use crate::worktree::worktree_trash_dispose_the_trash_held_open::prepare_trash_removal;
 use crate::worktree::worktree_trash_entries::{
     EntryRemoval,
     remove_entries,
@@ -57,11 +62,6 @@ use std::path::{
     PathBuf,
 };
 use std::sync::Arc;
-use crate::worktree::worktree_trash_dispose_after_the_entries::settle_trash_removal;
-use crate::worktree::worktree_trash_dispose_the_reason_a_trash_stays::TrashLeft;
-use crate::worktree::worktree_trash_dispose_the_trash_held_open::ATrashToOpen;
-use crate::worktree::worktree_trash_dispose_the_trash_held_open::HeldTrash;
-use crate::worktree::worktree_trash_dispose_the_trash_held_open::prepare_trash_removal;
 
 /// The most bytes of a work item record that is read:
 /// the manifest of one trash,

@@ -22,12 +22,24 @@
 //! // expect(runAsPrinted(printed).stderr).not.toContain('"policyId"');
 //! ```
 
-use crate::support_fixture_service::Fixture;
-use crate::support_observation::{Observed, observe_raw};
 use super::support::dead_copy_owner;
-use crate::support_fixture_directories::{fixture, remove};
-use crate::support_running_a_command_and_reading_the_answer::{git, porcelain, repository, run_wrapped, stderr_of};
 use crate::support::wrapped;
+use crate::support_fixture_directories::{
+    fixture,
+    remove,
+};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{
+    Observed,
+    observe_raw,
+};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    porcelain,
+    repository,
+    run_wrapped,
+    stderr_of,
+};
 use git_policy_cli::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
 use git_policy_cli::worktree_copying::worktree_copy_stage_claim::claim_stage_for_add_as;
 use std::ffi::OsStr;

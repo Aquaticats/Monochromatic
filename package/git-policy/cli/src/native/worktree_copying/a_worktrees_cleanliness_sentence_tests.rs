@@ -15,9 +15,18 @@
 //!  so each shape is followed from the repository to the sentence a person reads.
 
 use super::*;
-use crate::testing::disposable_test_folders::{fixture, remove};
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{git, git_output};
-use crate::testing::test_support::{git_context, git_text};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+    git,
+    git_output,
+};
+use crate::testing::test_support::{
+    git_context,
+    git_text,
+};
 use crate::worktree::worktree_clean_stat_verdicts::CleanRefusalKind;
 use crate::worktree_copying::the_slots_cleanliness::{
     TheLiveCleanliness,

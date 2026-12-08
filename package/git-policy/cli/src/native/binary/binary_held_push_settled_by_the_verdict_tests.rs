@@ -26,11 +26,18 @@
 //! ```
 
 use super::commit::remove_settled;
-use crate::support_fixture_service::{Fixture, FixtureService};
-use crate::support_observation::Observed;
-use crate::support_fixture_directories::fixture;
-use crate::support_running_a_command_and_reading_the_answer::{git, repository, run_wrapped};
 use super::support::start_fixture_service;
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::{
+    Fixture,
+    FixtureService,
+};
+use crate::support_observation::Observed;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+    run_wrapped,
+};
 use git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory;
 use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
     HELD,

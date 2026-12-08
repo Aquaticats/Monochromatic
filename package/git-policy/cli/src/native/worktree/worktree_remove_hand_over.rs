@@ -75,6 +75,7 @@ use crate::worktree::worktree_removal_leaving_that_outlives_its_record::{
 // import { ThroughTheService, aRecordIsQueued, queueTheRemoval, theRemovalOf } from './worktree_remove_hand_over_queue_and_wake';
 // ```
 use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::deleting_name;
+use crate::worktree::worktree_remove_hand_over_queue_and_wake::ToldOfHandOver;
 use crate::worktree::worktree_remove_hand_over_queue_and_wake::{
     ThroughTheService,
     a_record_is_queued,
@@ -88,7 +89,6 @@ use std::ffi::{
 };
 use std::fs::File;
 use std::path::Path;
-use crate::worktree::worktree_remove_hand_over_queue_and_wake::ToldOfHandOver;
 
 /// Import the tag every log line of this subject carries.
 use crate::worktree::worktree_remove_hand_over_begun_record::TAG;

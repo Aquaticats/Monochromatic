@@ -24,14 +24,24 @@
 //! expect(run(wrapped, ['worktree', 'add', '../free']).status).toBe(0); // finishes while `held` still runs
 //! ```
 
+use super::support::{
+    bounded_for,
+    wrapper_first_path,
+};
+use super::worktree_copy::repository_with_rules;
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_directories::{
+    fixture,
+    remove,
+};
 use crate::support_fixture_service::Fixture;
 use crate::support_observation::Observed;
-use super::support::{bounded_for, wrapper_first_path};
-use crate::support_fixture_directories::fixture_executable::executable;
-use crate::support_fixture_directories::{fixture, remove};
-use crate::support_running_a_command_and_reading_the_answer::{git, run_wrapped, stderr_of};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    run_wrapped,
+    stderr_of,
+};
 use crate::test_process_owner::spawn_owned;
-use super::worktree_copy::repository_with_rules;
 use std::os::unix::io::AsRawFd;
 use std::path::{
     Path,

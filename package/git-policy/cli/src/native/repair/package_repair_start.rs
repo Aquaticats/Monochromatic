@@ -32,10 +32,10 @@ use crate::foundation::blocking_job::run_blocking_job;
 use crate::process::stuck_children_reaped_when_the_kernel_lets_go::reap_soon;
 /// Import the start that rides out a refused start of a child.
 use crate::push::start_retry::RetryStart;
-use crate::repair::package_repair_start_gate::stop_group;
 use crate::repair::package_repair_start_gate::TheChildsStart;
 use crate::repair::package_repair_start_gate::TheStartGate;
 use crate::repair::package_repair_start_gate::TheStartsHolds;
+use crate::repair::package_repair_start_gate::stop_group;
 /// Import the child process handle the standard library starts,
 /// and the command it is started from.
 use std::process::{

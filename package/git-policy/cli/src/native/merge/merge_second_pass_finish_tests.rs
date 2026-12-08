@@ -257,9 +257,10 @@ fn a_todo_list_that_is_a_named_pipe_asks_for_no_editor_at_once() {
     crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(list.as_path(), 0o600)
         .expect("a named pipe where a todo list goes");
     let inside: PathBuf = root.clone();
-    let asked = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
-        return todo_needs_editor(inside.as_path());
-    });
+    let asked =
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            return todo_needs_editor(inside.as_path());
+        });
     let Some(needs) = asked else {
         panic!("a todo list that is a named pipe held the finish")
     };

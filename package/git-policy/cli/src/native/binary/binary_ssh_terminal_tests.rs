@@ -23,11 +23,17 @@
 //! ```
 
 use super::commit::remove_settled;
-use crate::support_fixture_service::Fixture;
-use super::support::{bounded_for, wrapper_first_path};
+use super::support::{
+    bounded_for,
+    wrapper_first_path,
+};
 use crate::support_fixture_directories::fixture;
-use crate::test_process_owner::{own_group, spawn_owned};
+use crate::support_fixture_service::Fixture;
 use crate::support_pipes_and_pseudo_terminals::pseudo_terminal_slave_name;
+use crate::test_process_owner::{
+    own_group,
+    spawn_owned,
+};
 use git_policy_cli::invocation::child_environment::NO_ANSWER_PROGRAM;
 use std::ffi::OsString;
 use std::io::Read;

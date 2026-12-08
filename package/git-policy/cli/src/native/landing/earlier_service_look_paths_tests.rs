@@ -4,7 +4,10 @@
 //! each answered in disposable folders of its own.
 
 use super::*;
-use crate::testing::disposable_test_folders::{fixture_with_prefix, remove};
+use crate::testing::disposable_test_folders::{
+    fixture_with_prefix,
+    remove,
+};
 use std::path::{
     Path,
     PathBuf,

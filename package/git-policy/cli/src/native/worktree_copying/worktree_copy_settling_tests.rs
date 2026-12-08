@@ -4,7 +4,10 @@
 //! and an entry that a neighbouring copy keeps rewriting.
 
 use super::*;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::worktree_copying::worktree_copy_ceiling::CopyCeiling;
 use crate::worktree_copying::worktree_copy_manifest::{
     LeftOut,
@@ -721,9 +724,10 @@ fn the_copy_answered<T: Send + 'static>(
     // ```ts
     // const stoppedShowingWork = !waitUntil(() => answered.value || began.elapsed() >= COPY_CEILING);
     // ```
-    let stopped_showing_work: bool = !crate::testing::test_support::test_support_wait_bounds::wait_until(&|| {
-        return answered.load(Ordering::Acquire) || began.elapsed() >= COPY_CEILING;
-    });
+    let stopped_showing_work: bool =
+        !crate::testing::test_support::test_support_wait_bounds::wait_until(&|| {
+            return answered.load(Ordering::Acquire) || began.elapsed() >= COPY_CEILING;
+        });
     if answered.load(Ordering::Acquire) {
         return match receiver.try_recv() {
             Ok(Ok(value)) => Ok(value),

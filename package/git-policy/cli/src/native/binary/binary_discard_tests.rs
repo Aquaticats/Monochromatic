@@ -18,15 +18,29 @@
 //! ```
 
 use super::commit::run_commit;
-use crate::support_fixture_directories::in_a_fixture_root_taking_any_name;
-use crate::support_fixture_service::Fixture;
-use crate::support_observation::{Observed, observe, observe_raw};
-use crate::support_program_names_and_time_bound::REAL_GIT;
-use crate::support_fixture_directories::fixture_executable::executable;
-use crate::support_fixture_directories::{fixture, remove};
-use crate::support_running_a_command_and_reading_the_answer::{git, porcelain, repository, run_direct, run_wrapped, stderr_of};
 use super::support::stub_manual_viewer;
 use crate::support::wrapped;
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_directories::in_a_fixture_root_taking_any_name;
+use crate::support_fixture_directories::{
+    fixture,
+    remove,
+};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{
+    Observed,
+    observe,
+    observe_raw,
+};
+use crate::support_program_names_and_time_bound::REAL_GIT;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    porcelain,
+    repository,
+    run_direct,
+    run_wrapped,
+    stderr_of,
+};
 use git_policy_cli::command::the_guarded_commands::GuardedCommand;
 use git_policy_cli::foundation::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 use git_policy_cli::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;

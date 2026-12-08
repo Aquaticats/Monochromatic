@@ -3,7 +3,10 @@
 use super::*;
 use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs;
 use crate::merge::merge_isolation_carry_parts as carry_parts;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 
 /// The intent every control uses.
 fn intent(

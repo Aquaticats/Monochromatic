@@ -6,7 +6,10 @@
 //!  and a `.git` the manifest does not name refuses.
 
 use super::exchange_the_git_entry;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::worktree_clone_add_route::add_exchange_preparation::prepare_the_exchange;
 use std::path::PathBuf;
 

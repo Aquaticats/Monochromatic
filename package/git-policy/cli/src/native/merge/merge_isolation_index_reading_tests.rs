@@ -6,10 +6,16 @@ use super::*;
 use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
 /// Fixtures,
 /// and the counters that weigh a pass (`foundation/collected_elements_looked_at.rs`).
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::{git_context, git_text};
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{
+    git_context,
+    git_text,
+};
 /// The paths a fixture repository is built under.
 use std::path::PathBuf;
 

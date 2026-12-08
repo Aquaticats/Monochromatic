@@ -19,7 +19,10 @@
 //! const answer = placeTheMount(plan); // { kind: 'mount-failed' } | { kind: 'mountpoint-unusable'; because }
 //! ```
 
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use std::os::unix::fs::MetadataExt;
 use std::path::{
     Path,

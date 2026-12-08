@@ -1,7 +1,3 @@
-use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::ANOTHER_FILESYSTEM;
-use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::A_MOUNT_POINT;
-use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::refused_as_not_empty;
-use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::what_is_there_now;
 use super::subvolume_remove_walk_boundary_and_refusal::{
     WalkRefusal,
     boundary_met_after_the_listing,
@@ -14,7 +10,11 @@ use crate::subvolume::fs_beneath_permissions::{
     open_directory_widening,
     widen_directory,
 };
+use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::A_MOUNT_POINT;
+use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::ANOTHER_FILESYSTEM;
 use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::Boundary;
+use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::refused_as_not_empty;
+use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::what_is_there_now;
 use std::ffi::{
     OsStr,
     OsString,

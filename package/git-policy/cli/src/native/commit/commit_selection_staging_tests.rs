@@ -154,9 +154,10 @@ fn a_pathspec_file_that_is_a_named_pipe_names_nothing_at_once() {
     crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(pipe.as_path(), 0o600)
         .expect("named pipe");
     let over: PathBuf = pipe.clone();
-    let answered = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
-        return selection_elements(&selection_naming_file(over.as_path(), false));
-    });
+    let answered =
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            return selection_elements(&selection_naming_file(over.as_path(), false));
+        });
     let Some(elements) = answered else {
         panic!("a pathspec file that is a named pipe held the commit")
     };
@@ -177,12 +178,13 @@ fn a_pathspec_file_that_is_a_named_pipe_is_unreadable_at_once() {
     crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(pipe.as_path(), 0o600)
         .expect("named pipe");
     let over: PathBuf = pipe.clone();
-    let answered = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
-        return matches!(
-            selection_items(&selection_naming_file(over.as_path(), false)),
-            Selected::Unreadable
-        );
-    });
+    let answered =
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            return matches!(
+                selection_items(&selection_naming_file(over.as_path(), false)),
+                Selected::Unreadable
+            );
+        });
     let Some(unreadable) = answered else {
         panic!("a pathspec file that is a named pipe held the commit")
     };

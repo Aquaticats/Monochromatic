@@ -32,11 +32,14 @@ use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 // ```ts
 // import { REAL_GIT, fixture, git, isolatedOverlay, remove, repository } from '../test_support';
 // ```
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::testing::test_support::REAL_GIT;
-use crate::testing::disposable_test_folders::{fixture, remove};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 // What:     `use crate::worktree::worktree_identity::WorktreeIdentity;` imports the shape of the repository a
 //           forwarded command runs in.
 // Why:      The facts of one invocation say which worktree the command stands in.

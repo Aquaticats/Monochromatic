@@ -9,11 +9,18 @@ use super::*;
 use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::take_file_syncs;
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use crate::subvolume::fs_kind::is_subvolume_root;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output;
-use crate::testing::test_support::{REAL_GIT, git_context, git_text};
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output;
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{
+    REAL_GIT,
+    git_context,
+    git_text,
+};
 use crate::worktree::the_names_and_the_manifest_of_the_trash::PendingTrash;
 use crate::worktree::worktree_add_binding::Bound;
 use crate::worktree::worktree_identity::WorktreeIdentity;

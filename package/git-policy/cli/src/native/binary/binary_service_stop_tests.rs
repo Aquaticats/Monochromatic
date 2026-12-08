@@ -17,8 +17,11 @@
 //! const seen = runWrapped(fixture, repo, ['monochromatic-git-policy-cli', 'service', 'stop']); // { code: 0, stdout: 'No commit service answers ...', stderr: '' }
 //! ```
 
+use crate::support_fixture_directories::{
+    fixture,
+    remove,
+};
 use crate::support_fixture_service::Fixture;
-use crate::support_fixture_directories::{fixture, remove};
 use crate::support_running_a_command_and_reading_the_answer::{
     repository,
     run_wrapped,

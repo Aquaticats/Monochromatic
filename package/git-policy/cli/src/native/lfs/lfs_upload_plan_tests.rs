@@ -10,8 +10,11 @@ use crate::lfs::lfs_upload_settings::GitQueryAwaiting;
 use crate::lfs::lfs_upload_settings::PlanError;
 use crate::lfs::lfs_upload_settings::Settings;
 use crate::lfs::lfs_upload_settings::read_settings;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::REAL_GIT;
-use crate::testing::disposable_test_folders::{fixture, remove};
 use std::path::PathBuf;
 
 /// An argument list from words.
@@ -1242,7 +1245,8 @@ fn submodule_pushes_are_marked_and_bypasses_plan_nothing() {
 ///  The keys are written to a file and read back with `git config --get-regexp`.
 #[test]
 fn the_query_pattern_selects_every_key_the_plan_reads() {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("lfs-upload-settings-pattern");
+    let root: PathBuf =
+        crate::testing::disposable_test_folders::fixture("lfs-upload-settings-pattern");
     let file: PathBuf = root.join("settings.gitconfig");
     std::fs::write(
         file.as_path(),

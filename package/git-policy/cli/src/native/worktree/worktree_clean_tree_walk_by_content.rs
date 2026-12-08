@@ -27,7 +27,10 @@ use crate::subvolume::fs_beneath_directory_chain::DirectoryChain;
 use crate::subvolume::fs_beneath_entries::entry_metadata_at;
 use crate::subvolume::fs_beneath_names::plain_components;
 use crate::subvolume::fs_beneath_open::open_root;
-use crate::subvolume::subvolume_index_file_stat_fields::{fields_of, matches_stored_exactly};
+use crate::subvolume::subvolume_index_file_stat_fields::{
+    fields_of,
+    matches_stored_exactly,
+};
 use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
 use crate::worktree::worktree_clean_content::{
     ContentJudge,

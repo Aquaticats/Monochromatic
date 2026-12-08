@@ -28,11 +28,18 @@ use crate::merge::merge_second_pass::tests::{
     corpus,
     tracked,
 };
-use crate::testing::test_support::{REAL_GIT, git_context, git_text};
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
+use crate::testing::test_support::{
+    REAL_GIT,
+    git_context,
+    git_text,
+};
 use crate::transaction::transaction_owner::current_transaction_owner;
 use crate::worktree::worktree_identity::resolve_worktree_identity;
 use std::ffi::OsString;
@@ -193,7 +200,8 @@ fn unmerge(
         .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
         .args(["update-index", "--index-info"])
         .stdin(std::process::Stdio::piped());
-    let mut child = crate::testing::test_process_owner::spawn_owned(&mut command).expect("git starts");
+    let mut child =
+        crate::testing::test_process_owner::spawn_owned(&mut command).expect("git starts");
     std::io::Write::write_all(
         &mut child.stdin.take().expect("piped input"),
         lines.as_bytes(),
@@ -1857,8 +1865,9 @@ fn hold_the_index_open_until_the_scan_sees_it(lock: &Path) -> Helper {
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null());
-    let holder: Helper =
-        Helper(crate::testing::test_process_owner::spawn_owned(&mut command).expect("a holder starts"));
+    let holder: Helper = Helper(
+        crate::testing::test_process_owner::spawn_owned(&mut command).expect("a holder starts"),
+    );
     let began: std::time::Instant = std::time::Instant::now();
     while !the_scan_sees(lock, holder.pid()) {
         assert!(

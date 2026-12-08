@@ -20,15 +20,25 @@ use crate::testing::descriptor_limit_child_test_support::{
     child_directory,
     started_this_test_in_a_child,
 };
+use crate::testing::disposable_test_folders::{
+    age,
+    fixture,
+    remove,
+};
 use crate::testing::parallel_test_support::{
     ONE_PLACE,
     PATIENCE,
     hold_the_only_place,
 };
-use crate::testing::disposable_test_folders::{age, fixture, remove};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::{git_context, git_text, open_descriptors, restore_limit, set_soft_limit};
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{
+    git_context,
+    git_text,
+    open_descriptors,
+    restore_limit,
+    set_soft_limit,
+};
 use crate::worktree::worktree_clean_stat_verdicts::CleanRefusal;
 use crate::worktree::worktree_clean_stat_verdicts::CleanRefusalKind;
 use crate::worktree::worktree_clean_stat_verdicts::StatEntry;

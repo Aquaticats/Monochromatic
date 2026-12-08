@@ -890,7 +890,8 @@ fn a_service_that_never_starts_ends_the_wait_when_the_manager_says_the_start_fai
     let service: UnixListener = listen(name.as_str());
     // The folder this control's fake manager reads its word from, which no other control writes and the fixture
     // removes however this test ends.
-    let folder: crate::support_fixture_service::Fixture = crate::support_fixture_directories::fixture("heartbeat-never-starts");
+    let folder: crate::support_fixture_service::Fixture =
+        crate::support_fixture_directories::fixture("heartbeat-never-starts");
     let waiting = client(watched_saying_what_its_folder_holds(
         name.as_str(),
         folder.root.as_path(),
@@ -972,7 +973,8 @@ fn a_service_that_starts_late_is_waited_for_while_the_manager_does_not_say_faile
 fn an_inactive_unit_is_asked_to_start_at_once_and_an_activating_one_is_not() {
     let name: String = address("inactive-unit");
     // The folder this control's fake manager reads its word from and notes its starts in.
-    let folder: crate::support_fixture_service::Fixture = crate::support_fixture_directories::fixture("heartbeat-inactive-unit");
+    let folder: crate::support_fixture_service::Fixture =
+        crate::support_fixture_directories::fixture("heartbeat-inactive-unit");
     let waiting = client(watched_saying_what_its_folder_holds(
         name.as_str(),
         folder.root.as_path(),
@@ -1071,7 +1073,8 @@ fn a_manager_that_cannot_be_asked_leaves_the_wait_to_the_start_wait() {
 #[test]
 fn a_waiting_command_keeps_its_scratch_directory_from_being_swept() {
     let name: String = address("keeps-scratch");
-    let fixture: crate::support_fixture_service::Fixture = crate::support_fixture_directories::fixture("heartbeat-keeps-scratch");
+    let fixture: crate::support_fixture_service::Fixture =
+        crate::support_fixture_directories::fixture("heartbeat-keeps-scratch");
     let root: PathBuf = fixture.root.join("scratch-root");
     let waiting_dir: PathBuf = root.join("waiting");
     let left_behind: PathBuf = root.join("left-behind");

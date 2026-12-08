@@ -3,7 +3,10 @@
 //! everything else is named and kept.
 
 use super::*;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::worktree_copying::worktree_copy_install_entry::capture_installed_path;
 use std::path::PathBuf;
 

@@ -22,14 +22,24 @@
 //! // expect(run.status).toBe(0); expect(run.stderr).toContain('no real Git follows this wrapper on PATH');
 //! ```
 
+use super::support::{
+    bounded,
+    link_real_git,
+};
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_directories::{
+    copy_executable,
+    fixture,
+    remove,
+};
 /// The shared fixtures,
 ///  bounded runs and observation of what a run showed its caller.
 use crate::support_fixture_service::Fixture;
-use crate::support_observation::{Observed, observe};
+use crate::support_observation::{
+    Observed,
+    observe,
+};
 use crate::support_program_names_and_time_bound::REAL_GIT;
-use super::support::{bounded, link_real_git};
-use crate::support_fixture_directories::{copy_executable, fixture, remove};
-use crate::support_fixture_directories::fixture_executable::executable;
 use crate::support_running_a_command_and_reading_the_answer::repository;
 /// Operating-system text,
 ///  for the one `PATH` value of a run.

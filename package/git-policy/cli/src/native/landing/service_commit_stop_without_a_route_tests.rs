@@ -5,7 +5,10 @@
 //! with no sentence about a service manager anywhere.
 
 use super::*;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use std::path::PathBuf;
 
 /// A Git directory that cannot be resolved is named with its cause,

@@ -28,8 +28,8 @@ use super::{
     move_aside_if_still_named,
 };
 use crate::command::command_test_support::fixture;
-use crate::testing::disposable_test_folders::remove;
 use crate::foundation::log_generations_kept_to_a_bound::UNPINNED_LOG;
+use crate::testing::disposable_test_folders::remove;
 use std::path::{
     Path,
     PathBuf,

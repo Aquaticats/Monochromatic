@@ -34,8 +34,10 @@
 //! which is what put it on a thread of its own.
 #![cfg(unix)]
 
-use crate::command::command_test_support::{fixture, os_arguments};
-use crate::testing::disposable_test_folders::remove;
+use crate::command::command_test_support::{
+    fixture,
+    os_arguments,
+};
 use crate::command::the_guarded_commands::GuardedCommand;
 use crate::conflict::discard_audit::AUDIT_RETENTION;
 use crate::conflict::discard_audit_record::AuditOutcome;
@@ -55,6 +57,7 @@ use crate::foundation::log_lines_appended_without_a_lock::{
     ROTATE_AT_BYTES,
     append_line,
 };
+use crate::testing::disposable_test_folders::remove;
 use std::path::{
     Path,
     PathBuf,

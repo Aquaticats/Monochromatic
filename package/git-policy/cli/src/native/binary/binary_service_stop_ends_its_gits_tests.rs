@@ -31,11 +31,11 @@ use super::commit::{
     git_text,
     remove_settled,
 };
-use crate::support_fixture_service::Fixture;
-use crate::support_fixture_directories::fixture_executable::executable;
 use crate::support_fixture_directories::fixture;
-use crate::test_process_owner::spawn_owned;
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_service::Fixture;
 use crate::support_fixture_service::test_alive::while_test_lives;
+use crate::test_process_owner::spawn_owned;
 use git_policy_cli::process::stop_of_the_service_noticed_by_its_children::{
     LAST_RESORT,
     SETTLE_CEILING,

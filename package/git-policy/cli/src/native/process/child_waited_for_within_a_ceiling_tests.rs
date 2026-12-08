@@ -25,7 +25,8 @@ fn quiet(line: &str) -> Child {
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    return crate::testing::test_process_owner::spawn_owned(&mut command).expect("the stand-in starts");
+    return crate::testing::test_process_owner::spawn_owned(&mut command)
+        .expect("the stand-in starts");
 }
 
 /// Whether the record of `pid` is in the process table,

@@ -14,8 +14,8 @@
 //! const before = threadsOf(service); const held = await connectMany(32); expect(threadsOf(service) - before).toBeLessThan(16);
 //! ```
 
-use crate::support_fixture_service::Fixture;
 use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::Fixture;
 use crate::test_process_owner::spawn_owned;
 use git_policy_cli::service::service_protocol_decode_service_answers::decode_service;
 use git_policy_cli::service::service_protocol_messages_and_name_checks::{

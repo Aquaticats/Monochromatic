@@ -22,10 +22,14 @@ use crate::index::index_stat::{
     StatData,
 };
 use crate::repo_read::repo_read_object_format::ObjectFormat;
-use crate::testing::disposable_test_folders::{age, fixture, remove};
+use crate::testing::disposable_test_folders::{
+    age,
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment;
-use crate::worktree_copying::worktree_copy_stage_leaf_copying::{
+use crate::worktree_copying::worktree_copy_stage_file_copying::{
     ClockPin,
     RECENT_CHANGE_NANOS,
     clock_reads,
@@ -58,12 +62,13 @@ fn blob_in(
     repo: &Path,
     content: &[u8],
 ) -> Vec<u8> {
-    let output: std::process::Output = crate::index::index_reset_file::support::git_starts::git_with(
-        repo,
-        &[],
-        &["hash-object", "-w", "--stdin"],
-        Some(content),
-    );
+    let output: std::process::Output =
+        crate::index::index_reset_file::support::git_starts::git_with(
+            repo,
+            &[],
+            &["hash-object", "-w", "--stdin"],
+            Some(content),
+        );
     assert!(
         output.status.success(),
         "git hash-object: {}",

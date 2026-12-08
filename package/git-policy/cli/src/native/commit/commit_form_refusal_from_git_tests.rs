@@ -28,8 +28,11 @@ use super::{
 };
 use crate::testing::disposable_test_folders::fixture;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::{git_context, git_text};
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{
+    git_context,
+    git_text,
+};
 use std::ffi::OsString;
 use std::path::PathBuf;
 

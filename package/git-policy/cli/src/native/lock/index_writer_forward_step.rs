@@ -66,10 +66,13 @@ use crate::merge::merge_second_pass_finish_step::{
     FinishAnswer,
     finishing_step,
 };
+use crate::merge::merge_second_pass_worktree::resolve_after;
 /// What the second pass answers,
 /// and the words a finish that failed adds.
-use crate::merge::merge_second_pass_worktree_resolution::{Resolution, the_words_of_a_failed_finish};
-use crate::merge::merge_second_pass_worktree::resolve_after;
+use crate::merge::merge_second_pass_worktree_resolution::{
+    Resolution,
+    the_words_of_a_failed_finish,
+};
 use crate::merge::merge_second_pass_worktree_watch::Watch;
 /// The watch of a branch a command that adds commits may have moved.
 #[cfg(unix)]
@@ -243,19 +246,20 @@ pub(crate) fn coordinated_step(
                 &mut std::io::stderr(),
                 finishes,
             );
-            let unfinished: Box<crate::merge::merge_second_pass_worktree_resolution::UnfinishedOperation> =
-                match resolution {
-                    Resolution::Nothing => {
-                        swept_after_a_merge(landed_window.as_ref(), &forward.identity, status);
-                        return CoordinatedStep::Done(after_the_run(
-                            &forward,
-                            watch.as_ref(),
-                            rules_mark.as_ref(),
-                            status,
-                        ));
-                    }
-                    Resolution::Handed(unfinished) => unfinished,
-                };
+            let unfinished: Box<
+                crate::merge::merge_second_pass_worktree_resolution::UnfinishedOperation,
+            > = match resolution {
+                Resolution::Nothing => {
+                    swept_after_a_merge(landed_window.as_ref(), &forward.identity, status);
+                    return CoordinatedStep::Done(after_the_run(
+                        &forward,
+                        watch.as_ref(),
+                        rules_mark.as_ref(),
+                        status,
+                    ));
+                }
+                Resolution::Handed(unfinished) => unfinished,
+            };
             // A finish is entered, and its first command is what runs next.
             finishes.entered();
             let step: CoordinatedForwardStep = CoordinatedForwardStep {

@@ -208,8 +208,10 @@ pub(crate) struct RegisteredSlot {
 /// ```
 pub(crate) fn a_registered_slot(name: &str) -> RegisteredSlot {
     let root: PathBuf = crate::testing::disposable_test_folders::fixture(name);
-    let repository: PathBuf =
-        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repository");
+    let repository: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(
+        root.as_path(),
+        "repository",
+    );
     let slot: PathBuf = root.join(SLOT_LAST_NAME);
     crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         repository.as_path(),

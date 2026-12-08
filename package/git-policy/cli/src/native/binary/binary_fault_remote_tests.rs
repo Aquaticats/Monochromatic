@@ -45,13 +45,20 @@ use super::commit::{
     remove_settled,
     wrapped_commit,
 };
-use crate::support_fixture_service::Fixture;
-use crate::support_observation::{Observed, observe};
-use crate::support_pipes_and_pseudo_terminals::close_on_exec_pipe;
 use super::support::decline_in_process_lfs_scan;
-use crate::support_fixture_directories::fixture_executable::executable;
 use crate::support_fixture_directories::fixture;
-use crate::support_running_a_command_and_reading_the_answer::{git, repository, stderr_of};
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_pipes_and_pseudo_terminals::close_on_exec_pipe;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+    stderr_of,
+};
 use std::ffi::OsStr;
 use std::fs::File;
 use std::io::Read;

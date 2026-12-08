@@ -172,8 +172,8 @@ pub fn hold_transaction(
         .args(["update-ref", "--stdin"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped());
-    let mut child: Child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("start git update-ref");
+    let mut child: Child = crate::testing::test_process_owner::spawn_owned(&mut command)
+        .expect("start git update-ref");
     let mut input: ChildStdin = child.stdin.take().expect("the input");
     let output = child.stdout.take().expect("the output");
     let script: String = format!("start\n{}\nprepare\n", commands.join("\n"));
@@ -207,8 +207,8 @@ pub fn idle_git(stage: &Stage) -> Held {
     command
         .args(["update-ref", "--stdin"])
         .stdin(Stdio::piped());
-    let mut child: Child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("start git update-ref");
+    let mut child: Child = crate::testing::test_process_owner::spawn_owned(&mut command)
+        .expect("start git update-ref");
     let input: ChildStdin = child.stdin.take().expect("the input");
     return Held {
         child,

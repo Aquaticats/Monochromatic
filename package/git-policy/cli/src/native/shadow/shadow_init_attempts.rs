@@ -125,9 +125,11 @@ fn apply_the_planted_cut(attempt: u32) {
         return;
     };
     if attempt == 1 {
-        crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
-            cell.set(Some(ceiling));
-        });
+        crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(
+            |cell| {
+                cell.set(Some(ceiling));
+            },
+        );
         return;
     }
     crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {

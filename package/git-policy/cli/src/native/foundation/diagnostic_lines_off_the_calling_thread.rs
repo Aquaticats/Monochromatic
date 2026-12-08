@@ -69,16 +69,30 @@ use crate::foundation::iso_time::now_iso;
 /// the reader's own state,
 /// and its control hooks,
 /// which this file gives the diagnostics' words and rules.
-use crate::foundation::lines_written_by_a_thread::{HandedOver, hand, wait_until_written, write_what_waits as queue_write_what_waits};
-use crate::foundation::the_queue_and_its_thread::{QueuePolicy, SharedQueue, start_the_queue};
+use crate::foundation::lines_written_by_a_thread::{
+    HandedOver,
+    hand,
+    wait_until_written,
+    write_what_waits as queue_write_what_waits,
+};
+/// The stream that is this process's standard error without the shared lock.
+use crate::foundation::standard_error_descriptor::StandardErrorDescriptor;
+use crate::foundation::the_queue_and_its_thread::{
+    QueuePolicy,
+    SharedQueue,
+    start_the_queue,
+};
 /// The queue's control hooks,
 /// and the one reader of its state,
 /// which only a control reads.
 #[cfg(test)]
 #[cfg(test)]
-use crate::foundation::the_queue_and_its_thread::{dropped_so_far as queue_dropped_so_far, give_the_thread as queue_give_the_thread, queued as queue_queued, the_reader_stopped as queue_the_reader_stopped};
-/// The stream that is this process's standard error without the shared lock.
-use crate::foundation::standard_error_descriptor::StandardErrorDescriptor;
+use crate::foundation::the_queue_and_its_thread::{
+    dropped_so_far as queue_dropped_so_far,
+    give_the_thread as queue_give_the_thread,
+    queued as queue_queued,
+    the_reader_stopped as queue_the_reader_stopped,
+};
 /// The record of the lines this thread wrote,
 /// which every line said here is remembered in.
 #[cfg(test)]

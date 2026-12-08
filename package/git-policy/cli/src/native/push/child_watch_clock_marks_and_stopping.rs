@@ -28,6 +28,10 @@ use crate::process::process_tree::{
     still_running,
 };
 use crate::process::stop_waits_while_a_member_cannot_be_interrupted::escalation_waits;
+use crate::push::child_watch_signalling_only_the_child_that_was_started::RootPin;
+use crate::push::child_watch_signalling_only_the_child_that_was_started::descendants_of_a_root_that_still_runs;
+use crate::push::child_watch_signalling_only_the_child_that_was_started::send_to_the_root;
+use crate::push::child_watch_signalling_only_the_child_that_was_started::the_root_is_still_there;
 use crate::push::push_progress::{
     Clock,
     Patience,
@@ -48,10 +52,6 @@ use std::time::{
     Instant,
 };
 use tokio::sync::mpsc::UnboundedReceiver;
-use crate::push::child_watch_signalling_only_the_child_that_was_started::RootPin;
-use crate::push::child_watch_signalling_only_the_child_that_was_started::descendants_of_a_root_that_still_runs;
-use crate::push::child_watch_signalling_only_the_child_that_was_started::send_to_the_root;
-use crate::push::child_watch_signalling_only_the_child_that_was_started::the_root_is_still_there;
 
 /// How long a stopped child gets to end after the polite stop signal before it is killed,
 /// and how long a stop waits after the kill for a member the kernel holds.

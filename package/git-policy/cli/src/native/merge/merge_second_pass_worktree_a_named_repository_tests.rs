@@ -24,7 +24,6 @@
 //! ```
 
 use super::*;
-use crate::merge::merge_second_pass_worktree_resolution::Resolution;
 use crate::invocation::forwarded_command::{
     ResolvedCommand,
     Route,
@@ -35,16 +34,20 @@ use crate::merge::merge_second_pass::tests::{
     corpus,
     tracked,
 };
+use crate::merge::merge_second_pass_worktree_resolution::Resolution;
 use crate::merge::merge_second_pass_worktree_watch::Watch;
 use crate::merge::merge_second_pass_worktree_watch::watch_before;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
+use crate::testing::test_support::REAL_GIT;
+use crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within;
+use crate::testing::test_support::fixture_git_commands::query_answer::QueryAnswer;
 /// The bound and the answer of one real-Git query this file makes.
 use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
-use crate::testing::test_support::fixture_git_commands::query_answer::QueryAnswer;
-use crate::testing::test_support::REAL_GIT;
-use crate::testing::disposable_test_folders::{fixture, remove};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within;
-use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::worktree::worktree_identity::{
     WorktreeIdentity,
     resolve_worktree_identity,
@@ -162,7 +165,8 @@ fn plain_repository(
     parent: &Path,
     name: &str,
 ) -> PathBuf {
-    let repo: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(parent, name);
+    let repo: PathBuf =
+        crate::testing::test_support::fixture_repository_makers::repository(parent, name);
     a_word_conflict_between_main_and_topic(repo.as_path(), &|arguments: &[&str]| {
         git(repo.as_path(), arguments);
     });

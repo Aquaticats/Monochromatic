@@ -104,7 +104,8 @@ fn only_a_missing_task_is_gone() {
 #[test]
 fn a_record_reads_from_a_fixture_tree() {
     let tree: std::path::PathBuf =
-        crate::testing::fixture_support_shared_by_both_test_targets::fixture_root().join("process-record-reads");
+        crate::testing::fixture_support_shared_by_both_test_targets::fixture_root()
+            .join("process-record-reads");
     let _removed: std::io::Result<()> = std::fs::remove_dir_all(&tree);
     let folder: std::path::PathBuf = tree.join("777");
     std::fs::create_dir_all(folder.as_path()).expect("the task's folder");
@@ -127,7 +128,8 @@ fn a_record_reads_from_a_fixture_tree() {
 #[test]
 fn a_zombie_is_gone() {
     let tree: std::path::PathBuf =
-        crate::testing::fixture_support_shared_by_both_test_targets::fixture_root().join("process-record-zombie");
+        crate::testing::fixture_support_shared_by_both_test_targets::fixture_root()
+            .join("process-record-zombie");
     let _removed: std::io::Result<()> = std::fs::remove_dir_all(&tree);
     let folder: std::path::PathBuf = tree.join("9");
     std::fs::create_dir_all(folder.as_path()).expect("the task's folder");

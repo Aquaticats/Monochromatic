@@ -9,11 +9,28 @@
 //! const (scene, staging) = aSceneWithAStagingIndex(); const done = landingResetCarrying(.., staging); expect(entryOf('a').stat).toEqual(statOfFile('a'));
 //! ```
 
-use crate::index::index_reset_file::support::scene_asked_for::{Edit, Plan, Scene};
-use crate::index::index_reset_file::support::scene_and_copy::{copy_of, finish, scene};
-use crate::index::index_reset_file::support::reads_after_a_reset::{entry_of, index_bytes, listing, named, stat_of_file};
 use crate::index::index_reset_file::support::git_starts::git_with;
-use crate::index::index_reset_file::support::the_landings_reset::{landing_reset, landing_reset_carrying};
+use crate::index::index_reset_file::support::reads_after_a_reset::{
+    entry_of,
+    index_bytes,
+    listing,
+    named,
+    stat_of_file,
+};
+use crate::index::index_reset_file::support::scene_and_copy::{
+    copy_of,
+    finish,
+    scene,
+};
+use crate::index::index_reset_file::support::scene_asked_for::{
+    Edit,
+    Plan,
+    Scene,
+};
+use crate::index::index_reset_file::support::the_landings_reset::{
+    landing_reset,
+    landing_reset_carrying,
+};
 use crate::index::index_reset_worktree_stat_carried::{
     Carried,
     INDEX_ENTRIES_PER_PROVEN_PATH,
@@ -26,7 +43,10 @@ use crate::index::index_stat::{
 };
 use crate::landing::service_land_follow::index_reset::IndexPaths;
 use crate::testing::disposable_test_folders::age;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{git, git_output};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+    git,
+    git_output,
+};
 use crate::testing::test_support::git_context;
 use std::path::{
     Path,

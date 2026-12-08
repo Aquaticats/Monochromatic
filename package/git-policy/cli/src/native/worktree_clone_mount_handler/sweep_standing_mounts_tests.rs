@@ -18,9 +18,7 @@
 //! ```
 
 use super::{
-    LiveMountTableSource,
     LiveStandingMounts,
-    MountTableSource,
     StandingMounts,
     is_this_clones_own_mount,
     the_facts_are_a_datasets_own_mount,
@@ -36,6 +34,10 @@ use crate::worktree_clone_mount_handler::sweep_standing_mount_source::{
     MountSourceAnswer,
     MountSourceByNumber,
     STATMOUNT_NUMBER,
+};
+use crate::worktree_clone_mount_handler::sweep_standing_mounts_kernel_table::{
+    LiveMountTableSource,
+    MountTableSource,
 };
 use std::cell::RefCell;
 use std::os::unix::ffi::OsStrExt as _;
@@ -231,7 +233,8 @@ impl ShapedSlot {
     /// Build one,
     /// with the tmpfs carrying both enforced flags.
     fn build(name: &str) -> Self {
-        let checkout: PathBuf = crate::testing::disposable_test_folders::fixture(name).join("checkout");
+        let checkout: PathBuf =
+            crate::testing::disposable_test_folders::fixture(name).join("checkout");
         let slot: PathBuf = checkout.join(".claude").join("worktrees").join("one");
         std::fs::create_dir_all(slot.as_path()).expect("the slot folder is made");
         mount_tmpfs(

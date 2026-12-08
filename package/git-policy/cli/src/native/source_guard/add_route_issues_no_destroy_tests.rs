@@ -33,8 +33,14 @@
 use std::path::Path;
 
 use super::blocking_code_off_the_runtime_tests::read_the_code_of;
-use crate::source_guard::source_scan_tests::tree::{CrateRoot, classified_sources};
-use crate::source_guard::source_scan_tests::{real_roots, source_root};
+use crate::source_guard::source_scan_tests::tree::{
+    CrateRoot,
+    classified_sources,
+};
+use crate::source_guard::source_scan_tests::{
+    real_roots,
+    source_root,
+};
 
 /// The folder whose release files may not name a destroying entry,
 /// which is the add's own.

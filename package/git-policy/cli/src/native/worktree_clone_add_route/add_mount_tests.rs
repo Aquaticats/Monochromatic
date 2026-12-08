@@ -6,7 +6,10 @@ use super::{
     MOUNT_WAIT,
     the_mount_at,
 };
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use std::path::PathBuf;
 
 #[test]

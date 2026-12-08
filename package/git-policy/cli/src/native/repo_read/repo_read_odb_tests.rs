@@ -10,11 +10,20 @@ use crate::repo_read::repo_read_object::{
     ObjectKind,
     from_hex,
 };
-use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
-use crate::testing::test_support::{REAL_GIT, git_text};
-use crate::testing::disposable_test_folders::{fixture, remove};
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{git, git_output};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+    git,
+    git_output,
+};
+use crate::testing::test_support::{
+    REAL_GIT,
+    git_text,
+};
 use std::ffi::OsString;
 
 /// A repository with a large file edited many times (so a repack makes deltas),

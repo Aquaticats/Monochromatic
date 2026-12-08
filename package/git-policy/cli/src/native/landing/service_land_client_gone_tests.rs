@@ -20,8 +20,8 @@ use crate::landing::the_names_of_the_index_lock::{
     Announcer,
 };
 use crate::service::service_journal_file_names::OPEN_EXTENSION;
-use crate::testing::test_support::git_text;
 use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::git_text;
 use std::path::Path;
 use std::sync::atomic::{
     AtomicUsize,

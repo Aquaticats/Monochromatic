@@ -43,7 +43,10 @@ use super::tests::{
     world,
 };
 use super::*;
-use crate::landing::service_claim_watch::{ClaimWatch, WATCH_DIRECTORY};
+use crate::landing::service_claim_watch::{
+    ClaimWatch,
+    WATCH_DIRECTORY,
+};
 use crate::landing::service_claim_watch_writing_a_note::next_service_note_point;
 use crate::landing::service_handoff::{
     ServiceHandoff,
@@ -57,8 +60,8 @@ use crate::service::service_fault::hooks::{
     hold_on_any_thread,
 };
 use crate::service::service_server_serve_settings::ServeSettings;
-use crate::testing::test_support::git_text;
 use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::git_text;
 use std::time::{
     Duration,
     Instant,

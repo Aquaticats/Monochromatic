@@ -76,9 +76,10 @@ fn a_commondir_that_is_a_named_pipe_is_not_a_worktree_of_the_repository() {
     )
     .expect("a named pipe where a commondir goes");
     let inside: std::path::PathBuf = linked.clone();
-    let asked = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
-        return belongs_to(inside.as_path(), ours.as_path());
-    });
+    let asked =
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            return belongs_to(inside.as_path(), ours.as_path());
+        });
     let Some(belongs) = asked else {
         panic!("a `commondir` that is a named pipe held the head question")
     };
@@ -95,15 +96,17 @@ fn a_commondir_that_is_a_named_pipe_is_not_a_worktree_of_the_repository() {
 /// opening a named pipe for reading waits for a writer that may never come.
 #[test]
 fn a_head_that_is_a_named_pipe_cannot_answer_at_once() {
-    let root: std::path::PathBuf = crate::testing::disposable_test_folders::fixture("head-named-pipe");
+    let root: std::path::PathBuf =
+        crate::testing::disposable_test_folders::fixture("head-named-pipe");
     let git_dir: std::path::PathBuf = root.join("git");
     std::fs::create_dir_all(git_dir.as_path()).expect("the Git directory");
     crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(git_dir.join("HEAD").as_path(), 0o600)
         .expect("a named pipe where HEAD goes");
     let inside: std::path::PathBuf = git_dir.clone();
-    let asked = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
-        return head_file(inside.as_path(), inside.as_path());
-    });
+    let asked =
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            return head_file(inside.as_path(), inside.as_path());
+        });
     let Some(answer) = asked else {
         panic!("a `HEAD` that is a named pipe held the head question")
     };
@@ -115,7 +118,9 @@ fn a_head_that_is_a_named_pipe_cannot_answer_at_once() {
     // The read this module made before, on the same fixture under the same bound, so the bound above is shown to see a wait.
     let head: std::path::PathBuf = git_dir.join("HEAD");
     let waited =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || return std::fs::read(head).ok());
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            return std::fs::read(head).ok();
+        });
     assert!(
         waited.is_none(),
         "a plain read of the same name waits, so the bound above can see a wait"
@@ -129,10 +134,16 @@ fn a_head_that_is_a_named_pipe_cannot_answer_at_once() {
 /// and the other answer is the opposite.
 #[test]
 fn the_checked_out_state_is_read_for_a_branch_and_for_a_detached_head() {
-        use crate::testing::disposable_test_folders::{fixture, remove};
+    use crate::testing::disposable_test_folders::{
+        fixture,
+        remove,
+    };
     use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-    use crate::testing::test_support::{git_context, git_text};
     use crate::testing::test_support::fixture_repository_makers::repository;
+    use crate::testing::test_support::{
+        git_context,
+        git_text,
+    };
     let root = fixture("head-still-checked-out");
     let repo = repository(root.as_path(), "repo");
     let common = repo.join(".git");
@@ -171,10 +182,13 @@ fn the_checked_out_state_is_read_for_a_branch_and_for_a_detached_head() {
 /// branch is never taken for the linked worktree's.
 #[test]
 fn a_linked_worktrees_head_is_read_from_its_own_git_directory() {
-        use crate::testing::disposable_test_folders::{fixture, remove};
+    use crate::testing::disposable_test_folders::{
+        fixture,
+        remove,
+    };
     use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-    use crate::testing::test_support::git_context;
     use crate::testing::test_support::fixture_repository_makers::repository;
+    use crate::testing::test_support::git_context;
     let root = fixture("head-linked-alternate");
     let repo = repository(root.as_path(), "repo");
     git(repo.as_path(), &["branch", "linked-branch"]);

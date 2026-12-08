@@ -24,9 +24,15 @@
 //! expect(linesOf(fixtureLog)).toContain('started release=');   // while the service still speaks
 //! ```
 
+use super::support::{
+    journal_nobody_listens_at,
+    service_command,
+};
+use crate::support_fixture_directories::{
+    fixture,
+    remove,
+};
 use crate::support_fixture_service::Fixture;
-use crate::support_fixture_directories::{fixture, remove};
-use super::support::{journal_nobody_listens_at, service_command};
 use std::ffi::OsStr;
 use std::path::{
     Path,
@@ -352,7 +358,8 @@ fn a_service_hands_its_words_to_the_journal_only_when_the_roads_are_open() {
             stand_in.address(),
         )
         .stderr(Stdio::from(open_stream));
-    let carried: Held = Held(crate::test_process_owner::spawn_owned(&mut open).expect("the service starts"));
+    let carried: Held =
+        Held(crate::test_process_owner::spawn_owned(&mut open).expect("the service starts"));
     // With the trigger set, the service's start reaches the socket as one datagram and never its own stream,
     //  so this arm reads what arrived there rather than a line.
     let began: Instant = Instant::now();
@@ -391,7 +398,8 @@ fn a_service_hands_its_words_to_the_journal_only_when_the_roads_are_open() {
             stand_in.address(),
         )
         .stderr(Stdio::from(closed_stream));
-    let quiet: Held = Held(crate::test_process_owner::spawn_owned(&mut closed).expect("the service starts"));
+    let quiet: Held =
+        Held(crate::test_process_owner::spawn_owned(&mut closed).expect("the service starts"));
     let said: Vec<String> = until_the_log_says(closed_log.as_path(), STARTED);
     assert!(
         said.iter().any(|line| {

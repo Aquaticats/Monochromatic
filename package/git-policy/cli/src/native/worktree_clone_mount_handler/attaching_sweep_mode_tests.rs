@@ -80,7 +80,8 @@ fn the_installed_places_are_the_designs() {
         places.probe_record,
         PathBuf::from(RECORD_DIRECTORY).join(RESULT_NAME)
     );
-    let fixture: PathBuf = crate::testing::disposable_test_folders::fixture("a-fixture-configuration");
+    let fixture: PathBuf =
+        crate::testing::disposable_test_folders::fixture("a-fixture-configuration");
     let handed: SweepPlaces = SweepPlaces::at(
         fixture.clone(),
         PathBuf::from("/fixture/store"),

@@ -42,7 +42,10 @@ use crate::push::push_retry_waiting_branches::{
     RetryChange,
     Retrying,
 };
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use std::path::{
     Path,
     PathBuf,

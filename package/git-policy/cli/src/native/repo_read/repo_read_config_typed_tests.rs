@@ -15,13 +15,22 @@ use crate::repo_read::repo_read_query_request_answer_and_context::{
     Answer,
     Query,
 };
-use crate::testing::test_support::fixture_git_commands::query_bounds::{FIXTURE_GIT_BOUND, PIPE_GRACE};
-use crate::testing::test_support::fixture_git_commands::query_answer::QueryAnswer;
-use crate::testing::test_support::fixture_git_commands::query_ending::QueryEnding;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::REAL_GIT;
-use crate::testing::disposable_test_folders::{fixture, remove};
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{git, git_output};
 use crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within;
+use crate::testing::test_support::fixture_git_commands::query_answer::QueryAnswer;
+use crate::testing::test_support::fixture_git_commands::query_bounds::{
+    FIXTURE_GIT_BOUND,
+    PIPE_GRACE,
+};
+use crate::testing::test_support::fixture_git_commands::query_ending::QueryEnding;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+    git,
+    git_output,
+};
 use crate::testing::test_support::fixture_repository_makers::repository;
 use std::path::PathBuf;
 

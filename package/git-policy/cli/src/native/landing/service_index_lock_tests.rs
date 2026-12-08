@@ -9,8 +9,6 @@
 //!  the removal of a stale lock only when it is the service's own and its holder is gone.
 
 use super::*;
-#[cfg(test)]
-use crate::landing::the_names_of_the_index_lock::notice_interval;
 use crate::landing::service_index_found::WaitNotes;
 use crate::landing::service_index_found::describe_lock;
 use crate::landing::service_index_lock_without_a_wait::try_acquire;
@@ -37,6 +35,8 @@ use crate::landing::the_names_of_the_index_lock::Announce;
 use crate::landing::the_names_of_the_index_lock::Announcer;
 use crate::landing::the_names_of_the_index_lock::NOTICE_EVERY;
 use crate::landing::the_names_of_the_index_lock::lock_path_of;
+#[cfg(test)]
+use crate::landing::the_names_of_the_index_lock::notice_interval;
 
 /// A function-like value with the right shape is an announcer in these controls:
 /// the shipped callers write a small struct that holds the state.
@@ -67,7 +67,10 @@ use crate::process::process_identity::{
     ProcessIdentityError,
     process_birth_identity,
 };
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::test_support_wait_bounds::wait_until;
 use std::cell::Cell;
 use std::sync::{
@@ -653,8 +656,10 @@ impl Drop for Holder {
 fn a_live_service_holders_lock_is_never_taken_over() {
     let (root, index) = index_in("index-lock-live-holder");
     let holder: Holder = Holder(
-        crate::testing::test_process_owner::spawn_owned(std::process::Command::new("sleep").arg("30"))
-            .expect("a live holder"),
+        crate::testing::test_process_owner::spawn_owned(
+            std::process::Command::new("sleep").arg("30"),
+        )
+        .expect("a live holder"),
     );
     let pid: i64 = i64::from(holder.0.id());
     let birth: String = process_birth_identity(pid)
@@ -1949,7 +1954,8 @@ fn the_identity_in_a_marker_names_the_boot_and_the_namespace() {
     let identity: String = own_identity().expect("identity");
     let parts: Vec<&str> = identity.split('#').collect();
     // The machine ID of the host comes fourth when the host has a valid one.
-    let machine: &str = crate::process::holder_identity_parts_and_the_readers_own_facts::current_machine_id();
+    let machine: &str =
+        crate::process::holder_identity_parts_and_the_readers_own_facts::current_machine_id();
     assert_eq!(
         parts.len(),
         if machine.is_empty() { 3 } else { 4 },
@@ -3176,9 +3182,10 @@ fn a_lock_that_is_a_named_pipe_names_no_marker_at_once() {
     };
     assert_eq!(marker, None);
     let described_path: PathBuf = lock_path.clone();
-    let described: Option<String> = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
-        return describe_lock(described_path.as_path());
-    });
+    let described: Option<String> =
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            return describe_lock(described_path.as_path());
+        });
     let Some(description) = described else {
         panic!("describing a named pipe lock did not finish within five seconds")
     };

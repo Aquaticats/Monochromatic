@@ -5,15 +5,15 @@
 //!  and that creating it leaves the real refs and index unchanged.
 
 use super::*;
-#[cfg(test)]
-use crate::shadow::shadow_create_init::SHADOW_CREATION_ATTEMPTS;
-#[cfg(test)]
-use crate::shadow::shadow_create_init::start_was_cut_or_refused;
 use crate::commit::capture_invocation::{
     capture_invocation_base,
     capture_invocation_layout,
 };
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of;
+#[cfg(test)]
+use crate::shadow::shadow_create_init::SHADOW_CREATION_ATTEMPTS;
+#[cfg(test)]
+use crate::shadow::shadow_create_init::start_was_cut_or_refused;
 use crate::shadow::shadow_create_private_storage::ensure_private_directory;
 use crate::shadow::shadow_git::shadow_request;
 use crate::shadow::shadow_init_attempts::{
@@ -23,11 +23,17 @@ use crate::shadow::shadow_init_attempts::{
     note_init_attempt,
     reset_init_attempts,
 };
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::disposable_test_folders::{fixture, remove};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::{git_context, git_text};
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{
+    git_context,
+    git_text,
+};
 use crate::transaction::transaction_git::run_git_checked;
 use crate::transaction::transaction_git_request_and_reply_types::{
     GitOutput,

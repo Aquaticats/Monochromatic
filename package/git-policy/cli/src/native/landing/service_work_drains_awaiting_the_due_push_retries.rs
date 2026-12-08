@@ -19,12 +19,16 @@
 //! ```
 
 use crate::landing::service_work_acceptable_records_and_claims::is_acceptable;
+use crate::landing::service_work_drained_and_replanning::Replanning;
 use crate::landing::service_work_handlers_and_verdicts::{
     Verdict,
     WorkHandlers,
 };
-use crate::landing::service_work_planned_retry::{PlannedRetry, outcome_of, planned_retry};
-use crate::landing::service_work_drained_and_replanning::Replanning;
+use crate::landing::service_work_planned_retry::{
+    PlannedRetry,
+    outcome_of,
+    planned_retry,
+};
 use crate::landing::service_work_storage_awaited::{
     clear_push_failures_before_awaiting,
     record_push_failure_awaiting,

@@ -20,12 +20,21 @@
 //! // expect(run(wrappedGit, ['monochromatic-git-policy-cli', 'convert-worktree-to-subvolume', '--dry-run', 'wt'])).not.toContain('without running Git');
 //! ```
 
+use crate::support::wrapped;
+use crate::support_fixture_directories::{
+    fixture,
+    remove,
+};
 /// Import the shared fixtures and bounded process helpers.
 use crate::support_fixture_service::Fixture;
-use crate::support_observation::{Observed, observe};
-use crate::support_fixture_directories::{fixture, remove};
-use crate::support_running_a_command_and_reading_the_answer::{git, repository};
-use crate::support::wrapped;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+};
 use std::ffi::OsStr;
 use std::path::{
     Path,

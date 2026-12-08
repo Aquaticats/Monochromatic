@@ -24,13 +24,22 @@ use super::commit::{
     remove_settled,
     wrapped_commit,
 };
-use crate::support_fixture_service::Fixture;
-use crate::support_observation::{Observed, observe};
-use crate::support_resource_limits::ServiceLaunch;
-use crate::support_fixture_directories::{fixture, remove};
-use crate::support_running_a_command_and_reading_the_answer::{git, repository};
 use super::support::start_fixture_service;
 use crate::support::wrapped;
+use crate::support_fixture_directories::{
+    fixture,
+    remove,
+};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_resource_limits::ServiceLaunch;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+};
 use git_policy_cli::foundation::wrapper_names_old_and_new::{
     COMMAND_WORD,
     COMMIT_TIMING_LOG,

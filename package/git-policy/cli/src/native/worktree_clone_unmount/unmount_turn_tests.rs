@@ -108,7 +108,8 @@ struct Fixture {
 /// the slot,
 /// the cache and its staging folder.
 fn fixture(name: &str) -> Fixture {
-    let checkout: PathBuf = crate::testing::fixture_support_shared_by_both_test_targets::fixture_root().join(name);
+    let checkout: PathBuf =
+        crate::testing::fixture_support_shared_by_both_test_targets::fixture_root().join(name);
     let slot: PathBuf = checkout.join(".claude/worktrees/one");
     std::fs::create_dir_all(slot.as_path()).expect("the fixture slot is made");
     let cache_path: PathBuf = checkout.join("home/.cache");

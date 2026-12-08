@@ -20,11 +20,17 @@ use super::pid_namespace_controls_that_ran_elsewhere::{
     THE_COMMIT_CONTROL,
     the_run_states_this_control_ran_elsewhere,
 };
-use crate::support_fixture_directories::in_a_fixture_root_taking_any_name;
-use crate::support_fixture_service::{Fixture, FixtureService};
-use crate::support_fixture_directories::fixture;
-use crate::support_running_a_command_and_reading_the_answer::{git, repository};
 use super::support::start_fixture_service;
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_directories::in_a_fixture_root_taking_any_name;
+use crate::support_fixture_service::{
+    Fixture,
+    FixtureService,
+};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+};
 use git_policy_cli::service::service_instance::{
     instance_of,
     socket_for,
@@ -1502,7 +1508,12 @@ fn git_holding(
         command.env(name, value);
     }
     command.args(arguments);
-    return crate::support_native_git_command::native_git_output(fixture, &mut command, repo, bound);
+    return crate::support_native_git_command::native_git_output(
+        fixture,
+        &mut command,
+        repo,
+        bound,
+    );
 }
 
 /// What:

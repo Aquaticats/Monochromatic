@@ -63,7 +63,10 @@ use crate::standards_review::standards_review_run_containment::{
     IDLE,
     RUNNING,
 };
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use std::cell::Cell;
 use std::path::{
     Path,

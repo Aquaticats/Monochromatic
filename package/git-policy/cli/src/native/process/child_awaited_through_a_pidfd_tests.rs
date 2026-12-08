@@ -31,7 +31,8 @@ fn sleeper(
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    return crate::testing::test_process_owner::spawn_owned(&mut command).expect("the shell starts");
+    return crate::testing::test_process_owner::spawn_owned(&mut command)
+        .expect("the shell starts");
 }
 
 /// Whether a process with this id still exists (a zombie still does).

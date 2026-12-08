@@ -84,7 +84,10 @@ fn dirty_refusal_at(
     );
 }
 use crate::command::rule_shared_remote_messages::shared_remote_settings_message;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::worktree::worktree_identity::WorktreeIdentity;
 use std::ffi::OsString;
 use std::path::{

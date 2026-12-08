@@ -12,7 +12,10 @@ use crate::push::auto_push_trigger_watched_branch::TipWatch;
 use crate::push::auto_push_trigger_watched_branch::try_watch_tip;
 use crate::push::auto_push_trigger_watched_branch::watch_tip;
 use crate::repo_read::repo_read_layout::read_layout_in;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 
 /// A repository with a bare remote,
@@ -74,7 +77,8 @@ fn git_says_ancestor(
 /// A watch of the repository as the wrapper would start it,
 /// with the fixture's environment.
 fn watch(repo: &Path) -> TipWatch {
-    let overlay: Vec<(OsString, OsString)> = crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay();
+    let overlay: Vec<(OsString, OsString)> =
+        crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay();
     return watch_tip(repo, Path::new("/usr/bin/git"), overlay.as_slice(), &[])
         .expect("a branch with a tip");
 }
@@ -222,12 +226,13 @@ fn overlay_with(
 ) -> Vec<(OsString, OsString)> {
     std::fs::write(file, format!("{settings}[user]\n\tname = Someone\n"))
         .expect("global configuration");
-    let mut overlay: Vec<(OsString, OsString)> = crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay()
-        .into_iter()
-        .filter(|(name, _)| {
-            return name != "GIT_CONFIG_GLOBAL";
-        })
-        .collect();
+    let mut overlay: Vec<(OsString, OsString)> =
+        crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay()
+            .into_iter()
+            .filter(|(name, _)| {
+                return name != "GIT_CONFIG_GLOBAL";
+            })
+            .collect();
     overlay.push((
         OsString::from("GIT_CONFIG_GLOBAL"),
         file.as_os_str().to_os_string(),

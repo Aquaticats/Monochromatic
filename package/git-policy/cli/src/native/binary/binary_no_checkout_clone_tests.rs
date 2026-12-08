@@ -20,10 +20,18 @@
 //! // spawnSync(wrapper, ['checkout', sha], { cwd: clone }).status === 0
 //! ```
 
+use crate::support_fixture_directories::{
+    fixture,
+    remove,
+};
 use crate::support_fixture_service::Fixture;
 use crate::support_observation::Observed;
-use crate::support_fixture_directories::{fixture, remove};
-use crate::support_running_a_command_and_reading_the_answer::{git, repository, run_wrapped, stderr_of};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+    run_wrapped,
+    stderr_of,
+};
 use std::ffi::OsStr;
 use std::path::{
     Path,

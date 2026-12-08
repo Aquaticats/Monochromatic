@@ -19,12 +19,20 @@
 //! ```
 
 use super::support::A_RECORD_IN_FLIGHT_FOLDERS;
-use crate::support_package_filling::{ENDED_WITH_SIGKILL, a_filling_that_did_not_run_to_its_end, a_filling_that_did_not_run_to_its_end_within, end_the_fills_clean_within};
+use crate::support_a_fillings_record_moves::{
+    STATES_A_LOOK_READS_IN_THE_ORDER_A_RECORD_MOVES_THROUGH,
+    run_before_each_state_read,
+};
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_directories::fixture_executable::executable;
 use crate::support_fixture_service::Fixture;
 use crate::support_fixture_service_log::SERVICE_LOG_FILE;
-use crate::support_a_fillings_record_moves::{STATES_A_LOOK_READS_IN_THE_ORDER_A_RECORD_MOVES_THROUGH, run_before_each_state_read};
-use crate::support_fixture_directories::fixture_executable::executable;
-use crate::support_fixture_directories::fixture;
+use crate::support_package_filling::{
+    ENDED_WITH_SIGKILL,
+    a_filling_that_did_not_run_to_its_end,
+    a_filling_that_did_not_run_to_its_end_within,
+    end_the_fills_clean_within,
+};
 use git_policy_cli::landing::work_item_enqueue::enqueue;
 use git_policy_cli::landing::work_item_kinds_and_their_names::WorkKind;
 use git_policy_cli::landing::work_item_record::WorkItem;

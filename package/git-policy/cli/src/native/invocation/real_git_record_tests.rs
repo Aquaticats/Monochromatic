@@ -23,7 +23,10 @@ use super::{
     write_recorded_git,
 };
 use crate::invocation::real_git_candidate::MAX_SCRIPT_INSPECTION_BYTES;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use std::os::unix::ffi::OsStrExt;
 use std::path::{
     Path,

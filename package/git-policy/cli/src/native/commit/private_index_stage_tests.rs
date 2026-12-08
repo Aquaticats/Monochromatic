@@ -3,16 +3,19 @@
 //!  and that every correction still reaches the entry Git reads.
 
 use super::*;
+/// The fixtures and the repository makers.
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 /// The Git context whose starts a control counts.
 use crate::testing::recording_git::{
     recorded_starts,
     recording_context,
 };
-/// The fixtures and the repository makers.
-use crate::testing::disposable_test_folders::{fixture, remove};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::git_context;
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_context;
 use std::path::{
     Path,
     PathBuf,
@@ -51,7 +54,8 @@ fn a_pass_of_corrections_writes_its_blobs_and_entries_in_two_starts() {
     // The context whose Git logs every start and then runs the real Git, and which names a scratch place for the
     // bytes a request feeds its child, because the fixture's own Git starts before any repository is known.
     let (mut recording, log): (GitContext, PathBuf) = recording_context(root.as_path());
-    recording.common_dir = Some(crate::testing::fixture_support_shared_by_both_test_targets::fixture_root());
+    recording.common_dir =
+        Some(crate::testing::fixture_support_shared_by_both_test_targets::fixture_root());
     let stage: PrivateStage<'_> = PrivateStage {
         context: &recording,
         cwd: repo.as_path(),

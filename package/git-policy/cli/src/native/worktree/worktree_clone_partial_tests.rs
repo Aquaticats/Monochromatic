@@ -8,9 +8,15 @@
 use super::*;
 use crate::subvolume::fs_beneath_open::open_root;
 use crate::subvolume::fs_clone_exchange::clone_file;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{git, git_output};
-use crate::testing::test_support::{git_context, git_text};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+    git,
+    git_output,
+};
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{
+    git_context,
+    git_text,
+};
 use crate::worktree::worktree_clean_state::head_commit;
 use crate::worktree::worktree_clone_partial_staged::a_staged_path_among_the_clones;
 use crate::worktree::worktree_clone_slices::{
@@ -295,14 +301,15 @@ fn a_real_runner(
                 )),
             );
         };
-        let answer = crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within(
-            program,
-            None,
-            environment,
-            arguments,
-            None,
-            crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND,
-        );
+        let answer =
+            crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within(
+                program,
+                None,
+                environment,
+                arguments,
+                None,
+                crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND,
+            );
         return Ok(GitStatus {
             code: answer.output.status.code(),
         });
@@ -607,10 +614,9 @@ fn a_path_written_after_its_entry_was_recorded_is_written() {
 #[test]
 fn the_flow_runs_where_no_file_can_be_cloned() {
     let root: PathBuf = crate::testing::disposable_test_folders::fixture("clone-partial-empty");
-    let repository: PathBuf = std::fs::canonicalize(crate::testing::test_support::fixture_repository_makers::repository(
-        root.as_path(),
-        "repo",
-    ))
+    let repository: PathBuf = std::fs::canonicalize(
+        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo"),
+    )
     .expect("canonical");
     tracked(repository.as_path(), "empty.txt", b"");
     std::os::unix::fs::symlink("empty.txt", repository.join("link")).expect("link");
@@ -705,14 +711,15 @@ fn later_commit(
                 return OsString::from(*word);
             })
             .collect();
-        let answer = crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within(
-            program.as_path(),
-            Some(repo),
-            environment.as_slice(),
-            arguments.as_slice(),
-            input,
-            crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND,
-        );
+        let answer =
+            crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within(
+                program.as_path(),
+                Some(repo),
+                environment.as_slice(),
+                arguments.as_slice(),
+                input,
+                crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND,
+            );
         assert!(
             answer.output.status.success(),
             "git {words:?} failed: {}",

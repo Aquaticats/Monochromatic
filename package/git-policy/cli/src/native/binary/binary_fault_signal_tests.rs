@@ -44,10 +44,10 @@ use super::fault_run::{
     spawn_watched,
     unbounded_wrapper,
 };
-use crate::support_fixture_service::Fixture;
-use crate::support_fixture_directories::fixture_executable::executable;
-use crate::support_fixture_directories::fixture;
 use super::support::stalling_editor;
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_service::Fixture;
 use std::os::unix::process::CommandExt;
 use std::path::{
     Path,

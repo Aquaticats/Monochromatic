@@ -8,10 +8,16 @@
 /// Where the landing a run serves writes the step it is inside.
 use crate::foundation::current_step_record::CurrentStepRecord;
 use crate::repo_read::the_switch_that_turns_the_answers_off::switch_off;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::REAL_GIT;
 use crate::testing::test_support::fixture_executable::executable;
-use crate::testing::disposable_test_folders::{fixture, remove};
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{git, git_output};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+    git,
+    git_output,
+};
 use crate::transaction::transaction_git::run_git;
 use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
@@ -77,7 +83,8 @@ fn real_batch(
         .stdin(Stdio::piped())
         .stdout(Stdio::piped());
     // Owned, so a control that fails while it reads the batch does not leave Git waiting for input.
-    let mut child = crate::testing::test_process_owner::spawn_owned(&mut command).expect("cat-file");
+    let mut child =
+        crate::testing::test_process_owner::spawn_owned(&mut command).expect("cat-file");
     child
         .stdin
         .take()

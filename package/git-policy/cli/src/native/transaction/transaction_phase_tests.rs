@@ -1,7 +1,10 @@
 //! Controls for the test-only transaction phase markers.
 
 use super::*;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 
 /// The phases are named in the order a command reaches them,
 /// and none of the retired landing's phases is among them.
@@ -63,7 +66,8 @@ fn kill_without_directory_parses() {
 /// A kill or pause marker with an absolute directory parses.
 #[test]
 fn kill_and_pause_with_absolute_directory_parse() {
-    let directory: PathBuf = crate::testing::fixture_support_shared_by_both_test_targets::fixture_root();
+    let directory: PathBuf =
+        crate::testing::fixture_support_shared_by_both_test_targets::fixture_root();
     let text: String = format!("merge-intent:kill:{}", directory.display());
     let signal = parse_phase_signal(&text).expect("valid kill");
     assert_eq!(signal.action, PhaseAction::Kill);

@@ -33,7 +33,10 @@ use crate::lock::proc_fd_holder_scan::{
 };
 use crate::service::service_fault::hooks;
 use crate::service::service_protocol_messages_and_name_checks::FailureCode;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use std::sync::Mutex;
 use std::sync::atomic::{
     AtomicI64,
@@ -205,10 +208,17 @@ fn an_empty_unheld_lock_with_no_pid_file_is_removed_and_the_proof_names_the_file
 #[test]
 fn a_lock_with_content_is_never_removed_and_a_real_commit_in_its_editor_is_why() {
     let root: PathBuf = fixture("unheld-real-editor");
-    let repo: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
+    let repo: PathBuf =
+        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
     std::fs::write(repo.join("a.txt"), "a\n").expect("a");
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(repo.as_path(), &["add", "a.txt"]);
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(repo.as_path(), &["commit", "--quiet", "--message=a"]);
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        repo.as_path(),
+        &["add", "a.txt"],
+    );
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message=a"],
+    );
     std::fs::write(repo.join("a.txt"), "changed\n").expect("change a");
     // The editor gives the commit its message, says it started, and waits (a bounded number of looks) for the control to release it.
     let editor: PathBuf = root.join("editor");

@@ -479,12 +479,13 @@ fn a_copy_a_program_still_holds_open_is_not_removed() {
             //  a cell because every look at it needs a borrow of it and the wait takes a closure that only reads.
             let the_program: std::cell::RefCell<std::process::Child> =
                 std::cell::RefCell::new(holder);
-            let ended: bool = crate::testing::test_support::test_support_wait_bounds::wait_until(&|| {
-                return the_program
-                    .borrow_mut()
-                    .try_wait()
-                    .is_ok_and(|status| return status.is_some());
-            });
+            let ended: bool =
+                crate::testing::test_support::test_support_wait_bounds::wait_until(&|| {
+                    return the_program
+                        .borrow_mut()
+                        .try_wait()
+                        .is_ok_and(|status| return status.is_some());
+                });
             assert!(
                 ended,
                 "the program holding the copy (process {holder_id}) ended, which this control waited for through \

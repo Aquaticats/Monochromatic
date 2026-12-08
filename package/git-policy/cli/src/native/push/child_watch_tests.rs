@@ -6,8 +6,6 @@
 #![cfg(unix)]
 
 use super::*;
-#[cfg(test)]
-use crate::push::child_watch_running_task::refuse_the_next_left_running_waiter;
 use crate::process::output_capture::Capture;
 use crate::push::child_class::{
     CHILD_WAIT_VARIABLE,
@@ -19,6 +17,8 @@ use crate::push::child_watch_one_shot_run::{
     output_watched,
     output_watched_within,
 };
+#[cfg(test)]
+use crate::push::child_watch_running_task::refuse_the_next_left_running_waiter;
 use crate::push::child_watch_step_bounds_and_errors::is_ceiling;
 use crate::push::child_watch_step_bounds_and_errors::is_not_known;
 use crate::push::child_watch_step_bounds_and_errors::watched_timeout_text;
@@ -28,7 +28,10 @@ use crate::push::child_watch_step_bounds_and_errors::{
 };
 use crate::push::wait_progress::Cadence;
 use crate::service::wait_ceilings::OBJECT_STEP_CEILING;
-use crate::testing::test_support::fixture_notice_sinks::{ActionSink, SharedSink};
+use crate::testing::test_support::fixture_notice_sinks::{
+    ActionSink,
+    SharedSink,
+};
 use crate::transaction::transaction_git::{
     reader_subject,
     watch_terms_of,
@@ -1479,7 +1482,8 @@ impl Write for AWriteTheControlHolds {
 ///  and nothing else is started to make it happen.
 #[test]
 fn a_step_whose_watch_is_held_back_is_still_ended_at_its_ceiling() {
-    let directory: PathBuf = crate::testing::disposable_test_folders::fixture("child-watch-held-back");
+    let directory: PathBuf =
+        crate::testing::disposable_test_folders::fixture("child-watch-held-back");
     let pid_file: PathBuf = directory.join("pid");
     let (began, held): (std::sync::mpsc::Sender<()>, std::sync::mpsc::Receiver<()>) =
         std::sync::mpsc::channel();
@@ -1568,7 +1572,8 @@ fn a_step_with_no_ceiling_is_waited_for_until_it_ends_by_itself() {
 #[test]
 fn a_step_that_outlasts_its_bound_and_the_extra_wait_is_left_running() {
     let sink: SharedSink = SharedSink::default();
-    let directory: PathBuf = crate::testing::disposable_test_folders::fixture("child-watch-left-running");
+    let directory: PathBuf =
+        crate::testing::disposable_test_folders::fixture("child-watch-left-running");
     let pid_file: PathBuf = directory.join("pid");
     let mut command: Command = Command::new("sh");
     command.args([
@@ -1704,7 +1709,8 @@ fn left_running_helper() {
 /// The control runs the command as a separate process of this test binary.
 #[test]
 fn a_step_left_running_survives_the_exit_of_the_command_that_left_it() {
-    let directory: PathBuf = crate::testing::disposable_test_folders::fixture("child-watch-survives-exit");
+    let directory: PathBuf =
+        crate::testing::disposable_test_folders::fixture("child-watch-survives-exit");
     let release: PathBuf = directory.join("release");
     let finished: PathBuf = directory.join("finished");
     let pid_file: PathBuf = directory.join("pid");
@@ -2236,7 +2242,9 @@ fn the_tree_of_a_root_that_has_ended_is_not_read() {
     )
     .expect("a child");
     let gone_pin: crate::push::child_watch_signalling_only_the_child_that_was_started::RootPin =
-        crate::push::child_watch_signalling_only_the_child_that_was_started::pin_at_start(gone_child.id());
+        crate::push::child_watch_signalling_only_the_child_that_was_started::pin_at_start(
+            gone_child.id(),
+        );
     gone_child.kill().expect("the control ends its child");
     gone_child.wait().expect("the child is collected");
     // A root that is still there is the positive control: its tree is read.
@@ -2447,7 +2455,8 @@ fn a_step_ended_at_the_ceiling_its_wait_carried_takes_the_processes_it_started_w
 #[cfg(target_os = "linux")]
 #[test]
 fn a_step_left_running_whose_waiter_thread_is_refused_is_still_collected() {
-    let directory: PathBuf = crate::testing::disposable_test_folders::fixture("child-watch-refused-waiter");
+    let directory: PathBuf =
+        crate::testing::disposable_test_folders::fixture("child-watch-refused-waiter");
     let pid_file: PathBuf = directory.join("pid");
     let release: PathBuf = directory.join("release");
     let script: PathBuf = directory.join("step.sh");
@@ -2548,8 +2557,9 @@ fn a_step_left_running_whose_waiter_thread_is_refused_is_still_collected() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_step_left_running_whose_waiter_is_refused_names_the_limit() {
-    let directory: PathBuf =
-        crate::testing::disposable_test_folders::fixture("child-watch-refused-waiter-names-the-limit");
+    let directory: PathBuf = crate::testing::disposable_test_folders::fixture(
+        "child-watch-refused-waiter-names-the-limit",
+    );
     let pid_file: PathBuf = directory.join("pid");
     let release: PathBuf = directory.join("release");
     let script: PathBuf = directory.join("step.sh");

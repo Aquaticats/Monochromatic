@@ -8,11 +8,17 @@
 use super::*;
 /// Where the landing a run serves writes the step it is inside.
 use crate::foundation::current_step_record::CurrentStepRecord;
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::test_support::{REAL_GIT, git_context};
-use crate::testing::disposable_test_folders::{fixture, remove};
-use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{
+    REAL_GIT,
+    git_context,
+};
 
 /// Each answer is one pathname with its own terminating line feed.
 #[test]
@@ -140,7 +146,10 @@ fn a_line_feed_in_the_repository_name_keeps_its_own_paths() {
     let root: PathBuf = fixture("landing-location-line-feed");
     let repo: PathBuf = root.join("a\nb");
     std::fs::create_dir_all(repo.as_path()).expect("repository root");
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(repo.as_path(), &["init", "--quiet"]);
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        repo.as_path(),
+        &["init", "--quiet"],
+    );
     let mut overlay: Vec<(OsString, OsString)> = isolated_overlay();
     overlay.extend(crate::repo_read::the_switch_that_turns_the_answers_off::switch_off());
     let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
@@ -237,7 +246,10 @@ fn the_query_answers_for_a_repository_whose_name_is_not_utf8() {
     let named: std::ffi::OsString = std::ffi::OsString::from_vec(b"rep\xefo".to_vec());
     let repo: PathBuf = root.join(named);
     std::fs::create_dir_all(repo.as_path()).expect("repository root");
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(repo.as_path(), &["init", "--quiet"]);
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        repo.as_path(),
+        &["init", "--quiet"],
+    );
     let arguments: Vec<OsString> = vec![OsString::from("-C"), repo.as_os_str().to_owned()];
     let location: LandingLocation = resolve_landing_location(&git_context(), arguments.as_slice())
         .expect("the query runs")

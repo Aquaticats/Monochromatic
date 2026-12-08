@@ -21,11 +21,18 @@
 //! killHeldFetch(); const seen = await runWrapped(['fetch', '--prune']); expect(seen.stderr).toContain('removed the reference lock');
 //! ```
 
+use crate::support_fixture_directories::{
+    fixture,
+    remove,
+};
 use crate::support_fixture_service::Fixture;
-use crate::support_observation::Observed;
 use crate::support_native_git_command::direct_held;
-use crate::support_fixture_directories::{fixture, remove};
-use crate::support_running_a_command_and_reading_the_answer::{git, repository, run_wrapped};
+use crate::support_observation::Observed;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+    run_wrapped,
+};
 use crate::test_process_owner::spawn_owned;
 use git_policy_cli::lock::stale_ref_lock_judge_limits::MARGIN;
 /// The name the PID file of a lock is written under.

@@ -4,7 +4,10 @@
 
 use super::*;
 use crate::repository_link_check::repository_link_identity::LinkPhase;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 
 /// An identity whose link path is `<root>/repolink`,
 /// a link to a folder that is not there.

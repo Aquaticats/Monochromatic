@@ -23,13 +23,16 @@ use super::{
     run_real_git_until,
 };
 use crate::invocation::hooks_off::StartOwner;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
 use crate::testing::signal_disposition_of_the_process::{
     the_disposition_of,
     the_word_for,
 };
 use crate::testing::test_support::fixture_executable::executable;
-use crate::testing::disposable_test_folders::{fixture, remove};
 use std::ffi::{
     OsStr,
     OsString,

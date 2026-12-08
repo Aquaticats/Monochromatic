@@ -36,14 +36,17 @@ use super::commit_when_the_service_stops::{
     StandIn,
     stand_in,
 };
+use super::support_observation_bound::draining;
+use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
 use crate::support_observation::Observed;
-use crate::support_pipes_and_pseudo_terminals::close_on_exec_pipe;
-use crate::support_fixture_directories::fixture;
-use crate::support_running_a_command_and_reading_the_answer::{git, run_wrapped};
-use crate::test_process_owner::spawn_owned;
 use crate::support_observation_bound_what_the_wait_answers_with::PIPE_GRACE;
-use super::support_observation_bound::draining;
+use crate::support_pipes_and_pseudo_terminals::close_on_exec_pipe;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    run_wrapped,
+};
+use crate::test_process_owner::spawn_owned;
 use git_policy_cli::landing::service_messages::render;
 use git_policy_cli::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use git_policy_cli::landing::service_messages_what_a_failure_gives_a_person::NOTHING_CHANGED;

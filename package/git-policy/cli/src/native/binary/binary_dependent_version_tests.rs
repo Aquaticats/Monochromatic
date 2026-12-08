@@ -22,11 +22,20 @@ use super::commit::{
     git_text,
     run_commit,
 };
-use crate::support_fixture_service::Fixture;
-use crate::support_observation::{Observed, observe};
-use crate::support_fixture_directories::{fixture, remove};
-use crate::support_running_a_command_and_reading_the_answer::{git, repository};
 use crate::support::wrapped;
+use crate::support_fixture_directories::{
+    fixture,
+    remove,
+};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+};
 /// The deepest indentation the generated configuration writes,
 /// which the chain below must pass.
 use git_policy_cli::dependent_version::dependent_version_yaml_lines::GENERATED_MAX_INDENT;

@@ -269,7 +269,10 @@ fn refuses_listings_that_are_not_the_candidate_state() {
         repo.as_path(),
         &["commit", "--quiet", "--all", "--message=main"],
     );
-    let _ = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(repo.as_path(), &["merge", "--quiet", "side"]);
+    let _ = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+        repo.as_path(),
+        &["merge", "--quiet", "side"],
+    );
     let corrected: BTreeMap<Vec<u8>, InstallChange> = BTreeMap::new();
     let mut conflicted_store: CandidateStore = store(repo.as_path());
     let mut conflicted = lifecycle_workspace(&mut conflicted_store, &corrected, &[]);

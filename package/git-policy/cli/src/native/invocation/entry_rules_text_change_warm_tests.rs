@@ -7,7 +7,10 @@
 
 use super::*;
 use crate::config::config_file::CONFIG_FILE_NAME;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use std::path::PathBuf;
 
 /// Writes the repository configuration that names `rules` as the forbidden-strings rules file.

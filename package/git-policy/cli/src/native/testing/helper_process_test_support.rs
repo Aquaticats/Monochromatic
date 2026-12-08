@@ -44,7 +44,10 @@ use super::child_test_process::{
     ChildTest,
     started,
 };
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 
 /// The file a helper writes the sentences it failed with to,
 /// one per line.

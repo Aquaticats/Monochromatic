@@ -10,7 +10,10 @@ use super::{
     ScanOutcome,
     scan_and_settle,
 };
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::worktree_clone_add_route::add_registration_reads::ScanInput;
 use crate::worktree_clone_binding_record::binding_encoding::{
     FolderIdentity,

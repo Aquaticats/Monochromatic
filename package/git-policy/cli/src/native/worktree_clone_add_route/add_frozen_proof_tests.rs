@@ -6,7 +6,10 @@
 //!  are each refused with the path and the field named.
 
 use super::prove_the_clone;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::worktree_clone_add_route::add_capture::{
     Capture,

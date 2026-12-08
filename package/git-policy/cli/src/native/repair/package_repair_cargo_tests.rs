@@ -5,12 +5,12 @@
 //! and the clean arguments.
 
 use super::*;
-use crate::repair::package_repair_cargo_one_workspace::CargoTool;
-use crate::repair::package_repair_cargo_one_workspace::Done;
 use crate::repair::package_repair_cargo_build_state_plan::BuildStatePlan;
 use crate::repair::package_repair_cargo_build_state_plan::StateFacts;
 use crate::repair::package_repair_cargo_build_state_plan::plan_build_state;
 use crate::repair::package_repair_cargo_clean_arguments::clean_arguments;
+use crate::repair::package_repair_cargo_one_workspace::CargoTool;
+use crate::repair::package_repair_cargo_one_workspace::Done;
 use crate::repair::package_repair_cargo_one_workspace::repair_workspace_awaiting;
 use crate::repair::package_repair_cargo_workspaces::{
     MANIFEST,
@@ -20,9 +20,15 @@ use crate::repair::package_repair_cargo_workspaces::{
 };
 use crate::repair::package_repair_command_answers::ToolLimits;
 use crate::repair::package_repair_step_times::StepTimesMeasured;
-use crate::testing::disposable_test_folders::{fixture, remove};
-use crate::testing::test_support::{git_context, git_text};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{
+    git_context,
+    git_text,
+};
 use crate::transaction::the_git_facts_a_package_repair_is_given::manifest_directories_awaiting;
 use std::path::{
     Path,
@@ -444,7 +450,8 @@ fn a_worktree_with_no_build_directory_of_its_own_runs_no_clean() {
 /// ```
 #[test]
 fn a_build_directory_the_copy_carried_is_moved_aside_before_the_add_answers() {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("cargo-repair-carried-state");
+    let root: PathBuf =
+        crate::testing::disposable_test_folders::fixture("cargo-repair-carried-state");
     let worktree: PathBuf = root.join("worktree");
     let package: PathBuf = worktree.join("package/tiny");
     let source: PathBuf = root.join("source");
@@ -607,7 +614,8 @@ fn the_clean_names_every_member_and_stays_offline() {
 /// not a parse of its tail.
 #[test]
 fn metadata_that_was_cut_is_not_parsed() {
-    let root: std::path::PathBuf = crate::testing::disposable_test_folders::fixture("cargo-metadata-cut");
+    let root: std::path::PathBuf =
+        crate::testing::disposable_test_folders::fixture("cargo-metadata-cut");
     let cargo: std::path::PathBuf = root.join("cargo");
     let too_much: usize = crate::process::output_capture::STEP_OUTPUT_LIMIT + 1024;
     crate::testing::test_support::fixture_executable::executable(
@@ -629,16 +637,22 @@ fn metadata_that_was_cut_is_not_parsed() {
 /// because every name is joined to the destination root.
 #[test]
 fn the_manifest_listing_answers_from_the_top_under_the_callers_prefix_and_modes() {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("cargo-manifests-nested-c");
-    let destination: PathBuf =
-        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "destination");
+    let root: PathBuf =
+        crate::testing::disposable_test_folders::fixture("cargo-manifests-nested-c");
+    let destination: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(
+        root.as_path(),
+        "destination",
+    );
     std::fs::create_dir(destination.join("sub")).expect("sub directory");
     std::fs::write(
         destination.join("sub/Cargo.toml"),
         b"[package]\nname = \"sub\"\n",
     )
     .expect("manifest");
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(destination.as_path(), &["add", "--", "sub/Cargo.toml"]);
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        destination.as_path(),
+        &["add", "--", "sub/Cargo.toml"],
+    );
     // The caller wrote `-C <destination>/sub`, and two glob modes that disagree in its environment.
     let mut context = crate::testing::test_support::git_context();
     context.global_prefix = vec![

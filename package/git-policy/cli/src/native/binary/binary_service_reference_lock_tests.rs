@@ -24,12 +24,11 @@ use super::commit::{
     git_text,
     remove_settled,
 };
-use crate::support_fixture_service::{Fixture, FixtureService};
-use crate::support_observation::{Observed, observe};
-use super::support::{bounded_for, start_fixture_service, wrapper_first_path};
-use crate::support_fixture_directories::{fixture, paths_the_fixture_chose};
-use crate::support_running_a_command_and_reading_the_answer::{git, repository};
-use crate::support_fixture_directories::text_without_the_paths_a_fixture_chose::without_the_paths;
+use super::support::{
+    bounded_for,
+    start_fixture_service,
+    wrapper_first_path,
+};
 /// The full pipe nobody drains,
 /// the bytes it still holds and the bounded wait for a command given one.
 use super::support_a_full_standard_error::{
@@ -39,6 +38,23 @@ use super::support_a_full_standard_error::{
     wait_bounded,
 };
 use super::support_fixture_service_log::service_log;
+use crate::support_fixture_directories::text_without_the_paths_a_fixture_chose::without_the_paths;
+use crate::support_fixture_directories::{
+    fixture,
+    paths_the_fixture_chose,
+};
+use crate::support_fixture_service::{
+    Fixture,
+    FixtureService,
+};
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+};
 use std::ffi::OsStr;
 /// The descriptor whose waiting bytes a control counts.
 use std::os::fd::AsRawFd;

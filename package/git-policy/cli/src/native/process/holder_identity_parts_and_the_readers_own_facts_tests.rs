@@ -1,7 +1,10 @@
 //! Controls of the parts an identity is spelled in and of the facts a reader compares them with.
 
 use super::*;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use std::path::PathBuf;
 
 /// A machine ID this host's controls may use as their own,

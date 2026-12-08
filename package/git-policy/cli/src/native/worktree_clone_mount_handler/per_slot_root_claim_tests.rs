@@ -241,9 +241,10 @@ fn a_dead_owners_claim_is_taken_over() {
 #[test]
 fn a_killed_claimant_blocks_nothing() {
     let directory: SlotClaimDirectory = claims("claim-killed");
-    let mut child: std::process::Child =
-        crate::testing::test_process_owner::spawn_owned(std::process::Command::new("sleep").arg("60"))
-            .expect("the stand-in claimant starts");
+    let mut child: std::process::Child = crate::testing::test_process_owner::spawn_owned(
+        std::process::Command::new("sleep").arg("60"),
+    )
+    .expect("the stand-in claimant starts");
     let pid: i64 = i64::from(child.id());
     let birth: String = process_birth_identity(pid)
         .expect("the stand-in claimant's birth is readable")

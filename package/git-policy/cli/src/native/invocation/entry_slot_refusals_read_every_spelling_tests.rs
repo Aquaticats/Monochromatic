@@ -73,8 +73,8 @@ use crate::testing::mounted_dataset_table::{
 use crate::testing::test_support::REAL_GIT;
 use crate::testing::test_support::fixture_executable::executable;
 use crate::testing::disposable_test_folders::{fixture, remove};
-use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
+use crate::testing::test_support::fixture_repository_makers::repository;
 /// The control that runs one body in a child started under a chosen file creation mask.
 use crate::testing::umask_child_test_support::run_the_body_under_umask;
 use crate::worktree::worktree_command_facts::CopyFacts;
@@ -2328,22 +2328,26 @@ fn a_shell_alias_runs_at_the_top_of_the_working_tree() {
     let sub: PathBuf = a_subdirectory_of(repository.as_path());
     let asks_the_top: &str = "alias.where=!git rev-parse --show-toplevel --show-prefix";
     let inside: Output =
-        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(sub.as_path(), &["-c", asks_the_top, "where"]);
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+            sub.as_path(),
+            &["-c", asks_the_top, "where"],
+        );
     assert_eq!(
         where_the_alias_ran(&inside),
         (repository.display().to_string(), String::new()),
         "a caller below the top gets the top"
     );
-    let outside: Output = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
-        root.as_path(),
-        &[
-            "-C",
-            sub.to_str().expect("the fixture's path is UTF-8"),
-            "-c",
-            asks_the_top,
-            "where",
-        ],
-    );
+    let outside: Output =
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+            root.as_path(),
+            &[
+                "-C",
+                sub.to_str().expect("the fixture's path is UTF-8"),
+                "-c",
+                asks_the_top,
+                "where",
+            ],
+        );
     assert_eq!(
         where_the_alias_ran(&outside),
         (repository.display().to_string(), String::new()),
@@ -3801,8 +3805,10 @@ fn a_prune_behind_a_shell_alias_in_a_bare_repository_is_refused() {
 fn a_bound_slots_removal_behind_a_place_the_caller_named_before_the_alias_is_refused() {
     let bound: RegisteredSlot =
         a_bound_slot_for_a_shell_alias("entry-slot-removal-place-before-the-alias");
-    let elsewhere: PathBuf =
-        crate::testing::test_support::fixture_repository_makers::repository(bound.root.as_path(), "elsewhere");
+    let elsewhere: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(
+        bound.root.as_path(),
+        "elsewhere",
+    );
     let the_git_directory: &str = bound.common.to_str().expect("the fixture's path is UTF-8");
     let the_other_place: &str = elsewhere.to_str().expect("the fixture's path is UTF-8");
     // The words the finding names: the repository before the alias, another directory after it.

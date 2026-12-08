@@ -261,7 +261,9 @@ fn the_real_platform_flushes_its_writes_and_a_stand_in_does_not() {
         crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform::new();
     assert!(!stand_in.flushes_to_disk(), "the stand-in does not");
     let hooked: crate::subvolume::subvolume_test_support_hooked_platform::Hooked =
-        crate::subvolume::subvolume_test_support_hooked_platform::Hooked::new(Box::new(|_calls: u32| {}));
+        crate::subvolume::subvolume_test_support_hooked_platform::Hooked::new(Box::new(
+            |_calls: u32| {},
+        ));
     assert!(
         !hooked.flushes_to_disk(),
         "a hooked stand-in answers as the stand-in it wraps"

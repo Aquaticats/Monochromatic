@@ -20,13 +20,22 @@
 //! const listing = run(['monochromatic-git-policy-cli', 'kept-references'], env); expect(namesItPrunes(listing)).toEqual(namesThePassPrunes());
 //! ```
 
+use crate::support::wrapped;
+use crate::support_fixture_directories::{
+    fixture,
+    remove,
+};
 /// The fixtures and bounded process helpers every binary-level control shares.
 use crate::support_fixture_service::Fixture;
-use crate::support_observation::{Observed, observe};
-use crate::support_fixture_directories::{fixture, remove};
-use crate::support_running_a_command_and_reading_the_answer::{git, repository};
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+};
 use crate::test_process_owner::spawn_owned;
-use crate::support::wrapped;
 use git_policy_cli::transaction::transaction_phase::PHASE_SIGNAL_VARIABLE;
 use std::ffi::OsStr;
 use std::path::PathBuf;

@@ -33,8 +33,11 @@ use crate::invocation::real_git_resolution::{
     ResolvedGit,
     resolve_real_git,
 };
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_executable::executable;
-use crate::testing::disposable_test_folders::{fixture, remove};
 use std::ffi::OsString;
 use std::path::{
     Path,

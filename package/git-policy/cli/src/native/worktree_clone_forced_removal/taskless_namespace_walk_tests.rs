@@ -295,7 +295,8 @@ fn a_tasks_namespace_answers_its_id_or_this_kernel_has_none() {
 fn a_table_with_no_task_answers_no_id() {
     // What: one folder of this call's own, holding a process table with no entry in it.
     // Why: the empty table is the control that the set is the table's and not a constant, and it reads no namespace of any task.
-    let empty: PathBuf = crate::testing::disposable_test_folders::fixture("walked-namespaces-empty");
+    let empty: PathBuf =
+        crate::testing::disposable_test_folders::fixture("walked-namespaces-empty");
     let none: PathBuf = empty.join("proc");
     std::fs::create_dir_all(none.as_path()).expect("an empty table");
     let answered: BTreeSet<u64> =

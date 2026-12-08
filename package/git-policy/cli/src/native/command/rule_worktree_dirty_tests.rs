@@ -23,10 +23,15 @@ use super::{
     untracked_paths_queries,
     with_ancestors,
 };
-use crate::command::command_test_support::{byte_argument, fixture, git, os_arguments};
+use crate::command::command_test_support::{
+    byte_argument,
+    fixture,
+    git,
+    os_arguments,
+};
+use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
 use crate::testing::disposable_test_folders::remove;
 use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
 use std::ffi::{
     OsStr,
     OsString,

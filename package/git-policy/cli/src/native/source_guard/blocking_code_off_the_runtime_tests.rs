@@ -60,8 +60,14 @@ use rules::{
     Rule,
 };
 
-use crate::source_guard::source_scan_tests::tree::{CrateRoot, classified_sources};
-use crate::source_guard::source_scan_tests::{real_roots, source_root};
+use crate::source_guard::source_scan_tests::tree::{
+    CrateRoot,
+    classified_sources,
+};
+use crate::source_guard::source_scan_tests::{
+    real_roots,
+    source_root,
+};
 
 /// Controls of this scan on fixture trees.
 #[path = "blocking_code_off_the_runtime_fixture_tests.rs"]

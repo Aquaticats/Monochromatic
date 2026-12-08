@@ -282,7 +282,8 @@ fn a_clone_whose_push_address_is(
     root: &Path,
     address: &str,
 ) -> PathBuf {
-    let repo: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(root, "repo");
+    let repo: PathBuf =
+        crate::testing::test_support::fixture_repository_makers::repository(root, "repo");
     crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &[
@@ -296,7 +297,10 @@ fn a_clone_whose_push_address_is(
         repo.as_path(),
         &["remote", "set-url", "--push", "origin", address],
     );
-    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(repo.as_path(), &["config", "branch.main.remote", "origin"]);
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        repo.as_path(),
+        &["config", "branch.main.remote", "origin"],
+    );
     crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["config", "branch.main.merge", "refs/heads/main"],
@@ -342,10 +346,11 @@ fn refused_push_words(
     repository: &Path,
     address: &str,
 ) -> String {
-    let refused: std::process::Output = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
-        repository,
-        &["push", "origin", "refs/heads/main:refs/heads/main"],
-    );
+    let refused: std::process::Output =
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+            repository,
+            &["push", "origin", "refs/heads/main:refs/heads/main"],
+        );
     assert!(
         !refused.status.success(),
         "a push to `{address}` was accepted: {refused:?}"
@@ -416,7 +421,8 @@ fn the_notice_a_plan_that_ends_leaves(
 /// ```
 #[test]
 fn a_link_below_the_worktree_whose_target_is_absent_keeps_the_retries_a_later_mount_would_serve() {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("push-address-that-is-a-link");
+    let root: PathBuf =
+        crate::testing::disposable_test_folders::fixture("push-address-that-is-a-link");
     let (repo, target): (PathBuf, PathBuf) = a_clone_whose_push_address_is_the_link(root.as_path());
     assert_eq!(
         shape_of(A_LINK_BELOW_THE_WORKTREE),
@@ -485,9 +491,11 @@ fn the_words_of_a_plan_that_ends_claim_no_more_than_the_reading_asked() {
         A_LINK_BELOW_THE_WORKTREE,
         A_NAME_THAT_HOLDS_NO_REPOSITORY,
     );
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("push-address-words-of-an-end");
+    let root: PathBuf =
+        crate::testing::disposable_test_folders::fixture("push-address-words-of-an-end");
     let git_dir: PathBuf =
-        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo").join(".git");
+        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo")
+            .join(".git");
     let notice: String =
         the_notice_a_plan_that_ends_leaves(git_dir.as_path(), A_NAME_THAT_HOLDS_NO_REPOSITORY);
     for words in [PROOF_WORDS, journal.as_str(), notice.as_str()] {
@@ -525,7 +533,8 @@ fn the_words_of_a_plan_that_ends_claim_no_more_than_the_reading_asked() {
 /// ```
 #[test]
 fn a_mount_point_whose_drive_is_away_keeps_the_retries() {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("push-address-at-a-mount-point");
+    let root: PathBuf =
+        crate::testing::disposable_test_folders::fixture("push-address-at-a-mount-point");
     let repo: PathBuf = a_clone_whose_push_address_is(root.as_path(), A_PATH_BELOW_A_MOUNT_POINT);
     // The empty directory is the mount point, and its drive is not mounted.
     std::fs::create_dir(repo.join(A_MOUNT_POINT_WITHOUT_ITS_DRIVE))
@@ -566,7 +575,8 @@ fn a_mount_point_whose_drive_is_away_keeps_the_retries() {
 #[test]
 fn a_name_whose_place_the_filesystem_proves_still_ends_the_plan() {
     const A_WORD_WHERE_AN_ADDRESS_BELONGS: &str = "DISABLED";
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("push-address-the-filesystem-proves");
+    let root: PathBuf =
+        crate::testing::disposable_test_folders::fixture("push-address-the-filesystem-proves");
     let repo: PathBuf =
         a_clone_whose_push_address_is(root.as_path(), A_WORD_WHERE_AN_ADDRESS_BELONGS);
     let said: String = refused_push_words(repo.as_path(), A_WORD_WHERE_AN_ADDRESS_BELONGS);

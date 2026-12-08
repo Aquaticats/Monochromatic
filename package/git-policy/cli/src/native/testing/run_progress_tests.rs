@@ -14,6 +14,19 @@
 
 use super::one_look::look;
 use super::*;
+use crate::process::thread_quiet::current_thread_id;
+use crate::push::push_progress_meter::SAMPLE_INTERVAL;
+use crate::testing::disposable_test_folders::{
+    arm_watchdog,
+    fixture,
+    remove,
+};
+use crate::testing::fixture_support_shared_by_both_test_targets::forbid_core_dumps;
+use crate::testing::helper_process_test_support::{
+    helper_directory,
+    in_a_helper,
+    verdict_in_a_helper,
+};
 use crate::testing::run_progress::ending::Ending;
 use crate::testing::run_progress::judge::Judge;
 use crate::testing::run_progress::look_figures::Look;
@@ -23,15 +36,6 @@ use crate::testing::run_progress::readers::Reading;
 use crate::testing::run_progress::readers::reading_threads;
 use crate::testing::run_progress::watchdog::look_now;
 use crate::testing::run_progress::watchdog::watch;
-use crate::process::thread_quiet::current_thread_id;
-use crate::push::push_progress_meter::SAMPLE_INTERVAL;
-use crate::testing::helper_process_test_support::{
-    helper_directory,
-    in_a_helper,
-    verdict_in_a_helper,
-};
-use crate::testing::disposable_test_folders::{arm_watchdog, fixture, remove};
-use crate::testing::fixture_support_shared_by_both_test_targets::forbid_core_dumps;
 use crate::testing::test_process_owner::spawn_owned;
 use std::io::Write as _;
 use std::os::unix::process::ExitStatusExt as _;
@@ -1330,13 +1334,14 @@ fn child_that_waits_under_the_watchdog() {
     let _armed: std::thread::JoinHandle<()> =
         watch(Duration::from_secs(1)).expect("the watchdog thread starts");
     // The wait reads the run itself at every look, and those reads are not the run's work.
-    let _held: bool =
-        crate::testing::test_support::test_support_wait_bounds::wait_until_for(crate::testing::test_support::test_support_wait_bounds::WaitingFor {
+    let _held: bool = crate::testing::test_support::test_support_wait_bounds::wait_until_for(
+        crate::testing::test_support::test_support_wait_bounds::WaitingFor {
             window: Duration::from_secs(600),
             done: &|| {
                 return false;
             },
-        });
+        },
+    );
 }
 
 /// How long the child of the control below leaves a process holding its output open.

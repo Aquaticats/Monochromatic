@@ -1,10 +1,13 @@
 //! Consumer checks of linked-worktree registration observation against real Git.
 
 use super::*;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::git_context;
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_context;
 use crate::worktree_copying::worktree_copy_prune::Prune;
 
 /// A bare repository with no worktree.
@@ -397,17 +400,18 @@ fn worktree_registered_before_failing_hook_is_found() {
     let topic: PathBuf = std::fs::canonicalize(root.as_path())
         .expect("canonical root")
         .join("topic");
-    let output = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
-        main.as_path(),
-        &[
-            "worktree",
-            "add",
-            "--quiet",
-            "-b",
-            "topic",
-            topic.to_str().expect("utf8"),
-        ],
-    );
+    let output =
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+            main.as_path(),
+            &[
+                "worktree",
+                "add",
+                "--quiet",
+                "-b",
+                "topic",
+                topic.to_str().expect("utf8"),
+            ],
+        );
     assert!(!output.status.success(), "the hook must fail the command");
     let found: CreatedWorktrees = find_created_worktree(
         &git_context(),

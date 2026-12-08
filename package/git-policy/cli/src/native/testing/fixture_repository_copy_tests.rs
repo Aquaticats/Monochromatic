@@ -101,7 +101,10 @@ use super::fixture_repository_copy::copy_a_fixture_repository;
 /// ```ts
 /// const root = fixture('name'); const repo = repository(root, 'repo'); git(repo, ['status']); remove(root);
 /// ```
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 
 /// What:

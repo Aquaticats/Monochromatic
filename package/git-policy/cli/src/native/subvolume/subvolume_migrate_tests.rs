@@ -28,10 +28,19 @@ use crate::subvolume::subvolume_preflight_paths::{
 };
 use crate::subvolume::subvolume_run::Run;
 use crate::subvolume::subvolume_sync_attrs_fifo::make_fifo;
+use crate::subvolume::subvolume_test_support_fixtures::{
+    checkout_with_worktree,
+    index_inode,
+    make_checkout,
+    migrate_arguments,
+    run_command,
+};
 use crate::subvolume::subvolume_test_support_hooked_platform::Hooked;
 use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
-use crate::subvolume::subvolume_test_support_fixtures::{checkout_with_worktree, index_inode, make_checkout, migrate_arguments, run_command};
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::git_text;
 use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;

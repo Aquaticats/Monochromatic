@@ -238,7 +238,8 @@ fn a_forget_drops_the_branch_from_the_list_and_the_worker_takes_its_file() {
 /// ```
 #[test]
 fn a_forget_applied_after_a_later_plan_leaves_that_plan_on_disk() {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("retry-forget-after-later-plan");
+    let root: PathBuf =
+        crate::testing::disposable_test_folders::fixture("retry-forget-after-later-plan");
     let here: &Path = Path::new("/srv/repo/.git");
     let branch: &str = "refs/heads/main";
     let later: StoredPlan = StoredPlan {

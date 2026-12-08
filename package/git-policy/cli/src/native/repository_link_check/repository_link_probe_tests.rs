@@ -5,7 +5,10 @@
 //! with no real mount.
 
 use super::*;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 
 /// A root with a stand-in device for the root mount and one for a mounted drive,
 /// a folder of UUID links to both,

@@ -5,7 +5,10 @@
 
 use super::*;
 use crate::subvolume::subvolume_sync_attrs_fifo::make_fifo;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use std::os::unix::fs::symlink;
 use std::path::{
     Path,

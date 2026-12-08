@@ -19,7 +19,14 @@ use crate::command::command_options_types::{
     OptionValue,
     ParsedOptions,
 };
-use crate::command::command_test_support::{CONTAINS, MESSAGE, fixture, git, git_status, parse_synthetic};
+use crate::command::command_test_support::{
+    CONTAINS,
+    MESSAGE,
+    fixture,
+    git,
+    git_status,
+    parse_synthetic,
+};
 use crate::testing::disposable_test_folders::remove;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use std::path::PathBuf;

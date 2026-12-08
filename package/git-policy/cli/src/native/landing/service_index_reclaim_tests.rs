@@ -18,7 +18,10 @@ use crate::landing::service_index_reclaim::remove_stale;
 use crate::landing::the_names_of_the_index_lock::Announce;
 use crate::landing::the_names_of_the_index_lock::lock_path_of;
 use crate::service::service_fault::hooks;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 
 /// A killed service's lock for batch `seq`:
 /// a marker whose holder is not any running process.

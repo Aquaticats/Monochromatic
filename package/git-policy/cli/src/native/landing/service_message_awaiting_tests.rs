@@ -20,10 +20,19 @@ use crate::landing::service_commit_args::parse_service_commit;
 use crate::landing::service_message_the_identity::Built;
 use crate::landing::service_message_the_identity::identity;
 use crate::landing::service_message_the_identity::identity_awaiting;
-use crate::testing::disposable_test_folders::{fixture, remove};
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{git, git_output};
-use crate::testing::test_support::{git_context, git_text};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+    git,
+    git_output,
+};
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{
+    git_context,
+    git_text,
+};
 use std::ffi::OsString;
 use std::sync::Arc;
 use std::sync::atomic::{

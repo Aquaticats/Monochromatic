@@ -4,7 +4,10 @@
 //! and an include loop is declined.
 
 use super::*;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 
 /// A file that sets `core.bare` is found,
 /// and so is one that includes such a file by a relative path.
@@ -217,7 +220,9 @@ fn a_linked_configuration_is_read_and_a_named_pipe_is_refused_at_once() {
     );
     // The read this reader's other callers make, on the same fixture under the same bound, so the bound can see a wait.
     let waited =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || return std::fs::read(pipe).ok());
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            return std::fs::read(pipe).ok();
+        });
     assert!(
         waited.is_none(),
         "a plain read of the same name waits, so the bound above can see a wait"

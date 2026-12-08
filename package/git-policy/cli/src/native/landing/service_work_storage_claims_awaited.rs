@@ -21,13 +21,19 @@
 
 use crate::landing::service_claim_renewal::HeldClaims;
 use crate::landing::service_work_acceptable_records_and_claims::is_acceptable;
-use crate::landing::service_work_acceptable_records_and_claims::{settle_all, still_held};
+use crate::landing::service_work_acceptable_records_and_claims::{
+    settle_all,
+    still_held,
+};
 use crate::landing::service_work_storage_step_awaited::{
     a_storage_step_awaited_no_longer_than,
     refused,
     the_claim_steps_ceiling,
 };
-use crate::landing::work_item_claim_taking::{ClaimsOfALook, claim_all_of};
+use crate::landing::work_item_claim_taking::{
+    ClaimsOfALook,
+    claim_all_of,
+};
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_record::Claimed;
 use crate::service::wait_ceilings::AFTER_COMMIT_STATE_CEILING;

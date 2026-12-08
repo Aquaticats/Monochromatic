@@ -9,10 +9,13 @@
 
 /// The rule under test.
 use super::read_fetch_head;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 /// Fixture folders,
 /// their removal and a bound on the wait.
 use crate::testing::test_support::test_support_wait_bounds::finished_within;
-use crate::testing::disposable_test_folders::{fixture, remove};
 use std::path::PathBuf;
 
 /// A line marked for merging is one head,

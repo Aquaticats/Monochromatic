@@ -26,7 +26,6 @@ use super::{
     move_aside_between,
 };
 use crate::command::command_test_support::fixture;
-use crate::testing::disposable_test_folders::remove;
 use crate::commit::commit_timing::TIMING_FILE;
 use crate::foundation::log_generations_kept_to_a_bound::{
     LOG_HISTORY_BYTES,
@@ -37,6 +36,7 @@ use crate::foundation::log_generations_kept_to_a_bound::{
     trim_generations,
 };
 use crate::push::push_trigger_log::TRIGGER_FILE;
+use crate::testing::disposable_test_folders::remove;
 use crate::worktree::add_timing::ADD_TIMING_FILE;
 use std::path::{
     Path,

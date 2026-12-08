@@ -4,7 +4,10 @@
 //!  holds anything stays and is named.
 
 use super::*;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::worktree::worktree_subvolume::{
     Reservation,
     reserve_destination,

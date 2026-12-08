@@ -27,7 +27,10 @@ use crate::lock::proc_fd_holder_scan::{
     is_digit,
     is_pid_name,
 };
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;
 use std::process::{

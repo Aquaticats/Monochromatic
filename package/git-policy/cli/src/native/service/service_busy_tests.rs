@@ -630,7 +630,8 @@ fn record_landed(
 fn a_decision_another_withdrawer_has_not_confirmed_is_not_acknowledged() {
     crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         let journal: std::path::PathBuf =
-            crate::testing::disposable_test_folders::fixture("service-busy-two-withdrawers").join("journal");
+            crate::testing::disposable_test_folders::fixture("service-busy-two-withdrawers")
+                .join("journal");
         let record: Arc<LandingBoard> = LandingBoard::new(journal.clone(), AT_ONCE);
         let steps: CurrentStepRecord = step_record_of(&record);
 
@@ -646,9 +647,12 @@ fn a_decision_another_withdrawer_has_not_confirmed_is_not_acknowledged() {
                         let _told = won.send(());
                         // The control releases this hook once the request has landed, which writes the journal: the wait
                         //  ends on the run's work, never on a stated span, because six such spans expired together once.
-                        let _released: bool = crate::testing::test_support::test_support_wait_bounds::wait_until(&|| {
-                            return wait_for_release.try_recv().is_ok();
-                        });
+                        let _released: bool =
+                            crate::testing::test_support::test_support_wait_bounds::wait_until(
+                                &|| {
+                                    return wait_for_release.try_recv().is_ok();
+                                },
+                            );
                     }));
                 });
                 return shared.withdraw_early("r");
@@ -698,7 +702,8 @@ fn a_journal_that_fails_after_the_win_leaves_no_acknowledged_cancellation() {
     crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         use std::os::unix::fs::PermissionsExt;
         let journal: std::path::PathBuf =
-            crate::testing::disposable_test_folders::fixture("service-busy-journal-fails").join("journal");
+            crate::testing::disposable_test_folders::fixture("service-busy-journal-fails")
+                .join("journal");
         let record: Arc<LandingBoard> = LandingBoard::new(journal.clone(), AT_ONCE);
         let steps: CurrentStepRecord = step_record_of(&record);
 
@@ -714,9 +719,12 @@ fn a_journal_that_fails_after_the_win_leaves_no_acknowledged_cancellation() {
                         let _told = won.send(());
                         // The control releases this hook once the request has landed, which writes the journal: the wait
                         //  ends on the run's work, never on a stated span, because six such spans expired together once.
-                        let _released: bool = crate::testing::test_support::test_support_wait_bounds::wait_until(&|| {
-                            return wait_for_release.try_recv().is_ok();
-                        });
+                        let _released: bool =
+                            crate::testing::test_support::test_support_wait_bounds::wait_until(
+                                &|| {
+                                    return wait_for_release.try_recv().is_ok();
+                                },
+                            );
                     }));
                 });
                 return shared.withdraw_early("r");
@@ -885,7 +893,8 @@ fn a_confirmation_that_outlived_its_decision_confirms_nothing_of_the_next_decisi
 fn the_retention_never_removes_a_decision_that_replaced_the_one_it_listed() {
     crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         let journal: std::path::PathBuf =
-            crate::testing::disposable_test_folders::fixture("service-busy-stale-listing").join("journal");
+            crate::testing::disposable_test_folders::fixture("service-busy-stale-listing")
+                .join("journal");
         let record: Arc<LandingBoard> = LandingBoard::new(journal, AT_ONCE);
         let steps: CurrentStepRecord = step_record_of(&record);
 
@@ -929,7 +938,8 @@ fn the_retention_never_removes_a_decision_that_replaced_the_one_it_listed() {
 fn only_the_retained_number_of_confirmed_withdrawals_is_kept() {
     crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         let journal: std::path::PathBuf =
-            crate::testing::disposable_test_folders::fixture("service-busy-retention").join("journal");
+            crate::testing::disposable_test_folders::fixture("service-busy-retention")
+                .join("journal");
         let record: Arc<LandingBoard> = LandingBoard::new(journal, AT_ONCE);
         let steps: CurrentStepRecord = step_record_of(&record);
 
@@ -976,7 +986,8 @@ fn only_the_retained_number_of_confirmed_withdrawals_is_kept() {
 fn the_memory_of_withdrawals_stays_bounded_while_the_landing_is_stuck() {
     crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         let journal: std::path::PathBuf =
-            crate::testing::disposable_test_folders::fixture("service-busy-stuck-bound").join("journal");
+            crate::testing::disposable_test_folders::fixture("service-busy-stuck-bound")
+                .join("journal");
         let record: Arc<LandingBoard> = LandingBoard::new(journal, AT_ONCE);
         let steps: CurrentStepRecord = step_record_of(&record);
 

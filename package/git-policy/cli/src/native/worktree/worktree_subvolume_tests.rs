@@ -12,8 +12,14 @@ use crate::subvolume::fs_kind::{
     BTRFS_SUBVOLUME_ROOT_INODE,
     is_subvolume_root,
 };
-use crate::testing::disposable_test_folders::{fixture, remove};
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{git, git_output};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+    git,
+    git_output,
+};
 use crate::testing::test_support::fixture_repository_makers::repository;
 use std::os::unix::fs::MetadataExt;
 use std::process::Output;

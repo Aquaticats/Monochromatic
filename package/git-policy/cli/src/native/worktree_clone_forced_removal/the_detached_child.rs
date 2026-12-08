@@ -82,6 +82,10 @@
 
 use crate::worktree_clone_forced_removal::forced_arm_numbers::TimeoutWindow;
 use crate::worktree_clone_forced_removal::forced_receipt::TheActsAnswer;
+use crate::worktree_clone_forced_removal::the_acts_the_child_makes::THE_RECORDS_ROOT;
+use crate::worktree_clone_forced_removal::the_acts_the_child_makes::TheChildsRequest;
+use crate::worktree_clone_forced_removal::the_acts_the_child_makes::TheHandedRequest;
+use crate::worktree_clone_forced_removal::the_acts_the_child_makes::ThePlanToReread;
 use crate::worktree_clone_forced_removal::the_childs_report::ChildRefusal;
 use crate::worktree_clone_forced_removal::the_line_the_child_says_its_session_in::{
     THE_CHILD_STOPPED_STEP,
@@ -109,32 +113,6 @@ use std::path::{
 };
 
 /// What:
-///  The request the parent hands the child,
-///  the constants that name where the child reads and goes,
-///  and the bounded wait on the child's line,
-///  re-exported where every caller already names them.
-/// Why:
-///  These moved to `the_acts_the_child_makes.rs` as the child's own subject
-///  (`AGENTS.md` rule `MXL`),
-///  and three callers write the paths they wrote before:
-///  `the_childs_act.rs`,
-///  `the_holders_a_force_ends.rs`,
-///  and the two test sidecars.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export type { TheHandedRequest, TheChildsRequest, ThePlanToReread } from './the_acts_the_child_makes.js';
-/// export { THE_OUTSIDE_DIRECTORY, THE_RECORDS_ROOT } from './the_acts_the_child_makes.js';
-/// ```
-pub(crate) use crate::worktree_clone_forced_removal::the_acts_the_child_makes::{
-    THE_OUTSIDE_DIRECTORY,
-    THE_RECORDS_ROOT,
-    TheChildsRequest,
-    TheHandedRequest,
-    ThePlanToReread,
-};
-
-/// What:
 ///  The wait on the child's line and the child's own act,
 ///  which this file's fork calls,
 ///  named where the fork is written.
@@ -149,26 +127,6 @@ pub(crate) use crate::worktree_clone_forced_removal::the_acts_the_child_makes::{
 use crate::worktree_clone_forced_removal::the_acts_the_child_makes::{
     makes_its_own_session,
     the_line_can_be_read_within,
-};
-
-/// What:
-///  The guard a control plants,
-///  the call that plants it,
-///  and the call that takes a reading of the threads at the fork,
-///  re-exported where the controls of two folders already name them.
-/// Why:
-///  They moved to `the_holds_a_control_plants_for_the_child.rs` as one subject,
-///  and the controls of two folders keep the paths they wrote.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { AChildHeld, aChildHeld, aControlReadsTheThreadsAtTheFork } from './the_holds_a_control_plants_for_the_child.js';
-/// ```
-#[cfg(test)]
-pub(crate) use crate::worktree_clone_forced_removal::the_holds_a_control_plants_for_the_child::{
-    AChildHeld,
-    a_child_held,
-    a_control_reads_the_threads_at_the_fork,
 };
 
 /// What:

@@ -19,9 +19,12 @@ use super::commit::{
     remove_settled,
     wrapped_commit,
 };
-use crate::support_fixture_service::Fixture;
 use crate::support_fixture_directories::fixture;
-use crate::support_running_a_command_and_reading_the_answer::{git, repository};
+use crate::support_fixture_service::Fixture;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+};
 use crate::test_process_owner::spawn_owned;
 use git_policy_cli::service::wait_ceilings::{
     LANDING_LOCK_CEILING,

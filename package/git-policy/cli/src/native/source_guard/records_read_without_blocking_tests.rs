@@ -28,8 +28,16 @@
 use std::path::Path;
 
 use super::release_sources_in;
-use crate::source_guard::source_scan_tests::tree::{CrateRoot, SourceFile, classified_sources};
-use crate::source_guard::source_scan_tests::{real_roots, source_root, write_tree};
+use crate::source_guard::source_scan_tests::tree::{
+    CrateRoot,
+    SourceFile,
+    classified_sources,
+};
+use crate::source_guard::source_scan_tests::{
+    real_roots,
+    source_root,
+    write_tree,
+};
 
 /// The names that reach a record this program creates and fills,
 /// and whose read therefore runs before the command does:
@@ -234,8 +242,9 @@ fn the_scan_finds_a_planted_read_and_passes_a_plain_one() {
 /// ```
 #[test]
 fn a_waiting_read_of_the_merge_records_or_the_identity_file_is_a_finding() {
-    let root: std::path::PathBuf =
-        crate::testing::disposable_test_folders::fixture("source-guard-merge-records-and-the-identity");
+    let root: std::path::PathBuf = crate::testing::disposable_test_folders::fixture(
+        "source-guard-merge-records-and-the-identity",
+    );
     write_tree(
         root.as_path(),
         &[

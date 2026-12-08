@@ -47,11 +47,23 @@ use super::fault::{
     verify_recovery,
     verify_recovery_with,
 };
+use super::fault_run::{
+    end_the_pressure,
+    run_unsettled,
+    run_watched,
+    unbounded_wrapper,
+};
 use crate::fault_run_a_sweep_of_fault_cases::SWEEP_WIDTH;
-use super::fault_run::{end_the_pressure, run_unsettled, run_watched, unbounded_wrapper};
-use crate::support_fixture_service::{Fixture, FixtureService, ServiceEnd};
-use crate::support_resource_limits::{LimitKind, ServiceLaunch};
 use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::{
+    Fixture,
+    FixtureService,
+    ServiceEnd,
+};
+use crate::support_resource_limits::{
+    LimitKind,
+    ServiceLaunch,
+};
 use std::os::linux::net::SocketAddrExt;
 use std::os::unix::process::{
     CommandExt,
@@ -243,7 +255,11 @@ fn run_case(
     // The end is read from the process itself, before the pressure ends: what the service wrote about its own end
     //  arrives through a copy thread and says only what it claimed.
     let service_end: Option<ServiceEnd> = watched_end.map(|bound| {
-        return crate::support_fixture_service::wait_for_the_service_to_end(&fixture, repo.as_path(), bound);
+        return crate::support_fixture_service::wait_for_the_service_to_end(
+            &fixture,
+            repo.as_path(),
+            bound,
+        );
     });
     let said: String =
         String::from_utf8_lossy(&[output.stdout.as_slice(), output.stderr.as_slice()].concat())
@@ -267,7 +283,8 @@ fn run_case(
     } else {
         Ok(())
     };
-    let verdict: Result<(), String> = crate::fault_run_a_sweep_of_fault_cases::keeping_the_service_log(&fixture, judged);
+    let verdict: Result<(), String> =
+        crate::fault_run_a_sweep_of_fault_cases::keeping_the_service_log(&fixture, judged);
     let recovery_log: String = the_log_of_the_recovery(&limited_log, &the_service_log_of(&fixture));
     let status: std::process::ExitStatus = output.status;
     let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
@@ -317,8 +334,12 @@ fn commits_of_the_branch(
 /// and a read made after it holds both,
 /// which `the_log_of_the_recovery` tells apart by this text rather than by a byte count that changes between the reads.
 fn the_service_log_of(fixture: &Fixture) -> String {
-    return std::fs::read_to_string(fixture.root.join(crate::support_fixture_service_log::SERVICE_LOG_FILE))
-        .unwrap_or_default();
+    return std::fs::read_to_string(
+        fixture
+            .root
+            .join(crate::support_fixture_service_log::SERVICE_LOG_FILE),
+    )
+    .unwrap_or_default();
 }
 
 /// What:
@@ -590,7 +611,8 @@ fn start_service_under(
         });
     }
     // Owned: the service's idle exit is hours away, and the loop below can end by a failed expectation before the kill.
-    let mut child = crate::test_process_owner::spawn_owned(&mut command).expect("the service program starts");
+    let mut child =
+        crate::test_process_owner::spawn_owned(&mut command).expect("the service program starts");
     let began = std::time::Instant::now();
     let greeted: bool = loop {
         if child.try_wait().expect("the service's state").is_some() {
@@ -967,7 +989,10 @@ fn a_commit_service_at_its_process_limit_fails_plainly_and_serves_again_when_it_
         String::from_utf8_lossy(&[output.stdout.as_slice(), output.stderr.as_slice()].concat())
             .into_owned();
     if let Err(reason) = check_limited_run("nproc-service", &output, false) {
-        panic!("{}", crate::fault_run_a_sweep_of_fault_cases::with_service_log(&fixture, reason));
+        panic!(
+            "{}",
+            crate::fault_run_a_sweep_of_fault_cases::with_service_log(&fixture, reason)
+        );
     }
     assert_ne!(
         output.status.code(),
@@ -987,7 +1012,10 @@ fn a_commit_service_at_its_process_limit_fails_plainly_and_serves_again_when_it_
     }
     *fixture.service_launch.lock().expect("the service launch") = ServiceLaunch::default();
     if let Err(reason) = verify_recovery(&fixture, repo.as_path(), "nproc-service", said.as_str()) {
-        panic!("{}", crate::fault_run_a_sweep_of_fault_cases::with_service_log(&fixture, reason));
+        panic!(
+            "{}",
+            crate::fault_run_a_sweep_of_fault_cases::with_service_log(&fixture, reason)
+        );
     }
     remove_settled(&fixture);
 }
@@ -1012,11 +1040,16 @@ fn a_failure_carries_what_the_fixture_service_logged() {
     let _runtime: Option<PathBuf> = super::support::service_runtime(&fixture);
     end_the_pressure(&fixture);
     assert!(
-        crate::support_fixture_service::settle_the_service_log(&fixture, crate::support_fixture_service::SERVICE_LOG_END_BOUND),
+        crate::support_fixture_service::settle_the_service_log(
+            &fixture,
+            crate::support_fixture_service::SERVICE_LOG_END_BOUND
+        ),
         "the copy of the service's stream must end once the service has, or what a failure carries is a race with a thread"
     );
-    let message: String =
-        crate::fault_run_a_sweep_of_fault_cases::with_service_log(&fixture, String::from("the commit did not land"));
+    let message: String = crate::fault_run_a_sweep_of_fault_cases::with_service_log(
+        &fixture,
+        String::from("the commit did not land"),
+    );
     assert!(message.starts_with("the commit did not land"), "{message}");
     assert!(
         message.contains("ready"),
@@ -1358,7 +1391,8 @@ fn run_case_lowered(
             run_unsettled,
         );
     });
-    let verdict: Result<(), String> = crate::fault_run_a_sweep_of_fault_cases::keeping_the_service_log(&fixture, judged);
+    let verdict: Result<(), String> =
+        crate::fault_run_a_sweep_of_fault_cases::keeping_the_service_log(&fixture, judged);
     let recovery_log: String = the_log_of_the_recovery(&limited_log, &the_service_log_of(&fixture));
     let status: std::process::ExitStatus = output.status;
     let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();

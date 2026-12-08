@@ -456,15 +456,8 @@ impl StandingMounts for LiveStandingMounts {
         });
     }
 }
-
-/// One source of the kernel's mount table,
-/// and the signal that the table changed,
-/// so a control and a reader reach them through this module as they did
-/// before the split.
-pub(crate) use super::sweep_standing_mounts_kernel_table::{
-    LiveMountTableSource,
-    MountTableSource,
-};
+use crate::worktree_clone_mount_handler::sweep_standing_mounts_kernel_table::LiveMountTableSource;
+use crate::worktree_clone_mount_handler::sweep_standing_mounts_kernel_table::MountTableSource;
 
 /// Controls stay out of the release executable.
 #[cfg(test)]

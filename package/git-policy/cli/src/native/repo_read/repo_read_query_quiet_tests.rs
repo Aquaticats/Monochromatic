@@ -8,8 +8,14 @@ use crate::repo_read::repo_read_query::tests::{
     declined,
     mine,
 };
-use crate::testing::disposable_test_folders::{fixture, remove};
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{git, git_output};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+    git,
+    git_output,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -161,7 +167,8 @@ fn unmerged_paths_equal_git() {
             .stdin(std::process::Stdio::piped())
             .stdout(std::process::Stdio::piped());
         // Owned, so a control that fails while it writes leaves no Git waiting for input.
-        let mut child = crate::testing::test_process_owner::spawn_owned(&mut command).expect("start");
+        let mut child =
+            crate::testing::test_process_owner::spawn_owned(&mut command).expect("start");
         std::io::Write::write_all(&mut child.stdin.take().expect("stdin"), text.as_bytes())
             .expect("write");
         return String::from_utf8(child.wait_with_output().expect("output").stdout)

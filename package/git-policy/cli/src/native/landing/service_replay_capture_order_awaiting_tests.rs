@@ -20,8 +20,11 @@ use crate::landing::service_replay_the_captured_change::{
 };
 use crate::shadow::replay_capture_order::CaptureOrderDecision;
 use crate::shadow::replay_shared_paths::SharedPath;
-use crate::testing::test_support::{git_context, git_text};
 use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::{
+    git_context,
+    git_text,
+};
 use std::path::PathBuf;
 
 /// What:

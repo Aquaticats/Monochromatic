@@ -42,9 +42,9 @@ use crate::merge::merge_isolation_take_asides::put_back_stranded_takes_awaiting;
 use crate::merge::merge_isolation_take_asides_finish::TakenOnDisk;
 use crate::merge::merge_isolation_the_merges_paths_judged::Judged;
 use crate::merge::merge_isolation_the_merges_paths_judged::Standing;
+use crate::testing::disposable_test_folders::remove;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::git_text;
-use crate::testing::disposable_test_folders::remove;
 use std::path::PathBuf;
 
 /// What:

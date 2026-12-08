@@ -20,9 +20,9 @@ use super::{
     route_checks,
 };
 use crate::health::doctor_zfs_route::check_outcome::CheckReport;
-use crate::health::doctor_zfs_route::route_test_facts_names::CHECKOUT_DATASET;
-use crate::health::doctor_zfs_route::route_test_facts_datasets::DatasetBuilder;
 use crate::health::doctor_zfs_route::route_test_facts::healthy_route_facts;
+use crate::health::doctor_zfs_route::route_test_facts_datasets::DatasetBuilder;
+use crate::health::doctor_zfs_route::route_test_facts_names::CHECKOUT_DATASET;
 use crate::health::doctor_zfs_route::zfs_checks_reading::{
     Reading,
     reading_of,

@@ -197,7 +197,8 @@ fn a_write_after_the_files_were_emptied_lands_at_the_start_and_leaves_no_hole() 
         .current_dir(directory.as_path())
         .stdout(out)
         .stderr(err);
-    let mut child = crate::testing::test_process_owner::spawn_owned(&mut command).expect("the child");
+    let mut child =
+        crate::testing::test_process_owner::spawn_owned(&mut command).expect("the child");
     let began: std::time::Instant = std::time::Instant::now();
     while capture.snapshot(1024).stdout != b"first\n" {
         assert!(

@@ -21,18 +21,6 @@
 //! ```
 
 use super::end_here;
-/// What:
-///  The sentence this folder's controls read the second half of,
-///  which the folder's own file defines and hands its `tests` module as a child sees a parent's item.
-/// Why:
-///  The control that tries an awkward slot needs the function itself,
-///  not a copy of its words.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { theActThatCouldNotEndEveryHolder } from './the_acts_shapes_and_endings.js';
-/// ```
-use super::the_act_that_could_not_end_every_holder;
 use super::{
     AHolderTheActWeighed,
     TheActTheArmMakes,
@@ -59,8 +47,8 @@ use crate::testing::a_journal_socket_of_a_control::{
     the_pairs_of_a_blocker_line,
     the_socket_of_the_entry,
 };
-use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 use crate::testing::disposable_test_folders::fixture;
+use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 use crate::testing::test_process_owner::spawn_owned;
 use crate::worktree_clone_forced_removal::caller_property::CallerIdentity;
 use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
@@ -70,6 +58,18 @@ use crate::worktree_clone_forced_removal::process_session_record::{
     read_process_record,
 };
 use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
+/// What:
+///  The sentence this folder's controls read the second half of,
+///  which the folder's own file defines and hands its `tests` module as a child sees a parent's item.
+/// Why:
+///  The control that tries an awkward slot needs the function itself,
+///  not a copy of its words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { theActThatCouldNotEndEveryHolder } from './the_acts_shapes_and_endings.js';
+/// ```
+use crate::worktree_clone_forced_removal::the_refusals_the_endings_make::the_act_that_could_not_end_every_holder;
 use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::{
     AHolderNamespacesTasks,
     HowItHolds,

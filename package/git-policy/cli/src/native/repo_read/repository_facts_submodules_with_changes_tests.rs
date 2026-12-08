@@ -21,12 +21,10 @@ use super::{
     submodule_recursion_is_on,
     submodules_holding_changes,
 };
-/// A disposable repository,
-/// its real Git and its removal.
-use crate::testing::test_support::REAL_GIT;
-use crate::command::command_test_support::{fixture, git};
-use crate::testing::disposable_test_folders::remove;
-use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::command::command_test_support::{
+    fixture,
+    git,
+};
 /// The provider,
 /// built on a fixture repository.
 use crate::repo_read::repository_facts_git_provider::{
@@ -35,6 +33,11 @@ use crate::repo_read::repository_facts_git_provider::{
 };
 /// The answer's shape.
 use crate::repo_read::the_facts_a_repository_reads::SubmoduleWork;
+use crate::testing::disposable_test_folders::remove;
+/// A disposable repository,
+/// its real Git and its removal.
+use crate::testing::test_support::REAL_GIT;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::ffi::OsString;
 use std::path::{
     Path,

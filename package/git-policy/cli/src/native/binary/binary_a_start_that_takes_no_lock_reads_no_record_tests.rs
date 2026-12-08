@@ -60,16 +60,22 @@ use super::strace::{
     strace_available_or_acknowledged,
     strace_program,
 };
+use crate::support::wrapped;
+use crate::support_fixture_directories::fixture;
 /// The fixture,
 /// the wrapper's own bounded command,
 /// a repository,
 /// real Git and the readers of what a command left.
 use crate::support_fixture_service::Fixture;
-use crate::support_observation::{Observed, observe};
-use crate::support_fixture_directories::fixture;
 use crate::support_native_git_command::native_git;
-use crate::support_running_a_command_and_reading_the_answer::{repository, stderr_of};
-use crate::support::wrapped;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_running_a_command_and_reading_the_answer::{
+    repository,
+    stderr_of,
+};
 /// The record folder of a repository and the text one record holds,
 ///  so a planted record is written the writer's own way.
 use git_policy_cli::lock::lock_holder_records::{

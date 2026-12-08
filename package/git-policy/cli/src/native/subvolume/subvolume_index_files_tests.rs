@@ -8,12 +8,12 @@
 //! and the walk over the checkout's indexes.
 
 use super::*;
-use crate::subvolume::subvolume_index_file_stat_fields::fields_of;
-use crate::subvolume::subvolume_index_file_stat_fields::matches_stored;
-use crate::subvolume::subvolume_index_file_stat_fields::matches_stored_exactly;
 use crate::subvolume::subvolume_index_file_options::IndexLock;
 use crate::subvolume::subvolume_index_file_options::RefreshOptions;
 use crate::subvolume::subvolume_index_file_options::repository_hash_length;
+use crate::subvolume::subvolume_index_file_stat_fields::fields_of;
+use crate::subvolume::subvolume_index_file_stat_fields::matches_stored;
+use crate::subvolume::subvolume_index_file_stat_fields::matches_stored_exactly;
 use crate::subvolume::subvolume_index_install_into_new_worktree::InstallSeams;
 use crate::subvolume::subvolume_index_install_into_new_worktree::install_index_in;
 use crate::subvolume::subvolume_index_install_into_new_worktree::install_index_in_with;
@@ -27,8 +27,11 @@ use crate::subvolume::subvolume_registered_worktrees::LinkedWorktreeScan;
 use crate::subvolume::subvolume_registered_worktrees::linked_worktrees_inside;
 use crate::subvolume::subvolume_registered_worktrees::scan_linked_worktrees;
 use crate::subvolume::subvolume_test_support_fixtures::make_checkout;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::disposable_test_folders::{fixture, remove};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::git_text;
 use std::ffi::OsStr;
@@ -387,7 +390,10 @@ fn set_seconds(
 /// `quiet.txt` has an older time (only its change time shows the edit).
 fn repository_with_silent_edits(name: &str) -> (PathBuf, PathBuf) {
     let parent: PathBuf = fixture(name);
-    let root: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(parent.as_path(), "checkout");
+    let root: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(
+        parent.as_path(),
+        "checkout",
+    );
     let (racy, quiet): (i64, i64) = (1_600_000_000, 1_599_000_000);
     std::fs::write(root.join("racy.txt"), b"aaaa").expect("racy");
     std::fs::write(root.join("quiet.txt"), b"cccc").expect("quiet");
@@ -744,10 +750,9 @@ fn an_entry_that_recorded_no_nanoseconds_never_proves_its_files_bytes() {
 /// and an administrative directory with no index.
 fn seed_and_admin(name: &str) -> (PathBuf, Vec<u8>, PathBuf, std::fs::File, StatFields) {
     let root: PathBuf = fixture(name);
-    let repo: PathBuf = std::fs::canonicalize(crate::testing::test_support::fixture_repository_makers::repository(
-        root.as_path(),
-        "repo",
-    ))
+    let repo: PathBuf = std::fs::canonicalize(
+        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo"),
+    )
     .expect("canonical");
     std::fs::write(repo.join("a.txt"), b"alpha\n").expect("file");
     // Older than the index, as the entries of a proven-clean source are; a newer entry is racy and is never refreshed.

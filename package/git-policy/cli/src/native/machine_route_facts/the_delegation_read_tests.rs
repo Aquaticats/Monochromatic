@@ -36,7 +36,10 @@ use crate::health::doctor_zfs_route::delegation_reply::{
     Who,
 };
 /// The names the design's layout fixes.
-use crate::health::doctor_zfs_route::route_test_facts_names::{CHECKOUT_DATASET, CONTAINER_DATASET};
+use crate::health::doctor_zfs_route::route_test_facts_names::{
+    CHECKOUT_DATASET,
+    CONTAINER_DATASET,
+};
 /// The account the add's own preflight reads,
 /// which this report must name too.
 use crate::worktree_clone_add_route::add_grants::this_account;

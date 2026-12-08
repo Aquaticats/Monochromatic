@@ -42,11 +42,11 @@ use crate::testing::a_writer_a_nested_namespace_gives_its_number::{
     AWriterInANamespaceOfItsOwn,
     THE_NUMBER_THE_WRITER_IS_GIVEN,
 };
+use crate::testing::disposable_test_folders::remove;
 use crate::testing::pid_namespace_controls_that_ran_elsewhere::{
     THE_WRITER_CONTROL,
     the_run_states_this_control_ran_elsewhere,
 };
-use crate::testing::disposable_test_folders::remove;
 use std::path::{
     Path,
     PathBuf,
@@ -107,7 +107,9 @@ fn sleeper() -> Helper {
     let mut command: Command = Command::new("sleep");
     command.arg("120").stdin(Stdio::null());
     // Owned: the stand-in leads a group of its own, which the test thread's fixtures kill when the thread ends.
-    return Helper(crate::testing::test_process_owner::spawn_owned(&mut command).expect("start sleep"));
+    return Helper(
+        crate::testing::test_process_owner::spawn_owned(&mut command).expect("start sleep"),
+    );
 }
 
 /// Write an empty lock and,
@@ -296,8 +298,9 @@ fn a_lock_that_a_process_holds_open_stays_though_its_pid_file_names_a_gone_proce
         .args(["-c", "exec 3<>\"$1\"; exec sleep 120", "sh"])
         .arg(lock.as_os_str());
     // Owned, so the `sleep` behind this shell goes with the test whichever way the control ends.
-    let holder: Helper =
-        Helper(crate::testing::test_process_owner::spawn_owned(&mut command).expect("start the holder"));
+    let holder: Helper = Helper(
+        crate::testing::test_process_owner::spawn_owned(&mut command).expect("start the holder"),
+    );
     let holder_pid: i64 = holder.pid();
     let descriptors: PathBuf = PathBuf::from(format!("/proc/{holder_pid}/fd"));
     let started: std::time::Instant = std::time::Instant::now();
@@ -447,8 +450,9 @@ fn a_process_named_like_this_program_is_not_git(program: &str) {
     let mut command: Command = Command::new(&named);
     command.arg("120").stdin(Stdio::null());
     // Owned, so this copy under the executable's name is ended with the test that started it.
-    let other: Helper =
-        Helper(crate::testing::test_process_owner::spawn_owned(&mut command).expect("start the copy"));
+    let other: Helper = Helper(
+        crate::testing::test_process_owner::spawn_owned(&mut command).expect("start the copy"),
+    );
     let comm: String = std::fs::read_to_string(format!("/proc/{}/comm", other.pid()))
         .expect("comm")
         .trim()
@@ -1187,8 +1191,9 @@ fn a_staging_file_that_a_process_holds_open_stays() {
         .args(["-c", "exec 3<>\"$1\"; exec sleep 120", "sh"])
         .arg(stage.packed_staging().as_os_str());
     // Owned, so the `sleep` behind this shell goes with the test whichever way the control ends.
-    let holder: Helper =
-        Helper(crate::testing::test_process_owner::spawn_owned(&mut command).expect("start the holder"));
+    let holder: Helper = Helper(
+        crate::testing::test_process_owner::spawn_owned(&mut command).expect("start the holder"),
+    );
     let descriptors: PathBuf = PathBuf::from(format!("/proc/{}/fd", holder.pid()));
     let staging: PathBuf = stage.packed_staging();
     let started: std::time::Instant = std::time::Instant::now();

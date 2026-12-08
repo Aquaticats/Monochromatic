@@ -5,21 +5,30 @@
 //! and the conclusion state removal.
 
 use super::*;
-use crate::landing::service_land_follow_index_reset_git_questions::classify;
 use crate::index::index_reset_file::support::git_starts::git_with;
 use crate::landing::service_land_copy::PrivateCopy;
 use crate::landing::service_land_follow::index_reset::IndexPaths;
+use crate::landing::service_land_follow_index_reset_git_questions::classify;
 use crate::landing::the_names_of_the_index_lock::storage_failure;
 use crate::repo_read::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::recording_git::{
     recorded_starts,
     recording_context,
 };
-use crate::testing::disposable_test_folders::{fixture, remove};
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{git, git_output};
-use crate::testing::test_support::{git_context, git_text};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+    git,
+    git_output,
+};
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{
+    git_context,
+    git_text,
+};
 use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
 use std::os::unix::ffi::OsStrExt;
 use std::path::PathBuf;

@@ -10,10 +10,13 @@ use crate::push::push_failure_notice_worktrees::CommitNamer;
 /// The fixtures,
 /// the real Git the fixtures run,
 /// and the overlay that isolates its configuration.
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::git_text;
-use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 
 /// What:
 ///  The proof of a repository that is not asked,
@@ -52,7 +55,8 @@ impl CommitNamer for AsIs {
 #[test]
 fn a_held_push_is_said_with_no_notice_directory() {
     let root: PathBuf = fixture("notices-held-push");
-    let repo: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
+    let repo: PathBuf =
+        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
     let git_dir: PathBuf = repo.join(".git");
     let work_dir: PathBuf =
         crate::landing::service_work_acceptable_records_and_claims::work_directory(
@@ -128,7 +132,8 @@ fn a_held_push_is_said_with_no_notice_directory() {
 #[test]
 fn a_worktree_with_nothing_held_says_nothing() {
     let root: PathBuf = fixture("notices-held-push-quiet");
-    let repo: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
+    let repo: PathBuf =
+        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
     let git_dir: PathBuf = repo.join(".git");
     assert!(
         crate::landing::service_handoff_push_notices::held_push_notices(
@@ -157,7 +162,8 @@ fn a_worktree_with_nothing_held_says_nothing() {
 #[test]
 fn a_released_push_is_not_said() {
     let root: PathBuf = fixture("notices-held-push-released");
-    let repo: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
+    let repo: PathBuf =
+        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
     let git_dir: PathBuf = repo.join(".git");
     let work_dir: PathBuf =
         crate::landing::service_work_acceptable_records_and_claims::work_directory(
@@ -210,7 +216,8 @@ fn a_released_push_is_not_said() {
 #[test]
 fn a_blocked_push_is_not_said() {
     let root: PathBuf = fixture("notices-held-push-blocked");
-    let repo: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
+    let repo: PathBuf =
+        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
     let git_dir: PathBuf = repo.join(".git");
     let work_dir: PathBuf =
         crate::landing::service_work_acceptable_records_and_claims::work_directory(
@@ -278,7 +285,8 @@ fn a_blocked_push_is_not_said() {
 #[test]
 fn a_push_from_a_bare_repository_looks_at_that_repository() {
     let root: PathBuf = fixture("manual-push-bare-directory");
-    let work: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "work");
+    let work: PathBuf =
+        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "work");
     let bare: PathBuf = root.join("bare.git");
     git(
         bare.parent().expect("the fixture root"),
@@ -301,7 +309,10 @@ fn a_push_from_a_bare_repository_looks_at_that_repository() {
     // The identity the invocation's own location query answers for that repository.
     let asked: Vec<OsString> = crate::repo_read::repository_location::location_query_arguments(&[]);
     let answered: std::process::Output =
-        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(bare.as_path(), asked.as_slice());
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+            bare.as_path(),
+            asked.as_slice(),
+        );
     let location: crate::repo_read::repository_location::RepositoryLocation =
         crate::repo_read::repository_location::parse_location_output(
             answered.status.success(),

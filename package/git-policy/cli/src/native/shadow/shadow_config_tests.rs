@@ -1,10 +1,13 @@
 //! Controls for the shadow `config` file and the copied repository format.
 
 use super::*;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::git_context;
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_context;
 use std::path::PathBuf;
 
 /// Quoting escapes exactly the characters Git's config syntax needs and keeps the rest literal.

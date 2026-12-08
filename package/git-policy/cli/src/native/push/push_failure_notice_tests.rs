@@ -5,14 +5,13 @@
 //! and which commands show it.
 
 use super::*;
-#[cfg(test)]
-use crate::push::push_failure_notice_record_text::LONGEST_REASON;
-use crate::push::push_failure_notice_record_text::BRANCH_FIELD;
-use crate::push::push_failure_notice_record_text::COMMIT_FIELD;
-use crate::push::push_failure_notice_words::worded;
 use crate::push::push_failure_notice_cleared_after_a_push::clear_push_failures;
 use crate::push::push_failure_notice_cleared_after_a_push::clear_push_failures_before;
 use crate::push::push_failure_notice_machine_output::is_machine_read;
+use crate::push::push_failure_notice_record_text::BRANCH_FIELD;
+use crate::push::push_failure_notice_record_text::COMMIT_FIELD;
+#[cfg(test)]
+use crate::push::push_failure_notice_record_text::LONGEST_REASON;
 use crate::push::push_failure_notice_record_text::NO_REASON;
 use crate::push::push_failure_notice_record_text::NOTICE_DIRECTORY;
 use crate::push::push_failure_notice_record_text::ORPHAN_NOTICE_DIRECTORY;
@@ -22,6 +21,7 @@ use crate::push::push_failure_notice_record_text::record_name;
 use crate::push::push_failure_notice_shown_then_removed::Notice;
 use crate::push::push_failure_notice_words::PushOutcome;
 use crate::push::push_failure_notice_words::push_failure_text;
+use crate::push::push_failure_notice_words::worded;
 use crate::push::push_failure_notice_worktrees::CommitNamer;
 use crate::push::push_failure_notice_worktrees::Worktrees;
 use crate::push::push_failure_notice_worktrees::branch_of_head;
@@ -40,7 +40,10 @@ impl<Name: Fn(&str) -> String> CommitNamer for Name {
 }
 /// The line every failed-push notice ends with.
 use crate::push::auto_push::PUSH_FAILED_NOTE;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 
 const COMMIT: &str = "0123456789abcdef0123456789abcdef01234567";
 const OTHER_COMMIT: &str = "89abcdef0123456789abcdef0123456789abcdef";
@@ -1489,9 +1492,10 @@ fn a_notice_that_is_a_named_pipe_is_answered_at_once() {
     )
     .expect("a named pipe where a notice goes");
     let inside: PathBuf = root.clone();
-    let answered = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
-        return take_push_failures(inside.as_path());
-    });
+    let answered =
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            return take_push_failures(inside.as_path());
+        });
     let Some(texts) = answered else {
         panic!("a notice that is a named pipe held the command")
     };

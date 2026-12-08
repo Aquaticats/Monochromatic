@@ -16,11 +16,16 @@ use super::{
 };
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use crate::subvolume::fs_kind::is_subvolume_root;
+use crate::testing::disposable_test_folders::{
+    A_HIDDEN_PROGRAMS_UNLISTED_NAME,
+    age,
+    fixture,
+    saying_its_program_is,
+};
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::disposable_test_folders::{A_HIDDEN_PROGRAMS_UNLISTED_NAME, age, fixture, saying_its_program_is};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::git_context;
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_context;
 use crate::worktree::worktree_ladder_run::{
     Ladder,
     LadderResult,
@@ -1021,10 +1026,11 @@ fn a_commit_only_its_detached_head_names_is_gone_once_a_removal_asks_nothing() {
         ],
     );
     git(fixture.main.as_path(), &["gc", "--prune=now", "--quiet"]);
-    let answered: std::process::Output = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
-        fixture.main.as_path(),
-        &["cat-file", "-e", commit.as_str()],
-    );
+    let answered: std::process::Output =
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+            fixture.main.as_path(),
+            &["cat-file", "-e", commit.as_str()],
+        );
     assert!(
         !answered.status.success(),
         "the collection took the commit nothing else names: {commit}"
@@ -1323,10 +1329,11 @@ fn a_commit_an_expired_log_entry_alone_names_is_gone_once_a_removal_asks_nothing
         ],
     );
     git(fixture.main.as_path(), &["gc", "--prune=now", "--quiet"]);
-    let answered: std::process::Output = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
-        fixture.main.as_path(),
-        &["cat-file", "-e", commit.as_str()],
-    );
+    let answered: std::process::Output =
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+            fixture.main.as_path(),
+            &["cat-file", "-e", commit.as_str()],
+        );
     assert!(
         !answered.status.success(),
         "the collection took the commit only an expired log entry named: {commit}"
@@ -1372,10 +1379,11 @@ fn a_log_entry_inside_the_expiry_keeps_the_commit_through_a_collection() {
         ],
     );
     git(fixture.main.as_path(), &["gc", "--prune=now", "--quiet"]);
-    let answered: std::process::Output = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
-        fixture.main.as_path(),
-        &["cat-file", "-e", commit.as_str()],
-    );
+    let answered: std::process::Output =
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
+            fixture.main.as_path(),
+            &["cat-file", "-e", commit.as_str()],
+        );
     assert!(
         answered.status.success(),
         "the log entry inside the expiry kept the commit: {commit}"

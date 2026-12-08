@@ -40,7 +40,10 @@ use crate::subvolume::fs_beneath_open::{
     open_root,
 };
 use crate::subvolume::fs_beneath_walk_chain::open_directory_beneath;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::git_context;
 use crate::worktree::the_names_and_the_manifest_of_the_trash::{
     PendingTrash,

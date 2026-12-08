@@ -24,13 +24,16 @@ use crate::subvolume::subvolume_index_refresh_of_every_worktree::{
     refresh_all_indexes_with,
 };
 use crate::subvolume::subvolume_test_support_fixtures::make_checkout;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::parallel_test_support::{
     PATIENCE,
     Rendezvous,
     hold_the_only_place,
     room_for,
 };
-use crate::testing::disposable_test_folders::{fixture, remove};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{
@@ -800,7 +803,9 @@ fn a_preparation_read_that_hangs_leaves_the_runtime_free_and_its_timeout_expires
 /// because the rewrite jobs made them on threads of the pool,
 /// so a control that reads them runs its body in a child of its own
 /// and never takes another control's syncs (`process_wide_state_child_test_support.rs`).
-fn syncs_of(work: impl FnOnce()) -> crate::subvolume::subvolume_file_write_steps::sync_counts::SyncCounts {
+fn syncs_of(
+    work: impl FnOnce()
+) -> crate::subvolume::subvolume_file_write_steps::sync_counts::SyncCounts {
     let _taken = crate::subvolume::subvolume_file_write_steps::sync_counts::take_sync_counts();
     work();
     return crate::subvolume::subvolume_file_write_steps::sync_counts::take_sync_counts();

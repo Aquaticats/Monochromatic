@@ -43,11 +43,14 @@ use crate::command::rule_worktree_dirty::{
     TOP_LITERAL_PATHSPEC,
 };
 use crate::foundation::lazy_runtime::run_on_runtime;
-use crate::merge::merge_isolation_worktree_entry::{WorktreeEntry, worktree_entry_at};
 /// The name of the object the given bytes make at a path.
 use crate::merge::merge_isolation_carry_objects::object_name_awaiting;
 use crate::merge::merge_isolation_carry_reads::run_bytes_awaiting;
 use crate::merge::merge_isolation_changes::worktree_path;
+use crate::merge::merge_isolation_worktree_entry::{
+    WorktreeEntry,
+    worktree_entry_at,
+};
 /// One path's exact bytes,
 /// as the system reads them.
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes;

@@ -7,12 +7,17 @@
 //! and the guarantee that nothing foreign is deleted.
 
 use super::*;
+use crate::subvolume::subvolume_test_support_fixtures::{
+    backdate,
+    checkout_moved_behind_a_link,
+    checkout_with_worktree,
+    index_inode,
+};
 use crate::subvolume::subvolume_test_support_hooked_platform::Hooked;
 use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
-use crate::subvolume::subvolume_test_support_fixtures::{backdate, checkout_moved_behind_a_link, checkout_with_worktree, index_inode};
+use crate::testing::disposable_test_folders::remove;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::git_text;
-use crate::testing::disposable_test_folders::remove;
 use crate::worktree::worktree_convert_candidate::Candidate;
 use crate::worktree::worktree_convert_candidate::inspect;
 use crate::worktree::worktree_convert_inspection::CONVERTING_SUFFIX;
@@ -833,7 +838,8 @@ impl Sleeper {
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null());
         return Sleeper(
-            crate::testing::test_process_owner::spawn_owned(&mut command).expect("the sleeper starts"),
+            crate::testing::test_process_owner::spawn_owned(&mut command)
+                .expect("the sleeper starts"),
         );
     }
 

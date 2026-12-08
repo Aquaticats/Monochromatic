@@ -29,6 +29,12 @@
 
 use super::mount_checks::MountCheckFacts;
 use super::route_checks::RouteFacts;
+use super::staging_folder_checks::{
+    StagingBind,
+    StagingFolderFacts,
+    staging_binds,
+};
+use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::PathState;
 use crate::health::doctor_zfs_route::route_test_facts_boot_and_sanoid::healthy_boot_protection;
 use crate::health::doctor_zfs_route::route_test_facts_boot_and_sanoid::healthy_boot_setup;
 use crate::health::doctor_zfs_route::route_test_facts_boot_and_sanoid::healthy_cancel_command;
@@ -50,12 +56,6 @@ use crate::health::doctor_zfs_route::route_test_facts_names::POOL;
 use crate::health::doctor_zfs_route::route_test_facts_paths::path_facts;
 use crate::health::doctor_zfs_route::route_test_facts_store_and_identities::healthy_parent_identity;
 use crate::health::doctor_zfs_route::route_test_facts_store_and_identities::healthy_store;
-use super::staging_folder_checks::{
-    StagingBind,
-    StagingFolderFacts,
-    staging_binds,
-};
-use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::PathState;
 use crate::health::doctor_zfs_route::zfs_checks_machine_prerequisites::{
     AbiFacts,
     DeviceFacts,

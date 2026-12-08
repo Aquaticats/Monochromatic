@@ -17,7 +17,10 @@
 //! const service = spawn(SERVICE_PROGRAM, [...SERVICE_WORDS, '--journal', journal, '--path', socket]);
 //! ```
 
-use crate::support_fixture_service::{Fixture, FixtureService};
+use crate::support_fixture_service::{
+    Fixture,
+    FixtureService,
+};
 use crate::support_fixture_services_of_the_worktrees::start_fixture_service_in;
 use crate::support_resource_limits::ServiceLaunch;
 use std::path::PathBuf;

@@ -30,16 +30,24 @@ use super::service_commit::{
     start,
 };
 use super::service_landing_selection::base_repository;
-use super::service_landing_support::{Case, case, compare, copy_beside, finish_a_landing, run_native, run_served};
+use super::service_landing_support::{
+    Case,
+    case,
+    compare,
+    copy_beside,
+    finish_a_landing,
+    run_native,
+    run_served,
+};
 use crate::service_landing_support_the_record_a_landing_writes::finished;
 use crate::service_landing_support_what_a_repository_holds::text_of_within;
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_directories::fixture_executable::executable;
 use crate::support_fixture_directories::in_a_fixture_root_taking_any_name_within;
 use crate::support_fixture_service::Fixture;
-use crate::support_program_names_and_time_bound::NATIVE_GIT_BOUND_SECONDS;
-use crate::support_fixture_directories::fixture_executable::executable;
-use crate::support_fixture_directories::fixture;
-use crate::support_running_a_command_and_reading_the_answer::git;
 use crate::support_native_git_command::native_git_output;
+use crate::support_program_names_and_time_bound::NATIVE_GIT_BOUND_SECONDS;
+use crate::support_running_a_command_and_reading_the_answer::git;
 use std::path::{
     Path,
     PathBuf,
@@ -127,9 +135,11 @@ fn text(
     repo: &Path,
     arguments: &[&str],
 ) -> String {
-    return crate::service_landing_support_what_a_repository_holds::text_of(fixture, repo, arguments)
-        .trim()
-        .to_string();
+    return crate::service_landing_support_what_a_repository_holds::text_of(
+        fixture, repo, arguments,
+    )
+    .trim()
+    .to_string();
 }
 
 fn resolve(

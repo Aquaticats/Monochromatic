@@ -7,9 +7,12 @@
 
 use super::*;
 use crate::foundation::private_storage::AFTER_THE_STAGING_FILE_IS_WRITTEN;
-use crate::push::push_failure_notice_record_text::LONGEST_REASON;
 use crate::push::push_failure_notice::push_failures;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::push::push_failure_notice_record_text::LONGEST_REASON;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 
 /// A commit name for the records of these controls.
 const COMMIT: &str = "0123456789abcdef0123456789abcdef01234567";

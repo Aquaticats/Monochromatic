@@ -15,11 +15,17 @@
 //! // expect(JSON.parse(stderr).hint).toMatch(/^Hint: /);
 //! ```
 
-use crate::support_fixture_service::Fixture;
-use crate::support_observation::{Observed, observe_raw};
-use crate::support_fixture_directories::{fixture, remove};
-use crate::support_running_a_command_and_reading_the_answer::repository;
 use crate::support::wrapped;
+use crate::support_fixture_directories::{
+    fixture,
+    remove,
+};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{
+    Observed,
+    observe_raw,
+};
+use crate::support_running_a_command_and_reading_the_answer::repository;
 use std::ffi::OsStr;
 use std::path::PathBuf;
 

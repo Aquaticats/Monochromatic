@@ -63,12 +63,12 @@ use crate::shadow::shadow_create_the_commit_free_parts::create_shadow_template;
 use crate::shadow::shadow_links::keeps_its_own_info;
 /// What a member must be for this invocation.
 use crate::shadow::shadow_pool_member::refusal;
+use crate::shadow::shadow_pool_sweeps::pool_key;
+use crate::shadow::shadow_pool_sweeps::the_pool_path_is_the_wrappers_own;
 use crate::shadow::shadow_pool_sweeps::{
     FILLING_PREFIX,
     sweep_abandoned,
 };
-use crate::shadow::shadow_pool_sweeps::pool_key;
-use crate::shadow::shadow_pool_sweeps::the_pool_path_is_the_wrappers_own;
 /// One Git start.
 use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,

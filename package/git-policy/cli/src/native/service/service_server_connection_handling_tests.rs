@@ -9,18 +9,6 @@
 //! which catches that panic and gives `NoThreadToStart`.
 
 use super::*;
-#[cfg(test)]
-use crate::service::service_server_connection_handling_the_note_of_a_stuck_landing::StuckNotice;
-#[cfg(test)]
-use crate::service::service_server_connection_handling_the_note_of_a_stuck_landing::note_read_point;
-#[cfg(test)]
-use crate::service::service_server_connection_handling_the_note_of_a_stuck_landing::stuck_notice;
-#[cfg(test)]
-use crate::service::service_server_connection_handling_the_wait_of_a_commit::queue_a_commit;
-#[cfg(test)]
-use crate::service::service_server_connection_handling_whose_message_it_is::instance_read_point;
-use crate::service::service_server_connection_handling_one_message::answer_request;
-use crate::service::service_server_connection_handling_what_every_connection_shares::ConnectionShared;
 use crate::landing::service_work_kinds_and_a_wake::Wake;
 use crate::service::service_busy::LandingBoard;
 use crate::service::service_fault::hooks::{
@@ -40,6 +28,18 @@ use crate::service::service_scratch_trees_of_queued_requests::{
     is_held,
     release,
 };
+use crate::service::service_server_connection_handling_one_message::answer_request;
+#[cfg(test)]
+use crate::service::service_server_connection_handling_the_note_of_a_stuck_landing::StuckNotice;
+#[cfg(test)]
+use crate::service::service_server_connection_handling_the_note_of_a_stuck_landing::note_read_point;
+#[cfg(test)]
+use crate::service::service_server_connection_handling_the_note_of_a_stuck_landing::stuck_notice;
+#[cfg(test)]
+use crate::service::service_server_connection_handling_the_wait_of_a_commit::queue_a_commit;
+use crate::service::service_server_connection_handling_what_every_connection_shares::ConnectionShared;
+#[cfg(test)]
+use crate::service::service_server_connection_handling_whose_message_it_is::instance_read_point;
 use crate::service::service_server_queue_types_and_send::Job;
 use crate::service::service_timing_records::Arrival;
 use crate::testing::ticker_beside_a_wait::with_a_ticker_beside;
@@ -843,7 +843,8 @@ fn with_threads_a_commit_naming_another_worktree_is_rejected() {
 /// ```
 #[test]
 fn a_question_for_a_drawn_shadow_is_answered_while_the_landing_thread_holds_a_batch() {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("connection-shadow-answer");
+    let root: PathBuf =
+        crate::testing::disposable_test_folders::fixture("connection-shadow-answer");
     let git_dir: PathBuf = root.join("gitdir");
     let drawn: PathBuf =
         crate::shadow::shadow_drawn::drawn_root_for(root.as_path(), git_dir.as_path())

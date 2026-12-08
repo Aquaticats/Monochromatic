@@ -30,14 +30,23 @@ use crate::command::command_test_completion::{
     git_completion,
     render_completion,
 };
-use crate::command::command_test_support::{assert_table_invariants, byte_argument, fixture, git, git_output, os_arguments, output_text, repository_with_tracked_file};
-use crate::testing::disposable_test_folders::remove;
-use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::command::command_test_support::{
+    assert_table_invariants,
+    byte_argument,
+    fixture,
+    git,
+    git_output,
+    os_arguments,
+    output_text,
+    repository_with_tracked_file,
+};
 /// The argument lists the policy's own queries carry.
 use crate::command::rule_add_explicit::{
     selection_query_arguments,
     whole_worktree_query_arguments,
 };
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::ffi::OsString;
 use std::path::{
     Path,

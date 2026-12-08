@@ -5,7 +5,10 @@
 
 use super::*;
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::git_context;
 use crate::worktree::worktree_ladder_test_support::{
@@ -367,7 +370,9 @@ fn a_worktree_whose_git_is_a_named_pipe_is_refused_at_once() {
     };
     let requested: WorkItem = item.clone();
     let answered =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || return snapshot_ahead(&requested));
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            return snapshot_ahead(&requested);
+        });
     let Some(verdict) = answered else {
         panic!("a .git that is a named pipe held the request")
     };

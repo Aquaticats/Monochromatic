@@ -15,8 +15,11 @@ use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
 use crate::push::child_watch_one_shot_run::output_watched;
 use crate::push::child_watch_step_bounds_and_errors::StepBound;
 use crate::service::wait_ceilings::OBJECT_STEP_CEILING;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_notice_sinks::SharedSink;
-use crate::testing::disposable_test_folders::{fixture, remove};
 use crate::testing::test_support::fixture_repository_makers::repository;
 use std::path::PathBuf;
 use std::process::{

@@ -29,13 +29,6 @@ use super::child_test_process::{
     ChildTest,
     passed,
 };
-use crate::supervisor_limits::{CPU_BUDGET, Limits, NO_PROGRESS_WINDOW, POLL, Reason, SHARED, SHARED_BACKSTOP_SECONDS, UNCLAIMED_EXIT_STATUS, UNCLAIMED_GRACE};
-use crate::supervisor_judge::Judge;
-use crate::supervisor_registry::{Occupied, ending_the_command_of, hold_idle_judgment, waiting_for};
-use crate::supervisor_what_the_monitor_saw::{disk_wait_looks, is_watching, looks_of};
-use crate::supervisor_kills::{end_command, kill_recorded, kill_to_abort, plant_kill, take_kill, unclaimed_kill};
-use crate::supervisor_shared_bound_commands::{is_shared, is_shared_command_line};
-use crate::supervisor_monitor::watch;
 use super::supervisor_pin::{
     Delivered,
     Pin,
@@ -56,12 +49,58 @@ use super::supervisor_proc::{
     tree_of,
     waits_for_an_answer,
 };
-use crate::support_fixture_service::Fixture;
-use super::support::{bounded, bounded_for, wrapper_first_path};
+use super::support::{
+    bounded,
+    bounded_for,
+    wrapper_first_path,
+};
+use crate::supervisor_judge::Judge;
+use crate::supervisor_kills::{
+    end_command,
+    kill_recorded,
+    kill_to_abort,
+    plant_kill,
+    take_kill,
+    unclaimed_kill,
+};
+use crate::supervisor_limits::{
+    CPU_BUDGET,
+    Limits,
+    NO_PROGRESS_WINDOW,
+    POLL,
+    Reason,
+    SHARED,
+    SHARED_BACKSTOP_SECONDS,
+    UNCLAIMED_EXIT_STATUS,
+    UNCLAIMED_GRACE,
+};
+use crate::supervisor_monitor::watch;
+use crate::supervisor_registry::{
+    Occupied,
+    ending_the_command_of,
+    hold_idle_judgment,
+    waiting_for,
+};
+use crate::supervisor_shared_bound_commands::{
+    is_shared,
+    is_shared_command_line,
+};
+use crate::supervisor_what_the_monitor_saw::{
+    disk_wait_looks,
+    is_watching,
+    looks_of,
+};
 use crate::support_fixture_directories::fixture_executable::executable;
-use crate::support_fixture_directories::{fixture, remove};
-use crate::test_process_owner::{own_group, spawn_owned};
+use crate::support_fixture_directories::{
+    fixture,
+    remove,
+};
+use crate::support_fixture_service::Fixture;
 use crate::support_observation::supervised_wait;
+use crate::test_process_owner::{
+    own_group,
+    spawn_owned,
+};
 use std::process::{
     Child,
     Command,

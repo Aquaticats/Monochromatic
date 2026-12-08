@@ -13,7 +13,10 @@
 //! expect(traces.readReceipt(guid)).toBeUndefined();
 //! ```
 
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::worktree_clone_mount_protocol::clone_mount_receipt::{
     CloneMountReceipt,
     ReceiptOutcome,

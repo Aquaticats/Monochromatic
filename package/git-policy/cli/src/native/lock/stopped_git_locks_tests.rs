@@ -19,7 +19,10 @@
 use super::*;
 use crate::lock::stale_ref_lock_names::PID_LOCK_SUFFIX;
 use crate::process::process_tree::TreeMember;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -102,8 +105,9 @@ fn ended_member() -> TreeMember {
 /// A tree member that still runs,
 /// and its child to end afterwards.
 fn running_member() -> (TreeMember, Child) {
-    let child: Child = crate::testing::test_process_owner::spawn_owned(Command::new("sleep").arg("30"))
-        .expect("start sleep");
+    let child: Child =
+        crate::testing::test_process_owner::spawn_owned(Command::new("sleep").arg("30"))
+            .expect("start sleep");
     let member: TreeMember =
         crate::process::process_tree::member_of(i32::try_from(child.id()).expect("pid"))
             .expect("a running process");

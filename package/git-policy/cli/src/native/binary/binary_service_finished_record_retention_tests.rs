@@ -24,11 +24,17 @@ use super::commit::{
     remove_settled,
     run_commit,
 };
-use crate::support_fixture_service::{Fixture, FixtureService};
-use crate::support_fixture_directories::fixture;
-use crate::support_running_a_command_and_reading_the_answer::{git, repository};
-use crate::test_process_owner::spawn_owned;
 use super::support::start_fixture_service;
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::{
+    Fixture,
+    FixtureService,
+};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+};
+use crate::test_process_owner::spawn_owned;
 use git_policy_cli::landing::claim_time::ClaimTime;
 use git_policy_cli::service::service_client_send_and_wait::submit;
 use git_policy_cli::service::service_client_settings_and_watches::{

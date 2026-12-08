@@ -23,14 +23,23 @@ use super::child_test_process::{
     ChildTest,
     started,
 };
+use super::support::wrapper_first_path;
+use crate::support::hermetic;
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_directories::fixture_executable::executable;
 use crate::support_fixture_service::Fixture;
 use crate::support_observation::Observed;
-use crate::support_fixture_directories::fixture_executable::executable;
-use crate::support_fixture_directories::fixture;
-use crate::support_running_a_command_and_reading_the_answer::{git, porcelain, repository, run_wrapped, stderr_of};
-use crate::support::hermetic;
-use crate::test_process_owner::{own_group, spawn_owned};
-use super::support::wrapper_first_path;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    porcelain,
+    repository,
+    run_wrapped,
+    stderr_of,
+};
+use crate::test_process_owner::{
+    own_group,
+    spawn_owned,
+};
 use git_policy_cli::lock::lock_holder_records::{
     folder_of,
     identity_of_process,
@@ -572,7 +581,10 @@ fn a_merge_killed_while_its_checkout_stalled(
 #[test]
 fn an_index_lock_a_killed_merge_left_is_cleared_when_its_births_are_one_stamp() {
     let fixture: Fixture = fixture("killed-merge-lock-one-stamp");
-    let repo: PathBuf = crate::support_running_a_command_and_reading_the_answer::repository(&fixture, std::ffi::OsStr::new("repo"));
+    let repo: PathBuf = crate::support_running_a_command_and_reading_the_answer::repository(
+        &fixture,
+        std::ffi::OsStr::new("repo"),
+    );
     let lock: PathBuf = a_merge_killed_while_its_checkout_stalled(&fixture, repo.as_path());
     let pid_file: PathBuf = pid_file_of(lock.as_path());
     assert!(
@@ -648,7 +660,10 @@ fn an_index_lock_a_killed_merge_left_is_cleared_when_its_births_are_one_stamp() 
 #[test]
 fn an_index_lock_a_killed_merge_left_is_cleared_and_the_next_commit_lands() {
     let fixture: Fixture = fixture("killed-merge-lock-proven");
-    let repo: PathBuf = crate::support_running_a_command_and_reading_the_answer::repository(&fixture, std::ffi::OsStr::new("repo"));
+    let repo: PathBuf = crate::support_running_a_command_and_reading_the_answer::repository(
+        &fixture,
+        std::ffi::OsStr::new("repo"),
+    );
     let lock: PathBuf = a_merge_killed_while_its_checkout_stalled(&fixture, repo.as_path());
     let pid_file: PathBuf = pid_file_of(lock.as_path());
     let named: String =
@@ -1257,9 +1272,13 @@ fn the_live_commit_finishes_and_lands(
         "{label}: the live commit must finish with its index"
     );
     let subject: String = String::from_utf8_lossy(
-        crate::support_running_a_command_and_reading_the_answer::git(fixture, repo, &["log", "-1", "--format=%s"])
-            .stdout
-            .as_slice(),
+        crate::support_running_a_command_and_reading_the_answer::git(
+            fixture,
+            repo,
+            &["log", "-1", "--format=%s"],
+        )
+        .stdout
+        .as_slice(),
     )
     .into_owned();
     assert_eq!(

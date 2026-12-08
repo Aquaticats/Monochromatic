@@ -24,7 +24,10 @@ use super::{
 /// The boot setup of a machine whose setup run wrote the plan,
 /// and the covered entry of one whose entry carries the flag,
 /// which this file hands in rather than reading.
-use crate::health::doctor_zfs_route::route_test_facts_boot_and_sanoid::{healthy_boot_protection, healthy_boot_setup};
+use crate::health::doctor_zfs_route::route_test_facts_boot_and_sanoid::{
+    healthy_boot_protection,
+    healthy_boot_setup,
+};
 /// The checks these four facts answer,
 /// and the states they answer.
 use crate::health::doctor_zfs_route::{

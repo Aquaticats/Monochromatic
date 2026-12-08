@@ -3,10 +3,16 @@
 
 use super::*;
 use crate::commit::commit_selection_staging_selection::ITEMS_BYTES_LIMIT;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::{git_context, git_text};
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{
+    git_context,
+    git_text,
+};
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::path::PathBuf;
 

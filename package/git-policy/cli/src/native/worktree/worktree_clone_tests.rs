@@ -9,16 +9,17 @@
 //! and an empty run through the slices on any filesystem.
 
 use super::*;
-#[cfg(any(test, feature = "measurement-routes"))]
-use crate::worktree::worktree_clone_index::install_the_index;
 use crate::foundation::parallel_budget::PARALLEL_BREAK_EVEN_ENTRIES;
 use crate::subvolume::fs_beneath_open::open_root;
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::{git_context, git_text};
 use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{
+    git_context,
+    git_text,
+};
 use crate::worktree::worktree_clean_stat_verdicts::StatEntry;
 use crate::worktree::worktree_clean_state::stored_stats;
 use crate::worktree::worktree_clone_entries::clone_with;
@@ -27,6 +28,8 @@ use crate::worktree::worktree_clone_entry::{
     Work,
     clone_entry,
 };
+#[cfg(any(test, feature = "measurement-routes"))]
+use crate::worktree::worktree_clone_index::install_the_index;
 use crate::worktree::worktree_clone_paths::{
     Created,
     Directories,

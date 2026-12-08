@@ -96,10 +96,10 @@ pub(crate) fn request_for_git_built(
         staging: Some(native_inputs.commit_index.clone()),
     };
 }
-use crate::landing::service_amend_replayed_the_commit_made_again::BuildSite;
-use crate::landing::service_amend_replayed_the_commit_made_again::signing_option;
 use crate::landing::service_amend_replayed_the_commit_made_again::AmendedCommit;
+use crate::landing::service_amend_replayed_the_commit_made_again::BuildSite;
 use crate::landing::service_amend_replayed_the_commit_made_again::rebuilt_onto;
+use crate::landing::service_amend_replayed_the_commit_made_again::signing_option;
 
 /// The header line that starts a signature,
 /// which is dropped and made again.

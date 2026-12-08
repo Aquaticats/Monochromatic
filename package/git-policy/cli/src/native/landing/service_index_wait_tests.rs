@@ -6,7 +6,10 @@
 //! and the ceiling that ends a wait on a holder proven to run.
 
 use super::*;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use std::path::PathBuf;
 
 /// A cadence with no grace and a short interval,
@@ -700,9 +703,10 @@ fn a_lock_that_is_not_a_plain_file_is_foreign_at_once() {
         .expect("named pipe");
     std::os::unix::fs::symlink(pipe.as_path(), lock.as_path()).expect("a link to the pipe");
     let linked: PathBuf = lock.clone();
-    let linked_look: Option<Holder> = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
-        return holder_of(linked.as_path());
-    });
+    let linked_look: Option<Holder> =
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            return holder_of(linked.as_path());
+        });
     let Some(linked_holder) = linked_look else {
         panic!("looking at a link to a named pipe did not finish within five seconds")
     };

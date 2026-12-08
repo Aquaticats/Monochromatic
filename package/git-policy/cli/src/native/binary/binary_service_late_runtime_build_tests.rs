@@ -25,9 +25,12 @@ use super::commit::{
     run_commit,
 };
 use super::service_landing_selection::base_repository;
-use crate::support_fixture_service::Fixture;
+use super::support::{
+    give_service_environment,
+    start_fixture_service,
+};
 use crate::support_fixture_directories::fixture;
-use super::support::{give_service_environment, start_fixture_service};
+use crate::support_fixture_service::Fixture;
 use crate::support_fixture_service_log::service_log;
 use git_policy_cli::foundation::the_build_of_the_process_runtime::SLOW_BUILD_VARIABLE;
 use std::path::PathBuf;

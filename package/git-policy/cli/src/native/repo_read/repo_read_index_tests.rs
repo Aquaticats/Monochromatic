@@ -4,9 +4,15 @@
 
 use super::*;
 use crate::repo_read::repo_read_object::to_hex;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_executable::executable;
-use crate::testing::disposable_test_folders::{fixture, remove};
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{git, git_output};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+    git,
+    git_output,
+};
 
 /// Every entry of the index equals `git ls-files --stage`'s,
 /// in each index version.

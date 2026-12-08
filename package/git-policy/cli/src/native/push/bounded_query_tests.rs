@@ -5,24 +5,24 @@
 
 use super::*;
 #[cfg(test)]
-use crate::::Child;
-#[cfg(test)]
-use crate::::Stdio;
-#[cfg(test)]
 use crate::push::bounded_query_input::InputWriter;
 #[cfg(test)]
 use crate::push::bounded_query_input::WRITER_SETTLE_CEILING;
 #[cfg(test)]
 use crate::push::bounded_query_input::feed_standard_input;
+use crate::push::bounded_query_run_of_one_command::QueryOutput;
+use crate::push::bounded_query_run_of_one_command::query_clock;
 #[cfg(test)]
 use crate::push::push_progress::Clock;
 #[cfg(test)]
 use crate::push::stop_cause_and_words::StopCause;
-use crate::push::bounded_query_run_of_one_command::QueryOutput;
-use crate::push::bounded_query_run_of_one_command::query_clock;
 use crate::testing::test_support::scratch_environment;
+#[cfg(test)]
+use std::process::Child;
 /// The pipe a control gives a writer.
 use std::process::ChildStdin;
+#[cfg(test)]
+use std::process::Stdio;
 
 /// A shell command running `script`.
 #[cfg(unix)]
@@ -348,8 +348,8 @@ fn an_input_writer_gives_up_when_the_command_takes_nothing() {
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    let mut child: Child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("a child that never reads");
+    let mut child: Child = crate::testing::test_process_owner::spawn_owned(&mut command)
+        .expect("a child that never reads");
     let pipe: Option<ChildStdin> = child.stdin.take();
     let window: Duration = Duration::from_millis(200);
     let writer: InputWriter = feed_standard_input(pipe, vec![b'x'; 1 << 20], window, None)
@@ -383,7 +383,8 @@ fn an_input_writer_gives_up_when_the_command_takes_nothing() {
 #[cfg(unix)]
 #[test]
 fn a_request_that_could_not_be_written_whole_is_a_failure() {
-    let root: std::path::PathBuf = crate::testing::disposable_test_folders::fixture("query-request-cut");
+    let root: std::path::PathBuf =
+        crate::testing::disposable_test_folders::fixture("query-request-cut");
     let shim: std::path::PathBuf = root.join("command-that-reads-late");
     // It shows work every 300 ms for three seconds without reading its input, then reads what is there and exits 0, which is
     //  longer than the writer waits and shorter than the quiet window of the query.

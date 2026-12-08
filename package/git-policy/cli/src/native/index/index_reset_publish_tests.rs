@@ -4,7 +4,10 @@
 //! to fail or run short.
 
 use super::*;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use std::cell::RefCell;
 
 /// A directory with a live index file and a private copy beside it.

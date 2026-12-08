@@ -45,6 +45,22 @@ use crate::foundation::rename_that_never_replaces::{
     TheAnswerOfARename,
     rename_noreplace_on_the_blocking_pool,
 };
+use crate::merge::merge_isolation_carry_place_judgement::JudgedFile;
+use crate::merge::merge_isolation_carry_place_judgement::Placed;
+/// The private name the new bytes are written under,
+/// and the removal of a name the write turned out not to need.
+use crate::merge::merge_isolation_carry_place_private_names::{
+    remove_a_private_name_awaiting,
+    write_private_awaiting,
+};
+/// The take of the judged entry,
+/// what it caught,
+/// and the putting back of an entry that was not the one that was judged.
+use crate::merge::merge_isolation_carry_place_take::{
+    Taken,
+    drop_the_aside_awaiting,
+    take_judged_awaiting,
+};
 /// The entry such a write makes.
 use crate::merge::merge_isolation_carry_place_write::write_entry;
 /// Why a carry stopped.
@@ -62,22 +78,6 @@ use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::path::{
     Path,
     PathBuf,
-};
-use crate::merge::merge_isolation_carry_place_judgement::JudgedFile;
-use crate::merge::merge_isolation_carry_place_judgement::Placed;
-/// The private name the new bytes are written under,
-/// and the removal of a name the write turned out not to need.
-use crate::merge::merge_isolation_carry_place_private_names::{
-    remove_a_private_name_awaiting,
-    write_private_awaiting,
-};
-/// The take of the judged entry,
-/// what it caught,
-/// and the putting back of an entry that was not the one that was judged.
-use crate::merge::merge_isolation_carry_place_take::{
-    Taken,
-    drop_the_aside_awaiting,
-    take_judged_awaiting,
 };
 
 /// What:

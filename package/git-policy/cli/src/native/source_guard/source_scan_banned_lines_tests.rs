@@ -50,7 +50,8 @@ use super::source_scan_tests;
 ///  so each ban names an anchor its scope must still hold.
 pub(crate) fn release_sources_under(prefixes: &[&str]) -> Result<Vec<(String, String)>, String> {
     let root: std::path::PathBuf = source_scan_tests::source_root();
-    let roots: Vec<crate::source_guard::source_scan_tests::tree::CrateRoot> = source_scan_tests::real_roots();
+    let roots: Vec<crate::source_guard::source_scan_tests::tree::CrateRoot> =
+        source_scan_tests::real_roots();
     let mut found: Vec<(String, String)> = Vec::new();
     for path in release_sources_in(root.as_path(), roots.as_slice())? {
         if !prefixes
@@ -80,7 +81,8 @@ pub(crate) fn release_sources_under(prefixes: &[&str]) -> Result<Vec<(String, St
 ///  because a file of the lane says in its doc why it hands its lines over.
 pub(crate) fn release_sources_holding(words: &[&str]) -> Result<Vec<(String, String)>, String> {
     let root: std::path::PathBuf = source_scan_tests::source_root();
-    let roots: Vec<crate::source_guard::source_scan_tests::tree::CrateRoot> = source_scan_tests::real_roots();
+    let roots: Vec<crate::source_guard::source_scan_tests::tree::CrateRoot> =
+        source_scan_tests::real_roots();
     let mut found: Vec<(String, String)> = Vec::new();
     for path in release_sources_in(root.as_path(), roots.as_slice())? {
         let text: String = std::fs::read_to_string(root.join(path.as_str()))

@@ -13,13 +13,20 @@
 //! (`testing/real_git_lfs_the_run_requires.rs`).
 
 use super::commit::remove_settled;
-use crate::support_fixture_service::Fixture;
-use crate::support_observation::{Observed, observe};
-use crate::support_program_names_and_time_bound::REAL_GIT;
 use super::support::decline_in_process_lfs_scan;
-use crate::support_native_git_command::direct;
 use crate::support_fixture_directories::fixture;
-use crate::support_running_a_command_and_reading_the_answer::{git, repository, stderr_of};
+use crate::support_fixture_service::Fixture;
+use crate::support_native_git_command::direct;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_program_names_and_time_bound::REAL_GIT;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+    stderr_of,
+};
 use crate::test_process_owner::own_group;
 use std::ffi::OsStr;
 use std::io::{
@@ -1177,7 +1184,10 @@ fn record_git_lfs(fixture: &Fixture) -> PathBuf {
         log.display(),
         real.display()
     );
-    crate::support_fixture_directories::fixture_executable::executable(link.as_path(), script.as_bytes());
+    crate::support_fixture_directories::fixture_executable::executable(
+        link.as_path(),
+        script.as_bytes(),
+    );
     return log;
 }
 
@@ -1587,7 +1597,10 @@ fn recording_askpass(fixture: &Fixture) -> Recorder {
         "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{log}'\nprintf 'someone\\n'\n",
         log = log.display()
     );
-    crate::support_fixture_directories::fixture_executable::executable(program.as_path(), script.as_bytes());
+    crate::support_fixture_directories::fixture_executable::executable(
+        program.as_path(),
+        script.as_bytes(),
+    );
     return Recorder {
         program,
         log,
@@ -1680,7 +1693,8 @@ fn terminal() -> Terminal {
         assert_eq!(libc::unlockpt(descriptor), 0, "the slave is unlocked");
         (master, descriptor)
     };
-    let name: std::ffi::CString = crate::support_pipes_and_pseudo_terminals::pseudo_terminal_slave_name(descriptor);
+    let name: std::ffi::CString =
+        crate::support_pipes_and_pseudo_terminals::pseudo_terminal_slave_name(descriptor);
     let slave: std::fs::File = std::fs::OpenOptions::new()
         .read(true)
         .write(true)

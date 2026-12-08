@@ -8,12 +8,6 @@ use super::*;
 use crate::subvolume::subvolume_sync_attrs_extended::Handle;
 #[cfg(test)]
 use crate::subvolume::subvolume_sync_attrs_extended::already_carries;
-#[cfg(test)]
-use crate::subvolume::subvolume_sync_attrs_owner_and_times::same_owner;
-#[cfg(test)]
-use crate::subvolume::subvolume_sync_attrs_owner_and_times::set_owner;
-#[cfg(test)]
-use crate::subvolume::subvolume_sync_attrs_owner_and_times::settle;
 use crate::subvolume::subvolume_sync_attrs_extended::carried_attributes_equal;
 use crate::subvolume::subvolume_sync_attrs_fifo::make_fifo;
 use crate::subvolume::subvolume_sync_attrs_fifo::open_fifo;
@@ -21,7 +15,16 @@ use crate::subvolume::subvolume_sync_attrs_losses::AttributeFailure;
 use crate::subvolume::subvolume_sync_attrs_losses::AttributeLosses;
 use crate::subvolume::subvolume_sync_attrs_owner_and_times::preserve_on_descriptor;
 use crate::subvolume::subvolume_sync_attrs_owner_and_times::preserve_on_link;
-use crate::testing::disposable_test_folders::{fixture, remove};
+#[cfg(test)]
+use crate::subvolume::subvolume_sync_attrs_owner_and_times::same_owner;
+#[cfg(test)]
+use crate::subvolume::subvolume_sync_attrs_owner_and_times::set_owner;
+#[cfg(test)]
+use crate::subvolume::subvolume_sync_attrs_owner_and_times::settle;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use std::fs::{
     File,
     Metadata,

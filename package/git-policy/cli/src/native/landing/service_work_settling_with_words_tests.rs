@@ -7,10 +7,10 @@ use crate::landing::service_claim_renewal_running::Renewal;
 use crate::landing::service_work::CLAIM_LEASE;
 use crate::landing::service_work_acceptable_records_and_claims::work_directory;
 use crate::landing::service_work_drain_pending_claims::drain_pending_awaiting;
-use crate::landing::service_work_handlers_and_verdicts::Verdict;
-use crate::landing::service_work_handlers_and_verdicts::WorkHandlers;
 use crate::landing::service_work_drained_and_replanning::Replanning;
 use crate::landing::service_work_given_up_notices::tell_about_given_up;
+use crate::landing::service_work_handlers_and_verdicts::Verdict;
+use crate::landing::service_work_handlers_and_verdicts::WorkHandlers;
 use crate::landing::service_work_kinds_and_a_wake::MAX_TRIES;
 use crate::landing::service_work_kinds_and_a_wake::SERVICE_KINDS;
 use crate::landing::work_item_enqueue::enqueue;
@@ -24,7 +24,10 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     id_of_entry,
     state_directory,
 };
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::removal_item;
 use std::path::{
     Path,
@@ -497,9 +500,7 @@ fn a_given_up_relink_quotes_the_reason_the_last_try_gave_and_lands_in_its_own_wo
             &after_the_lease,
             CLAIM_LEASE,
             MAX_TRIES,
-            &crate::landing::service_work_given_up_notices::SkipNotice(
-                common.as_path(),
-            ),
+            &crate::landing::service_work_given_up_notices::SkipNotice(common.as_path()),
         );
         given_up.extend(recovered.given_up);
     }
@@ -599,9 +600,7 @@ fn a_push_the_recovery_gives_up_on_gives_up_the_programs_it_held() {
         &after_the_lease,
         CLAIM_LEASE,
         MAX_TRIES,
-        &crate::landing::service_work_given_up_notices::SkipNotice(
-            common.as_path(),
-        ),
+        &crate::landing::service_work_given_up_notices::SkipNotice(common.as_path()),
     );
     assert_eq!(
         recovered
@@ -733,9 +732,7 @@ impl RelinkScene {
             &after_the_lease,
             CLAIM_LEASE,
             MAX_TRIES,
-            &crate::landing::service_work_given_up_notices::SkipNotice(
-                self.common.as_path(),
-            ),
+            &crate::landing::service_work_given_up_notices::SkipNotice(self.common.as_path()),
         );
     }
 

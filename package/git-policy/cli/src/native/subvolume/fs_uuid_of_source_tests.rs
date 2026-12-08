@@ -4,7 +4,10 @@
 //! and the sources that are not devices.
 
 use super::*;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use std::path::PathBuf;
 
 /// A folder with two device stand-ins,

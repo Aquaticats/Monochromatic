@@ -57,14 +57,14 @@
 //! ```
 
 use crate::landing::service_replay_the_captured_change::capture_stamp;
+use crate::process::holder_identity_parts_and_the_readers_own_facts::BOOT_ID_LENGTH;
+use crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id;
+use crate::process::holder_identity_parts_and_the_readers_own_facts::current_machine_id;
 use std::time::{
     Duration,
     SystemTime,
     UNIX_EPOCH,
 };
-use crate::process::holder_identity_parts_and_the_readers_own_facts::BOOT_ID_LENGTH;
-use crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id;
-use crate::process::holder_identity_parts_and_the_readers_own_facts::current_machine_id;
 
 /// Separates the parts of a reading when it is written into a claim's file name.
 const FIELD_SEPARATOR: char = '~';

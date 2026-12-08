@@ -25,11 +25,23 @@ use super::commit::{
     remove_settled,
     wrapped_commit,
 };
-use crate::support_fixture_service::{Fixture, FixtureService};
-use crate::support_observation::{Observed, observe};
+use super::support::{
+    settle_service_work,
+    start_fixture_service,
+};
 use crate::support_fixture_directories::fixture;
-use crate::support_running_a_command_and_reading_the_answer::{git, repository};
-use super::support::{settle_service_work, start_fixture_service};
+use crate::support_fixture_service::{
+    Fixture,
+    FixtureService,
+};
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+};
 use std::ffi::OsStr;
 use std::path::{
     Path,

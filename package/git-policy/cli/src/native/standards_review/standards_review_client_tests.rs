@@ -620,7 +620,8 @@ fn serve_tls(
 /// and the count is how the control knows it.
 #[test]
 fn a_tls_server_is_reached_only_through_a_trusted_authority() {
-    let root: std::path::PathBuf = crate::testing::disposable_test_folders::fixture("standards-review-tls");
+    let root: std::path::PathBuf =
+        crate::testing::disposable_test_folders::fixture("standards-review-tls");
     let (authority, certificate, key) = throwaway_authority_and_leaf(root.as_path());
     let (port, served) = serve_tls(certificate, key, TLS_CALLS);
     let url: String = format!("https://127.0.0.1:{port}/v1/decisions");

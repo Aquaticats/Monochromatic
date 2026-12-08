@@ -19,8 +19,10 @@
 //! // await rotate(auditFile); expect(await generations(dir)).toEqual([1, 2]);
 //! ```
 
-use crate::command::command_test_support::{fixture, os_arguments};
-use crate::testing::disposable_test_folders::remove;
+use crate::command::command_test_support::{
+    fixture,
+    os_arguments,
+};
 use crate::command::the_guarded_commands::GuardedCommand;
 use crate::conflict::discard_audit::{
     AUDIT_FILE,
@@ -40,6 +42,7 @@ use crate::foundation::log_lines_appended_without_a_lock::{
     ROTATE_AT_BYTES,
     append_line,
 };
+use crate::testing::disposable_test_folders::remove;
 use std::path::{
     Path,
     PathBuf,

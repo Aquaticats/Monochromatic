@@ -17,13 +17,24 @@
 //! // expect(await runWrapped(['rebase', '--exec', 'git add -- b.txt', base])).toMatchObject({ code: 0 });
 //! ```
 
+use crate::support::wrapped;
+use crate::support_fixture_directories::{
+    fixture,
+    remove,
+};
 /// The shared fixtures and bounded process helpers.
 use crate::support_fixture_service::Fixture;
-use crate::support_observation::{Observed, observe};
-use crate::support_fixture_directories::{fixture, remove};
-use crate::support_running_a_command_and_reading_the_answer::{git, repository, run_direct, stderr_of};
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
+    run_direct,
+    stderr_of,
+};
 use crate::test_process_owner::spawn_owned;
-use crate::support::wrapped;
 use std::path::{
     Path,
     PathBuf,

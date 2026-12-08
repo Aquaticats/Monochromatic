@@ -217,7 +217,10 @@ fn a_submodules_own_repository_stops_a_run_with_no_force_and_goes_with_one() {
             &["init", "--quiet", "--initial-branch=main"],
         );
         std::fs::write(submodule.join("unpushed.txt"), b"the only copy\n").expect("the file");
-        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(submodule.as_path(), &["add", "unpushed.txt"]);
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+            submodule.as_path(),
+            &["add", "unpushed.txt"],
+        );
         crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
             submodule.as_path(),
             &["commit", "--quiet", "--message=unpushed work"],

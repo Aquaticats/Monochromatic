@@ -79,8 +79,9 @@ impl Fixture {
     /// A fixture of this control's own,
     /// with a record naming a checkout inside it.
     fn new(name: &str) -> Fixture {
-        let folder: PathBuf =
-            crate::testing::disposable_test_folders::fixture(format!("write-boot-units-{name}").as_str());
+        let folder: PathBuf = crate::testing::disposable_test_folders::fixture(
+            format!("write-boot-units-{name}").as_str(),
+        );
         let fixture: Fixture = Fixture {
             folder,
         };

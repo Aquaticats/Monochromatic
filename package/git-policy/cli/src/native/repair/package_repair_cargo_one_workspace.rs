@@ -241,15 +241,19 @@ pub(super) async fn repair_workspace_awaiting(
         BuildStatePlan::MovedAside {
             to,
         } => {
-            let staged: Result<crate::repair::package_repair_prewarm_job::staged_state::Staged, String> =
-                match staging_root.as_ref() {
-                    Some(root) => stage_the_worktrees_own_state(to.as_path(), Some(root.as_path())),
-                    None => Err(String::from(
-                        "the repair was handed no Git directory to stage the copied build state in",
-                    )),
-                };
+            let staged: Result<
+                crate::repair::package_repair_prewarm_job::staged_state::Staged,
+                String,
+            > = match staging_root.as_ref() {
+                Some(root) => stage_the_worktrees_own_state(to.as_path(), Some(root.as_path())),
+                None => Err(String::from(
+                    "the repair was handed no Git directory to stage the copied build state in",
+                )),
+            };
             match staged {
-                Ok(crate::repair::package_repair_prewarm_job::staged_state::Staged::Staged(staged_in)) => {
+                Ok(crate::repair::package_repair_prewarm_job::staged_state::Staged::Staged(
+                    staged_in,
+                )) => {
                     return Done::HandedOver(PrewarmEntry {
                         root: workspace.root.clone(),
                         from: None,

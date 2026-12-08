@@ -3,18 +3,29 @@
 
 use super::*;
 use crate::foundation::parallel_budget::HostResources;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::git_context;
 use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_context;
 use crate::worktree_copying::worktree_copy_ceiling::a_shorter_ceiling_for_this_thread;
 use crate::worktree_copying::worktree_copy_manifest::{
     EntryKind,
     stamp_of,
 };
+#[cfg(test)]
+use crate::worktree_copying::worktree_copy_stage_file_copying::ClockPin;
+#[cfg(test)]
+use crate::worktree_copying::worktree_copy_stage_file_copying::RECENT_CHANGE_NANOS;
+#[cfg(test)]
+use crate::worktree_copying::worktree_copy_stage_file_copying::clock_reads;
 use crate::worktree_copying::worktree_copy_stage_file_copying::copy_file_exclusive;
 use crate::worktree_copying::worktree_copy_stage_file_copying::copy_file_exclusive_with;
 use crate::worktree_copying::worktree_copy_stage_file_copying::create_private_tree;
+#[cfg(test)]
+use crate::worktree_copying::worktree_copy_stage_file_copying::stamp_nanos;
 use crate::worktree_copying::worktree_copy_stage_file_copying::try_clone;
 use crate::worktree_copying::worktree_copy_stage_leaf_copying::*;
 use crate::worktree_copying::worktree_copy_stage_snapshot::StagedSnapshot;

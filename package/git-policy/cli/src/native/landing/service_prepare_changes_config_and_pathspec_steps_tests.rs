@@ -17,8 +17,11 @@ use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_
     argument_bytes,
     os_from_path_bytes,
 };
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::disposable_test_folders::{fixture, remove};
 use std::path::{
     Path,
     PathBuf,

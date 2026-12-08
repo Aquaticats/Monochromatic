@@ -19,11 +19,7 @@
 //! expect(sweepOneClone(context, CLONE).kind).toBe('attached');
 //! ```
 
-use super::{
-    MountTableSource,
-    is_this_clones_own_mount,
-    sweep_one_clone,
-};
+use super::sweep_one_clone;
 use crate::start_probe::first_attach_record::{
     FIRST_ATTACH_NAME,
     FirstAttachClaim,
@@ -67,6 +63,8 @@ use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
 };
 use crate::worktree_clone_mount_handler::sweep_first_attach::FirstAttachRecorder;
 use crate::worktree_clone_mount_handler::sweep_standing_mounts::StandingMounts;
+use crate::worktree_clone_mount_handler::sweep_standing_mounts::is_this_clones_own_mount;
+use crate::worktree_clone_mount_handler::sweep_standing_mounts_kernel_table::MountTableSource;
 use crate::worktree_clone_mount_handler::sweep_turn_context_and_outcome::{
     CloneOutcome,
     IDENTITY_RECORD_STEP,
@@ -311,8 +309,9 @@ struct Fixture {
 impl Fixture {
     /// Build the fixture under this run's own temporary root.
     fn build(name: &str) -> Self {
-        let root: PathBuf =
-            crate::testing::disposable_test_folders::fixture(format!("sweep-one-clone-{name}").as_str());
+        let root: PathBuf = crate::testing::disposable_test_folders::fixture(
+            format!("sweep-one-clone-{name}").as_str(),
+        );
         let checkout: PathBuf = root.join("checkout");
         let parent: PathBuf = checkout.join(".claude").join("worktrees");
         for slot in ["one", "two"] {

@@ -11,7 +11,10 @@ use crate::landing::work_item_holding_the_verdicts_and_the_promotion::BLOCKED;
 use crate::landing::work_item_holding_the_verdicts_and_the_promotion::BlockedVerdict;
 use crate::landing::work_item_holding_the_verdicts_and_the_promotion::promote;
 use crate::landing::work_item_state_directories_and_claim_names::PENDING;
-use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::fixture_support_shared_by_both_test_targets::restore_owner_access;
 use std::path::PathBuf;
 
@@ -344,12 +347,13 @@ fn a_held_record_that_is_a_named_pipe_is_answered_at_once() {
     crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(record.as_path(), 0o600)
         .expect("a named pipe where a held record goes");
     let inside: PathBuf = work.clone();
-    let answered = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
-        return (
-            blocked_verdicts(inside.as_path()),
-            undecided_commits(inside.as_path(), "refs/heads/main"),
-        );
-    });
+    let answered =
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            return (
+                blocked_verdicts(inside.as_path()),
+                undecided_commits(inside.as_path(), "refs/heads/main"),
+            );
+        });
     let Some((verdicts, undecided)) = answered else {
         panic!("a held record that is a named pipe held the reading")
     };
