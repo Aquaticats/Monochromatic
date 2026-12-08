@@ -7,7 +7,7 @@
 use super::*;
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_commit::CommitRegion;
 use crate::understanding_the_git_command_you_typed::reading_options_the_way_git_does::questions_about_typed_options::WrapperFlags;
-use crate::config::config_schema::CliGitConfig;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::CliGitConfig;
 use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::a_controls_answer::{
     AStatesAnswer,
     state_the_answer,

@@ -17,7 +17,7 @@ use crate::rules_about_what_a_command_may_do::rules_that_add_flags_to_a_command:
 use crate::commit::rule_commit_index::IndexVsHead;
 use crate::commit::rule_commit_sequencer::SequencerState;
 /// The configuration one policy's severity is replaced in.
-use crate::config::config_schema::PolicyConfig;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::PolicyConfig;
 use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
     PolicyId,
     Severity,

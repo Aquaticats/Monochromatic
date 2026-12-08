@@ -18,7 +18,7 @@
 //! ```
 
 use super::*;
-use crate::config::config_snapshot::read_config_snapshot;
+use crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::read_config_snapshot;
 use crate::subvolume::subvolume_index_file_stat_fields::{
     fields_of,
     matches_stored,

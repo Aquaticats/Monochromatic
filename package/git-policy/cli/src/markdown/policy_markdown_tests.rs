@@ -29,7 +29,7 @@ use super::{
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::CandidateMode;
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::one_candidate_version::CandidateVersion;
-use crate::config::config_schema::MarkdownRule;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::MarkdownRule;
 use crate::markdown::markdown_linter_output::{
     LintRun,
     RemainingFinding,

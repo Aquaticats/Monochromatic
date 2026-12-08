@@ -19,7 +19,7 @@
 //! // const stage = await runPolicyStage({ policies, context, trigger, severities, selectedPolicyIds, escapedPolicyIds, keepGoing });
 //! ```
 
-use crate::config::config_schema::PolicyConfig;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::PolicyConfig;
 /// What:
 ///  `use` brings names from sibling files into this file;
 ///  `super::` means "the parent

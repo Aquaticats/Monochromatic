@@ -144,7 +144,7 @@ The instruments that replace them add nothing to the release executables:
 A declared `postCommit` action in `monochromatic-git-policy-cli.config.jsonc` is not an instrument:
 that facility was built and deleted on the owner's instruction,
 and the key is a configuration error
-(`src/config/config_parse.rs`,
+(`src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc/turning_settings_text_into_typed_settings.rs`,
 `SPEC.md` "External hooks").
 
 ### Scenarios whose instrument no longer runs

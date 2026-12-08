@@ -23,7 +23,7 @@
 //! if (!workersSetAnywhere(args, env, configSnapshot)) args.splice(subcommandIndex, 0, '-c', 'checkout.workers=0');
 //! ```
 
-use crate::config::config_snapshot::{
+use crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::{
     ConfigSnapshot,
     read_config_snapshot,
 };

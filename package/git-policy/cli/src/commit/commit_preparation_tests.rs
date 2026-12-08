@@ -26,7 +26,7 @@ use crate::commit::private_index_stage::{
     PrivateStage,
     stage_correction,
 };
-use crate::config::config_schema::PolicyConfig;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::PolicyConfig;
 /// The tool-cache exemption entry these checks are built with.
 use crate::invocation::effective_target::ToolCacheDirectory;
 use crate::invocation::wrapper_controls::no_controls;

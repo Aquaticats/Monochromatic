@@ -18,12 +18,12 @@
 //! const findings = await configFindings({ context, cwd }); // { hooks: [...], retiredHooksKey, retiredIndexLockKey, retiredLandingKey }
 //! ```
 
-use crate::config::config_file::load_repository_config;
-use crate::config::config_schema::{
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::finding_and_reading_the_settings_file::load_repository_config;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::{
     CliGitConfig,
     ConcurrencyConfig,
 };
-use crate::config::config_snapshot::read_config_snapshot_awaiting;
+use crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::read_config_snapshot_awaiting;
 use crate::conflict::discarded_prune_limits::Limits;
 use crate::health::external_hooks::{
     ConfiguredHook,

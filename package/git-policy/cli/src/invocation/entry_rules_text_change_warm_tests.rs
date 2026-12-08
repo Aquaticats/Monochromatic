@@ -6,7 +6,7 @@
 //! and the sentence that names the path.
 
 use super::*;
-use crate::config::config_file::CONFIG_FILE_NAME;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::finding_and_reading_the_settings_file::CONFIG_FILE_NAME;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,

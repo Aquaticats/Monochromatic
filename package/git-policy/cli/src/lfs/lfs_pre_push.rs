@@ -24,9 +24,9 @@
 //! if (usesLfs(snapshot) && !skipRequested(env)) { const code = await uploadObjects(plan); if (code) return code; }
 //! ```
 
-/// Whether the configuration snapshot holds LFS keys.
-use crate::config::config_snapshot::ConfigSnapshot;
 use crate::lfs::lfs_pre_push_host_key_refusal::own_lines_of;
+/// Whether the configuration snapshot holds LFS keys.
+use crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::ConfigSnapshot;
 /// Owned operating-system text for the arguments.
 use std::ffi::{
     OsStr,

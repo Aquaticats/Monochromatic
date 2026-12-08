@@ -17,12 +17,12 @@ use super::{
     legacy_warning_events,
     load_identity_config,
 };
-use crate::config::config_error::ConfigError;
-use crate::config::config_file::{
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::rejected_settings::ConfigError;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::finding_and_reading_the_settings_file::{
     CONFIG_FILE_NAME,
     LoadedConfig,
 };
-use crate::config::config_schema::CliGitConfig;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::CliGitConfig;
 use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
     PolicyId,
     Severity,

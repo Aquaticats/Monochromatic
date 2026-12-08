@@ -6,7 +6,7 @@
 //! and each refusal.
 
 use super::*;
-use crate::config::config_snapshot::ConfigEntry;
+use crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::ConfigEntry;
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of;
 use crate::testing::disposable_test_folders::{
     fixture,

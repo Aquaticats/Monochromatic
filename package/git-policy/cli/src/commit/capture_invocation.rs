@@ -29,7 +29,7 @@ use crate::commit::capture_invocation_ref_storage_and_base::{
     resolve_ref_commit,
 };
 /// The one configuration read the invocation's consumers share.
-use crate::config::config_snapshot::{
+use crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::{
     ConfigSnapshot,
     read_config_snapshot,
 };

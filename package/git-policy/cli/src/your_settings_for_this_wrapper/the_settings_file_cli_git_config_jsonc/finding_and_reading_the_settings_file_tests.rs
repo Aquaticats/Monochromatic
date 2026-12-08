@@ -19,7 +19,7 @@ use super::{
     ignored_legacy_notice,
     load_repository_config,
 };
-use crate::config::config_schema::CliGitConfig;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::CliGitConfig;
 use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
     PolicyId,
     Severity,
@@ -320,7 +320,7 @@ fn unreadable_file_is_an_error() {
 #[test]
 fn non_utf8_repository_root_is_supported() {
     if !in_a_fixture_root_taking_any_name(
-        "config::config_file::tests::non_utf8_repository_root_is_supported",
+        "your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::finding_and_reading_the_settings_file::tests::non_utf8_repository_root_is_supported",
     ) {
         return;
     }

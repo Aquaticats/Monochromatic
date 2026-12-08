@@ -6,7 +6,7 @@
 use super::*;
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::os_arguments;
-use crate::config::config_schema::PolicyConfig;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::PolicyConfig;
 /// The tool-cache exemption entry these checks are built with.
 use crate::invocation::effective_target::ToolCacheDirectory;
 use crate::invocation::wrapper_controls::no_controls;
@@ -186,8 +186,8 @@ fn the_markdown_rewrite_lands_in_the_commit_index() {
         Vec::new(),
         &crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::start_directory::StartDirectory::at(std::path::Path::new("/")),
     );
-    let config: crate::config::config_schema::CliGitConfig =
-        crate::config::config_parse::parse_config(r#"{"policies":{"markdown/autofix":"warn"}}"#)
+    let config: crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::CliGitConfig =
+        crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::turning_settings_text_into_typed_settings::parse_config(r#"{"policies":{"markdown/autofix":"warn"}}"#)
             .expect("policy config");
     let request: StageRequest = StageRequest {
         trigger: Trigger::PreForward,

@@ -19,7 +19,7 @@ use super::{
     write,
 };
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
-use crate::config::config_schema::PolicyConfig;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::PolicyConfig;
 /// The tool-cache exemption entry these checks are built with.
 use crate::invocation::effective_target::ToolCacheDirectory;
 use crate::invocation::wrapper_controls::{

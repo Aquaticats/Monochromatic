@@ -17,7 +17,7 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
     parse_push_region,
     stackable_option_tokens,
 };
-use crate::config::config_snapshot::{
+use crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::{
     ConfigSnapshot,
     read_config_snapshot,
 };

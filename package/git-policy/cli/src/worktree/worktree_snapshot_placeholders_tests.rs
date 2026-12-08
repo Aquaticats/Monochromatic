@@ -229,7 +229,7 @@ fn source_of(
             index_bytes: Vec::new(),
         },
         nested: Vec::new(),
-        config: crate::config::config_snapshot::ConfigSnapshot::parse(&[], true)
+        config: crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::ConfigSnapshot::parse(&[], true)
             .expect("an empty listing"),
         trash_ignored,
         dirty: None,

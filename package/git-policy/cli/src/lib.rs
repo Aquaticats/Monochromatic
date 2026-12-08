@@ -34,9 +34,6 @@ extern crate self as git_policy_cli;
 ///  startup and management words.
 pub mod invocation;
 
-/// Reading and validating `monochromatic-git-policy-cli.config.jsonc` and the Git configuration one invocation is judged by.
-pub mod config;
-
 /// The rules that refuse a command, add words to it, or say where it may run, including whether the repository's own path is a usable link right now.
 pub mod rules_about_what_a_command_may_do;
 

@@ -38,7 +38,7 @@ use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_ru
     resolve_require_root,
 };
 /// The settings file name a control writes to turn the root rule down.
-use crate::config::config_file::CONFIG_FILE_NAME;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::finding_and_reading_the_settings_file::CONFIG_FILE_NAME;
 /// The private mode the wrapper gives every file it creates alone and the routine that sets a mode outright,
 ///  which is the mode the crate's own rule states for a binding record.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::{PRIVATE_FILE_MODE, protect_path};

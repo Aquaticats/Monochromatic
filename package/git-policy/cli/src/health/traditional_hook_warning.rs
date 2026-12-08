@@ -22,7 +22,7 @@
 //! ```
 
 /// The configuration the commit read once.
-use crate::config::config_snapshot::ConfigSnapshot;
+use crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::ConfigSnapshot;
 /// Debug logging of a stream that refused the warning.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The line given to the stream on a thread of its own,

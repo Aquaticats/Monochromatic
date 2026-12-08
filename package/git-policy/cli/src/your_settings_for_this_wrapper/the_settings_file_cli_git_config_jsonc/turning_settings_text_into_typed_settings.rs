@@ -22,13 +22,13 @@
 /// ```ts
 /// import { ConfigError } from './config-error.ts';
 /// ```
-use crate::config::config_error::ConfigError;
-use crate::config::config_policies::parse_policies;
-use crate::config::config_schema::{
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::rejected_settings::ConfigError;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::checking_the_policies_section::parse_policies;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::{
     CliGitConfig,
     ConcurrencyConfig,
 };
-use crate::config::config_values::{
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_readers_over_json_values::{
     boolean,
     member_keys,
     member_path,
@@ -256,7 +256,7 @@ mod acceptance_tests;
 
 /// Structural rejection controls and the shared rejection helpers.
 #[cfg(test)]
-#[path = "config_parse_tests.rs"]
+#[path = "turning_settings_text_into_typed_settings_tests.rs"]
 mod tests;
 
 /// Invalid-value rejection controls.

@@ -15,7 +15,7 @@ use super::{
     MARKDOWN_FILE_PATTERNS,
     one_rule_configuration,
 };
-use crate::config::config_schema::MarkdownRule;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::MarkdownRule;
 use monochromatic_jsonc_edit::{
     JsoncValue,
     parse_jsonc,

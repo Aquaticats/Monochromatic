@@ -21,9 +21,9 @@
 /// ```ts
 /// import { ConfigError } from './config-error.ts';
 /// ```
-use crate::config::config_error::ConfigError;
-use crate::config::config_parse::parse_config;
-use crate::config::config_schema::CliGitConfig;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::rejected_settings::ConfigError;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::turning_settings_text_into_typed_settings::parse_config;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::CliGitConfig;
 use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SETTINGS_FILE;
 /// What:
 ///  Import the trait that gives files `.take(..)` and `.read_to_end(..)`.
@@ -445,7 +445,7 @@ pub fn load_repository_config(repository_root: &Path) -> Result<LoadedConfig, Co
 
 /// Disposable-directory controls stay out of the release executable.
 #[cfg(test)]
-#[path = "config_file_tests.rs"]
+#[path = "finding_and_reading_the_settings_file_tests.rs"]
 mod tests;
 
 /// Controls on the two spellings of the settings file stay out of the release executable.

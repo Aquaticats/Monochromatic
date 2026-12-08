@@ -285,7 +285,7 @@ pub fn run_native_commit_within(
             false,
         )
         .cadence;
-    let snapshot: Option<&crate::config::config_snapshot::ConfigSnapshot> =
+    let snapshot: Option<&crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::ConfigSnapshot> =
         request.capture.layout.config_snapshot.as_ref();
     let notice: crate::commit::native_commit_waiting_notice::NativeCommitNotice =
         crate::commit::native_commit_waiting_notice::NativeCommitNotice::start_within(

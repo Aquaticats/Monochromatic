@@ -62,11 +62,11 @@ use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 #[cfg(test)]
 use std::path::Path;
 
-use crate::config::config_snapshot::{
+use crate::landing::the_names_of_the_index_lock::Announcer;
+use crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::{
     ConfigSnapshot,
     read_config_snapshot,
 };
-use crate::landing::the_names_of_the_index_lock::Announcer;
 use crate::service::service_protocol_messages_and_name_checks::{
     CommitRequest,
     FailureCode,

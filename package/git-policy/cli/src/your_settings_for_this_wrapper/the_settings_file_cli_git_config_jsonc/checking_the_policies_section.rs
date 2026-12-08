@@ -23,21 +23,21 @@
 /// ```ts
 /// import { ConfigError } from './config-error.ts';
 /// ```
-use crate::config::config_error::ConfigError;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::rejected_settings::ConfigError;
 /// The options of `markdown/autofix`,
 /// validated in a file of their own.
-use crate::config::config_policies_markdown::markdown_autofix_options;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::checking_the_markdown_policy_options::markdown_autofix_options;
 /// The check of a `rulesFile` value and the words of each refusal.
-use crate::config::config_rules_file::{
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::the_rules_file_option::{
     check_rules_file,
     rules_file_refusal_reason,
 };
-use crate::config::config_schema::{
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::{
     ForbiddenStringsOptions,
     PolicyConfig,
     RulesFileEntry,
 };
-use crate::config::config_values::{
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_readers_over_json_values::{
     boolean,
     member_keys,
     member_path,
