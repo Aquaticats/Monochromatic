@@ -1613,7 +1613,8 @@ function countByFirstWord({ lines, }: {
  @returns the lines it becomes, with the added ones and their proofs, or nothing when it names neither the folder nor a
  file of it
 
- @throws SourceFolderMoveRefusal when the line names the folder in a shape the tool does not rewrite
+ @throws SourceFolderMoveRefusal when the line names the folder in a shape the tool does not rewrite, or names a folder the
+ data places into several target folders in a shape only one folder can take
 
  @example
  ```ts
@@ -1705,6 +1706,22 @@ function allowLine({ line, oldFolder, answer, links, oldSourceText, newSourceTex
       movedEnd: 'left',
       sourceRoot,
     },);
+  }
+  if (words[0] === 'names-group' && second === oldPath) {
+    /**
+     The one target the folder takes, which a `names-group` line can name: a line names one folder, so a folder the data
+     places into several target folders keeps its refusal.
+     */
+    const only: string | undefined = answer.targetFolders.length === 1 ? answer.targetFolders[0] : undefined;
+    if (only === undefined) {
+      throw new SourceFolderMoveRefusal(
+        `'layout-allow-list/folder-rule.txt' holds the line '${line}', which names '${oldPath}' alone, and the data places that folder into ${String(answer.targetFolders.length,)} target folders (${answer.targetFolders.join(', ')}): one line names one folder`,
+      );
+    }
+    return {
+      lines: [[`names-group`, `src/${sourceRoot}/${only}`, ...words.slice(2,),].join(' ',),],
+      added: [],
+    };
   }
   if (words[0] === 'glob' && second.startsWith(`${oldPath}/`,)) {
     const file: string = second.slice(`${oldPath}/`.length,);
