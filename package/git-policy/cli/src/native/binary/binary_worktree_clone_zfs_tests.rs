@@ -27,26 +27,11 @@
 //! ```
 
 /// Import the shared fixtures and bounded process helpers.
-use super::support::{
-    BlockCloneCounters,
-    BlockCloningSwitch,
-    Fixture,
-    Observed,
-    block_cloning_off,
-    counters,
-    destroy_dataset,
-    different_key_dataset,
-    fixture,
-    git,
-    mount_clone_over,
-    on_zfs_or_acknowledged,
-    remove,
-    repository,
-    run_direct,
-    run_wrapped_verbose,
-    second_dataset,
-    stderr_of,
-};
+use crate::support_zfs_controls::{BlockCloneCounters, BlockCloningSwitch, block_cloning_off, counters, destroy_dataset, different_key_dataset, mount_clone_over, on_zfs_or_acknowledged, run_wrapped_verbose, second_dataset};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::Observed;
+use crate::support_fixture_directories::{fixture, remove};
+use crate::support_running_a_command_and_reading_the_answer::{git, repository, run_direct, stderr_of};
 use super::worktree_snapshot::{
     commit_all,
     tracked,

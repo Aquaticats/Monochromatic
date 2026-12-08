@@ -27,20 +27,12 @@ use super::commit::{
     remove_settled,
     wrapped_commit,
 };
-use super::support::{
-    Fixture,
-    FixtureService,
-    Observed,
-    decline_in_process_lfs_scan,
-    executable,
-    fixture,
-    git,
-    give_service_environment,
-    observe_raw,
-    repository,
-    stderr_of,
-    wrapper_first_path,
-};
+use crate::support_fixture_service::{Fixture, FixtureService};
+use crate::support_observation::{Observed, observe_raw};
+use super::support::{decline_in_process_lfs_scan, give_service_environment, wrapper_first_path};
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_directories::fixture;
+use crate::support_running_a_command_and_reading_the_answer::{git, repository, stderr_of};
 use git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory;
 use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
     HELD,
@@ -90,7 +82,7 @@ const FAKE_PROXY: &str = "nc -x fakeuser:FAKE_PROXY_PASSWORD_2a6f proxy.invalid 
 /// so two runs never share it either,
 /// and a control removes its own folder when it ends.
 fn stand_in_folder(name: &str) -> PathBuf {
-    return super::support::fixture_root().join(format!(
+    return crate::fixture_support_shared_by_both_test_targets::fixture_root().join(format!(
         "lfs-push-programs-held-in-memory-stand-in-git-lfs-{}-{name}",
         std::process::id()
     ));
@@ -397,7 +389,7 @@ fn files_holding(
 /// What the bare origin's `main` names,
 /// or the empty text when it names nothing.
 fn origin_main(world: &World) -> String {
-    let output: std::process::Output = super::support::direct(&world.fixture)
+    let output: std::process::Output = crate::support_native_git_command::direct(&world.fixture)
         .current_dir(world.origin.as_path())
         .args(["rev-parse", "--verify", "--quiet", "refs/heads/main"])
         .output()

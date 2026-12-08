@@ -20,16 +20,10 @@
 
 use super::commit::git_text;
 use super::service_commit::runtime_for;
-use super::supervisor::{
-    IdleHold,
-    hold_idle_judgment,
-};
-use super::support::{
-    Fixture,
-    bounded_for,
-    spawn_owned,
-    wrapper_first_path,
-};
+use crate::supervisor_registry::{IdleHold, hold_idle_judgment};
+use crate::support_fixture_service::Fixture;
+use super::support::{bounded_for, wrapper_first_path};
+use crate::test_process_owner::spawn_owned;
 use git_policy_cli::transaction::transaction_phase::PHASE_SIGNAL_VARIABLE;
 use std::io::{
     BufRead,

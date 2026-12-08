@@ -27,17 +27,11 @@
 //! ```
 
 use super::commit::remove_settled;
-use super::support::{
-    Fixture,
-    FixtureService,
-    cpu_ticks,
-    fixture,
-    git,
-    give_service_environment,
-    repository,
-    start_fixture_service,
-    ticks_per_second,
-};
+use crate::support_fixture_service::{Fixture, FixtureService};
+use crate::support_process_cpu_counters::{cpu_ticks, ticks_per_second};
+use crate::support_fixture_directories::fixture;
+use crate::support_running_a_command_and_reading_the_answer::{git, repository};
+use super::support::{give_service_environment, start_fixture_service};
 use git_policy_cli::landing::service_claim_watch::LOOK_AGAIN_AFTER;
 use git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory;
 use git_policy_cli::landing::service_work_kinds_and_a_wake::SERVICE_KINDS;
@@ -228,7 +222,7 @@ fn remote_has(
     setup: &Setup,
     commit: &str,
 ) -> bool {
-    let asked: Output = super::support::direct(&setup.fixture)
+    let asked: Output = crate::support_native_git_command::direct(&setup.fixture)
         .current_dir(setup.remote.as_path())
         .args(["cat-file", "-e", format!("{commit}^{{commit}}").as_str()])
         .output()

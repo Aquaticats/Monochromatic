@@ -49,14 +49,8 @@ use crate::testing::helper_process_test_support::{
     verdict_in_a_helper,
     wait_for_file_while_a_helper_runs,
 };
-use crate::testing::test_support::{
-    REAL_GIT,
-    fixture,
-    git,
-    isolated_overlay,
-    remove,
-    repository,
-};
+use crate::testing::test_support::{REAL_GIT, fixture, git, remove, repository};
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::worktree::worktree_identity::{
     WorktreeIdentity,
     resolve_worktree_identity,

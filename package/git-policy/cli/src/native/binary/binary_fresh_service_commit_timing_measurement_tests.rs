@@ -24,18 +24,11 @@
 //! ```
 
 use super::service_landing_selection::base_repository;
-use super::support::{
-    Fixture,
-    SERVICE_LOG_FILE,
-    ServiceEnd,
-    bounded_for,
-    fixture,
-    observe,
-    restart_ended_services,
-    settle_the_service_log,
-    wait_for_the_service_to_end,
-    wrapper_first_path,
-};
+use crate::support_fixture_service::{Fixture, ServiceEnd, settle_the_service_log, wait_for_the_service_to_end};
+use crate::support_fixture_service_log::SERVICE_LOG_FILE;
+use super::support::{bounded_for, restart_ended_services, wrapper_first_path};
+use crate::support_fixture_directories::fixture;
+use crate::support_observation::observe;
 use git_policy_cli::commit::commit_timing::TIMING_FILE;
 use git_policy_cli::config::config_file::CONFIG_FILE_NAME;
 use git_policy_cli::landing::service_index_prestage::MARKERS_MADE_AHEAD;

@@ -7,15 +7,8 @@
 //! and what real Git does with them.
 
 use super::*;
-use crate::testing::test_support::{
-    REAL_GIT,
-    executable,
-    fixture,
-    git,
-    isolated_overlay,
-    remove,
-    repository,
-};
+use crate::testing::test_support::{REAL_GIT, executable, fixture, git, remove, repository};
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use std::path::{
     Path,
     PathBuf,

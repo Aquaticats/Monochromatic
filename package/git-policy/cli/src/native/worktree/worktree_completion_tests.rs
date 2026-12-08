@@ -688,7 +688,7 @@ mod a_commit_reads_each_corrected_copy_once {
         // ```
         let context: GitContext = GitContext {
             real_git: shim,
-            overlay: crate::testing::test_support::isolated_overlay()
+            overlay: crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay()
                 .into_iter()
                 .chain(crate::repo_read::the_switch_that_turns_the_answers_off::switch_off())
                 .collect(),

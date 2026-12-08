@@ -18,19 +18,13 @@ use super::commit::{
     run_commit,
     wrapped_commit,
 };
-use super::support::{
-    Fixture,
-    Observed,
-    decline_in_process_lfs_scan,
-    direct,
-    executable,
-    fixture,
-    git,
-    observe,
-    repository,
-    stderr_of,
-    wrapper_first_path,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{Observed, observe};
+use super::support::{decline_in_process_lfs_scan, wrapper_first_path};
+use crate::support_native_git_command::direct;
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_directories::fixture;
+use crate::support_running_a_command_and_reading_the_answer::{git, repository, stderr_of};
 use git_policy_cli::health::lfs_shims::lfs_shim_text;
 use std::ffi::OsStr;
 use std::path::PathBuf;

@@ -565,7 +565,7 @@ fn the_repository_format_comes_from_the_snapshot_unless_the_configuration_includ
     let root: PathBuf = fixture("shadow-create-format-source");
     let repo: PathBuf = repository(root.as_path(), "repo");
     let trace: PathBuf = root.join("trace2.txt");
-    let mut overlay = crate::testing::test_support::isolated_overlay();
+    let mut overlay = crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay();
     overlay.push((
         std::ffi::OsString::from("GIT_TRACE2_PERF"),
         trace.clone().into_os_string(),

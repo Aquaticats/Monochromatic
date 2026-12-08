@@ -12,16 +12,12 @@ use super::lfs_pre_push::{
     world,
     wrapped,
 };
-use super::support::{
-    Fixture,
-    Observed,
-    REAL_GIT,
-    executable,
-    fixture,
-    git,
-    observe,
-    stderr_of,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{Observed, observe};
+use crate::support_program_names_and_time_bound::REAL_GIT;
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_directories::fixture;
+use crate::support_running_a_command_and_reading_the_answer::{git, stderr_of};
 use std::ffi::OsString;
 use std::path::{
     Path,
@@ -102,7 +98,7 @@ fn the_ways_to_set_an_upstream_publish_and_set_it() {
         &["config", "push.autoSetupRemote", "false"],
     );
     let upstream_of = |repo: &Path, branch: &str| -> String {
-        let output = super::support::direct(&fixture)
+        let output = crate::support_native_git_command::direct(&fixture)
             .current_dir(repo)
             .args([
                 "rev-parse",
@@ -227,7 +223,7 @@ fn a_push_the_auto_push_published_first_sends_nothing_and_succeeds() {
     let pushed: String = ref_of(&fixture, world.repo.as_path(), "refs/heads/main");
     let helpers: PathBuf = publish_on_the_first_read(&fixture, world.repo.as_path());
     let observed: Observed = observe(
-        super::support::wrapped(&fixture)
+        crate::support::wrapped(&fixture)
             .current_dir(world.repo.as_path())
             .args(["push"])
             .env("GIT_EXEC_PATH", helpers.as_path()),

@@ -29,16 +29,12 @@ use super::commit::{
     remove_settled,
     wrapped_commit,
 };
-use super::support::in_a_fixture_root_taking_any_name;
-use super::support::{
-    Fixture,
-    FixtureService,
-    fixture,
-    git,
-    repository,
-    spawn_owned,
-    start_fixture_service,
-};
+use crate::support_fixture_directories::in_a_fixture_root_taking_any_name;
+use crate::support_fixture_service::{Fixture, FixtureService};
+use crate::support_fixture_directories::fixture;
+use crate::support_running_a_command_and_reading_the_answer::{git, repository};
+use crate::test_process_owner::spawn_owned;
+use super::support::start_fixture_service;
 use git_policy_cli::service::service_fault::QUEUED_DIRECTORY_VARIABLE;
 use git_policy_cli::transaction::transaction_phase::PHASE_SIGNAL_VARIABLE;
 use std::ffi::{

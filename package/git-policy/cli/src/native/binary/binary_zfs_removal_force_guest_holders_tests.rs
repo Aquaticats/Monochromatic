@@ -36,10 +36,7 @@
 //! expect(held.ended).toBe(false); // two forces did not reach it: the unmount came first
 //! ```
 
-use super::support::{
-    own_group,
-    spawn_owned,
-};
+use crate::test_process_owner::{own_group, spawn_owned};
 use super::zfs_removal_force_guest_fixture::{
     Arm,
     in_the_guest,

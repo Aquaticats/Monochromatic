@@ -14,12 +14,9 @@ use super::commit::{
     remove_settled,
     wrapped_commit,
 };
-use super::support::{
-    Fixture,
-    fixture,
-    git,
-    repository,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_fixture_directories::fixture;
+use crate::support_running_a_command_and_reading_the_answer::{git, repository};
 use git_policy_cli::foundation::wrapper_names_old_and_new::SHADOW_POOL_FOLDER;
 use std::ffi::OsStr;
 use std::path::{
@@ -78,7 +75,7 @@ fn a_commit_leaves_no_scratch_directory_once_its_landing_is_over() {
     // The service starts the removal after its landing, so the control waits for it within its own bound.
     let began: Instant = Instant::now();
     loop {
-        let left: Vec<String> = super::support::left_behind(repo.as_path());
+        let left: Vec<String> = crate::support_scratch_left_behind::left_behind(repo.as_path());
         if left.is_empty() {
             break;
         }

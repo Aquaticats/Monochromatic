@@ -104,7 +104,7 @@ fn recording_context_with_readers_on(root: &Path) -> (GitContext, PathBuf) {
     let (recorded, log): (GitContext, PathBuf) =
         crate::testing::recording_git::recording_context(root);
     let context: GitContext = GitContext {
-        overlay: crate::testing::test_support::isolated_overlay(),
+        overlay: crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay(),
         common_dir: Some(root.join("repo").join(".git")),
         ..recorded
     };

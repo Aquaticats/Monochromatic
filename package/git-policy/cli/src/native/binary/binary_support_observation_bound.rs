@@ -40,11 +40,8 @@
 //! const answer = waitUnderBound(child, group, line, input); // { status, stdout, stderr, ending, heldOpen }
 //! ```
 
-use crate::supervisor::{
-    Occupied,
-    take_kill,
-    waiting_for,
-};
+use crate::supervisor_registry::{Occupied, waiting_for};
+use crate::supervisor_kills::take_kill;
 use crate::supervisor_pin::{
     Delivered,
     Pin,
@@ -71,22 +68,6 @@ use std::process::{
 ///  a command still not reaped in it is a defect of this wait,
 ///  not a slow host.
 pub const REAPING: std::time::Duration = std::time::Duration::from_secs(5);
-
-/// What:
-///  What this wait answers with:
-///  the two bounds a command's own line gives it,
-///  who ended it,
-///  and the sentence a refused answer prints,
-///  in a file of their own because this one is over the per-file line budget.
-/// Why:
-///  A caller that named one of them through this module goes on working,
-///  and the file that holds them describes the answer rather than the wait.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * from './binary_support_observation_bound_what_the_wait_answers_with.rs';
-/// ```
-pub use crate::support_observation_bound_what_the_wait_answers_with::*;
 
 /// What:
 ///  One pipe of a command:

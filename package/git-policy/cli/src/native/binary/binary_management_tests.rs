@@ -14,17 +14,12 @@
 //! ```
 
 /// Import the shared fixtures and bounded process helpers.
-use super::support::{
-    Fixture,
-    Observed,
-    bounded,
-    fixture,
-    observe,
-    registered_transaction,
-    remove,
-    repository,
-    wrapped,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{Observed, observe};
+use super::support::{bounded, registered_transaction};
+use crate::support_fixture_directories::{fixture, remove};
+use crate::support_running_a_command_and_reading_the_answer::repository;
+use crate::support::wrapped;
 use std::ffi::{
     OsStr,
     OsString,
@@ -539,7 +534,7 @@ fn namespace_word_elsewhere_is_an_ordinary_argument() {
 fn doctor_lists_traditional_hooks_and_exits_by_what_it_finds() {
     let fixture: Fixture = fixture("management-doctor");
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
-    super::support::executable(
+    crate::support_fixture_directories::fixture_executable::executable(
         repo.join(".git/hooks/pre-commit.sample").as_path(),
         b"#!/bin/sh\n",
     );
@@ -555,10 +550,10 @@ fn doctor_lists_traditional_hooks_and_exits_by_what_it_finds() {
         git_policy_cli::health::doctor_fsmonitor::render_fsmonitor(&[]),
         "only the fsmonitor line and the informational filesystem section may be on standard error"
     );
-    super::support::executable(repo.join(".git/hooks/commit-msg").as_path(), b"#!/bin/sh\n");
+    crate::support_fixture_directories::fixture_executable::executable(repo.join(".git/hooks/commit-msg").as_path(), b"#!/bin/sh\n");
     std::fs::create_dir(repo.join("custom")).expect("custom hooks");
-    super::support::executable(repo.join("custom/pre-commit").as_path(), b"#!/bin/sh\n");
-    super::support::git(
+    crate::support_fixture_directories::fixture_executable::executable(repo.join("custom/pre-commit").as_path(), b"#!/bin/sh\n");
+    crate::support_running_a_command_and_reading_the_answer::git(
         &fixture,
         repo.as_path(),
         &["config", "core.hooksPath", "custom"],

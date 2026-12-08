@@ -94,7 +94,7 @@ fn folder(name: &str) -> PathBuf {
     let longest: usize =
         crate::service::service_instance::LONGEST_SOCKET_PATH - (1 + ".sock".len());
     // `runtime_directory_parent` is the shared chooser of a short folder a thread owns.
-    return crate::testing::test_support::runtime_directory_parent(
+    return crate::testing::runtime_directory_folders::runtime_directory_parent(
         format!("ss-{name}").as_str(),
         longest,
     );

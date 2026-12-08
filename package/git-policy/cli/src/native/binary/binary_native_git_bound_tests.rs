@@ -15,19 +15,13 @@
 //! Every command of the harness therefore carries a bound,
 //! and every read of native Git keeps the stream in a file rather than a pipe.
 
-use super::service_landing_support::text_of_within;
-use super::support::{
-    Fixture,
-    NATIVE_GIT_BOUND_SECONDS,
-    REAL_GIT,
-    direct,
-    executable,
-    fixture,
-    git,
-    native_git_within,
-    remove,
-    repository,
-};
+use crate::service_landing_support_what_a_repository_holds::text_of_within;
+use crate::support_fixture_service::Fixture;
+use crate::support_program_names_and_time_bound::{NATIVE_GIT_BOUND_SECONDS, REAL_GIT};
+use crate::support_native_git_command::{direct, native_git_within};
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_directories::{fixture, remove};
+use crate::support_running_a_command_and_reading_the_answer::{git, repository};
 use std::ffi::OsStr;
 use std::panic::{
     AssertUnwindSafe,

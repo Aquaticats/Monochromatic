@@ -39,10 +39,8 @@ use super::service_landing_lock::{
     service_with_arguments,
 };
 use super::service_landing_selection::base_repository;
-use super::support::{
-    Fixture,
-    fixture,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_fixture_directories::fixture;
 use git_policy_cli::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use git_policy_cli::service::service_client_send_and_wait::submit;
 use git_policy_cli::service::service_client_settings_and_watches::{

@@ -29,15 +29,11 @@ use super::commit::{
     remove_settled,
     run_commit,
 };
-use super::support::{
-    Fixture,
-    Observed,
-    fixture,
-    git,
-    porcelain,
-    service_runtime,
-    stderr_of,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::Observed;
+use crate::support_fixture_directories::fixture;
+use crate::support_running_a_command_and_reading_the_answer::{git, porcelain, stderr_of};
+use super::support::service_runtime;
 use git_policy_cli::landing::service_messages_what_a_failure_gives_a_person::NOTHING_CHANGED;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{

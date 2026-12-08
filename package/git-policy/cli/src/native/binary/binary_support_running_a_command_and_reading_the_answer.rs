@@ -14,10 +14,8 @@
 //! const seen = runWrapped(fixture, repo, ['status']); // { code, stdout, stderr }
 //! ```
 
-use crate::support::{
-    Fixture,
-    wrapped,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support::wrapped;
 use crate::support_native_git_command::{
     native_git,
     native_git_within,

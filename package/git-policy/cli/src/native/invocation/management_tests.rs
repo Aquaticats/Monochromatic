@@ -44,15 +44,8 @@ use crate::service::service_instance::{
     socket_for,
 };
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::test_support::{
-    REAL_GIT,
-    executable,
-    fixture,
-    git,
-    isolated_overlay,
-    remove,
-    repository,
-};
+use crate::testing::test_support::{REAL_GIT, executable, fixture, git, remove, repository};
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use std::ffi::OsString;
 use std::path::{
     Path,

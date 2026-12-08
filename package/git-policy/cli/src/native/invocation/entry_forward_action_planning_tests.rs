@@ -60,14 +60,8 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
 use crate::repo_read::repository_facts_git_provider::git_facts;
 use crate::repo_read::the_switch_that_turns_the_answers_off::switch_off;
 /// The fixture helpers every control of this crate shares.
-use crate::testing::test_support::{
-    REAL_GIT,
-    fixture,
-    git,
-    isolated_overlay,
-    remove,
-    repository,
-};
+use crate::testing::test_support::{REAL_GIT, fixture, git, remove, repository};
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 
 /// The file a control writes without its final line feed,
 ///  which is the finding the stage prints.

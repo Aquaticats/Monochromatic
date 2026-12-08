@@ -15,11 +15,8 @@
 //! const ended = await runActingOnLine(command, 'waits for the index lock', () => rm(lock));
 //! ```
 
-use super::support::{
-    TIMED_OUT_SIGNAL,
-    spawn_owned,
-    without_hint_fields,
-};
+use crate::support_observation::{TIMED_OUT_SIGNAL, without_hint_fields};
+use crate::test_process_owner::spawn_owned;
 use std::io::{
     BufRead,
     Read,

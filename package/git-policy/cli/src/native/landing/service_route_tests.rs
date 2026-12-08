@@ -82,7 +82,7 @@ fn session_runtime_directory() -> PathBuf {
         runtime.display(),
         runtime.as_os_str().len()
     );
-    crate::testing::test_support::track_for_this_thread(runtime.as_path());
+    crate::testing::disposable_test_folders::track_for_this_thread(runtime.as_path());
     return runtime;
 }
 
@@ -153,7 +153,7 @@ fn a_runtime_directory_too_long_for_a_socket_path_is_routed_at_its_abstract_name
         "x".repeat(40)
     ));
     std::fs::create_dir_all(&runtime).expect("a runtime directory no socket path can name");
-    crate::testing::test_support::track_for_this_thread(runtime.as_path());
+    crate::testing::disposable_test_folders::track_for_this_thread(runtime.as_path());
     let mut machine: Machine = machine("route-abstract");
     machine.runtime = runtime;
     let instance: String = instance_of(machine.git_dir.as_path());
@@ -434,7 +434,7 @@ fn the_worktree_git_directory_keeps_a_path_that_is_not_text() {
     // Global options name the repository, so the in-process reader leaves the answer to Git.
     let context: GitContext = GitContext {
         real_git: PathBuf::from(GIT),
-        overlay: crate::testing::test_support::isolated_overlay(),
+        overlay: crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay(),
         global_prefix: vec![
             std::ffi::OsString::from("--git-dir"),
             repo.join(".git").into_os_string(),
@@ -479,7 +479,7 @@ fn the_worktree_git_directory_keeps_a_trailing_space_or_line_feed() {
         );
         let context: GitContext = GitContext {
             real_git: PathBuf::from(GIT),
-            overlay: crate::testing::test_support::isolated_overlay(),
+            overlay: crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay(),
             global_prefix: vec![
                 std::ffi::OsString::from("--git-dir"),
                 metadata.clone().into_os_string(),
@@ -627,7 +627,7 @@ fn a_runtime_directory_too_long_for_a_path(tag: &str) -> PathBuf {
     std::fs::create_dir_all(&base).expect("the scratch directory");
     let holder: PathBuf = base.join(format!("{tag}-{}", std::process::id()));
     std::fs::create_dir_all(&holder).expect("the holder of the runtime directory");
-    crate::testing::test_support::track_for_this_thread(holder.as_path());
+    crate::testing::disposable_test_folders::track_for_this_thread(holder.as_path());
     let longest: usize = crate::service::service_instance::longest_runtime_directory(&instance_of(
         Path::new("/nonexistent/instance-vector"),
     ));

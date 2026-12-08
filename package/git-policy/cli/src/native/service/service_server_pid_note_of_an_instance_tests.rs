@@ -94,7 +94,7 @@ const WRITE_ROUNDS: usize = 8;
 /// const folder = runtimeDirectoryParent('pn-', LONGEST_SOCKET_PATH - SOCKET_NAME_ROOM);
 /// ```
 fn socket_folder() -> PathBuf {
-    return crate::testing::test_support::runtime_directory_parent(
+    return crate::testing::runtime_directory_folders::runtime_directory_parent(
         "pn-",
         LONGEST_SOCKET_PATH - SOCKET_NAME_ROOM,
     );

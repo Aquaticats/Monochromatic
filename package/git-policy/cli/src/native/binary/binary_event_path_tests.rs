@@ -14,18 +14,13 @@
 //! // const event = JSON.parse(stdout); expect(Buffer.from(event.pathBytes, 'base64')).toEqual(name);
 //! ```
 
-use super::support::in_a_fixture_root_taking_any_name;
+use crate::support_fixture_directories::in_a_fixture_root_taking_any_name;
 /// Import the shared fixtures and bounded process helpers.
-use super::support::{
-    Fixture,
-    Observed,
-    fixture,
-    git,
-    observe,
-    remove,
-    repository,
-    wrapped,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{Observed, observe};
+use crate::support_fixture_directories::{fixture, remove};
+use crate::support_running_a_command_and_reading_the_answer::{git, repository};
+use crate::support::wrapped;
 use std::ffi::{
     OsStr,
     OsString,

@@ -70,14 +70,8 @@ use crate::testing::mounted_dataset_table::{
     ScriptedMountTable,
     row,
 };
-use crate::testing::test_support::{
-    REAL_GIT,
-    executable,
-    fixture,
-    isolated_overlay,
-    remove,
-    repository,
-};
+use crate::testing::test_support::{REAL_GIT, executable, fixture, remove, repository};
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 /// The control that runs one body in a child started under a chosen file creation mask.
 use crate::testing::umask_child_test_support::run_the_body_under_umask;
 use crate::worktree::worktree_command_facts::CopyFacts;

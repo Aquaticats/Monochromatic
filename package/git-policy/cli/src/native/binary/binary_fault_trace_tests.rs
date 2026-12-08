@@ -51,34 +51,22 @@ use super::fault::{
     verify_recovery_with,
 };
 use super::fault_limits::check_limited_run;
-use super::fault_run::{
-    a_manager_that_traces_the_service_it_starts,
-    end_the_pressure,
-    in_batches,
-    run_unsettled,
-    run_watched,
-    spawn_watched,
-    unbounded_wrapper,
-    with_manager,
-    with_the_fixtures_manager,
-};
+use crate::fault_run_a_stand_in_for_the_manager::{a_manager_that_traces_the_service_it_starts, with_manager, with_the_fixtures_manager};
+use super::fault_run::{end_the_pressure, run_unsettled, run_watched, spawn_watched, unbounded_wrapper};
+use crate::fault_run_a_sweep_of_fault_cases::in_batches;
 use super::strace::{
     strace_available_or_acknowledged,
     strace_program,
 };
-use super::support::{
-    ABSENT_ACKNOWLEDGED_VARIABLE,
-    Fixture,
-    NATIVE_GIT_BOUND_SECONDS,
-    ServiceLaunch,
-    fixture,
-    fixture_root,
-    git,
-    git_within,
-    hermetic,
-    service_runtime,
-    wrapper_first_path,
-};
+use crate::support_btrfs_controls::ABSENT_ACKNOWLEDGED_VARIABLE;
+use crate::support_fixture_service::Fixture;
+use crate::support_program_names_and_time_bound::NATIVE_GIT_BOUND_SECONDS;
+use crate::support_resource_limits::ServiceLaunch;
+use crate::support_fixture_directories::fixture;
+use crate::fixture_support_shared_by_both_test_targets::fixture_root;
+use crate::support_running_a_command_and_reading_the_answer::{git, git_within};
+use crate::support::hermetic;
+use super::support::{service_runtime, wrapper_first_path};
 use git_policy_cli::subvolume::fs_kind::may_clone;
 use std::collections::HashMap;
 use std::ffi::OsString;
@@ -1819,7 +1807,7 @@ fn copy_recovered(
     //  stopped at the report would leave the ignored state missing and call the wrapper's own promise a failure.
     if told.contains("registered and possibly incomplete") {
         require_the_finish_line(told.as_str(), worktree.as_path())?;
-        let finished: super::support::Observed =
+        let finished: crate::support_observation::Observed =
             run_unsettled(fixture, worktree.as_path(), FINISH_THE_CHECKOUT);
         told.push_str(String::from_utf8_lossy(finished.stderr.as_slice()).as_ref());
         if finished.code != Some(0) {
@@ -1831,7 +1819,7 @@ fn copy_recovered(
         }
         // The copy is made by a command that runs in the worktree it fills, and the report says the first command run
         // there makes it, so one more command is asked for now that the checkout is whole.
-        let again: super::support::Observed = run_unsettled(
+        let again: crate::support_observation::Observed = run_unsettled(
             fixture,
             worktree.as_path(),
             &["rev-parse", "--is-inside-work-tree"],
@@ -1974,9 +1962,9 @@ fn a_worktree_whose_own_checkout_a_kill_cut_short_is_named_and_the_command_it_pr
     let fixture: Fixture = fixture("half-checked-out");
     let worktree: PathBuf = half_checked_out_worktree_setup(&fixture);
     let repo: PathBuf = fixture.root.join("repo");
-    let status: super::support::Observed =
+    let status: crate::support_observation::Observed =
         run_unsettled(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
-    let inside: super::support::Observed = run_unsettled(
+    let inside: crate::support_observation::Observed = run_unsettled(
         &fixture,
         worktree.as_path(),
         &["rev-parse", "--is-inside-work-tree"],
@@ -1986,8 +1974,8 @@ fn a_worktree_whose_own_checkout_a_kill_cut_short_is_named_and_the_command_it_pr
         String::from_utf8_lossy(status.stderr.as_slice()),
         String::from_utf8_lossy(inside.stderr.as_slice())
     );
-    let mut finished: Option<super::support::Observed> = None;
-    let mut after: Option<super::support::Observed> = None;
+    let mut finished: Option<crate::support_observation::Observed> = None;
+    let mut after: Option<crate::support_observation::Observed> = None;
     if told.contains("registered and possibly incomplete") {
         finished = Some(run_unsettled(
             &fixture,
@@ -2006,8 +1994,8 @@ fn a_worktree_whose_own_checkout_a_kill_cut_short_is_named_and_the_command_it_pr
             told.push_str(String::from_utf8_lossy(answer.stderr.as_slice()).as_ref());
         }
     }
-    let whole: super::support::Observed =
-        super::support::run_direct(&fixture, worktree.as_path(), &["status", "--porcelain=v1"]);
+    let whole: crate::support_observation::Observed =
+        crate::support_running_a_command_and_reading_the_answer::run_direct(&fixture, worktree.as_path(), &["status", "--porcelain=v1"]);
     let source_state: std::collections::BTreeMap<Vec<u8>, String> =
         ignored_state(&fixture, repo.as_path());
     let worktree_state: std::collections::BTreeMap<Vec<u8>, String> =

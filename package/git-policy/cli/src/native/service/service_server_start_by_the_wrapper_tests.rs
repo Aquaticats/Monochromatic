@@ -28,7 +28,7 @@ fn folder(name: &str) -> PathBuf {
         .join(format!("ss-{}-{name}", std::process::id()));
     let _stale: std::io::Result<()> = std::fs::remove_dir_all(&directory);
     std::fs::create_dir_all(&directory).expect("a folder short enough for a socket path");
-    crate::testing::test_support::track_for_this_thread(directory.as_path());
+    crate::testing::disposable_test_folders::track_for_this_thread(directory.as_path());
     return directory;
 }
 

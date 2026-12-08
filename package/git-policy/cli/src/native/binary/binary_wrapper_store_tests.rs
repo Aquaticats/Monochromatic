@@ -5,34 +5,12 @@
 //! is made again,
 //! and fixtures in any root share one file.
 
-use super::support::{
-    Fixture,
-    WRAPPER,
-    fixture,
-    fixture_in,
-    run_fixture_root,
-};
-use super::wrapper_store::{
-    BuildName,
-    IDLE_BUILD_AGE,
-    PARTIAL_PREFIX,
-    RESERVE_ATTEMPTS,
-    STORE_DIRECTORY,
-    WaitClock,
-    WaitEnd,
-    content_name,
-    link_stored,
-    name_once,
-    publish,
-    remove_idle_builds,
-    remove_idle_builds_at,
-    reserve_partial,
-    shared_copy,
-    shared_copy_named,
-    shared_copy_waiting,
-    wait_for_publisher,
-    wait_for_publisher_on,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_program_names_and_time_bound::WRAPPER;
+use crate::support_fixture_directories::{fixture, fixture_in};
+use crate::fixture_support_shared_by_both_test_targets::run_fixture_root;
+use super::wrapper_store::{BuildName, IDLE_BUILD_AGE, RESERVE_ATTEMPTS, STORE_DIRECTORY, content_name, link_stored, name_once, publish, remove_idle_builds, remove_idle_builds_at, reserve_partial, shared_copy, shared_copy_named, shared_copy_waiting};
+use crate::support_wrapper_store_waiting_for_a_publisher::{PARTIAL_PREFIX, WaitClock, WaitEnd, wait_for_publisher, wait_for_publisher_on};
 
 use std::os::unix::fs::MetadataExt;
 use std::path::{
@@ -1400,13 +1378,10 @@ mod shared_by_a_run {
         passed,
     };
     use crate::root_namespace_test_support::in_a_root_namespace;
-    use crate::support::{
-        FIXTURE_ROOT_VARIABLE,
-        Fixture,
-        WRAPPER,
-        fixture,
-        fixture_root,
-    };
+        use crate::fixture_support_shared_by_both_test_targets::{FIXTURE_ROOT_VARIABLE, fixture_root};
+    use crate::support_fixture_service::Fixture;
+    use crate::support_program_names_and_time_bound::WRAPPER;
+    use crate::support_fixture_directories::fixture;
     use crate::wrapper_store::{
         STORE_DIRECTORY,
         content_name,

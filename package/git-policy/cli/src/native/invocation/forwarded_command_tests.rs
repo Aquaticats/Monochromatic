@@ -11,14 +11,8 @@ use super::*;
 use crate::foundation::current_step_record::CurrentStepRecord;
 use crate::invocation::alias_value::lookup_alias;
 use crate::invocation::alias_value::split_alias_command;
-use crate::testing::test_support::{
-    executable,
-    fixture,
-    git,
-    git_output,
-    isolated_overlay,
-    remove,
-};
+use crate::testing::test_support::{executable, fixture, git, git_output, remove};
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// `OsStr` is borrowed operating-system text of raw bytes.
 use std::ffi::OsStr;

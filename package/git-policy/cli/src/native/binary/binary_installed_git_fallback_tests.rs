@@ -24,19 +24,13 @@
 
 /// The shared fixtures,
 ///  bounded runs and observation of what a run showed its caller.
-use super::support::{
-    Fixture,
-    Observed,
-    REAL_GIT,
-    bounded,
-    copy_executable,
-    executable,
-    fixture,
-    link_real_git,
-    observe,
-    remove,
-    repository,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{Observed, observe};
+use crate::support_program_names_and_time_bound::REAL_GIT;
+use super::support::{bounded, link_real_git};
+use crate::support_fixture_directories::{copy_executable, fixture, remove};
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_running_a_command_and_reading_the_answer::repository;
 /// Operating-system text,
 ///  for the one `PATH` value of a run.
 use std::ffi::{
@@ -314,7 +308,7 @@ fn the_recorded_real_git_answers_a_command_that_reads_the_repository_and_the_not
         &["rev-parse", "HEAD"],
     );
     let expected: Observed = observe(
-        super::support::direct(&fixture)
+        crate::support_native_git_command::direct(&fixture)
             .current_dir(&repo)
             .args(["rev-parse", "HEAD"]),
         b"",
@@ -675,7 +669,7 @@ fn a_server_a_command_starts_writes_the_record_beside_its_socket_and_a_later_com
     // What: Git's own answer, compared with the answer the same Git gives when it is run directly.
     // Why:  The record must name the real Git, and no version figure typed into this control can say that.
     let directly: Observed = observe(
-        super::support::direct(&fixture)
+        crate::support_native_git_command::direct(&fixture)
             .current_dir(repo.as_path())
             .args(["--version"]),
         b"",

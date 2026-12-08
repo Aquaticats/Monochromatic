@@ -44,14 +44,8 @@ use crate::testing::recording_git::{
     recorded_starts,
     recording_context,
 };
-use crate::testing::test_support::{
-    fixture,
-    git,
-    git_text,
-    isolated_overlay,
-    remove,
-    repository,
-};
+use crate::testing::test_support::{fixture, git, git_text, remove, repository};
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::transaction::transaction_journal::TransactionMode;
 use std::ffi::OsString;

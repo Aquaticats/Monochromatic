@@ -47,13 +47,10 @@ use super::merge_carries_edits_kill::{
     edited,
     paused_at,
 };
-use super::support::{
-    Fixture,
-    Observed,
-    fixture,
-    git,
-    observe,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{Observed, observe};
+use crate::support_fixture_directories::fixture;
+use crate::support_running_a_command_and_reading_the_answer::git;
 use git_policy_cli::merge::merge_isolation_run_types::BRANCH_MOVED_EXIT_CODE;
 use std::path::{
     Path,

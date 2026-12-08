@@ -40,16 +40,11 @@ use super::merge_isolation::{
     snapshot,
     stage_unrelated_work,
 };
-use super::support::{
-    Fixture,
-    Observed,
-    direct,
-    fixture,
-    git,
-    observe,
-    repository,
-    without_wait_notices,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{Observed, observe, without_wait_notices};
+use crate::support_native_git_command::direct;
+use crate::support_fixture_directories::fixture;
+use crate::support_running_a_command_and_reading_the_answer::{git, repository};
 use std::path::{
     Path,
     PathBuf,

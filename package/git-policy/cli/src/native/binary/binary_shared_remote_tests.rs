@@ -25,21 +25,13 @@
 //! // runWrapped(linked, ['remote', 'set-url', 'origin', url]).status === 1
 //! ```
 
-use super::support::{
-    Fixture,
-    Observed,
-    direct,
-    executable,
-    fixture,
-    git,
-    observe,
-    remove,
-    repository,
-    run_direct,
-    run_wrapped,
-    stderr_of,
-    wrapped,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{Observed, observe};
+use crate::support_native_git_command::direct;
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_directories::{fixture, remove};
+use crate::support_running_a_command_and_reading_the_answer::{git, repository, run_direct, run_wrapped, stderr_of};
+use crate::support::wrapped;
 use git_policy_cli::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
 use std::ffi::OsStr;
 use std::path::{

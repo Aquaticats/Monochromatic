@@ -37,16 +37,8 @@ use crate::merge::merge_second_pass::tests::{
 use crate::merge::merge_second_pass_worktree_watch::Watch;
 use crate::merge::merge_second_pass_worktree_watch::watch_before;
 /// The bound and the answer of one real-Git query this file makes.
-use crate::testing::test_support::{
-    FIXTURE_GIT_BOUND,
-    QueryAnswer,
-    REAL_GIT,
-    fixture,
-    git,
-    isolated_overlay,
-    real_git_within,
-    remove,
-};
+use crate::testing::test_support::{FIXTURE_GIT_BOUND, QueryAnswer, REAL_GIT, fixture, git, real_git_within, remove};
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::worktree::worktree_identity::{
     WorktreeIdentity,
     resolve_worktree_identity,

@@ -23,19 +23,13 @@ use super::commit::{
     remove_settled,
     wrapped_commit,
 };
-use super::support::{
-    Fixture,
-    FixtureService,
-    Observed,
-    fixture,
-    git,
-    repository,
-    run_direct,
-    run_wrapped,
-    spawn_owned,
-    start_fixture_service,
-    wrapped,
-};
+use crate::support_fixture_service::{Fixture, FixtureService};
+use crate::support_observation::Observed;
+use crate::support_fixture_directories::fixture;
+use crate::support_running_a_command_and_reading_the_answer::{git, repository, run_direct, run_wrapped};
+use crate::test_process_owner::spawn_owned;
+use super::support::start_fixture_service;
+use crate::support::wrapped;
 /// The bounded wait for a command whose standard error goes nowhere,
 /// which the shared reading cannot make because it captures both streams.
 use super::support_a_full_standard_error::wait_bounded;
@@ -815,7 +809,7 @@ fn a_deadline_notice_names_a_remedy_that_reaches_the_service() {
         &[("CLI_GIT_PUSH_DEADLINE_SECONDS", "1")],
     );
     let slow: PathBuf = setup.fixture.root.join("slow-receive-pack");
-    super::support::executable(
+    crate::support_fixture_directories::fixture_executable::executable(
         slow.as_path(),
         b"#!/bin/sh\nsleep 30\nexec git-receive-pack \"$@\"\n",
     );

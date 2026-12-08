@@ -24,14 +24,9 @@ use super::commit::{
     remove_settled,
     run_commit,
 };
-use super::support::{
-    Fixture,
-    fixture,
-    git,
-    porcelain,
-    repository,
-    stderr_of,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_fixture_directories::fixture;
+use crate::support_running_a_command_and_reading_the_answer::{git, porcelain, repository, stderr_of};
 use std::ffi::OsStr;
 use std::path::PathBuf;
 

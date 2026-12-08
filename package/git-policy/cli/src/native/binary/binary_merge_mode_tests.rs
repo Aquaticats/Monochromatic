@@ -26,17 +26,11 @@
 //! ```
 
 use super::commit::COMMIT_BOUND_SECONDS;
-use super::support::{
-    Fixture,
-    Observed,
-    bounded_for,
-    fixture,
-    git,
-    observe,
-    remove,
-    repository,
-    wrapper_first_path,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{Observed, observe};
+use super::support::{bounded_for, wrapper_first_path};
+use crate::support_fixture_directories::{fixture, remove};
+use crate::support_running_a_command_and_reading_the_answer::{git, repository};
 /// The one place a test body runs in a child under a chosen mask,
 /// written once for both test targets.
 use super::umask_child_test_support::run_the_body_under_umask;
@@ -580,7 +574,7 @@ fn a_merge_that_conflicts_writes_the_markers_at_the_mode_git_writes() {
             std::fs::set_permissions(twin.join(THE_FILE), std::fs::Permissions::from_mode(0o600))
                 .expect("the person's mode");
             let gits_run: Observed = observe(
-                super::support::direct(&fixture)
+                crate::support_native_git_command::direct(&fixture)
                     .current_dir(twin.as_path())
                     .args(["merge", "--no-edit", "feature"]),
                 b"",

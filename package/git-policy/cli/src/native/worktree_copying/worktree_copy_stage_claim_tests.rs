@@ -34,6 +34,12 @@ use crate::worktree_copying::worktree_copy_selection::CopySelection;
 use crate::worktree_copying::worktree_copy_stage::stage_ignored_snapshot;
 use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
 use crate::worktree_copying::worktree_copy_stage_claim_reaping::*;
+use crate::worktree_copying::worktree_copy_interrupted_add_settlement::Settlement;
+use crate::worktree_copying::worktree_copy_interrupted_add_settlement::finish_instructions;
+use crate::worktree_copying::worktree_copy_interrupted_add_settlement::registration_directory;
+use crate::worktree_copying::worktree_copy_interrupted_add_settlement::settle_interrupted_add;
+use crate::worktree_copying::worktree_copy_interrupted_add_settlement::settle_marker;
+use crate::worktree_copying::worktree_copy_interrupted_add_settlement::settle_text;
 use crate::worktree_copying::worktree_copy_stage_claim_record::read_claim;
 use std::ffi::OsString;
 use std::os::unix::ffi::{

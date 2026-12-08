@@ -29,20 +29,13 @@
 //! expect(await control).toBe(true);  // it reached the pass, and the pass waited for it
 //! ```
 
-use super::supervisor::{
-    IdleHold,
-    hold_idle_judgment,
-};
-use super::support::{
-    Fixture,
-    Observed,
-    REAL_GIT,
-    TIME_BOUND_SECONDS,
-    bounded_for,
-    executable,
-    spawn_owned,
-    without_hint_fields,
-};
+use crate::supervisor_registry::{IdleHold, hold_idle_judgment};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{Observed, without_hint_fields};
+use crate::support_program_names_and_time_bound::{REAL_GIT, TIME_BOUND_SECONDS};
+use super::support::bounded_for;
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::test_process_owner::spawn_owned;
 use std::ffi::{
     OsStr,
     OsString,

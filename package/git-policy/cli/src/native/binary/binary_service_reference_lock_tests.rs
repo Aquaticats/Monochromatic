@@ -24,20 +24,12 @@ use super::commit::{
     git_text,
     remove_settled,
 };
-use super::support::{
-    Fixture,
-    FixtureService,
-    Observed,
-    bounded_for,
-    fixture,
-    git,
-    observe,
-    paths_the_fixture_chose,
-    repository,
-    start_fixture_service,
-    without_the_paths,
-    wrapper_first_path,
-};
+use crate::support_fixture_service::{Fixture, FixtureService};
+use crate::support_observation::{Observed, observe};
+use super::support::{bounded_for, start_fixture_service, wrapper_first_path};
+use crate::support_fixture_directories::{fixture, paths_the_fixture_chose};
+use crate::support_running_a_command_and_reading_the_answer::{git, repository};
+use crate::support_fixture_directories::text_without_the_paths_a_fixture_chose::without_the_paths;
 /// The full pipe nobody drains,
 /// the bytes it still holds and the bounded wait for a command given one.
 use super::support_a_full_standard_error::{

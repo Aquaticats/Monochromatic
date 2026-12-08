@@ -27,12 +27,9 @@ use super::commit::{
     wrapped_commit,
 };
 use super::service_commit::runtime_for;
-use super::support::{
-    Fixture,
-    fixture,
-    git,
-    repository,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_fixture_directories::fixture;
+use crate::support_running_a_command_and_reading_the_answer::{git, repository};
 use git_policy_cli::service::service_address_of_a_worktree::{
     socket_address_of,
     the_address_is_there,

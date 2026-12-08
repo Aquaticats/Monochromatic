@@ -15,18 +15,14 @@
 #![cfg(unix)]
 
 /// Import the shared fixtures and bounded process helpers.
-use super::support::{
-    Fixture,
-    Observed,
-    REAL_GIT,
-    bounded,
-    direct,
-    executable,
-    fixture,
-    observe,
-    remove,
-    wrapped,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{Observed, observe};
+use crate::support_program_names_and_time_bound::REAL_GIT;
+use super::support::bounded;
+use crate::support_native_git_command::direct;
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_directories::{fixture, remove};
+use crate::support::wrapped;
 use std::ffi::OsString;
 use std::path::{
     Path,

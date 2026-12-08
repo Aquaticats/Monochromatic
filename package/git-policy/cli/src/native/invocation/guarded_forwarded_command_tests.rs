@@ -17,13 +17,8 @@ use crate::command::the_guarded_commands::GuardedCommand;
 /// Where the landing a run serves writes the step it is inside.
 use crate::foundation::current_step_record::CurrentStepRecord;
 use crate::invocation::forwarded_command::MAX_ALIAS_EXPANSIONS;
-use crate::testing::test_support::{
-    executable,
-    fixture,
-    git,
-    isolated_overlay,
-    remove,
-};
+use crate::testing::test_support::{executable, fixture, git, remove};
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::ffi::OsString;
 use std::path::Path;

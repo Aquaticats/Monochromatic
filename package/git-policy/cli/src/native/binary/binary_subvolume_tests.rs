@@ -17,17 +17,11 @@
 //! ```
 
 /// Import the shared fixtures and bounded process helpers.
-use super::support::{
-    Fixture,
-    Observed,
-    fixture,
-    git,
-    on_btrfs_or_acknowledged,
-    remove,
-    repository,
-    run_direct,
-    run_wrapped,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::Observed;
+use crate::support_fixture_directories::{fixture, remove};
+use crate::support_running_a_command_and_reading_the_answer::{git, repository, run_direct, run_wrapped};
+use crate::support_btrfs_controls::on_btrfs_or_acknowledged;
 use git_policy_cli::health::doctor_filesystem::SECTION_MARKER;
 use git_policy_cli::subvolume::fs_kind::{
     FilesystemKind,

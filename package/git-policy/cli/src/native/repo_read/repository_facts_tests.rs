@@ -60,7 +60,7 @@ fn facts_in(directories: &[&Path]) -> GitFacts {
     return git_facts(
         Path::new(REAL_GIT),
         prefix.as_slice(),
-        crate::testing::test_support::isolated_overlay().as_slice(),
+        crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay().as_slice(),
     );
 }
 

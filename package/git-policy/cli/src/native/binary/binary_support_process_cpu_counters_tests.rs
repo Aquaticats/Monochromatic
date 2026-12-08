@@ -67,12 +67,7 @@ use super::child_test_process::{
     ChildTest,
     started,
 };
-use super::support::{
-    cpu_ticks,
-    thread_numbers,
-    thread_ticks,
-    ticks_of_threads,
-};
+use crate::support_process_cpu_counters::{cpu_ticks, thread_numbers, thread_ticks, ticks_of_threads};
 use git_policy_cli::process::thread_quiet::current_thread_id;
 use std::ffi::OsStr;
 use std::io::{

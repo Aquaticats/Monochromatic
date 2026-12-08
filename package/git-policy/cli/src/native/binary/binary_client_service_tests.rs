@@ -19,13 +19,10 @@ use super::service_commit::{
     runtime_for,
     start,
 };
-use super::support::{
-    Fixture,
-    fixture,
-    git,
-    repository,
-    spawn_owned,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_fixture_directories::fixture;
+use crate::support_running_a_command_and_reading_the_answer::{git, repository};
+use crate::test_process_owner::spawn_owned;
 use std::ffi::OsStr;
 use std::path::{
     Path,
@@ -97,7 +94,7 @@ fn a_service_commit_warns_that_configured_hooks_never_run() {
     let repo: PathBuf = edited_repository(&fixture);
     let marker: PathBuf = fixture.root.join("marker");
     let script: PathBuf = fixture.root.join("hook-program");
-    super::support::executable(
+    crate::support_fixture_directories::fixture_executable::executable(
         script.as_path(),
         format!("#!/bin/sh\necho ran >> '{}'\nexit 9\n", marker.display()).as_bytes(),
     );
@@ -508,13 +505,13 @@ fn stalling_git(fixture: &Fixture) -> (PathBuf, PathBuf, PathBuf) {
     let entered: PathBuf = fixture.root.join("landing-entered");
     let release: PathBuf = fixture.root.join("landing-release");
     let program: PathBuf = fixture.root.join("stalling-git");
-    super::support::executable(
+    crate::support_fixture_directories::fixture_executable::executable(
         program.as_path(),
         format!(
             "#!/bin/sh\nfor argument in \"$@\"; do\n  if [ \"$argument\" = update-ref ]; then\n    : > '{}'\n    while [ ! -e '{}' ] && {}; do sleep 0.02; done\n    break\n  fi\ndone\nexec /usr/bin/git \"$@\"\n",
             entered.display(),
             release.display(),
-            super::support::while_test_lives(fixture.root.as_path())
+            crate::support_fixture_service::test_alive::while_test_lives(fixture.root.as_path())
         )
         .as_bytes(),
     );

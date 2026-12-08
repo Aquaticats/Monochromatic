@@ -17,20 +17,14 @@ use super::commit::{
     run_commit,
     wrapped_commit,
 };
-use super::support::{
-    Fixture,
-    Observed,
-    REAL_GIT,
-    decline_in_process_lfs_scan,
-    direct,
-    executable,
-    fixture,
-    git,
-    observe,
-    path_of_a_folder_that_links_only,
-    repository,
-    stderr_of,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{Observed, observe};
+use crate::support_program_names_and_time_bound::REAL_GIT;
+use super::support::{decline_in_process_lfs_scan, path_of_a_folder_that_links_only};
+use crate::support_native_git_command::direct;
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_directories::fixture;
+use crate::support_running_a_command_and_reading_the_answer::{git, repository, stderr_of};
 use std::ffi::OsStr;
 use std::path::{
     Path,

@@ -2144,7 +2144,7 @@ fn git_logs_the_recorders_question(
         .current_dir(stage.repo.as_path())
         .env_clear()
         .env("PATH", "/usr/bin:/bin");
-    for (name, value) in crate::testing::test_support::isolated_overlay() {
+    for (name, value) in crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay() {
         command.env(name, value);
     }
     for (name, value) in names {

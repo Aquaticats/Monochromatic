@@ -22,18 +22,12 @@
 //! ```
 
 /// Import the shared fixtures and the bounded process helpers.
-use super::support::{
-    Fixture,
-    Observed,
-    bounded,
-    executable,
-    fixture,
-    git,
-    observe,
-    remove,
-    repository,
-    stderr_of,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{Observed, observe};
+use super::support::bounded;
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_directories::{fixture, remove};
+use crate::support_running_a_command_and_reading_the_answer::{git, repository, stderr_of};
 use git_policy_cli::subvolume::fs_kind::{
     FilesystemKind,
     filesystem_kind,

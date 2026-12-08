@@ -10,13 +10,8 @@ use crate::push::push_failure_notice_worktrees::CommitNamer;
 /// The fixtures,
 /// the real Git the fixtures run,
 /// and the overlay that isolates its configuration.
-use crate::testing::test_support::{
-    fixture,
-    git,
-    git_text,
-    isolated_overlay,
-    remove,
-};
+use crate::testing::test_support::{fixture, git, git_text, remove};
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 
 /// What:
 ///  The proof of a repository that is not asked,

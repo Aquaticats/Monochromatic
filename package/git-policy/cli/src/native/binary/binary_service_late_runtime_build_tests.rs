@@ -25,13 +25,10 @@ use super::commit::{
     run_commit,
 };
 use super::service_landing_selection::base_repository;
-use super::support::{
-    Fixture,
-    fixture,
-    give_service_environment,
-    service_log,
-    start_fixture_service,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_fixture_directories::fixture;
+use super::support::{give_service_environment, start_fixture_service};
+use crate::support_fixture_service_log::service_log;
 use git_policy_cli::foundation::the_build_of_the_process_runtime::SLOW_BUILD_VARIABLE;
 use std::path::PathBuf;
 
@@ -59,7 +56,7 @@ fn a_service_whose_runtime_build_outlasted_its_deadline_still_lands_the_commit()
         SLOW_BUILD_VARIABLE,
         THE_BUILD_OUTLASTS_ITS_DEADLINE_BY_MILLISECONDS,
     );
-    let service: super::support::FixtureService = start_fixture_service(&fixture);
+    let service: crate::support_fixture_service::FixtureService = start_fixture_service(&fixture);
     service.serve(&fixture, repo.join(".git").as_path());
     // The service serves from the build that arrived late, so the person's commit lands and nothing else is needed.
     std::fs::write(repo.join("a.txt"), "mine\n").expect("a.txt");
@@ -103,7 +100,7 @@ fn a_runtime_that_arrives_after_the_old_patience_still_lands_the_commit() {
         SLOW_BUILD_VARIABLE,
         THE_BUILD_OUTLASTS_THE_OLD_PATIENCE_BY_MILLISECONDS,
     );
-    let service: super::support::FixtureService = start_fixture_service(&fixture);
+    let service: crate::support_fixture_service::FixtureService = start_fixture_service(&fixture);
     service.serve(&fixture, repo.join(".git").as_path());
     std::fs::write(repo.join("a.txt"), "mine\n").expect("a.txt");
     let served = run_commit(&fixture, &repo, &["commit", "-m", "mine", "--", "a.txt"]);

@@ -138,12 +138,8 @@ fn a_forget_for_a_service_that_is_not_running_starts_nothing() {
     use crate::service::service_address_of_a_worktree::socket_address_of;
     use crate::service::service_host_of_a_worktree::ServiceHost;
     use crate::service::service_instance::longest_runtime_directory;
-    use crate::testing::test_support::{
-        fixture,
-        remove,
-        runtime_directory_parent,
-        runtime_directory_under,
-    };
+        use crate::testing::test_support::{fixture, remove};
+    use crate::testing::runtime_directory_folders::{runtime_directory_parent, runtime_directory_under};
     let root: PathBuf = fixture("forget-no-service");
     let instance: String = String::from("0123456789abcdef0123456789abcdef");
     let longest: usize = longest_runtime_directory(instance.as_str());
@@ -241,12 +237,8 @@ fn a_settled_records_values_reach_the_service_of_their_worktree() {
         ServiceMessage,
     };
     use crate::service::service_server_socket_binding::bind;
-    use crate::testing::test_support::{
-        fixture,
-        remove,
-        runtime_directory_parent,
-        runtime_directory_under,
-    };
+        use crate::testing::test_support::{fixture, remove};
+    use crate::testing::runtime_directory_folders::{runtime_directory_parent, runtime_directory_under};
     use std::ffi::OsStr;
     use std::io::{
         BufRead,

@@ -26,19 +26,11 @@
 //! expect(snapshot(fixture)).toEqual(before);
 //! ```
 
-use super::support::{
-    Fixture,
-    Observed,
-    direct,
-    fixture,
-    git,
-    observe,
-    porcelain,
-    remove,
-    repository,
-    run_wrapped,
-    stderr_of,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{Observed, observe};
+use crate::support_native_git_command::direct;
+use crate::support_fixture_directories::{fixture, remove};
+use crate::support_running_a_command_and_reading_the_answer::{git, porcelain, repository, run_wrapped, stderr_of};
 use std::ffi::OsStr;
 use std::path::{
     Path,

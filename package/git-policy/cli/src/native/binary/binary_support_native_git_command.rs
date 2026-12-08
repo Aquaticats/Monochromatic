@@ -18,14 +18,11 @@
 //! Both are decided here,
 //! so every read of native Git in this harness is bounded and says what it waited for.
 
-use super::support::hermetic;
+use crate::support::hermetic;
 /// The mark a thread of this process holds on a command while it waits for it,
 /// and the message of a kill the supervisor made.
-use crate::supervisor::{
-    Occupied,
-    take_kill,
-    waiting_for,
-};
+use crate::supervisor_registry::{Occupied, waiting_for};
+use crate::supervisor_kills::take_kill;
 use crate::support_fixture_service::Fixture;
 use crate::support_observation::TIMED_OUT_SIGNAL;
 use crate::support_program_names_and_time_bound::{
@@ -89,7 +86,7 @@ pub fn native_git_bound(
 ) -> Command {
     if seconds == NATIVE_GIT_BOUND_SECONDS {
         // The shared bound is the supervisor's; its thread finds the command among the test's children once it runs.
-        super::supervisor::ensure_monitor();
+        crate::supervisor_monitor::ensure_monitor();
     }
     let mut command: Command = Command::new("/usr/bin/timeout");
     command.arg("--signal=KILL").arg(seconds).arg(REAL_GIT);
@@ -150,7 +147,7 @@ pub fn native_git_output(
         .stderr(Stdio::from(
             stderr.try_clone().expect("standard error file"),
         ));
-    let mut child: Child = crate::support::spawn_owned(command).expect("native Git starts");
+    let mut child: Child = crate::test_process_owner::spawn_owned(command).expect("native Git starts");
     let id: u32 = child.id();
     // What: the mark saying this thread is waiting for that command, held until its ending is read.
     // Why:  the monitor aborts the process over a kill nobody claims, and this thread is the one that

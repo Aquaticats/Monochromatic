@@ -23,24 +23,12 @@
 
 /// Import the shared fixtures,
 ///  the bounded process helpers and the refusal texts.
-use super::support::{
-    Fixture,
-    Observed,
-    TRANSACTION_ID,
-    fixture,
-    git,
-    observe,
-    porcelain,
-    registered_transaction,
-    remove,
-    repository,
-    run_direct,
-    run_wrapped,
-    silent_success,
-    stderr_of,
-    stopped_with,
-    wrapped,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{Observed, observe};
+use super::support::{TRANSACTION_ID, registered_transaction};
+use crate::support_fixture_directories::{fixture, remove};
+use crate::support_running_a_command_and_reading_the_answer::{git, porcelain, repository, run_direct, run_wrapped, silent_success, stderr_of, stopped_with};
+use crate::support::wrapped;
 use std::ffi::OsStr;
 use std::path::{
     Path,

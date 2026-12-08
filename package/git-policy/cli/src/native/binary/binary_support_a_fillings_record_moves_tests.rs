@@ -24,11 +24,8 @@ use super::{
 /// The disposable fixture directory,
 /// its removal,
 /// and the record it holds.
-use crate::support::{
-    Fixture,
-    fixture,
-    remove,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_fixture_directories::{fixture, remove};
 /// The states a record is moved between,
 /// which are the queue's own words for them.
 use git_policy_cli::landing::work_item_state_directories_and_claim_names::{

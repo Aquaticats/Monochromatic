@@ -27,24 +27,16 @@ use super::observe;
 /// The disposable fixture directory,
 /// the one writer of executable fixture files,
 /// and its removal.
-use crate::support::{
-    Fixture,
-    executable,
-    fixture,
-    remove,
-    spawn_owned,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_directories::{fixture, remove};
+use crate::test_process_owner::spawn_owned;
 /// The wait itself and what it answers,
 /// for the controls that give a wait a child of their own,
 /// the two bounds one reading of a command's line gives it,
 /// and the shared backstop a command whose line states none runs under.
-use crate::support_observation_bound::{
-    Ending,
-    LineBound,
-    UNSTATED_BOUND,
-    line_bound_of,
-    wait_under_bound,
-};
+use crate::support_observation_bound_what_the_wait_answers_with::{Ending, LineBound, UNSTATED_BOUND};
+use crate::support_observation_bound::{line_bound_of, wait_under_bound};
 /// The five folders a record of the after-commit queue stands in,
 /// which the wait's control moves one record through.
 use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
@@ -1152,9 +1144,9 @@ fn wait_with_moves(
     A_READ_SAW_THE_RECORD.with(|seen| {
         seen.set(false);
     });
-    crate::support_observation::run_before_each_folder_read(Some(make_the_controlled_moves));
-    crate::support_observation::settle_service_work(repository.as_path());
-    crate::support_observation::run_before_each_folder_read(None);
+    crate::support_observation_waiting_for_the_after_commit_work::run_before_each_folder_read(Some(make_the_controlled_moves));
+    crate::support_observation_waiting_for_the_after_commit_work::settle_service_work(repository.as_path());
+    crate::support_observation_waiting_for_the_after_commit_work::run_before_each_folder_read(None);
     THE_RECORD_A_STEP_MOVES.with(|step| {
         *step.borrow_mut() = None;
     });

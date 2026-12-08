@@ -450,7 +450,7 @@ fn short_scratch(tag: &str) -> std::path::PathBuf {
             .join("temp/agent")
             .join(format!("cu{}-{tag}", std::process::id()));
     std::fs::create_dir_all(&directory).expect("the scratch directory");
-    crate::testing::test_support::track_for_this_thread(directory.as_path());
+    crate::testing::disposable_test_folders::track_for_this_thread(directory.as_path());
     return directory;
 }
 

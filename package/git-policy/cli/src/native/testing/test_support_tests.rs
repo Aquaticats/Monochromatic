@@ -2,6 +2,9 @@
 //! where they live and that they go away however their test ends (issue 1809).
 
 use super::*;
+use crate::testing::runtime_directory_folders::room_a_runtime_name_needs;
+use crate::testing::runtime_directory_folders::runtime_directory_parent;
+use crate::testing::runtime_directory_folders::runtime_directory_under;
 use std::path::PathBuf;
 use std::process::Child;
 

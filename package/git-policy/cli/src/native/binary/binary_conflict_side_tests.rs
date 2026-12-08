@@ -24,17 +24,10 @@
 //! expect(out.stderr).toContain('--no-enforce-worktree'); expect(readFileSync('a.rs')).toEqual(handEdited);
 //! ```
 
-use super::support::{
-    Fixture,
-    Observed,
-    fixture,
-    git,
-    remove,
-    repository,
-    run_direct,
-    run_wrapped,
-    stderr_of,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::Observed;
+use crate::support_fixture_directories::{fixture, remove};
+use crate::support_running_a_command_and_reading_the_answer::{git, repository, run_direct, run_wrapped, stderr_of};
 use std::ffi::OsStr;
 use std::path::{
     Path,
@@ -562,13 +555,13 @@ fn run_advice(
     let mut shell: std::process::Command = std::process::Command::new("/bin/sh");
     shell.arg("-c").arg(command);
     let path: std::ffi::OsString = super::support::wrapper_first_path(fixture);
-    super::support::hermetic(&mut shell, fixture, path.as_os_str());
+    crate::support::hermetic(&mut shell, fixture, path.as_os_str());
     // `hermetic` starts every command in the fixture root; the person runs these in the worktree.
     shell.current_dir(directory);
     if let Some(runtime) = super::support::service_runtime(fixture) {
         shell.env("XDG_RUNTIME_DIR", runtime);
     }
-    return super::support::observe(&mut shell, b"");
+    return crate::support_observation::observe(&mut shell, b"");
 }
 
 /// What:

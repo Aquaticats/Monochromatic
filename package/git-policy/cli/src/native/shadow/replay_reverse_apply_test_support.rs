@@ -14,12 +14,8 @@
 //! ```
 
 use crate::shadow::replay_patch::split_keeping_newlines;
-use crate::testing::test_support::{
-    REAL_GIT,
-    git,
-    git_output,
-    isolated_overlay,
-};
+use crate::testing::test_support::{REAL_GIT, git, git_output};
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use std::io::Write;
 use std::path::{
     Path,

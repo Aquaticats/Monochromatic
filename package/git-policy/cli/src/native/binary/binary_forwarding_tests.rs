@@ -21,23 +21,18 @@ use super::supervisor_pin::{
 /// One process's start time,
 /// read from the kernel's table.
 use super::supervisor_proc::stat_of;
-use super::support::in_a_fixture_root_taking_any_name;
+use crate::support_fixture_directories::in_a_fixture_root_taking_any_name;
 /// Import the shared fixtures and bounded process helpers.
-use super::support::{
-    Fixture,
-    Observed,
-    REAL_GIT,
-    bounded,
-    direct,
-    executable,
-    fixture,
-    git,
-    observe,
-    remove,
-    repository,
-    spawn_owned,
-    wrapped,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{Observed, observe};
+use crate::support_program_names_and_time_bound::REAL_GIT;
+use super::support::bounded;
+use crate::support_native_git_command::direct;
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_directories::{fixture, remove};
+use crate::support_running_a_command_and_reading_the_answer::{git, repository};
+use crate::test_process_owner::spawn_owned;
+use crate::support::wrapped;
 use std::ffi::{
     OsStr,
     OsString,
@@ -501,7 +496,7 @@ fn a_reader_that_goes_away_ends_the_run_by_the_signal_native_git_dies_of() {
         ],
     );
     // No `timeout` in front: this control reads the signal native Git itself ended of.
-    let mut native: Command = super::support::direct_held(&fixture);
+    let mut native: Command = crate::support_native_git_command::direct_held(&fixture);
     native.current_dir(&linked).args(["log", "-p", "--all"]);
     let through_native: (Option<i32>, Option<i32>) = ended_after_one_line(native);
     assert_eq!(
@@ -510,7 +505,7 @@ fn a_reader_that_goes_away_ends_the_run_by_the_signal_native_git_dies_of() {
         "the control: native Git ends of SIGPIPE"
     );
     let mut through: Command = Command::new(fixture.root.join("bin/git"));
-    super::support::hermetic(
+    crate::support::hermetic(
         &mut through,
         &fixture,
         super::support::wrapper_first_path(&fixture).as_os_str(),
@@ -626,7 +621,7 @@ fn wrapper_waiting_on_a_git_that_waits(
     path.push(":");
     path.push(scripts.as_os_str());
     let mut command: Command = Command::new(fixture.root.join("bin/git"));
-    super::support::hermetic(&mut command, fixture, path.as_os_str());
+    crate::support::hermetic(&mut command, fixture, path.as_os_str());
     command
         .current_dir(repo)
         .args(["add", "a.txt"])

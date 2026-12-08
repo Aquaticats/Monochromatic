@@ -317,7 +317,7 @@ fn a_batchs_programs_are_held_against_the_record_its_commit_becomes() {
             OsString::from("PATH"),
             OsString::from("/opt/git-lfs/bin:/usr/bin"),
         )]);
-    crate::service::service_server_land_group::what_a_batch_owes(
+    crate::service::service_server_land_group_owed_pushes::what_a_batch_owes(
         &intent,
         &[Some(programs.clone())],
     );
@@ -384,7 +384,7 @@ fn a_batchs_hold_names_the_command_that_will_decide_the_checks() {
             transports: Vec::new(),
             staging_index: None,
         };
-    crate::service::service_server_land_group::hold_the_pushes_of(&intent);
+    crate::service::service_server_land_group_owed_pushes::hold_the_pushes_of(&intent);
     let item: crate::landing::work_item_record::WorkItem =
         crate::landing::work_item_record::WorkItem {
             kind: WorkKind::Push,
@@ -460,7 +460,7 @@ fn a_batch_that_never_lands_gives_back_the_values_held_against_its_pushes() {
             OsString::from("GIT_SSH_COMMAND"),
             OsString::from("ssh -i /nowhere/control-fake"),
         )]);
-    crate::service::service_server_land_group::what_a_batch_owes(&intent, &[Some(programs)]);
+    crate::service::service_server_land_group_owed_pushes::what_a_batch_owes(&intent, &[Some(programs)]);
     let id: String = crate::landing::work_item_record::WorkItem {
         kind: WorkKind::Push,
         repository: repo.clone(),
@@ -478,7 +478,7 @@ fn a_batch_that_never_lands_gives_back_the_values_held_against_its_pushes() {
             .is_some(),
         "the positive control: the values are held while the batch can still land"
     );
-    crate::service::service_server_land_group::forget_what_a_batch_owes(&intent);
+    crate::service::service_server_land_group_owed_pushes::forget_what_a_batch_owes(&intent);
     assert_eq!(
         crate::service::service_push_programs_held_in_memory::held(git_dir.as_path(), id.as_str()),
         None,

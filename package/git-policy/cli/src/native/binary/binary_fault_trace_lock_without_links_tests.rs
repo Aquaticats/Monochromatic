@@ -31,19 +31,12 @@ use super::super::fault::{
     When,
     staged_repository,
 };
-use super::super::fault_run::{
-    end_the_pressure,
-    in_batches,
-    run_unsettled,
-    run_watched,
-    unbounded_wrapper,
-};
+use super::super::fault_run::{end_the_pressure, run_unsettled, run_watched, unbounded_wrapper};
+use crate::fault_run_a_sweep_of_fault_cases::in_batches;
 use super::super::strace::strace_available_or_acknowledged;
-use super::super::support::{
-    Fixture,
-    ServiceLaunch,
-    fixture,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_resource_limits::ServiceLaunch;
+use crate::support_fixture_directories::fixture;
 use super::{
     recovers_after_service_death,
     took_effect,

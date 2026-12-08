@@ -20,16 +20,14 @@ use super::commit::{
 };
 use super::service_commit::runtime_for;
 use super::service_landing_selection::base_repository;
-use super::support::{
-    Fixture,
-    direct_held,
-    executable,
-    fixture,
-    git,
-    observe,
-    spawn_owned,
-    while_test_lives,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_native_git_command::direct_held;
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_directories::fixture;
+use crate::support_running_a_command_and_reading_the_answer::git;
+use crate::support_observation::observe;
+use crate::test_process_owner::spawn_owned;
+use crate::support_fixture_service::test_alive::while_test_lives;
 use std::path::{
     Path,
     PathBuf,

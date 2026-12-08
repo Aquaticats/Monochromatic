@@ -6,23 +6,13 @@
 //!  and replays or fails a commit that lost a landing race.
 //! Every control runs the built executable on a disposable repository with the host's Git.
 
-use super::support::in_a_fixture_root_taking_any_name;
-use super::support::{
-    Fixture,
-    Observed,
-    bounded_for,
-    direct,
-    fixture,
-    git,
-    observe,
-    porcelain,
-    remove,
-    repository,
-    run_direct,
-    stderr_of,
-    stderr_without_wait_notices,
-    wrapper_first_path,
-};
+use crate::support_fixture_directories::in_a_fixture_root_taking_any_name;
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{Observed, observe};
+use super::support::{bounded_for, wrapper_first_path};
+use crate::support_native_git_command::direct;
+use crate::support_fixture_directories::{fixture, remove};
+use crate::support_running_a_command_and_reading_the_answer::{git, porcelain, repository, run_direct, stderr_of, stderr_without_wait_notices};
 use std::ffi::OsStr;
 /// The two times one file of a fixture is given,
 /// which `set_times` takes as one value.

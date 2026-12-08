@@ -10,21 +10,14 @@
 //! The audit that found the divergences:
 //!  `doc/planning/cli-git-invocation-and-argument-route-findings-on-main.md`.
 
-use super::support::{
-    Fixture,
-    Observed,
-    bounded,
-    direct,
-    executable,
-    fixture,
-    git,
-    observe,
-    remove,
-    repository,
-    run_wrapped,
-    stderr_of,
-    wrapped,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{Observed, observe};
+use super::support::bounded;
+use crate::support_native_git_command::direct;
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_directories::{fixture, remove};
+use crate::support_running_a_command_and_reading_the_answer::{git, repository, run_wrapped, stderr_of};
+use crate::support::wrapped;
 use std::ffi::{
     OsStr,
     OsString,
@@ -657,7 +650,7 @@ fn a_directory_changing_alias_from_a_linked_worktree_resets_nothing() {
         b"",
     );
     assert_eq!(cleaned.code, Some(0), "{}", stderr_of(&cleaned));
-    let status: Vec<u8> = super::support::porcelain(&fixture, linked.as_path()).into_bytes();
+    let status: Vec<u8> = crate::support_running_a_command_and_reading_the_answer::porcelain(&fixture, linked.as_path()).into_bytes();
     assert!(
         status.is_empty(),
         "the linked worktree is clean: {}",

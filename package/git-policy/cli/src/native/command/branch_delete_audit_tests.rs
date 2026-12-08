@@ -21,13 +21,8 @@ use crate::conflict::discard_audit_facts::AuditFact;
 /// Where the landing a run serves writes the step it is inside.
 use crate::foundation::current_step_record::CurrentStepRecord;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::test_support::{
-    fixture,
-    git,
-    isolated_overlay,
-    remove,
-    repository,
-};
+use crate::testing::test_support::{fixture, git, remove, repository};
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::ffi::{
     OsStr,

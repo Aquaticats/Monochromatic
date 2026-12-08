@@ -99,7 +99,7 @@ fn fake_git(
     );
     let context: GitContext = GitContext {
         real_git: path.clone(),
-        overlay: crate::testing::test_support::isolated_overlay(),
+        overlay: crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay(),
         global_prefix: Vec::new(),
         common_dir: None,
         step_record: CurrentStepRecord::nothing(),

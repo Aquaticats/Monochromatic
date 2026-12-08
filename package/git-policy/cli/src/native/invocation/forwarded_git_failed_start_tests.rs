@@ -63,14 +63,8 @@ use crate::invocation::start_marker::{
     StartMode,
     marker_value,
 };
-use crate::testing::test_support::{
-    REAL_GIT,
-    executable,
-    fixture,
-    isolated_overlay,
-    remove,
-    repository,
-};
+use crate::testing::test_support::{REAL_GIT, executable, fixture, remove, repository};
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::worktree::worktree_identity::resolve_worktree_identity;
 use std::ffi::{
     OsStr,

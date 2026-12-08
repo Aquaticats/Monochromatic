@@ -31,15 +31,11 @@ use super::lfs_pre_push::{
     world,
     wrapped,
 };
-use super::support::{
-    Fixture,
-    Observed,
-    direct,
-    fixture,
-    git,
-    observe,
-    stderr_of,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{Observed, observe};
+use crate::support_native_git_command::direct;
+use crate::support_fixture_directories::fixture;
+use crate::support_running_a_command_and_reading_the_answer::{git, stderr_of};
 
 /// What the wrapper's own failure report carries for this refusal,
 /// which a refusal by Git must never show.

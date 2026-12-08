@@ -21,18 +21,11 @@
 //! ```
 
 /// Import the shared fixtures and bounded process helpers.
-use super::support::{
-    Fixture,
-    Observed,
-    fixture,
-    git,
-    on_btrfs_or_acknowledged,
-    remove,
-    repository,
-    run_direct,
-    run_wrapped,
-    stderr_of,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::Observed;
+use crate::support_fixture_directories::{fixture, remove};
+use crate::support_running_a_command_and_reading_the_answer::{git, repository, run_direct, run_wrapped, stderr_of};
+use crate::support_btrfs_controls::on_btrfs_or_acknowledged;
 use git_policy_cli::subvolume::fs_btrfs_ioctl::subvolume_create_at;
 use git_policy_cli::subvolume::fs_kind::is_subvolume_root;
 use git_policy_cli::subvolume::fs_mount_options::read_mount_facts;

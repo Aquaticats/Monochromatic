@@ -21,18 +21,11 @@
 //! ```
 
 /// Import the shared fixtures and bounded process helpers.
-use super::support::{
-    Fixture,
-    Observed,
-    bounded,
-    bounded_for,
-    fixture,
-    git,
-    observe,
-    porcelain,
-    remove,
-    repository,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{Observed, observe};
+use super::support::{bounded, bounded_for};
+use crate::support_fixture_directories::{fixture, remove};
+use crate::support_running_a_command_and_reading_the_answer::{git, porcelain, repository};
 use std::ffi::{
     OsStr,
     OsString,

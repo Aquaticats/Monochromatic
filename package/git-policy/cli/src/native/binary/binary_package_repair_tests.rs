@@ -28,28 +28,16 @@
 
 /// Import the shared fixtures and bounded process helpers.
 use super::commit::remove_settled;
-use super::support::on_btrfs_or_acknowledged;
-use super::support::{
-    Fixture,
-    Observed,
-    SERVICE_WORK_PATIENCE,
-    a_filling_that_did_not_run_to_its_end,
-    bounded,
-    end_the_fills_clean,
-    executable,
-    fixture,
-    git,
-    link_real_git,
-    observe,
-    observe_without_waiting_for_the_after_commit_work,
-    remove,
-    repository,
-    run_wrapped,
-    settle_service_work,
-    stderr_of,
-    while_test_lives,
-    wrapped,
-};
+use crate::support_btrfs_controls::on_btrfs_or_acknowledged;
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{Observed, observe, observe_without_waiting_for_the_after_commit_work};
+use super::support::{SERVICE_WORK_PATIENCE, bounded, link_real_git, settle_service_work};
+use crate::support_package_filling::{a_filling_that_did_not_run_to_its_end, end_the_fills_clean};
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_directories::{fixture, remove};
+use crate::support_running_a_command_and_reading_the_answer::{git, repository, run_wrapped, stderr_of};
+use crate::support_fixture_service::test_alive::while_test_lives;
+use crate::support::wrapped;
 use super::worktree_snapshot::{
     commit_all,
     subvolume_repository,

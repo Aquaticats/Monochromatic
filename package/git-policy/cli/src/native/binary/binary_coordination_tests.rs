@@ -18,19 +18,12 @@
 //! ```
 
 /// The shared fixtures and bounded process helpers.
-use super::support::{
-    Fixture,
-    Observed,
-    fixture,
-    git,
-    observe,
-    remove,
-    repository,
-    run_direct,
-    spawn_owned,
-    stderr_of,
-    wrapped,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{Observed, observe};
+use crate::support_fixture_directories::{fixture, remove};
+use crate::support_running_a_command_and_reading_the_answer::{git, repository, run_direct, stderr_of};
+use crate::test_process_owner::spawn_owned;
+use crate::support::wrapped;
 use std::path::{
     Path,
     PathBuf,

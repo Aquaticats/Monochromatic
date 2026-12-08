@@ -15,11 +15,7 @@
 //! const service = startFixtureServiceIn(runtime); service.serve(fixture, gitDir); // one per worktree, on demand
 //! ```
 
-use crate::support_fixture_service::{
-    Fixture,
-    FixtureService,
-    kill_with_everything_it_started,
-};
+use crate::support_fixture_service::{Fixture, FixtureService, kill_with_everything_it_started};
 use crate::support_fixture_service_readiness::{
     SERVICE_QUIET_WINDOW,
     SignsOfWork,

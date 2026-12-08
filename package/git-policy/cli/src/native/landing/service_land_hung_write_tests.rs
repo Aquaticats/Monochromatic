@@ -172,7 +172,7 @@ fn socket_folder(name: &str) -> PathBuf {
     // ```ts
     // return runtimeDirectoryParent(prefix, longest);
     // ```
-    return crate::testing::test_support::runtime_directory_parent(&prefix, longest);
+    return crate::testing::runtime_directory_folders::runtime_directory_parent(&prefix, longest);
 }
 
 /// A service on a socket of its own,

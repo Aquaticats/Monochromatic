@@ -1512,7 +1512,7 @@ fn restoring_or_deleting_an_unreadable_record_does_what_the_sentence_says() {
         crate::worktree_copying::worktree_copy_forward::run_forwarded_git(
             Path::new(crate::testing::test_support::REAL_GIT),
             words.as_slice(),
-            crate::testing::test_support::isolated_overlay().as_slice(),
+            crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay().as_slice(),
             Some(&facts),
             &crate::testing::an_arm_that_ends_nothing::TheArmThatEndsNothing,
         );

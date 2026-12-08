@@ -31,12 +31,10 @@ use super::service_commit::{
     start,
 };
 use super::service_sequencer::State;
-use super::support::{
-    Fixture,
-    bounded_for,
-    executable,
-    fixture,
-};
+use crate::support_fixture_service::Fixture;
+use super::support::bounded_for;
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_directories::fixture;
 use git_policy_cli::invocation::global_arguments::global_layout;
 use std::ffi::OsString;
 use std::path::{

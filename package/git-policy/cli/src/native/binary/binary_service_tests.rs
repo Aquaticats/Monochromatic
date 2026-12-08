@@ -31,14 +31,11 @@ use super::commit::{
     git_text,
     remove_settled,
 };
-use super::support::{
-    Fixture,
-    ServiceLaunch,
-    fixture,
-    git,
-    repository,
-    spawn_owned,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_resource_limits::ServiceLaunch;
+use crate::support_fixture_directories::fixture;
+use crate::support_running_a_command_and_reading_the_answer::{git, repository};
+use crate::test_process_owner::spawn_owned;
 use git_policy_cli::landing::service_messages_of_a_wait_for_the_service::{
     STARTING_NOTICE,
     UPDATING_NOTICE,
@@ -879,10 +876,10 @@ const SETTLE_ASK_AGAIN_PAUSE: Duration = Duration::from_millis(20);
 fn run_settle_past_a_refusal(
     fixture: &Fixture,
     repo: &Path,
-) -> super::support::Observed {
+) -> crate::support_observation::Observed {
     let begun: Instant = Instant::now();
     loop {
-        let observed = super::support::run_wrapped(fixture, repo, SETTLE_WORDS);
+        let observed = crate::support_running_a_command_and_reading_the_answer::run_wrapped(fixture, repo, SETTLE_WORDS);
         // Every hold exits 1 with nothing on standard output and changes nothing on disk; anything else is the control's answer.
         let refused: bool = observed.code == Some(1) && observed.stdout.is_empty();
         if !refused || begun.elapsed() >= PATIENCE {
@@ -1060,7 +1057,7 @@ fn the_settle_command_is_not_held_by_a_service_another_control_is_starting() {
         earlier.as_path(),
         "beside",
     );
-    let other: Fixture = super::support::fixture("service-settle-the-other-start");
+    let other: Fixture = crate::support_fixture_directories::fixture("service-settle-the-other-start");
     let _other_repo: PathBuf = repository(&other, OsStr::new("repo"));
     *other.service_launch.lock().expect("the service launch") = ServiceLaunch {
         prefix: [
@@ -1328,7 +1325,7 @@ fn the_settle_command_changes_nothing_when_its_condition_cannot_be_written() {
     //  (cross-vendor review of 2026-11-07: dropping the read end after `spawn` let the wrapper write and flush the condition first).
     //  The command changes nothing, so the same state is tried again: each run must end without success and leave the batch open.
     for attempt in 0..3 {
-        let [read_end, write_end] = super::support::close_on_exec_pipe();
+        let [read_end, write_end] = crate::support_pipes_and_pseudo_terminals::close_on_exec_pipe();
         // SAFETY: both descriptors were just made by `close_on_exec_pipe` and are owned here; each is used once.
         let (read_owned, write_owned) = unsafe {
             (
@@ -1337,7 +1334,7 @@ fn the_settle_command_changes_nothing_when_its_condition_cannot_be_written() {
             )
         };
         drop(read_owned);
-        let mut command: Command = super::support::wrapped(&fixture);
+        let mut command: Command = crate::support::wrapped(&fixture);
         command
             .current_dir(&repo)
             .args(SETTLE_WORDS)

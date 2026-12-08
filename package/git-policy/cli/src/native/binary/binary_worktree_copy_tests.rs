@@ -16,19 +16,12 @@
 //! ```
 
 /// Import the shared fixtures and the bounded process helpers.
-use super::support::{
-    Fixture,
-    Observed,
-    dead_copy_owner,
-    fixture,
-    git,
-    observe,
-    remove,
-    repository,
-    run_wrapped,
-    stderr_of,
-    wrapped,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{Observed, observe};
+use super::support::dead_copy_owner;
+use crate::support_fixture_directories::{fixture, remove};
+use crate::support_running_a_command_and_reading_the_answer::{git, repository, run_wrapped, stderr_of};
+use crate::support::wrapped;
 use git_policy_cli::foundation::current_step_record::CurrentStepRecord;
 use git_policy_cli::transaction::transaction_git_request_and_reply_types::GitContext;
 use git_policy_cli::worktree_copying::worktree_copy_journal::{
@@ -504,7 +497,7 @@ fn an_interrupted_copy_is_recovered_by_the_next_command() {
     // The state an interrupted copy leaves: a staged journal for the registered worktree, nothing installed.
     let common: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
     let context: GitContext = GitContext {
-        real_git: PathBuf::from(super::support::REAL_GIT),
+        real_git: PathBuf::from(crate::support_program_names_and_time_bound::REAL_GIT),
         overlay: Vec::new(),
         global_prefix: Vec::new(),
         common_dir: None,
@@ -641,23 +634,23 @@ fn a_filter_that_creates_a_worktree_through_the_wrapper_settles_it_itself() {
     let fixture: Fixture = fixture("copy-filter-nested");
     let repo: PathBuf = repository_with_rules(&fixture, true);
     let filter: PathBuf = fixture.root.join("smudge-filter");
-    super::support::executable(
+    crate::support_fixture_directories::fixture_executable::executable(
         filter.as_path(),
         b"#!/bin/sh\ncat\nif [ ! -e ../nested ]; then\n  printf 'ran' > ../filter-ran\n  \"$CLI_GIT_TEST_WRAPPER\" worktree add --quiet -b nested ../nested >&2 || exit 1\nfi\n",
     );
     std::fs::write(repo.join(".gitattributes"), b"*.probe filter=probe\n").expect("attributes");
     std::fs::write(repo.join("x.probe"), b"probe\n").expect("probe file");
-    super::support::git(
+    crate::support_running_a_command_and_reading_the_answer::git(
         &fixture,
         repo.as_path(),
         &["add", "--", ".gitattributes", "x.probe"],
     );
-    super::support::git(
+    crate::support_running_a_command_and_reading_the_answer::git(
         &fixture,
         repo.as_path(),
         &["commit", "--quiet", "--message=probe"],
     );
-    super::support::git(
+    crate::support_running_a_command_and_reading_the_answer::git(
         &fixture,
         repo.as_path(),
         &[
@@ -741,7 +734,7 @@ fn an_interrupted_main_checkout_copy_is_made_by_the_first_command_in_its_worktre
     let one: PathBuf = std::fs::canonicalize(fixture.root.join("one")).expect("canonical worktree");
     let common: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
     let context: GitContext = GitContext {
-        real_git: PathBuf::from(super::support::REAL_GIT),
+        real_git: PathBuf::from(crate::support_program_names_and_time_bound::REAL_GIT),
         overlay: Vec::new(),
         global_prefix: Vec::new(),
         common_dir: None,

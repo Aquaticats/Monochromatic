@@ -28,16 +28,8 @@ use crate::merge::merge_second_pass::tests::{
     corpus,
     tracked,
 };
-use crate::testing::test_support::{
-    REAL_GIT,
-    fixture,
-    git,
-    git_context,
-    git_text,
-    isolated_overlay,
-    remove,
-    repository,
-};
+use crate::testing::test_support::{REAL_GIT, fixture, git, git_context, git_text, remove, repository};
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::transaction::transaction_owner::current_transaction_owner;
 use crate::worktree::worktree_identity::resolve_worktree_identity;
 use std::ffi::OsString;

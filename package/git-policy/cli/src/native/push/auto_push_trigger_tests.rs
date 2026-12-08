@@ -77,7 +77,7 @@ fn git_says_ancestor(
 /// A watch of the repository as the wrapper would start it,
 /// with the fixture's environment.
 fn watch(repo: &Path) -> TipWatch {
-    let overlay: Vec<(OsString, OsString)> = crate::testing::test_support::isolated_overlay();
+    let overlay: Vec<(OsString, OsString)> = crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay();
     return watch_tip(repo, Path::new("/usr/bin/git"), overlay.as_slice(), &[])
         .expect("a branch with a tip");
 }
@@ -103,7 +103,7 @@ fn the_walk_agrees_with_git_about_ancestry() {
     let merged = oid(&repo, "HEAD");
     let layout = read_layout_in(
         &repo,
-        crate::testing::test_support::isolated_overlay().as_slice(),
+        crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay().as_slice(),
     )
     .expect("layout");
     let database = ObjectDatabase::open(layout.common_dir.as_path(), None, layout.object_format)
@@ -225,7 +225,7 @@ fn overlay_with(
 ) -> Vec<(OsString, OsString)> {
     std::fs::write(file, format!("{settings}[user]\n\tname = Someone\n"))
         .expect("global configuration");
-    let mut overlay: Vec<(OsString, OsString)> = crate::testing::test_support::isolated_overlay()
+    let mut overlay: Vec<(OsString, OsString)> = crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay()
         .into_iter()
         .filter(|(name, _)| {
             return name != "GIT_CONFIG_GLOBAL";
@@ -364,7 +364,7 @@ fn every_decline_names_its_reason() {
     let declined = try_watch_tip(
         &empty,
         Path::new("/usr/bin/git"),
-        crate::testing::test_support::isolated_overlay().as_slice(),
+        crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay().as_slice(),
         &[],
     )
     .expect_err("no repository");

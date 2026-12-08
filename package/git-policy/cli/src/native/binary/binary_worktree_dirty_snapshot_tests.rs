@@ -22,20 +22,14 @@
 //! // expect(snapshotOf('repo')).toEqual(snapshotBefore); // the main checkout is untouched
 //! ```
 
-use super::support::on_btrfs_or_acknowledged;
+use crate::support_btrfs_controls::on_btrfs_or_acknowledged;
 /// Import the shared fixtures,
 /// and the helpers of the snapshot controls.
-use super::support::{
-    Fixture,
-    Observed,
-    fixture,
-    git,
-    observe,
-    remove,
-    run_wrapped,
-    stderr_of,
-    wrapped,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{Observed, observe};
+use crate::support_fixture_directories::{fixture, remove};
+use crate::support_running_a_command_and_reading_the_answer::{git, run_wrapped, stderr_of};
+use crate::support::wrapped;
 use super::worktree_snapshot::{
     add_pair,
     carries_ignored_state,

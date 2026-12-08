@@ -20,18 +20,12 @@
 //! expect(readFileSync('A.rs')).toEqual(whatThePersonHad);
 //! ```
 
-use super::super::support::{
-    Fixture,
-    Observed,
-    direct,
-    fixture,
-    git,
-    observe,
-    remove,
-    run_wrapped,
-    stderr_of,
-    wrapped,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{Observed, observe};
+use crate::support_native_git_command::direct;
+use crate::support_fixture_directories::{fixture, remove};
+use crate::support_running_a_command_and_reading_the_answer::{git, run_wrapped, stderr_of};
+use crate::support::wrapped;
 use super::{
     HAND_EDITED,
     Stop,
@@ -184,7 +178,7 @@ fn conflicted_below_a_replaced_directory(
     fixture: &Fixture,
     in_the_way: InTheWay,
 ) -> PathBuf {
-    let repo: PathBuf = super::super::support::repository(fixture, std::ffi::OsStr::new("repo"));
+    let repo: PathBuf = crate::support_running_a_command_and_reading_the_answer::repository(fixture, std::ffi::OsStr::new("repo"));
     std::fs::create_dir(repo.join("dir")).expect("dir");
     std::fs::write(repo.join("dir/file"), "base\n").expect("base");
     git(fixture, repo.as_path(), &["add", "--", "dir/file"]);
@@ -211,7 +205,7 @@ fn conflicted_below_a_replaced_directory(
         repo.as_path(),
         &["commit", "--quiet", "--all", "--message=main side"],
     );
-    let started: Observed = super::super::support::run_direct(
+    let started: Observed = crate::support_running_a_command_and_reading_the_answer::run_direct(
         fixture,
         repo.as_path(),
         &["merge", "--no-edit", "topic"],

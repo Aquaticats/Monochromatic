@@ -27,17 +27,13 @@
 //! if (git.code === 0) expect(probe.code).toBe(0);
 //! ```
 
-use super::support::{
-    Fixture,
-    Observed,
-    direct_held,
-    fixture,
-    hermetic,
-    observe,
-    remove,
-    spawn_owned,
-    wrapper_first_path,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{Observed, observe};
+use crate::support_native_git_command::direct_held;
+use crate::support_fixture_directories::{fixture, remove};
+use crate::support::hermetic;
+use crate::test_process_owner::spawn_owned;
+use super::support::wrapper_first_path;
 use super::support_resource_limits::LimitKind;
 use std::os::unix::process::CommandExt as _;
 use std::process::{

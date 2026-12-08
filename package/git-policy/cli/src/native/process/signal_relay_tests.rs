@@ -17,12 +17,8 @@ use crate::process::signal_relay_descriptor::{
     RELAY_FD,
     ensure_relay_descriptor,
 };
-use crate::testing::test_support::{
-    executable,
-    fixture,
-    isolated_overlay,
-    remove,
-};
+use crate::testing::test_support::{executable, fixture, remove};
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use std::path::{
     Path,
     PathBuf,

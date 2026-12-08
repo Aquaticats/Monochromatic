@@ -29,34 +29,13 @@ use super::child_test_process::{
     ChildTest,
     passed,
 };
-use super::supervisor::{
-    CPU_BUDGET,
-    Judge,
-    Limits,
-    NO_PROGRESS_WINDOW,
-    Occupied,
-    POLL,
-    Reason,
-    SHARED,
-    SHARED_BACKSTOP_SECONDS,
-    UNCLAIMED_EXIT_STATUS,
-    UNCLAIMED_GRACE,
-    disk_wait_looks,
-    end_command,
-    ending_the_command_of,
-    hold_idle_judgment,
-    is_shared,
-    is_shared_command_line,
-    is_watching,
-    kill_recorded,
-    kill_to_abort,
-    looks_of,
-    plant_kill,
-    take_kill,
-    unclaimed_kill,
-    waiting_for,
-    watch,
-};
+use crate::supervisor_limits::{CPU_BUDGET, Limits, NO_PROGRESS_WINDOW, POLL, Reason, SHARED, SHARED_BACKSTOP_SECONDS, UNCLAIMED_EXIT_STATUS, UNCLAIMED_GRACE};
+use crate::supervisor_judge::Judge;
+use crate::supervisor_registry::{Occupied, ending_the_command_of, hold_idle_judgment, waiting_for};
+use crate::supervisor_what_the_monitor_saw::{disk_wait_looks, is_watching, looks_of};
+use crate::supervisor_kills::{end_command, kill_recorded, kill_to_abort, plant_kill, take_kill, unclaimed_kill};
+use crate::supervisor_shared_bound_commands::{is_shared, is_shared_command_line};
+use crate::supervisor_monitor::watch;
 use super::supervisor_pin::{
     Delivered,
     Pin,
@@ -77,18 +56,12 @@ use super::supervisor_proc::{
     tree_of,
     waits_for_an_answer,
 };
-use super::support::{
-    Fixture,
-    bounded,
-    bounded_for,
-    executable,
-    fixture,
-    own_group,
-    remove,
-    spawn_owned,
-    supervised_wait,
-    wrapper_first_path,
-};
+use crate::support_fixture_service::Fixture;
+use super::support::{bounded, bounded_for, wrapper_first_path};
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_directories::{fixture, remove};
+use crate::test_process_owner::{own_group, spawn_owned};
+use crate::support_observation::supervised_wait;
 use std::process::{
     Child,
     Command,
@@ -1197,7 +1170,7 @@ fn a_command_that_writes_more_than_a_pipe_holds_while_its_input_is_sent_finishes
 fn a_command_is_found_after_it_execs_into_the_shared_bound() {
     let made: Fixture = fixture("supervisor-exec");
     make_fifo(made.root.join("gate").as_path());
-    super::supervisor::ensure_monitor();
+    crate::supervisor_monitor::ensure_monitor();
     let script: String = format!(
         "read line < \"$PWD/gate\"; exec /usr/bin/timeout --signal=KILL {SHARED_BACKSTOP_SECONDS} /bin/sleep 1000"
     );
@@ -1469,7 +1442,7 @@ fn unclaimed_exit_probe() {
     if std::env::var_os(PROBE_VARIABLE).is_none() {
         return;
     }
-    super::supervisor::ensure_monitor();
+    crate::supervisor_monitor::ensure_monitor();
     plant_kill(i32::MAX - 9, "the kill of the probe", Instant::now());
 }
 
@@ -1514,5 +1487,5 @@ fn a_hung_shared_command_fails_its_test_with_the_reason_and_the_command() {
         wrapper_first_path(&made).as_os_str(),
     );
     command.current_dir(&made.root);
-    let _ = super::support::observe(&mut command, b"");
+    let _ = crate::support_observation::observe(&mut command, b"");
 }

@@ -26,19 +26,11 @@ use super::commit::{
     remove_settled,
 };
 /// Import the shared fixtures and the bounded runner.
-use super::support::{
-    Fixture,
-    Observed,
-    bounded_for,
-    fixture,
-    git,
-    observe_raw,
-    porcelain,
-    repository,
-    stderr_of,
-    without_wait_notices,
-    wrapper_first_path,
-};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{Observed, observe_raw, without_wait_notices};
+use super::support::{bounded_for, wrapper_first_path};
+use crate::support_fixture_directories::fixture;
+use crate::support_running_a_command_and_reading_the_answer::{git, porcelain, repository, stderr_of};
 use std::ffi::OsStr;
 use std::path::{
     Path,

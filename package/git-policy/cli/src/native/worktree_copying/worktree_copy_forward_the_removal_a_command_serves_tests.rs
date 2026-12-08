@@ -23,14 +23,8 @@
 //! ```
 
 use super::a_typed_removal_of_git_work_refused;
-use crate::testing::test_support::{
-    REAL_GIT,
-    fixture,
-    git,
-    isolated_overlay,
-    remove,
-    repository,
-};
+use crate::testing::test_support::{REAL_GIT, fixture, git, remove, repository};
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::worktree::worktree_command_facts::{
     CopyFacts,
     RemovePlan,

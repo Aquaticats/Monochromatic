@@ -22,10 +22,7 @@
 //! for (const call of OWED_COPY_KILL_CALLS) for (const position of positions(count(call))) { const killed = runUnderStrace({ inject: `${call}:signal=SIGKILL:when=${position}` }); expect(nextCommandInTheWorktree(killed).namesIt).toBe(true); }
 //! ```
 
-use super::super::support::{
-    git,
-    repository,
-};
+use crate::support_running_a_command_and_reading_the_answer::{git, repository};
 use super::*;
 /// What:
 /// The switch this flow arms,
@@ -148,7 +145,7 @@ fn the_worktree_after_the_kill(
     fixture: &Fixture,
     worktree: &Path,
 ) -> Result<(bool, String), String> {
-    let observed: super::super::support::Observed = run_unsettled(fixture, worktree, &["status"]);
+    let observed: crate::support_observation::Observed = run_unsettled(fixture, worktree, &["status"]);
     if observed.code != Some(0) {
         return Err(format!(
             "the next command in the worktree must succeed, exit {:?}: {}",

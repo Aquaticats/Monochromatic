@@ -231,7 +231,7 @@ fn entries_from_other_scopes_do_not_enter_the_snapshot_format() {
     let common: PathBuf = repo.join(".git");
     let global: PathBuf = root.join("global");
     std::fs::write(global.as_path(), "[extensions]\n\tfromglobal = yes\n").expect("global config");
-    let mut overlay = crate::testing::test_support::isolated_overlay();
+    let mut overlay = crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay();
     overlay.retain(|(name, _value)| {
         return name != "GIT_CONFIG_GLOBAL";
     });
