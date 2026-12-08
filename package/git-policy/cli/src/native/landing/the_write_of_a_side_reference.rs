@@ -40,7 +40,7 @@ use crate::landing::the_answer_of_one_git_step_of_a_side_reference::{
     answering_awaiting,
 };
 use crate::service::service_protocol_messages_and_name_checks::FailureCode;
-use crate::transaction::transaction_git::NO_REFLOG_SETTING;
+use crate::transaction::transaction_git_step_rerun_and_end_rules::NO_REFLOG_SETTING;
 use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,

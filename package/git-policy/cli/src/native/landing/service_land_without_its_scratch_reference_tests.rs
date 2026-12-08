@@ -36,10 +36,7 @@ use crate::testing::test_support::fixture_git_commands::with_no_account_setting:
 use crate::testing::test_support::git_text;
 use crate::testing::disposable_test_folders::remove;
 use crate::testing::test_alive::while_test_lives;
-use crate::transaction::transaction_git::{
-    EXTRA_WAIT_FOR_THIS_THREAD,
-    STEP_CEILING_FOR_THIS_THREAD,
-};
+use crate::transaction::transaction_git_step_bounds::{EXTRA_WAIT_FOR_THIS_THREAD, STEP_CEILING_FOR_THIS_THREAD};
 use std::cell::RefCell;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{

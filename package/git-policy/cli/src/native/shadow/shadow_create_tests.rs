@@ -878,7 +878,7 @@ fn a_shadow_whose_init_is_cut_every_time_fails_after_the_attempts_and_leaves_not
     // Every start of this control hangs, so each attempt is waited for this ceiling and no shorter.
     let ceiling: std::time::Duration = std::time::Duration::from_millis(500);
     reset_init_attempts();
-    crate::transaction::transaction_git::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
+    crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
         cell.set(Some(ceiling));
     });
     let began: std::time::Instant = std::time::Instant::now();
@@ -890,7 +890,7 @@ fn a_shadow_whose_init_is_cut_every_time_fails_after_the_attempts_and_leaves_not
         transaction.as_path(),
     );
     let waited: std::time::Duration = began.elapsed();
-    crate::transaction::transaction_git::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
+    crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
         cell.set(None);
     });
     let failure: GitFailure = made.expect_err("every start was cut");
@@ -1044,14 +1044,14 @@ fn a_planted_cut_is_in_force_for_its_attempt_and_given_back_when_cleared() {
     cut_the_first_init_attempt_at(THE_FIRST_START_IS_CUT_AT);
     note_init_attempt(&mut request, 1);
     assert_eq!(
-        crate::transaction::transaction_git::STEP_CEILING_FOR_THIS_THREAD
+        crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD
             .with(std::cell::Cell::get),
         Some(THE_FIRST_START_IS_CUT_AT),
         "the plant is in force during the attempt it plants"
     );
     clear_the_planted_cut();
     assert_eq!(
-        crate::transaction::transaction_git::STEP_CEILING_FOR_THIS_THREAD
+        crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD
             .with(std::cell::Cell::get),
         None,
         "the thread's ceiling is given back, so no creation after this one inherits it"
@@ -1060,7 +1060,7 @@ fn a_planted_cut_is_in_force_for_its_attempt_and_given_back_when_cleared() {
     // so a first attempt made now is not cut either.
     note_init_attempt(&mut request, 1);
     assert_eq!(
-        crate::transaction::transaction_git::STEP_CEILING_FOR_THIS_THREAD
+        crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD
             .with(std::cell::Cell::get),
         None,
         "the plant is forgotten once it is cleared, so no first attempt after it is cut"

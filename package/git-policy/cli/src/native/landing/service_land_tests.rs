@@ -1578,17 +1578,17 @@ fn a_branch_write_that_outlasts_the_step_ceiling_is_not_ended() {
             crate::foundation::current_step_record::CurrentStepRecord::in_the_landing_at(
                 board.directory.clone(),
             );
-        crate::transaction::transaction_git::EXTRA_WAIT_FOR_THIS_THREAD.with(|cell| {
+        crate::transaction::transaction_git_step_bounds::EXTRA_WAIT_FOR_THIS_THREAD.with(|cell| {
             cell.set(Some(std::time::Duration::from_secs(1)));
         });
-        crate::transaction::transaction_git::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
+        crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
             cell.set(Some(SHORT_STEP_CEILING));
         });
         let said: std::sync::Mutex<Vec<Announce>> = std::sync::Mutex::new(Vec::new());
         let answered = land_batch_announcing(&context, 1, &[request], &|note: Announce| {
             said.lock().expect("lock").push(note);
         });
-        crate::transaction::transaction_git::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
+        crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
             cell.set(None);
         });
         let outcomes = answered.expect("the branch write was waited for, so the commit landed");
@@ -1678,14 +1678,14 @@ fn a_read_step_ended_at_its_ceiling_ends_the_landing_with_the_step_named() {
             .git
             .overlay
             .extend(crate::repo_read::the_switch_that_turns_the_answers_off::switch_off());
-        crate::transaction::transaction_git::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
+        crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
             cell.set(Some(SHORT_STEP_CEILING));
         });
         let said: std::sync::Mutex<Vec<Announce>> = std::sync::Mutex::new(Vec::new());
         let answered = land_batch_announcing(&context, 1, &[request], &|note: Announce| {
             said.lock().expect("lock").push(note);
         });
-        crate::transaction::transaction_git::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
+        crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
             cell.set(None);
         });
         assert_eq!(answered, Err(FailureCode::StepTooSlow));

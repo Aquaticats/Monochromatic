@@ -196,7 +196,7 @@ fn a_landing_whose_refresh_is_ended_at_its_ceiling_still_installs_its_index() {
     let world: World = world("service-land-index-stat-ceiling");
     make_the_index_stale(&world);
     let shimmed: World = with_a_shimmed_git(world, "sleep 600");
-    crate::transaction::transaction_git::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
+    crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
         cell.set(Some(STEP_CEILING));
     });
     let answered = land_batch(
@@ -204,7 +204,7 @@ fn a_landing_whose_refresh_is_ended_at_its_ceiling_still_installs_its_index() {
         1,
         &[request(&shimmed, "one", "one.txt", "one\n")],
     );
-    crate::transaction::transaction_git::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
+    crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
         cell.set(None);
     });
     let outcomes = answered.expect("a refresh the ceiling ended must not fail the landing");

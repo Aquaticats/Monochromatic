@@ -797,13 +797,13 @@ fn a_private_refresh_the_ceiling_ends_leaves_the_private_index_as_the_copy_made_
     let stale: Stale = stale_fixture(root.as_path());
     let context: GitContext = shim_git_that_answers_the_refresh(root.as_path(), "sleep 30");
     let ceiling: std::time::Duration = std::time::Duration::from_millis(500);
-    crate::transaction::transaction_git::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
+    crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
         cell.set(Some(ceiling));
     });
     let began: std::time::Instant = std::time::Instant::now();
     prepare_stale_with(&context, &stale);
     let spent: std::time::Duration = began.elapsed();
-    crate::transaction::transaction_git::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
+    crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
         cell.set(None);
     });
     assert!(

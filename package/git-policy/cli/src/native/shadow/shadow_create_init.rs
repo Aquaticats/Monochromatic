@@ -23,11 +23,8 @@ use crate::shadow::shadow_git::REPOSITORY_REDIRECT_VARIABLES;
 /// The attempt one start of `init` is,
 /// counted for the controls and read by a control's Git stand-in.
 use crate::shadow::shadow_init_attempts::note_init_attempt;
-use crate::transaction::transaction_git::{
-    checked_from,
-    refused_by_the_system,
-    run_git,
-};
+use crate::transaction::transaction_git::{checked_from, run_git};
+use crate::transaction::transaction_git_step_about_to_start::refused_by_the_system;
 /// Process context,
 /// the required Git start,
 /// and the failure text of a step that did run.
