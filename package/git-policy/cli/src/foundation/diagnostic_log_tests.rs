@@ -239,22 +239,22 @@ fn every_line_a_child_says_reaches_the_parent_when_the_child_ends_as_the_program
     // The child's pass is this control's assertion, so this control waits for it itself rather than through `passed`:
     //  `passed` reads both streams once the child is gone, and a child that says more than a stream holds blocks at
     //  its own last line until a reader makes room.
-    let mut child: std::process::Child = crate::testing::child_test_process::started(
-        crate::testing::child_test_process::ChildTest {
+    let mut child: std::process::Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::started(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: path.as_str(),
             environment: &[(MANY_LINES_CHILD_VARIABLE, std::ffi::OsStr::new("1"))],
             cleared_environment: &["MONOCHROMATIC_WARN", "MONOCHROMATIC_VERBOSE"],
-            ..crate::testing::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         },
     );
     let mut reports: std::process::ChildStdout =
         child.stdout.take().expect("the child's report pipe");
     let reported: Option<String> =
-        crate::testing::a_child_that_reports_itself::wait_until_a_child_reports(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::a_child_that_reports_itself::wait_until_a_child_reports(
             &mut child,
             &mut reports,
             |line| return line.contains(MANY_LINES_REPORT_TAG),
-            crate::testing::child_test_process::CHILD_TEST_DEADLINE,
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE,
             std::time::Instant::now(),
         );
     assert!(
@@ -274,7 +274,7 @@ fn every_line_a_child_says_reaches_the_parent_when_the_child_ends_as_the_program
     let status: std::process::ExitStatus =
         crate::process::child_waited_for_within_a_ceiling::wait_within(
             child,
-            crate::testing::child_test_process::CHILD_TEST_DEADLINE,
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE,
         )
         .expect("the child ends within its deadline");
     let lines: String = draining
@@ -282,10 +282,10 @@ fn every_line_a_child_says_reaches_the_parent_when_the_child_ends_as_the_program
         .expect("the reader of the child's lines ends with them");
     let output: std::process::Output = std::process::Output {
         status,
-        stdout: crate::testing::child_test_process::what_the_pipe_holds(Some(reports)),
+        stdout: monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::what_the_pipe_holds(Some(reports)),
         stderr: lines.clone().into_bytes(),
     };
-    crate::testing::child_test_process::the_one_test_it_ran_passed(path.as_str(), &output);
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::the_one_test_it_ran_passed(path.as_str(), &output);
     let read: usize = lines
         .lines()
         .filter(|line| return line.starts_with("[warn]"))
