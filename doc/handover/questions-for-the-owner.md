@@ -379,6 +379,31 @@ under the section named.
 - Two unit test files of the package were red on `main`,
   and a brief mends each
   (the same section).
+- The round of placement rows merged as `ccc389d108`
+  (2026-12-08T04:25:56-05:00).
+  The pairs of folders that use each other fell from 121 to 105,
+  and no pair is new.
+  Every file whose row names another folder now,
+  and every file the round left where it was,
+  is listed with its reason in
+  `package/git-policy/cli/doc/the-files-a-round-of-placement-rows-gave-another-target-folder-and-the-files-it-left-2026-12-08.md`.
+  A veto of one move is that file's row put back.
+- Round 8 of the split's command reads done at the end state the plan decided for the byte tests
+  (section "Round 8,
+  the byte tests:
+  three decisions taken ahead of its brief",
+  its fifth decision,
+  added 2026-12-08T04:34:11-05:00):
+  one shared file,
+  a published name's one line,
+  and a lifted library's own copy.
+  A third published name,
+  `is_nul_byte`,
+  stays published like the two the plan named.
+- Three files that the two readers of the placement data place in different folders get one row each,
+  by the tests the placement rounds use;
+  one of the three has a decided row for a library the plan lifts.
+  The brief is `git-policy-cli-three-files-the-two-readers-of-the-placement-data-place-differently-get-one-row-each`.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
