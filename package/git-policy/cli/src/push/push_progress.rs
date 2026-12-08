@@ -236,7 +236,7 @@ pub struct Clock {
     ///  wall time clears it and then goes unjudged where nothing is counted.
     wall_fallback: bool,
     /// How long a tree with an open connection may show no sign of work before it is stopped,
-    ///  which the caller states in the patience: a fixed patience sets it to zero, because no meter reads it.
+    ///  which the caller states in the patience and may state again with `with_connected_window`.
     connected_window: Duration,
     /// The least traffic the connection may carry in one connected window and still count as progress (`push_minimum_rate.rs`):
     /// zero while bytes of the transport are progress by themselves,
@@ -313,6 +313,15 @@ impl Clock {
         bytes: u64,
     ) -> Self {
         self.minimum_rate = bytes;
+        return self;
+    }
+
+    /// The same clock with another window for a tree whose connection is open and silent.
+    pub fn with_connected_window(
+        mut self,
+        window: Duration,
+    ) -> Self {
+        self.connected_window = window;
         return self;
     }
 
