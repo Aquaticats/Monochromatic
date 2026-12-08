@@ -281,7 +281,6 @@ fn a_hangup_of_the_whole_group_during_the_editor_ends_the_commit_and_leaves_noth
             "signal-group-hup",
             said.as_str(),
             run_commit,
-            run_commit,
             packs_before.as_slice()
         ),
         Ok(())

@@ -159,7 +159,6 @@ fn a_git_step_past_its_bound_fails_the_commit_and_names_the_class() {
             "child-bound",
             text.as_str(),
             run_commit,
-            run_commit,
             packs_before.as_slice()
         ),
         Ok(())

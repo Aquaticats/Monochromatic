@@ -283,7 +283,6 @@ fn run_case(
                 label,
                 said.as_str(),
                 run_unsettled,
-                run_commit,
                 packs_before.as_slice(),
             );
         })
@@ -1411,7 +1410,6 @@ fn run_case_lowered(
             label,
             said.as_str(),
             run_unsettled,
-            run_commit,
             packs_before.as_slice(),
         );
     });
