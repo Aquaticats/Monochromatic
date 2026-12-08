@@ -328,3 +328,27 @@ and none is a `.rs` file.
 Because those 16 commits touch no Rust file,
 the runs recorded above read the same crate sources the tip holds,
 and no file under `package/git-policy/cli/src` or `bin` differs between them.
+
+## The runs after the last merge, at the branch's tip
+
+A second machine ran the three selections that read the files this round changed.
+It ran them on the tip `21af9d2ff8`,
+which is the last merge of `main` and this page.
+
+- `native:rented:test` with the filter `invocation::real_git::`,
+  exit 0,
+  `17 tests run: 17 passed, 12629 skipped`.
+- `native:rented:test` with the filter of the surface control,
+  exit 0,
+  `1 test run: 1 passed, 12645 skipped`,
+  and its PASS line names `the_list_of_published_names_holds_every_published_name_and_no_other`.
+- `native:rented:test` with no filter,
+  exit 0,
+  `12585 tests run: 12585 passed (1 slow), 61 skipped`,
+  so the whole library is green on this tip,
+  and the alternating control of the section above passed here too.
+
+That machine was destroyed after them.
+`mise exec -- mvm --backend ovh list --prefix if-` answered `no VM begins this round's prefix`.
+Every commit after that tip changes this page alone,
+so no file under `package/git-policy/cli/src` or `bin` differs from the tree those three runs read.
