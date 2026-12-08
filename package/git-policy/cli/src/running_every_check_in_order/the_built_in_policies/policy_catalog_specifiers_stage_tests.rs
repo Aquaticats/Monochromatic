@@ -49,11 +49,8 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
     with_severity,
 };
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-    repository,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::path::{
     Path,
     PathBuf,

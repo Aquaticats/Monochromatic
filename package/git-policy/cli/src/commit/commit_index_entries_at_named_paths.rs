@@ -45,11 +45,11 @@ use crate::commit::commit_carried_additions::{
     CarriedAddition,
     CarriedAdditions,
 };
+use crate::commit::commit_selection_staging::pathspec_base;
 /// The selection's own elements,
 ///  read as the paths one command line spells them.
-use crate::commit::commit_selection_staging::{
+use crate::commit::commit_selection_staging_element_words::{
     names_one_file,
-    pathspec_base,
     pattern_characters_are_literal,
 };
 /// The one read of an index file,

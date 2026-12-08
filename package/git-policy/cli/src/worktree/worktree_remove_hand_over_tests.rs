@@ -35,23 +35,35 @@ use crate::subvolume::fs_btrfs_ioctl::{
     subvolume_id,
 };
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     an_empty_process_table,
     fixture,
-    git_context,
     remove,
-    the_same_object,
 };
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
+use crate::testing::test_support::fixture_inode::the_same_object;
+use crate::testing::test_support::git_context;
 use crate::worktree::worktree_command_facts::RemovePlan;
 use crate::worktree::worktree_removal_holds_the_worktree::Held;
 use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::DELETING_PREFIX;
 use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::deleting_name;
 use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::removal_item;
-use crate::worktree::worktree_remove_hand_over as test_support;
+use crate::worktree::worktree_remove_hand_over_queue_and_wake::ToldOfHandOver;
+#[cfg(test)]
+use crate::worktree::worktree_remove_hand_over_queue_and_wake::WORKTREE_REMOVAL_REFERENCE;
 use crate::worktree::worktree_remove_hand_over_queue_and_wake::hand_over_worktree_removal;
+#[cfg(test)]
+use crate::worktree::worktree_remove_hand_over_queue_and_wake::not_woken_warning;
+#[cfg(test)]
+use crate::worktree::worktree_remove_hand_over_queue_and_wake::pending_record_path;
 use crate::worktree::worktree_remove_hand_over_queue_and_wake::requeue_removals_an_earlier_release_refused;
+#[cfg(test)]
+use crate::worktree::worktree_remove_hand_over_queue_and_wake::worktree_removal_item;
+#[cfg(test)]
+use crate::worktree::worktree_remove_hand_over_service_removal::delete_subvolume_of;
+#[cfg(test)]
+use crate::worktree::worktree_remove_hand_over_service_removal::delete_subvolume_of_with;
 use crate::worktree::worktree_remove_operations::RemoveOperations;
 use crate::worktree::worktree_remove_outcome::RemoveOutcome;
 use crate::worktree::worktree_remove_request_and_last_look::RemoveRequest;
@@ -142,10 +154,11 @@ fn the_hand_over_renames_the_subvolume_and_records_where_it_stands() {
         vec![common.clone()],
         "the service of the common directory is told"
     );
-    let pending: PathBuf = crate::worktree::worktree_remove_hand_over::pending_record_path(
-        common.as_path(),
-        &removal_item(common.as_path(), parent_path.as_path(), 7),
-    );
+    let pending: PathBuf =
+        crate::worktree::worktree_remove_hand_over_queue_and_wake::pending_record_path(
+            common.as_path(),
+            &removal_item(common.as_path(), parent_path.as_path(), 7),
+        );
     assert!(
         pending.is_file(),
         "the record that outlives the command is written: {}",
@@ -231,12 +244,19 @@ fn the_service_deletes_the_subvolume_a_record_names_and_a_gone_path_is_done() {
 #[test]
 fn a_removal_hands_the_subvolume_over_and_does_not_destroy_it_here() {
     let root: PathBuf = fixture("remove-never-destroys");
-    let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
+    let repo: PathBuf =
+        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
     std::fs::write(repo.join("tracked.txt"), b"tracked\n").expect("tracked");
-    crate::testing::test_support::git(repo.as_path(), &["add", "tracked.txt"]);
-    crate::testing::test_support::git(repo.as_path(), &["commit", "--quiet", "--message=tracked"]);
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        repo.as_path(),
+        &["add", "tracked.txt"],
+    );
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message=tracked"],
+    );
     let written: PathBuf = root.join("topic");
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &[
             "worktree",
@@ -248,8 +268,11 @@ fn a_removal_hands_the_subvolume_over_and_does_not_destroy_it_here() {
         ],
     );
     let target: PathBuf = std::fs::canonicalize(written.as_path()).expect("canonical");
-    crate::testing::test_support::age(target.join("tracked.txt").as_path());
-    crate::testing::test_support::git(target.as_path(), &["update-index", "--refresh"]);
+    crate::testing::disposable_test_folders::age(target.join("tracked.txt").as_path());
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        target.as_path(),
+        &["update-index", "--refresh"],
+    );
     let stand = HandingOverStand {
         target: target.clone(),
         handed: std::cell::Cell::new(false),
@@ -751,14 +774,21 @@ impl Linked {
 
 fn a_repository_with_a_linked_worktree(name: &str) -> Linked {
     let root: PathBuf = fixture(name);
-    let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
+    let repo: PathBuf =
+        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
     let tracked: PathBuf = repo.join("tracked.txt");
     std::fs::write(tracked.as_path(), b"tracked\n").expect("tracked");
-    crate::testing::test_support::age(tracked.as_path());
-    crate::testing::test_support::git(repo.as_path(), &["add", "tracked.txt"]);
-    crate::testing::test_support::git(repo.as_path(), &["commit", "--quiet", "--message=tracked"]);
+    crate::testing::disposable_test_folders::age(tracked.as_path());
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        repo.as_path(),
+        &["add", "tracked.txt"],
+    );
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message=tracked"],
+    );
     let written: PathBuf = root.join("topic");
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &[
             "worktree",
@@ -796,17 +826,24 @@ fn a_repository_with_a_linked_worktree_and_ignore_rules(
     rules: &str,
 ) -> Linked {
     let root: PathBuf = fixture(name);
-    let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
+    let repo: PathBuf =
+        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
     let tracked: PathBuf = repo.join("tracked.txt");
     std::fs::write(tracked.as_path(), b"tracked\n").expect("tracked");
     let ignored: PathBuf = repo.join(".gitignore");
     std::fs::write(ignored.as_path(), rules.as_bytes()).expect("the ignore rules");
-    crate::testing::test_support::age(tracked.as_path());
-    crate::testing::test_support::age(ignored.as_path());
-    crate::testing::test_support::git(repo.as_path(), &["add", "--", "tracked.txt", ".gitignore"]);
-    crate::testing::test_support::git(repo.as_path(), &["commit", "--quiet", "--message=tracked"]);
+    crate::testing::disposable_test_folders::age(tracked.as_path());
+    crate::testing::disposable_test_folders::age(ignored.as_path());
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        repo.as_path(),
+        &["add", "--", "tracked.txt", ".gitignore"],
+    );
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message=tracked"],
+    );
     let written: PathBuf = root.join("topic");
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &[
             "worktree",
@@ -954,7 +991,11 @@ fn removal_records_for(
     // Why: The caller counts the records and reads each one, so they are collected rather than answered one at a time.
     let mut found: Vec<WorkItem> = Vec::new();
     // What: `entries_oldest_first` lists one state of the queue and answers each entry's name with the time it was written.
-    for (name, _written) in crate::landing::work_item::entries_oldest_first(work.as_path(), PENDING)
+    for (name, _written) in
+        crate::landing::work_item_state_directories_and_claim_names::entries_oldest_first(
+            work.as_path(),
+            PENDING,
+        )
     {
         let path: PathBuf =
             crate::landing::work_item_state_directories_and_claim_names::state_directory(
@@ -1084,7 +1125,10 @@ fn a_second_landing_after_a_git_command_in_the_worktree_is_a_second_removal() {
     );
     let before: (i64, i64) = registration_change_time(registration.as_path());
     // The Git command the issue names, run where the issue ran it.
-    crate::testing::test_support::git(linked.worktree.as_path(), &["status", "--short"]);
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        linked.worktree.as_path(),
+        &["status", "--short"],
+    );
     let after: (i64, i64) = registration_change_time(registration.as_path());
     assert_ne!(
         before, after,
@@ -1419,7 +1463,7 @@ fn the_service_keeps_a_worktree_another_worktree_was_added_inside_after_the_hand
     let table: PathBuf = an_empty_process_table(linked.root.as_path());
     // A command that adds a worktree inside this one finishes after the record was written and exits.
     let inside: PathBuf = linked.worktree.join(".claude/worktrees/b");
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         linked.worktree.as_path(),
         &[
             "worktree",
@@ -1570,9 +1614,12 @@ fn the_service_keeps_a_commit_held_after_the_hand_over_on_a_side_reference() {
     let tracked: PathBuf = linked.worktree.join("tracked.txt");
     std::fs::write(tracked.as_path(), b"tracked, edited in the worktree\n")
         .expect("a tracked file");
-    crate::testing::test_support::age(tracked.as_path());
-    crate::testing::test_support::git(linked.worktree.as_path(), &["add", "--", "tracked.txt"]);
-    crate::testing::test_support::git(
+    crate::testing::disposable_test_folders::age(tracked.as_path());
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
+        linked.worktree.as_path(),
+        &["add", "--", "tracked.txt"],
+    );
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         linked.worktree.as_path(),
         &["commit", "--quiet", "--message=the branch's own work"],
     );
@@ -1596,7 +1643,7 @@ fn the_service_keeps_a_commit_held_after_the_hand_over_on_a_side_reference() {
         ],
     );
     let reference: String = String::from("refs/worktree/cli-git-service/7");
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         linked.worktree.as_path(),
         &[
             "update-ref",
@@ -1605,7 +1652,7 @@ fn the_service_keeps_a_commit_held_after_the_hand_over_on_a_side_reference() {
             held.as_str(),
         ],
     );
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         linked.common.as_path(),
         &["reflog", "expire", "--expire=now", "--all"],
     );
@@ -1754,7 +1801,7 @@ fn a_record_of_a_removal_whose_worktree_is_gone_removes_nothing_at_the_path_it_n
     let item: WorkItem = handed_over(&linked, Some(linked.root.as_path()));
     let table: PathBuf = an_empty_process_table(linked.root.as_path());
     // The person takes the README's advice and removes the handed-over worktree by hand.
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         linked.repo_root().as_path(),
         &[
             "worktree",
@@ -1768,7 +1815,7 @@ fn a_record_of_a_removal_whose_worktree_is_gone_removes_nothing_at_the_path_it_n
         "the worktree the record names is gone"
     );
     // The next run of whatever launcher this is adds a worktree at the same path and writes ignored state there.
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         linked.repo_root().as_path(),
         &[
             "worktree",
@@ -1981,7 +2028,7 @@ fn a_refused_record_with_nothing_left_to_do_is_left_where_it_is() {
         linked.common.join("worktrees/topic").as_path(),
     );
     // The worktree the record named is gone, as a person removing it by hand leaves it.
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         linked.repo_root().as_path(),
         &[
             "worktree",
@@ -2126,10 +2173,10 @@ fn a_removal_a_kill_cut_short_is_finished_by_the_next_attempt() {
     let admin: PathBuf = linked.common.join("worktrees").join("topic");
     // The state a service killed inside `git worktree remove` leaves: the record of a begun removal, and the tracked
     // files Git had already deleted.
-    test_support::record_begun(
+    crate::worktree::worktree_remove_hand_over_begun_record::record_begun(
         linked.common.as_path(),
         item.id().as_str(),
-        test_support::identity_standing_there(linked.worktree.as_path(), admin.as_path()).as_str(),
+        crate::worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there(linked.worktree.as_path(), admin.as_path()).as_str(),
     );
     std::fs::remove_file(linked.worktree.join("tracked.txt").as_path())
         .expect("a tracked file Git's own removal deleted before the kill");
@@ -2142,7 +2189,7 @@ fn a_removal_a_kill_cut_short_is_finished_by_the_next_attempt() {
     assert!(
         !linked
             .common
-            .join(super::BEGUN_FOLDER)
+            .join(crate::worktree::worktree_remove_hand_over_begun_record::BEGUN_FOLDER)
             .join(item.id())
             .exists(),
         "and the record of the beginning goes with it"
@@ -2163,10 +2210,10 @@ fn a_half_deleted_worktree_holding_a_persons_file_is_kept_and_said() {
     let item: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
     let table: PathBuf = an_empty_process_table(linked.root.as_path());
     let admin: PathBuf = linked.common.join("worktrees").join("topic");
-    test_support::record_begun(
+    crate::worktree::worktree_remove_hand_over_begun_record::record_begun(
         linked.common.as_path(),
         item.id().as_str(),
-        test_support::identity_standing_there(linked.worktree.as_path(), admin.as_path()).as_str(),
+        crate::worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there(linked.worktree.as_path(), admin.as_path()).as_str(),
     );
     std::fs::remove_file(linked.worktree.join("tracked.txt").as_path())
         .expect("a tracked file Git's own removal deleted before the kill");
@@ -2329,9 +2376,10 @@ fn a_failed_record_that_is_a_named_pipe_is_answered_at_once() {
     crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(record.as_path(), 0o600)
         .expect("a named pipe where a removal record goes");
     let inside: PathBuf = common.clone();
-    let answered = crate::testing::test_support::finished_within(move || {
-        return requeue_removals_an_earlier_release_refused(inside.as_path());
-    });
+    let answered =
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            return requeue_removals_an_earlier_release_refused(inside.as_path());
+        });
     let Some(said) = answered else {
         panic!("a failed record that is a named pipe held the command")
     };
@@ -2365,7 +2413,7 @@ fn a_second_removal_that_would_say_the_same_words_leaves_the_record_the_first_on
     let item: WorkItem = handed_over(&linked, Some(linked.root.as_path()));
     let table: PathBuf = an_empty_process_table(linked.root.as_path());
     let inside: PathBuf = linked.worktree.join(".claude/worktrees/b");
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         linked.worktree.as_path(),
         &[
             "worktree",
@@ -2421,7 +2469,7 @@ fn a_second_removal_that_would_say_something_else_leaves_the_first_record_as_it_
     let item: WorkItem = handed_over(&linked, Some(linked.root.as_path()));
     let table: PathBuf = an_empty_process_table(linked.root.as_path());
     let inside: PathBuf = linked.worktree.join(".claude/worktrees/b");
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         linked.worktree.as_path(),
         &[
             "worktree",
@@ -2441,7 +2489,7 @@ fn a_second_removal_that_would_say_something_else_leaves_the_first_record_as_it_
     let before: Vec<u8> =
         std::fs::read(written.as_path()).expect("the record the first removal wrote");
     // The nested worktree goes and a file Git would keep appears, so the second removal is refused for another reason.
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         linked.repo_root().as_path(),
         &[
             "worktree",

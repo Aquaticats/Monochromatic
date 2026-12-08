@@ -23,10 +23,8 @@
 //! expect(said).toContain('had already unmounted the clone');
 //! ```
 
-use super::TheReasonTheChildIsAsked;
 use super::make_the_childs_answer;
 use super::the_line_naming_a_child;
-use super::the_reasons_the_weighing_gave;
 use crate::foundation::the_holders_a_forced_removal_hands_over::{
     TheClaimTheChildTakesOver,
     TheForcedActsTrace,
@@ -49,7 +47,7 @@ use crate::worktree_clone_forced_removal::forced_removal_words::RefusalWord;
 use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
 use crate::worktree_clone_forced_removal::holder_preflight::AHolderProvedEndable;
 use crate::worktree_clone_forced_removal::removal_progress_file::ProgressFile;
-use crate::worktree_clone_forced_removal::the_detached_child::{
+use crate::worktree_clone_forced_removal::the_acts_the_child_makes::{
     THE_OUTSIDE_DIRECTORY,
     TheChildsRequest,
     TheHandedRequest,
@@ -57,6 +55,8 @@ use crate::worktree_clone_forced_removal::the_detached_child::{
 };
 use crate::worktree_clone_forced_removal::the_line_the_child_says_its_session_in::TheDetachedChild;
 use crate::worktree_clone_forced_removal::the_never_end_set::SparedBy;
+use crate::worktree_clone_forced_removal::the_reasons_the_child_is_asked::TheReasonTheChildIsAsked;
+use crate::worktree_clone_forced_removal::the_reasons_the_child_is_asked::the_reasons_the_weighing_gave;
 use crate::worktree_clone_forced_removal::the_recorded_set_a_forced_act_may_end::{
     RecordedAncestry,
     RecordedProcess,

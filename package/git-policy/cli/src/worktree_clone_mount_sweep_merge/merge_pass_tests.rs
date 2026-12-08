@@ -27,7 +27,7 @@ use super::{
     run_a_merge_pass_seamed,
     take_the_run_claim,
 };
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use crate::worktree_clone_mount_sweep_merge::pass_mark::{
     MarkReading,
     the_mark_is_there,

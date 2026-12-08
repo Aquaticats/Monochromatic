@@ -37,10 +37,8 @@ use crate::worktree_copying::worktree_copy_private_path::{
     assert_private_path,
 };
 use crate::worktree_copying::worktree_copy_recovery_destinations::RecoveryDestinations;
-use crate::worktree_copying::worktree_copy_stage_claim::{
-    COMPLETE_SUFFIX,
-    DESTINATION_SUFFIX,
-};
+use crate::worktree_copying::worktree_copy_stage_claim::DESTINATION_SUFFIX;
+use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::COMPLETE_SUFFIX;
 use crate::worktree_copying::worktree_copy_stage_claim_owed_copy_elsewhere::copy_owed_to_another_worktree;
 use crate::worktree_copying::worktree_copy_stage_made_object::remove_made;
 use crate::worktree_copying::worktree_copy_stage_maker_record::remove_maker;

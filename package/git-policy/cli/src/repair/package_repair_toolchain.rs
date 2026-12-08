@@ -78,22 +78,6 @@ mod names_and_bounds;
 #[path = "package_repair_toolchain_object_identity.rs"]
 mod object_identity;
 
-/// What the add needs of the toolchain repair.
-pub(crate) use self::install::{
-    ToolchainNeed,
-    need_within_the_budget,
-};
-
-// The slots this module's controls reach through `super::`,
-// re-exported so a control sees the whole module;
-// a control build is the only build that has them.
-#[cfg(test)]
-pub(crate) use self::names_and_bounds::{
-    KILLED_AFTER_THE_RECORD_IS_ASIDE,
-    WHEN_THE_RECORD_IS_OPENED,
-    WHEN_THE_REMOVAL_BEGINS,
-};
-
 /// Toolchain repair controls stay out of the release executable.
 #[cfg(test)]
 #[path = "package_repair_toolchain_tests.rs"]

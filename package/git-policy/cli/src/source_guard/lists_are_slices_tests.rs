@@ -29,9 +29,11 @@
 //! ```
 
 use super::source_code_places_tests::is_code;
-use crate::source_guard::source_scan_tests::{
+use crate::source_guard::source_scan_tests::tree::{
     CrateRoot,
     classified_sources,
+};
+use crate::source_guard::source_scan_tests::{
     real_roots,
     release_root,
     source_root,
@@ -336,7 +338,7 @@ fn the_scan_reads_release_and_test_only_sources() {
 #[test]
 fn the_scan_finds_a_planted_text_list() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("source-guard-hand-counted-list");
+        crate::testing::disposable_test_folders::fixture("source-guard-hand-counted-list");
     let release_text: &str = "// const NAMES: [&str; 2] = [\"a\", \"b\"]; names the refused shape.\n\
                               const NAMES: [&str; 2] = [\"a\", \"b\"];\n\
                               const WORDS: [&str; 2] =\n\
@@ -380,7 +382,7 @@ fn the_scan_finds_a_planted_text_list() {
         ],
         "the planted text lists were not found, in the order the walk reads them"
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// The same lists written as slices are no finding,
@@ -388,7 +390,7 @@ fn the_scan_finds_a_planted_text_list() {
 #[test]
 fn the_scan_passes_the_same_lists_written_as_slices() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("source-guard-hand-counted-list-slices");
+        crate::testing::disposable_test_folders::fixture("source-guard-hand-counted-list-slices");
     write_tree(
         root.as_path(),
         &[(
@@ -403,5 +405,5 @@ fn the_scan_passes_the_same_lists_written_as_slices() {
         found.is_empty(),
         "slices carry no hand-counted length, so nothing here is a finding: {found:?}"
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }

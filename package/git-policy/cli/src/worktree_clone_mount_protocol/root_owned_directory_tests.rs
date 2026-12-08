@@ -20,7 +20,7 @@ use super::{
     RootDirectoryRefusal,
     make_and_prove,
 };
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 

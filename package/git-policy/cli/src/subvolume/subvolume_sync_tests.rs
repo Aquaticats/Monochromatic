@@ -21,11 +21,9 @@ use crate::subvolume::subvolume_anchor::Anchor;
 use crate::subvolume::subvolume_sync_attrs_fifo::make_fifo;
 use crate::subvolume::subvolume_sync_pass_state_and_checks::SyncOptions;
 use crate::subvolume::subvolume_sync_pass_state_and_checks::SyncStats;
-use crate::subvolume::subvolume_test_support::{
-    Hooked,
-    PlainPlatform,
-};
-use crate::testing::test_support::{
+use crate::subvolume::subvolume_test_support_hooked_platform::Hooked;
+use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

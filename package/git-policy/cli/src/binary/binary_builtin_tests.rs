@@ -15,21 +15,25 @@
 //! // expect(run(wrappedGit, ['clean', '-fd']).status).toBe(1); expect(existsSync(untracked)).toBe(true);
 //! ```
 
-/// Import the shared fixtures and the bounded process helpers.
-use super::support::{
-    Fixture,
-    Observed,
+use super::support::wrapped;
+use crate::support_fixture_directories::{
     fixture,
-    git,
-    observe,
-    porcelain,
     remove,
+};
+/// Import the shared fixtures and the bounded process helpers.
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    porcelain,
     repository,
     run_direct,
     run_wrapped,
     silent_success,
     stderr_of,
-    wrapped,
 };
 use std::ffi::OsStr;
 use std::path::{

@@ -50,7 +50,7 @@
 /// // import { FIXTURE_GIT_BOUND, PIPE_GRACE } from './fixture_git_query_bounds'
 /// ```
 #[path = "fixture_git_query_bounds.rs"]
-mod query_bounds;
+pub(crate) mod query_bounds;
 
 /// What:
 ///  The two ways a fixture starts real Git:
@@ -63,7 +63,7 @@ mod query_bounds;
 /// // import { git, gitOutput } from './fixture_git_commands_with_no_account_setting'
 /// ```
 #[path = "fixture_git_commands_with_no_account_setting.rs"]
-mod with_no_account_setting;
+pub(crate) mod with_no_account_setting;
 
 /// What:
 ///  What ended one bounded query,
@@ -77,7 +77,7 @@ mod with_no_account_setting;
 /// // import { QueryEnding, armTheEndingSeam } from './fixture_git_query_ending'
 /// ```
 #[path = "fixture_git_query_ending.rs"]
-mod query_ending;
+pub(crate) mod query_ending;
 
 /// What:
 ///  What one bounded query answered:
@@ -92,7 +92,7 @@ mod query_ending;
 /// // import { QueryAnswer } from './fixture_git_query_answer'
 /// ```
 #[path = "fixture_git_query_answer.rs"]
-mod query_answer;
+pub(crate) mod query_answer;
 
 /// What:
 ///  One pipe of a query,
@@ -122,62 +122,13 @@ mod pipes_read_beside_the_query;
 /// // import { realGitWithin } from './fixture_git_bounded_query'
 /// ```
 #[path = "fixture_git_bounded_query.rs"]
-mod bounded_query;
-
-/// What:
-///  The one bounded query.
-/// Why:
-///  A control that runs Git needs an answer with a bound,
-/// not a wait that can last for ever.
-pub(crate) use bounded_query::real_git_within;
-/// What:
-///  What a query answered.
-/// Why:
-///  A caller and a control both read it.
-pub(crate) use query_answer::QueryAnswer;
+pub(crate) mod bounded_query;
 /// What:
 ///  How long a query this helper killed may take to be reaped.
 /// Why:
 ///  The controls that place an ending inside the bound's window read it.
 #[cfg(test)]
 use query_bounds::REAPING;
-/// What:
-///  The two bounds a caller reads:
-/// how long a query may run,
-/// and how long a pipe gets to end.
-/// Why:
-///  A caller sizes its own assertion from them,
-/// so they travel with the query they bind.
-pub(crate) use query_bounds::{
-    FIXTURE_GIT_BOUND,
-    PIPE_GRACE,
-};
-/// What:
-///  What ended a query.
-/// Why:
-///  A caller answers each ending with its own sentence,
-/// so it reads the ending itself.
-pub(crate) use query_ending::QueryEnding;
-/// What:
-///  The seam a control arms and disarms,
-/// which exists only in a build with controls.
-/// Why:
-///  A control about which ending is reported places the ending itself.
-#[cfg(test)]
-pub(crate) use query_ending::{
-    arm_the_ending_seam,
-    disarm_the_ending_seam,
-};
-/// What:
-///  The two paths of a fixture that run real Git:
-/// one that answers and one that requires success.
-/// Why:
-///  `crate::testing::test_support` re-exports these names,
-/// which many controls call.
-pub(crate) use with_no_account_setting::{
-    git,
-    git_output,
-};
 
 /// The controls of the bounded query above.
 #[cfg(test)]
