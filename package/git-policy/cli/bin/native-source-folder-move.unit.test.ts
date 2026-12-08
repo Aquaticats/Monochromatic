@@ -34,10 +34,13 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  type FilePlacement,
   type MoveReport,
   SourceFolderMoveRefusal,
   moveSourceFolder,
+  pathAttributeRewritesOf,
   readPlacement,
+  rewriteText,
 } from './native-source-folder-move.ts';
 import { sourceTreeFiles, } from './source-tree-files.ts';
 
@@ -2191,6 +2194,76 @@ await describe({
           'pub(crate) mod alpha_arm;',
         ].join('\n',),);
         expect(first,).not.toContain('mod extra_alpha;',);
+      },
+    },),
+
+    it({
+      name: 'writes the `#[path]` of a sibling that lands in another folder as that sibling\'s path from the attribute\'s own folder',
+      fn: async () => {
+        /**
+         Two files of one moved folder, the first declaring the second by a `#[path]` of its own, which the placement
+         data sends to another target folder.
+         */
+        const placements: readonly FilePlacement[] = [
+          {
+            source: 'repair/package_repair_cargo.rs',
+            module: 'package_repair_cargo',
+            target: 'fix_packages_after_copying_a_folder/repairing_installed_packages/package_repair_cargo.rs',
+            targetModule: 'package_repair_cargo',
+            targetFolder: 'repairing_installed_packages',
+            modulePath: 'fix_packages_after_copying_a_folder::repairing_installed_packages',
+            shelf: 'fix_packages_after_copying_a_folder',
+            crate: 'cli',
+            rule: 'the planning data\'s row for this module',
+          },
+          {
+            source: 'repair/package_repair_cargo_hand_over.rs',
+            module: 'package_repair_cargo_hand_over',
+            target: 'the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_cargo_hand_over.rs',
+            targetModule: 'package_repair_cargo_hand_over',
+            targetFolder: 'repairs_the_service_runs_for_a_new_worktree',
+            modulePath: 'the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree',
+            shelf: 'the_background_commit_helper',
+            crate: 'cli',
+            rule: 'the planning data\'s row for this module',
+          },
+          {
+            source: 'repair/package_repair.rs',
+            module: 'package_repair',
+            target: 'fix_packages_after_copying_a_folder/repairing_installed_packages/package_repair.rs',
+            targetModule: 'package_repair',
+            targetFolder: 'repairing_installed_packages',
+            modulePath: 'fix_packages_after_copying_a_folder::repairing_installed_packages',
+            shelf: 'fix_packages_after_copying_a_folder',
+            crate: 'cli',
+            rule: 'the planning data\'s row for this module',
+          },
+        ];
+        /**
+         One rewrite: the sibling that lands in its own folder keeps its bare name and needs none, and the one that lands
+         in another folder takes the path from that folder.
+         */
+        expect(pathAttributeRewritesOf({
+          source: 'src/repair/package_repair_cargo.rs',
+          placements,
+        },),).toEqual([{
+          from: '#[path = "package_repair_cargo_hand_over.rs"]',
+          to: '#[path = "../../the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_cargo_hand_over.rs"]',
+        },],);
+        /**
+         The same value written into one file's text, which is how a move writes it.
+         */
+        expect(rewriteText({
+          text: '#[path = "package_repair_cargo_hand_over.rs"]\npub(crate) mod hand_over;\n',
+          folder: 'repair',
+          placements,
+          paths: [],
+          pathAttributes: pathAttributeRewritesOf({
+            source: 'src/repair/package_repair_cargo.rs',
+            placements,
+          },),
+          bareFolder: true,
+        },),).toBe('#[path = "../../the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_cargo_hand_over.rs"]\npub(crate) mod hand_over;\n',);
       },
     },),
 
