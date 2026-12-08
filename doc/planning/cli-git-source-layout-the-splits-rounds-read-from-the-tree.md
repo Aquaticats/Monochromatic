@@ -75,9 +75,16 @@ and no row of it says whether a file has moved.
 
 - Round 1,
   `split-single-item-moves`:
-  the five changes of step 2 that round re-points are somewhere in the crate's code,
-  each read by the name the tree spells rather than by the file it sat in,
+  each of the five changes of step 2 that round re-points is DECLARED in the crate's code,
+  read by the name the tree spells rather than by the file it sat in,
   because round 7 moves every file again.
+  The declaration is read in the code with its comments and its literals blanked
+  (`the-crate-split-rounds-left-declarations-in-a-text.ts`),
+  so a name a comment,
+  a fixture's text or a `use` line spells is no change of the tree,
+  and the copy-file change is read by the signature the plan gives it:
+  `std::io::Error`.
+  The line says it reads a declaration and not where a moved item stands.
 - Round 2,
   `split-oversized-files`:
   the repository linter's own `rust/max-lines` findings over the crate's sources,
@@ -90,23 +97,34 @@ and no row of it says whether a file has moved.
   `split-loop-breaks`:
   `layout-allow-list/file-rule.txt` holds no `file-uses` entry.
   Its `index-item` entries are a different finding of the same rule,
-  which no step of the plan names.
+  which no step of the plan names:
+  the page's sentence on the one old index that holds release code leaves its code out of these rounds,
+  "whether its code leaves the index is a change of its own" (`doc/planning/cli-git-source-layout-target-tree.md`,
+  line 7689),
+  and the line says on every run that it does not read them.
 - Round 4,
   `split-call-changes`:
-  the four shapes step 4's call changes left in the code
+  the five shapes step 4's call changes left in the code
   (`Finished`,
   `NextCommand`,
   the settings and attributes paths,
-  and the step record on the Git context).
-  The fifth change,
-  the after-stop action a caller builds,
-  is a parameter shape with no name of its own in the tree,
-  and the line says so instead of letting a reader take it for a reading of all five.
+  the step record on the Git context,
+  and the after-stop action),
+  the fifth read as the trait `AfterTheStop` and the parameter `after_the_stop` the tree spells it by.
+  What the line does not read is that the watcher's own signature lost its lock ledger,
+  and it says so on every run.
 - Round 5,
   `split-libraries-stand-alone`:
   a source file the plan places in a library that names a module the plan places in the program,
-  through `crate::`,
-  which is how this crate names its own modules at the root.
+  read however its path begins,
+  and a `crate::`,
+  `super::` or `self::` path of a lifted file RESOLVED against its library's own crate:
+  a module chain the package holds,
+  an item its own files declare,
+  the program's crate when the first name is a module of the program's root,
+  or a path nothing can place,
+  which keeps the line not done.
+  The line says it does not read whether a lifted package builds without the program.
   The count is narrower than the 51 uses the round-6 record counted,
   because the plan's data places 156 of today's 4,549 sources in a library and places 469 path segments in no one crate:
   the line prints both numbers so a reader can see how much of the relation it measured.
@@ -114,6 +132,11 @@ and no row of it says whether a file has moved.
   `split-flat-re-exports`:
   no `pub use`,
   `pub(crate) use` or `pub(super) use` outside an index file.
+  A re-export inside an index file is no finding of it,
+  and the plan says two things about a lifted library's `lib.rs`:
+  "no library `lib.rs` re-exports anything" (`doc/planning/cli-git-source-layout-target-tree.md`,
+  line 6871) and the session's decision names the defect "a re-export outside an index file".
+  The line says on every run that it does not read a `pub use` inside an index file.
 - Round 7,
   `split-group-into-folders`:
   every release file stands at the whole path its placement names,
@@ -164,19 +187,39 @@ and no row of it says whether a file has moved.
   and how many of each stand elsewhere.
 - Round 8,
   `split-byte-tests`:
-  exactly one file declares a function of the eight names the four one-line byte tests are copied under,
-  and it declares at least the four bodies.
+  every declaration of the eight names is the one shared file's,
+  a published name's one line that calls it,
+  or a declaration in a file the placing gives a lifted library,
+  and the shared file declares the four bodies.
+  The published names and the lifted file are read from where the plan or the tree records them:
+  the list `source_guard/items_nameable_from_outside_release.txt`,
+  and the plan's placement data,
+  never from a list written in the command.
 - Round 9,
   `split-folder-lists-and-links`:
-  `layout-allow-list/folder-rule.txt` holds no entry.
+  `layout-allow-list/folder-rule.txt` holds no entry,
+  and each standing lifted package's list holds none.
+  That list is the plan's own measure for the round,
+  "round 9's measure stays an empty allow list" (same page,
+  line 8429),
+  and the line says on every run that it does not read the folders' file lists,
+  the `uses/` links and the group summaries themselves,
+  which the folder rule reports.
 - Round 10,
   `split-test-folders-library`:
   `package/disposable-test-folders/core-rust/Cargo.toml` stands and declares a package,
+  a `README.md` and a `mise.toml` stand beside it,
+  the package holds source of its own that writes no crate of the program and owes a path dependency pinned to one
+  version for each library crate its files write,
+  no file the placing gives it stands in the program crate and every one stands at its placement path,
   and the list of lifted libraries names the libraries the plan lifts.
+  The line says on every run that it does not read whether the package builds,
+  lints and passes its tests from its own manifest.
 - Round 11,
   `split-lift-<library>`:
-  every library the list of lifted libraries names holds a manifest of its own under `package/<job>/core-rust`,
-  so the line does not go stale as a library is added to the order.
+  every library the list of lifted libraries names reads lifted by the same facts round 10 reads,
+  so the line does not go stale as a library is added to the order,
+  and its line ends with the words round 10's ends with.
   The list is `layout-placement/the-libraries-the-split-lifts.json`,
   read once by the three rounds that ask it,
   and a list that is missing,
@@ -184,7 +227,11 @@ and no row of it says whether a file has moved.
   or names no lifted library makes all three read not done with that reason.
 - Round 12,
   `split-test-waits-<folder>`:
-  the ledger `test_waits_not_yet_bounded.txt` holds no entry and the guard that reads it stands.
+  the ledger folder `test_waits_not_yet_bounded/` holds no entry,
+  the guard that reads it stands,
+  and no lifted package holds a ledger file of its own,
+  which the plan's one ledger leaves no room for.
+  The line says on every run that it does not read whether the guard's scan reaches the lifted packages' sources.
   Both are found by name and never by path,
   because round 7 moves every source folder.
 
@@ -198,7 +245,9 @@ A note written on 2026-12-08:
 - Round 13,
   `split-program-leftovers`:
   the program's manifest keeps its binary,
-  its test target and its release profile,
+  its test target,
+  the binstall metadata and its release profile,
+  and says it does not read which `[[test]]` target the built program's tests run in nor what the sections hold,
   names none of the libraries as a dependency,
   and every one of those libraries stands,
   because a dependency list that is empty only because no library exists proves nothing.
@@ -308,10 +357,22 @@ and every one of them fails by its own name on the reading that stood before thi
   and a predicate is a shape of the tree and not a review of the work behind it.
 - Round 3 reads done for files and not for the rule's whole subject:
   the plan's own record of 2026-12-07 reads it the same way,
-  and the `index-item` entries its allow list still holds are a finding no step of the plan names.
-- Round 4 reads four of step 4's five call changes.
-  The fifth has no name in the tree,
+  and the `index-item` entries its allow list still holds are a finding no step of the plan names,
+  which the line says it does not read.
+- Round 4 reads five call changes,
+  and does not read that the watcher's signature lost its lock ledger,
+  which the line says on every run.
+- Rounds 10 and 11 read what step 10 asks a package to hold,
+  and do not read whether the package builds,
+  lints and passes its tests from its own manifest:
+  no reading of files proves a build,
   and the line says so on every run.
+- Round 12 reads the one ledger the plan keeps and not whether the guard's scan reaches the lifted packages' sources.
+- Round 9 reads the plan's own measure,
+  the allow lists,
+  and not the folders' file lists,
+  the `uses/` links and the group summaries themselves.
+- Round 13 reads the sections step 11 keeps and not which test target is the built program's.
 - Round 5 counts the uses the plan's placement data can place,
   which is a smaller relation than the record's own count.
   The line prints how many sources the data places and how many path segments it leaves in no one crate.
