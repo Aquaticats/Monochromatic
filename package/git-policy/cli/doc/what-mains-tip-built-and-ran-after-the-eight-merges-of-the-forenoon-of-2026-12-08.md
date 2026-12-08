@@ -89,13 +89,16 @@ the runs at the first commit answer this brief's item 2,
 and the runs at the second answer that commit,
 which holds `main` as of `c82ef9b872` and every merge above.
 
-`main` then moved again,
-to `1a7f5db91814ccd9ad8f044265d385e89c9cf5f5`,
-and `git merge-tree --write-tree origin/main HEAD` against it answers 0 with
-`f3d377b89bbf6865484c25fb71557ca738ec0c20`.
-So the round does not merge it,
+`main` then moved on,
+first to `1a7f5db91814ccd9ad8f044265d385e89c9cf5f5`
+and then to `2bc65285667695cd7577d94603ffde7c7225acd3`
+(2026-12-08T12:09:34-05:00),
+and `git merge-tree --write-tree origin/main HEAD` answers 0 against that tip,
+with `fd29c0ed4274fcbcc4cde5397967b500e0bc347d` as the tree the merge would make.
+So the round merges neither,
 as the coordinating session's note of 2026-12-08 orders,
-and this page states nothing about a tip newer than `c82ef9b872`.
+and this page states nothing about a tip newer than `c82ef9b872`:
+a reader accounts for what `main` took after the runs.
 
 ## The six runs at `af623f3e65`
 
