@@ -19,7 +19,7 @@
 //! What a control reads of its repository,
 //! the two ways it can take the content away,
 //! and the assertion of the plain failure stand in
-//!  `binary_service_pruned_tests_fixture_and_assertions.rs` beside this file,
+//!  `binary_service_pruned_fixture_and_assertions_tests.rs` beside this file,
 //! so one file of both stays inside the code-line budget.
 //!
 //! In TS you'd write (pseudocode):
