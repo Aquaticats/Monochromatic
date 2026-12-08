@@ -1,32 +1,4 @@
 /**
- The roots of the crate's test targets, as their paths under `src/`, and none when the tree holds no program manifest.
-
- A reading is handed the repository root, and a fixture tree of a reading's own holds the placement data it needs and no
- manifest of the program: such a tree has no test target either, so the reading goes on without one rather than refusing the
- whole tree.
-
- @param context - repository root whose program manifest is read
-
- @returns the path under `src/` of each test target's root, and no path when the tree holds no manifest
-
- @example
- ```ts
- const targets = await testTargetsIn({ root: '/repo' });
- ```
- */
-async function testTargetsIn(context: ReadingContext,): Promise<ReadonlySet<string>> {
-  /**
-   Whether the program's manifest stands in that tree.
-   */
-  const stands: boolean = await exists({ path: join(
-    context.root,
-    PROGRAM_MANIFEST,
-  ), },);
-  if (!stands) return new Set();
-  return testTargetsOf({ root: context.root, },);
-}
-
-/**
  The plan's placement data, read once for the rounds that need it: the rows of the planning data, the folder each source
  folder becomes, the rows the coordinating session decided under `layout-placement/decided/`, and the roots of the crate's
  test targets, which the program's own manifest names.
@@ -176,6 +148,34 @@ function folderTargetsIn(holder: object,): ReadonlyMap<string, readonly string[]
     );
   }
   return targets;
+}
+
+/**
+ The roots of the crate's test targets, as their paths under `src/`, and none when the tree holds no program manifest.
+
+ A reading is handed the repository root, and a fixture tree of a reading's own holds the placement data it needs and no
+ manifest of the program: such a tree has no test target either, so the reading goes on without one rather than refusing the
+ whole tree.
+
+ @param context - repository root whose program manifest is read
+
+ @returns the path under `src/` of each test target's root, and no path when the tree holds no manifest
+
+ @example
+ ```ts
+ const targets = await testTargetsIn({ root: '/repo' });
+ ```
+ */
+async function testTargetsIn(context: ReadingContext,): Promise<ReadonlySet<string>> {
+  /**
+   Whether the program's manifest stands in that tree.
+   */
+  const stands: boolean = await exists({ path: join(
+    context.root,
+    PROGRAM_MANIFEST,
+  ), },);
+  if (!stands) return new Set();
+  return testTargetsOf({ root: context.root, },);
 }
 
 /**
