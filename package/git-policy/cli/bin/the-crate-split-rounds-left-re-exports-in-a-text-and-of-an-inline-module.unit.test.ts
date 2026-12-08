@@ -172,6 +172,54 @@ pub use crate::one_module::thing;
 `;
 
 /**
+ The text a control appends to the program file when a module's body stands inside a block comment above a `mod other;`
+ that names another file.
+
+ The body is the comment's text and declares nothing, and the file's own `mod other;` names another file's module, so the
+ `pub use` below it re-exports that file's name and is counted.
+ */
+const PLANTED_IN_A_BLOCK_COMMENT = `/*
+mod other {
+    pub struct A;
+}
+*/
+mod other;
+pub use other::A;
+`;
+
+/**
+ The text a control appends when a body of the name the `pub use` re-exports stands nested in another module, while the
+ file's own `mod other;` names another file.
+
+ The path the `pub use` writes begins at the file's own level, where `other` names a file, so the body one level down is
+ no module the path can reach.
+ */
+const PLANTED_UNDER_ANOTHER_MODULE = `mod other;
+pub use other::A;
+mod outer {
+    mod other {
+        pub struct A;
+    }
+}
+`;
+
+/**
+ The text a control appends when one platform's `mod other;` and another platform's body of the same name stand beside
+ each other.
+
+ On the platform whose line names a file, the path the `pub use` writes is that file's, so a body declared for another
+ platform excuses nothing.
+ */
+const PLANTED_ON_TWO_PLATFORMS = `#[cfg(unix)]
+mod other;
+#[cfg(not(unix))]
+mod other {
+    pub struct A;
+}
+pub use other::A;
+`;
+
+/**
  One file of the fixture tree, with the text it holds.
  */
 type FixtureFile = {
@@ -370,6 +418,73 @@ await describe({
     },),
 
     //endregion The two lines that are no re-export of another file's name
+
+    //region The three shapes that hide a real re-export behind a body
+
+    it({
+      name: 'a body written inside a block comment excuses nothing, and the mod the code declares is counted',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        await using scratch = await scratchFolder({ name: 'split-re-export-in-a-block-comment-', },);
+        /**
+         Round 6 of a tree whose program file declares `mod other;` in code and writes a body of that name in a comment.
+         */
+        const reading = await readSix(await makeFixture({
+          where: join(
+            scratch.path,
+            'tree',
+          ),
+          planted: PLANTED_IN_A_BLOCK_COMMENT,
+        },),);
+        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+        expect(reading.done,).toBe(false,);
+        expect(reading.read.count,).toBe(3,);
+      },
+    },),
+
+    it({
+      name: 'a body nested in another module excuses no re-export at the file\'s own level, where the name is a file',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        await using scratch = await scratchFolder({ name: 'split-re-export-over-a-nested-body-', },);
+        /**
+         Round 6 of a tree whose program file names a file at its own level and nests a body of the same name.
+         */
+        const reading = await readSix(await makeFixture({
+          where: join(
+            scratch.path,
+            'tree',
+          ),
+          planted: PLANTED_UNDER_ANOTHER_MODULE,
+        },),);
+        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+        expect(reading.done,).toBe(false,);
+        expect(reading.read.count,).toBe(3,);
+      },
+    },),
+
+    it({
+      name: 'a body declared for one platform excuses no re-export while another platform names a file of that name',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        await using scratch = await scratchFolder({ name: 'split-re-export-on-two-platforms-', },);
+        /**
+         Round 6 of a tree whose program file names a file for one platform and writes a body for another.
+         */
+        const reading = await readSix(await makeFixture({
+          where: join(
+            scratch.path,
+            'tree',
+          ),
+          planted: PLANTED_ON_TWO_PLATFORMS,
+        },),);
+        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+        expect(reading.done,).toBe(false,);
+        expect(reading.read.count,).toBe(3,);
+      },
+    },),
+
+    //endregion The three shapes that hide a real re-export behind a body
 
     //region The line the round is about
 
