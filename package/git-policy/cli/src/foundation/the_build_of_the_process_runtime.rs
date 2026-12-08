@@ -81,37 +81,53 @@ fn current_thread() -> std::io::Result<Runtime> {
         .build();
 }
 
-/// The variable that makes the build of the multi-thread runtime wait before it starts its workers,
-/// so a control can produce a build that outlasts `BUILD_DEADLINE`:
-/// a whole number of milliseconds.
+/// What:
+///  The pause this program stated for the build of its runtime,
+///  which a control arms to produce a build that outlasts `BUILD_DEADLINE`.
 /// Why:
 ///  A real build takes milliseconds even under load,
-/// so no control could reach the one state the gate of 2026-11-11T10:29-05:00 reached on a machine slow to give a process its threads;
-///  the pause stands in for that machine.
-/// The call that waits stands in the release executable and the read of the variable does not:
-///  `foundation/test_only_switches.rs` answers nothing for it in a build without the `test-only-switches` feature
-///  (`doc/decision/cli-git-test-only-switches-compiled-out-of-release.md`),
-///  as `CLI_GIT_TEST_ONLY_SERVICE_FAULT` is read,
-///  so a release build holds no read of the variable at all
-///  and the build takes that nothing and starts its workers at once.
-///  Only a build made for a control can name a pause.
-pub const SLOW_BUILD_VARIABLE: &str = "CLI_GIT_TEST_ONLY_RUNTIME_BUILD_MILLIS";
+///  so no control could reach the one state the gate of 2026-11-11T10:29-05:00 reached on a machine slow to give a
+///  process its threads,
+///  and a control arms a pause instead.
+///  The variable the pause arrives through is the program's, and so is the read of it:
+///  the program states the pause once at its start
+///  (`state_the_pause`), because this library names no program setting and reads no environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let stated: Duration | undefined; // the program's pause, or none
+/// ```
+static STATED_PAUSE: std::sync::OnceLock<Duration> = std::sync::OnceLock::new();
 
-/// The pause `SLOW_BUILD_VARIABLE` names,
-/// or none.
-/// A control asks this of a build made without the switches,
-/// where it answers no pause.
-pub(crate) fn the_pause_a_control_asks_for() -> Duration {
-    // The milliseconds a control named, or nothing in every shipped build.
-    let named: Option<u64> =
-        crate::foundation::test_only_switches::text(SLOW_BUILD_VARIABLE).and_then(milliseconds_of);
-    return named.map_or(Duration::ZERO, Duration::from_millis);
+/// What:
+///  States the pause this process's runtime build waits before it starts its workers,
+///  once, from the program's own read of its switch,
+///  zero in a command that armed none.
+/// Why:
+///  The switch is the program's, so the program reads it and hands the value here;
+///  a library that read `std::env` for it would name a program that is not beside it,
+///  and a build without the switches never reaches this file with a pause at all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function stateThePause(pause: Duration): void
+/// ```
+pub fn state_the_pause(pause: Duration) {
+    // What: `set` keeps the first pause only, and a second statement is dropped with its answer.
+    // Why:  a process states its pause once, at the start of the one invocation it runs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // STATED.value ??= pause;
+    // ```
+    let _ = STATED_PAUSE.set(pause);
 }
 
-/// The whole number of milliseconds `text` names,
-/// or nothing when it names none.
-fn milliseconds_of(text: String) -> Option<u64> {
-    return text.trim().parse::<u64>().ok();
+/// The pause this process stated,
+/// or none in a process that stated none,
+/// which is every control's own process.
+pub(crate) fn the_pause_a_control_asks_for() -> Duration {
+    return STATED_PAUSE.get().copied().unwrap_or(Duration::ZERO);
 }
 
 /// The multi-thread runtime with `workers` workers and at most `blocking` blocking-pool threads.

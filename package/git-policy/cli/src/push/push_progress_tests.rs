@@ -62,6 +62,20 @@ const PROBE_THEN_VARIABLE: &str = "CLI_GIT_DISK_WAIT_PROBE_THEN";
 /// without it the probe announces nothing.
 const PROBE_ANNOUNCE_VARIABLE: &str = "CLI_GIT_DISK_WAIT_PROBE_ANNOUNCE_PATH";
 
+/// What:
+///  The window this control's own clock gives a run whose connection to a remote is open.
+/// Why:
+///   The window is the program's figure, so a control states one of its own
+///   rather than naming the program's constant:
+///   a control that passed the program's value could not tell a clock that reads the caller's field
+///   from one that holds the program's number itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_CONNECTED_WINDOW = 90_000;
+/// ```
+const A_CONNECTED_WINDOW: Duration = Duration::from_secs(90);
+
 /// How long the probe of the disk wait is suspended before it says so,
 /// so that the announcement comes from inside the hold and never from a process still on its way into it.
 const ANNOUNCE_AFTER: Duration = Duration::from_millis(50);
@@ -299,7 +313,7 @@ fn a_tree_that_moves_nothing_stalls_at_its_window() {
         child.id(),
         Patience::Progress {
             stall,
-            connected: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+            connected: A_CONNECTED_WINDOW,
         },
     );
     let began: Instant = Instant::now();
@@ -345,7 +359,7 @@ fn a_tree_that_keeps_moving_is_never_stopped_for_time() {
         child.id(),
         Patience::Progress {
             stall,
-            connected: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+            connected: A_CONNECTED_WINDOW,
         },
     );
     let began: Instant = Instant::now();
@@ -465,7 +479,7 @@ fn without_a_measure_the_stall_window_is_a_fixed_deadline() {
         child.id(),
         Patience::Progress {
             stall,
-            connected: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+            connected: A_CONNECTED_WINDOW,
         },
     )
     .unmeasured();
@@ -742,7 +756,7 @@ fn a_clock_does_not_stall_a_tree_in_disk_wait_and_stalls_it_after() {
         child.id(),
         Patience::Progress {
             stall,
-            connected: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+            connected: A_CONNECTED_WINDOW,
         },
     );
     // The probe's own start-up counts as work; the hold begins after it and lasts well past the window.
@@ -886,14 +900,14 @@ fn a_connected_tree_that_only_uses_processor_time_is_waiting() {
     let (_accepted, _) = listener.accept().expect("the holder connects");
     let stall: Duration = Duration::from_millis(1500);
     let window: Duration = Duration::from_secs(4);
+    // The window arrives in the patience here too, and `with_connected_window` is what the control after this one proves.
     let mut clock: Clock = Clock::start(
         child.id(),
         Patience::Progress {
             stall,
-            connected: Duration::ZERO,
+            connected: window,
         },
-    )
-    .with_connected_window(window);
+    );
     let began: Instant = Instant::now();
     let cause: Option<StopCause> = loop {
         if let Some(cause) = clock.check() {
@@ -966,14 +980,14 @@ fn a_connected_tree_that_only_writes_its_own_meter_is_waiting() {
     let (_accepted, _) = listener.accept().expect("the holder connects");
     let stall: Duration = Duration::from_millis(1500);
     let window: Duration = Duration::from_secs(4);
+    // The window arrives in the patience here too, and `with_connected_window` is what the control after this one proves.
     let mut clock: Clock = Clock::start(
         child.id(),
         Patience::Progress {
             stall,
-            connected: Duration::ZERO,
+            connected: window,
         },
-    )
-    .with_connected_window(window);
+    );
     let began: Instant = Instant::now();
     let cause: Option<StopCause> = loop {
         if let Some(cause) = clock.check() {
@@ -1204,7 +1218,7 @@ fn a_child_that_has_just_started_is_looked_at_without_listing_the_machine() {
         pid,
         Patience::Progress {
             stall: PATIENCE,
-            connected: crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+            connected: A_CONNECTED_WINDOW,
         },
     );
     assert!(

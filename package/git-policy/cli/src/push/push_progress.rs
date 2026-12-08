@@ -275,8 +275,9 @@ impl Clock {
             wait_noted: false,
             longest_quiet: Duration::ZERO,
             wall_fallback: true,
-            // What: a fixed patience judges no connection, so a clock started with one carries no connected window it reads.
-            // Why: the meter that would read it is made only for a run whose patience measures progress.
+            // What: a fixed patience judges no connection, so a clock started with one carries a connected window of zero.
+            // Why: the meter that would read it is made only for a run whose patience measures progress, so this window is
+            //      never consulted; it is zero rather than the program's own figure because the caller stated none.
             //
             // In TS you'd write (pseudocode):
             // ```ts

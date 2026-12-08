@@ -145,7 +145,7 @@ use crate::lock::holder_scan_evidence::HolderEvidence;
 /// The lock's metadata and its identity without following a link.
 use crate::lock::index_lock_evidence::read_lock_metadata;
 #[cfg(not(target_os = "linux"))]
-use crate::lock::index_lock_holders::scan_platform_holders_bounded;
+use crate::lock::index_lock_evidence::the_bounded_holder_scan;
 /// The one reason a removal may act through:
 /// another account owns the process whose descriptors the kernel refused.
 #[cfg(not(target_os = "linux"))]
@@ -618,7 +618,7 @@ fn nothing_can_write_into(
     }
     #[cfg(not(target_os = "linux"))]
     {
-        let scanned: HolderEvidence = scan_platform_holders_bounded(lock, device, inode);
+        let scanned: HolderEvidence = the_bounded_holder_scan(lock, device, inode);
         if !scanned.holders.is_empty() || !scanned.unresolvable.is_empty() {
             return None;
         }

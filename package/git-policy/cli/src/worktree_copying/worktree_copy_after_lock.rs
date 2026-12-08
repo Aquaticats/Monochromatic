@@ -107,7 +107,8 @@ fn repair_created(
     let Some(source) = after.source_root.as_deref() else {
         return;
     };
-    let environment: RepairEnvironment = RepairEnvironment::from_process();
+    let environment: RepairEnvironment =
+        RepairEnvironment::from_process(crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW);
     for root in &after.created {
         // What: the person's switches, read before Git is asked for the repair's manifests.
         // Why:  a `--no-checkout` add's repair returns before it reads either fact, so this add lists no manifest for it

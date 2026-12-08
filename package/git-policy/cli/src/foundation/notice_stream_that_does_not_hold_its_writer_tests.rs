@@ -161,6 +161,50 @@ fn a_line_handed_over_in_pieces_reaches_the_reader_whole() {
 }
 
 /// What:
+///  `finish` waits the bound its caller stated,
+///  and a bound a control states is the one the end answers to.
+/// Why:
+///   The stream takes the bound as an argument since this round,
+///  and a control that hands one shorter than the program's ceiling is what shows the field is read:
+///  an end that held the program's 250 ms itself would fail here.
+///  The reader holds a line, so the end has to wait for it and is measured.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ended = start(heldReader, A_SHORT_CEILING); ended.write(line); const began = now(); ended.finish(); expect(now() - began).toBeLessThan(A_SHORT_CEILING * 4)
+/// ```
+#[test]
+fn the_end_waits_the_bound_the_caller_stated() {
+    let kept: KeptLines = KeptLines::default();
+    let (held_sender, held) = mpsc::channel::<()>();
+    let (release_sender, release) = mpsc::channel::<()>();
+    let reader: StoppedReader = StoppedReader {
+        held: held_sender,
+        release,
+        kept: kept.clone(),
+        took: 0,
+    };
+    let mut stream = NoticeStreamThatDoesNotHoldItsWriter::start(Box::new(reader), A_SHORT_CEILING);
+    let _line = writeln!(stream, "Waiting for the commit to land.");
+    assert!(
+        held.recv_timeout(PATIENCE).is_ok(),
+        "a line reached the reader, which then held it"
+    );
+    let ending: Instant = Instant::now();
+    stream.finish();
+    let took: Duration = ending.elapsed();
+    assert!(
+        took < A_SHORT_CEILING * 4 && took < WARNING_WRITE_CEILING,
+        "the end answers to the caller's bound and not to the program's ceiling: {took:?}"
+    );
+    drop(release_sender);
+}
+
+/// The bound this control states,
+///  which is shorter than the program's ceiling so a stream that held the program's would fail above.
+const A_SHORT_CEILING: Duration = Duration::from_millis(20);
+
+/// What:
 ///  A reader that stopped taking lines holds neither the writer nor the end of the command,
 /// and the lines it could not take are counted.
 /// Why:

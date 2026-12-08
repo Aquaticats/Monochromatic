@@ -51,6 +51,32 @@ use std::ffi::OsString;
 /// function main(): never { const code = runProcess(argv, env, startDirectory); writeWhatWaits(WAIT_BEFORE_AN_EXIT); process.exit(code); }
 /// ```
 fn main() {
+    // What: the words and the bound this program's diagnostics are said under, stated once before any line.
+    // Why:  the prefix and the ceiling are this program's own, so the library that writes the lines spells neither,
+    //       and a line said before this call would carry the wrong word in its program field.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // stateTheWords({ messagePrefix: MESSAGE_PREFIX.current, longestWait: WAIT_BEFORE_AN_EXIT });
+    // ```
+    git_policy_cli::foundation::diagnostic_lines_off_the_calling_thread::state_the_words(
+        git_policy_cli::foundation::diagnostic_lines_off_the_calling_thread::DiagnosticWords {
+            message_prefix: git_policy_cli::foundation::wrapper_names_old_and_new::MESSAGE_PREFIX
+                .current,
+            longest_wait: WAIT_BEFORE_AN_EXIT,
+        },
+    );
+    // What: the pause a control armed for the runtime's build, read here because the switch is this program's.
+    // Why:  the library that builds the runtime names no program setting, so the value arrives from here
+    //       (`invocation/entry.rs`, `RUNTIME_BUILD_PAUSE_VARIABLE`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // stateThePause(thePauseAControlStates());
+    // ```
+    git_policy_cli::foundation::lazy_runtime::state_the_pause(
+        git_policy_cli::invocation::entry::the_pause_a_control_states(),
+    );
     // The one argument-vector read the owner's answer needs; `clippy.toml` bans the call in every
     // other file, and this allow is the one it names.
     #[allow(clippy::disallowed_methods)]

@@ -58,7 +58,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! hand(`[warn] ...\n`); // waits for the line to reach the stream, at most LONGEST_A_CALLER_WAITS_FOR_ITS_LINE
+//! hand(`[warn] ...\n`); // waits for the line to reach the stream, at most the bound the program stated
 //! ```
 
 /// The current time in `toISOString` form,
@@ -132,64 +132,88 @@ const DROPPED_NOTICE: &str =
 /// What it says after the count.
 const DROPPED_NOTICE_TAIL: &str = "\n";
 
-/// How long the end of a process waits for the diagnostic lines it handed over.
+/// What:
+///  The words and the bound this program's diagnostics are said under:
+///  the prefix every rendered line begins with and the longest one caller waits for its own line.
 /// Why:
-///   The lines of a process that is ending are the last chance the person gets to read them,
-/// and `std::process::exit` ends their thread where it stands;
-///  the bound keeps the promise the stream was given in the first place,
-/// which is that no caller waits for the reader,
-///  and a process that said no line waits for nothing at all.
-///  It is the same 250 ms the service's own log lines wait at the end of their process
-///  (`service_log_lines_off_the_calling_thread.rs`,
-/// `WAIT_BEFORE_AN_EXIT`),
-///  measured there on 2026-11-14 over sixty rounds of one refusal:
-/// 3.16 ms at the median with the wait and 3.05 ms without it,
-///  inside the 2.8 to 3.7 ms spread of either arm alone,
-///  while a process that never handed over a line starts no thread and pays nothing.
-///  So the two ends of one executable answer to one figure,
-/// and a reader that is keeping up is always served inside it.
-///  This file states the figure rather than taking a program's ceiling,
-///  because the promise is the queue's own:
-///  no caller of a diagnostic line waits longer than this for a reader,
-///  and a library that imported a program's constant could not stand beside another program.
+///  Both are the program's figures,
+///  and a library that stated either itself would name a program that does not exist beside it,
+///  so the program states them once, at the start of its process,
+///  and this file only uses what it was given.
+///  A process that states nothing says its lines with no program field and waits for no reader,
+///  which is a control's own process and no command.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const WAIT_BEFORE_AN_EXIT = 250
+/// type DiagnosticWords = { messagePrefix: string; longestWaitMs: number };
 /// ```
-pub const WAIT_BEFORE_AN_EXIT: std::time::Duration = LONGEST_A_CALLER_WAITS_FOR_ITS_LINE;
+#[derive(Clone, Copy, Debug)]
+pub struct DiagnosticWords {
+    /// What every rendered diagnostic line begins its program field with.
+    pub message_prefix: &'static str,
+    /// The longest one caller waits for its own line to reach the stream.
+    pub longest_wait: std::time::Duration,
+}
 
-/// The longest a caller waits for its own line to reach the stream,
-///  which is the same 250 ms the two ends above answer to.
+/// The words in force in this process,
+/// or nothing before the program has stated them.
+static THE_WORDS: OnceLock<DiagnosticWords> = OnceLock::new();
+
+/// What:
+///  States the words and the bound this process's diagnostics are said under,
+///  once, before any line is said.
 /// Why:
-///   The queue gives a caller this long for a reader that is keeping up,
-///  and a reader that has not taken the line by then is a reader that is not taking any,
-///  so the wait ends for good at the first line such a reader did not take.
+///  The program says its own prefix and its own ceiling at its start,
+///  and a queue that started before that would hold a library's guess,
+///  so the call stands in `main` before anything else of the command runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const LONGEST_A_CALLER_WAITS_FOR_ITS_LINE = 250
+/// function stateTheWords(words: DiagnosticWords): void
 /// ```
-const LONGEST_A_CALLER_WAITS_FOR_ITS_LINE: std::time::Duration =
-    std::time::Duration::from_millis(250);
-
-/// What a gap in the diagnostics says,
-/// built from the count.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const droppedNotice = (dropped) => new TextEncoder().encode(DROPPED_NOTICE + dropped + DROPPED_NOTICE_TAIL);
-/// ```
-fn dropped_notice(dropped: u64) -> Vec<u8> {
-    // What:     `format!` builds the sentence with the count inside it, and `into_bytes()` takes the UTF-8 bytes the
-    //           queue keeps.
-    // Why:      The queue writes bytes, and the person reads how many lines the gap holds.
+pub fn state_the_words(words: DiagnosticWords) {
+    // What: `set` keeps the first words only, and the value it answers is dropped.
+    // Why:  A second statement would be a second program in one process, which no command is.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return encoder.encode(`${DROPPED_NOTICE}${dropped}${DROPPED_NOTICE_TAIL}`);
+    // THE_WORDS.value ??= words;
     // ```
-    return format!("{DROPPED_NOTICE}{dropped}{DROPPED_NOTICE_TAIL}").into_bytes();
+    let _ = THE_WORDS.set(words);
+}
+
+/// The words this process's diagnostics are said under,
+/// or nothing when the program stated none.
+pub(crate) fn the_words() -> Option<DiagnosticWords> {
+    return THE_WORDS.get().copied();
+}
+
+/// What a gap in the diagnostics says,
+/// built from the count and from the words the program stated.
+/// Why:
+///  A gap in what a command says is a gap the command states,
+///  and the sentence begins with the program's own prefix,
+///  which arrives as a value and is never spelled here.
+///  A process that stated no words says the sentence alone,
+///  because a program that has not said who it is has no name to put in front of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const droppedNotice = (dropped) => new TextEncoder().encode(`${theWords()?.messagePrefix ? `${theWords().messagePrefix}: ` : ''}${DROPPED_NOTICE}${dropped}${DROPPED_NOTICE_TAIL}`);
+/// ```
+fn dropped_notice(dropped: u64) -> Vec<u8> {
+    // What: `format!` builds the sentence with the program's prefix and the count inside it, and `into_bytes()` takes the
+    //       UTF-8 bytes the queue keeps.
+    // Why:  The queue writes bytes, and the person reads which program's lines are missing and how many.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return encoder.encode(`${theWords()?.messagePrefix ? `${theWords().messagePrefix}: ` : ''}${DROPPED_NOTICE}${dropped}${DROPPED_NOTICE_TAIL}`);
+    // ```
+    let prefix: String = the_words().map_or(String::new(), |words| {
+        return format!("{}: ", words.message_prefix);
+    });
+    return format!("{prefix}{DROPPED_NOTICE}{dropped}{DROPPED_NOTICE_TAIL}").into_bytes();
 }
 
 /// The stream the lines go to when no control gave one:
@@ -245,13 +269,15 @@ static QUEUE: OnceLock<SharedQueue> = OnceLock::new();
 /// started on the first line.
 fn queue() -> SharedQueue {
     // What:     `get_or_init` makes the queue on the first line and answers the one the process keeps afterwards.
-    // Why:      A second start would give the process two threads writing two queues, so the queue is made once.
+    // Why:      A second start would give the process two threads writing two queues, so the queue is made once,
+    //           with the prefix the program stated, which the sentence a refused thread leaves begins with.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return QUEUE.value ??= startTheQueue(THE_POLICY);
+    // return QUEUE.value ??= startTheQueue(THE_POLICY, theWords()?.messagePrefix ?? '');
     // ```
-    return QUEUE.get_or_init(|| return start_the_queue(&THE_POLICY));
+    let prefix: &'static str = the_words().map_or("", |words| return words.message_prefix);
+    return QUEUE.get_or_init(|| return start_the_queue(&THE_POLICY, prefix));
 }
 
 /// What:
@@ -260,7 +286,7 @@ fn queue() -> SharedQueue {
 /// Why:
 ///   The caller must not wait for a reader that has stopped draining,
 /// and the lines must keep their order among the ones written by hand beside them,
-///  so the wait lasts while the reader keeps up (`LONGEST_A_CALLER_WAITS_FOR_ITS_LINE`)
+///  so the wait lasts while the reader keeps up (`DiagnosticWords::longest_wait`)
 /// and ends for good at the first line that reader did not take.
 ///  A line the reader has not taken is still the thread's,
 /// so it reaches the person when the reader comes back,
@@ -336,6 +362,7 @@ fn say_the_reader_stopped(
     let line: String = diagnostic_line(
         "debug",
         now_iso().as_str(),
+        the_words().map_or("", |words| return words.message_prefix),
         tag,
         the_reader_stopped_sentence(within).as_str(),
     );
@@ -361,7 +388,7 @@ fn say_the_reader_stopped(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const writeBytes = (line: Uint8Array) => { const ticket = hand(line); return ticket === undefined ? 'Unwritten' : waitUntilWritten(ticket, LONGEST_A_CALLER_WAITS_FOR_ITS_LINE) }
+/// const writeBytes = (line: Uint8Array) => { const ticket = hand(line); return ticket === undefined ? 'Unwritten' : waitUntilWritten(ticket, theWords()?.longestWaitMs ?? 0) }
 /// ```
 pub fn write_bytes(line: &[u8]) -> HandedOver {
     let queue: SharedQueue = queue();
@@ -382,9 +409,19 @@ pub fn write_bytes(line: &[u8]) -> HandedOver {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return waitUntilWritten(queue, ticket, LONGEST_A_CALLER_WAITS_FOR_ITS_LINE);
+    // return waitUntilWritten(queue, ticket, theWords()?.longestWaitMs ?? 0);
     // ```
-    return wait_until_written(queue, ticket, LONGEST_A_CALLER_WAITS_FOR_ITS_LINE);
+    // What: the bound the program stated, or no wait at all in a process that stated none.
+    // Why:  a control's own process waits for nobody, and a command waits at most the figure its program gave.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return waitUntilWritten(queue, ticket, theWords()?.longestWaitMs ?? 0);
+    // ```
+    let within: std::time::Duration = the_words().map_or(std::time::Duration::ZERO, |words| {
+        return words.longest_wait;
+    });
+    return wait_until_written(queue, ticket, within);
 }
 
 /// What:

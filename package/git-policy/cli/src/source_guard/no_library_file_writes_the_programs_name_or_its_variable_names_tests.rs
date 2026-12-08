@@ -17,23 +17,23 @@
 //!
 //! What this control covers,
 //! and what it cannot see:
-//!  its scope is the thirteen release files of the five libraries that the plan's table places there and that
-//!  write one of the three words today, copied from that table because a control runs where it is absent.
-//!  A release file the table's folder default places in one of these libraries without a row of its own is missed,
-//!  because that default gives the count of such files per folder and never says which file takes which target;
-//!  the report names the ones a wider search found there.
-//!  A file the list names that moves away stops the control with the path it could not read,
+//!  its scope is every release file the placement data beside the crate puts in one of the five libraries,
+//!  read from that data at run time (`layout-placement/decided/native__*.json`),
+//!  which is the placement the tree carries and not a copy of the plan's table.
+//!  A file the data places in one of these libraries is covered the day it is placed,
+//!  and a file the data does not place is outside this control's scope.
+//!  A file that moves away stops the control with the path it could not read,
 //!  so a file that moves to another crate reports rather than passes.
 //!  Only code lines are denied: a comment may name a document of this repository,
 //!  and several do (`doc/planning/cli-git-...md`), which is a path and not a program.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const findings = THE_THIRTEEN.flatMap((file) => codeLinesWritingOneOf(file, THE_THREE_WORDS, file));
+//! const findings = theReleaseFilesTheFiveLibrariesHold().flatMap((file) => codeLinesWritingOneOf(file, THE_THREE_WORDS, file));
 //! expect(findings).toEqual(EXCUSED);
 //! ```
 
-use super::no_library_file_names_a_program_file_for_a_value_the_program_hands_in_tests::THE_EIGHTEEN_FILES_THE_TABLE_PLACES_IN_THE_FIVE_LIBRARIES;
+use super::no_library_file_names_a_program_file_for_a_value_the_program_hands_in_tests::the_release_files_the_five_libraries_hold;
 use super::source_scan_tests::source_text;
 
 /// What:
@@ -85,7 +85,7 @@ struct Excused {
 }
 
 /// What:
-///  `EXCUSED` is every code line of the thirteen that stays,
+///  `EXCUSED` is every code line of the placed files that stays,
 ///  each with the decision that keeps it.
 /// Why:
 ///  The list is empty today:
@@ -100,7 +100,7 @@ struct Excused {
 const EXCUSED: &[Excused] = &[];
 
 /// What:
-///  `Finding` is one code line of the thirteen that writes one of `THE_THREE_WORDS`:
+///  `Finding` is one code line of a placed file that writes one of `THE_THREE_WORDS`:
 ///  the file,
 ///  the line's number counting from one,
 ///  the word it writes,
@@ -116,7 +116,7 @@ const EXCUSED: &[Excused] = &[];
 /// ```
 struct Finding {
     /// The file's `/`-separated identity under `src`.
-    file: &'static str,
+    file: String,
     /// The line's number,
     /// counting from one.
     number: usize,
@@ -137,7 +137,7 @@ struct Finding {
 /// ```ts
 /// function findingsIn(file: string): Finding[]
 /// ```
-fn findings_in(file: &'static str) -> Vec<Finding> {
+fn findings_in(file: &str) -> Vec<Finding> {
     let text: String = source_text(file);
     let mut found: Vec<Finding> = Vec::new();
     // What: Each line of the file with its number, counting from one as every editor counts.
@@ -163,7 +163,7 @@ fn findings_in(file: &'static str) -> Vec<Finding> {
                 continue;
             }
             found.push(Finding {
-                file,
+                file: file.to_owned(),
                 number: index + 1,
                 word,
                 line: line.to_owned(),
@@ -186,14 +186,14 @@ fn findings_in(file: &'static str) -> Vec<Finding> {
 /// ```
 fn excused(finding: &Finding) -> Option<&'static Excused> {
     return EXCUSED.iter().find(|entry| {
-        return entry.file == finding.file
+        return entry.file == finding.file.as_str()
             && entry.number == finding.number
             && entry.word == finding.word;
     });
 }
 
 /// What:
-///  No release file of the thirteen writes this program's own name,
+///  No release file the placement data puts in the five libraries writes this program's own name,
 ///  one of its `CLI_GIT_` variable names or one of its message prefixes,
 ///  and every entry of `EXCUSED` still keeps a line a finding took.
 /// Why:
@@ -204,23 +204,22 @@ fn excused(finding: &Finding) -> Option<&'static Excused> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const findings = THE_THIRTEEN.flatMap(findingsIn).filter((finding) => excused(finding) === undefined);
+/// const findings = theReleaseFilesTheFiveLibrariesHold().flatMap(findingsIn).filter((finding) => excused(finding) === undefined);
 /// expect(findings).toEqual([]);
 /// expect(EXCUSED.filter((entry) => !taken.has(entry))).toEqual([]);
 /// ```
 #[test]
 fn no_library_file_writes_the_programs_name_or_its_variable_names() {
-    // What: Every finding over the thirteen files, in the list's own order.
+    // What: Every finding over the placed files, in the list's own order.
     // Why:  A red control prints all of them at once rather than the first.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const findings = THE_THIRTEEN.flatMap(findingsIn);
+    // const findings = theReleaseFilesTheFiveLibrariesHold().flatMap(findingsIn);
     // ```
-    let findings: Vec<Finding> = THE_EIGHTEEN_FILES_THE_TABLE_PLACES_IN_THE_FIVE_LIBRARIES
+    let findings: Vec<Finding> = the_release_files_the_five_libraries_hold()
         .iter()
-        .copied()
-        .flat_map(findings_in)
+        .flat_map(|file| return findings_in(file))
         .collect::<Vec<Finding>>();
     // What: The findings no entry keeps, as one `file:line: text` line each.
     // Why:  That is the shape the report quotes and the file an author opens.
@@ -261,7 +260,7 @@ fn no_library_file_writes_the_programs_name_or_its_variable_names() {
         .iter()
         .filter(|entry| {
             return !findings.iter().any(|finding| {
-                return finding.file == entry.file
+                return finding.file.as_str() == entry.file
                     && finding.number == entry.number
                     && finding.word == entry.word;
             });

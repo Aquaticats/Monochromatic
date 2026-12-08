@@ -31,6 +31,9 @@
 
 use crate::foundation::the_build_of_the_process_runtime::BUILD_DEADLINE;
 use crate::foundation::the_build_of_the_process_runtime::build_with_deadline;
+/// The pause the program states for this process's runtime build,
+///  which a control arms and a shipped build never states.
+pub use crate::foundation::the_build_of_the_process_runtime::state_the_pause;
 /// The pause a control asks a build to wait before it starts,
 /// named only by the control that proves a build without the test-only switches reads none of them
 /// (`testing/no_switch_is_read_without_its_feature_tests.rs`),

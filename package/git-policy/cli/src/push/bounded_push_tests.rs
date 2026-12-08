@@ -658,6 +658,47 @@ fn the_wait_line_names_the_connected_window_that_ends_the_wait() {
 }
 
 /// What:
+///  A stop's line begins with the word the caller stated for the program,
+///  and a word that is not this program's is used as it stands.
+/// Why:
+///  The prefix is the program's, so it arrives in `PushStopWords` since this round,
+///  and a control that states another word is what shows the field is read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(stalledReason({ ...words, messagePrefix: 'another-program' }, report).startsWith('another-program: git push')).toBe(true)
+/// ```
+#[test]
+fn a_stop_line_begins_with_the_word_the_caller_stated() {
+    let stopped: String = stalled_reason(
+        &PushStopWords {
+            label: "git push",
+            named: None,
+            advice: extend_clause().as_str(),
+            stall_variable: PUSH_DEADLINE_VARIABLE,
+            minimum_rate_variable: PUSH_MINIMUM_RATE_VARIABLE,
+            message_prefix: "another-program",
+        },
+        &StopReport {
+            window: StopWindow::Stall,
+            limit: Duration::from_secs(30),
+            moved: 0,
+            elapsed: Duration::from_secs(31),
+            carried: 0,
+            minimum: 0,
+        },
+    );
+    assert!(
+        stopped.starts_with("another-program: git push "),
+        "the line begins with the caller's word: {stopped}"
+    );
+    assert!(
+        !stopped.contains("monochromatic-git-policy-cli"),
+        "no line of a library names the program it was not given: {stopped}"
+    );
+}
+
+/// What:
 ///  A stop by the connected window names that window and does not offer the stall setting;
 /// a stop by the stall window keeps the setting as its remedy.
 /// Why:
@@ -910,6 +951,7 @@ fn the_words_of_a_wait_name_the_program_once() {
     let diagnostic: String = crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::diagnostic_line(
         "warn",
         "2026-11-19T00:00:00.000Z",
+        "monochromatic-git-policy-cli",
         "wait_with_clock",
         &words,
     );

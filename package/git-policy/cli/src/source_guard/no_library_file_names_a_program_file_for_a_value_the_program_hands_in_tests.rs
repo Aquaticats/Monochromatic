@@ -45,44 +45,135 @@
 use super::source_scan_tests::source_text;
 
 /// What:
-///  `THE_EIGHTEEN_FILES_THE_TABLE_PLACES_IN_THE_FIVE_LIBRARIES` is the eighteen release files of the five libraries
-///  the plan's table places there which write one of this program's names or name a program file today,
-///  named by its identity under this crate's `src`
-///  and copied from that file's own row of the plan's table
-///  (`doc/planning/cli-git-source-layout-target-tree-files.md`).
+///  `THE_FIVE_LIBRARIES` is the five crates this round's brief names:
+///  `safe-file-saving`,
+///  `parallel-work-within-a-budget`,
+///  `text-time-and-log-line-formats`,
+///  `linux-file-and-disk-calls` and `starting-and-watching-programs`.
 /// Why:
-///  The table is the placement this control judges the code against,
-///  and it is a document the crate's own tests cannot read where they run,
-///  so the list copies it.
-///  A file that leaves the crate stops the control with its path rather than passing unseen,
-///  which is what makes a file that moves to another crate report instead of pass.
-///  The ban beside this one reads the same list,
-///  so the two controls cover one scope and a file added here is covered by both.
+///  A control judges code against the placement the tree carries,
+///  and the placement names a crate for every file it places,
+///  so the scope is the five names rather than a copy of the table's rows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_EIGHTEEN_FILES_THE_TABLE_PLACES_IN_THE_FIVE_LIBRARIES: readonly string[] = ['foundation/scratch_location.rs', /* ... */];
+/// const THE_FIVE_LIBRARIES: readonly string[] = ['safe-file-saving', 'parallel-work-within-a-budget', 'text-time-and-log-line-formats', 'linux-file-and-disk-calls', 'starting-and-watching-programs'];
 /// ```
-pub(crate) const THE_EIGHTEEN_FILES_THE_TABLE_PLACES_IN_THE_FIVE_LIBRARIES: &[&str] = &[
-    "foundation/scratch_location.rs",
-    "foundation/runtime_probe.rs",
-    "foundation/diagnostic_lines_off_the_calling_thread.rs",
-    "foundation/notice_stream_that_does_not_hold_its_writer.rs",
-    "foundation/blocking_job.rs",
-    "push/push_progress.rs",
-    "push/child_watch_one_shot_run.rs",
-    "push/child_watch_output_watched_on_the_runtime.rs",
-    "push/child_watch_step_bounds_and_errors.rs",
-    "push/stop_cause_and_words.rs",
-    "push/wait_progress.rs",
-    "lock/index_lock_holders.rs",
-    "subvolume/fs_btrfs_test_support.rs",
-    "process/child_awaited_until_it_exits_or_the_service_is_stopped.rs",
-    "process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs",
-    "process/signal_relay.rs",
-    "process/signal_relay_without_relay.rs",
-    "worktree/worktree_trash_remove.rs",
+const THE_FIVE_LIBRARIES: &[&str] = &[
+    "safe-file-saving",
+    "parallel-work-within-a-budget",
+    "text-time-and-log-line-formats",
+    "linux-file-and-disk-calls",
+    "starting-and-watching-programs",
 ];
+
+/// What:
+///  `the_release_files_the_five_libraries_hold` is every release file the placement data puts in one of
+///  `THE_FIVE_LIBRARIES`, named by its identity under this crate's `src`.
+/// Why:
+///  The data beside the crate (`layout-placement/decided/native__*.json`) is the placement the tree carries,
+///  so a file the data places in one of these libraries is covered the day it is placed,
+///  and the copy of the plan's table a reader found short of five files is gone.
+///  The data's keys keep the level `native/` the tree no longer has
+///  (`bin/the-crate-split-rounds-left-level-a-data-path-carries.ts` reads a key one level up),
+///  so each key loses that one segment here.
+///  A sidecar is no release file and is left out; a test-only folder's files are read as the data places them.
+///  This is one folder of data read one file at a time, never a walk of the sources,
+///  and a line the reading cannot follow stops the control by name rather than passing it by.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theReleaseFilesTheFiveLibrariesHold = (): string[] => readdirSync(decidedFolder).flatMap((file) => entriesOf(join(decidedFolder, file))).filter(([key, crate]) => THE_FIVE_LIBRARIES.includes(crate) && !key.endsWith('_tests.rs') && !key.endsWith('_test.rs')).map(([key]) => key.replace(/^native\//, ''));
+/// ```
+pub(crate) fn the_release_files_the_five_libraries_hold() -> Vec<String> {
+    // What: the folder the placement data stands in, beside the crate's manifest.
+    // Why:  the data ships with the package, so a machine that unpacks the tree has it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const folder = join(manifestDir(), 'layout-placement', 'decided');
+    // ```
+    let folder: std::path::PathBuf = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("layout-placement")
+        .join("decided");
+    let mut held: Vec<String> = Vec::new();
+    // What: each decided file of the folder, in the order the folder lists them.
+    // Why:  an error here stops the control by name, because a data folder that cannot be read would pass every ban.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const files = readdirSync(folder).filter((name) => name.startsWith('native__') && name.endsWith('.json')).sort();
+    // ```
+    let mut files: Vec<std::path::PathBuf> = std::fs::read_dir(folder.as_path())
+        .unwrap_or_else(|error| {
+            panic!("{} cannot be read: {error}", folder.display());
+        })
+        .map(|entry| {
+            return entry
+                .unwrap_or_else(|error| {
+                    panic!("an entry of {} cannot be read: {error}", folder.display());
+                })
+                .path();
+        })
+        .filter(|path| {
+            let name: String = path
+                .file_name()
+                .map(|name| return name.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            return name.starts_with("native__") && name.ends_with(".json");
+        })
+        .collect::<Vec<std::path::PathBuf>>();
+    files.sort();
+    for path in files {
+        let text: String = std::fs::read_to_string(path.as_path()).unwrap_or_else(|error| {
+            panic!("{} cannot be read: {error}", path.display());
+        });
+        // What: the key of each entry and the crate its own line names, read two lines at a time.
+        // Why:  the data writes one entry as a key line and then its fields, so the crate is the next line's.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const [key, crate] of entriesOf(text)) { if (THE_FIVE_LIBRARIES.includes(crate)) held.push(key); }
+        // ```
+        let mut key: Option<String> = None;
+        for line in text.lines() {
+            let trimmed: &str = line.trim();
+            if let Some(rest) = trimmed.strip_prefix('"')
+                && let Some(name) = rest.strip_suffix("\": {")
+                && name.starts_with("native/")
+            {
+                key = Some(name.to_owned());
+                continue;
+            }
+            if let Some(rest) = trimmed.strip_prefix("\"crate\": ")
+                && let (Some(rest), Some(name)) = (rest.strip_suffix(','), key.as_ref())
+            {
+                let crate_name: &str = rest.trim_matches('"');
+                if THE_FIVE_LIBRARIES.contains(&crate_name)
+                    && !name.ends_with("_tests.rs")
+                    && !name.ends_with("_test.rs")
+                {
+                    held.push(name.trim_start_matches("native/").to_owned());
+                }
+                key = None;
+            }
+        }
+    }
+    // What: the anchor, so a data folder that placed nothing stops the control instead of passing every ban.
+    // Why:  the plan's own check is over files the data places, and an empty list would prove nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(held).toContain('foundation/scratch_location.rs');
+    // ```
+    assert!(
+        held.iter()
+            .any(|file| return file == "foundation/scratch_location.rs"),
+        "the placement data names no file of the five libraries, so this ban is over nothing: {} files read",
+        held.len()
+    );
+    return held;
+}
 
 /// What:
 ///  `THE_NINE_PROGRAM_FILES` is the last segment of each program file the plan's change 3 stops a library naming:
@@ -143,98 +234,27 @@ struct Excused {
 }
 
 /// What:
-///  `EXCUSED` is every use of one of the five program files by a file of these libraries that stays,
-///  each with the decision that keeps it.
+///  `EXCUSED` is every use of one of the nine program files by a release file the placement data puts in one of the
+///  five libraries that stays, each with the decision that keeps it.
 /// Why:
-///  One use stands:
-///  `positive_seconds` is a program item the mover's sweep of `push/` takes with it,
-///  which the session decided on 2026-12-07
+///  One use stands in a placed file:
+///  `environment_value` moves into the scratch places as a round of its own after the mover
 ///  (`doc/planning/cli-git-source-layout-target-tree.md`,
 ///  section "How round 7 runs: one placement table and one mover").
+///  The uses a reader found in files the data does not place are named in the round's report and in its page,
+///  and this control's scope is the placed files, so no entry here would cover them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const EXCUSED: readonly Excused[] = [{ file: 'push/wait_progress.rs', number: 23, word: 'push_deadline_and_patience_settings', why: '...' }];
+/// const EXCUSED: readonly Excused[] = [{ file: 'foundation/scratch_location.rs', number: 61, word: 'child_environment', why: '...' }];
 /// ```
-const EXCUSED: &[Excused] = &[
-    Excused {
-        file: "foundation/scratch_location.rs",
-        number: 61,
-        word: "child_environment",
-        why: "doc/planning/cli-git-source-layout-target-tree.md, section \"How round 7 runs: one placement table and one mover\": \
-              environment_value moves into the scratch places with the change of its signature, as a round of its own after the mover",
-    },
-    Excused {
-        file: "process/child_awaited_until_it_exits_or_the_service_is_stopped.rs",
-        number: 46,
-        word: "stopped_git_locks",
-        why: "doc/planning/cli-git-source-layout-target-tree.md, section \"Changes so that a library stands alone\": \
-              the after-stop action hands the lock ledger in, and no change of the plan removes this use yet",
-    },
-    Excused {
-        file: "process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs",
-        number: 37,
-        word: "forwarding",
-        why: "doc/planning/cli-git-source-layout-target-tree.md, \"Items that move down into the libraries\": \
-              ChildOutcome and outcome_of move to how_a_child_program_ended when the library is lifted",
-    },
-    Excused {
-        file: "process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs",
-        number: 44,
-        word: "stopped_git_locks",
-        why: "doc/planning/cli-git-source-layout-target-tree.md, section \"Changes so that a library stands alone\": \
-              the after-stop action hands the lock ledger in, and no change of the plan removes this use yet",
-    },
-    Excused {
-        file: "process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs",
-        number: 91,
-        word: "stop_of_a_push_and_sweep_of_its_locks",
-        why: "doc/planning/cli-git-source-layout-target-tree.md, section \"Changes so that a library stands alone\": \
-              the after-stop action hands the sweep in, and no change of the plan removes this use yet",
-    },
-    Excused {
-        file: "process/child_awaited_until_it_exits_the_stop_or_the_ceiling.rs",
-        number: 274,
-        word: "wait_ceilings",
-        why: "doc/planning/cli-git-source-layout-target-tree.md, section \"Changes so that a library stands alone\": \
-              the ceiling a step the kernel holds is ended at travels in with the watcher's terms, and this call waits for it",
-    },
-    Excused {
-        file: "process/signal_relay.rs",
-        number: 65,
-        word: "forwarding",
-        why: "doc/planning/cli-git-source-layout-target-tree.md, \"Items that move down into the libraries\": \
-              ChildOutcome and outcome_of move to how_a_child_program_ended when the library is lifted",
-    },
-    Excused {
-        file: "process/signal_relay_without_relay.rs",
-        number: 24,
-        word: "forwarding",
-        why: "doc/planning/cli-git-source-layout-target-tree.md, \"Items that move down into the libraries\": \
-              ChildOutcome and outcome_of move to how_a_child_program_ended when the library is lifted",
-    },
-    Excused {
-        file: "process/signal_relay_without_relay.rs",
-        number: 79,
-        word: "forwarding",
-        why: "doc/planning/cli-git-source-layout-target-tree.md, \"Items that move down into the libraries\": \
-              ChildOutcome and outcome_of move to how_a_child_program_ended when the library is lifted",
-    },
-    Excused {
-        file: "push/wait_progress.rs",
-        number: 23,
-        word: "push_deadline_and_patience_settings",
-        why: "doc/planning/cli-git-source-layout-target-tree.md, section \"How round 7 runs: one placement table and one mover\": \
-              positive_seconds moves with the mover's sweep of push/, and this use waits for it",
-    },
-    Excused {
-        file: "worktree/worktree_trash_remove.rs",
-        number: 57,
-        word: "worktree_path_failure_message",
-        why: "doc/planning/cli-git-source-layout-target-tree.md, section \"The stand-alone test\": \
-              no change of the plan reaches this use yet, and the report names it as open",
-    },
-];
+const EXCUSED: &[Excused] = &[Excused {
+    file: "foundation/scratch_location.rs",
+    number: 61,
+    word: "child_environment",
+    why: "doc/planning/cli-git-source-layout-target-tree.md, section \"How round 7 runs: one placement table and one mover\": \
+          environment_value moves into the scratch places with the change of its signature, as a round of its own after the mover",
+}];
 
 /// What:
 ///  `Finding` is one code line of a library file that names one of `THE_NINE_PROGRAM_FILES`:
@@ -252,7 +272,7 @@ const EXCUSED: &[Excused] = &[
 /// ```
 struct Finding {
     /// The file's `/`-separated identity under `src`.
-    file: &'static str,
+    file: String,
     /// The line's number,
     /// counting from one.
     number: usize,
@@ -336,7 +356,7 @@ fn names(
 /// ```ts
 /// function findingsIn(file: string): Finding[]
 /// ```
-fn findings_in(file: &'static str) -> Vec<Finding> {
+fn findings_in(file: &str) -> Vec<Finding> {
     let text: String = source_text(file);
     let mut found: Vec<Finding> = Vec::new();
     // What: Each line of the file with its number, counting from one as every editor counts.
@@ -365,7 +385,7 @@ fn findings_in(file: &'static str) -> Vec<Finding> {
             continue;
         };
         found.push(Finding {
-            file,
+            file: file.to_owned(),
             number: index + 1,
             word,
             line: line.to_owned(),
@@ -405,7 +425,7 @@ const THE_NINE_PROGRAM_FILE_PATHS: &[&str] = &[
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(THE_EIGHTEEN_FILES_THE_TABLE_PLACES_IN_THE_FIVE_LIBRARIES.flatMap(findingsIn)).toEqual([]);
+/// expect(theReleaseFilesTheFiveLibrariesHold().flatMap(findingsIn)).toEqual([]);
 /// ```
 #[test]
 fn no_library_file_names_a_program_file_for_a_value_the_program_now_hands_in() {
@@ -429,15 +449,14 @@ fn no_library_file_names_a_program_file_for_a_value_the_program_now_hands_in() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const findings = THE_EIGHTEEN_FILES_THE_TABLE_PLACES_IN_THE_FIVE_LIBRARIES.flatMap(findingsIn);
+    // const findings = theReleaseFilesTheFiveLibrariesHold().flatMap(findingsIn);
     // ```
-    let findings: Vec<Finding> = THE_EIGHTEEN_FILES_THE_TABLE_PLACES_IN_THE_FIVE_LIBRARIES
+    let findings: Vec<Finding> = the_release_files_the_five_libraries_hold()
         .iter()
-        .copied()
-        .flat_map(findings_in)
+        .flat_map(|file| return findings_in(file))
         .filter(|finding| {
             return !EXCUSED.iter().any(|entry| {
-                return entry.file == finding.file
+                return entry.file == finding.file.as_str()
                     && entry.number == finding.number
                     && entry.word == finding.word;
             });

@@ -93,6 +93,62 @@ fn terms(
 }
 
 /// What:
+///  A notice begins with the word the caller stated for the program,
+///  and not with this program's own.
+/// Why:
+///  The prefix is the program's, so it arrives in `WatchTerms` since this round,
+///  and a control that states another word is what shows the field is read:
+///  a library line that wrote the program's name itself would fail here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const watch = ChildWatch.start('the sleeper', child.pid, { ...terms(450), messagePrefix: 'another-program' });
+/// expect(sink.text().lines().every((line) => line.startsWith('another-program: still waiting for the sleeper'))).toBe(true)
+/// ```
+#[test]
+fn a_notice_begins_with_the_word_the_caller_stated() {
+    let sink: SharedSink = SharedSink::default();
+    let mut child: Child =
+        crate::testing::test_support::spawn_owned(Command::new("sleep").arg("30"))
+            .expect("sleeper");
+    let mut stated: WatchTerms = terms(Duration::from_millis(450), &sink);
+    statement::set_message_prefix(&mut stated, "another-program");
+    let watch: ChildWatch = ChildWatch::start("the sleeper", child.id(), stated);
+    watch.begin();
+    let _status = child.wait().expect("the stopped child is collected");
+    watch.end();
+    let text: String = sink.text();
+    assert!(!text.is_empty(), "{text}");
+    for line in text.lines() {
+        assert!(
+            line.starts_with("another-program: still waiting for the sleeper (process "),
+            "{text}"
+        );
+    }
+}
+
+/// What a control changes of another's terms: the word the notices begin with.
+/// Why:
+///  `WatchTerms` is a value with a sink in it, which a control cannot clone,
+///  so the one field this control states is written where the value is its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const setMessagePrefix = (terms, prefix) => { terms.messagePrefix = prefix; };
+/// ```
+mod statement {
+    use super::*;
+
+    /// States the word the notices of this control's wait begin with.
+    pub(super) fn set_message_prefix(
+        terms: &mut WatchTerms,
+        prefix: &'static str,
+    ) {
+        terms.message_prefix = prefix;
+    }
+}
+
+/// What:
 ///  The longest a wait for a step whose output a program the step started holds open may last.
 /// Why:
 ///   Each part of that path has a bound of its own in the release code:

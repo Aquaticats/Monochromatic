@@ -24,7 +24,7 @@
 
 use crate::foundation::json_record::quote;
 use crate::lock::holder_scan_evidence::HolderEvidence;
-use crate::lock::index_lock_holders::scan_platform_holders;
+use crate::lock::index_lock_evidence::the_holder_scan;
 use crate::subvolume::fs_beneath_identity::{
     ObjectId,
     identity_at,
@@ -281,7 +281,7 @@ fn nothing_holds_the_lock_open(
     lock: &Path,
     locked: ObjectId,
 ) -> bool {
-    let evidence: HolderEvidence = scan_platform_holders(lock, locked.device, locked.inode);
+    let evidence: HolderEvidence = the_holder_scan(lock, locked.device, locked.inode);
     return evidence.holders.is_empty() && !evidence.unresolved();
 }
 

@@ -40,7 +40,7 @@ use crate::foundation::session_runtime_directory_and_bus_address::{
     bus_address,
     runtime_directory,
 };
-use crate::foundation::the_build_of_the_process_runtime::SLOW_BUILD_VARIABLE;
+use crate::invocation::entry::RUNTIME_BUILD_PAUSE_VARIABLE;
 use crate::invocation::entry::RUNTIME_PROBE_VARIABLE;
 use crate::lock::lock_birth_times::{
     BIRTH_TIME_VARIABLE,
@@ -253,11 +253,11 @@ fn the_answers_a_build_without_the_feature_gives() {
         "a release build read {CONNECTED_WINDOW_VARIABLE}"
     );
 
-    asking(SLOW_BUILD_VARIABLE);
+    asking(RUNTIME_BUILD_PAUSE_VARIABLE);
     assert_eq!(
         the_pause_a_control_asks_for(),
         Duration::ZERO,
-        "a release build read {SLOW_BUILD_VARIABLE}"
+        "a release build read {RUNTIME_BUILD_PAUSE_VARIABLE}"
     );
 
     asking(PHASE_SIGNAL_VARIABLE);
@@ -344,7 +344,7 @@ fn every_switch_a_control_arms(
         (PROBE_SWITCH_VARIABLE, OsString::from("disabled")),
         (KEEP_DESCRIPTOR_VARIABLE, OsString::from("1")),
         (CONNECTED_WINDOW_VARIABLE, OsString::from("1")),
-        (SLOW_BUILD_VARIABLE, OsString::from("60000")),
+        (RUNTIME_BUILD_PAUSE_VARIABLE, OsString::from("60000")),
         (PHASE_SIGNAL_VARIABLE, OsString::from(A_KILLED_PHASE)),
         (BIRTH_TIME_VARIABLE, OsString::from("none")),
         (TEST_DEADLINE_VARIABLE, OsString::from("1")),

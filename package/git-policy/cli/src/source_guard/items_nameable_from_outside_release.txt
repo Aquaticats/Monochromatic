@@ -13688,8 +13688,9 @@ worktree_clone_mount_handler::handler_mode_words const RECORD_CHECKOUT_WORD
 #       callers' arguments: nine names joined the list and one left it. `foundation::scratch_location`'s
 #       `ScratchPlaceNames` and its four fields are published because the program states the names a library keeps
 #       scratch under, as one value it builds in `wrapper_names_old_and_new::SCRATCH_PLACES`; that constant is the
-#       same decision on the other side. `WatchTerms::message_prefix`, `PushStopWords::message_prefix` and
-#       `ChildWaitFacts::prefix` are the words a program's notices begin with, which a library cannot spell, and
+#       same decision on the other side. `WatchTerms::message_prefix` and `ChildWaitFacts::prefix` are the words a
+#       program's notices begin with, which a library cannot spell (`PushStopWords::message_prefix` says the same and
+#       takes `pub(crate)`, because nothing outside this crate builds a stop's words), and
 #       `push_deadline_and_patience_settings::push_patience` moved out of the library's own file, so its line moves
 #       with it: `push::push_progress fn push_patience` left the list. Every other name the round added takes
 #       `pub(crate)`, because nothing outside this crate reads it.

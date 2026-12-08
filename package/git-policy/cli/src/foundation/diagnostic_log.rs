@@ -40,6 +40,22 @@ use crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_
 use crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::warnings_suppressed;
 
 /// What:
+///  The program's own field of a line, as the program stated it,
+///  or nothing in a process that stated no words.
+/// Why:
+///  The name in that field is the program's,
+///  so this door asks the queue's words for it and spells none itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const prefix = () => theWords()?.messagePrefix ?? '';
+/// ```
+fn prefix() -> &'static str {
+    return crate::foundation::diagnostic_lines_off_the_calling_thread::the_words()
+        .map_or("", |words| return words.message_prefix);
+}
+
+/// What:
 ///  Print a debug diagnostic when verbose diagnostics are on.
 ///       `tag` names the function or module boundary,
 ///  as the incumbent's tagged loggers do.
@@ -56,7 +72,7 @@ pub fn debug(
     message: &str,
 ) {
     if verbose_enabled() {
-        write_line(diagnostic_line("debug", now_iso().as_str(), tag, message).as_str());
+        write_line(diagnostic_line("debug", now_iso().as_str(), prefix(), tag, message).as_str());
     }
 }
 
@@ -76,7 +92,7 @@ pub fn warn(
     message: &str,
 ) {
     if !warnings_suppressed() {
-        write_line(diagnostic_line("warn", now_iso().as_str(), tag, message).as_str());
+        write_line(diagnostic_line("warn", now_iso().as_str(), prefix(), tag, message).as_str());
     }
 }
 

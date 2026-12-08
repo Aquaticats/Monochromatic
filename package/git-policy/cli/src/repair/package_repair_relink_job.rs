@@ -75,22 +75,16 @@ async fn relink_one(
 
 /// What:
 ///  Relink every tool one record names,
-/// awaited by the service's round.
+/// awaited by the service's round,
+/// with the bounds and the search path the program hands in.
 /// Why:
 ///   The add no longer does this work;
 /// the record says which worktree and which tools,
 /// so no decision of the add is repeated here.
 /// One tool that fails does not stop the next,
 /// and the verdict names every tool that failed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function relinkAwaiting(item): Promise<Verdict>;
-/// ```
-pub async fn relink_awaiting(item: &WorkItem) -> Verdict {
-    let environment: RepairEnvironment = RepairEnvironment::from_process();
-    return relink_with(item, &environment).await;
-}
+/// The environment arrives as a value,
+/// because a library that read the process for the program's own bounds could not stand beside another program.
 
 /// What:
 ///  `relink_awaiting` with what the tools read from the process injected,
@@ -106,7 +100,7 @@ pub async fn relink_awaiting(item: &WorkItem) -> Verdict {
 /// ```ts
 /// async function relinkWith(item, environment): Promise<Verdict>;
 /// ```
-async fn relink_with(
+pub(crate) async fn relink_with(
     item: &WorkItem,
     environment: &RepairEnvironment,
 ) -> Verdict {

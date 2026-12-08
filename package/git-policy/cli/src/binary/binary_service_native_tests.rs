@@ -33,7 +33,7 @@ use super::support::{
     git,
     repository,
 };
-use git_policy_cli::foundation::the_build_of_the_process_runtime::SLOW_BUILD_VARIABLE;
+use git_policy_cli::invocation::entry::RUNTIME_BUILD_PAUSE_VARIABLE;
 use git_policy_cli::service::service_journal_file_names::DONE_EXTENSION;
 use std::ffi::OsStr;
 use std::path::{
@@ -1438,7 +1438,7 @@ fn a_switch_to_another_branch_releases_the_attempt_tree_where_no_runtime_worker_
         scenario.name.as_str(),
         &["commit", "-e", "-m", "seed", "--", "a.txt"],
         &[(
-            SLOW_BUILD_VARIABLE,
+            RUNTIME_BUILD_PAUSE_VARIABLE,
             THE_BUILD_OUTLASTS_ITS_DEADLINE_BY_MILLISECONDS,
         )],
     );
