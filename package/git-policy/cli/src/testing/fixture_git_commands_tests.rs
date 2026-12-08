@@ -17,10 +17,11 @@
 
 use super::REAPING;
 /// The disposable fixture directory and its removal.
+use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    fixture,
     remove,
 };
+
 use crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within;
 use crate::testing::test_support::fixture_git_commands::query_answer::QueryAnswer;
 /// The bounded query under test and the grace it answers within.

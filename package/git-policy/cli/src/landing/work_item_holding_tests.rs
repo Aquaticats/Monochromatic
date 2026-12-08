@@ -11,10 +11,11 @@ use crate::landing::work_item_holding_the_verdicts_and_the_promotion::BLOCKED;
 use crate::landing::work_item_holding_the_verdicts_and_the_promotion::BlockedVerdict;
 use crate::landing::work_item_holding_the_verdicts_and_the_promotion::promote;
 use crate::landing::work_item_state_directories_and_claim_names::PENDING;
+use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    fixture,
     remove,
 };
+
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::restore_owner_access;
 use std::path::PathBuf;
 

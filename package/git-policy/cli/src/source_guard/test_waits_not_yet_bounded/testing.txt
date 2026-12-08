@@ -18,3 +18,4 @@ testing/test_support_dead_copy_owner.rs | dead_copy_owner | .wait( | a fixture b
 testing/test_support_tests.rs | a_process_a_test_starts_may_not_write_a_core_dump | .output( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
 testing/test_support_tests.rs | a_child_dies_with_the_test_process_that_started_it | .wait( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
 testing/test_support_tests.rs | take_one_pdeath_arm | .wait( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
+testing/the_words_a_printed_command_holds_tests.rs | from_bash | .output( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`

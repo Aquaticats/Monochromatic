@@ -33,10 +33,11 @@ use crate::lock::proc_fd_holder_scan::{
 };
 use crate::service::service_fault::hooks;
 use crate::service::service_protocol_messages_and_name_checks::FailureCode;
+use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    fixture,
     remove,
 };
+
 use std::sync::Mutex;
 use std::sync::atomic::{
     AtomicI64,

@@ -24,10 +24,11 @@ use crate::candidate::candidate_version::{
     CandidateSource,
     CandidateVersion,
 };
+use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    fixture,
     remove,
 };
+
 use crate::testing::test_support::REAL_GIT;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;

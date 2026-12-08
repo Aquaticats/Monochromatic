@@ -3,10 +3,11 @@
 //! both GUIDs a clone destroyed without a proof is reported by,
 //! and the three answers deleting a person's lock makes.
 
+use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    fixture,
     remove,
 };
+
 use crate::worktree_clone_removal_proof_and_plan::removal_forced_acts::{
     ForcedActs,
     THE_LOCKS_FILE,

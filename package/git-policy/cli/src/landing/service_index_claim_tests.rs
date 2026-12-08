@@ -32,10 +32,11 @@ use crate::landing::the_names_of_the_index_lock::Announce;
 use crate::landing::the_names_of_the_index_lock::lock_path_of;
 use crate::landing::the_names_of_the_index_lock::notice_every;
 use crate::service::service_fault::hooks;
+use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    fixture,
     remove,
 };
+
 
 /// A rename that does not replace,
 /// which refuses the names of claims and nothing else.

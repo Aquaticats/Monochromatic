@@ -1,10 +1,11 @@
 //! Entry comparison and source-stability checks on real filesystem trees.
 
 use super::*;
+use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    fixture,
     remove,
 };
+
 use crate::worktree_copying::worktree_copy_compare_entry_match::entry_matches;
 use crate::worktree_copying::worktree_copy_manifest::{
     EntryKind,

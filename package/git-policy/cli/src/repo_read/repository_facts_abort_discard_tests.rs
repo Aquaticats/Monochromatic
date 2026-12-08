@@ -42,10 +42,11 @@ use crate::repo_read::repository_facts_abort_discard_record::{
 };
 use crate::repo_read::repository_facts_abort_discard_worktree_entries::holds_an_entry;
 use crate::repo_read::the_facts_a_repository_reads::AbortDiscard;
+use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    fixture,
     remove,
 };
+
 use std::ffi::{
     OsStr,
     OsString,

@@ -20,10 +20,10 @@
 //! ```
 
 use super::strace_the_controls_run_under::{
-    NO_STRACE_CHILD_VARIABLE,
     decided,
     strace_available_or_acknowledged,
 };
+use super::the_statements_of_the_run::NO_STRACE_CHILD_VARIABLE;
 use crate::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::{
     ChildTest,
     finished,
@@ -77,7 +77,7 @@ const CHILD_VARIABLE: &str = "DISPOSABLE_TEST_FOLDERS_STRACE_CONTROL_CHILD";
 /// expect(() => decided('the control', undefined, false)).toThrow('CLI_GIT_STRACE_ABSENT_ACKNOWLEDGED');
 /// ```
 #[test]
-#[should_panic(expected = "no strace")]
+#[should_panic(expected = "have this run state that it has none")]
 fn a_run_that_states_nothing_fails_the_control_that_needs_the_tracer() {
     let _answer: Option<PathBuf> = decided("the rule's own control", None, false);
 }
@@ -181,7 +181,7 @@ fn the_absence_the_environment_states_decides_whether_a_control_fails() {
         "a run that states nothing fails the control: {unstated_said}"
     );
     assert!(
-        unstated_said.contains("no strace"),
+        unstated_said.contains("have this run state that it has none"),
         "the failure names the variable that would pass it: {unstated_said}"
     );
     assert!(

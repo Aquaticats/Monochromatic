@@ -29,7 +29,7 @@ use crate::health::doctor_zfs_route::staging_folder_checks::{
     StagingFolderFacts,
 };
 /// One fixture folder of this call's own.
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
+use crate::testing::test_support::fixture;
 /// The staging prefix every folder's name begins with.
 use crate::worktree_clone_unmount::staging_folder_name::STAGING_FOLDER_PREFIX;
 /// The owner and mode bits a fixture's folders are given.

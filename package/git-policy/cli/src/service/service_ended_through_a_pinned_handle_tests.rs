@@ -20,10 +20,11 @@ use super::*;
 /// import { fixture, spawnOwnedQuiet } from './testing/test_support.js';
 /// ```
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    fixture,
     spawn_owned_quiet,
 };
+
 use std::process::Child;
 use std::time::{
     Duration,

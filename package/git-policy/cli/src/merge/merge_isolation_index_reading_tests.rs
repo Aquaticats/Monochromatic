@@ -6,10 +6,11 @@ use super::*;
 use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
 /// Fixtures,
 /// and the counters that weigh a pass (`foundation/collected_elements_looked_at.rs`).
+use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    fixture,
     remove,
 };
+
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::{

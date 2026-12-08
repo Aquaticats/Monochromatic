@@ -26,7 +26,7 @@ use super::{
     mounts_at_slots,
     slot_path_of,
 };
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
+use crate::testing::test_support::fixture;
 use crate::worktree_clone_shutdown_unmount_pass::shutdown_unmount_pass_test_fixture_values::CONTAINER;
 use crate::zfs_mounted_dataset::mounted_dataset_instance::MountedDatasetInstance;
 use std::path::{

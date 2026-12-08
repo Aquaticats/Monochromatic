@@ -9,10 +9,11 @@
 
 use super::*;
 use crate::landing::landing_state_carried_by_its_task::in_a_landing_task;
+use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    fixture,
     remove,
 };
+
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::{
     git_context,

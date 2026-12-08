@@ -92,10 +92,6 @@ pub enum ServiceEnd {
 /// ```ts
 /// export { spawnOwned, ownGroup, groupOf } from '../testing/test_process_owner';
 /// ```
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::{
-    spawn_owned,
-};
-
 /// The commit services of one fixture,
 /// one per worktree as in production,
 /// stopped with the fixture.

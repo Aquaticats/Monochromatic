@@ -11,10 +11,11 @@ use crate::landing::service_land_follow::index_reset::IndexPaths;
 use crate::landing::service_land_follow_index_reset_git_questions::classify;
 use crate::landing::the_names_of_the_index_lock::storage_failure;
 use crate::repo_read::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE;
+use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    fixture,
     remove,
 };
+
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::recording_git::{
     recorded_starts,

@@ -138,10 +138,11 @@ fn a_forget_for_a_service_that_is_not_running_starts_nothing() {
     use crate::service::service_address_of_a_worktree::socket_address_of;
     use crate::service::service_host_of_a_worktree::ServiceHost;
     use crate::service::service_instance::longest_runtime_directory;
-    use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-        fixture,
+    use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
         remove,
     };
+};
     use crate::testing::runtime_directory_folders::{
         runtime_directory_parent,
         runtime_directory_under,
@@ -243,10 +244,11 @@ fn a_settled_records_values_reach_the_service_of_their_worktree() {
         ServiceMessage,
     };
     use crate::service::service_server_socket_binding::bind;
-    use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-        fixture,
+    use crate::testing::test_support::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
         remove,
     };
+};
     use crate::testing::runtime_directory_folders::{
         runtime_directory_parent,
         runtime_directory_under,

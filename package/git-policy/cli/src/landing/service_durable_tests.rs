@@ -9,10 +9,11 @@ use crate::landing::service_durable_the_background_sync_thread::BACKGROUND_SYNCE
 use crate::landing::service_durable_the_background_sync_thread::Pending;
 use crate::landing::service_durable_the_background_sync_thread::drain;
 use crate::landing::service_durable_the_background_sync_thread::sync_batch;
+use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    fixture,
     remove,
 };
+
 
 /// The names of the syncs a closure's landing queued or waited for,
 /// from the events of this thread.

@@ -11,10 +11,11 @@ use crate::subvolume::subvolume_journal_writes::{
     PRIVATE_FILE_MODE,
     write_exclusively,
 };
+use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    fixture,
     remove,
 };
+
 
 /// A fresh journal path in a fixture.
 fn journal_path(name: &str) -> (PathBuf, PathBuf) {

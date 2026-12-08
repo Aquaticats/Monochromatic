@@ -7,10 +7,11 @@
 use super::*;
 use crate::invocation::entry_zfs_slot_commands_the_unread_place::unplaced_refusal_of;
 use crate::invocation::forwarded_command::Route;
+use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    fixture,
     remove,
 };
+
 use crate::testing::fixture_zfs_binding_record::{
     RegisteredSlot,
     a_registered_slot,
