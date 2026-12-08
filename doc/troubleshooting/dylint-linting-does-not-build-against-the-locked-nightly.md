@@ -18,7 +18,7 @@ quoted from the run of 2026-11-30:
 
 ```text
 error[E0603]: enum `ErrorOutputType` is private
-   --> /home/user/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/dylint_linting-6.4.0/src/lib.rs:794:66
+   --> <cargo home>/registry/src/index.crates.io-1949cf8c6b5b557f/dylint_linting-6.4.0/src/lib.rs:794:66
     |
 794 |         rustc_session::EarlyDiagCtxt::new(rustc_session::config::ErrorOutputType::default());
     |                                                                  ^^^^^^^^^^^^^^ private enum
@@ -41,7 +41,7 @@ which the package's lock resolves to `6.4.0`
 and one function in it names the early diagnostic's output type:
 
 ```rust
-// /home/user/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/dylint_linting-6.4.0/src/lib.rs:792-796
+// <cargo home>/registry/src/index.crates.io-1949cf8c6b5b557f/dylint_linting-6.4.0/src/lib.rs:792-796
 #[rustversion::since(2024-03-05)]
 fn early_error(msg: impl Into<rustc_errors::DiagMessage>) -> ! {
     let handler =
@@ -168,6 +168,80 @@ Its selection link (`https://github.com/trailofbits/dylint/pull/2203`) was not o
 this round had no browser tool,
 the local installed source above is what the root cause rests on,
 and the PR is named for the next reader to check.
+
+## The same failure on `nightly-2026-12-08`
+
+Measured 2026-12-08T04:45:29-05:00 to 2026-12-08T04:48:34-05:00,
+from a worktree of the branch that wrote this section,
+before its merge of `main` at `af4b5d9ebb`,
+in scopes with `MemoryMax=8G`,
+`CPUQuota=200%`,
+`TasksMax=1024`,
+`IOWeight=1` and `RuntimeMaxSec=1200`.
+
+The pinned nightly has moved on
+(`toolchain.lock.json:455` is `nightly-2026-12-08`)
+and the closure library's lock still resolves `dylint_linting` to `6.4.0`
+(`package/linter/monochromatic-lint-closure/Cargo.lock:236` to `:238`),
+so the failure is unchanged in kind and changed in its own words.
+
+```sh
+mise exec -- .cache/toolchain-bin/monochromatic-lint <a file of the package>
+```
+
+Two shapes stand one behind the other.
+With the repository's `cargo` wrapper first in `PATH` the driver's build stops before anything is compiled
+(`doc/troubleshooting/dylint-driver-build-needs-a-rustup-proxy-cargo.md`),
+and the end of cargo's messages says:
+
+```text
+error: linking with `dylint-link` failed: exit status: 1
+ = note: Error: environment variable not found: RUSTUP_TOOLCHAIN
+```
+
+With `/usr/bin` first in `PATH` the rustup proxy `cargo` runs the driver's build,
+so the driver is built and the rule's own library stops instead.
+The linter quotes only the end of cargo's messages,
+so the header of the compiler's error is not in what it printed;
+what it printed is:
+
+```text
+    |
+ 44 | use crate::output::{ErrorOutputType, OutputType, OutputTypes, ResolveDocLinks};
+    |                     ^^^^^^^^^^^^^^^
+help: consider importing this enum instead
+    |
+794 -         rustc_session::EarlyDiagCtxt::new(rustc_session::config::ErrorOutputType::default());
+794 +         rustc_session::EarlyDiagCtxt::new(rustc_session::output::ErrorOutputType::default());
+    |
+
+error: could not compile `dylint_linting` (lib) due to 1 previous error
+```
+
+So the type is once more not reachable at the path `6.4.0`'s line 794 names.
+The path the compiler's own help suggests is the one the 2026-11-30 reading above found it in.
+The help line is the one E0603 carries,
+the error for a private item,
+which the run of 2026-11-30 printed with its header:
+the enum `ErrorOutputType` is private at the path line 794 names.
+The caret stands on `rustc_session`'s own import of that enum
+(`use crate::output::{...}`),
+and the help names the path at which the enum is public.
+
+What the linter reports either way is the same:
+one `core/processing-failure` finding,
+`rust/avoidable-closure could not check this package: cargo dylint exited with 1`,
+naming the package's `Cargo.toml` and no line a person wrote,
+and the run exits 2 even where every other rule is clean.
+A control on an unchanged non-test source file of the same crate
+(`package/mpm-shadow/cli/src/main.rs`) reports the same failure,
+so it is no file's change that causes it;
+the same control on a `*_tests.rs` file exits 0,
+because the repository configuration turns `rust/avoidable-closure` off for those
+(block `rust-exemptions` of `monochromatic-lint.config.jsonc`).
+No workaround above was applied:
+none of them is a round's to apply,
+for the reason this page gives.
 
 ## What a later reader has to check
 
