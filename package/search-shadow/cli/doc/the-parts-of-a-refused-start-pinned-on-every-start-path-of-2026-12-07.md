@@ -88,34 +88,43 @@ parts while the capped and announced controls stayed green.
 Read on 2026-12-07 against `main`,
 the four shadow crates print this of a refused start:
 
-- `pnpm-shadow` prints the same three parts for a refused start of its own,
-  with its own program's name in the label and `pnpm` where this crate names the tool the person typed
-  (`package/pnpm-shadow/cli/src/refused_start.rs`,
-  `the_message`).
 - This crate prints the same three parts,
   and the label,
   the number and the tool's name are now pinned by the controls of M1.
-- `cargo-shadow` prints its cause and then a status part of its own,
-  which says three things:
-  the number,
-  the shell convention,
-  and that nothing of the tool ran.
-  It names `cargo` where this crate names the typed tool,
-  and it prints no repair part before them,
-  so every refusal of that shadow is two parts
-  (`package/cargo-shadow/cli/src/refused_start.rs`,
-  `printed`).
-- `mpm-shadow` prints three parts for a start its launcher mode meets
-  (`package/mpm-shadow/cli/src/toolchain/launcher/starting_it.rs`),
-  whose status part says the number and the shell convention and leaves out that nothing of the tool ran.
-  A start its shadow mode meets gets a longer message of its own parts,
-  that same sentence indented among them,
-  and a separate part saying what completed
-  (`package/mpm-shadow/cli/src/start_failure.rs`,
-  `exit_status_sentence`).
+- What each of the other three prints is its own README's account,
+  which this page no longer gives (see the note below).
 
 The README and the doc of `exit_status_part` say that now,
 where both claimed one reading served every shadow.
+
+#### A note of 2026-12-07T23:03:33-05:00: the sibling accounts are removed from this section
+
+This section,
+as the round of this note found it,
+listed what each of the other three shadows prints for a refused start,
+each account copied from that shadow's source on 2026-12-07.
+Two of the three were wrong within hours of being written,
+and nothing went red anywhere:
+`cargo-shadow` merged a part of its own about ninety minutes later
+(`b9de35260d`,
+2026-12-07T19:26:31-05:00),
+so the count this section gave that shadow was already out of date,
+and the account this section gave of `mpm-shadow`'s launcher
+named one of the five arms that launcher had when this list was read.
+Both wrong accounts passed a read and a merge reader that each opened the sibling's source.
+The list is removed rather than corrected:
+no check of this crate reads a sibling's output,
+so any such sentence here is true only until that shadow's next release,
+and a copy of a sibling's output kept here would go stale again the same way.
+Each of the three says what its own refused start prints in its own README:
+`package/pnpm-shadow/cli/README.md`,
+`package/cargo-shadow/cli/README.md`,
+`package/mpm-shadow/cli/README.md`.
+What this crate prints is above,
+unchanged.
+The README and the doc of `exit_status_part` now say this crate's parts alone and name those three pages,
+and `tests/no_document_of_this_crate_says_what_a_sibling_shadow_prints.rs`
+fails on a document of this crate that says what another shadow prints.
 
 ### L1: the README says two parts or three
 

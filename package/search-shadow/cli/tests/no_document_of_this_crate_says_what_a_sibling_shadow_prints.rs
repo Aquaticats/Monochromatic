@@ -6,15 +6,14 @@
 //! (`.github/workflows/cargo-publish.yml`),
 //! so a sentence in it about a sibling's output is handed to a person with the binary,
 //! and the sibling it describes changes on its own round's schedule:
-//! the second-pass read of `0.2.3-alpha.8`
-//! (`doc/second-pass-read-of-0.2.3-alpha.8-of-2026-12-07.md`,
-//! M-1 and M-2)
-//! found two such sentences wrong within hours of the read that accepted them.
+//! the second-pass read of `0.2.3-alpha.8` found two of those sentences wrong within hours,
+//! and its M-1 and M-2 record them
+//! (`doc/second-pass-read-of-0.2.3-alpha.8-of-2026-12-07.md`).
 //! No check of this crate reads a sibling's source,
 //! so the only sentence about a refused start this crate can keep true is the one about its own.
 //! Each of the other three shadows says what its own refused start prints in its own README:
 //! `package/pnpm-shadow/cli/README.md`,
-//! `package/cargo-shadow/cli/README.md` and
+//! `package/cargo-shadow/cli/README.md`,
 //! `package/mpm-shadow/cli/README.md`.
 //! What this reading covers,
 //! and what it does not:
@@ -66,17 +65,20 @@ use std::path::PathBuf;
 const OTHER_SHADOWS: &[&str] = &["cargo-shadow", "mpm-shadow", "pnpm-shadow"];
 
 /// What:
-/// `const THE_WORDS_THAT_SAY_WHAT_A_PROGRAM_PRINTS: &[&str]` holds the words that, right after a sibling crate's name,
+/// `const THE_WORDS_THAT_SAY_WHAT_A_PROGRAM_PRINTS: &[&str]` holds the words that,
+/// right after a sibling crate's name,
 /// make the sentence a statement about that crate's output.
 /// Why:
 /// The crate that prints is the sentence's subject in English,
 /// so its name comes first and the printing word follows it,
 /// which is how every wrong sentence of this class was written;
-/// a name after "by", "of" or in a path is a sentence about where a file lives or who wrote it,
+/// a name after "by",
+/// "of" or in a path is a sentence about where a file lives or who wrote it,
 /// and those mentions are not this round's.
 /// `write` and `name` are not on the list:
 /// the identity copies say "the shape `mpm-shadow` writes" and "`pnpm-shadow` names nothing",
-/// which are about a record and a path, not about what a shadow prints.
+/// which are about a record and a path,
+/// not about what a shadow prints.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -126,7 +128,8 @@ const A_SOURCE_SUFFIX: &str = ".rs";
 /// each under the path a person opens it by,
 /// read as the compiler includes it.
 /// Why:
-/// A module doc, a comment and a test's own words are docs a maintainer meets as current,
+/// A module doc,
+/// a comment and a test's own words are docs a maintainer meets as current,
 /// and the sentence this ban is about can stand in any of them:
 /// the comment at `src/refused_start.rs` line 282 was one,
 /// and the doc of `exit_status_part` another.
@@ -140,13 +143,25 @@ const A_SOURCE_SUFFIX: &str = ".rs";
 /// ```
 const THE_SOURCES: &[(&str, &str)] = &[
     ("src/announce.rs", include_str!("../src/announce.rs")),
-    ("src/announce_tests.rs", include_str!("../src/announce_tests.rs")),
+    (
+        "src/announce_tests.rs",
+        include_str!("../src/announce_tests.rs"),
+    ),
     ("src/child_exit.rs", include_str!("../src/child_exit.rs")),
-    ("src/child_exit_tests.rs", include_str!("../src/child_exit_tests.rs")),
+    (
+        "src/child_exit_tests.rs",
+        include_str!("../src/child_exit_tests.rs"),
+    ),
     ("src/cli.rs", include_str!("../src/cli.rs")),
     ("src/constants.rs", include_str!("../src/constants.rs")),
-    ("src/exec_directly.rs", include_str!("../src/exec_directly.rs")),
-    ("src/invoked_name.rs", include_str!("../src/invoked_name.rs")),
+    (
+        "src/exec_directly.rs",
+        include_str!("../src/exec_directly.rs"),
+    ),
+    (
+        "src/invoked_name.rs",
+        include_str!("../src/invoked_name.rs"),
+    ),
     (
         "src/invoked_name_tests.rs",
         include_str!("../src/invoked_name_tests.rs"),
@@ -240,13 +255,19 @@ const THE_SOURCES: &[(&str, &str)] = &[
         include_str!("../src/policy_find_tests.rs"),
     ),
     ("src/policy_grep.rs", include_str!("../src/policy_grep.rs")),
-    ("src/policy_tests.rs", include_str!("../src/policy_tests.rs")),
+    (
+        "src/policy_tests.rs",
+        include_str!("../src/policy_tests.rs"),
+    ),
     (
         "src/policy_walk_tests.rs",
         include_str!("../src/policy_walk_tests.rs"),
     ),
     ("src/priority.rs", include_str!("../src/priority.rs")),
-    ("src/readable_path.rs", include_str!("../src/readable_path.rs")),
+    (
+        "src/readable_path.rs",
+        include_str!("../src/readable_path.rs"),
+    ),
     (
         "src/readable_path_tests.rs",
         include_str!("../src/readable_path_tests.rs"),
@@ -256,15 +277,24 @@ const THE_SOURCES: &[(&str, &str)] = &[
         "src/real_binary_tests.rs",
         include_str!("../src/real_binary_tests.rs"),
     ),
-    ("src/refused_start.rs", include_str!("../src/refused_start.rs")),
+    (
+        "src/refused_start.rs",
+        include_str!("../src/refused_start.rs"),
+    ),
     (
         "src/refused_start_tests.rs",
         include_str!("../src/refused_start_tests.rs"),
     ),
     ("src/rg_config.rs", include_str!("../src/rg_config.rs")),
-    ("src/rg_config_tests.rs", include_str!("../src/rg_config_tests.rs")),
+    (
+        "src/rg_config_tests.rs",
+        include_str!("../src/rg_config_tests.rs"),
+    ),
     ("src/rg_flags.rs", include_str!("../src/rg_flags.rs")),
-    ("src/rg_flags_tests.rs", include_str!("../src/rg_flags_tests.rs")),
+    (
+        "src/rg_flags_tests.rs",
+        include_str!("../src/rg_flags_tests.rs"),
+    ),
     (
         "src/rg_flags_the_long_flags.rs",
         include_str!("../src/rg_flags_the_long_flags.rs"),
@@ -316,7 +346,10 @@ const THE_SOURCES: &[(&str, &str)] = &[
         "src/stdin_kind_tests.rs",
         include_str!("../src/stdin_kind_tests.rs"),
     ),
-    ("src/test_scratch.rs", include_str!("../src/test_scratch.rs")),
+    (
+        "src/test_scratch.rs",
+        include_str!("../src/test_scratch.rs"),
+    ),
     (
         "src/test_scratch_tests.rs",
         include_str!("../src/test_scratch_tests.rs"),
@@ -339,7 +372,8 @@ const THE_SOURCES: &[(&str, &str)] = &[
 /// or the empty text when it holds none.
 /// Why:
 /// A finding is asked about the word right after a sibling's name,
-/// and punctuation, a closing backtick and line breaks stand between the two:
+/// and punctuation,
+/// a closing backtick and line breaks stand between the two:
 /// "`` `mpm-shadow` print ``" and "`` `mpm-shadow`'s ``" both have to be read by what follows the name.
 ///
 /// In TS you'd write (pseudocode):
@@ -359,22 +393,25 @@ fn the_first_word(text: &str) -> &str {
     };
     // What: `end` is where that word ends, which is the first character that is neither a letter nor a digit.
     // Why: `print` is asked about as a whole word, so `prints` and `printing` are its own entries in the list.
-    let end: usize = match text[start..].find(|character: char| return !character.is_ascii_alphanumeric())
-    {
-        Some(offset) => start + offset,
-        // What: the word runs to the end of the text.
-        // Why: the last word of a line is a word like any other.
-        None => text.len(),
-    };
+    let end: usize =
+        match text[start..].find(|character: char| return !character.is_ascii_alphanumeric()) {
+            Some(offset) => start + offset,
+            // What: the word runs to the end of the text.
+            // Why: the last word of a line is a word like any other.
+            None => text.len(),
+        };
     return &text[start..end];
 }
 
 /// What:
 /// `fn the_word_that_follows(lines: &[&str], index: usize, after_the_name: usize) -> &str`
 /// is the word a reader meets right after a sibling's name,
-/// on that name's own line or, when the name ends its line, on the next line that holds one,
+/// on that name's own line or,
+/// when the name ends its line,
+/// on the next line that holds one,
 /// and `<'lines>` is how long the answer lives:
-/// the word is a slice of one of those lines, so it is readable exactly as long as they are.
+/// the word is a slice of one of those lines,
+/// so it is readable exactly as long as they are.
 /// Why:
 /// The README and the doc comments break their lines at word boundaries,
 /// so a name and the printing word after it can stand on two lines:
@@ -406,8 +443,9 @@ fn the_word_that_follows<'lines>(
     while next < lines.len() {
         // What: `without_markers` is that line with its comment markers and indentation taken off.
         // Why: a source line's first characters are `///`, `//!` or `//`, which are not the word a person reads first.
-        let without_markers: &str = lines[next]
-            .trim_start_matches(|character: char| return character == '/' || character.is_whitespace());
+        let without_markers: &str = lines[next].trim_start_matches(|character: char| {
+            return character == '/' || character.is_whitespace();
+        });
         // What: `next_word` is that line's first word, or the empty text when it holds none.
         // Why: a line of a fenced code block holds punctuation and no word.
         let next_word: &str = the_first_word(without_markers);
@@ -433,7 +471,10 @@ fn the_word_that_follows<'lines>(
 /// ```ts
 /// const findingsIn = (name: string, text: string): string[] => text.split('\n').flatMap((line, index) => OTHER_SHADOWS.flatMap((other) => placesOf(line, other).filter((at) => THE_WORDS_THAT_SAY_WHAT_A_PROGRAM_PRINTS.includes(theWordThatFollows(lines, index, at).toLowerCase())).map((at) => `${name}:${index + 1} names ${other} and says what it prints`)))
 /// ```
-fn findings_in(name: &str, text: &str) -> Vec<String> {
+fn findings_in(
+    name: &str,
+    text: &str,
+) -> Vec<String> {
     // What: `lines` is the document split at its line ends, one entry per line, which the line numbers count.
     // Why: a finding names the line a person opens, so the reading counts lines rather than characters.
     let lines: Vec<&str> = text.lines().collect();
@@ -474,7 +515,9 @@ fn findings_in(name: &str, text: &str) -> Vec<String> {
 
 /// What:
 /// `fn source_files_below(folder: &Path, shown_as: &str) -> Vec<String>` is every file below `folder` whose name ends
-/// in `.rs`, each named as `shown_as` and the path below it, sorted.
+/// in `.rs`,
+/// each named as `shown_as` and the path below it,
+/// sorted.
 /// Why:
 /// The ban reads a written-out list of sources because `include_str!` takes a literal path,
 /// and this walk is the folder's own answer,
@@ -488,7 +531,10 @@ fn findings_in(name: &str, text: &str) -> Vec<String> {
 ///   return found.sort()
 /// }
 /// ```
-fn source_files_below(folder: &Path, shown_as: &str) -> Vec<String> {
+fn source_files_below(
+    folder: &Path,
+    shown_as: &str,
+) -> Vec<String> {
     // What: `found` is the list of files this walk answers, one entry per source file.
     // Why: it is compared whole with the list the ban was written with.
     let mut found: Vec<String> = Vec::new();
@@ -591,10 +637,12 @@ fn every_source_file_of_this_crate_is_one_the_ban_reads() {
     let found: Vec<String> = source_files_below(&folder, THE_SOURCES_FOLDER);
     // What: `listed` is the ban's list of sources, in the same shape and order.
     // Why: the two are compared whole, so both an extra file and a missing one are told apart.
-    let listed: Vec<String> = THE_SOURCES.iter().map(|pair| return pair.0.to_string()).collect();
+    let listed: Vec<String> = THE_SOURCES
+        .iter()
+        .map(|pair| return pair.0.to_string())
+        .collect();
     assert_eq!(
-        found,
-        listed,
+        found, listed,
         "the ban reads the source files it names, so a source file added to the crate is named there too, and one removed is taken out",
     );
 }

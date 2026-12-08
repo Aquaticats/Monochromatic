@@ -278,8 +278,8 @@ impl RefusedStart {
         // What:     `self.advice()` is the sentence that says what to check, or nothing when no cause was recognised.
         // Why:      A made-up sentence would name a cause nothing measured, so that case prints no repair part.
         if let Some(advice) = self.advice() {
-            // What:     `parts.push(...)` appends the repair part, under the label the other shadows use for it.
-            // Why:      `pnpm-shadow` and `mpm-shadow` print `what to do:` here, so one reading serves all of them.
+            // What:     `parts.push(...)` appends the repair part, under the label `pnpm-shadow` uses for it.
+            // Why:      A person who meets one shadow's refusal then reads the other's repair without learning a second label, and the words of both are that shadow's README to say (`package/pnpm-shadow/cli/README.md`).
             parts.push(shown_on_one_line(&format!(
                 "search-shadow: what to do: {advice}"
             )));
@@ -563,28 +563,18 @@ impl RefusedStart {
 /// which would keep a borrowed case alive).
 /// Why:
 /// A person who meets the number in a shell reads no reason for it anywhere else.
-/// `pnpm-shadow` prints this same sentence for the same event,
-/// with its own program's name in the label and `pnpm` where this one names the tool the person typed,
-/// so a person meets the same three parts whichever of the two shadows refuses
-/// (`package/pnpm-shadow/cli/src/refused_start.rs`,
+/// The words of this part were borrowed from `pnpm-shadow`'s for the same event
+/// when this function was written,
+/// with this shadow's name in the label and the typed tool where that shadow names `pnpm`,
+/// and they follow those as they stood then
+/// (`package/pnpm-shadow/cli/README.md`,
+/// section "The three parts of a refused start";
+/// `package/pnpm-shadow/cli/src/refused_start.rs`,
 /// `the_message`).
-/// The two other shadows this project ships do not print these parts yet (read 2026-12-07):
-/// `cargo-shadow` prints its cause and then a status part of its own,
-/// which says three things:
-/// the number,
-/// the shell convention,
-/// and that nothing of the tool ran.
-/// It names `cargo` where this one names the tool the person typed,
-/// and it prints no repair part before them,
-/// so every refusal of that shadow is two parts
-/// (`package/cargo-shadow/cli/src/refused_start.rs`,
-/// `printed`),
-/// and `mpm-shadow` prints three parts for a start its launcher mode meets,
-/// whose status part says the number and the shell convention and leaves out that nothing of the tool ran,
-/// and a longer message of its own parts for a start its shadow mode meets,
-/// with that same sentence indented and a separate part saying what completed
-/// (`package/mpm-shadow/cli/src/start_failure.rs`,
-/// `exit_status_sentence`).
+/// What each shadow of this repository prints is its own README to say:
+/// this doc says this crate's part alone,
+/// because no check of this crate reads a sibling's output
+/// (`tests/no_document_of_this_crate_says_what_a_sibling_shadow_prints.rs`).
 /// A control reads the label,
 /// the number and the tool's name out of the printed part itself,
 /// and holds the part equal to this function's answer,

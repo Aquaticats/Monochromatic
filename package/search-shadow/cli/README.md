@@ -992,29 +992,23 @@ the cause and the status,
 with no part naming a repair,
 so a start it cannot make prints two parts or three.
 
-The shape is `pnpm-shadow`'s for the same event,
-and `pnpm-shadow` prints these same three parts for a refused start of its own,
-with its own program's name in the label and its tool's name in place of this one
+The shape and the words of these three parts were borrowed from `pnpm-shadow`'s
+for the same event when this crate's were written
 (`package/pnpm-shadow/cli/src/refused_start.rs`,
-`the_message`),
-so a person who meets either of the two shadows reads the same parts.
-The two other shadows this project ships do not print them yet (read on 2026-12-07):
-`cargo-shadow` prints its cause and then a status part of its own,
-which says three things:
-the number,
-the shell convention,
-and that nothing of the tool ran.
-It names `cargo` where this part names the tool the person typed,
-and it prints no repair part before them,
-so every refusal of that shadow is two parts
-(`package/cargo-shadow/cli/src/refused_start.rs`,
-`printed`),
-and `mpm-shadow` prints three parts for a start its own launcher mode meets,
-whose status part says the number and the shell convention and leaves out that nothing of the tool ran,
-and a longer message of its own parts for a start its shadow mode meets,
-with that same sentence indented and a separate part saying what completed
-(`package/mpm-shadow/cli/src/start_failure.rs`,
-`exit_status_sentence`).
+`the_message`).
+This page says what this crate prints and no more:
+a sentence about another shadow's output has no check behind it here,
+and the two such sentences this page carried were found false within hours of the read that accepted them
+(`doc/second-pass-read-of-0.2.3-alpha.8-of-2026-12-07.md`,
+M-1 and M-2),
+so both are gone.
+Each shadow of this repository says what it prints in its own README:
+`package/pnpm-shadow/cli/README.md`,
+`package/cargo-shadow/cli/README.md`,
+`package/mpm-shadow/cli/README.md`.
+A control reads this page and every source file of the crate
+and fails on a passage that says what another shadow prints
+(`tests/no_document_of_this_crate_says_what_a_sibling_shadow_prints.rs`).
 The parts are built in `src/refused_start.rs`
 and written by one function that gives each part its own line end,
 so a line break inside a part (one a path or the system's own words holds)
@@ -1055,8 +1049,11 @@ chosen from the causes this crate can tell apart:
 - The chosen file turned out to be a shadow.
   The second part names the shadow and says to put the real tool first on PATH.
 
-The third part is the one `pnpm-shadow` prints for the same event,
-with this shadow's name in its label and the typed tool's name where that shadow names `pnpm`.
+The third part is `pnpm-shadow`'s sentence for the same event,
+as it stood when this crate's was written,
+with this shadow's name in its label and the typed tool's name in the sentence
+(`package/pnpm-shadow/cli/README.md`,
+section "The three parts of a refused start").
 It says that the command reports `126`,
 the shell convention for a program that was found and could not be started,
 rather than a status of the tool's own,
