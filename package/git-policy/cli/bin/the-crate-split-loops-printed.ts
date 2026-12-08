@@ -245,6 +245,24 @@ function groupLines({ reading, }: {
 }
 
 /**
+ One count of uses with the verb that agrees with it, so a line never reads `1 uses run`.
+
+ @param count - how many uses the direction holds
+
+ @returns the count and its verb, as one phrase
+
+ @example
+ ```ts
+ const phrase = usesRunning({ count: 1 });
+ ```
+ */
+function usesRunning({ count, }: {
+  readonly count: number;
+},): string {
+  return count === 1 ? '1 use runs' : `${String(count,)} uses run`;
+}
+
+/**
  The lines of one pair of target folders that use each other: its two directions' uses and the word that ends it.
 
  @param pair - the pair to print
@@ -294,11 +312,9 @@ function pairLines({
     } to the other folder of the pair, ${pair.moved
       .length
       === 0 ? 'none named' : firstFew(pair.moved,)}, and after the`
-      + ` move ${String(pair.afterTheMove
-        .firstToSecond,)} uses run ${pair.first} -> ${pair.second} and ${
-        String(pair.afterTheMove
-          .secondToFirst,)
-      } run ${pair.second} -> ${pair.first}`;
+      + ` move ${usesRunning({ count: pair.afterTheMove.firstToSecond, },)} ${pair.first} -> ${pair.second} and ${
+        usesRunning({ count: pair.afterTheMove.secondToFirst, },)
+      } ${pair.second} -> ${pair.first}`;
   return [
     `folder pair ${String(at + 1,)} of ${String(of,)}: ${pair.first} and ${pair.second}: ${ending}`,
     `  ${pair.first} -> ${pair.second}: ${String(pair.firstToSecond
