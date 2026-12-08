@@ -162,6 +162,62 @@ const A_DOOR_HOLDING_A_PRIVATE_USE: &[&str] = &[
 ];
 
 /// What:
+/// The line a fixture's item under a `pub(in ...)` visibility stands on,
+/// which its control expects the finding to name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_FIXTURE_PUB_IN_ITEM = 'pub(in crate) struct Hidden;';
+/// ```
+const THE_FIXTURE_PUB_IN_ITEM: &str = "pub(in crate) struct Hidden;";
+
+/// What:
+/// The lines of a fixture index that holds an item under a `pub(in ...)` visibility,
+/// which an index may not hold.
+/// Why:
+///  the visibility word opens the line and the item ends it with a `;`,
+///  which is the shape a reading that asks only those two things takes for a `mod` line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_DOOR_HOLDING_A_PUB_IN_ITEM = ['//! A folder\'s index.', 'pub mod a_file;', '', 'pub(in crate) struct Hidden;'];
+/// ```
+const A_DOOR_HOLDING_A_PUB_IN_ITEM: &[&str] = &[
+    "//! A folder's index.",
+    "pub mod a_file;",
+    "",
+    "pub(in crate) struct Hidden;",
+];
+
+/// What:
+/// The line a fixture's attributed item stands on,
+/// which its control expects the finding to name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_FIXTURE_ATTRIBUTED_ITEM = '#[cfg(test)] fn the_stand_in() {}';
+/// ```
+const THE_FIXTURE_ATTRIBUTED_ITEM: &str = "#[cfg(test)] fn the_stand_in() {}";
+
+/// What:
+/// The lines of a fixture index that holds an attribute and an item on the same line,
+/// which an index may not hold.
+/// Why:
+///  an attribute stands above its item and a line that opens with one is read for what follows it,
+///  so this shape is only caught by a reading that reads on after the attribute.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_DOOR_HOLDING_AN_ATTRIBUTED_ITEM = ['//! A folder\'s index.', 'pub mod a_file;', '', '#[cfg(test)] fn the_stand_in() {}'];
+/// ```
+const A_DOOR_HOLDING_AN_ATTRIBUTED_ITEM: &[&str] = &[
+    "//! A folder's index.",
+    "pub mod a_file;",
+    "",
+    "#[cfg(test)] fn the_stand_in() {}",
+];
+
+/// What:
 /// The lines of a fixture index that holds an inline module body,
 /// which an index may not hold.
 /// Why:
@@ -376,6 +432,45 @@ fn a_fixture_index_holding_an_inline_module_is_refused_with_its_name() {
     assert!(
         finding.contains("the_destruction_plans_writer"),
         "the finding must name the module, and it reads: {finding}"
+    );
+}
+
+/// An item under a `pub(in ...)` visibility is refused with its own number.
+#[test]
+fn a_fixture_index_holding_a_pub_in_visibility_on_an_item_is_refused_with_its_number() {
+    // What: `expected` is the number the fixture's own item line stands on.
+    let expected: usize = line_number_of(
+        an_index_of(A_DOOR_HOLDING_A_PUB_IN_ITEM).as_str(),
+        THE_FIXTURE_PUB_IN_ITEM,
+    );
+    let finding: String = the_one_finding_of(an_index_of(A_DOOR_HOLDING_A_PUB_IN_ITEM).as_str());
+    assert!(
+        finding.contains(format!("line {expected} ").as_str()),
+        "the finding must name line {expected}, and it reads: {finding}"
+    );
+    assert!(
+        finding.contains(THE_FIXTURE_PUB_IN_ITEM),
+        "the finding must quote the line, and it reads: {finding}"
+    );
+}
+
+/// An attribute and an item on the same line are refused with that line's number.
+#[test]
+fn a_fixture_index_holding_an_attribute_and_an_item_on_one_line_is_refused_with_its_number() {
+    // What: `expected` is the number the fixture's own attributed line stands on.
+    let expected: usize = line_number_of(
+        an_index_of(A_DOOR_HOLDING_AN_ATTRIBUTED_ITEM).as_str(),
+        THE_FIXTURE_ATTRIBUTED_ITEM,
+    );
+    let finding: String =
+        the_one_finding_of(an_index_of(A_DOOR_HOLDING_AN_ATTRIBUTED_ITEM).as_str());
+    assert!(
+        finding.contains(format!("line {expected} ").as_str()),
+        "the finding must name line {expected}, and it reads: {finding}"
+    );
+    assert!(
+        finding.contains(THE_FIXTURE_ATTRIBUTED_ITEM),
+        "the finding must quote the whole line, and it reads: {finding}"
     );
 }
 
