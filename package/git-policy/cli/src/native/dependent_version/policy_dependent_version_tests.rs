@@ -52,12 +52,9 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
 /// The lifecycle points.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
 /// Shared fixture directories and real Git.
-use crate::testing::test_support::{
-    fixture,
-    git,
-    remove,
-    repository,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 /// Owned operating-system text.
 use std::ffi::OsString;
 /// Unix permission bits.
@@ -461,7 +458,7 @@ fn conflict_elsewhere(repo: &Path) {
         repo,
         &["commit", "--quiet", "--message=main", "--", "x.txt"],
     );
-    let _ = crate::testing::test_support::git_output(repo, &["merge", "--quiet", "side"]);
+    let _ = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(repo, &["merge", "--quiet", "side"]);
 }
 
 /// Content the planner cannot use,
@@ -663,7 +660,7 @@ fn commit_naming(
     paths: &[&str],
 ) -> (LifecycleContent, PathBuf) {
     let head: String = String::from_utf8_lossy(
-        crate::testing::test_support::git(repo, &["rev-parse", "HEAD"])
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(repo, &["rev-parse", "HEAD"])
             .stdout
             .as_slice(),
     )

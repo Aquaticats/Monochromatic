@@ -7,10 +7,7 @@
 
 use super::*;
 use crate::standards_review::standards_review_entry::SHORT_SHA_LENGTH;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 

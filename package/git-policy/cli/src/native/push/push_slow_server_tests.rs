@@ -31,15 +31,10 @@ use crate::push::push_progress::Patience;
 use crate::push::push_wait_until_done::WAIT_NOTE_PHRASE;
 use crate::push::stop_cause_and_words::STOPPED_EXIT_CODE;
 use crate::testing::smart_http_support::SmartHttp;
-use crate::testing::test_support::{
-    REAL_GIT,
-    fixture,
-    git,
-    git_text,
-    remove,
-    repository,
-    scratch_environment,
-};
+use crate::testing::test_support::{REAL_GIT, git_text, scratch_environment};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::ffi::OsString;
 use std::io::Read;
 use std::net::TcpListener;

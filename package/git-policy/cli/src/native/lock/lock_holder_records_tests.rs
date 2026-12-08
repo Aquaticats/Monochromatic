@@ -31,11 +31,7 @@ use crate::lock::lock_holder_records::{
     record_text,
 };
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-    spawn_owned_quiet,
-};
+use crate::testing::disposable_test_folders::{fixture, remove, spawn_owned_quiet};
 use std::path::{
     Path,
     PathBuf,
@@ -253,7 +249,7 @@ fn a_record_of_a_finished_command_is_swept_and_one_a_lock_needs_is_kept() {
     //  nothing to read: `talk` printed its usage and exited at once, and the read lost that race whenever the host woke
     //  this thread late (issue 6574). Quiet, because nothing reads its output and a stream left open holds this run's own
     //  output open after the control ended.
-    let mut helper: std::process::Child = crate::testing::test_support::spawn_owned_quiet(
+    let mut helper: std::process::Child = crate::testing::disposable_test_folders::spawn_owned_quiet(
         std::process::Command::new("sleep").arg(HELPER_HOLD_SECONDS),
     )
     .expect("a helper starts");

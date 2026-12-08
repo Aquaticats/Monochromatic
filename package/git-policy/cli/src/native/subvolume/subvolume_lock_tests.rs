@@ -5,10 +5,7 @@
 //!  and release that never touches another lock.
 
 use super::*;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 
 /// A tree with a main `.git`,
 /// two administrative directories of linked worktrees and a stray file among them.

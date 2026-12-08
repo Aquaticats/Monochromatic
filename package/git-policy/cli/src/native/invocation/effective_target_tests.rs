@@ -23,10 +23,7 @@ use super::{
     mise_data_dir,
     uv_cache_dir,
 };
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use crate::worktree::worktree_identity::WorktreeIdentity;
 use std::ffi::OsString;
 use std::path::{

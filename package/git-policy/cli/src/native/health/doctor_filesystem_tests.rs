@@ -11,14 +11,11 @@ use crate::health::doctor::{
     doctor_action,
     doctor_action_with_section,
 };
-use crate::testing::test_support::{
-    executable,
-    fixture,
-    git,
-    git_context,
-    remove,
-    repository,
-};
+use crate::testing::test_support::fixture_executable::executable;
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::git_context;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::ffi::OsStr;
 use std::os::unix::fs::MetadataExt;

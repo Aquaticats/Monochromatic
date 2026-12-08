@@ -2,10 +2,7 @@
 //! and for the sentence that stops the merge there.
 
 use super::*;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 /// `PathBuf` is an owned filesystem path.
 use std::path::PathBuf;
 

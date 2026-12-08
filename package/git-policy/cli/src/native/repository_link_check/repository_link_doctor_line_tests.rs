@@ -9,10 +9,7 @@ use crate::repository_link_check::repository_link_fixture_probe::{
 };
 use crate::repository_link_check::repository_link_identity::IDENTITY_RELATIVE_PATH;
 use crate::repository_link_check::repository_link_probe::EntryKind;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use std::path::PathBuf;
 
 const LINK: &str = "/home/u/Monochromatic";

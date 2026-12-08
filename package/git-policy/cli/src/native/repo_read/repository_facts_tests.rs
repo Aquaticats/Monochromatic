@@ -28,12 +28,9 @@ use crate::repo_read::repository_facts_git_provider::{
 };
 use crate::repo_read::repository_location::RepositoryLocation;
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
-use crate::testing::test_support::{
-    REAL_GIT,
-    executable,
-    fixture,
-    remove,
-};
+use crate::testing::test_support::REAL_GIT;
+use crate::testing::test_support::fixture_executable::executable;
+use crate::testing::disposable_test_folders::{fixture, remove};
 use crate::worktree::worktree_identity::WorktreeIdentity;
 use std::ffi::{
     OsStr,

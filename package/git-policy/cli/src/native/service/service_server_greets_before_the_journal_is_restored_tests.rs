@@ -25,10 +25,8 @@ use crate::service::service_protocol_messages_and_name_checks::{
 };
 use crate::service::service_server_batch_and_idle_limits::IDLE_EXIT;
 use crate::service::service_server_serve_settings::ServeSettings;
-use crate::testing::test_support::{
-    git_text,
-    repository,
-};
+use crate::testing::test_support::git_text;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::io::{
     BufReader,
     Write,
@@ -76,7 +74,7 @@ fn world(label: &str) -> World {
         .join(format!("sbjr-{}-{label}", std::process::id()));
     let _stale = std::fs::remove_dir_all(&socket_directory);
     std::fs::create_dir_all(&socket_directory).expect("short directory");
-    let root: PathBuf = crate::testing::test_support::fixture(
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture(
         format!("service-greets-before-the-journal-{label}").as_str(),
     );
     let repo: PathBuf = repository(root.as_path(), "repo");
@@ -209,7 +207,7 @@ fn a_client_is_greeted_beaten_and_landed_while_the_journals_plan_gives_no_answer
     });
     // The read it holds can only be reached after the acceptor started, so this says the service is up and its journal is not read.
     let reached_the_read: Option<bool> =
-        crate::testing::test_support::finished_within_at(PATIENCE, move || {
+        crate::testing::test_support::test_support_wait_bounds::finished_within_at(PATIENCE, move || {
             return reached.blocking_recv().is_ok();
         });
     assert_eq!(

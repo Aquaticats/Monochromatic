@@ -169,7 +169,7 @@ fn only_the_variables_that_name_a_transport_mark_one() {
 #[test]
 fn a_value_is_taken_by_its_own_record_only() {
     let git_dir: PathBuf =
-        crate::testing::test_support::fixture_with_prefix("native-push-programs", "one-record");
+        crate::testing::disposable_test_folders::fixture_with_prefix("native-push-programs", "one-record");
     let first: PushPrograms = of(environment(&[("PATH", "/first/bin")]).as_slice());
     let second: PushPrograms = of(environment(&[("PATH", "/second/bin")]).as_slice());
     remember(git_dir.as_path(), "push-aaa-b", first.clone());
@@ -200,7 +200,7 @@ fn a_value_is_taken_by_its_own_record_only() {
 #[test]
 fn a_record_held_again_takes_the_newer_values_and_forgetting_removes_them() {
     let git_dir: PathBuf =
-        crate::testing::test_support::fixture_with_prefix("native-push-programs", "held-again");
+        crate::testing::disposable_test_folders::fixture_with_prefix("native-push-programs", "held-again");
     let older: PushPrograms = of(environment(&[("PATH", "/older/bin")]).as_slice());
     let newer: PushPrograms = of(environment(&[("PATH", "/newer/bin")]).as_slice());
     remember(git_dir.as_path(), "push-aaa-b", older);
@@ -226,9 +226,9 @@ fn a_record_held_again_takes_the_newer_values_and_forgetting_removes_them() {
 #[test]
 fn giving_up_a_worktree_gives_up_its_own_values_only() {
     let gone: PathBuf =
-        crate::testing::test_support::fixture_with_prefix("native-push-programs", "gone");
+        crate::testing::disposable_test_folders::fixture_with_prefix("native-push-programs", "gone");
     let kept: PathBuf =
-        crate::testing::test_support::fixture_with_prefix("native-push-programs", "kept");
+        crate::testing::disposable_test_folders::fixture_with_prefix("native-push-programs", "kept");
     let programs: PushPrograms = of(environment(&[("PATH", "/usr/bin")]).as_slice());
     remember(gone.as_path(), "push-aaa-b", programs.clone());
     remember(kept.as_path(), "push-aaa-b", programs.clone());

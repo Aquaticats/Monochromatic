@@ -1,10 +1,7 @@
 //! Controls for the path Git's own reading resolves one operand to.
 
 use super::*;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 
 /// What:
 ///  A path that stands resolves to itself with every link on the way followed,

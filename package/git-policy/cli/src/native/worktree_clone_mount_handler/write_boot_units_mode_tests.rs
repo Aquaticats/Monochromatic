@@ -80,7 +80,7 @@ impl Fixture {
     /// with a record naming a checkout inside it.
     fn new(name: &str) -> Fixture {
         let folder: PathBuf =
-            crate::testing::test_support::fixture(format!("write-boot-units-{name}").as_str());
+            crate::testing::disposable_test_folders::fixture(format!("write-boot-units-{name}").as_str());
         let fixture: Fixture = Fixture {
             folder,
         };
@@ -626,7 +626,7 @@ fn a_plan_path_outside_the_unit_folder_is_refused() {
 /// ```
 #[test]
 fn the_read_answers_write_for_a_missing_file_and_stand_for_this_builds_text() {
-    let root: PathBuf = crate::testing::test_support::fixture("write-boot-units-needs");
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture("write-boot-units-needs");
     let missing: InstalledUnitFile = InstalledUnitFile {
         path: Path::new(SYSTEM_UNIT_DIRECTORY).join("a.service"),
         text: String::from("[Unit]\nDescription=a\n"),

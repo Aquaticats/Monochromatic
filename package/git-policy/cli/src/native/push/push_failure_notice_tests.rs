@@ -40,10 +40,7 @@ impl<Name: Fn(&str) -> String> CommitNamer for Name {
 }
 /// The line every failed-push notice ends with.
 use crate::push::auto_push::PUSH_FAILED_NOTE;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 
 const COMMIT: &str = "0123456789abcdef0123456789abcdef01234567";
 const OTHER_COMMIT: &str = "89abcdef0123456789abcdef0123456789abcdef";
@@ -1492,7 +1489,7 @@ fn a_notice_that_is_a_named_pipe_is_answered_at_once() {
     )
     .expect("a named pipe where a notice goes");
     let inside: PathBuf = root.clone();
-    let answered = crate::testing::test_support::finished_within(move || {
+    let answered = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
         return take_push_failures(inside.as_path());
     });
     let Some(texts) = answered else {
@@ -1530,7 +1527,7 @@ fn a_record_whose_line_the_stream_could_not_take_stays_for_the_next_command() {
             let notices: Vec<Notice> = push_failures(root.as_path());
             assert_eq!(notices.len(), 1, "one record to show");
             let mut notes =
-                crate::testing::test_support::standard_error_whose_writer_refuses_every_line();
+                crate::testing::test_support::fixture_notice_sinks::standard_error_whose_writer_refuses_every_line();
             let refused: std::io::Result<()> = notices[0].show(&mut notes);
             assert!(
                 refused.is_err(),

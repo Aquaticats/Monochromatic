@@ -494,7 +494,7 @@ fn every_excused_file_still_names_a_place() {
 #[test]
 fn the_scan_finds_a_planted_read() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("source-guard-session-places");
+        crate::testing::disposable_test_folders::fixture("source-guard-session-places");
     write_tree(
         root.as_path(),
         &[
@@ -530,5 +530,5 @@ fn the_scan_finds_a_planted_read() {
         "the planted read of each place, the declaration that holds one, and the message that names that \
          declaration were not the findings"
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }

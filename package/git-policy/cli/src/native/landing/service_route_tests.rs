@@ -24,10 +24,7 @@ use crate::service::service_instance::{
 };
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use std::ffi::OsStr;
 
 const GIT: &str = "/usr/bin/git";
@@ -427,7 +424,7 @@ fn the_worktree_git_directory_keeps_a_path_that_is_not_text() {
     let root: PathBuf = fixture("route-git-dir-not-utf8");
     let repo: PathBuf = root.join(std::ffi::OsString::from_vec(b"rep\xefo".to_vec()));
     std::fs::create_dir(repo.as_path()).expect("repository directory");
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["init", "--quiet", "--initial-branch=main"],
     );
@@ -466,7 +463,7 @@ fn the_worktree_git_directory_keeps_a_trailing_space_or_line_feed() {
         let worktree: PathBuf = root.join(format!("worktree-{label}"));
         std::fs::create_dir(worktree.as_path()).expect("worktree directory");
         let metadata: PathBuf = root.join(name);
-        crate::testing::test_support::git(
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
             root.as_path(),
             &[
                 "init",

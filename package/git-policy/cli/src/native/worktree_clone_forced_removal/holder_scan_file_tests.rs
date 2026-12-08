@@ -43,7 +43,7 @@ fn a_clear_scan(
 /// with the mode the design gives the results folder,
 /// under the crate's own fixture root and removed by the control that made it.
 fn a_folder(name: &str) -> (PathBuf, ScanFile) {
-    let tree: PathBuf = crate::testing::test_support::fixture_root().join(name);
+    let tree: PathBuf = crate::testing::fixture_support_shared_by_both_test_targets::fixture_root().join(name);
     let _removed: std::io::Result<()> = std::fs::remove_dir_all(&tree);
     std::fs::create_dir_all(&tree).expect("the fixture folder");
     std::fs::set_permissions(&tree, std::fs::Permissions::from_mode(0o755))

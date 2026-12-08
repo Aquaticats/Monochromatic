@@ -640,7 +640,7 @@ fn no_release_sentence_interpolates_a_name_another_program_chose_without_the_esc
 /// ```
 #[test]
 fn the_scan_finds_a_planted_sentence_that_does_not_show_its_name() {
-    let root: PathBuf = crate::testing::test_support::fixture("source-guard-process-names");
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture("source-guard-process-names");
     write_tree(
         root.as_path(),
         &[
@@ -667,7 +667,7 @@ fn the_scan_finds_a_planted_sentence_that_does_not_show_its_name() {
         vec![String::from("reader.rs:2")],
         "the planted sentence that interpolates a name raw, and not the one that takes it through the escape"
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:
@@ -690,7 +690,7 @@ fn the_scan_finds_a_planted_sentence_that_does_not_show_its_name() {
 /// ```
 #[test]
 fn a_sentence_that_binds_a_name_to_a_local_of_another_spelling_is_not_seen() {
-    let root: PathBuf = crate::testing::test_support::fixture("source-guard-process-name-locals");
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture("source-guard-process-name-locals");
     write_tree(
         root.as_path(),
         &[
@@ -719,7 +719,7 @@ fn a_sentence_that_binds_a_name_to_a_local_of_another_spelling_is_not_seen() {
         vec![String::from("raw.rs:2")],
         "the local spelling is not seen, and the raw interpolation beside it is"
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:

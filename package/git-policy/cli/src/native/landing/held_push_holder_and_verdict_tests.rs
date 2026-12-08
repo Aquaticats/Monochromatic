@@ -28,7 +28,7 @@ use crate::process::holder_identity_parts_and_the_readers_own_facts::current_boo
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_record::WorkItem;
 use crate::process::process_identity::current_birth_identity;
-use crate::testing::test_support::spawn_owned;
+use crate::testing::test_process_owner::spawn_owned;
 use std::path::PathBuf;
 
 /// One held push record's text,

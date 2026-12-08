@@ -24,10 +24,7 @@ use super::{
     the_gitdir_a_registration_names,
 };
 /// One fixture folder of the control's own.
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use std::path::{
     Path,
     PathBuf,

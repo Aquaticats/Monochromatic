@@ -42,10 +42,7 @@ use crate::landing::service_index_placement::sync_file;
 use crate::landing::service_index_prestage_the_markers_made_ahead::COMMIT_WAITING;
 use crate::landing::service_index_prestage_the_markers_made_ahead::Prestaged;
 use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use std::sync::atomic::{
     AtomicUsize,
     Ordering,

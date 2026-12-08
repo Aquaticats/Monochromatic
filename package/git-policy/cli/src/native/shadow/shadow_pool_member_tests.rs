@@ -6,12 +6,9 @@ use super::*;
 use crate::commit::commit_build_part_durations::BuildPartClock;
 use crate::shadow::shadow_create_template::ShadowTemplate;
 use crate::shadow::shadow_create_the_commit_free_parts::create_shadow_template;
-use crate::testing::test_support::{
-    fixture,
-    git,
-    git_context,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::git_context;
 use std::path::{
     Path,
     PathBuf,

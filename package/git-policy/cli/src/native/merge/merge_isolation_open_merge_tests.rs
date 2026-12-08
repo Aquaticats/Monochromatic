@@ -11,15 +11,10 @@ use super::*;
 use crate::merge::merge_isolation_a_merge_that_is_open::OTHER_OPERATIONS;
 /// The sentence that names the merge another command left open.
 use crate::merge::merge_isolation_open_merge_words::the_merge_that_is_open;
-use crate::testing::test_support::{
-    fixture,
-    git,
-    git_context,
-    git_output,
-    git_text,
-    remove,
-    repository,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{git, git_output};
+use crate::testing::test_support::{git_context, git_text};
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::ffi::OsString;
 use std::path::PathBuf;

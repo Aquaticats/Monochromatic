@@ -1,10 +1,7 @@
 //! Controls for the one read of a descriptor's own record.
 
 use super::*;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 
 /// A process table directory whose descriptor `fd` is a link to `target` and whose record is `record`.
 /// Why:

@@ -27,14 +27,10 @@ use crate::testing::recording_git::{
     recorded_starts,
     recording_context,
 };
-use crate::testing::test_support::{
-    fixture,
-    git,
-    git_context,
-    git_text,
-    remove,
-    repository,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::{git_context, git_text};
+use crate::testing::test_support::fixture_repository_makers::repository;
 
 /// The conclusion kind of the repository at `repo`,
 /// with the layout Git reports for it.
@@ -454,7 +450,7 @@ fn logging_stand_in(root: &Path) -> (GitContext, PathBuf) {
         "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\nexit 99\n",
         log.display()
     );
-    crate::testing::test_support::executable(path.as_path(), content.as_bytes());
+    crate::testing::test_support::fixture_executable::executable(path.as_path(), content.as_bytes());
     return (
         GitContext {
             real_git: path,

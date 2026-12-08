@@ -27,15 +27,10 @@ use crate::service::service_protocol_messages_and_name_checks::{
     Change,
 };
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::test_support::{
-    fixture,
-    git,
-    git_context,
-    git_output,
-    git_text,
-    remove,
-    repository,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{git, git_output};
+use crate::testing::test_support::{git_context, git_text};
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::sync::Arc;
 use std::sync::atomic::{
     AtomicUsize,
@@ -1045,7 +1040,7 @@ fn an_absent_pid_number_is_waited_for_and_changes_nothing() {
     let lock: PathBuf = world.repo.join(".git/index.lock");
     std::fs::write(&lock, "foreign").expect("foreign lock");
     let mut gone =
-        crate::testing::test_support::spawn_owned(&mut std::process::Command::new("true"))
+        crate::testing::test_process_owner::spawn_owned(&mut std::process::Command::new("true"))
             .expect("a short process");
     let gone_pid: u32 = gone.id();
     gone.wait().expect("it ends");
@@ -3028,7 +3023,7 @@ fn a_landing_keeps_an_earlier_stage_of_another_path() {
     let mut world: World = world("service-land-keeps-stage");
     std::fs::write(world.repo.join("elsewhere.txt"), "staged earlier\n").expect("write");
     // An entry recorded in the second of the lock's copy is racily clean and sends the update to Git; this one is older.
-    crate::testing::test_support::age(world.repo.join("elsewhere.txt").as_path());
+    crate::testing::disposable_test_folders::age(world.repo.join("elsewhere.txt").as_path());
     git(world.repo.as_path(), &["add", "elsewhere.txt"]);
     let (mut recording, log) = recording_context(world.root.as_path());
     recording.overlay.retain(|(name, _)| {

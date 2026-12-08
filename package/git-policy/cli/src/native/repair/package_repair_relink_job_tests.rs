@@ -13,11 +13,8 @@ use crate::repair::package_repair_relink_record::{
 };
 use crate::repair::package_repair_relink_work_item::item_of;
 use crate::repair::package_repair_request::RepairEnvironment;
-use crate::testing::test_support::{
-    executable,
-    fixture,
-    remove,
-};
+use crate::testing::test_support::fixture_executable::executable;
+use crate::testing::disposable_test_folders::{fixture, remove};
 use std::path::PathBuf;
 use std::time::Duration;
 

@@ -18,7 +18,7 @@ use super::{
 use crate::command::command_test_support::{git, git_status, os_arguments};
 use crate::testing::disposable_test_folders::remove;
 use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use std::ffi::OsString;
 use std::path::PathBuf;
 

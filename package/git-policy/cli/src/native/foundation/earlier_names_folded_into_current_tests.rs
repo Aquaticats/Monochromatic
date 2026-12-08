@@ -30,7 +30,7 @@ use std::path::PathBuf;
 
 /// One empty fixture folder for a control.
 fn fixture(name: &str) -> PathBuf {
-    return crate::testing::test_support::fixture_with_prefix("native-names-fold", name);
+    return crate::testing::disposable_test_folders::fixture_with_prefix("native-names-fold", name);
 }
 
 /// The names the controls fold.

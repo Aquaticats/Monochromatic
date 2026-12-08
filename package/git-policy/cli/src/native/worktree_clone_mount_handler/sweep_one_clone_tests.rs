@@ -312,7 +312,7 @@ impl Fixture {
     /// Build the fixture under this run's own temporary root.
     fn build(name: &str) -> Self {
         let root: PathBuf =
-            crate::testing::test_support::fixture(format!("sweep-one-clone-{name}").as_str());
+            crate::testing::disposable_test_folders::fixture(format!("sweep-one-clone-{name}").as_str());
         let checkout: PathBuf = root.join("checkout");
         let parent: PathBuf = checkout.join(".claude").join("worktrees");
         for slot in ["one", "two"] {
@@ -2288,7 +2288,7 @@ fn a_mount_whose_flags_change_in_place_is_read_again_after_the_poll() {
     ) {
         return;
     }
-    let root: PathBuf = crate::testing::test_support::fixture("standing-poll-flags");
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture("standing-poll-flags");
     let slot: PathBuf = root
         .join("checkout")
         .join(".claude")

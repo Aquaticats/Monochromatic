@@ -12,15 +12,11 @@ use super::tests::{
 use super::*;
 use crate::landing::service_land_context::LandContext;
 use crate::landing::service_land_outcomes::Outcome;
-use crate::testing::test_support::{
-    REAL_GIT,
-    executable,
-    git,
-    git_context,
-    git_text,
-    remove,
-    renew_inode,
-};
+use crate::testing::test_support::{REAL_GIT, git_context, git_text};
+use crate::testing::test_support::fixture_executable::executable;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::fixture_inode::renew_inode;
 
 /// The file a control makes stale before it lands:
 /// a committed path no request of the batch names.

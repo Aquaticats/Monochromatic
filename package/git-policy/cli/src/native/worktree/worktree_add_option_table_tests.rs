@@ -15,11 +15,8 @@
 //! ```
 
 use super::*;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-    repository,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::path::PathBuf;
 use std::process::Output;
 

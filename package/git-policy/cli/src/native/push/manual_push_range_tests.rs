@@ -20,11 +20,8 @@ use crate::push::manual_push_update_and_query_limits::{
     run_git_bytes,
     write_within,
 };
-use crate::testing::test_support::{
-    fixture,
-    git,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use std::collections::BTreeMap;
 use std::path::{
     Path,

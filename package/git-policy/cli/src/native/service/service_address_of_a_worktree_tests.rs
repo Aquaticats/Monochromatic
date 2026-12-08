@@ -23,10 +23,7 @@ use crate::service::service_instance::{
     socket_path,
     socket_path_suffix_bytes,
 };
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 
 /// An instance name of the shape this program writes,
 /// whose length every control here can rely on.

@@ -4,10 +4,7 @@
 //! and a named pipe at the record's name is not opened.
 
 use super::*;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 
 /// A worktree path in a fixture,
 /// with the record's parent directory made.

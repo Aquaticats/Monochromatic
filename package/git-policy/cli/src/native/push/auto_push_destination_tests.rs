@@ -4,11 +4,8 @@
 use super::*;
 use crate::push::auto_push_destination_settings::Destination;
 use crate::push::auto_push_destination_settings::NamedPush;
-use crate::testing::test_support::{
-    fixture,
-    git,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use std::path::Path;
 
 /// Names as the owned strings the judgement takes.

@@ -8,7 +8,7 @@ use std::path::PathBuf;
 
 /// One empty fixture folder for a control.
 fn fixture(name: &str) -> PathBuf {
-    return crate::testing::test_support::fixture_with_prefix("native-folder-fold", name);
+    return crate::testing::disposable_test_folders::fixture_with_prefix("native-folder-fold", name);
 }
 
 /// A stop that ends the fold when it has been told of `limit` steps,

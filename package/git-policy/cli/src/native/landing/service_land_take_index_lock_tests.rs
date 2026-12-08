@@ -37,10 +37,7 @@ use crate::landing::service_index_marker::marker_text;
 use crate::landing::service_index_prestage;
 use crate::landing::the_names_of_the_index_lock::lock_path_of;
 use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use std::path::{
     Path,
     PathBuf,

@@ -97,7 +97,7 @@ fn dead_owners_are_dead() {
         OwnerLiveness::Dead
     );
     let mut child: std::process::Child =
-        crate::testing::test_support::spawn_owned(std::process::Command::new("sleep").arg("60"))
+        crate::testing::test_process_owner::spawn_owned(std::process::Command::new("sleep").arg("60"))
             .expect("sleeper");
     let pid: i64 = i64::from(child.id());
     let identity: String = crate::process::process_identity::process_birth_identity(pid)
@@ -209,7 +209,7 @@ fn owner_file(
 #[cfg(target_os = "linux")]
 #[test]
 fn an_owner_of_another_namespace_is_alive_until_its_record_expires() {
-    let directory: std::path::PathBuf = crate::testing::test_support::fixture("owner-namespace-1");
+    let directory: std::path::PathBuf = crate::testing::disposable_test_folders::fixture("owner-namespace-1");
     // A PID that names no process here: the old rule judged this owner dead.
     let mut owner: TransactionOwner = incumbent_owner();
     owner.owner_pid = i64::from(i32::MAX);
@@ -247,7 +247,7 @@ fn an_owner_of_another_namespace_is_alive_until_its_record_expires() {
 #[test]
 fn an_owner_of_another_namespace_whose_record_is_gone_is_dead_and_not_refused() {
     let directory: std::path::PathBuf =
-        crate::testing::test_support::fixture("owner-namespace-gone");
+        crate::testing::disposable_test_folders::fixture("owner-namespace-gone");
     let mut owner: TransactionOwner = incumbent_owner();
     owner.owner_pid = i64::from(i32::MAX);
     owner.owner_pid_namespace = Some(String::from("pid:[1]"));
@@ -265,7 +265,7 @@ fn an_owner_of_another_namespace_whose_record_is_gone_is_dead_and_not_refused() 
 #[cfg(target_os = "linux")]
 #[test]
 fn an_owner_of_this_namespace_or_none_is_judged_by_its_pid() {
-    let directory: std::path::PathBuf = crate::testing::test_support::fixture("owner-namespace-2");
+    let directory: std::path::PathBuf = crate::testing::disposable_test_folders::fixture("owner-namespace-2");
     let fresh = owner_file(directory.as_path(), std::time::Duration::from_secs(30));
     let mut owner: TransactionOwner = incumbent_owner();
     owner.owner_pid = i64::from(i32::MAX);

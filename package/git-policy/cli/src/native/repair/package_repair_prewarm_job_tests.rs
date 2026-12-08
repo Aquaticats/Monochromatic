@@ -21,10 +21,7 @@ use crate::repair::package_repair_prewarm_job::staged_state::exclude_the_staging
 use crate::repair::package_repair_prewarm_job::staged_state::Staged;
 use crate::repair::package_repair_prewarm_job::staged_state::stage_the_worktrees_own_state;
 use crate::repair::package_repair_prewarm_job::names::staging_of;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use std::path::PathBuf;
 
 use crate::repair::package_repair_cargo_clean_arguments::manual_command;
@@ -335,7 +332,7 @@ fn a_staged_state_the_add_moved_aside_is_cleaned_and_published() {
         ..entry.clone()
     };
     let cargo: PathBuf = root.join("cargo");
-    crate::testing::test_support::executable(cargo.as_path(), b"#!/bin/sh\nexit 0\n");
+    crate::testing::test_support::fixture_executable::executable(cargo.as_path(), b"#!/bin/sh\nexit 0\n");
     let fill: Fill = Fill {
         cargo,
         limits: ToolLimits {
@@ -953,7 +950,7 @@ fn cargo_that_takes_the_persons_lock_as_it_runs(root: &Path) -> PathBuf {
         resolved = THE_RESOLUTIONS_LOCK,
         persons = THE_PERSONS_LOCK,
     );
-    crate::testing::test_support::executable(program.as_path(), body.as_bytes());
+    crate::testing::test_support::fixture_executable::executable(program.as_path(), body.as_bytes());
     return program;
 }
 
@@ -1091,7 +1088,7 @@ fn a_lock_that_is_current_costs_no_resolution_and_is_never_written() {
         "#!/bin/sh\necho \"$*\" >> '{record}'\nexit 0\n",
         record = record.display()
     );
-    crate::testing::test_support::executable(program.as_path(), body.as_bytes());
+    crate::testing::test_support::fixture_executable::executable(program.as_path(), body.as_bytes());
     let fill: Fill = Fill {
         cargo: program,
         limits: ToolLimits {
@@ -1124,7 +1121,7 @@ fn a_lock_that_is_current_costs_no_resolution_and_is_never_written() {
 /// for a control that is not about the clean.
 fn cargo_that_succeeds(root: &Path) -> PathBuf {
     let program: PathBuf = root.join("cargo-that-succeeds");
-    crate::testing::test_support::executable(program.as_path(), b"#!/bin/sh\nexit 0\n");
+    crate::testing::test_support::fixture_executable::executable(program.as_path(), b"#!/bin/sh\nexit 0\n");
     return program;
 }
 
@@ -1239,7 +1236,7 @@ fn a_published_filling_leaves_no_target_directory_of_its_own() {
     .expect("the dependency");
     // A clean that makes the target directory it is given, as a real Cargo does.
     let program: PathBuf = root.join("cargo-that-cleans");
-    crate::testing::test_support::executable(
+    crate::testing::test_support::fixture_executable::executable(
         program.as_path(),
         b"#!/bin/sh\nmkdir --parents \"$CARGO_TARGET_DIR/debug\"\necho cleaned > \"$CARGO_TARGET_DIR/debug/state\"\nexit 0\n",
     );
@@ -1380,7 +1377,7 @@ fn the_worktrees_own_cargo_link_is_found_from_the_worktree_root_for_a_nested_wor
     let own: PathBuf = worktree.join(".cache/toolchain-bin/cargo");
     std::fs::create_dir_all(own.parent().expect("the link has a directory"))
         .expect("the toolchain directory");
-    crate::testing::test_support::executable(own.as_path(), b"#!/bin/sh\nexit 0\n");
+    crate::testing::test_support::fixture_executable::executable(own.as_path(), b"#!/bin/sh\nexit 0\n");
     let destination_build: PathBuf = root.join("worktree-build");
     // A build got there first, so nothing is cloned or cleaned and only the lookup is under test.
     std::fs::create_dir_all(destination_build.as_path()).expect("a build directory a build made");
@@ -1485,7 +1482,7 @@ fn a_named_pipe_at_the_marker_name_never_holds_the_filling() {
     named_pipe_at(marker.as_path());
     let covered: PathBuf = root.clone();
     let waiting: Option<Result<Filled, String>> =
-        crate::testing::test_support::finished_within_at(FILLING_DEADLINE, move || {
+        crate::testing::test_support::test_support_wait_bounds::finished_within_at(FILLING_DEADLINE, move || {
             let fill: Fill = Fill {
                 cargo: cargo_that_succeeds(root.as_path()),
                 limits: ToolLimits {
@@ -1655,8 +1652,8 @@ struct APrewarmedWorktree {
 fn a_prewarmed_worktree(name: &str) -> APrewarmedWorktree {
     let root: PathBuf = fixture(name);
     let repository: PathBuf =
-        crate::testing::test_support::repository(root.as_path(), "repository");
-    crate::testing::test_support::git(
+        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repository");
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         repository.as_path(),
         &["worktree", "add", "--quiet", "--detach", "../worktree"],
     );
@@ -1681,7 +1678,7 @@ fn a_prewarmed_worktree(name: &str) -> APrewarmedWorktree {
     //  a program the service could not find.
     let bin: PathBuf = root.join("bin");
     std::fs::create_dir_all(bin.as_path()).expect("the service's own search path");
-    crate::testing::test_support::executable(bin.join("cargo").as_path(), b"#!/bin/sh\nexit 0\n");
+    crate::testing::test_support::fixture_executable::executable(bin.join("cargo").as_path(), b"#!/bin/sh\nexit 0\n");
     let item: WorkItem = crate::repair::package_repair_prewarm::item_of(
         repository.join(".git").as_path(),
         worktree.as_path(),
@@ -1739,7 +1736,7 @@ fn the_services_environment(root: &Path) -> RepairEnvironment {
 fn a_prewarm_whose_worktree_was_removed_before_the_drain_leaves_its_name_absent() {
     let scene: APrewarmedWorktree = a_prewarmed_worktree("prewarm-worktree-removed");
     let named: String = scene.worktree.display().to_string();
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         scene.repository.as_path(),
         &["worktree", "remove", "--force", named.as_str()],
     );

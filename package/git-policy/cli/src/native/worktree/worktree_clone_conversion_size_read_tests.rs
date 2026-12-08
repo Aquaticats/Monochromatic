@@ -6,13 +6,10 @@
 
 use super::*;
 use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
-use crate::testing::test_support::{
-    git,
-    git_context,
-    git_output,
-    remove,
-    repository,
-};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{git, git_output};
+use crate::testing::test_support::git_context;
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::worktree::add_timing::{
     ADD_TIMING_FILE,
     finish as finish_timing,
@@ -49,7 +46,7 @@ use std::path::{
 /// ```
 fn fixture(name: &str) -> PathBuf {
     let root: PathBuf =
-        crate::testing::test_support::fixture_root().join(format!("size-read-{name}"));
+        crate::testing::fixture_support_shared_by_both_test_targets::fixture_root().join(format!("size-read-{name}"));
     let _gone = std::fs::remove_dir_all(root.as_path());
     std::fs::create_dir_all(root.as_path()).expect("the fixture root");
     return root;
@@ -661,7 +658,7 @@ fn age_every_file(root: &Path) {
             }
             continue;
         }
-        crate::testing::test_support::age(path.as_path());
+        crate::testing::disposable_test_folders::age(path.as_path());
     }
 }
 
@@ -1455,7 +1452,7 @@ fn an_abandoned_read_ends_its_child_and_its_record_is_swept() {
             .expect("an executable");
             // The positive control: this test starts the fake itself, and the probe finds it alive. The fake is owned
             //  like every other helper, so a failing assertion before the kill leaves nothing holding the run's output.
-            let mut held = crate::testing::test_support::spawn_owned(
+            let mut held = crate::testing::test_process_owner::spawn_owned(
                 std::process::Command::new(fake.as_path()).args(["ls-tree", "HEAD"]),
             )
             .expect("the fake starts");

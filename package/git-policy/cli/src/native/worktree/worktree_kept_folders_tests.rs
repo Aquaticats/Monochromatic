@@ -5,10 +5,7 @@
 
 use super::*;
 use crate::subvolume::fs_beneath_open::open_root;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use crate::worktree::worktree_trash::make_trash;
 use std::ffi::OsStr;
 use std::fs::File;

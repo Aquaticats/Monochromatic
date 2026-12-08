@@ -29,11 +29,9 @@ use crate::service::service_client_what_a_request_came_to::Submitted;
 use crate::service::service_server::serve;
 use crate::service::service_server_serve_settings::ServeSettings;
 use crate::service::service_server_socket_binding::Bind;
-use crate::testing::test_support::{
-    git_text,
-    remove,
-    while_test_lives,
-};
+use crate::testing::test_support::git_text;
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_alive::while_test_lives;
 use std::io::Write;
 use std::os::unix::net::UnixListener;
 use std::sync::{

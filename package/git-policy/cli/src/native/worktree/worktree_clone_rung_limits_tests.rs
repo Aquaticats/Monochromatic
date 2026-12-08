@@ -9,12 +9,10 @@ use crate::subvolume::fs_kind::{
     FilesystemKind,
     filesystem_kind,
 };
-use crate::testing::test_support::{
-    fixture,
-    git,
-    git_context,
-    repository,
-};
+use crate::testing::disposable_test_folders::fixture;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::git_context;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::worktree::worktree_clone_conversion_fence_attributes::AttributeFence;
 use crate::worktree::worktree_ladder_test_support::{
     commit_all,
@@ -158,7 +156,7 @@ fn source_of(
         let file: std::fs::File = std::fs::File::create(path.as_path()).expect("the file");
         file.set_len(*bytes).expect("the file's length");
         // Older than the index the commit writes, so the clean check proves the file instead of calling it racy.
-        crate::testing::test_support::age(path.as_path());
+        crate::testing::disposable_test_folders::age(path.as_path());
     }
     commit_all(repo.as_path(), "fixture");
     return source_or_dirty(&git_context(), &main_identity(repo.as_path())).expect("a source");
@@ -233,7 +231,7 @@ fn the_size_limit_declines_one_byte_below_the_pinned_bytes_where_the_filesystem_
         reason_the_tree_is_too_small(&at_source, carried_of(&at_source)).is_none(),
         "a tree of the pinned bytes is cloned"
     );
-    crate::testing::test_support::remove(at.as_path());
+    crate::testing::disposable_test_folders::remove(at.as_path());
     let below: PathBuf = fixture("limit-below-the-size");
     let below_source: SnapshotSource = source_of(
         below.as_path(),
@@ -275,7 +273,7 @@ fn the_size_limit_declines_one_byte_below_the_pinned_bytes_where_the_filesystem_
             );
         }
     }
-    crate::testing::test_support::remove(below.as_path());
+    crate::testing::disposable_test_folders::remove(below.as_path());
 }
 
 /// What:
@@ -326,7 +324,7 @@ fn the_mean_limit_declines_one_byte_below_the_pinned_mean_and_clones_it() {
             .is_none(),
             "and the ladder clones it"
         );
-        crate::testing::test_support::remove(at.as_path());
+        crate::testing::disposable_test_folders::remove(at.as_path());
         return;
     };
     let at_files: Vec<(String, u64)> = (0..files)
@@ -344,7 +342,7 @@ fn the_mean_limit_declines_one_byte_below_the_pinned_mean_and_clones_it() {
         reason_the_mean_file_is_too_small(&at_source, entries_of(&at_source).as_slice()).is_none(),
         "a tree of the pinned mean is cloned"
     );
-    crate::testing::test_support::remove(at.as_path());
+    crate::testing::disposable_test_folders::remove(at.as_path());
     let below: PathBuf = fixture("limit-below-the-mean");
     let below_files: Vec<(String, u64)> = (0..files)
         .map(|index: usize| {
@@ -365,7 +363,7 @@ fn the_mean_limit_declines_one_byte_below_the_pinned_mean_and_clones_it() {
             .expect("one byte fewer of the mean is declined");
     assert!(reason.contains("average"), "{reason}");
     assert!(reason.contains(mean.to_string().as_str()), "{reason}");
-    crate::testing::test_support::remove(below.as_path());
+    crate::testing::disposable_test_folders::remove(below.as_path());
 }
 
 /// What:
@@ -409,7 +407,7 @@ fn a_clean_source_is_judged_by_its_mean_file_and_a_source_with_changes_by_its_su
         .is_none(),
         "a clean tree of few large files clones"
     );
-    crate::testing::test_support::remove(few_large.as_path());
+    crate::testing::disposable_test_folders::remove(few_large.as_path());
     let small: PathBuf = fixture("limit-clean-small");
     let small_kind: FilesystemKind =
         filesystem_kind(small.as_path()).expect("the fixture's filesystem");
@@ -496,7 +494,7 @@ fn a_clean_source_is_judged_by_its_mean_file_and_a_source_with_changes_by_its_su
             assert!(!reason.contains("come to"), "and no sum is asked: {reason}");
         }
     }
-    crate::testing::test_support::remove(small.as_path());
+    crate::testing::disposable_test_folders::remove(small.as_path());
 }
 
 /// What:
@@ -556,7 +554,7 @@ fn a_source_whose_only_change_is_untracked_takes_the_rule_for_no_tracked_change(
         .is_none(),
         "the mean of a few large files keeps the clone rung, whatever the untracked file"
     );
-    crate::testing::test_support::remove(large.as_path());
+    crate::testing::disposable_test_folders::remove(large.as_path());
     let small: PathBuf = fixture("limit-untracked-only-small");
     let small_source: SnapshotSource = source_of(
         small.as_path(),
@@ -597,7 +595,7 @@ fn a_source_whose_only_change_is_untracked_takes_the_rule_for_no_tracked_change(
             );
         }
     }
-    crate::testing::test_support::remove(small.as_path());
+    crate::testing::disposable_test_folders::remove(small.as_path());
 }
 
 /// What:
@@ -792,7 +790,7 @@ fn a_dirty_source_below_the_pin_is_cloned_where_the_filesystem_has_no_whole_tree
             );
         }
     }
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:
@@ -845,7 +843,7 @@ fn every_limit_sentence_starts_with_the_decline_lead_and_never_says_it_took_long
         reason_too_many_changed_paths(&dirty, entries.as_slice())
             .expect("more changed paths than the cut is over the cut"),
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
     let clean: PathBuf = fixture("limit-decline-lead-mean");
     let clean_source: SnapshotSource = source_of(
         clean.as_path(),
@@ -862,7 +860,7 @@ fn every_limit_sentence_starts_with_the_decline_lead_and_never_says_it_took_long
                 .expect("a clean tree of tiny files is declined by its mean"),
         );
     }
-    crate::testing::test_support::remove(clean.as_path());
+    crate::testing::disposable_test_folders::remove(clean.as_path());
     assert!(
         !reasons.is_empty(),
         "the controls built the limits' sentences"
@@ -1065,7 +1063,7 @@ fn the_cut_declines_one_changed_path_more_than_its_share_and_ignores_untracked_o
             .contains(format!("{} of its {} tracked files have changes", cut + 1, files).as_str()),
         "{reason}"
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:
@@ -1093,7 +1091,7 @@ fn a_path_a_filter_hands_to_git_is_not_in_the_whole_tree_sum() {
         let path: PathBuf = repo.join(name);
         let file: std::fs::File = std::fs::File::create(path.as_path()).expect("the file");
         file.set_len(bytes).expect("the file's length");
-        crate::testing::test_support::age(path.as_path());
+        crate::testing::disposable_test_folders::age(path.as_path());
     }
     tracked(repo.as_path(), ".gitattributes", b"*.bin filter=lfs\n");
     tracked(repo.as_path(), "changed.txt", b"the commit's bytes\n");
@@ -1165,5 +1163,5 @@ fn a_path_a_filter_hands_to_git_is_not_in_the_whole_tree_sum() {
             );
         }
     }
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }

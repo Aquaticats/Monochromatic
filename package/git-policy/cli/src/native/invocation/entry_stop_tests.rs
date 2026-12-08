@@ -22,12 +22,9 @@ use super::tests::{
 };
 use crate::invocation::child_environment::FORWARD_TARGET_VARIABLE;
 use crate::invocation::real_git::ResolutionInputs;
-use crate::testing::test_support::{
-    REAL_GIT,
-    executable,
-    fixture,
-    remove,
-};
+use crate::testing::test_support::REAL_GIT;
+use crate::testing::test_support::fixture_executable::executable;
+use crate::testing::disposable_test_folders::{fixture, remove};
 use std::ffi::OsString;
 use std::path::PathBuf;
 

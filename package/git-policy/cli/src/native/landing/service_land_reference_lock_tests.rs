@@ -24,10 +24,7 @@ use super::{
 /// A judgement that takes any lock as old enough and plants the processes it judges.
 use crate::lock::stale_ref_lock_killed_git::judge;
 /// Its own disposable directory.
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use std::path::PathBuf;
 use std::time::{
     Duration,
@@ -104,7 +101,7 @@ fn a_lock_a_live_process_has_open_is_named_and_left() {
     std::fs::write(&lock, "").expect("the lock");
     // The scan of the real judge ignores this process, so the holder is a child of this control, and the judge is told
     //  to look at that child alone.
-    let mut holder: std::process::Child = crate::testing::test_support::spawn_owned(
+    let mut holder: std::process::Child = crate::testing::test_process_owner::spawn_owned(
         std::process::Command::new("sh")
             .arg("-c")
             .arg("exec 3<>\"$1\"; exec sleep 120")

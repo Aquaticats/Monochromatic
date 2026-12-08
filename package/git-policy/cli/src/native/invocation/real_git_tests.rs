@@ -27,11 +27,8 @@ use super::{
     search_path_for_real_git,
 };
 use crate::invocation::real_git_candidate::CandidateKind;
-use crate::testing::test_support::{
-    executable,
-    fixture,
-    remove,
-};
+use crate::testing::test_support::fixture_executable::executable;
+use crate::testing::disposable_test_folders::{fixture, remove};
 use std::ffi::{
     OsStr,
     OsString,
@@ -379,7 +376,7 @@ fn host_platform_is_unix_on_linux() {
 /// Process inputs take PATH and PATHEXT from the given environment and identity from the process.
 #[test]
 fn process_inputs_combine_environment_and_process_identity() {
-    let directory: PathBuf = crate::testing::test_support::fixture("process-inputs-directory");
+    let directory: PathBuf = crate::testing::disposable_test_folders::fixture("process-inputs-directory");
     let start: crate::foundation::start_directory::StartDirectory =
         crate::foundation::start_directory::StartDirectory::at(directory.as_path());
     let from_environment: ResolutionInputs = process_resolution_inputs(
@@ -392,7 +389,7 @@ fn process_inputs_combine_environment_and_process_identity() {
     assert_eq!(from_environment.path_extensions, OsString::from(".X"));
     assert_eq!(
         from_environment.own_executable,
-        crate::testing::test_support::this_test_binary().expect("current executable")
+        crate::testing::fixture_support_shared_by_both_test_targets::this_test_binary().expect("current executable")
     );
     assert_eq!(
         from_environment.current_directory, directory,
@@ -408,5 +405,5 @@ fn process_inputs_combine_environment_and_process_identity() {
         unset.path_extensions,
         OsString::from(DEFAULT_WINDOWS_PATH_EXTENSIONS)
     );
-    crate::testing::test_support::remove(directory.as_path());
+    crate::testing::disposable_test_folders::remove(directory.as_path());
 }

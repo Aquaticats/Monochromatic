@@ -16,15 +16,9 @@
 //! because their files are clean and only Git's own state is unusual.
 
 use super::*;
-use crate::testing::test_support::{
-    age,
-    fixture,
-    git,
-    git_context,
-    git_output,
-    git_text,
-    remove,
-};
+use crate::testing::disposable_test_folders::{age, fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{git, git_output};
+use crate::testing::test_support::{git_context, git_text};
 use crate::worktree::worktree_clean_stat_verdicts::CleanRefusalKind;
 use crate::worktree_copying::a_worktrees_cleanliness_sentence::a_worktrees_cleanliness_sentence;
 use std::path::{

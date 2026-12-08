@@ -24,15 +24,10 @@ use crate::commit::commit_index_listings::write_private_tree;
 use crate::commit::commit_index_retry::initialize_retry_index;
 use crate::commit::commit_index_selection::IndexSelection;
 use crate::commit::private_index_request::CaptureIndexes;
-use crate::testing::test_support::{
-    REAL_GIT,
-    fixture,
-    git,
-    git_context,
-    git_text,
-    remove,
-    repository,
-};
+use crate::testing::test_support::{REAL_GIT, git_context, git_text};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::transaction::transaction_journal::TransactionMode;
 use std::ffi::OsString;
 use std::path::{

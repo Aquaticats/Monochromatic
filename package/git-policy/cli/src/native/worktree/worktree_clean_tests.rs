@@ -25,18 +25,10 @@ use crate::testing::parallel_test_support::{
     PATIENCE,
     hold_the_only_place,
 };
-use crate::testing::test_support::{
-    age,
-    fixture,
-    git,
-    git_context,
-    git_text,
-    open_descriptors,
-    remove,
-    repository,
-    restore_limit,
-    set_soft_limit,
-};
+use crate::testing::disposable_test_folders::{age, fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::{git_context, git_text, open_descriptors, restore_limit, set_soft_limit};
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::worktree::worktree_clean_stat_verdicts::CleanRefusal;
 use crate::worktree::worktree_clean_stat_verdicts::CleanRefusalKind;
 use crate::worktree::worktree_clean_stat_verdicts::StatEntry;

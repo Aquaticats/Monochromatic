@@ -44,11 +44,8 @@ use crate::markdown::policy_markdown::{
     LintRequest,
     MarkdownLinter,
 };
-use crate::testing::test_support::{
-    fixture,
-    remove,
-    wait_until,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::test_support_wait_bounds::wait_until;
 use monochromatic_lint::run_embedded::{
     EmbeddedFailure,
     EmbeddedRequest,

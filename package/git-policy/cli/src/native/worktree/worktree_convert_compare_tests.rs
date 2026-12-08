@@ -3,10 +3,7 @@
 use super::*;
 use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use std::os::unix::fs::PermissionsExt;
 use std::sync::Arc;
 use std::sync::atomic::{
@@ -143,7 +140,7 @@ fn a_file_that_keeps_growing_does_not_hold_the_comparison_open() {
     let spawned: Arc<std::sync::Mutex<Option<std::thread::JoinHandle<()>>>> = Arc::clone(&writer);
     let (extended, first_extension) = std::sync::mpsc::channel::<()>();
     // The callback is installed on the thread that compares, because `finished_within` runs the work on a thread of its own.
-    let comparison = crate::testing::test_support::finished_within(move || {
+    let comparison = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
         watch_contents_opened(Some(Box::new(move |_path: &Path| {
             if once.swap(true, Ordering::SeqCst) {
                 return;
@@ -447,7 +444,7 @@ fn a_named_pipe_planted_before_the_contents_are_read_does_not_block_the_comparis
     let old_tree: PathBuf = old.clone();
     let installed_tree: PathBuf = installed.clone();
     // The callback is installed on the thread that compares, because `finished_within` runs the work on a thread of its own.
-    let comparison = crate::testing::test_support::finished_within(move || {
+    let comparison = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
         watch_contents_open(Some(Box::new(move |path: &Path| {
             if path != planted {
                 return;

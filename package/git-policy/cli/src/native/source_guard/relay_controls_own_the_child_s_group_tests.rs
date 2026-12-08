@@ -159,7 +159,7 @@ fn test_root(path: &str) -> CrateRoot {
 #[test]
 fn the_scan_finds_a_planted_read_with_no_owner() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("source-guard-relay-controls");
+        crate::testing::disposable_test_folders::fixture("source-guard-relay-controls");
     let owned: &str = "fn reads_a_child_it_owns() {\n    let relayed = read_to_the_child_s_end(start, &mut bytes).expect(\"the end\");\n    own_group_of_number(relayed.child_number);\n}\n";
     let bare: &str = "fn reads_a_child() {\n    let relayed = read_to_the_child_s_end(start, &mut bytes).expect(\"the end\");\n    let _kept = relayed.kept;\n}\n";
     let named: &str = "// This comment names read_to_the_child_s_end(start, &mut bytes) and starts nothing.\nconst A_NEEDLE: &str = \"read_to_the_child_s_end(start, bytes)\";\n";
@@ -178,7 +178,7 @@ fn the_scan_finds_a_planted_read_with_no_owner() {
     ];
     let found: Vec<String> =
         findings_in(root.as_path(), roots.as_slice()).expect("the fixture sources");
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
     assert_eq!(
         found,
         vec![String::from("bare_tests.rs:2")],
@@ -191,12 +191,12 @@ fn the_scan_finds_a_planted_read_with_no_owner() {
 #[test]
 fn the_scan_finds_a_planted_start_with_no_owner() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("source-guard-relay-starts");
+        crate::testing::disposable_test_folders::fixture("source-guard-relay-starts");
     let planted: &str = "fn starts_a_child() {\n    let start = start_relaying(ErrorStreamShape::Pipe, None, &mut command).expect(\"the child\");\n}\n";
     write_tree(root.as_path(), &[("planted_tests.rs", planted)]);
     let roots: [CrateRoot; 1] = [test_root("planted_tests.rs")];
     let found: Vec<String> =
         findings_in(root.as_path(), roots.as_slice()).expect("the fixture sources");
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
     assert_eq!(found, vec![String::from("planted_tests.rs:2")]);
 }

@@ -13,12 +13,9 @@ use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use crate::subvolume::fs_kind::is_subvolume_root;
-use crate::testing::test_support::{
-    age,
-    git,
-    git_context,
-    remove,
-};
+use crate::testing::disposable_test_folders::{age, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::git_context;
 use crate::worktree::worktree_command_facts::AddPlan;
 use crate::worktree::worktree_ladder_test_support::{
     commit_all,
@@ -306,7 +303,7 @@ fn btrfs_the_swap_puts_the_stage_at_the_destination() {
 /// A stage on any filesystem,
 /// with the source root `/src` as the paths of the stubs name it.
 fn stage_for_stubs(name: &str) -> (PathBuf, File) {
-    let root: PathBuf = crate::testing::test_support::fixture(name);
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture(name);
     std::fs::create_dir_all(root.join("stage")).expect("stage");
     let held: File = open_root(
         std::fs::canonicalize(root.join("stage"))

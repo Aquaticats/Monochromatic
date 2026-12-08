@@ -89,7 +89,7 @@ fn fixture(
     name: &str,
     parent: u64,
 ) -> Fixture {
-    let root: PathBuf = crate::testing::test_support::fixture_root().join(name);
+    let root: PathBuf = crate::testing::fixture_support_shared_by_both_test_targets::fixture_root().join(name);
     let slot: PathBuf = root.join(".claude/worktrees/one");
     std::fs::create_dir_all(slot.as_path()).expect("the fixture slot is made");
     let folder: std::fs::File =
@@ -281,7 +281,7 @@ fn a_busy_unmount_whose_slot_is_covered_refuses_the_reattach() {
         return;
     }
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture_root().join("reattach-may-not");
+        crate::testing::fixture_support_shared_by_both_test_targets::fixture_root().join("reattach-may-not");
     let checkout: std::path::PathBuf = root.join("checkout");
     let slot: std::path::PathBuf = checkout.join(".claude/worktrees/one");
     let parent: std::path::PathBuf = checkout.join(".claude/worktrees");
@@ -321,7 +321,7 @@ fn a_busy_unmount_whose_slot_is_covered_refuses_the_reattach() {
         .open_by_name(&cache, std::ffi::OsStr::new(name.as_str()))
         .expect("the staged clone opens");
     let mut holder: std::process::Child =
-        crate::testing::test_support::spawn_owned(std::process::Command::new("sh").args([
+        crate::testing::test_process_owner::spawn_owned(std::process::Command::new("sh").args([
             "-c",
             format!("cd {} && exec sleep 60", staging.display()).as_str(),
         ]))

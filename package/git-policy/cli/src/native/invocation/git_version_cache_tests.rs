@@ -19,13 +19,9 @@ use crate::invocation::git_version::{
     ask_git_version_cached,
 };
 use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
-use crate::testing::test_support::{
-    REAL_GIT,
-    executable,
-    fixture,
-    git_context,
-    remove,
-};
+use crate::testing::test_support::{REAL_GIT, git_context};
+use crate::testing::test_support::fixture_executable::executable;
+use crate::testing::disposable_test_folders::{fixture, remove};
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 
 /// A context whose Git is the executable at `path`.

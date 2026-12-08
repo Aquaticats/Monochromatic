@@ -37,7 +37,7 @@ use crate::health::doctor_zfs_route::zfs_checks_dataset_roles::{
 /// What a dataset's read answered.
 use crate::health::doctor_zfs_route::zfs_checks_reading::Reading;
 /// One fixture folder of this call's own.
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 /// The account this process runs as.
 use crate::worktree_clone_add_route::add_grants::this_account;
 /// The property a clone asks through,

@@ -60,7 +60,7 @@ use crate::health::doctor_zfs_route::route_test_facts_boot_and_sanoid::THE_RECOR
 use crate::testing::mounted_dataset_table::ScriptedMountTable;
 /// One fixture folder of the run's own,
 /// removed when the test thread ends.
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 /// The facts of a checkout's covered entry,
 /// and the reading of one.
 use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::{

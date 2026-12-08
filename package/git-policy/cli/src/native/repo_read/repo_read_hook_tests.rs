@@ -15,15 +15,11 @@ use crate::testing::process_wide_state_child_test_support::{
     run_the_body_in_a_child_of_its_own,
     run_the_body_with_an_environment_of_its_own,
 };
-use crate::testing::test_support::{
-    REAL_GIT,
-    executable,
-    fixture,
-    git,
-    git_output,
-    remove,
-    repository,
-};
+use crate::testing::test_support::REAL_GIT;
+use crate::testing::test_support::fixture_executable::executable;
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{git, git_output};
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::transaction::transaction_git::run_git;
 use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,

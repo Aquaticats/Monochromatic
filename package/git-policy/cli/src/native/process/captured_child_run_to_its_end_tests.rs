@@ -91,7 +91,7 @@ fn a_synchronous_run_within_its_ceiling_gives_its_output() {
 /// so a run that outlasts the bound shows.
 #[test]
 fn a_synchronous_run_past_its_ceiling_is_ended_and_says_so() {
-    let root: std::path::PathBuf = crate::testing::test_support::fixture("captured-run-ceiling");
+    let root: std::path::PathBuf = crate::testing::disposable_test_folders::fixture("captured-run-ceiling");
     let pid_file: std::path::PathBuf = root.join("pid");
     let mut command: Command = Command::new("/bin/sh");
     command
@@ -115,7 +115,7 @@ fn a_synchronous_run_past_its_ceiling_is_ended_and_says_so() {
     // Nothing is signalled here: the stand-in ends by itself if the ceiling failed to end it (`sleep 6`), and a number read from
     //  a file may name an unrelated process once the stand-in was reaped.
     let still_running: bool = runs(pid);
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
     assert!(
         waited < Duration::from_secs(3),
         "the run outlasted its ceiling by {waited:?}"

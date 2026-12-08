@@ -24,15 +24,10 @@ use crate::service::service_journal_file_names::{
 };
 use crate::service::service_journal_intent_text_and_parse::Intent;
 use crate::service::service_protocol_messages_and_name_checks::FailureCode;
-use crate::testing::test_support::{
-    fixture,
-    git,
-    git_context,
-    git_output,
-    git_text,
-    remove,
-    repository,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{git, git_output};
+use crate::testing::test_support::{git_context, git_text};
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::path::PathBuf;
 
 /// The batch these controls give back.

@@ -11,11 +11,8 @@ use crate::invocation::real_git::{
     ResolutionInputs,
 };
 use crate::repository_link_check::repository_link_identity::IDENTITY_RELATIVE_PATH;
-use crate::testing::test_support::{
-    executable,
-    fixture,
-    remove,
-};
+use crate::testing::test_support::fixture_executable::executable;
+use crate::testing::disposable_test_folders::{fixture, remove};
 use std::ffi::OsString;
 use std::path::{
     Path,

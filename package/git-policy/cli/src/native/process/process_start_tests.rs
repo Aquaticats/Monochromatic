@@ -5,10 +5,7 @@
 //!  and the Linux reader run against a fixture proc root and against this process.
 
 use super::*;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use std::path::{
     Path,
     PathBuf,

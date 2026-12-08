@@ -98,7 +98,7 @@ fn this_uid() -> u32 {
 ///  and opens no store or device of it.
 fn fixture_places(name: &str) -> ShutdownUnmountPlaces {
     let root: PathBuf =
-        crate::testing::test_support::fixture(format!("shutdown-unmount-mode-{name}").as_str());
+        crate::testing::disposable_test_folders::fixture(format!("shutdown-unmount-mode-{name}").as_str());
     let checkout: PathBuf = root.join("checkout");
     std::fs::create_dir_all(checkout.as_path()).expect("the fixture checkout is made");
     let places: ShutdownUnmountPlaces = ShutdownUnmountPlaces {

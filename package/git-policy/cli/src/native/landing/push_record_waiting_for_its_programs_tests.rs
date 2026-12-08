@@ -50,11 +50,8 @@ use crate::service::service_push_programs_held_in_memory::{
     held,
     remember,
 };
-use crate::testing::test_support::{
-    fixture,
-    remove,
-    spawn_owned,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_process_owner::spawn_owned;
 use std::path::{
     Path,
     PathBuf,

@@ -26,12 +26,9 @@ use crate::landing::work_item_state_directories_and_claim_names::{
 use crate::service::service_host_of_a_worktree::ServiceHost;
 use crate::service::service_server_socket_binding::Bind;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::test_support::{
-    fixture,
-    git,
-    git_context,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::git_context;
 use std::cell::RefCell;
 use std::path::{
     Path,

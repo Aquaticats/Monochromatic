@@ -26,11 +26,8 @@ use crate::subvolume::fs_beneath_open::{
 };
 use crate::subvolume::fs_beneath_walk_chain::open_directory_beneath;
 use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
-use crate::testing::test_support::{
-    fixture,
-    git_context,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::git_context;
 use crate::worktree::the_names_and_the_manifest_of_the_trash::{
     PendingTrash,
     TRASH_PARENT,

@@ -14,11 +14,8 @@ use crate::index::index_reset_file::support::git_starts::{git_reset, git_with};
 use crate::index::index_reset_file::support::reads_after_a_reset::{index_bytes, listing, named};
 use crate::index::index_reset_file::support::the_landings_reset::landing_reset;
 use super::*;
-use crate::testing::test_support::{
-    git,
-    git_context,
-    git_text,
-};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::{git_context, git_text};
 use std::path::PathBuf;
 
 /// The two index files after the same reset by Git and in process,

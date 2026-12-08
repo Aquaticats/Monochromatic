@@ -775,7 +775,7 @@ fn a_start_under_another_name_is_read_where_the_name_is_brought_in() {
 ///  so a symlinked unit template or source was silently outside this guard.
 #[test]
 fn a_link_that_is_not_a_uses_folder_link_is_refused() {
-    let root: PathBuf = crate::testing::test_support::fixture("no-start-at-login-links");
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture("no-start-at-login-links");
     let sources: PathBuf = root.join("sources");
     let elsewhere: PathBuf = root.join("elsewhere");
     std::fs::create_dir(&sources).expect("a source folder");
@@ -808,7 +808,7 @@ fn a_link_that_is_not_a_uses_folder_link_is_refused() {
         message.contains("linked.service") && message.contains("symbolic link"),
         "the link is named: {message}"
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:

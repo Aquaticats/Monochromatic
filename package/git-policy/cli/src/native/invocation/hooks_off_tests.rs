@@ -7,7 +7,11 @@
 //! and what real Git does with them.
 
 use super::*;
-use crate::testing::test_support::{REAL_GIT, executable, fixture, git, remove, repository};
+use crate::testing::test_support::REAL_GIT;
+use crate::testing::test_support::fixture_executable::executable;
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use std::path::{
     Path,
@@ -267,7 +271,7 @@ fn real_git_runs_no_hook_file_and_no_configured_hook() {
     assert!(!config_marker.exists(), "the configured hook must not run");
     // Positive control: without the options the same hook file runs and refuses the commit.
     git(repo.as_path(), &["reset", "--quiet", "--soft", "HEAD~1"]);
-    let direct = crate::testing::test_support::git_output(
+    let direct = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
         repo.as_path(),
         &["commit", "--quiet", "--message=one"],
     );
@@ -321,7 +325,7 @@ fn the_wrappers_own_start_never_runs_the_core_fsmonitor_program() {
         !marker.exists(),
         "the wrapper's own Git must not run the configured monitor program"
     );
-    let direct = crate::testing::test_support::git_output(repo.as_path(), &["status", "--short"]);
+    let direct = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(repo.as_path(), &["status", "--short"]);
     assert!(
         direct.status.success(),
         "{}",
@@ -416,11 +420,11 @@ fn every_listed_event_is_a_hook_event_of_real_git() {
     let repo: PathBuf = repository(root.as_path(), "repo");
     for event in HOOK_EVENTS {
         let listed =
-            crate::testing::test_support::git_output(repo.as_path(), &["hook", "list", event]);
+            crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(repo.as_path(), &["hook", "list", event]);
         let text: String = String::from_utf8_lossy(&listed.stderr).into_owned();
         assert!(!text.contains("unknown hook event"), "{event}: {text}");
     }
-    let unknown = crate::testing::test_support::git_output(
+    let unknown = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
         repo.as_path(),
         &["hook", "list", "not-a-hook-event"],
     );
@@ -467,7 +471,7 @@ fn a_configured_hook_for_each_switched_off_event_does_not_run() {
             "{event}: {shown}"
         );
         let plain =
-            crate::testing::test_support::git_output(repo.as_path(), &["hook", "list", event]);
+            crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(repo.as_path(), &["hook", "list", event]);
         let plain_shown: String = String::from_utf8_lossy(&plain.stdout).into_owned();
         assert!(
             plain_shown.contains(name.as_str()) && !plain_shown.contains("event-disabled"),

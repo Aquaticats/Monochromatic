@@ -1,8 +1,5 @@
 use super::*;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 
 /// A witness survives the text it is recorded in,
 /// and an absent file has one too.

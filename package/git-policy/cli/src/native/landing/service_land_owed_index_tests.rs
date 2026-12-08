@@ -21,12 +21,9 @@ use crate::service::service_journal_file_names::{
     batch_path,
 };
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::test_support::{
-    fixture,
-    git,
-    git_text,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::git_text;
 /// The trait that gives a child's input and this process's standard error their `write_all`.
 use std::io::Write as _;
 use std::path::Path;
@@ -406,7 +403,7 @@ fn a_path_with_conflict_stages_is_left_alone() {
         .current_dir(world.repo.as_path())
         .args(["update-index", "--index-info"])
         .stdin(std::process::Stdio::piped());
-    let mut child = crate::testing::test_support::spawn_owned(&mut command).expect("git starts");
+    let mut child = crate::testing::test_process_owner::spawn_owned(&mut command).expect("git starts");
     {
         child
             .stdin
@@ -1365,7 +1362,7 @@ fn a_check_that_cannot_be_made_still_leaves_the_moved_paths_out() {
         .current_dir(world.repo.as_path())
         .args(["update-index", "--index-info"])
         .stdin(std::process::Stdio::piped());
-    let mut child = crate::testing::test_support::spawn_owned(&mut command).expect("git starts");
+    let mut child = crate::testing::test_process_owner::spawn_owned(&mut command).expect("git starts");
     {
         child
             .stdin
@@ -1514,7 +1511,7 @@ fn a_repair_that_cannot_be_made_stops_the_commit() {
 /// the Git questions are asked in the repository preparation already knows.
 #[test]
 fn a_separate_git_directory_is_repaired_in_the_worktree() {
-    let root: PathBuf = crate::testing::test_support::fixture("service-land-owed-separate-git-dir");
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture("service-land-owed-separate-git-dir");
     let work: PathBuf = root.join("work");
     std::fs::create_dir_all(work.as_path()).expect("worktree");
     std::fs::create_dir_all(root.join("metadata").as_path()).expect("metadata");
@@ -1931,7 +1928,7 @@ fn a_staged_symlink_restoration_is_compared_by_its_target_text() {
             .stdin(std::process::Stdio::piped())
             .stdout(std::process::Stdio::piped());
         let mut child =
-            crate::testing::test_support::spawn_owned(&mut command).expect("git starts");
+            crate::testing::test_process_owner::spawn_owned(&mut command).expect("git starts");
         child
             .stdin
             .as_mut()
@@ -2045,7 +2042,7 @@ fn a_record_keeps_the_bytes_of_every_path_of_a_non_utf8_worktree() {
     ) {
         return;
     }
-    let root: PathBuf = crate::testing::test_support::fixture("service-land-owed-non-utf8-record");
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture("service-land-owed-non-utf8-record");
     // A name whose bytes are not UTF-8: `0xFF` is no start byte of any text.
     let odd: std::ffi::OsString =
         <std::ffi::OsString as std::os::unix::ffi::OsStringExt>::from_vec(b"work\xfftree".to_vec());
@@ -2162,7 +2159,7 @@ fn an_unrelated_record_never_changes_what_all_selected() {
 /// so nothing is owed there.
 #[test]
 fn an_unborn_branch_with_an_orphaned_record_still_commits() {
-    let root: PathBuf = crate::testing::test_support::fixture("service-land-owed-unborn");
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture("service-land-owed-unborn");
     let repo: PathBuf = root.join("repo");
     std::fs::create_dir_all(repo.as_path()).expect("repo");
     git(repo.as_path(), &["init", "--quiet", "-b", "main"]);
@@ -2476,14 +2473,14 @@ fn hold_the_index(
 ) -> (PathBuf, std::process::Child) {
     let lock: PathBuf = world.repo.join(".git/index.lock");
     let script: PathBuf = world.root.join("hold-the-index.sh");
-    crate::testing::test_support::executable(
+    crate::testing::test_support::fixture_executable::executable(
         script.as_path(),
         format!(
             "#!/bin/sh\nexec 9>\"$1\"\nwhile [ ! -e \"$2\" ]; do /usr/bin/sleep 0.02; done\nrm -f \"$1\"\n",
         )
         .as_bytes(),
     );
-    let holder: std::process::Child = crate::testing::test_support::spawn_owned(
+    let holder: std::process::Child = crate::testing::test_process_owner::spawn_owned(
         std::process::Command::new(script.as_path())
             .arg(lock.as_path())
             .arg(release),
@@ -2647,7 +2644,7 @@ fn an_owed_record_that_is_a_named_pipe_is_answered_at_once() {
     crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(record.as_path(), 0o600)
         .expect("a named pipe where an owed record goes");
     let inside: PathBuf = git_dir.clone();
-    let answered = crate::testing::test_support::finished_within(move || {
+    let answered = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
         return crate::landing::the_record_of_an_owed_index_update::records_and_unreadable(
             inside.as_path(),
         );

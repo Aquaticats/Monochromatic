@@ -180,7 +180,7 @@ fn every_exempt_file_is_a_source_of_this_crate() {
 #[test]
 fn the_scan_finds_a_planted_read_and_passes_a_plain_one() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("source-guard-record-folder-reads");
+        crate::testing::disposable_test_folders::fixture("source-guard-record-folder-reads");
     write_tree(
         root.as_path(),
         &[
@@ -215,7 +215,7 @@ fn the_scan_finds_a_planted_read_and_passes_a_plain_one() {
         found[0].starts_with("queue.rs:"),
         "the finding names the file that reads a record folder with a waiting call: {found:?}"
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:
@@ -235,7 +235,7 @@ fn the_scan_finds_a_planted_read_and_passes_a_plain_one() {
 #[test]
 fn a_waiting_read_of_the_merge_records_or_the_identity_file_is_a_finding() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("source-guard-merge-records-and-the-identity");
+        crate::testing::disposable_test_folders::fixture("source-guard-merge-records-and-the-identity");
     write_tree(
         root.as_path(),
         &[
@@ -295,7 +295,7 @@ fn a_waiting_read_of_the_merge_records_or_the_identity_file_is_a_finding() {
         ],
         "each finding names the file that reads one of the two names"
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// A file that names a record folder and reads a path that is not one,
@@ -305,7 +305,7 @@ fn a_waiting_read_of_the_merge_records_or_the_identity_file_is_a_finding() {
 #[test]
 fn a_file_that_reads_beside_a_marker_is_a_finding() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("source-guard-record-folder-beside");
+        crate::testing::disposable_test_folders::fixture("source-guard-record-folder-beside");
     write_tree(
         root.as_path(),
         &[(
@@ -327,5 +327,5 @@ fn a_file_that_reads_beside_a_marker_is_a_finding() {
         1,
         "a waiting read in a file that names a record folder is reported: {found:?}"
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }

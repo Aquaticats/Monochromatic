@@ -13,10 +13,7 @@ use super::{
     read_capture,
     remove_capture,
 };
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use crate::worktree_clone_add_route::add_capture::{
     Capture,
     CapturedDigest,

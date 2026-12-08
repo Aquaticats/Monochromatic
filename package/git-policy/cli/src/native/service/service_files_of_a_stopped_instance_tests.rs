@@ -55,11 +55,8 @@ use crate::service::service_journal_intent_text_and_parse::{
 use crate::service::service_own_worktree_gone_and_the_stop_of_its_socket::stop_own_socket_of_a_gone_worktree;
 use crate::service::service_unit_manager_recorder_test_support::Recorder;
 use crate::service::service_units_of_removed_worktrees::stop_units_of_gone_worktrees;
-use crate::testing::test_support::{
-    fixture,
-    git_context,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::git_context;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::time::Duration;
 use std::time::SystemTime;
@@ -1100,7 +1097,7 @@ fn a_note_that_is_a_named_pipe_is_written_over_at_once() {
     let git_dir: PathBuf = root.join("worktree/.git");
     let over_runtime: PathBuf = runtime.clone();
     let over_git_dir: PathBuf = git_dir.clone();
-    let answered = crate::testing::test_support::finished_within(move || {
+    let answered = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
         return record_worktree(over_runtime.as_path(), instance, over_git_dir.as_path())
             .map_err(|error| return error.to_string());
     });

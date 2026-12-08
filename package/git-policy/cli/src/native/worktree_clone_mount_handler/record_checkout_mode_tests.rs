@@ -243,7 +243,7 @@ impl Fixture {
     /// with a configuration naming the checkout and the container.
     fn new(name: &str) -> Fixture {
         let folder: PathBuf =
-            crate::testing::test_support::fixture(format!("record-checkout-{name}").as_str());
+            crate::testing::disposable_test_folders::fixture(format!("record-checkout-{name}").as_str());
         let _records: std::io::Result<()> = std::fs::create_dir_all(folder.join("records"));
         let _checkout: std::io::Result<()> = std::fs::create_dir_all(folder.join("checkout"));
         let fixture: Fixture = Fixture {

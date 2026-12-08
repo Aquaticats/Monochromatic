@@ -15,11 +15,8 @@ use crate::testing::recording_git::{
     recorded_starts,
     recording_context,
 };
-use crate::testing::test_support::{
-    git,
-    git_context,
-    git_output,
-};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{git, git_output};
+use crate::testing::test_support::git_context;
 use std::path::PathBuf;
 
 /// The files of the first commit.
@@ -181,7 +178,7 @@ fn an_unknown_required_extension_is_left_to_git() {
 #[test]
 fn a_post_index_change_hook_is_left_to_git() {
     let scene: Scene = changed_a("index-fallback-hook");
-    crate::testing::test_support::executable(
+    crate::testing::test_support::fixture_executable::executable(
         scene.repo.join(".git/hooks/post-index-change").as_path(),
         b"#!/bin/sh\nexit 0\n",
     );

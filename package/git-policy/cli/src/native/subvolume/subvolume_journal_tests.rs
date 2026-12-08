@@ -11,10 +11,7 @@ use crate::subvolume::subvolume_journal_writes::{
     PRIVATE_FILE_MODE,
     write_exclusively,
 };
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 
 /// A fresh journal path in a fixture.
 fn journal_path(name: &str) -> (PathBuf, PathBuf) {
@@ -265,7 +262,7 @@ fn a_value_recorded_beside_a_step_is_read_back() {
 ///  having none.
 #[test]
 fn a_step_keeps_its_own_time_and_an_old_record_has_none() {
-    let directory = crate::testing::test_support::fixture("journal-times");
+    let directory = crate::testing::disposable_test_folders::fixture("journal-times");
     let path = directory.join("journal.json");
     let mut journal: Journal = Journal::load(path.as_path()).expect("empty");
     assert_eq!(journal.seconds_of("copy"), None);
@@ -291,7 +288,7 @@ fn a_step_keeps_its_own_time_and_an_old_record_has_none() {
             .seconds_of("copy"),
         None
     );
-    crate::testing::test_support::remove(directory.as_path());
+    crate::testing::disposable_test_folders::remove(directory.as_path());
 }
 
 /// The start time is the one the journal file recorded,
@@ -546,7 +543,7 @@ fn a_named_pipe_where_the_journal_belongs_is_refused_at_once() {
     crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(path.as_path(), 0o600)
         .expect("named pipe");
     let read: Option<Result<Journal, MigrateError>> =
-        crate::testing::test_support::finished_within(move || {
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
             return Journal::load(path.as_path());
         });
     let Some(loaded) = read else {

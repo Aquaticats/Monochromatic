@@ -13,15 +13,10 @@ use crate::testing::recording_git::{
     recorded_starts,
     recording_context,
 };
-use crate::testing::test_support::{
-    fixture,
-    git,
-    git_context,
-    git_output,
-    git_text,
-    remove,
-    repository,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{git, git_output};
+use crate::testing::test_support::{git_context, git_text};
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::transaction::transaction_journal::RefFormat;
 use std::ffi::{
     OsStr,

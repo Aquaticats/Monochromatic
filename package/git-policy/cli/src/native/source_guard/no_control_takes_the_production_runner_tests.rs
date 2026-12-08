@@ -298,7 +298,7 @@ fn every_exempt_file_is_a_test_only_source_of_this_crate() {
 #[test]
 fn the_scan_finds_a_planted_call_and_spares_the_one_a_control_owns() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("source-guard-production-runner");
+        crate::testing::disposable_test_folders::fixture("source-guard-production-runner");
     write_tree(
         root.as_path(),
         &[
@@ -360,5 +360,5 @@ fn the_scan_finds_a_planted_call_and_spares_the_one_a_control_owns() {
         ],
         "the planted call or the planted route was not found, or a control's own runner was"
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }

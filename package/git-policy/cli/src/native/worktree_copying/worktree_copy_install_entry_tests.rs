@@ -1,10 +1,7 @@
 //! Entry creation checks on real filesystem trees.
 
 use super::*;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use std::os::unix::fs::{
     MetadataExt,
     PermissionsExt,

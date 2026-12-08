@@ -22,10 +22,7 @@ use crate::subvolume::subvolume_preflight_refusal::Refusal;
 use crate::subvolume::subvolume_preflight_rollback_refusals::remove_old_refusals;
 use crate::subvolume::subvolume_preflight_rollback_refusals::rollback_refusals;
 use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use std::fs::File;
 use std::path::{
     Path,

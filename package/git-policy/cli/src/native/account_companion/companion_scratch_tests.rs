@@ -23,7 +23,7 @@ use std::path::PathBuf;
 
 /// The fixture root one control keeps its runtime folder in.
 fn fixture(name: &str) -> PathBuf {
-    return crate::testing::test_support::fixture_with_prefix("account-companion-scratch", name);
+    return crate::testing::disposable_test_folders::fixture_with_prefix("account-companion-scratch", name);
 }
 
 /// What:

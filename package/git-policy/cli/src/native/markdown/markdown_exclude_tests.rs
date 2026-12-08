@@ -16,12 +16,8 @@
 /// The matcher under test.
 use super::compile_exclude;
 /// A disposable repository and its removal.
-use crate::testing::test_support::{
-    fixture,
-    git,
-    git_output,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{git, git_output};
 
 /// Whether `patterns` exclude `path`.
 fn excluded(
@@ -319,7 +315,7 @@ fn native_git_ignores(
 fn the_matcher_reads_the_pattern_language_native_git_reads() {
     let root: std::path::PathBuf = fixture("exclude-differential");
     let repository_root: std::path::PathBuf =
-        crate::testing::test_support::repository(root.as_path(), "repo");
+        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
     // Every shape has a file of its own name, so the oracle removes only its own pattern file.
     for shape in SHAPES {
         let named: std::path::PathBuf = repository_root.join(shape.name);

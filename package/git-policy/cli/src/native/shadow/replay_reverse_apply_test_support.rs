@@ -14,7 +14,8 @@
 //! ```
 
 use crate::shadow::replay_patch::split_keeping_newlines;
-use crate::testing::test_support::{REAL_GIT, git, git_output};
+use crate::testing::test_support::REAL_GIT;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{git, git_output};
 use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use std::io::Write;
 use std::path::{
@@ -68,7 +69,7 @@ fn git_with_input(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     // Owned, so a case that fails while the input is written leaves no Git waiting for it.
-    let mut child: std::process::Child = crate::testing::test_support::spawn_owned(&mut command)
+    let mut child: std::process::Child = crate::testing::test_process_owner::spawn_owned(&mut command)
         .expect("native Git fixture command");
     let mut stdin: std::process::ChildStdin = child.stdin.take().expect("piped standard input");
     // A writer thread keeps a large input from blocking on a full pipe while Git writes its output.

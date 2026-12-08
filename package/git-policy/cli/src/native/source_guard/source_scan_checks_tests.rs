@@ -13,10 +13,7 @@ use super::declaration::{
 use crate::source_guard::source_scan_tests::tree::{SourceFile, classified_sources, manifest_roots, module_tree};
 use super::{real_roots, release_root, source_root, write_tree};
 use crate::source_guard::source_scan_tests::walk::discover;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 
 /// The classification of one path in a listing,
 /// or a panic naming the path when the listing lacks it.

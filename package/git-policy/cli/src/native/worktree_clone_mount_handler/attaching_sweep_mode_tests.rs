@@ -51,7 +51,7 @@ impl Fixture {
     /// A fresh folder under this process's own temporary root.
     fn new(name: &str) -> Self {
         return Fixture {
-            path: crate::testing::test_support::fixture(
+            path: crate::testing::disposable_test_folders::fixture(
                 format!("attaching-sweep-mode-{name}").as_str(),
             ),
         };
@@ -80,7 +80,7 @@ fn the_installed_places_are_the_designs() {
         places.probe_record,
         PathBuf::from(RECORD_DIRECTORY).join(RESULT_NAME)
     );
-    let fixture: PathBuf = crate::testing::test_support::fixture("a-fixture-configuration");
+    let fixture: PathBuf = crate::testing::disposable_test_folders::fixture("a-fixture-configuration");
     let handed: SweepPlaces = SweepPlaces::at(
         fixture.clone(),
         PathBuf::from("/fixture/store"),

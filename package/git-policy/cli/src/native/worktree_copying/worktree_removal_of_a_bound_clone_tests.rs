@@ -24,10 +24,8 @@ use crate::testing::mounted_dataset_table::{
     ScriptedMountTable,
     row,
 };
-use crate::testing::test_support::{
-    git,
-    remove,
-};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::disposable_test_folders::remove;
 use crate::worktree::worktree_clean_stat_verdicts::{
     CleanRefusal,
     CleanRefusalKind,

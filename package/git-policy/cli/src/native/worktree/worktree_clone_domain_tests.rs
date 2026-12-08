@@ -4,10 +4,7 @@
 
 use super::*;
 use crate::subvolume::fs_kind::may_clone;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use crate::worktree::worktree_command_facts::AddPlan;
 use crate::worktree::worktree_ladder_test_support::{
     main_identity,

@@ -72,13 +72,10 @@ use crate::health::doctor_zfs_route::{
     DatasetRole,
     Reading,
 };
-use crate::testing::test_support::{
-    fixture,
-    git,
-    git_context,
-    remove,
-    repository,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::git_context;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::worktree::worktree_command_facts::AddPlan;
 use crate::worktree_clone_add_route::add_git_words::PERSON_LOCK_WORDS;
 use crate::worktree_clone_add_route::add_route_decline::{

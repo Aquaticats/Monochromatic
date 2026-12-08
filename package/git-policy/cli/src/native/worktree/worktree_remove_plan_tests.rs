@@ -3,10 +3,7 @@
 
 use super::*;
 use crate::command::command_test_support::os_arguments;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 
 /// The accepted forms name exactly one existing directory and at most one `-f`/`--force`;
 /// every other option and every other count is declined.

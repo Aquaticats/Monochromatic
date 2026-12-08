@@ -10,10 +10,7 @@
 //!  is a line the person cannot act on.
 
 use super::*;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 
 /// What:
 ///  A kept reason is read back exactly as it was kept,

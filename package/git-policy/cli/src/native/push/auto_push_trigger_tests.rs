@@ -12,11 +12,8 @@ use crate::push::auto_push_trigger_watched_branch::TipWatch;
 use crate::push::auto_push_trigger_watched_branch::try_watch_tip;
 use crate::push::auto_push_trigger_watched_branch::watch_tip;
 use crate::repo_read::repo_read_layout::read_layout_in;
-use crate::testing::test_support::{
-    fixture,
-    git,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 
 /// A repository with a bare remote,
 /// `main` pushed and tracking `origin/main`.
@@ -66,7 +63,7 @@ fn git_says_ancestor(
     ancestor: &str,
     descendant: &str,
 ) -> bool {
-    return crate::testing::test_support::git_output(
+    return crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
         repo,
         &["merge-base", "--is-ancestor", ancestor, descendant],
     )

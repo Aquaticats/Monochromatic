@@ -13,14 +13,10 @@ use crate::shadow::replay_shared_paths::{
 /// Fixtures,
 /// the real Git the fixtures run,
 /// and the context the queries of a site use.
-use crate::testing::test_support::{
-    fixture,
-    git,
-    git_context,
-    git_text,
-    remove,
-    repository,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::{git_context, git_text};
+use crate::testing::test_support::fixture_repository_makers::repository;
 /// The context the queries of a site run through.
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::path::PathBuf;

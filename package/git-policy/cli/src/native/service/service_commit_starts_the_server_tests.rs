@@ -170,7 +170,7 @@ fn a_note_of_another_boot_replaces_nothing_and_says_so() {
     let server: ServerToStart = host.server();
     std::fs::create_dir_all(server.directory().as_path()).expect("the instance's folder");
     // `spawn_owned_quiet` starts a child this thread's fixtures end, with the three streams nobody reads.
-    let mut service: std::process::Child = crate::testing::test_support::spawn_owned_quiet(
+    let mut service: std::process::Child = crate::testing::disposable_test_folders::spawn_owned_quiet(
         std::process::Command::new("/bin/sleep").arg("120"),
     )
     .expect("a process to name");

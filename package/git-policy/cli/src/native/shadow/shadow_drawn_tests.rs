@@ -32,13 +32,10 @@ use crate::shadow::shadow_pool::{
     pool_root,
 };
 use crate::shadow::shadow_pool_member::refusal;
-use crate::testing::test_support::{
-    fixture,
-    git,
-    git_context,
-    remove,
-    repository,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::git_context;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::io::{
     BufRead,
@@ -843,7 +840,7 @@ fn a_tree_the_service_took_is_left_to_the_service_and_one_it_did_not_is_removed(
     std::fs::create_dir(removed.as_path()).expect("a tree the command releases");
     drop(HandedShadow::hold(removed.clone()));
     assert!(
-        crate::testing::test_support::wait_until(&|| return std::fs::symlink_metadata(
+        crate::testing::test_support::test_support_wait_bounds::wait_until(&|| return std::fs::symlink_metadata(
             removed.as_path()
         )
         .is_err()),
@@ -949,7 +946,7 @@ fn a_drawn_tree_this_invocation_refuses_is_released_and_the_pool_serves_the_comm
     );
     assert!(!member.exists(), "and it is no longer a member");
     assert!(
-        crate::testing::test_support::wait_until(&|| return std::fs::symlink_metadata(
+        crate::testing::test_support::test_support_wait_bounds::wait_until(&|| return std::fs::symlink_metadata(
             refused.as_path()
         )
         .is_err()),

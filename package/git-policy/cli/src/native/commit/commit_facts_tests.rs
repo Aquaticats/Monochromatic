@@ -6,14 +6,11 @@ use super::*;
 use crate::candidate::candidate_prediction::CandidateRequest;
 use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::repo_read::repository_facts_git_provider::git_facts;
-use crate::testing::test_support::{
-    FIXTURE_GIT_BOUND,
-    REAL_GIT,
-    fixture,
-    git,
-    remove,
-    repository,
-};
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::testing::test_support::REAL_GIT;
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::path::PathBuf;
 
 /// The names of the candidates a request lists.

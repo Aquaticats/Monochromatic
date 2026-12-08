@@ -27,7 +27,7 @@ use crate::landing::service_index_reclaim::foreign_words;
 use crate::landing::service_index_reclaim::reclaim;
 use crate::landing::the_names_of_the_index_lock::Announce;
 use crate::process::process_identity::ProcessIdentityError;
-use crate::testing::test_support::remove;
+use crate::testing::disposable_test_folders::remove;
 
 /// A machine ID that is no host's here.
 const MACHINE_A: &str = "0123456789abcdef0123456789abcdef";

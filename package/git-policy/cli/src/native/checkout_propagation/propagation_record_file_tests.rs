@@ -26,7 +26,7 @@ use crate::checkout_propagation::propagation_words::{
     PropagationStep,
 };
 use crate::checkout_propagation::shared_mounts_beneath::SharedMountsBeneath;
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use std::os::unix::fs::PermissionsExt;
 
 /// What:

@@ -9,10 +9,8 @@ use crate::subvolume::subvolume_lock::acquire;
 use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
 use crate::subvolume::subvolume_test_support_fixtures::{backdate, checkout_with_worktree};
 use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
-use crate::testing::test_support::{
-    git,
-    remove,
-};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::disposable_test_folders::remove;
 use crate::worktree::worktree_convert_candidate::inspect;
 use crate::worktree::worktree_convert_inspection::converting_path;
 use crate::worktree::worktree_convert_journal::CLAIM_PREFIX;
@@ -354,7 +352,7 @@ fn a_dead_owners_claim_is_replaced_and_a_live_owners_claim_stops_the_conversion(
     let admin: PathBuf = admin_of(worktree.as_path());
     let prefix: &std::ffi::OsStr = std::ffi::OsStr::new(CLAIM_PREFIX);
     let mut other: std::process::Child =
-        crate::testing::test_support::spawn_owned(std::process::Command::new("sleep").arg("30"))
+        crate::testing::test_process_owner::spawn_owned(std::process::Command::new("sleep").arg("30"))
             .expect("sleep");
     let other_pid: i64 = i64::from(other.id());
     let birth: String = process_birth_identity(other_pid)
@@ -476,7 +474,7 @@ fn a_conversion_is_refused_while_the_main_checkout_is_being_migrated() {
     // at it, and a stand-in that has ended by then makes the claim stale, so the conversion is not refused. Five minutes is
     // six times the longest run seen on a loaded host, and the process group is ended with the test thread anyway.
     let mut migration: std::process::Child =
-        crate::testing::test_support::spawn_owned(std::process::Command::new("sleep").arg("300"))
+        crate::testing::test_process_owner::spawn_owned(std::process::Command::new("sleep").arg("300"))
             .expect("sleep");
     let pid: i64 = i64::from(migration.id());
     let birth: String = process_birth_identity(pid)

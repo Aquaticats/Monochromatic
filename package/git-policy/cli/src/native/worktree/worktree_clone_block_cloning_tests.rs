@@ -4,10 +4,7 @@
 //! and the kernel's own switch is read without changing it.
 
 use crate::subvolume::fs_kind::FilesystemKind;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use crate::worktree::worktree_clone_block_cloning::{
     block_cloning_refusal,
     block_cloning_refusal_at,

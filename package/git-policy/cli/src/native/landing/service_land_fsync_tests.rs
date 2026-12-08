@@ -13,11 +13,9 @@ use super::tests::{
 };
 use super::*;
 use crate::landing::service_land_outcomes::Outcome;
-use crate::testing::test_support::{
-    git,
-    git_text,
-    remove,
-};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::git_text;
+use crate::testing::disposable_test_folders::remove;
 
 /// A landing of one changed file in a repository configured with `settings`,
 /// and the flushes its Git children reported.

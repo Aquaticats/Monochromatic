@@ -21,10 +21,7 @@ use crate::subvolume::subvolume_sync_attrs_losses::AttributeFailure;
 use crate::subvolume::subvolume_sync_attrs_losses::AttributeLosses;
 use crate::subvolume::subvolume_sync_attrs_owner_and_times::preserve_on_descriptor;
 use crate::subvolume::subvolume_sync_attrs_owner_and_times::preserve_on_link;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use std::fs::{
     File,
     Metadata,

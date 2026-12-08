@@ -35,7 +35,7 @@ impl Fixture {
     /// The fixture's own folders under this process's temporary root.
     fn new(name: &str) -> Self {
         let checkout: PathBuf =
-            crate::testing::test_support::fixture(format!("git-pointer-{name}").as_str())
+            crate::testing::disposable_test_folders::fixture(format!("git-pointer-{name}").as_str())
                 .join("checkout");
         let slot: PathBuf = checkout.join(".claude").join("worktrees").join("one");
         std::fs::create_dir_all(slot.as_path()).expect("the slot folder is made");

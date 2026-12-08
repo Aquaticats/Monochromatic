@@ -43,15 +43,11 @@ use crate::landing::the_names_of_the_index_lock::{
     Announce,
     Announcer,
 };
-use crate::testing::test_support::{
-    fixture,
-    git,
-    git_context,
-    git_text,
-    remove,
-    repository,
-    while_test_lives,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::{git_context, git_text};
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_alive::while_test_lives;
 use crate::transaction::transaction_git::STEP_CEILING_FOR_THIS_THREAD;
 use std::cell::RefCell;
 use std::os::unix::fs::PermissionsExt;
@@ -335,7 +331,7 @@ fn a_competing_kept_commit_is_not_replaced_by_the_write_after_an_unknown_one() {
     });
     let actual: String = git_text(world.repo.as_path(), &["rev-parse", "refs/cli-git/kept/1"]);
     git(world.repo.as_path(), &["gc", "--prune=now"]);
-    let surviving: std::process::Output = crate::testing::test_support::git_output(
+    let surviving: std::process::Output = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
         world.repo.as_path(),
         &["cat-file", "-e", competing.as_str()],
     );
@@ -467,7 +463,7 @@ fn a_symbolic_kept_reference_does_not_let_the_scratch_reference_go() {
     );
     let removal: ScratchRefRemoval =
         clear_after_dropped_batch(&world.context.git, world.repo.as_path(), 1);
-    let scratch_read: std::process::Output = crate::testing::test_support::git_output(
+    let scratch_read: std::process::Output = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
         world.repo.as_path(),
         &["rev-parse", "--verify", "--quiet", scratch.as_str()],
     );
@@ -543,7 +539,7 @@ fn a_kept_reference_another_command_wrote_after_the_read_is_not_replaced() {
         clear_after_dropped_batch(&git_context, world.repo.as_path(), 1);
     let kept_still: String = git_text(world.repo.as_path(), &["rev-parse", kept_ref(1).as_str()]);
     git(world.repo.as_path(), &["gc", "--prune=now"]);
-    let surviving: std::process::Output = crate::testing::test_support::git_output(
+    let surviving: std::process::Output = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
         world.repo.as_path(),
         &["cat-file", "-e", competing.as_str()],
     );
@@ -631,7 +627,7 @@ fn a_scratch_reference_another_command_wrote_after_the_read_is_not_removed() {
     };
     let removal: ScratchRefRemoval =
         clear_after_dropped_batch(&git_context, world.repo.as_path(), 1);
-    let scratch_read: std::process::Output = crate::testing::test_support::git_output(
+    let scratch_read: std::process::Output = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
         world.repo.as_path(),
         &["rev-parse", "--verify", "--quiet", scratch.as_str()],
     );
@@ -639,7 +635,7 @@ fn a_scratch_reference_another_command_wrote_after_the_read_is_not_removed() {
         .trim()
         .to_string();
     git(world.repo.as_path(), &["gc", "--prune=now"]);
-    let surviving: std::process::Output = crate::testing::test_support::git_output(
+    let surviving: std::process::Output = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
         world.repo.as_path(),
         &["cat-file", "-e", competing.as_str()],
     );
@@ -865,15 +861,15 @@ fn a_commit_no_reference_can_keep_is_named_to_the_person() {
                 &announced,
             );
         });
-    let kept_read: std::process::Output = crate::testing::test_support::git_output(
+    let kept_read: std::process::Output = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
         world.repo.as_path(),
         &["rev-parse", "--verify", "--quiet", kept_ref(1).as_str()],
     );
-    let scratch_read: std::process::Output = crate::testing::test_support::git_output(
+    let scratch_read: std::process::Output = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
         world.repo.as_path(),
         &["rev-parse", "--verify", "--quiet", scratch_ref(1).as_str()],
     );
-    let still_there: std::process::Output = crate::testing::test_support::git_output(
+    let still_there: std::process::Output = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
         world.repo.as_path(),
         &["cat-file", "-e", commit.as_str()],
     );

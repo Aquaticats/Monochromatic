@@ -21,10 +21,8 @@ use crate::service::service_protocol_messages_and_name_checks::ServiceMessage;
 use crate::service::service_reply::Reply;
 use crate::service::service_server_land_group::land_group;
 use crate::service::service_timing_records::Arrival;
-use crate::testing::test_support::{
-    git_text,
-    remove,
-};
+use crate::testing::test_support::git_text;
+use crate::testing::disposable_test_folders::remove;
 use std::collections::HashMap;
 use std::time::{
     Duration,
@@ -288,8 +286,8 @@ fn every_command_says_which_commit_is_held() {
 #[test]
 fn a_batchs_programs_are_held_against_the_record_its_commit_becomes() {
     use std::ffi::OsString;
-    let root: PathBuf = crate::testing::test_support::fixture("service-land-owed-push-programs");
-    let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture("service-land-owed-push-programs");
+    let repo: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
     let git_dir: PathBuf = repo.join(".git");
     let base: String = String::from("a".repeat(40));
     let commit: String = String::from("b".repeat(40));
@@ -355,8 +353,8 @@ fn a_batchs_programs_are_held_against_the_record_its_commit_becomes() {
 /// so the command is taken from the request the batch landed.
 #[test]
 fn a_batchs_hold_names_the_command_that_will_decide_the_checks() {
-    let root: PathBuf = crate::testing::test_support::fixture("service-land-owed-push-holder");
-    let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture("service-land-owed-push-holder");
+    let repo: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
     let git_dir: PathBuf = repo.join(".git");
     let work_dir: PathBuf =
         crate::landing::service_work_acceptable_records_and_claims::work_directory(
@@ -431,8 +429,8 @@ fn a_batchs_hold_names_the_command_that_will_decide_the_checks() {
 fn a_batch_that_never_lands_gives_back_the_values_held_against_its_pushes() {
     use std::ffi::OsString;
     let root: PathBuf =
-        crate::testing::test_support::fixture("service-land-owed-push-programs-dropped");
-    let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
+        crate::testing::disposable_test_folders::fixture("service-land-owed-push-programs-dropped");
+    let repo: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
     let git_dir: PathBuf = repo.join(".git");
     let base: String = String::from("a".repeat(40));
     let commit: String = String::from("b".repeat(40));

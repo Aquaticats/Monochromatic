@@ -33,7 +33,7 @@ use std::path::{
 
 /// Create one empty fixture directory owned by this test process and test name.
 fn fixture(name: &str) -> PathBuf {
-    return crate::testing::test_support::fixture_with_prefix("native-earlier-name", name);
+    return crate::testing::disposable_test_folders::fixture_with_prefix("native-earlier-name", name);
 }
 
 /// Make the earlier folder of a pair with one file in it.

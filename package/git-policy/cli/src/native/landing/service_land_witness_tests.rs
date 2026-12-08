@@ -18,11 +18,9 @@ use crate::service::service_journal_file_names::{
     OPEN_EXTENSION,
     batch_path,
 };
-use crate::testing::test_support::{
-    git,
-    git_text,
-    remove,
-};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::git_text;
+use crate::testing::disposable_test_folders::remove;
 
 /// Commits `path` with `content` as the branch's tip,
 /// so a landing starts from an index that has an entry for it.
@@ -369,7 +367,7 @@ fn conflicted_autostash(
         .env("GIT_INDEX_FILE", scratch.join("commit.index"))
         .args(["update-index", "--index-info"])
         .stdin(std::process::Stdio::piped());
-    let mut child = crate::testing::test_support::spawn_owned(&mut command).expect("update-index");
+    let mut child = crate::testing::test_process_owner::spawn_owned(&mut command).expect("update-index");
     child
         .stdin
         .take()
@@ -442,7 +440,7 @@ fn a_session_that_stages_between_the_stale_lock_and_the_restart_is_kept() {
     land_with_failed_index(&world, 1, &[landed]);
     // The killed service's lock, as it stays after a kill: its marker names a process that is gone.
     let mut child =
-        crate::testing::test_support::spawn_owned(&mut std::process::Command::new("true"))
+        crate::testing::test_process_owner::spawn_owned(&mut std::process::Command::new("true"))
             .expect("a short process");
     let dead: u32 = child.id();
     child.wait().expect("reaped");

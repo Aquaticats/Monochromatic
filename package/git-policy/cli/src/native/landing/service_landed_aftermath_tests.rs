@@ -11,12 +11,9 @@ use crate::landing::held_commit_record::{
     Held,
     write,
 };
-use crate::testing::test_support::{
-    fixture,
-    git,
-    git_text,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::git_text;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::path::PathBuf;
 

@@ -19,12 +19,9 @@ use crate::merge::merge_second_pass_tree_attributes::ATTRIBUTE_SOURCE_VARIABLE;
 use crate::merge::merge_second_pass_tree_attributes::AttributeProbe;
 use crate::merge::merge_second_pass_tree_attributes::attribute_tree_variables;
 use crate::merge::merge_second_pass_tree_attributes::merge_attribute_source;
-use crate::testing::test_support::{
-    git,
-    git_context,
-    git_text,
-    remove,
-};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::{git_context, git_text};
+use crate::testing::disposable_test_folders::remove;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::ffi::OsString;
 use std::path::{
@@ -223,8 +220,8 @@ fn a_git_that_cannot_start_returns_nothing() {
 /// A repository with one commit,
 /// for the attribute-tree precedence controls.
 fn probed_repository(name: &str) -> (PathBuf, PathBuf) {
-    let root: PathBuf = crate::testing::test_support::fixture(name);
-    let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture(name);
+    let repo: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
     return (root, repo);
 }
 
@@ -270,7 +267,7 @@ fn the_tip_is_named_only_where_git_would_read_no_attribute_tree() {
     )];
     let none: Vec<(OsString, OsString)> = vec![(
         OsString::from("HOME"),
-        crate::testing::test_support::fixture_root().into_os_string(),
+        crate::testing::fixture_support_shared_by_both_test_targets::fixture_root().into_os_string(),
     )];
     assert_eq!(
         tip_variables(repo.as_path(), &[], none.as_slice()),
@@ -892,8 +889,8 @@ fn the_second_pass_answers_from_a_task_of_the_runtime() {
 /// and names the refusal a body that still called the synchronous face would swallow into `None`.
 #[test]
 fn the_synchronous_start_is_refused_from_a_task_of_the_runtime() {
-    let root: PathBuf = crate::testing::test_support::fixture("second-pass-tree-sync-refused");
-    let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture("second-pass-tree-sync-refused");
+    let repo: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
     let context: GitContext = git_context();
     let request: crate::transaction::transaction_git_request_and_reply_types::GitRequest =
         crate::transaction::transaction_git_request_and_reply_types::GitRequest::new(

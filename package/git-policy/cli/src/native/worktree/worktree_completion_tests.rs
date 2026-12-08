@@ -28,14 +28,10 @@ use crate::testing::strace_the_controls_run_under::{
     strace_available_or_acknowledged,
     strace_program,
 };
-use crate::testing::test_support::{
-    fixture,
-    git,
-    git_context,
-    git_text,
-    remove,
-    repository,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::{git_context, git_text};
+use crate::testing::test_support::fixture_repository_makers::repository;
 /// The Git context the production runners take.
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_completion_file_inspection::{
@@ -678,7 +674,7 @@ mod a_commit_reads_each_corrected_copy_once {
             refusal = refusal,
             real_git = crate::testing::test_support::REAL_GIT,
         );
-        crate::testing::test_support::executable(shim.as_path(), script.as_bytes());
+        crate::testing::test_support::fixture_executable::executable(shim.as_path(), script.as_bytes());
         // What: the context whose Git is the stand-in, with the in-process readers off.
         // Why:  an in-process reader would answer the listing without a start, and the count is of the starts.
         //

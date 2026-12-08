@@ -9,13 +9,10 @@ use super::*;
 /// Where the landing a run serves writes the step it is inside.
 use crate::foundation::current_step_record::CurrentStepRecord;
 use crate::invocation::external_git_command_the_git_dir_the_shell_reads::the_git_dir_the_alias_shell_reads;
-use crate::testing::test_support::{
-    executable,
-    fixture,
-    git_output,
-    remove,
-    repository,
-};
+use crate::testing::test_support::fixture_executable::executable;
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::path::PathBuf;
 use std::process::Output;
 
@@ -530,7 +527,7 @@ fn the_answer_one_question_got(
 /// ```
 fn answers_in(directory: &Path) -> AnswersInOnePlace {
     let alias: Output =
-        crate::testing::test_support::git(directory, &["-c", ALIAS_PRINTS_ITS_DIRECTORY, "where"]);
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(directory, &["-c", ALIAS_PRINTS_ITS_DIRECTORY, "where"]);
     // `.trim_end_matches('\n')` drops the one newline the shell's answer ends with.
     let printed: String = String::from_utf8_lossy(alias.stdout.as_slice()).into_owned();
     let shell_directory: PathBuf = PathBuf::from(printed.trim_end_matches('\n'));
@@ -634,7 +631,7 @@ fn shapes_a_place_can_be_typed(name: &str) -> ShapesAPlaceCanBeTyped {
     let git_directory: PathBuf = repository.join(".git");
     let inside_the_git_directory: PathBuf = git_directory.join("refs");
     let bare: PathBuf = root.join("bare.git");
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         root.as_path(),
         &[
             "init",
@@ -847,7 +844,7 @@ const ALIAS_PRINTS_ITS_GIT_DIR: &str = "alias.printgitdir=!printf %s \"$GIT_DIR\
 /// ```
 fn the_git_dir_the_shell_was_given(place: &Path) -> String {
     let output: Output =
-        crate::testing::test_support::git(place, &["-c", ALIAS_PRINTS_ITS_GIT_DIR, "printgitdir"]);
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(place, &["-c", ALIAS_PRINTS_ITS_GIT_DIR, "printgitdir"]);
     assert!(
         output.status.success(),
         "the fixture's alias prints at {}: {}",
@@ -908,7 +905,7 @@ fn a_main_checkout_naming_its_own_work_tree(name: &str) -> PathBuf {
         .expect("the subdirectory below the top");
     let work_tree: &str = repository.to_str().expect("the fixture's path is UTF-8");
     // The spelling a person uses, through real Git, so the file is the one Git writes.
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         repository.as_path(),
         &["config", "core.worktree", work_tree],
     );

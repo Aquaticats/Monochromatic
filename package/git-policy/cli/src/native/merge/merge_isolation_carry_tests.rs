@@ -12,14 +12,10 @@ use crate::merge::merge_isolation_carry_ref::{
     drop_capture_ref,
     keep_capture,
 };
-use crate::testing::test_support::{
-    fixture,
-    git,
-    git_context,
-    git_text,
-    remove,
-    repository,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::{git_context, git_text};
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::path::PathBuf;
 
 /// A repository with `a.txt` committed,

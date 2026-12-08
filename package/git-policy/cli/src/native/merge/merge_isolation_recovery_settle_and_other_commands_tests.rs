@@ -26,12 +26,9 @@ use crate::merge::merge_isolation_journal::parse_merge_intent;
 use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
 use crate::merge::merge_isolation_recovery_record::MergeRecoveryAction;
 use crate::merge::merge_isolation_recovery_record::MergeRefusal;
-use crate::testing::test_support::{
-    git,
-    git_context,
-    git_text,
-    remove,
-};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::{git_context, git_text};
+use crate::testing::disposable_test_folders::remove;
 use std::path::PathBuf;
 
 use crate::merge::merge_isolation_recovery_records::recover_interrupted_merges;
@@ -225,7 +222,7 @@ fn a_branch_that_could_not_be_put_back_is_never_reported_as_put_back() {
     git(world.repo.as_path(), &["branch", "--quiet", "other"]);
     let lock: PathBuf = world.git_dir.join("refs/heads/main.lock");
     let shim: PathBuf = world.parent.join("locking-git");
-    crate::testing::test_support::executable(
+    crate::testing::test_support::fixture_executable::executable(
         shim.as_path(),
         format!(
             "#!/bin/sh\nif [ \"$1\" = \"update-ref\" ] && [ \"$2\" = \"-m\" ]; then\n  {real} \"$@\"\n  status=$?\n  if [ \"$status\" -eq 0 ]; then\n    : > '{lock}'\n  fi\n  exit \"$status\"\nfi\nexec {real} \"$@\"\n",

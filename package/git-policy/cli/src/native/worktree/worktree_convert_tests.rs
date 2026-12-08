@@ -10,11 +10,9 @@ use super::*;
 use crate::subvolume::subvolume_test_support_hooked_platform::Hooked;
 use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
 use crate::subvolume::subvolume_test_support_fixtures::{backdate, checkout_moved_behind_a_link, checkout_with_worktree, index_inode};
-use crate::testing::test_support::{
-    git,
-    git_text,
-    remove,
-};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::git_text;
+use crate::testing::disposable_test_folders::remove;
 use crate::worktree::worktree_convert_candidate::Candidate;
 use crate::worktree::worktree_convert_candidate::inspect;
 use crate::worktree::worktree_convert_inspection::CONVERTING_SUFFIX;
@@ -403,7 +401,7 @@ fn each_refusal_leaves_the_worktree_untouched() {
     );
     std::fs::remove_dir_all(converting_path(worktree.as_path())).expect("remove foreign");
     // A process with its working directory inside.
-    let mut child: std::process::Child = crate::testing::test_support::spawn_owned(
+    let mut child: std::process::Child = crate::testing::test_process_owner::spawn_owned(
         std::process::Command::new("sleep")
             .arg("30")
             .current_dir(&worktree),
@@ -835,7 +833,7 @@ impl Sleeper {
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null());
         return Sleeper(
-            crate::testing::test_support::spawn_owned(&mut command).expect("the sleeper starts"),
+            crate::testing::test_process_owner::spawn_owned(&mut command).expect("the sleeper starts"),
         );
     }
 
@@ -1015,7 +1013,7 @@ fn a_process_inside_stops_the_swap_of_a_resumed_conversion() {
         &Interrupt::at("verified", 0),
     );
     assert!(killed.is_err());
-    let mut child: std::process::Child = crate::testing::test_support::spawn_owned(
+    let mut child: std::process::Child = crate::testing::test_process_owner::spawn_owned(
         std::process::Command::new("sleep")
             .arg("30")
             .current_dir(&worktree),

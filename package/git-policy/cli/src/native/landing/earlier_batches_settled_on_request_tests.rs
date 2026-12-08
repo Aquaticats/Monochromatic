@@ -43,10 +43,8 @@ use crate::service::service_journal_file_names::{
 };
 use crate::service::service_journal_intent_text_and_parse::parse_intent;
 use crate::service::service_journal_records_read_from_the_journal::list_intents;
-use crate::testing::test_support::{
-    git_text,
-    remove,
-};
+use crate::testing::test_support::git_text;
+use crate::testing::disposable_test_folders::remove;
 use std::time::Duration;
 
 /// The time the recovery of a control may wait for an index lock.

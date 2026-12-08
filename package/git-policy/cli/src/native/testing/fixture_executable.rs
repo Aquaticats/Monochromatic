@@ -52,7 +52,7 @@ pub fn executable(
         .arg(path)
         .stdin(Stdio::piped())
         .stdout(Stdio::null());
-    let mut writer: Child = super::spawn_owned(&mut command).expect("start fixture writer");
+    let mut writer: Child = crate::testing::test_process_owner::spawn_owned(&mut command).expect("start fixture writer");
     // `.take()` moves the pipe out of the child record so it can be closed below.
     let mut input: ChildStdin = writer.stdin.take().expect("fixture writer input");
     input.write_all(content).expect("write candidate");

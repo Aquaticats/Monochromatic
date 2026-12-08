@@ -162,7 +162,7 @@ fn a_commondir_that_is_a_named_pipe_names_nothing_at_once() {
     crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(own.join("commondir").as_path(), 0o600)
         .expect("a named pipe where a commondir goes");
     let inside: PathBuf = own.clone();
-    let answered = crate::testing::test_support::finished_within(move || {
+    let answered = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
         return (
             common_directory_of(inside.as_path()),
             common_directory_named_by(inside.as_path()),
@@ -186,7 +186,7 @@ fn a_commondir_that_is_a_named_pipe_names_nothing_at_once() {
     );
     // The read this module made before, on the same fixture under the same bound, so the bound above is shown to see a wait.
     let pointer: PathBuf = own.join("commondir");
-    let waited = crate::testing::test_support::finished_within(move || {
+    let waited = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
         return std::fs::read_to_string(pointer).ok();
     });
     assert!(

@@ -9,13 +9,9 @@
 
 use super::*;
 use crate::landing::landing_state_carried_by_its_task::in_a_landing_task;
-use crate::testing::test_support::{
-    fixture,
-    git_context,
-    open_descriptors,
-    remove,
-    repository,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::{git_context, open_descriptors};
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::path::PathBuf;
 
 /// The text of a Git answer,

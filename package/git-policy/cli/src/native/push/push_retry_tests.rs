@@ -176,7 +176,7 @@ fn a_plan_of_a_branch_that_moved_names_the_newest_record() {
 /// so a round's replay of that forget cannot reach the journal after a later round planned the branch again.
 #[test]
 fn a_forget_drops_the_branch_from_the_list_and_the_worker_takes_its_file() {
-    let root: PathBuf = crate::testing::test_support::fixture("retry-forget-older");
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture("retry-forget-older");
     let here: &Path = Path::new("/srv/repo/.git");
     let main: StoredPlan = StoredPlan {
         git_dir: here.to_path_buf(),
@@ -217,7 +217,7 @@ fn a_forget_drops_the_branch_from_the_list_and_the_worker_takes_its_file() {
         vec![other],
         "only the forgotten branch's plan is gone with the worker's removal"
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:
@@ -238,7 +238,7 @@ fn a_forget_drops_the_branch_from_the_list_and_the_worker_takes_its_file() {
 /// ```
 #[test]
 fn a_forget_applied_after_a_later_plan_leaves_that_plan_on_disk() {
-    let root: PathBuf = crate::testing::test_support::fixture("retry-forget-after-later-plan");
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture("retry-forget-after-later-plan");
     let here: &Path = Path::new("/srv/repo/.git");
     let branch: &str = "refs/heads/main";
     let later: StoredPlan = StoredPlan {
@@ -269,7 +269,7 @@ fn a_forget_applied_after_a_later_plan_leaves_that_plan_on_disk() {
         vec![later],
         "a plan a later round wrote is not taken away by an earlier round's forget"
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:
@@ -285,7 +285,7 @@ fn a_forget_applied_after_a_later_plan_leaves_that_plan_on_disk() {
 fn a_journal_read_that_came_to_nothing_is_owed_again_after_a_longer_pause() {
     // The first pause the control sets, so every later pause is that one doubled and nothing else.
     let first: Duration = Duration::from_secs(2);
-    let root: PathBuf = crate::testing::test_support::fixture("retry-restore-pause");
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture("retry-restore-pause");
     let mut retries: PushRetries = PushRetries::unread(first, root.as_path());
     assert_eq!(
         retries.plans(),
@@ -328,5 +328,5 @@ fn a_journal_read_that_came_to_nothing_is_owed_again_after_a_longer_pause() {
         first,
         "a list that has read its journal starts the pauses again"
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }

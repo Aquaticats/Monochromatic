@@ -30,10 +30,7 @@ use crate::foundation::time_spent_outside_the_phases::outside_the_phases;
 /// The setter refuses outside the child this control runs its body in,
 /// because the bound belongs to the whole process.
 use crate::testing::process_wide_state_child_test_support::hold_the_blocking_jobs_to;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,

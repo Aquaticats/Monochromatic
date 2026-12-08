@@ -1,14 +1,10 @@
 //! Controls for conclusion cleanup against real files-backend and reftable repositories.
 
 use super::*;
-use crate::testing::test_support::{
-    fixture,
-    git,
-    git_context,
-    git_text,
-    remove,
-    repository,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::{git_context, git_text};
+use crate::testing::test_support::fixture_repository_makers::repository;
 
 /// A real worktree Git directory,
 ///  a shadow and a transaction directory with copies.
@@ -314,7 +310,7 @@ fn reftable_pseudorefs_are_deleted_through_git() {
         transaction,
     };
     clean(&scene, RefFormat::Reftable).expect("cleanup");
-    let verify: std::process::Output = crate::testing::test_support::git_output(
+    let verify: std::process::Output = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
         repo.as_path(),
         &["rev-parse", "--verify", "--quiet", "CHERRY_PICK_HEAD"],
     );

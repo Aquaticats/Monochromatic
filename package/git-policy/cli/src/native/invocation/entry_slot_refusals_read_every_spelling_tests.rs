@@ -70,7 +70,10 @@ use crate::testing::mounted_dataset_table::{
     ScriptedMountTable,
     row,
 };
-use crate::testing::test_support::{REAL_GIT, executable, fixture, remove, repository};
+use crate::testing::test_support::REAL_GIT;
+use crate::testing::test_support::fixture_executable::executable;
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 /// The control that runs one body in a child started under a chosen file creation mask.
 use crate::testing::umask_child_test_support::run_the_body_under_umask;
@@ -1417,7 +1420,7 @@ fn a_removal_that_names_no_bound_slot_is_git_s_own() {
     );
     let plain: PathBuf = bound.root.join("elsewhere").join("two");
     std::fs::create_dir_all(bound.root.join("elsewhere")).expect("elsewhere");
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         bound.repository.as_path(),
         &[
             "worktree",
@@ -1673,7 +1676,7 @@ fn a_bound_slot_for_a_shell_alias(name: &str) -> RegisteredSlot {
 #[test]
 fn a_bound_slots_removal_is_refused_behind_every_shell_alias() {
     let bound: RegisteredSlot = a_bound_slot_for_a_shell_alias("entry-slot-removal-shell-aliases");
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         bound.repository.as_path(),
         &["config", "alias.filed", "!git worktree remove"],
     );
@@ -1847,7 +1850,7 @@ fn a_bound_slots_removal_is_refused_behind_every_shell_alias() {
 #[test]
 fn a_bound_slots_move_is_refused_behind_every_shell_alias() {
     let bound: RegisteredSlot = a_bound_slot_for_a_shell_alias("entry-slot-move-shell-aliases");
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         bound.repository.as_path(),
         &["config", "alias.filed", "!git worktree move"],
     );
@@ -2005,7 +2008,7 @@ fn a_bound_slots_move_is_refused_behind_every_shell_alias() {
 #[test]
 fn a_prune_behind_every_shell_alias_restores_the_pointer() {
     let bound: RegisteredSlot = a_bound_slot_for_a_shell_alias("entry-slot-prune-shell-aliases");
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         bound.repository.as_path(),
         &["config", "alias.filed", "!git worktree prune"],
     );
@@ -2325,13 +2328,13 @@ fn a_shell_alias_runs_at_the_top_of_the_working_tree() {
     let sub: PathBuf = a_subdirectory_of(repository.as_path());
     let asks_the_top: &str = "alias.where=!git rev-parse --show-toplevel --show-prefix";
     let inside: Output =
-        crate::testing::test_support::git(sub.as_path(), &["-c", asks_the_top, "where"]);
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(sub.as_path(), &["-c", asks_the_top, "where"]);
     assert_eq!(
         where_the_alias_ran(&inside),
         (repository.display().to_string(), String::new()),
         "a caller below the top gets the top"
     );
-    let outside: Output = crate::testing::test_support::git(
+    let outside: Output = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         root.as_path(),
         &[
             "-C",
@@ -3236,7 +3239,7 @@ fn a_bound_slot_in_a_bare_repository(name: &str) -> RegisteredSlot {
     // The repository the bare one is cloned from holds the commit `worktree add` needs.
     let source: PathBuf = repository(root.as_path(), "source");
     let bare: PathBuf = root.join("bare.git");
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         root.as_path(),
         &[
             "clone",
@@ -3247,7 +3250,7 @@ fn a_bound_slot_in_a_bare_repository(name: &str) -> RegisteredSlot {
         ],
     );
     let slot: PathBuf = root.join("one");
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         bare.as_path(),
         &[
             "worktree",
@@ -3799,7 +3802,7 @@ fn a_bound_slots_removal_behind_a_place_the_caller_named_before_the_alias_is_ref
     let bound: RegisteredSlot =
         a_bound_slot_for_a_shell_alias("entry-slot-removal-place-before-the-alias");
     let elsewhere: PathBuf =
-        crate::testing::test_support::repository(bound.root.as_path(), "elsewhere");
+        crate::testing::test_support::fixture_repository_makers::repository(bound.root.as_path(), "elsewhere");
     let the_git_directory: &str = bound.common.to_str().expect("the fixture's path is UTF-8");
     let the_other_place: &str = elsewhere.to_str().expect("the fixture's path is UTF-8");
     // The words the finding names: the repository before the alias, another directory after it.

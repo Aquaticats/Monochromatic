@@ -315,7 +315,7 @@ impl Fixture {
     /// whose checkout is a folder inside it.
     fn new(name: &str) -> Fixture {
         let folder: PathBuf =
-            crate::testing::test_support::fixture(format!("mount-descendant-{name}").as_str());
+            crate::testing::disposable_test_folders::fixture(format!("mount-descendant-{name}").as_str());
         let _checkout: std::io::Result<()> = std::fs::create_dir_all(folder.join("checkout"));
         let record: String = format!(
             "{{\n  \"version\": 1,\n  \"checkout\": \"{}\",\n  \"dataset\": \"{CHECKOUT_DATASET}\",\n  \"guid\": \"{CHECKOUT_GUID}\",\n  \"container\": \"{CONTAINER}\",\n  \"pool\": \"zpcachyos\"\n}}\n",

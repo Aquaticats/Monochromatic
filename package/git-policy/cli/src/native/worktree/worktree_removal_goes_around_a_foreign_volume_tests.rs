@@ -23,11 +23,8 @@ use crate::testing::a_printed_command_and_its_words::{
     expect_words,
     path_of,
 };
-use crate::testing::test_support::{
-    fixture,
-    remove,
-    shown_notices,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::shown_notices;
 use crate::worktree::worktree_removal_goes_around_a_foreign_volume_records::left_in_place_directory;
 use crate::worktree::worktree_removal_goes_around_a_foreign_volume_records::left_in_place_notices;
 use crate::worktree::worktree_removal_goes_around_a_foreign_volume_records::record_left_in_place;
@@ -674,7 +671,7 @@ fn a_left_in_place_record_that_is_a_named_pipe_is_answered_at_once() {
     )
     .expect("a named pipe where a record goes");
     let inside: PathBuf = root.clone();
-    let answered = crate::testing::test_support::finished_within(move || {
+    let answered = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
         return left_in_place_notices(inside.as_path()).len();
     });
     let Some(count) = answered else {
@@ -717,7 +714,7 @@ fn a_record_whose_line_the_stream_could_not_take_stays_for_the_next_command() {
                 left_in_place_notices(common.as_path());
             assert_eq!(notices.len(), 1, "one record to show");
             let mut notes =
-                crate::testing::test_support::standard_error_whose_writer_refuses_every_line();
+                crate::testing::test_support::fixture_notice_sinks::standard_error_whose_writer_refuses_every_line();
             let refused: std::io::Result<()> = notices[0].show(&mut notes);
             assert!(
                 refused.is_err(),

@@ -18,10 +18,7 @@
 
 use super::*;
 use crate::index::index_full::FullIndex;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use std::path::PathBuf;
 
 /// The length of one object name in a SHA-1 repository.

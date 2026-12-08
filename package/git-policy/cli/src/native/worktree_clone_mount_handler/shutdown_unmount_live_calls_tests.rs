@@ -46,7 +46,7 @@ use std::sync::OnceLock;
 ///  and only a store opened once can still answer the first refusal.
 #[test]
 fn a_store_that_is_not_there_answers_the_same_refusal_twice() {
-    let folder: std::path::PathBuf = crate::testing::test_support::fixture("late-store-absent")
+    let folder: std::path::PathBuf = crate::testing::disposable_test_folders::fixture("late-store-absent")
         .join("store")
         .join("not-made");
     let store: StoreOpenedWhenRead = StoreOpenedWhenRead::at(folder.as_path());

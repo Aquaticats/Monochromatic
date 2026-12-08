@@ -1,10 +1,7 @@
 //! Controls for the file operations recovery shares.
 
 use super::*;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 
 /// Existence probes tell missing from present and report other failures.
 #[cfg(unix)]

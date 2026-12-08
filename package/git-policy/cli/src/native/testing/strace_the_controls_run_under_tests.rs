@@ -28,10 +28,7 @@ use crate::testing::child_test_process::{
     ChildTest,
     finished,
 };
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use std::ffi::{
     OsStr,
     OsString,

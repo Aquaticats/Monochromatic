@@ -20,12 +20,9 @@ use crate::subvolume::fs_btrfs_ioctl::{
 };
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use crate::testing::fixture_content_decision::content_environment;
-use crate::testing::test_support::{
-    fixture,
-    git,
-    git_context,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::git_context;
 use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
 use crate::worktree::worktree_ladder_run::discard_stage;
 use crate::worktree::worktree_ladder_test_support::{

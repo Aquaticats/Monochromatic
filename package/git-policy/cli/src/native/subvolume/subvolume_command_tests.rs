@@ -10,12 +10,9 @@
 use super::*;
 use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
 use crate::subvolume::subvolume_test_support_fixtures::{make_checkout, migrate_arguments, run_command};
-use crate::testing::test_support::{
-    fixture,
-    git,
-    remove,
-    repository,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 
 /// The parts of the answer a command that only finishes hands back.
 fn exit_parts(finished: Finished) -> (i32, String, String) {
@@ -105,7 +102,7 @@ fn a_named_pipe_where_the_gitfile_belongs_is_refused_at_once() {
     std::fs::create_dir_all(start.as_path()).expect("directory");
     crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(start.join(".git").as_path(), 0o600)
         .expect("named pipe");
-    let discovery = crate::testing::test_support::finished_within(move || {
+    let discovery = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
         return main_checkout_root(start.as_path());
     });
     let Some(outcome) = discovery else {
@@ -138,7 +135,7 @@ fn a_named_pipe_where_the_commondir_belongs_is_refused_at_once() {
     crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(common.as_path(), 0o600)
         .expect("named pipe");
     let start: PathBuf = parent.join("linked");
-    let discovery = crate::testing::test_support::finished_within(move || {
+    let discovery = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
         return main_checkout_root(start.as_path());
     });
     let Some(outcome) = discovery else {

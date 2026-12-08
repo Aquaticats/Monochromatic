@@ -88,7 +88,7 @@ fn a_process_group_of_this_controls_own(name: &str) -> Child {
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null());
-    return crate::testing::test_support::spawn_owned(&mut command).unwrap_or_else(|error| {
+    return crate::testing::test_process_owner::spawn_owned(&mut command).unwrap_or_else(|error| {
         panic!("{name} could not be started: {error}");
     });
 }
@@ -514,7 +514,7 @@ fn a_scope_that_made_nothing_answer_ends_its_own_service_and_no_other() {
         service_ended,
         "and the service this worktree's note proves is the one that was ended, so the address could be bound by what greets: {took:?}"
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:
@@ -615,7 +615,7 @@ fn a_scope_that_reports_no_process_number_does_not_hold_the_base_start_back() {
         "the base's start is not held back by a scope that reported no number: {}",
         std::fs::read_to_string(base_started.as_path()).unwrap_or_default()
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:

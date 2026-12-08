@@ -14,10 +14,7 @@ use super::{
     SAVED_MESSAGE_PREFIX,
     keep_the_typed_message,
 };
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use std::path::PathBuf;
 
 /// A message is kept in a file named for the request,

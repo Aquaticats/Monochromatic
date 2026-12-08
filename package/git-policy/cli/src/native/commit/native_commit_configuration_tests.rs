@@ -5,11 +5,8 @@
 
 use super::*;
 use crate::testing::argument_limit::one_argument_limit;
-use crate::testing::test_support::{
-    fixture,
-    git_output,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output;
 use std::ffi::OsString;
 use std::path::PathBuf;
 

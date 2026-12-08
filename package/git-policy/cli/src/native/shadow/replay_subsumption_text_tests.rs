@@ -6,13 +6,9 @@
 //! and an addition on both sides against the empty blob.
 
 use super::*;
-use crate::testing::test_support::{
-    fixture,
-    git_context,
-    git_text,
-    remove,
-    repository,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::{git_context, git_text};
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::path::PathBuf;
 
 /// Writes `bytes` as a blob in the repository and returns a regular-file entry for it.

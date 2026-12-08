@@ -3,14 +3,11 @@
 //! and of the copy such an add never owes.
 
 use super::*;
-use crate::testing::test_support::{
-    dead_copy_owner,
-    fixture,
-    git,
-    git_context,
-    remove,
-    repository,
-};
+use crate::testing::test_support_dead_copy_owner::dead_copy_owner;
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::git_context;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::worktree::worktree_add_binding::bind_registration;
 use crate::worktree::worktree_add_binding_record::{
     OwedCopy,

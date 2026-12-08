@@ -20,11 +20,8 @@ use super::{
     is_native_header,
     same_file,
 };
-use crate::testing::test_support::{
-    executable,
-    fixture,
-    remove,
-};
+use crate::testing::test_support::fixture_executable::executable;
+use crate::testing::disposable_test_folders::{fixture, remove};
 use std::path::PathBuf;
 
 /// Every supported native signature is recognised,

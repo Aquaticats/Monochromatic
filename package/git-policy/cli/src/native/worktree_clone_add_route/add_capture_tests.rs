@@ -10,11 +10,8 @@ use super::{
     CapturedKind,
     capture_the_source,
 };
-use crate::testing::test_support::{
-    fixture,
-    git,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::worktree_clone_mount_protocol::DatasetGuid;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use std::os::unix::ffi::OsStrExt as _;

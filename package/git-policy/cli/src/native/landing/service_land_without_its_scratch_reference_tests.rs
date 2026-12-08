@@ -32,13 +32,10 @@ use crate::landing::the_names_of_the_index_lock::{
     Announce,
     Announcer,
 };
-use crate::testing::test_support::{
-    git,
-    git_output,
-    git_text,
-    remove,
-    while_test_lives,
-};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{git, git_output};
+use crate::testing::test_support::git_text;
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_alive::while_test_lives;
 use crate::transaction::transaction_git::{
     EXTRA_WAIT_FOR_THIS_THREAD,
     STEP_CEILING_FOR_THIS_THREAD,

@@ -282,8 +282,8 @@ fn a_clone_whose_push_address_is(
     root: &Path,
     address: &str,
 ) -> PathBuf {
-    let repo: PathBuf = crate::testing::test_support::repository(root, "repo");
-    crate::testing::test_support::git(
+    let repo: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(root, "repo");
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &[
             "remote",
@@ -292,12 +292,12 @@ fn a_clone_whose_push_address_is(
             "https://example.invalid/backup.git",
         ],
     );
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["remote", "set-url", "--push", "origin", address],
     );
-    crate::testing::test_support::git(repo.as_path(), &["config", "branch.main.remote", "origin"]);
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(repo.as_path(), &["config", "branch.main.remote", "origin"]);
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["config", "branch.main.merge", "refs/heads/main"],
     );
@@ -342,7 +342,7 @@ fn refused_push_words(
     repository: &Path,
     address: &str,
 ) -> String {
-    let refused: std::process::Output = crate::testing::test_support::git_output(
+    let refused: std::process::Output = crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(
         repository,
         &["push", "origin", "refs/heads/main:refs/heads/main"],
     );
@@ -416,7 +416,7 @@ fn the_notice_a_plan_that_ends_leaves(
 /// ```
 #[test]
 fn a_link_below_the_worktree_whose_target_is_absent_keeps_the_retries_a_later_mount_would_serve() {
-    let root: PathBuf = crate::testing::test_support::fixture("push-address-that-is-a-link");
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture("push-address-that-is-a-link");
     let (repo, target): (PathBuf, PathBuf) = a_clone_whose_push_address_is_the_link(root.as_path());
     assert_eq!(
         shape_of(A_LINK_BELOW_THE_WORKTREE),
@@ -435,7 +435,7 @@ fn a_link_below_the_worktree_whose_target_is_absent_keeps_the_retries_a_later_mo
         proof, None,
         "a link below the worktree may point at a drive that is not mounted, so the plan keeps its retry"
     );
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         root.as_path(),
         &[
             "init",
@@ -444,7 +444,7 @@ fn a_link_below_the_worktree_whose_target_is_absent_keeps_the_retries_a_later_mo
             target.to_str().expect("a root that is text"),
         ],
     );
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["push", "origin", "refs/heads/main:refs/heads/main"],
     );
@@ -457,7 +457,7 @@ fn a_link_below_the_worktree_whose_target_is_absent_keeps_the_retries_a_later_mo
         crate::testing::test_support::git_text(repo.as_path(), &["rev-parse", "HEAD"]),
         "the address that kept its retry delivered once a repository stood where the link points"
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:
@@ -485,9 +485,9 @@ fn the_words_of_a_plan_that_ends_claim_no_more_than_the_reading_asked() {
         A_LINK_BELOW_THE_WORKTREE,
         A_NAME_THAT_HOLDS_NO_REPOSITORY,
     );
-    let root: PathBuf = crate::testing::test_support::fixture("push-address-words-of-an-end");
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture("push-address-words-of-an-end");
     let git_dir: PathBuf =
-        crate::testing::test_support::repository(root.as_path(), "repo").join(".git");
+        crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo").join(".git");
     let notice: String =
         the_notice_a_plan_that_ends_leaves(git_dir.as_path(), A_NAME_THAT_HOLDS_NO_REPOSITORY);
     for words in [PROOF_WORDS, journal.as_str(), notice.as_str()] {
@@ -502,7 +502,7 @@ fn the_words_of_a_plan_that_ends_claim_no_more_than_the_reading_asked() {
         assert!(journal.contains(said), "{said} in {journal}");
         assert!(notice.contains(said), "{said} in {notice}");
     }
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:
@@ -525,7 +525,7 @@ fn the_words_of_a_plan_that_ends_claim_no_more_than_the_reading_asked() {
 /// ```
 #[test]
 fn a_mount_point_whose_drive_is_away_keeps_the_retries() {
-    let root: PathBuf = crate::testing::test_support::fixture("push-address-at-a-mount-point");
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture("push-address-at-a-mount-point");
     let repo: PathBuf = a_clone_whose_push_address_is(root.as_path(), A_PATH_BELOW_A_MOUNT_POINT);
     // The empty directory is the mount point, and its drive is not mounted.
     std::fs::create_dir(repo.join(A_MOUNT_POINT_WITHOUT_ITS_DRIVE))
@@ -542,7 +542,7 @@ fn a_mount_point_whose_drive_is_away_keeps_the_retries() {
         proof, None,
         "a directory holding nothing may be a mount point waiting for its drive, so the plan keeps its retry"
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:
@@ -566,7 +566,7 @@ fn a_mount_point_whose_drive_is_away_keeps_the_retries() {
 #[test]
 fn a_name_whose_place_the_filesystem_proves_still_ends_the_plan() {
     const A_WORD_WHERE_AN_ADDRESS_BELONGS: &str = "DISABLED";
-    let root: PathBuf = crate::testing::test_support::fixture("push-address-the-filesystem-proves");
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture("push-address-the-filesystem-proves");
     let repo: PathBuf =
         a_clone_whose_push_address_is(root.as_path(), A_WORD_WHERE_AN_ADDRESS_BELONGS);
     let said: String = refused_push_words(repo.as_path(), A_WORD_WHERE_AN_ADDRESS_BELONGS);
@@ -584,7 +584,7 @@ fn a_name_whose_place_the_filesystem_proves_still_ends_the_plan() {
         Some(String::from(A_WORD_WHERE_AN_ADDRESS_BELONGS)),
         "a name below the worktree, whose place the filesystem proves holds nothing, ends its plan"
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 //endregion

@@ -57,10 +57,8 @@ use crate::service::service_fault::hooks::{
     hold_on_any_thread,
 };
 use crate::service::service_server_serve_settings::ServeSettings;
-use crate::testing::test_support::{
-    git_text,
-    remove,
-};
+use crate::testing::test_support::git_text;
+use crate::testing::disposable_test_folders::remove;
 use std::time::{
     Duration,
     Instant,

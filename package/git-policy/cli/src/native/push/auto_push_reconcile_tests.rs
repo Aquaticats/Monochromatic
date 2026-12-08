@@ -37,12 +37,8 @@ use crate::push::auto_push_reconcile_plan::Integrated;
 use crate::push::auto_push_reconcile_plan::Reconcile;
 use crate::push::auto_push_single_flight::PushGit;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::test_support::{
-    fixture,
-    git,
-    git_output,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{git, git_output};
 use std::ffi::OsString;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{
@@ -2876,8 +2872,8 @@ fn a_fast_forward_that_loses_the_race_inside_git_leaves_the_checkout_matching_th
 /// The starts are refused to this thread by the seam of `scoped_start`.
 #[test]
 fn a_second_pass_command_whose_input_thread_cannot_start_is_stopped_and_reported() {
-    let root: PathBuf = crate::testing::test_support::fixture("reconcile-no-input-thread");
-    let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture("reconcile-no-input-thread");
+    let repo: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
     let git: PushGit = push_git(repo.as_path());
     let runner: PushRunner<'_> = PushRunner {
         git: &git,
@@ -2893,7 +2889,7 @@ fn a_second_pass_command_whose_input_thread_cannot_start_is_stopped_and_reported
         reported.contains("no thread could be started") && reported.contains("hash-object"),
         "{reported}"
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// How long the stand-in of the stalled second pass sleeps:
@@ -2912,8 +2908,8 @@ const STALLED_WINDOW: &str = "1";
 /// its claim and the drain of that repository for good.
 #[test]
 fn a_second_pass_command_that_stalls_is_stopped_and_named() {
-    let root: PathBuf = crate::testing::test_support::fixture("reconcile-stalled-second-pass");
-    let repo: PathBuf = crate::testing::test_support::repository(root.as_path(), "repo");
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture("reconcile-stalled-second-pass");
+    let repo: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
     let shim: PathBuf = root.join("stalled-git");
     std::fs::write(
         &shim,
@@ -2943,7 +2939,7 @@ fn a_second_pass_command_that_stalls_is_stopped_and_named() {
         waited < STALLED_STAND_IN_SLEEP,
         "the command was stopped at its window: {reported}"
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// A `git switch` that lands in the window between the checks and the move moves only the branch this command checked:
@@ -3202,7 +3198,7 @@ fn a_leaked_private_fetch_ref_is_swept_and_a_live_ones_kept() {
     );
     git(&s.local, &["update-ref", leaked.as_str(), target.as_str()]);
     let mut living: std::process::Child =
-        crate::testing::test_support::spawn_owned(std::process::Command::new("sleep").arg("30"))
+        crate::testing::test_process_owner::spawn_owned(std::process::Command::new("sleep").arg("30"))
             .expect("a live process to name");
     let live_ref: String = format!(
         "{}{}",

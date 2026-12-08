@@ -23,10 +23,8 @@ use crate::subvolume::subvolume_rollback_removal::remove_old_tree_seamed;
 use crate::subvolume::subvolume_rollback_subvolume_removal::remove_subvolume_tree;
 use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
 use crate::subvolume::subvolume_test_support_fixtures::{checkout_with_worktree, index_inode, migrate_arguments, run_command};
-use crate::testing::test_support::{
-    git_text,
-    remove,
-};
+use crate::testing::test_support::git_text;
+use crate::testing::disposable_test_folders::remove;
 use std::cell::RefCell;
 use std::fs::File;
 use std::os::unix::fs::MetadataExt;
@@ -1864,7 +1862,7 @@ fn a_rollback_empties_a_subvolume_that_holds_read_only_directories() {
 #[test]
 fn subvolumes_nested_several_levels_deep_are_destroyed_deepest_first() {
     let platform: Recording = recording(false);
-    let parent: PathBuf = crate::testing::test_support::fixture("rollback-deep-nesting");
+    let parent: PathBuf = crate::testing::disposable_test_folders::fixture("rollback-deep-nesting");
     let top: PathBuf = parent.join("top");
     platform.create_subvolume(top.as_path()).expect("top");
     platform

@@ -62,7 +62,7 @@ impl RecipeSeams for ControlSeams<'_> {
 /// A registration Git's add leaves complete,
 /// its slot pointer and every name the recipe removes.
 fn planted(name: &str) -> (PathBuf, PathBuf, PathBuf) {
-    let root: PathBuf = crate::testing::test_support::fixture(name);
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture(name);
     let common: PathBuf = root.join(".git");
     let registration: PathBuf = common.join("worktrees/add-cache-layer");
     std::fs::create_dir_all(registration.join("refs/heads")).expect("the ref store is made");
@@ -147,7 +147,7 @@ fn the_recipe_empties_the_registration_and_the_slot() {
         "{}",
         again.expect_err("the second run refused").message()
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// A pointer that names another registration refuses,
@@ -183,7 +183,7 @@ fn a_pointer_naming_another_registration_refuses() {
     assert!(registration.exists());
     assert!(registration.join("locked").exists());
     assert!(slot.join(".git").exists());
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:
@@ -212,13 +212,13 @@ fn a_submodules_own_repository_stops_a_run_with_no_force_and_goes_with_one() {
         let submodule: PathBuf = registration.join("modules/lib");
         std::fs::create_dir_all(submodule.as_path()).expect("the modules folder");
         // A repository of real Git, with a commit its remote never saw, which is what the folder holds in a worktree.
-        crate::testing::test_support::git(
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
             submodule.as_path(),
             &["init", "--quiet", "--initial-branch=main"],
         );
         std::fs::write(submodule.join("unpushed.txt"), b"the only copy\n").expect("the file");
-        crate::testing::test_support::git(submodule.as_path(), &["add", "unpushed.txt"]);
-        crate::testing::test_support::git(
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(submodule.as_path(), &["add", "unpushed.txt"]);
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
             submodule.as_path(),
             &["commit", "--quiet", "--message=unpushed work"],
         );
@@ -272,6 +272,6 @@ fn a_submodules_own_repository_stops_a_run_with_no_force_and_goes_with_one() {
                 "{label}: the slot's pointer stands"
             );
         }
-        crate::testing::test_support::remove(root.as_path());
+        crate::testing::disposable_test_folders::remove(root.as_path());
     }
 }

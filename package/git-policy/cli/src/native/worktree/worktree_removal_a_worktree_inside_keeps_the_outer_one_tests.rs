@@ -8,13 +8,9 @@
 //!  so the third control is the arm that must not change.
 
 use super::a_worktree_inside_keeps_the_outer_one;
-use crate::testing::test_support::{
-    age,
-    fixture,
-    git,
-    remove,
-    repository,
-};
+use crate::testing::disposable_test_folders::{age, fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::path::PathBuf;
 
 /// What:

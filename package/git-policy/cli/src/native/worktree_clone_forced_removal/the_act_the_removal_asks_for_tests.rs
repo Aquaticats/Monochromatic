@@ -47,10 +47,8 @@ use crate::lock::single_owner_claim_record::{
     ClaimRecord,
     decode,
 };
-use crate::testing::test_support::{
-    fixture,
-    spawn_owned,
-};
+use crate::testing::disposable_test_folders::fixture;
+use crate::testing::test_process_owner::spawn_owned;
 use crate::worktree_clone_forced_removal::caller_property::CallerIdentity;
 use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
 use crate::worktree_clone_forced_removal::holder_preflight::AHolderProvedEndable;

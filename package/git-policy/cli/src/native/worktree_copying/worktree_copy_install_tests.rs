@@ -4,10 +4,7 @@
 //! modes and rollback on failure.
 
 use super::*;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use crate::worktree_copying::worktree_copy_ceiling::CopyCeiling;
 use crate::worktree_copying::worktree_copy_install_recorder::InstallRecorder;
 use crate::worktree_copying::worktree_copy_manifest::collect_entry_manifest;

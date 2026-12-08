@@ -14,11 +14,8 @@ use crate::subvolume::fs_beneath_identity::identity_at;
 use crate::subvolume::fs_beneath_open::open_root;
 use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
 use crate::subvolume::subvolume_test_support_fixtures::{backdate, checkout_with_worktree};
-use crate::testing::test_support::{
-    fixture,
-    git,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::worktree::worktree_convert_candidate::inspect;
 use crate::worktree::worktree_convert_inspection::CONVERTING_SUFFIX;
 use crate::worktree::worktree_convert_inspection::converting_path;
@@ -574,7 +571,7 @@ fn a_process_holding_the_old_tree_keeps_it() {
         .0
         .is_err()
     );
-    let mut child: std::process::Child = crate::testing::test_support::spawn_owned(
+    let mut child: std::process::Child = crate::testing::test_process_owner::spawn_owned(
         std::process::Command::new("sleep")
             .arg("30")
             .current_dir(&converting),
@@ -799,19 +796,19 @@ fn finishes<T: Send + 'static>(
     std::thread::spawn(move || {
         let _sent = sender.send(work());
     });
-    let mut judge: crate::testing::run_progress::Judge = crate::testing::run_progress::Judge::new(
-        crate::testing::test_support::STILL_WORKING_WINDOW,
+    let mut judge: crate::testing::run_progress::judge::Judge = crate::testing::run_progress::judge::Judge::new(
+        crate::testing::test_support::test_support_wait_bounds::STILL_WORKING_WINDOW,
     );
     let began: std::time::Instant = std::time::Instant::now();
     // This thread's own looks are not the run's work, and neither are another reader's.
-    let _reading: Option<crate::testing::run_progress::Reading> =
-        crate::testing::run_progress::Reading::begin();
+    let _reading: Option<crate::testing::run_progress::readers::Reading> =
+        crate::testing::run_progress::readers::Reading::begin();
     loop {
-        match receiver.recv_timeout(crate::testing::test_support::WAIT_LOOK_EVERY) {
+        match receiver.recv_timeout(crate::testing::test_support::test_support_wait_bounds::WAIT_LOOK_EVERY) {
             Ok(answer) => return answer,
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
                 if let Some(ending) =
-                    judge.observe(began.elapsed(), crate::testing::run_progress::look_now())
+                    judge.observe(began.elapsed(), crate::testing::run_progress::watchdog::look_now())
                 {
                     panic!("{what} did not finish: the run {ending}");
                 }

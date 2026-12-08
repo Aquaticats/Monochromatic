@@ -21,7 +21,7 @@ use crate::health::doctor_zfs_route::handler_checks_readiness::ReadinessFacts;
 /// The names the design's layout fixes.
 use crate::health::doctor_zfs_route::route_test_facts_names::LIVE_BOOT;
 /// One fixture folder of this call's own.
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 /// The account this process runs as.
 use crate::worktree_clone_add_route::add_grants::this_account;
 /// The handler's reader of the record,

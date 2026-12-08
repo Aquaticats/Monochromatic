@@ -26,10 +26,7 @@ use crate::repair::package_repair_relink_work_item::{
     item_of,
     object_name_of,
 };
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 
 /// An entry naming both tools of this release,
 /// rooted at the worktree the notice is about.
@@ -583,7 +580,7 @@ fn a_notice_that_is_a_named_pipe_is_answered_at_once() {
     )
     .expect("a named pipe where a notice goes");
     let inside: PathBuf = root.clone();
-    let answered = crate::testing::test_support::finished_within(move || {
+    let answered = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
         return take_notices(inside.as_path()).len();
     });
     let Some(count) = answered else {

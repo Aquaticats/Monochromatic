@@ -6,10 +6,7 @@
 
 use super::*;
 use crate::landing::landing_state_carried_by_its_task::in_a_landing;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use std::path::PathBuf;
 
 /// What one step file holds,

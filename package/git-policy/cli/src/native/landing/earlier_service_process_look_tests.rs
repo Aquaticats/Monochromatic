@@ -10,10 +10,7 @@ use crate::landing::earlier_service_process_look_answers::Holding;
 use crate::landing::earlier_service_process_look_answers::ServiceLook;
 use crate::landing::scan_awaited_under_a_ceiling::scan_under_ceiling;
 use crate::service::wait_ceilings::PROCESS_LOOK_CEILING;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use crate::testing::ticker_beside_a_wait::with_a_ticker_beside;
 
 /// How long the scan of a control takes.

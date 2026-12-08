@@ -589,7 +589,7 @@ fn a_build_that_finishes_while_the_caller_gives_up_is_kept() {
             may_keep_sender
                 .send(())
                 .expect("the control lets the build keep the runtime");
-            let arrived: bool = crate::testing::test_support::wait_until(&|| {
+            let arrived: bool = crate::testing::test_support::test_support_wait_bounds::wait_until(&|| {
                 return late_build_arrived();
             });
             assert!(
@@ -732,7 +732,7 @@ fn a_build_that_arrives_after_the_channel_is_closed_takes_the_work_it_was_built_
                 BuiltFlavor::CurrentThreadAfterDeadline,
                 "the deadline passed before the build finished"
             );
-            let arrived: bool = crate::testing::test_support::wait_until(&|| {
+            let arrived: bool = crate::testing::test_support::test_support_wait_bounds::wait_until(&|| {
                 return late_build_arrived();
             });
             assert!(

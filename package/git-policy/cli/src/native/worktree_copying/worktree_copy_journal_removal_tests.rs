@@ -8,10 +8,7 @@ use crate::testing::no_threads_child_test_support::{
     refuse_threads_again,
     run_the_body_where_no_thread_can_start,
 };
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use std::path::PathBuf;
 
 /// What a later writer put at the stage path survives the walk that was queued before its start was refused.

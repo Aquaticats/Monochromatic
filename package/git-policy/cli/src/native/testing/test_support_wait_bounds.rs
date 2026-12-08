@@ -150,10 +150,10 @@ pub(crate) fn wait_until_for(waiting: WaitingFor<'_>) -> bool {
     } = waiting;
     // This thread reads the run at every look: registered for the whole wait, so no look taken meanwhile counts its readings,
     //  while the work its predicate does on this thread is still counted (`run_progress::look`).
-    let _reading: Option<crate::testing::run_progress::Reading> =
-        crate::testing::run_progress::Reading::begin();
-    let mut judge: crate::testing::run_progress::Judge =
-        crate::testing::run_progress::Judge::new(window);
+    let _reading: Option<crate::testing::run_progress::readers::Reading> =
+        crate::testing::run_progress::readers::Reading::begin();
+    let mut judge: crate::testing::run_progress::judge::Judge =
+        crate::testing::run_progress::judge::Judge::new(window);
     let began: std::time::Instant = std::time::Instant::now();
     loop {
         if done() {
@@ -162,7 +162,7 @@ pub(crate) fn wait_until_for(waiting: WaitingFor<'_>) -> bool {
         std::thread::sleep(WAIT_LOOK_EVERY);
         // The look is taken after the wait for the event, so a run that stopped working while the event was checked is still seen to have moved.
         if let Some(ending) =
-            judge.observe(began.elapsed(), crate::testing::run_progress::look_now())
+            judge.observe(began.elapsed(), crate::testing::run_progress::watchdog::look_now())
         {
             eprintln!(
                 "a control's wait gave up after {:.1} s because the run {ending}",

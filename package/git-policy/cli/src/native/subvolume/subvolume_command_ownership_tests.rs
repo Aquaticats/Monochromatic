@@ -8,7 +8,7 @@ use super::*;
 use crate::subvolume::subvolume_arguments::MigrateMode;
 use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
 use crate::subvolume::subvolume_test_support_fixtures::{checkout_with_worktree, migrate_arguments, run_command};
-use crate::testing::test_support::remove;
+use crate::testing::disposable_test_folders::remove;
 
 /// The exit status of a finished migration.
 const DONE: i32 = 0;
@@ -117,7 +117,7 @@ fn a_migration_is_refused_while_a_worktree_is_being_converted() {
     // Five minutes is six times the longest run seen on a loaded host (53.7 s on 2026-11-09), and the process group is ended
     // with the test thread anyway.
     let mut conversion: std::process::Child =
-        crate::testing::test_support::spawn_owned(std::process::Command::new("sleep").arg("300"))
+        crate::testing::test_process_owner::spawn_owned(std::process::Command::new("sleep").arg("300"))
             .expect("sleep");
     let pid: i64 = i64::from(conversion.id());
     let birth: String = process_birth_identity(pid)

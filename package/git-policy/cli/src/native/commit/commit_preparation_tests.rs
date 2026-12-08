@@ -42,14 +42,10 @@ use crate::repo_read::repository_facts_git_provider::git_facts;
 use crate::shadow::shadow_create::create_shadow_repository;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::test_support::REAL_GIT;
-use crate::testing::test_support::{
-    fixture,
-    git,
-    git_context,
-    git_text,
-    remove,
-    repository,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::{git_context, git_text};
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::transaction::transaction_journal::TransactionMode;
 use std::ffi::OsString;
 use std::path::PathBuf;
@@ -581,7 +577,7 @@ fn either_signature_header_marks_the_commit_signed() {
             .stdin(std::process::Stdio::piped())
             .stdout(std::process::Stdio::piped());
         let mut child: std::process::Child =
-            crate::testing::test_support::spawn_owned(&mut command).expect("hash-object");
+            crate::testing::test_process_owner::spawn_owned(&mut command).expect("hash-object");
         std::io::Write::write_all(&mut child.stdin.take().expect("stdin"), raw.as_bytes())
             .expect("raw commit");
         return String::from_utf8_lossy(
@@ -667,7 +663,7 @@ fn the_shadow_shows_head_upstream_include_and_git_dir() {
 fn a_commit_whose_signer_never_answers(root: &Path) -> (Fixture, Vec<OsString>, Vec<OsString>) {
     let fixture: Fixture = prepared_fixture(root);
     let signer: PathBuf = root.join("slow-signer");
-    crate::testing::test_support::executable(signer.as_path(), b"#!/bin/sh\nexec sleep 60\n");
+    crate::testing::test_support::fixture_executable::executable(signer.as_path(), b"#!/bin/sh\nexec sleep 60\n");
     let global_args: Vec<OsString> = vec![
         OsString::from("-c"),
         OsString::from(format!("gpg.program={}", signer.display())),
@@ -694,7 +690,7 @@ fn a_configured_hook_for_every_event_does_not_run_in_the_native_commit() {
             marker.display()
         );
         let path: PathBuf = root.join(format!("hook-{index}"));
-        crate::testing::test_support::executable(path.as_path(), script.as_bytes());
+        crate::testing::test_support::fixture_executable::executable(path.as_path(), script.as_bytes());
         git(
             prepared.repo.as_path(),
             &[
@@ -804,7 +800,7 @@ fn the_repository_openpgp_program_beats_the_legacy_global_program() {
         "#!/bin/sh\ncat > /dev/null\necho call >> '{}'\necho '[GNUPG:] SIG_CREATED ' >&2\nprintf -- '-----BEGIN PGP SIGNATURE-----\\n\\nstand-in\\n-----END PGP SIGNATURE-----\\n'\n",
         calls.display()
     );
-    crate::testing::test_support::executable(signer.as_path(), script.as_bytes());
+    crate::testing::test_support::fixture_executable::executable(signer.as_path(), script.as_bytes());
     let context: GitContext = context_with_global(
         root.as_path(),
         "[gpg]\n\tprogram = /does-not-exist/cli-git-fixture\n",
@@ -1070,7 +1066,7 @@ fn an_x509_program_from_an_exact_gitdir_include_reaches_the_shadow() {
         "#!/bin/sh\ncat > /dev/null\necho call >> '{}'\necho '[GNUPG:] SIG_CREATED ' >&2\nprintf -- '-----BEGIN SIGNED MESSAGE-----\\n\\nstand-in\\n-----END SIGNED MESSAGE-----\\n'\n",
         calls.display()
     );
-    crate::testing::test_support::executable(signer.as_path(), script.as_bytes());
+    crate::testing::test_support::fixture_executable::executable(signer.as_path(), script.as_bytes());
     let included: PathBuf = root.join("signing.config");
     std::fs::write(
         included.as_path(),
@@ -1254,7 +1250,7 @@ fn a_signer_that_reports_itself(
         "#!/bin/sh\nprintf '%s %s\\n' \"$$\" \"$PPID\" > '{}'\ncat > /dev/null\nsleep {seconds}\necho '[GNUPG:] SIG_CREATED ' >&2\nprintf -- '-----BEGIN PGP SIGNATURE-----\\n\\nstand-in\\n-----END PGP SIGNATURE-----\\n'\n",
         number_file.display()
     );
-    crate::testing::test_support::executable(signer.as_path(), script.as_bytes());
+    crate::testing::test_support::fixture_executable::executable(signer.as_path(), script.as_bytes());
     let global_args: Vec<OsString> = vec![
         OsString::from("-c"),
         OsString::from(format!("gpg.program={}", signer.display())),

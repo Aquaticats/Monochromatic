@@ -9,17 +9,12 @@ use crate::service::wait_ceilings::{
     OBJECT_STEP_CEILING,
     PLUMBING_STEP_CEILING,
 };
-use crate::testing::test_support::{
-    ActionSink,
-    SharedSink,
-    executable,
-    fixture,
-    git_context,
-    git_text,
-    remove,
-    repository,
-    while_test_lives,
-};
+use crate::testing::test_support::fixture_notice_sinks::{ActionSink, SharedSink};
+use crate::testing::test_support::fixture_executable::executable;
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::{git_context, git_text};
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_alive::while_test_lives;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::transaction::transaction_git_request_and_reply_types::GitFailure;
 use crate::transaction::transaction_git_request_and_reply_types::GitOutput;

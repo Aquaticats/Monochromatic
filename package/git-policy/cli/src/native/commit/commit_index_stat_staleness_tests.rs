@@ -18,16 +18,11 @@ use crate::commit::commit_index_stat_staleness_walk::{
     walk_in_slices,
     workers_for,
 };
-use crate::testing::test_support::{
-    age,
-    fixture,
-    git,
-    git_context,
-    git_text,
-    remove,
-    renew_inode,
-    repository,
-};
+use crate::testing::disposable_test_folders::{age, fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::{git_context, git_text};
+use crate::testing::test_support::fixture_inode::renew_inode;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::ffi::OsString;
 use std::path::{
     Path,

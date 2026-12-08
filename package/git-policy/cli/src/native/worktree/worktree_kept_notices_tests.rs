@@ -24,12 +24,9 @@ use super::{
     record_name,
 };
 use crate::push::push_failure_notice_shown_then_removed::Notice;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-    shown_notices,
-    the_same_object,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::shown_notices;
+use crate::testing::test_support::fixture_inode::the_same_object;
 use std::path::{
     Path,
     PathBuf,
@@ -184,7 +181,7 @@ fn a_record_whose_words_could_not_be_written_stays_for_the_next_command() {
     let notices: Vec<Notice> = kept_worktree_notices(root.as_path());
     assert_eq!(notices.len(), 1, "one record to show");
     let refused: std::io::Result<()> =
-        notices[0].show(&mut crate::testing::test_support::AStreamThatRefusesEveryByte);
+        notices[0].show(&mut crate::testing::test_support::fixture_notice_sinks::AStreamThatRefusesEveryByte);
     assert!(
         refused.is_err(),
         "a standard error that refuses the words says so"
@@ -242,7 +239,7 @@ fn a_kept_notice_that_is_a_named_pipe_is_answered_at_once() {
     .expect("a named pipe where a notice goes");
     let inside: PathBuf = root.clone();
     let answered =
-        crate::testing::test_support::finished_within(move || return shown(inside.as_path()));
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || return shown(inside.as_path()));
     let Some(texts) = answered else {
         panic!("a kept notice that is a named pipe held the command")
     };
@@ -278,7 +275,7 @@ fn a_record_whose_line_the_stream_could_not_take_stays_for_the_next_command() {
             let notices: Vec<Notice> = kept_worktree_notices(root.as_path());
             assert_eq!(notices.len(), 1, "one record to show");
             let mut notes =
-                crate::testing::test_support::standard_error_whose_writer_refuses_every_line();
+                crate::testing::test_support::fixture_notice_sinks::standard_error_whose_writer_refuses_every_line();
             let refused: std::io::Result<()> = notices[0].show(&mut notes);
             assert!(
                 refused.is_err(),
@@ -517,7 +514,7 @@ fn a_name_that_cannot_be_read_as_a_record_is_left_as_it_is() {
     crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(written.as_path(), 0o600)
         .expect("a named pipe where a notice goes");
     let inside: PathBuf = worktree.clone();
-    let refused: String = crate::testing::test_support::finished_within(move || {
+    let refused: String = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
         return record_kept_worktree(root.as_path(), inside.as_path(), BRANCH, A_LOCK_KEEPS_IT);
     })
     .expect("a name that cannot be read answers at once")

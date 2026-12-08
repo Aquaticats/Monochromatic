@@ -15,7 +15,7 @@ use std::path::PathBuf;
 /// A repository directory under this control's fixture,
 /// for a pathspec file to live in.
 fn fixture_directory(name: &str) -> PathBuf {
-    let root: PathBuf = crate::testing::test_support::fixture(name);
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture(name);
     std::fs::create_dir(root.join("repo")).expect("repository directory");
     return root.join("repo");
 }
@@ -107,7 +107,7 @@ fn a_selection_that_names_a_pathspec_file_names_the_elements_of_that_file() {
         selection_elements(&selection_naming_file(nul.as_path(), true)),
         Some(vec![OsString::from("a b.txt"), OsString::from("c.txt")])
     );
-    crate::testing::test_support::remove(directory.parent().expect("the fixture root"));
+    crate::testing::disposable_test_folders::remove(directory.parent().expect("the fixture root"));
 }
 
 /// A file this reader cannot take names nothing,
@@ -140,7 +140,7 @@ fn a_pathspec_file_this_reader_cannot_take_names_nothing() {
         selection_elements(&selection_naming_file(too_large.as_path(), false)),
         None
     );
-    crate::testing::test_support::remove(directory.parent().expect("the fixture root"));
+    crate::testing::disposable_test_folders::remove(directory.parent().expect("the fixture root"));
 }
 
 /// A pathspec file that is a named pipe names nothing,
@@ -154,7 +154,7 @@ fn a_pathspec_file_that_is_a_named_pipe_names_nothing_at_once() {
     crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(pipe.as_path(), 0o600)
         .expect("named pipe");
     let over: PathBuf = pipe.clone();
-    let answered = crate::testing::test_support::finished_within(move || {
+    let answered = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
         return selection_elements(&selection_naming_file(over.as_path(), false));
     });
     let Some(elements) = answered else {
@@ -164,7 +164,7 @@ fn a_pathspec_file_that_is_a_named_pipe_names_nothing_at_once() {
         elements, None,
         "a pipe names no element, so the staging hands the file to Git"
     );
-    crate::testing::test_support::remove(directory.parent().expect("the fixture root"));
+    crate::testing::disposable_test_folders::remove(directory.parent().expect("the fixture root"));
 }
 
 /// The items a pathspec file names are unreadable when the file is a named pipe,
@@ -177,7 +177,7 @@ fn a_pathspec_file_that_is_a_named_pipe_is_unreadable_at_once() {
     crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(pipe.as_path(), 0o600)
         .expect("named pipe");
     let over: PathBuf = pipe.clone();
-    let answered = crate::testing::test_support::finished_within(move || {
+    let answered = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
         return matches!(
             selection_items(&selection_naming_file(over.as_path(), false)),
             Selected::Unreadable
@@ -187,5 +187,5 @@ fn a_pathspec_file_that_is_a_named_pipe_is_unreadable_at_once() {
         panic!("a pathspec file that is a named pipe held the commit")
     };
     assert!(unreadable, "a pipe is a selection this reader cannot take");
-    crate::testing::test_support::remove(directory.parent().expect("the fixture root"));
+    crate::testing::disposable_test_folders::remove(directory.parent().expect("the fixture root"));
 }

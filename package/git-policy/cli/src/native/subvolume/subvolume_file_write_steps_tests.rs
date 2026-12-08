@@ -17,10 +17,7 @@ use crate::subvolume::subvolume_error::Interrupt;
 use crate::subvolume::subvolume_test_support_flushing_platform::Flushing;
 use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
 use crate::subvolume::subvolume_test_support_fixtures::{checkout_with_worktree, migrate_arguments, run_command};
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use crate::worktree::worktree_convert::convert_worktree;
 use crate::worktree::worktree_convert_verdict_and_options::ConvertOptions;
 use std::cell::Cell;

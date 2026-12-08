@@ -19,10 +19,7 @@
 /// and the place it is made.
 use super::Scratch;
 use crate::foundation::scratch_location::REPOSITORY_SCRATCH_NAME;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use std::path::PathBuf;
 use std::time::Duration;
 

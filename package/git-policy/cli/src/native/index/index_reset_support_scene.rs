@@ -32,13 +32,9 @@ use super::scene_asked_for::{
 };
 /// The fixture folder,
 /// the Git starts and the aging a scene is built with.
-use crate::testing::test_support::{
-    age,
-    fixture,
-    git,
-    git_text,
-    remove,
-};
+use crate::testing::disposable_test_folders::{age, fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::git_text;
 /// The fixture's own root and the repository inside it.
 use std::path::PathBuf;
 pub(crate) fn scene(

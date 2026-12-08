@@ -119,11 +119,9 @@ fn the_index_check_starts_no_git() {
         recorded_starts,
         recording_context,
     };
-    use crate::testing::test_support::{
-        fixture,
-        git_text,
-        repository,
-    };
+        use crate::testing::disposable_test_folders::fixture;
+    use crate::testing::test_support::git_text;
+    use crate::testing::test_support::fixture_repository_makers::repository;
     use crate::transaction::transaction_git::run_git;
     use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
     let root: PathBuf = fixture("rule-commit-index-no-start");

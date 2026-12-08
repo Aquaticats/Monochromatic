@@ -16,11 +16,9 @@ use crate::commit::commit_index_stat_staleness::stale_stat_data;
 use crate::commit::commit_index_stat_staleness_staging::WorktreeStaging;
 use crate::commit::commit_index_stat_staleness_walk::StaleStatData;
 use crate::index::index_stat::StatData;
-use crate::testing::test_support::{
-    age,
-    git_context,
-    git_output,
-};
+use crate::testing::disposable_test_folders::age;
+use crate::testing::test_support::git_context;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output;
 use std::path::{
     Path,
     PathBuf,
@@ -215,7 +213,7 @@ fn attributes_only_in_the_index(
     attribute: &str,
 ) {
     std::fs::write(repo.join(".gitattributes"), format!("a {attribute}\n")).expect("attributes");
-    crate::testing::test_support::git(repo, &["add", ".gitattributes"]);
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(repo, &["add", ".gitattributes"]);
     std::fs::remove_file(repo.join(".gitattributes")).expect("the worktree copy is gone");
 }
 
@@ -241,7 +239,7 @@ fn a_landing_with_an_indexed_root_attributes_file_records_a_nested_path() {
         },
     );
     std::fs::write(scene.repo.join(".gitattributes"), b"d/x -text\n").expect("attributes");
-    crate::testing::test_support::git(scene.repo.as_path(), &["add", ".gitattributes"]);
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(scene.repo.as_path(), &["add", ".gitattributes"]);
     // The proof trusts an attributes file only when its change time is a whole timestamp granularity older than the
     // clock, and this fixture writes it a moment before the landing: the control states the instant.
     let changed: std::fs::Metadata =

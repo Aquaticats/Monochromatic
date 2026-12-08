@@ -12,12 +12,9 @@ use crate::subvolume::fs_kind::{
     filesystem_kind,
     is_subvolume_root,
 };
-use crate::testing::test_support::{
-    fixture,
-    git_context,
-    remove,
-    repository,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::git_context;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::worktree::worktree_ladder_test_support::{
     commit_all,
     main_identity,
@@ -92,7 +89,7 @@ fn tracked_content_of(worktree: &Path) -> Vec<(String, Vec<u8>, bool)> {
     use std::os::unix::ffi::OsStrExt;
     use std::os::unix::fs::PermissionsExt;
     let listing: Vec<u8> =
-        crate::testing::test_support::git_output(worktree, &["ls-files", "-z"]).stdout;
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output(worktree, &["ls-files", "-z"]).stdout;
     let mut files: Vec<(String, Vec<u8>, bool)> = Vec::new();
     for name in listing
         .split(|byte: &u8| {
@@ -135,7 +132,7 @@ fn gits_own_worktree(
     name: &str,
     destination: &Path,
 ) -> PathBuf {
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         repo,
         &[
             "worktree",
@@ -199,7 +196,7 @@ fn btrfs_a_refused_source_gets_a_subvolume_that_a_failed_git_leaves_no_trace_of(
     let repo: PathBuf =
         std::fs::canonicalize(repository(root.as_path(), "ordinary")).expect("canonical");
     let head: String = String::from_utf8_lossy(
-        &crate::testing::test_support::git(repo.as_path(), &["rev-parse", "HEAD"]).stdout,
+        &crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(repo.as_path(), &["rev-parse", "HEAD"]).stdout,
     )
     .trim()
     .to_string();
@@ -376,7 +373,7 @@ fn btrfs_a_dirty_subvolume_source_is_snapshotted_and_a_merging_one_keeps_its_rea
         &mut std::io::sink(),
     );
     let head: String = String::from_utf8_lossy(
-        &crate::testing::test_support::git(repo.as_path(), &["rev-parse", "HEAD"]).stdout,
+        &crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(repo.as_path(), &["rev-parse", "HEAD"]).stdout,
     )
     .trim()
     .to_string();
@@ -456,7 +453,7 @@ fn btrfs_a_stage_is_discarded_only_while_it_is_the_one_that_was_made() {
 /// ```
 #[test]
 fn a_converting_source_is_declined_before_anything_is_claimed_or_copied() {
-    let root: PathBuf = crate::testing::test_support::fixture("run-decline-before-the-copy");
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture("run-decline-before-the-copy");
     let repo: PathBuf = repository(root.as_path(), "repo");
     crate::worktree::worktree_ladder_test_support::tracked(
         repo.as_path(),
@@ -612,7 +609,7 @@ fn a_dirty_source_gets_the_clone_rung_where_files_can_be_cloned() {
 /// ```
 #[test]
 fn a_target_tree_that_changes_a_fenced_path_is_skipped_before_anything_is_claimed_or_copied() {
-    let root: PathBuf = crate::testing::test_support::fixture("run-target-tree-skip");
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture("run-target-tree-skip");
     let repo: PathBuf = repository(root.as_path(), "repo");
     crate::worktree::worktree_ladder_test_support::tracked(
         repo.as_path(),
@@ -625,7 +622,7 @@ fn a_target_tree_that_changes_a_fenced_path_is_skipped_before_anything_is_claime
         b"line one\nline two\n",
     );
     crate::worktree::worktree_ladder_test_support::commit_all(repo.as_path(), "conversion");
-    crate::testing::test_support::git(repo.as_path(), &["update-ref", "refs/heads/other", "HEAD"]);
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(repo.as_path(), &["update-ref", "refs/heads/other", "HEAD"]);
     // Above the clone rung's size limit: a tree of too few bytes is declined by the size before the skip is asked, and this
     //  control is about the skip the attributes decide.
     tracked_sparse(

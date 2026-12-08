@@ -3,11 +3,8 @@
 use super::*;
 use crate::landing::service_index_marker::LOCK_MARKER;
 use crate::landing::the_names_of_the_index_lock::lock_path_of;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-    scratch_environment,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::scratch_environment;
 use std::path::PathBuf;
 use std::time::Duration;
 

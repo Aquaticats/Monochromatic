@@ -23,18 +23,12 @@ use crate::commit::commit_preparation::{
     run_native_commit_within,
 };
 use crate::shadow::shadow_create::create_shadow_repository;
-use crate::testing::test_support::{
-    REAL_GIT,
-    age,
-    executable,
-    fixture,
-    git,
-    git_context,
-    git_text,
-    remove,
-    renew_inode,
-    repository,
-};
+use crate::testing::test_support::{REAL_GIT, git_context, git_text};
+use crate::testing::disposable_test_folders::{age, fixture, remove};
+use crate::testing::test_support::fixture_executable::executable;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_inode::renew_inode;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::ffi::OsString;
 use std::os::unix::fs::MetadataExt;

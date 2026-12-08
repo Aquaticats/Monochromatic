@@ -7,13 +7,10 @@
 use super::*;
 use crate::command::command_test_support::os_arguments;
 use crate::invocation::git_version::parse_git_version;
-use crate::testing::test_support::{
-    fixture,
-    fixture_root,
-    git,
-    remove,
-    repository,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::fixture_support_shared_by_both_test_targets::fixture_root;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::worktree::worktree_add_plan_copy_destination::copy_start_directory;
 use crate::worktree::worktree_add_plan_copy_destination::parse_copy_destination;
 use std::process::Output;

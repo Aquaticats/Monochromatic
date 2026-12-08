@@ -579,7 +579,7 @@ fn a_line_a_closed_stream_refused_is_answered_unwritten() {
         "a_line_a_closed_stream_refused_is_answered_unwritten",
         || {
             give_the_thread(Box::new(
-                crate::testing::test_support::AStreamThatRefusesEveryByte,
+                crate::testing::test_support::fixture_notice_sinks::AStreamThatRefusesEveryByte,
             ));
             let answered: HandedOver = write_bytes(b"[warn] a line nobody can read\n");
             assert_eq!(

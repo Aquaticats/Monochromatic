@@ -5,10 +5,7 @@
 //! and a name outside the worktree at all.
 
 use super::*;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use std::path::{
     Path,
     PathBuf,

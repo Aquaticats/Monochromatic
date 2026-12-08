@@ -14,15 +14,11 @@ use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_roo
 /// with an environment of the fixture's naming.
 #[cfg(target_os = "linux")]
 use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
-use crate::testing::test_support::dead_copy_owner;
-use crate::testing::test_support::{
-    fixture,
-    git,
-    git_context,
-    git_output,
-    remove,
-    repository,
-};
+use crate::testing::test_support_dead_copy_owner::dead_copy_owner;
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{git, git_output};
+use crate::testing::test_support::git_context;
+use crate::testing::test_support::fixture_repository_makers::repository;
 /// The trash a snapshot leaves in a new worktree.
 #[cfg(target_os = "linux")]
 #[cfg(target_os = "linux")]
@@ -2168,7 +2164,7 @@ impl LiveProcess {
         let mut command: std::process::Command = std::process::Command::new("sleep");
         command.arg(seconds);
         let child: std::process::Child =
-            crate::testing::test_support::spawn_owned(&mut command).expect("the owner starts");
+            crate::testing::test_process_owner::spawn_owned(&mut command).expect("the owner starts");
         return LiveProcess(child);
     }
 }

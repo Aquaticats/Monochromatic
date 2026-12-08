@@ -7,10 +7,7 @@ use super::*;
 use crate::process::holder_identity_parts_and_the_readers_own_facts::machine_id_from;
 use crate::process::holder_identity_parts_and_the_readers_own_facts::BOOT_ID_LENGTH;
 use crate::process::holder_identity_parts_and_the_readers_own_facts::is_machine_id;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use std::path::PathBuf;
 
 const BOOT: &str = "0123456789abcdef0123456789abcdef";

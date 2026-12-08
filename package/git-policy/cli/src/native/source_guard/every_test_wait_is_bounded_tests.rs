@@ -798,14 +798,14 @@ fn every_excused_site_is_still_a_wait() {
 #[test]
 fn the_scan_finds_a_planted_wait_and_passes_a_bounded_one() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("source-guard-test-wait-bounds");
+        crate::testing::disposable_test_folders::fixture("source-guard-test-wait-bounds");
     let planted: String = PLANTED_WAITS.join("\n");
     write_tree(root.as_path(), &[("planted_tests.rs", planted.as_str())]);
     let roots: [CrateRoot; 1] = [test_root("planted_tests.rs")];
     let sites: BTreeMap<String, Vec<Site>> =
         sites_in(root.as_path(), roots.as_slice()).expect("the fixture sources");
     let found: Vec<usize> = lines_of(&sites, "planted_tests.rs");
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
     assert_eq!(
         found,
         vec![3, 24],
@@ -819,7 +819,7 @@ fn the_scan_finds_a_planted_wait_and_passes_a_bounded_one() {
 #[test]
 fn a_planted_start_through_the_bounded_helper_is_not_reported() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("source-guard-test-wait-helper");
+        crate::testing::disposable_test_folders::fixture("source-guard-test-wait-helper");
     let planted: &[&str] = &[
         "fn unbounded() -> std::process::Output {",
         "    return command.output().expect(\"the fixture Git runs\");",
@@ -835,7 +835,7 @@ fn a_planted_start_through_the_bounded_helper_is_not_reported() {
     let sites: BTreeMap<String, Vec<Site>> =
         sites_in(root.as_path(), roots.as_slice()).expect("the fixture sources");
     let found: Vec<usize> = lines_of(&sites, "planted_tests.rs");
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
     assert_eq!(
         found,
         vec![2],
@@ -849,7 +849,7 @@ fn a_planted_start_through_the_bounded_helper_is_not_reported() {
 #[test]
 fn a_planted_wait_with_a_duration_the_scan_sees_is_not_reported() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("source-guard-test-wait-duration");
+        crate::testing::disposable_test_folders::fixture("source-guard-test-wait-duration");
     let planted: &[&str] = &[
         "fn bounded_by_a_duration() -> std::process::Output {",
         "    return ended_within(child.wait().expect(\"the child ends\"), Duration::from_secs(5));",
@@ -865,7 +865,7 @@ fn a_planted_wait_with_a_duration_the_scan_sees_is_not_reported() {
     let sites: BTreeMap<String, Vec<Site>> =
         sites_in(root.as_path(), roots.as_slice()).expect("the fixture sources");
     let found: Vec<usize> = lines_of(&sites, "planted_tests.rs");
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
     assert_eq!(
         found,
         vec![6],
@@ -915,14 +915,14 @@ const PLANTED_WAITS_BESIDE_A_BOUND: &[&str] = &[
 #[test]
 fn a_planted_wait_with_a_duration_beside_it_that_it_is_not_given_is_reported() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("source-guard-test-wait-beside");
+        crate::testing::disposable_test_folders::fixture("source-guard-test-wait-beside");
     let planted: String = PLANTED_WAITS_BESIDE_A_BOUND.join("\n");
     write_tree(root.as_path(), &[("planted_tests.rs", planted.as_str())]);
     let roots: [CrateRoot; 1] = [test_root("planted_tests.rs")];
     let sites: BTreeMap<String, Vec<Site>> =
         sites_in(root.as_path(), roots.as_slice()).expect("the fixture sources");
     let found: Vec<usize> = lines_of(&sites, "planted_tests.rs");
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
     assert_eq!(
         found,
         vec![2, 9],
@@ -936,7 +936,7 @@ fn a_planted_wait_with_a_duration_beside_it_that_it_is_not_given_is_reported() {
 #[test]
 fn a_ledger_line_whose_site_is_gone_is_reported() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("source-guard-test-wait-ledger-stale");
+        crate::testing::disposable_test_folders::fixture("source-guard-test-wait-ledger-stale");
     let planted: &[&str] = &[
         "fn unbounded() -> std::process::ExitStatus {",
         "    return child.wait().expect(\"the child ends\");",
@@ -950,7 +950,7 @@ fn a_ledger_line_whose_site_is_gone_is_reported() {
                        file that is gone\n";
     let found: Vec<String> =
         findings_in(root.as_path(), roots.as_slice(), stale, &[]).expect("the fixture sources");
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
     assert!(
         found
             .iter()
@@ -976,7 +976,7 @@ fn a_ledger_line_whose_site_is_gone_is_reported() {
 #[test]
 fn a_new_site_the_ledger_does_not_name_is_reported() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("source-guard-test-wait-ledger-new");
+        crate::testing::disposable_test_folders::fixture("source-guard-test-wait-ledger-new");
     let planted: &[&str] = &[
         "fn unbounded() -> std::process::ExitStatus {",
         "    return child.wait().expect(\"the child ends\");",
@@ -987,7 +987,7 @@ fn a_new_site_the_ledger_does_not_name_is_reported() {
     let roots: [CrateRoot; 1] = [test_root("planted_tests.rs")];
     let found: Vec<String> =
         findings_in(root.as_path(), roots.as_slice(), "", &[]).expect("the fixture sources");
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
     assert_eq!(
         found.len(),
         1,
@@ -1048,7 +1048,7 @@ const LEDGER_OF_ONE_FUNCTION: &str = "planted_tests.rs | first | .wait( | a wait
 #[test]
 fn a_wait_in_another_function_of_a_listed_file_is_reported() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("source-guard-test-wait-ledger-place");
+        crate::testing::disposable_test_folders::fixture("source-guard-test-wait-ledger-place");
     let planted: String = PLANTED_WAITS_IN_TWO_FUNCTIONS.join("\n");
     write_tree(root.as_path(), &[("planted_tests.rs", planted.as_str())]);
     let roots: [CrateRoot; 1] = [test_root("planted_tests.rs")];
@@ -1059,7 +1059,7 @@ fn a_wait_in_another_function_of_a_listed_file_is_reported() {
         &[],
     )
     .expect("the fixture sources");
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
     assert_eq!(
         found.len(),
         2,
@@ -1086,7 +1086,7 @@ fn a_wait_in_another_function_of_a_listed_file_is_reported() {
 #[test]
 fn a_ledger_line_that_names_no_wait_call_is_an_error() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("source-guard-test-wait-ledger-misspelt");
+        crate::testing::disposable_test_folders::fixture("source-guard-test-wait-ledger-misspelt");
     let planted: String = PLANTED_WAITS_IN_TWO_FUNCTIONS.join("\n");
     write_tree(root.as_path(), &[("planted_tests.rs", planted.as_str())]);
     let roots: [CrateRoot; 1] = [test_root("planted_tests.rs")];
@@ -1096,7 +1096,7 @@ fn a_ledger_line_that_names_no_wait_call_is_an_error() {
         "planted_tests.rs | first | .waited( | a call the scan does not read\n",
         &[],
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
     let error: String = outcome.expect_err("a misspelt call is an error");
     assert!(error.contains(".waited("), "{error}");
 }
@@ -1194,12 +1194,12 @@ fn findings_of_a_planted_tree(
     text: &str,
     excused: &[&Harness],
 ) -> Vec<String> {
-    let root: std::path::PathBuf = crate::testing::test_support::fixture(name);
+    let root: std::path::PathBuf = crate::testing::disposable_test_folders::fixture(name);
     write_tree(root.as_path(), &[("planted_tests.rs", text)]);
     let roots: [CrateRoot; 1] = [test_root("planted_tests.rs")];
     let found: Vec<String> =
         findings_in(root.as_path(), roots.as_slice(), "", excused).expect("the fixture sources");
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
     return found;
 }
 

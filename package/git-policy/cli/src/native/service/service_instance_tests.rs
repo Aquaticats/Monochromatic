@@ -1,10 +1,7 @@
 //! Controls for the name of a worktree's service instance.
 
 use super::*;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 
 /// Two worktrees of one repository have two instances,
 /// and one worktree has one however its directory is spelled.

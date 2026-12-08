@@ -4,10 +4,7 @@
 //! and the private name the fallback fills and leaves nothing of.
 
 use super::*;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use crate::worktree_copying::worktree_copy_publish_file_temporary_name::TEMPORARY_PREFIX;
 use crate::worktree_copying::worktree_copy_publish_file_temporary_name::temporary_name_of;
 use std::ffi::CString;

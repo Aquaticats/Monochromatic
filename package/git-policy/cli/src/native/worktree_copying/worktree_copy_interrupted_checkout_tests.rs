@@ -14,13 +14,10 @@
 //! ```
 
 use super::*;
-use crate::testing::test_support::{
-    fixture,
-    git,
-    git_context,
-    remove,
-    repository,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::git_context;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::os::unix::fs::MetadataExt as _;
 
 /// What:
@@ -288,7 +285,7 @@ fn a_lock_a_process_holds_open_stops_the_checkout() {
     std::fs::write(lock.as_path(), b"a live writer's lock").expect("the lock");
     // A child that keeps the lock open, and says so once it has it.
     let ready: PathBuf = root.join("held");
-    let mut holder: std::process::Child = crate::testing::test_support::spawn_owned(
+    let mut holder: std::process::Child = crate::testing::test_process_owner::spawn_owned(
         std::process::Command::new("sh").arg("-c").arg(format!(
             "exec 9>>{}; : > {}; sleep 60",
             lock.display(),

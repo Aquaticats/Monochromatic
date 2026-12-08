@@ -5,7 +5,11 @@
 
 use super::*;
 use crate::invocation::forwarded_command::Route;
-use crate::testing::test_support::{REAL_GIT, executable, fixture, git, git_text, remove, repository};
+use crate::testing::test_support::{REAL_GIT, git_text};
+use crate::testing::test_support::fixture_executable::executable;
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::worktree::worktree_command_facts::CopyFacts;
 use crate::worktree::worktree_identity::resolve_worktree_identity;

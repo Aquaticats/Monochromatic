@@ -4,10 +4,7 @@
 
 use super::*;
 use crate::subvolume::subvolume_index_rewrite_contract::StoredStat;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use crate::worktree::worktree_clean_stat_verdicts::StatEntry;
 use crate::worktree::worktree_clone_conversion_decline::DECLINE_PATHS_FLOOR;
 use crate::worktree::worktree_clone_conversion_decline::DECLINE_SHARE_DIVISOR;

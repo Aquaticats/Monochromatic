@@ -26,10 +26,7 @@
 //!  and for what nothing of it can end.
 
 use super::the_line_about_the_watches;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use crate::worktree_clone_binding_record::binding_encoding::FolderIdentity;
 use std::path::PathBuf;
 

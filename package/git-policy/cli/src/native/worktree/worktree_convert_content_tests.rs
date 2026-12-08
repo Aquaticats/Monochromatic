@@ -11,10 +11,8 @@
 use super::*;
 use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
 use crate::subvolume::subvolume_test_support_fixtures::{backdate, checkout_with_worktree};
-use crate::testing::test_support::{
-    git,
-    remove,
-};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::disposable_test_folders::remove;
 use crate::worktree::worktree_convert_candidate::inspect;
 use crate::worktree::worktree_convert_verdict_and_options::ConvertOptions;
 use crate::worktree::worktree_convert_verdict_and_options::Verdict;

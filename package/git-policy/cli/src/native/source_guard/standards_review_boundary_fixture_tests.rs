@@ -12,7 +12,7 @@ use super::{
 };
 use crate::source_guard::source_scan_tests::tree::classified_sources;
 use crate::source_guard::source_scan_tests::{real_roots, release_root, source_root, write_tree};
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 
 /// What:
 ///  `fn scan(name: &str, files: &[(&str, &str)]) -> Result<Vec<String>, String>` writes `files` into a fresh fixture

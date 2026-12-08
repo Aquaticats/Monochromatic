@@ -23,10 +23,7 @@ use super::{
     read_file_only_root_may_write,
     read_file_only_root_may_write_owned_by,
 };
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use rustix::process::geteuid;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;

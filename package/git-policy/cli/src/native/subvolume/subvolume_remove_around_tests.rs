@@ -20,10 +20,7 @@ use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use crate::subvolume::subvolume_remove_around_look::BoundaryLook;
 use crate::subvolume::subvolume_remove_around_look::look_for_boundaries;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 use std::os::unix::fs::{
     MetadataExt,
     PermissionsExt,

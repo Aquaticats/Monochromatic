@@ -28,11 +28,8 @@ use crate::testing::signal_disposition_of_the_process::{
     the_disposition_of,
     the_word_for,
 };
-use crate::testing::test_support::{
-    executable,
-    fixture,
-    remove,
-};
+use crate::testing::test_support::fixture_executable::executable;
+use crate::testing::disposable_test_folders::{fixture, remove};
 use std::ffi::{
     OsStr,
     OsString,

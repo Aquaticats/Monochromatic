@@ -28,12 +28,9 @@ use crate::subvolume::subvolume_registered_worktrees::linked_worktrees_inside;
 use crate::subvolume::subvolume_registered_worktrees::scan_linked_worktrees;
 use crate::subvolume::subvolume_test_support_fixtures::make_checkout;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::test_support::{
-    fixture,
-    git,
-    git_text,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::git_text;
 use std::ffi::OsStr;
 use std::path::{
     Path,
@@ -390,7 +387,7 @@ fn set_seconds(
 /// `quiet.txt` has an older time (only its change time shows the edit).
 fn repository_with_silent_edits(name: &str) -> (PathBuf, PathBuf) {
     let parent: PathBuf = fixture(name);
-    let root: PathBuf = crate::testing::test_support::repository(parent.as_path(), "checkout");
+    let root: PathBuf = crate::testing::test_support::fixture_repository_makers::repository(parent.as_path(), "checkout");
     let (racy, quiet): (i64, i64) = (1_600_000_000, 1_599_000_000);
     std::fs::write(root.join("racy.txt"), b"aaaa").expect("racy");
     std::fs::write(root.join("quiet.txt"), b"cccc").expect("quiet");
@@ -747,14 +744,14 @@ fn an_entry_that_recorded_no_nanoseconds_never_proves_its_files_bytes() {
 /// and an administrative directory with no index.
 fn seed_and_admin(name: &str) -> (PathBuf, Vec<u8>, PathBuf, std::fs::File, StatFields) {
     let root: PathBuf = fixture(name);
-    let repo: PathBuf = std::fs::canonicalize(crate::testing::test_support::repository(
+    let repo: PathBuf = std::fs::canonicalize(crate::testing::test_support::fixture_repository_makers::repository(
         root.as_path(),
         "repo",
     ))
     .expect("canonical");
     std::fs::write(repo.join("a.txt"), b"alpha\n").expect("file");
     // Older than the index, as the entries of a proven-clean source are; a newer entry is racy and is never refreshed.
-    crate::testing::test_support::age(repo.join("a.txt").as_path());
+    crate::testing::disposable_test_folders::age(repo.join("a.txt").as_path());
     git(repo.as_path(), &["add", "a.txt"]);
     git(repo.as_path(), &["commit", "--quiet", "--message=first"]);
     let seed: Vec<u8> = std::fs::read(repo.join(".git/index")).expect("index");
@@ -1147,7 +1144,7 @@ fn a_named_pipe_where_the_index_belongs_is_skipped_at_once() {
     crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(index.as_path(), 0o600)
         .expect("named pipe");
     let tree: PathBuf = root.clone();
-    let read = crate::testing::test_support::finished_within(move || {
+    let read = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
         return refresh_index_file(index.as_path(), tree.as_path());
     });
     let Some(line) = read else {
@@ -1176,7 +1173,7 @@ fn a_named_pipe_where_the_configuration_belongs_reads_as_none_at_once() {
     crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(config.as_path(), 0o600)
         .expect("named pipe");
     let git_directory: PathBuf = root.join(".git");
-    let read = crate::testing::test_support::finished_within(move || {
+    let read = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
         return repository_hash_length(git_directory.as_path());
     });
     let Some(length) = read else {
@@ -1207,7 +1204,7 @@ fn a_named_pipe_where_a_registration_gitdir_belongs_is_left_out_at_once() {
     crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(recorded.as_path(), 0o600)
         .expect("named pipe");
     let scanned: PathBuf = root.clone();
-    let read = crate::testing::test_support::finished_within(move || {
+    let read = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
         return scan_linked_worktrees(scanned.as_path());
     });
     let Some(found) = read else {

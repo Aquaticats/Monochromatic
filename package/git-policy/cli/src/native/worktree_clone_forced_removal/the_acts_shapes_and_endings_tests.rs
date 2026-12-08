@@ -60,10 +60,8 @@ use crate::testing::a_journal_socket_of_a_control::{
     the_socket_of_the_entry,
 };
 use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
-use crate::testing::test_support::{
-    fixture,
-    spawn_owned,
-};
+use crate::testing::disposable_test_folders::fixture;
+use crate::testing::test_process_owner::spawn_owned;
 use crate::worktree_clone_forced_removal::caller_property::CallerIdentity;
 use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
 use crate::worktree_clone_forced_removal::holder_preflight::AHolderProvedEndable;

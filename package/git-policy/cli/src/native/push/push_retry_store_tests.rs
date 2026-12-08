@@ -16,10 +16,7 @@ use crate::push::push_retry_store_loaded::load;
 use crate::push::push_retry_store_loaded::load_reporting;
 use crate::push::push_retry_store_plan_record::StoredPlan;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::test_support::{
-    fixture,
-    remove as remove_fixture,
-};
+use crate::testing::disposable_test_folders::{fixture, remove as remove_fixture};
 
 /// The oid of the first commit of the controls.
 const FIRST_OID: &str = "0123456789abcdef0123456789abcdef01234567";
@@ -425,7 +422,7 @@ fn end_the_read_of(path: &Path) {
 /// ```
 #[test]
 fn a_plan_file_that_is_a_pipe_is_never_waited_for() {
-    use crate::testing::test_support::finished_within_at;
+        use crate::testing::test_support::test_support_wait_bounds::finished_within_at;
     let root: PathBuf = fixture("retry-store-plan-pipe");
     let waiting: StoredPlan = plan("refs/heads/main", FIRST_OID, 1);
     save(root.as_path(), &waiting).expect("saved");

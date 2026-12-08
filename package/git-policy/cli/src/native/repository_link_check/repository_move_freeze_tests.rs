@@ -4,10 +4,7 @@
 //! and a manifest the thaw renamed aside covers nothing.
 
 use super::*;
-use crate::testing::test_support::{
-    fixture,
-    remove,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
 
 /// A state folder holding a manifest of two frozen subvolumes (the runner's rows:
 /// UUID,
