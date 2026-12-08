@@ -472,8 +472,9 @@ pub fn verify_locked_entries_outcome(
 /// A lockfile that the base does not hold is the empty text there,
 /// so every version in it counts as new;
 /// a read that did not answer is not that case:
-/// it refuses the run with the failure that names it,
-/// rather than being checked as an absence.
+/// it is answered as the failure that names it,
+/// and is never checked as an absence;
+/// what that failure does to the run is the caller's to say.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -596,7 +597,7 @@ pub fn verify_added_since_base_outcome(
 ) -> Result<CheckOutcome, BaseComparisonFailure> {
     let mut base_sources: Vec<String> = Vec::new();
     // What: `unreadable` collects the crate roots whose read of the base's lockfile did not answer.
-    // Why: such a read must refuse the run with what happened, and it must never be checked as a lockfile the base does not hold.
+    // Why: such a read is answered as a failure that says what happened, which the install step words as an operational failure, and it must never be checked as a lockfile the base does not hold.
     let mut unreadable: Vec<String> = Vec::new();
     for snapshot in snapshots {
         // `match`: picks the arm whose pattern fits the value.
