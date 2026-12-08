@@ -235,8 +235,8 @@ pub fn what_the_answer_promises(error: &std::io::Error) -> WhatTheAnswerPromises
     }
     // What: the cause the wait put in the error, which is where the two facts live.
     // Why:  `None` here is an answer of this kind that carries no ceiling, so there is no ending to say anything about.
-    let reached: Option<&AtTheCeiling> = the_ceiling_reached_in(error);
-    let Some(reached) = reached else {
+    let ceiling: Option<&AtTheCeiling> = the_ceiling_reached_in(error);
+    let Some(reached) = ceiling else {
         return WhatTheAnswerPromises::AWaitThatFailed;
     };
     // What: a command the harness's wait could not end.
@@ -272,7 +272,7 @@ pub fn the_ceiling_reached_in(error: &std::io::Error) -> Option<&AtTheCeiling> {
     // Why:  the error's own display shows it, so this read never outlives the answer it was given.
     return error
         .get_ref()
-        .and_then(|cause| cause.downcast_ref::<AtTheCeiling>());
+        .and_then(|cause| return cause.downcast_ref::<AtTheCeiling>());
 }
 
 /// The controls of the words and the decision above:
