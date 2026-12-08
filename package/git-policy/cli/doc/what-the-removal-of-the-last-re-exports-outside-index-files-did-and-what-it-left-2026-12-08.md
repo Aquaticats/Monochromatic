@@ -122,25 +122,30 @@ not a build.
 The first file is `binary/binary_fault_run.rs` because the reading walks the module tree sorted,
 where `binary/` sorts before `health/`.
 
-## The guard's planted failure
+## The guard's planted failure, twice
 
 A green guard proves nothing until a plant turns it red.
-`keep/planted-guard-at-4a726546103e02c48aba33cf70142ce0f5dead4e.log`
-is one line planted in a file that is no index file,
-`command/rule_linked_worktree.rs`,
-reading `pub(crate) use crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes;` at line 544,
-never committed and removed before the next run.
-The guard's filter over the whole tree reads it:
+One line was planted in a file that is no index file and was never committed,
+and removed again before the next run.
+The plant is one line of `pub(crate) use` for `hexadecimal_of_bytes`,
+and both runs are the check's own filter over the whole tree:
 
-```text
-    1 statements in 1 files of the crate's targets re-export a name of another file outside an index file; every use must name the module that defines the name and the statement must go. First: command/rule_linked_worktree.rs:544, `pub(crate) use crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes;`
-```
+- before the move,
+  `keep/planted-guard-at-4a726546103e02c48aba33cf70142ce0f5dead4e.log`:
+  at line 544 of `src/native/command/rule_linked_worktree.rs`,
+  and the assertion reads one statement in one file,
+  `First: command/rule_linked_worktree.rs:544`.
+- at the tip,
+  `keep/planted-guard-at-c8fc7f15bc….log`:
+  at line 543 of `src/command/rule_linked_worktree.rs`,
+  and the assertion reads the same file and the new line,
+  `First: command/rule_linked_worktree.rs:543`.
 
-`1 test run: 0 passed, 1 failed, 12647 skipped`,
-exit 100,
-the test `no_file_outside_an_index_re_exports_a_name_by_name` FAIL by name.
-Each of the check's seven unit controls is PASS by name in the same filter at the tip,
-as is `the_list_of_published_names_holds_every_published_name_and_no_other`.
+Both end `8 tests run: 7 passed, 1 failed` with exit 100,
+the failure being `no_file_outside_an_index_re_exports_a_name_by_name` FAIL by name,
+and the seven unit controls PASS by name.
+The second run is what proves the check still reaches the crate's files after `main` took the level `native/` out of them,
+since a green reading of a tree it no longer walked would name no file.
 
 ## The tool
 
