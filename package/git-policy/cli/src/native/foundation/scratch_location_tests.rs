@@ -14,6 +14,9 @@ use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::
 /// How often a waiting command renews its folder,
 ///  which the renewal's own file states.
 use crate::foundation::scratch_location_renewal::SCRATCH_REFRESH_EVERY;
+/// The renewal of a folder's modification time,
+///  which the places' own file no longer holds.
+use crate::foundation::scratch_location_renewal::renew;
 use crate::foundation::time_spent_outside_the_phases::outside_the_phases;
 use crate::testing::test_support::{
     fixture,
