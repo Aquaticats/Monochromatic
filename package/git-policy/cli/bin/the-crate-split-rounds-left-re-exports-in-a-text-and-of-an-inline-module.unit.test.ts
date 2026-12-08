@@ -31,9 +31,9 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
-  inlineModuleNamesOf,
+  moduleShapeOf,
   reExportsANameOfAnInlineModule,
-  textOutsideItsLiterals,
+  textOutsideItsCommentsAndLiterals,
 } from './the-crate-split-rounds-left-code-scans.ts';
 import { roundSix, } from './the-crate-split-rounds-left-code-readings.ts';
 import { readCrateSources, } from './the-crate-split-rounds-left-sources.ts';
@@ -511,26 +511,29 @@ await describe({
 
     //endregion The line the round is about
 
-    //region The reader the literal rule stands on
+    //region The reader the literal and comment rule stands on
 
     describe({
-      name: textOutsideItsLiterals.name,
+      name: textOutsideItsCommentsAndLiterals.name,
       timeout: CASE_TIMEOUT_MS,
       children: [
         it({
-          name: 'blanks a line inside a string, a raw string or a character literal, and keeps every line\'s place',
+          name: 'blanks a string, a raw string, a character literal and a comment of either kind, and keeps every line',
           async fn() {
             /**
-             One file's text whose three literals hold a re-export each, and whose last line writes a real one.
+             One file's text whose three literals and two comments hold a re-export each, and whose last line writes a
+             real one.
              */
             const text = 'let one = "pub use crate::one::thing;";\n'
               + 'let two = r#"pub use crate::two::other;"#;\n'
               + 'let three = \'a\';\n'
-              + 'pub use crate::three::third;\n';
+              + '/*\npub use crate::three::third;\n*/\n'
+              + '// pub use crate::four::fourth;\n'
+              + 'pub use crate::five::fifth;\n';
             /**
-             The same text with its literals blanked.
+             The same text with its literals and its comments blanked.
              */
-            const code = textOutsideItsLiterals({ text, },);
+            const code = textOutsideItsCommentsAndLiterals({ text, },);
             expect(code.split('\n',),).toHaveLength(text.split('\n',).length,);
             /**
              The lines of the blanked text that still start a re-export.
@@ -540,46 +543,57 @@ await describe({
                 return line.trim()
                   .startsWith('pub use ',);
               },);
-            expect(counted,).toEqual(['pub use crate::three::third;',],);
+            expect(counted,).toEqual(['pub use crate::five::fifth;',],);
           },
         },),
 
         it({
-          name: 'copies a comment as it stands, so a quote inside a note blanks no line below it',
+          name: 'blanks a note that holds an unbalanced quote, and no line below it, which a copy of the note would eat',
           async fn() {
             /**
-             One file's text whose note holds an unbalanced quote.
+             One file's text whose note holds an unbalanced quote and whose next line writes a real re-export.
              */
             const text = '/// The note a control leaves: "pub use crate::one::thing;\npub use crate::two::other;\n';
             /**
-             The same text with its literals blanked.
+             The same text with its literals and its comments blanked.
              */
-            const code = textOutsideItsLiterals({ text, },);
-            expect(code.split('\n',)[0],).toBe(text.split('\n',)[0],);
-            expect(code.split('\n',)[1],).toBe('pub use crate::two::other;',);
+            const code = textOutsideItsCommentsAndLiterals({ text, },);
+            /**
+             The blanked text's lines.
+             */
+            const lines = code.split('\n',);
+            expect(lines[0]?.trim(),).toBe('',);
+            expect(lines[1],).toBe('pub use crate::two::other;',);
           },
         },),
       ],
     },),
 
-    //endregion The reader the literal rule stands on
+    //endregion The reader the literal and comment rule stands on
 
     //region The readers the inline-module rule stands on
 
     describe({
-      name: inlineModuleNamesOf.name,
+      name: moduleShapeOf.name,
       timeout: CASE_TIMEOUT_MS,
       children: [
         it({
-          name: 'names every module a file declares with a body, at any indentation, and no module that names a file',
+          name: 'names each mod with the level it stands at, and says which declarations name a file',
           async fn() {
             /**
-             One file's text holding a body at the first column, a body inside it, and a declaration of another file.
+             One file's text holding a body at the file's own level, a body inside it, and a declaration of another
+             file under an attribute.
              */
             const text = 'mod other {\n    pub(crate) mod deeper {\n    }\n}\n'
-              + 'pub mod reached;\n'
-              + '/// A note: mod noted {\n';
-            expect(inlineModuleNamesOf({ text, },),).toEqual(new Set(['other', 'deeper',],),);
+              + '#[cfg(unix)]\npub mod reached;\n';
+            expect(moduleShapeOf({ text, },),).toEqual({
+              declarations: [
+                { name: 'other', namesAFile: false, level: 0 },
+                { name: 'deeper', namesAFile: false, level: 1 },
+                { name: 'reached', namesAFile: true, level: 0 },
+              ],
+              levelOfLine: [0, 1, 2, 1, 0, 0, 0,],
+            },);
           },
         },),
       ],
@@ -590,19 +604,21 @@ await describe({
       timeout: CASE_TIMEOUT_MS,
       children: [
         it({
-          name: 'reads a path of an inline module from the file it stands in, by its name or after `self::`',
+          name: 'reads a path of a body declared at the line\'s own level, by its name or after `self::`',
           async fn() {
             /**
-             The names of the bodies the file declares, which a re-export may reach.
+             The declarations a body of the file writes at its own level.
              */
-            const inlineModules = new Set(['other',],);
+            const declarations = [{ name: 'other', namesAFile: false, level: 0 },];
             expect(reExportsANameOfAnInlineModule({
               line: 'pub use other::{Link};',
-              inlineModules,
+              level: 0,
+              declarations,
             },),).toBe(true,);
             expect(reExportsANameOfAnInlineModule({
               line: '    pub(crate) use self::other::Link;',
-              inlineModules,
+              level: 0,
+              declarations,
             },),).toBe(true,);
           },
         }),
@@ -611,21 +627,51 @@ await describe({
           name: 'counts a path of another file, a name another module begins with, and a line that re-exports nothing',
           async fn() {
             /**
-             The names of the bodies the file declares, which a re-export may reach.
+             The declarations a body of the file writes at its own level.
              */
-            const inlineModules = new Set(['other',],);
+            const declarations = [{ name: 'other', namesAFile: false, level: 0 },];
             expect(reExportsANameOfAnInlineModule({
               line: 'pub use crate::other::Link;',
-              inlineModules,
+              level: 0,
+              declarations,
             },),).toBe(false,);
             expect(reExportsANameOfAnInlineModule({
               line: 'pub use other_thing::Link;',
-              inlineModules,
+              level: 0,
+              declarations,
             },),).toBe(false,);
             expect(reExportsANameOfAnInlineModule({
               line: 'use other::Link;',
-              inlineModules,
+              level: 0,
+              declarations,
             },),).toBe(false,);
+          },
+        }),
+
+        it({
+          name: 'counts a path whose body stands at another level, or beside a `mod name;` at the line\'s own level',
+          async fn() {
+            expect(reExportsANameOfAnInlineModule({
+              line: 'pub use other::Link;',
+              level: 0,
+              declarations: [{ name: 'other', namesAFile: false, level: 1 },],
+            },),).toBe(false,);
+            expect(reExportsANameOfAnInlineModule({
+              line: 'pub use other::Link;',
+              level: 0,
+              declarations: [
+                { name: 'other', namesAFile: false, level: 0 },
+                { name: 'other', namesAFile: true, level: 0 },
+              ],
+            },),).toBe(false,);
+            expect(reExportsANameOfAnInlineModule({
+              line: 'pub use other::Link;',
+              level: 1,
+              declarations: [
+                { name: 'other', namesAFile: true, level: 0 },
+                { name: 'other', namesAFile: false, level: 1 },
+              ],
+            },),).toBe(true,);
           },
         }),
       ],

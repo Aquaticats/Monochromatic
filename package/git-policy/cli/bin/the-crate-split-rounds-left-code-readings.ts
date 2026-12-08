@@ -5,10 +5,10 @@
 import { basename, } from 'node:path';
 
 import {
-  inlineModuleNamesOf,
+  moduleShapeOf,
   reExportsAName,
   reExportsANameOfAnInlineModule,
-  textOutsideItsLiterals,
+  textOutsideItsCommentsAndLiterals,
 } from './the-crate-split-rounds-left-code-scans.ts';
 import { linesOf, } from './the-crate-split-rounds-left-lines.ts';
 import {
@@ -79,9 +79,10 @@ export function roundOne({
 /**
  Round 6, `refactor/git-policy-cli-split-flat-re-exports`: step 6's deletion of the flat re-exports.
 
- Two lines are no re-export of another file's name and are not counted: a line inside a string, raw string or character
- literal, which is the text a fixture is given rather than a statement, and a re-export of the names of a module this
- file declares with a body of its own, which names no other file and cannot go.
+ Two lines are no re-export of another file's name and are not counted: a line inside a string, raw string, character
+ literal or comment, which is the text a fixture is given or a note about it rather than a statement, and a re-export of
+ the names of a module this file declares with a body of its own at the level the line stands at, which names no other
+ file and cannot go.
 
  @param sources - the crate's sources, read once for every predicate
 
@@ -108,23 +109,27 @@ export function roundSix({
     if (INDEX_FILE_NAMES.includes(basename(path,),))
       continue;
     /**
-     The file's text with its literals blanked, which is the code the round reads.
+     The file's text with its comments and its literals blanked, which is the code the round reads.
      */
-    const code = textOutsideItsLiterals({ text, },);
+    const code = textOutsideItsCommentsAndLiterals({ text, },);
     /**
-     The modules this file declares with a body of their own, which a re-export of their names reaches instead of
-     another file.
+     The `mod` declarations this file's code writes, with the level each stands at, and the level each of its lines
+     starts at.
      */
-    const inlineModules = inlineModuleNamesOf({ text: code, },);
+    const shape = moduleShapeOf({ text: code, },);
     /**
      How many re-export lines this file writes of another file's names.
      */
     const here = linesOf({ text: code, },)
-      .filter(function reExports(line) {
+      .filter(function reExports(
+        line,
+        index,
+      ) {
         return reExportsAName(line,)
           && (!reExportsANameOfAnInlineModule({
             line,
-            inlineModules,
+            level: shape.levelOfLine[index] ?? 0,
+            declarations: shape.declarations,
           },));
       },)
       .length;
