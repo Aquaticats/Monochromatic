@@ -470,7 +470,7 @@ fn run_git_watched(
     let note: Option<
         std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::NoteTheChildStarted>,
     > = Some(std::sync::Arc::new(
-        crate::push::sweeping_the_locks_a_stopped_step_left::TheNoteOfAStartedChild,
+        crate::push::bounded_push::TheNoteOfAStartedChild,
     ));
     let watched: std::io::Result<std::process::Output> = output_watched_within_for_a_stop(
         &mut step.command,
