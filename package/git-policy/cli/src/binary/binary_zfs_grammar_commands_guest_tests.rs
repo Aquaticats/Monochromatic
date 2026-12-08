@@ -120,7 +120,7 @@ const A_POLL_REQUEST_CEILING: Duration = Duration::from_secs(30);
 /// Why the wrapper's own answer ceiling:
 ///  the wrapper files one request and waits for the handler's receipt,
 ///  so its own promise is `service::wait_ceilings::ANSWER_CEILING`
-///  (`package/git-policy/cli/src/native/service/wait_ceilings.rs:34`),
+///  (`package/git-policy/cli/src/service/wait_ceilings.rs:34`),
 ///  twenty minutes.
 ///  A control that waited less than the program's own promise would fail work the program still allows.
 const A_WRAPPER_ANSWER_CEILING: Duration = git_policy_cli::service::wait_ceilings::ANSWER_CEILING;
@@ -129,7 +129,7 @@ const A_WRAPPER_ANSWER_CEILING: Duration = git_policy_cli::service::wait_ceiling
 /// Why the crate's stop grace:
 ///  `STOP_GRACE` is the crate's own bound for a child that was asked to go
 ///  (`push::child_watch_clock_marks_and_stopping::STOP_GRACE`,
-///  `package/git-policy/cli/src/native/push/child_watch_clock_marks_and_stopping.rs:79`),
+///  `package/git-policy/cli/src/push/child_watch_clock_marks_and_stopping.rs:79`),
 ///  five seconds.
 const A_STOPPED_CHILDS_END_CEILING: Duration =
     git_policy_cli::push::child_watch_clock_marks_and_stopping::STOP_GRACE;

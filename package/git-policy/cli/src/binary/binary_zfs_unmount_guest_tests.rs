@@ -99,7 +99,7 @@ const RECEIPTS: &str = "/run/git-worktree-clone-mount-results";
 ///  the holder is a `sh` this arm killed one line before,
 ///  and `STOP_GRACE` is the crate's own bound for a child that was asked to go
 ///  (`push::child_watch_clock_marks_and_stopping::STOP_GRACE`,
-///  `package/git-policy/cli/src/native/push/child_watch_clock_marks_and_stopping.rs:79`),
+///  `package/git-policy/cli/src/push/child_watch_clock_marks_and_stopping.rs:79`),
 ///  five seconds.
 ///  A `SIGKILL`ed child is reaped at once,
 ///  so the window covers the kernel and the scheduler alone.
@@ -111,7 +111,7 @@ const A_STOPPED_HOLDERS_END_CEILING: Duration =
 ///  a handler is one sweep of the slots and the staging folders of the fixture,
 ///  and the crate's bound for one command is the supervisor's shared backstop
 ///  (`supervisor_limits::SHARED.backstop`,
-///  `package/git-policy/cli/src/native/binary/binary_supervisor_limits.rs:60` to `:64`),
+///  `package/git-policy/cli/src/binary/binary_supervisor_limits.rs:60` to `:64`),
 ///  ten minutes,
 ///  which is the figure `NATIVE_GIT_BOUND_SECONDS` names
 ///  (`binary/binary_support_program_names_and_time_bound.rs:93`).

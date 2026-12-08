@@ -119,7 +119,7 @@ const A_PERSONS_WORDS: &str = "held by a person";
 ///  each is one Git command in the guest's own checkout,
 ///  and the crate's bound for one such command is the supervisor's shared backstop
 ///  (`supervisor_limits::SHARED.backstop`,
-///  `package/git-policy/cli/src/native/binary/binary_supervisor_limits.rs:60` to `:64`),
+///  `package/git-policy/cli/src/binary/binary_supervisor_limits.rs:60` to `:64`),
 ///  ten minutes,
 ///  which is the figure `NATIVE_GIT_BOUND_SECONDS` names
 ///  (`binary/binary_support_program_names_and_time_bound.rs:93`).

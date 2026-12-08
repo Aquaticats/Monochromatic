@@ -151,7 +151,7 @@ const WRAPPER: &str = env!("CARGO_BIN_EXE_monochromatic-git-policy-cli");
 ///  the removal files one `unmount` request and waits for the handler's receipt,
 ///  so the command's own promise is the longest a client waits for an answer,
 ///  `service::wait_ceilings::ANSWER_CEILING`
-///  (`package/git-policy/cli/src/native/service/wait_ceilings.rs:34`),
+///  (`package/git-policy/cli/src/service/wait_ceilings.rs:34`),
 ///  which is twenty minutes and 3.9 times the longest answer wait measured.
 ///  A control that waits less than the program's own promise would fail a removal the program still allows,
 ///  and one that waits for ever holds the whole guest run,
@@ -163,7 +163,7 @@ const A_WRAPPER_ANSWER_CEILING: Duration = git_policy_cli::service::wait_ceiling
 ///  the sweeper is a `sh` this arm killed a line before,
 ///  and `STOP_GRACE` is the crate's own bound for a child that was asked to go
 ///  (`push::child_watch_clock_marks_and_stopping::STOP_GRACE`,
-///  `package/git-policy/cli/src/native/push/child_watch_clock_marks_and_stopping.rs:79`),
+///  `package/git-policy/cli/src/push/child_watch_clock_marks_and_stopping.rs:79`),
 ///  five seconds.
 ///  A `SIGKILL`ed child is reaped at once,
 ///  so the window covers the kernel and the scheduler alone.

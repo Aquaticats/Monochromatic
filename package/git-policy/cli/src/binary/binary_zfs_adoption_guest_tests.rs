@@ -81,7 +81,7 @@ use std::time::Duration;
 ///  one `unlink` and the folder's `fsync`,
 ///  and the longest a command of this crate may run is the supervisor's shared backstop
 ///  (`supervisor_limits::SHARED.backstop`,
-///  `package/git-policy/cli/src/native/binary/binary_supervisor_limits.rs:60` to `:64`),
+///  `package/git-policy/cli/src/binary/binary_supervisor_limits.rs:60` to `:64`),
 ///  which is ten minutes.
 ///  That figure is a bound of the crate and not a number this control picks,
 ///  so a host that takes long to write the record still lands inside it,

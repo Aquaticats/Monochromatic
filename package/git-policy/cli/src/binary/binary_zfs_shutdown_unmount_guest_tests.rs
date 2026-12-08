@@ -121,7 +121,7 @@ const INTENT: &str = "v1:00112233445566778899aabbccddeeff:mount";
 ///  the holder is a `sh` this arm killed one line before,
 ///  and `STOP_GRACE` is the crate's own bound for a child that was asked to go
 ///  (`push::child_watch_clock_marks_and_stopping::STOP_GRACE`,
-///  `package/git-policy/cli/src/native/push/child_watch_clock_marks_and_stopping.rs:79`),
+///  `package/git-policy/cli/src/push/child_watch_clock_marks_and_stopping.rs:79`),
 ///  five seconds.
 ///  A `SIGKILL`ed child is reaped at once,
 ///  so the window covers the kernel and the scheduler alone.
@@ -133,7 +133,7 @@ const A_STOPPED_HOLDERS_END_CEILING: Duration =
 ///  the unmount is a kernel call that answers at once once no holder stands,
 ///  and the crate's bound for one command is the supervisor's shared backstop
 ///  (`supervisor_limits::SHARED.backstop`,
-///  `package/git-policy/cli/src/native/binary/binary_supervisor_limits.rs:60` to `:64`),
+///  `package/git-policy/cli/src/binary/binary_supervisor_limits.rs:60` to `:64`),
 ///  ten minutes,
 ///  which is the figure `NATIVE_GIT_BOUND_SECONDS` names
 ///  (`binary/binary_support_program_names_and_time_bound.rs:93`).

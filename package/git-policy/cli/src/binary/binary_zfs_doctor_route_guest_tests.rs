@@ -147,7 +147,7 @@ use std::time::Duration;
 ///  `mount` or `mv` that answers at once once the pool is made,
 ///  and ten minutes is the longest a command of this crate may run
 ///  (`supervisor_limits::SHARED.backstop`,
-///  `package/git-policy/cli/src/native/binary/binary_supervisor_limits.rs:60` to `:64`).
+///  `package/git-policy/cli/src/binary/binary_supervisor_limits.rs:60` to `:64`).
 ///  The figure is the crate's rather than a number this control picks,
 ///  so a pool that is slow to answer still lands inside it,
 ///  and a command that never answers ends the arm by name instead of holding the whole guest run.
