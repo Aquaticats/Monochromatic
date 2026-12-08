@@ -806,6 +806,17 @@ fn setting_the_entrys_request_and_route_together_ends_the_refusal_and_the_instal
         printed.contains("set its `request` and its `route` together"),
         "the refusal names the two fields the edit sets together: {printed}"
     );
+    // What: the third field the same entry needs, which is the programs the request's package holds.
+    // Why: an entry whose bins still name the old programs installs a tool nothing exposes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(printed).toContain("and its `bins` to the programs that request's package holds");
+    // ```
+    assert!(
+        printed.contains("and its `bins` to the programs that request's package holds"),
+        "the refusal names the bins the edit sets with the other two: {printed}"
+    );
     assert!(
         printed.contains("`cargo:<crate>@<version>` with `cargo-binstall`"),
         "the refusal shows the edit with a request and the route that reads it: {printed}"
@@ -838,6 +849,27 @@ fn setting_the_entrys_request_and_route_together_ends_the_refusal_and_the_instal
             .any(|line| return line.starts_with("cargo binstall")),
         "the route the edit named is the one that ran: {:?}",
         fixture.runner.lines()
+    );
+    // What: the program the entry's `bins` name is the one the install exposes.
+    // Why: that is what the third field of the edit is for, and an entry whose bins still named the old program would
+    //  pass the two assertions above with nothing to run on the machine.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(findBinOf(theTool, 'fd', fixture.scope, fixture.env, [], undefined)).toBeDefined();
+    // ```
+    let installed: LockedTool = fixture.tool();
+    let exposed: Option<PathBuf> = super::super::layout::find_tool_bin(
+        &installed,
+        CARGO_BIN,
+        &fixture.scope,
+        &fixture.env,
+        &[],
+        None,
+    );
+    assert!(
+        exposed.is_some(),
+        "the program the edited bins name is the one the install exposes"
     );
 }
 

@@ -307,10 +307,10 @@ fn the_no_row_refusal(
     let install: String = the_command(scope.kind, "install", "");
     lines.push(format!(
         "- A package-registry request ends this entry's refusal only when it is set on this entry in {plan_file}: set \
-         its `request` and its `route` together, to `cargo:<crate>@<version>` with `cargo-binstall`, to \
-         `npm:<package>@<version>` with `mpm-pnpm`, to `pipx:<package>@<version>` with `mpm-uvx`, or to \
-         `go:<module>@<version>` with `go-install`, then run `{install}`. Deleting this entry from that file ends it \
-         too, and the next install writes the lock without it."
+         its `request` and its `route` together, and its `bins` to the programs that request's package holds, to \
+         `cargo:<crate>@<version>` with `cargo-binstall`, to `npm:<package>@<version>` with `mpm-pnpm`, to \
+         `pipx:<package>@<version>` with `mpm-uvx`, or to `go:<module>@<version>` with `go-install`, then run \
+         `{install}`. Deleting this entry from that file ends it too, and the next install writes the lock without it."
     ));
     lines.push(
         "- A `cargo:` request starts `cargo binstall`, so it needs `cargo` and `cargo-binstall` on `PATH`; `npm:`, \
