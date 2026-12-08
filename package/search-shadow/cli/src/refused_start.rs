@@ -563,14 +563,19 @@ impl RefusedStart {
 /// which would keep a borrowed case alive).
 /// Why:
 /// A person who meets the number in a shell reads no reason for it anywhere else.
-/// `pnpm-shadow` prints this sentence word for word for the same event,
-/// with its own name and its tool's name in place of these,
+/// `pnpm-shadow` prints this same sentence for the same event,
+/// with its own program's name in the label and `pnpm` where this one names the tool the person typed,
 /// so a person meets the same three parts whichever of the two shadows refuses
 /// (`package/pnpm-shadow/cli/src/refused_start.rs`,
 /// `the_message`).
 /// The two other shadows this project ships do not print these parts yet (read 2026-12-07):
-/// `cargo-shadow` prints its cause and then this same sentence with `cargo` named where this one names the tool,
-/// and no repair part comes before them,
+/// `cargo-shadow` prints its cause and then a status part of its own,
+/// which says three things:
+/// the number,
+/// the shell convention,
+/// and that nothing of the tool ran.
+/// It names `cargo` where this one names the tool the person typed,
+/// and it prints no repair part before them,
 /// so every refusal of that shadow is two parts
 /// (`package/cargo-shadow/cli/src/refused_start.rs`,
 /// `printed`),

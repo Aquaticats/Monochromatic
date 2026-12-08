@@ -999,9 +999,13 @@ with its own program's name in the label and its tool's name in place of this on
 `the_message`),
 so a person who meets either of the two shadows reads the same parts.
 The two other shadows this project ships do not print them yet (read on 2026-12-07):
-`cargo-shadow` prints its cause and then the status sentence,
-in these same words with `cargo` named where this part names the tool the person typed,
-and no repair part comes before them,
+`cargo-shadow` prints its cause and then a status part of its own,
+which says three things:
+the number,
+the shell convention,
+and that nothing of the tool ran.
+It names `cargo` where this part names the tool the person typed,
+and it prints no repair part before them,
 so every refusal of that shadow is two parts
 (`package/cargo-shadow/cli/src/refused_start.rs`,
 `printed`),

@@ -95,9 +95,13 @@ the four shadow crates print this of a refused start:
 - This crate prints the same three parts,
   and the label,
   the number and the tool's name are now pinned by the controls of M1.
-- `cargo-shadow` prints its cause and then the status sentence,
-  in these same words with `cargo` named where this crate names the typed tool,
-  and no repair part comes before them,
+- `cargo-shadow` prints its cause and then a status part of its own,
+  which says three things:
+  the number,
+  the shell convention,
+  and that nothing of the tool ran.
+  It names `cargo` where this crate names the typed tool,
+  and it prints no repair part before them,
   so every refusal of that shadow is two parts
   (`package/cargo-shadow/cli/src/refused_start.rs`,
   `printed`).
