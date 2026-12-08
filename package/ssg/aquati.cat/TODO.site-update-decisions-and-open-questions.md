@@ -1729,3 +1729,6 @@ the owner's Figma exports,
 the Catalan of every page written that day,
 which no Catalan reader has checked,
 and the owner's review of both case studies.
+- The DONE case study's usability findings stay as written,
+  now credited to the team's report on the tests rather than stated in the owner's voice;
+  the owner chose to leave them (2026-12-07) and asked that no page imply the testers were at fault.
