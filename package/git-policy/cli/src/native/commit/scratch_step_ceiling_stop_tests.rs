@@ -3,6 +3,10 @@
 //! and nothing is concluded from a record that could not be read.
 
 use super::*;
+/// The wait of a child this control started, ended at a ceiling of its own.
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
+/// The grace the crate's own wait gives a child after its ceiling.
+use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use std::process::{
     Child,
     Command,
@@ -16,6 +20,13 @@ use std::time::{
 /// How long a control waits before it calls a process it did not signal alive:
 ///  longer than a `SIGKILL` on its way takes.
 const STILL_RUNNING_BOUND: Duration = Duration::from_millis(500);
+
+/// The longest a control here waits for a step it has killed to be reaped.
+/// Why `STOP_GRACE`:
+///  it is the grace the crate's own wait gives a child after its ceiling
+///  (`push/child_watch_clock_marks_and_stopping.rs`), so a killed step is given exactly the time the wait that owns
+///  it would give it, and a step the kernel never lets go is handed to the reaper instead of holding the run.
+const A_KILLED_STEP_SETTLES_WITHIN: Duration = STOP_GRACE;
 
 /// A child of this test process that stands for the `git commit` of the step.
 fn a_step() -> Child {
@@ -141,7 +152,15 @@ fn a_step_whose_record_could_not_be_read_keeps_the_ceiling_armed() {
     let ended: Option<i32> = ended_within(&mut step, STILL_RUNNING_BOUND);
     if ended.is_none() {
         step.kill().expect("cleanup");
-        step.wait().expect("reaped");
+        // What: the step this control started and killed is reaped under `A_KILLED_STEP_SETTLES_WITHIN`.
+        // Why:  a child a control started is its own to end, and `wait_within` kills and reaps it rather than
+        //       waiting on it without an end.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const reaped = waitWithin(step, A_KILLED_STEP_SETTLES_WITHIN).expect('reaped');
+        // ```
+        let _reaped = wait_within(step, A_KILLED_STEP_SETTLES_WITHIN).expect("reaped");
     }
     assert_ne!(
         came,
@@ -164,7 +183,8 @@ fn a_step_that_can_be_read_is_stopped_at_the_ceiling() {
     let ended: Option<i32> = ended_within(&mut step, STILL_RUNNING_BOUND);
     if ended.is_none() {
         step.kill().expect("cleanup");
-        step.wait().expect("reaped");
+        // The killed step is reaped under the same bound every killed step of this file is given.
+        let _reaped = wait_within(step, A_KILLED_STEP_SETTLES_WITHIN).expect("reaped");
     }
     assert_eq!(
         came,
@@ -199,7 +219,8 @@ fn the_ceiling_takes_the_step_from_its_start_and_never_from_a_read_of_its_number
     let ended: Option<i32> = ended_within(&mut step, STILL_RUNNING_BOUND);
     if ended.is_none() {
         step.kill().expect("cleanup");
-        step.wait().expect("reaped");
+        // The killed step is reaped under the same bound every killed step of this file is given.
+        let _reaped = wait_within(step, A_KILLED_STEP_SETTLES_WITHIN).expect("reaped");
     }
     assert_eq!(
         came,
@@ -238,7 +259,8 @@ fn a_step_without_a_descriptor_is_never_signalled() {
     let ended: Option<i32> = ended_within(&mut step, STILL_RUNNING_BOUND);
     if ended.is_none() {
         step.kill().expect("cleanup");
-        step.wait().expect("reaped");
+        // The killed step is reaped under the same bound every killed step of this file is given.
+        let _reaped = wait_within(step, A_KILLED_STEP_SETTLES_WITHIN).expect("reaped");
     }
     assert_eq!(
         came,
@@ -285,7 +307,8 @@ fn a_step_without_a_descriptor_that_was_reaped_proves_nothing() {
     let watched: ChildNumber = ChildNumber::not_started();
     watched.publish(i32::try_from(step.id()).expect("a process number"));
     step.kill().expect("the step ends");
-    step.wait().expect("reaped");
+    // The killed step is reaped under the same bound every killed step of this file is given.
+    let _reaped = wait_within(step, A_KILLED_STEP_SETTLES_WITHIN).expect("reaped");
     let came: CeilingCame = ceiling_came(&watched).came;
     assert_eq!(
         came,
@@ -321,13 +344,16 @@ fn a_walk_whose_step_ended_signals_nothing() {
             other => panic!("the planted member must be a live process: {other:?}"),
         };
     step.kill().expect("the step ends");
-    step.wait().expect("reaped");
+    // The killed step is reaped under the same bound every killed step of this file is given.
+    let _reaped = wait_within(step, A_KILLED_STEP_SETTLES_WITHIN).expect("reaped");
     plant_what_the_walk_finds(vec![planted]);
     let came: CeilingCame = ceiling_came(&watched).came;
     let ended: Option<i32> = ended_within(&mut never_the_steps_child, STILL_RUNNING_BOUND);
     if ended.is_none() {
         never_the_steps_child.kill().expect("cleanup");
-        never_the_steps_child.wait().expect("reaped");
+        // The killed step is reaped under the same bound every killed step of this file is given.
+        let _reaped =
+            wait_within(never_the_steps_child, A_KILLED_STEP_SETTLES_WITHIN).expect("reaped");
     }
     assert_eq!(
         came,
@@ -357,7 +383,8 @@ fn a_refused_signal_that_is_not_no_such_process_keeps_the_ceiling_armed() {
     let ended: Option<i32> = ended_within(&mut step, STILL_RUNNING_BOUND);
     if ended.is_none() {
         step.kill().expect("cleanup");
-        step.wait().expect("reaped");
+        // The killed step is reaped under the same bound every killed step of this file is given.
+        let _reaped = wait_within(step, A_KILLED_STEP_SETTLES_WITHIN).expect("reaped");
     }
     assert_eq!(
         came,
@@ -390,7 +417,8 @@ fn a_walk_that_cannot_be_made_does_not_keep_the_step_from_being_signalled() {
     let ended: Option<i32> = ended_within(&mut step, STILL_RUNNING_BOUND);
     if ended.is_none() {
         step.kill().expect("cleanup");
-        step.wait().expect("reaped");
+        // The killed step is reaped under the same bound every killed step of this file is given.
+        let _reaped = wait_within(step, A_KILLED_STEP_SETTLES_WITHIN).expect("reaped");
     }
     assert!(
         ended.is_some(),

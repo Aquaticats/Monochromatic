@@ -22,8 +22,10 @@ use crate::commit::commit_preparation::{
     PreparationRequest,
     run_native_commit_within,
 };
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::shadow::shadow_create::create_shadow_repository;
 use crate::testing::test_support::{
+    FIXTURE_GIT_BOUND,
     REAL_GIT,
     age,
     executable,
@@ -43,9 +45,23 @@ use std::process::{
     Command,
     Output,
 };
+/// `Duration` is a length of time (siblings:
+/// `Instant`,
+/// a point on the clock;
+/// `SystemTime`,
+/// a point a file records).
+use std::time::Duration;
 
 /// The line `git ls-files --debug` prints for the modification time of an entry that was never refreshed.
 const UNSET_MODIFICATION_TIME: &str = "mtime: 0:0";
+
+/// The bound every query of real Git in this file's controls runs under.
+/// Why `FIXTURE_GIT_BOUND`:
+///  it is this crate's own bound for one real-Git query of a control,
+///  sixty seconds sized from the longest `fsync` stall a trivial command showed on this host (4.74 s,
+///  `doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md`),
+///  so this file names the crate's own constant rather than a number of its own.
+const REAL_GIT_BOUND: Duration = FIXTURE_GIT_BOUND;
 
 /// A repository with `a.txt` and `b.txt` committed,
 /// and the private indexes beside the real index.
@@ -70,14 +86,30 @@ fn debug_listing(
     index: &Path,
     path: &str,
 ) -> String {
-    let output = Command::new(REAL_GIT)
+    // What: the fixture Git that prints the private index's entry for `path`, built before it is run.
+    // Why:  `output_of_within_bound` starts the child and ends it at `REAL_GIT_BOUND`, so a Git that never
+    //       answers fails this control instead of holding the run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = commandOf(REAL_GIT).cwd(repo).env('GIT_INDEX_FILE', index).env('GIT_CONFIG_NOSYSTEM', '1').env('GIT_CONFIG_GLOBAL', '/nonexistent-global-config').args(['ls-files', '--debug', '--', path]);
+    // ```
+    let mut command: Command = Command::new(REAL_GIT);
+    command
         .current_dir(repo)
         .env("GIT_INDEX_FILE", index)
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
-        .args(["ls-files", "--debug", "--", path])
-        .output()
-        .expect("ls-files");
+        .args(["ls-files", "--debug", "--", path]);
+    // What: the output of that one query, or a failure when the ceiling ended it.
+    // Why:  `&mut command` lends the built command to the helper, which starts the child and reaps it; the command
+    //       is not moved.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = outputOfWithinBound(command, REAL_GIT_BOUND).expect('ls-files');
+    // ```
+    let output = output_of_within_bound(&mut command, REAL_GIT_BOUND).expect("ls-files");
     assert!(
         output.status.success(),
         "{}",
@@ -146,14 +178,28 @@ fn an_unchanged_entry_keeps_its_cached_stat_data() {
 fn a_plain_read_tree_leaves_no_stat_data() {
     let root: PathBuf = fixture("commit-index-stat-positive-control");
     let (repo, indexes, base) = committed_repository(root.as_path());
-    let plain: Output = Command::new(REAL_GIT)
+    // What: the fixture Git that copies `base`'s tree into the private index, built before it is run.
+    // Why:  `output_of_within_bound` ends a Git that never answers at `REAL_GIT_BOUND`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = commandOf(REAL_GIT).cwd(repo).env('GIT_INDEX_FILE', indexes.commit_index).args(['read-tree', base]);
+    // ```
+    let mut command: Command = Command::new(REAL_GIT);
+    command
         .current_dir(repo.as_path())
         .env("GIT_INDEX_FILE", indexes.commit_index.as_path())
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
-        .args(["read-tree", base.as_str()])
-        .output()
-        .expect("read-tree");
+        .args(["read-tree", base.as_str()]);
+    // What: the output of that one query, or a failure when the ceiling ended it.
+    // Why:  `&mut command` lends the built command to the helper, which starts the child and reaps it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const plain = outputOfWithinBound(command, REAL_GIT_BOUND).expect('read-tree');
+    // ```
+    let plain: Output = output_of_within_bound(&mut command, REAL_GIT_BOUND).expect("read-tree");
     assert!(plain.status.success());
     let listing: String = debug_listing(repo.as_path(), indexes.commit_index.as_path(), "a.txt");
     assert!(listing.contains(UNSET_MODIFICATION_TIME), "{listing}");
@@ -1062,15 +1108,31 @@ fn git_on_index(
     index: &Path,
     arguments: &[&str],
 ) {
-    let output: Output = Command::new(REAL_GIT)
+    // What: the fixture Git run with the private index, built before it is run.
+    // Why:  the command is handed to `output_of_within_bound`, which ends a Git that never answers at
+    //       `REAL_GIT_BOUND`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = commandOf(REAL_GIT).cwd(repo).envClear().env('PATH', '/usr/bin:/bin').env('GIT_INDEX_FILE', index).args(arguments);
+    // ```
+    let mut command: Command = Command::new(REAL_GIT);
+    command
         .current_dir(repo)
         .env_clear()
         .env("PATH", "/usr/bin:/bin")
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", "/nonexistent-global-config")
         .env("GIT_INDEX_FILE", index)
-        .args(arguments)
-        .output()
+        .args(arguments);
+    // What: the output of that one query, or a failure when the ceiling ended it.
+    // Why:  `&mut command` lends the built command to the helper, so no child is left for this control to hold.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = outputOfWithinBound(command, REAL_GIT_BOUND).expect('real Git on the private index');
+    // ```
+    let output: Output = output_of_within_bound(&mut command, REAL_GIT_BOUND)
         .expect("real Git on the private index");
     assert!(
         output.status.success(),

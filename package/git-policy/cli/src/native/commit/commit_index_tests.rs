@@ -1172,12 +1172,23 @@ fn stat_lines(
     repo: &Path,
     index: &Path,
 ) -> String {
-    let shown = std::process::Command::new(crate::testing::test_support::REAL_GIT)
-        .current_dir(repo)
-        .env("GIT_INDEX_FILE", index)
-        .args(["ls-files", "--debug"])
-        .output()
-        .expect("ls-files runs");
+    // What: the words `git ls-files --debug` is run with, as owned operating-system text.
+    // Why:  `bounded_git_query` takes the words as `&[OsString]` and runs them under the fixture's own bound.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const words = ['ls-files', '--debug'];
+    // ```
+    let words: Vec<OsString> = vec![OsString::from("ls-files"), OsString::from("--debug")];
+    // What: the entries' stat lines, or a failure when the bound ended the query.
+    // Why:  `bounded_git_query` is this file's one bounded query of real Git, so a Git that never answers fails
+    //       this control at `FIXTURE_GIT_BOUND`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const shown = boundedGitQuery(repo, index, words);
+    // ```
+    let shown: std::process::Output = bounded_git_query(repo, index, words.as_slice());
     assert!(
         shown.status.success(),
         "{}",
@@ -1202,12 +1213,22 @@ fn a_retry_index_keeps_the_stat_data_of_the_entries_the_tree_shares_with_the_rea
     let (repo, indexes, _base) = committed_repository(root.as_path());
     let tree: String = git_text(repo.as_path(), &["rev-parse", "HEAD^{tree}"]);
     let without: PathBuf = repo.join(".git").join("without.index");
-    let plain = std::process::Command::new(crate::testing::test_support::REAL_GIT)
-        .current_dir(&repo)
-        .env("GIT_INDEX_FILE", &without)
-        .args(["read-tree", tree.as_str()])
-        .output()
-        .expect("read-tree runs");
+    // What: the words the plain `read-tree` of `tree` is run with, as owned operating-system text.
+    // Why:  `bounded_git_query` runs one real-Git query under `FIXTURE_GIT_BOUND` and answers its output.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const words = ['read-tree', tree];
+    // ```
+    let words: Vec<OsString> = vec![OsString::from("read-tree"), OsString::from(tree.as_str())];
+    // What: the output of that query, which the bound ends if Git never answers.
+    // Why:  the probe that shows a plain `read-tree` holds no stat data must not be able to hold the suite.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const plain = boundedGitQuery(repo, without, words);
+    // ```
+    let plain: std::process::Output = bounded_git_query(&repo, &without, words.as_slice());
     assert!(plain.status.success());
     assert_eq!(
         stat_lines(repo.as_path(), without.as_path())
@@ -1262,12 +1283,18 @@ fn a_retry_index_is_exactly_the_tree_and_a_real_index_that_cannot_seed_it_is_not
         first.as_str(),
     )
     .expect("retry index");
-    let written = std::process::Command::new(crate::testing::test_support::REAL_GIT)
-        .current_dir(&repo)
-        .env("GIT_INDEX_FILE", &indexes.commit_index)
-        .arg("write-tree")
-        .output()
-        .expect("write-tree runs");
+    // What: the output of `git write-tree` on the private index, run under `FIXTURE_GIT_BOUND`.
+    // Why:  a Git that never answers fails this control at the bound instead of holding the run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const written = boundedGitQuery(repo, indexes.commit_index, ['write-tree']);
+    // ```
+    let written: std::process::Output = bounded_git_query(
+        &repo,
+        &indexes.commit_index,
+        &[OsString::from("write-tree")],
+    );
     assert_eq!(String::from_utf8_lossy(&written.stdout).trim(), first);
     // An index that cannot be read is not copied: the retry still holds the tree.
     std::fs::write(repo.join(".git").join("index"), b"not an index").expect("damaged index");
@@ -1279,12 +1306,18 @@ fn a_retry_index_is_exactly_the_tree_and_a_real_index_that_cannot_seed_it_is_not
         first.as_str(),
     )
     .expect("retry index from the tree alone");
-    let again = std::process::Command::new(crate::testing::test_support::REAL_GIT)
-        .current_dir(&repo)
-        .env("GIT_INDEX_FILE", &indexes.commit_index)
-        .arg("write-tree")
-        .output()
-        .expect("write-tree runs");
+    // What: the output of the second `git write-tree` on the private index, run under the same bound.
+    // Why:  the retry that fell back to the tree alone is proved by a query that cannot hold the run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const again = boundedGitQuery(repo, indexes.commit_index, ['write-tree']);
+    // ```
+    let again: std::process::Output = bounded_git_query(
+        &repo,
+        &indexes.commit_index,
+        &[OsString::from("write-tree")],
+    );
     assert_eq!(String::from_utf8_lossy(&again.stdout).trim(), first);
     remove(root.as_path());
 }
