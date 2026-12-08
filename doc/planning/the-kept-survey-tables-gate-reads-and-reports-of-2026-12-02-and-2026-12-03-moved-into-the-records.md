@@ -475,16 +475,22 @@ as the rounds that wrote them meant.
 
 ## What is not here, and what is open
 
-- The nine files the session wrote into the folder after this run read it are not here:
-  `briefs-written-for-the-open-issues-no-round-had-taken-report-2026-12-04.md` with its briefs file and queueing log,
-  `briefs-written-for-moving-the-round-tools-into-the-driver-package-issue-6893-report-2026-12-04.md`
-  with its three briefs files and queueing log,
-  and `queueing-of-the-guard-chains-third-brief-2026-12-04.log`.
+- The nine files the session wrote into the folder after this run read it are not here,
+  except the two reports among them:
+  `briefs-written-for-the-open-issues-no-round-had-taken-report-2026-12-04.md`,
+  whose report stands at:
+  `doc/planning/cli-git-the-open-issues-routed-on-2026-12-02-what-was-read-and-what-was-done-evidence/briefs-written-for-the-open-issues-no-round-had-taken-report-2026-12-04.txt`,
+  with its briefs file and queueing log not here,
+  `briefs-written-for-moving-the-round-tools-into-the-driver-package-issue-6893-report-2026-12-04.md`,
+  whose report stands at:
+  `package/pi-shared/subagent-driver/doc/briefs-written-for-moving-the-round-tools-into-the-driver-package-issue-6893-report-2026-12-04.txt`,
+  with its three briefs files and queueing log not here,
+  and `queueing-of-the-guard-chains-third-brief-2026-12-04.log` is not here either.
   They are dated after the two days this task covers,
-  and every one of them is a briefs file or a queueing log,
-  the kinds this task does not keep.
-  The two reports among the kinds are the exception and are named here,
-  so the session can decide whether a later run carries them.
+  and the briefs files and queueing logs among them are the kinds this task does not keep.
+  The two reports among the kinds were the exception and were named here,
+  so the session could decide whether a later run carried them;
+  the docs run of 2026-12-07 carried both.
 - The three pointers in the handover stand as they were,
   and are open.
 - No listing of rented machines was made,

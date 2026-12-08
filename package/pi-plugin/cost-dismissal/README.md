@@ -85,6 +85,11 @@ which makes and removes `<log>.lock` beside the log,
 the same directory the Claude Code handler's `log-lock.ts` takes.
 So an append of either writer and a trim of either one serialize with each other,
 and an append beside a trim loses nothing.
+Should that lock time out,
+so that an append or the other trim can still land beside this one,
+the trim asks the path what it holds immediately before its rename
+and stands down,
+leaving the log exactly as the other writer left it.
 
 ## What the writer reads back
 

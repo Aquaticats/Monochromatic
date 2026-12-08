@@ -1,0 +1,63 @@
+# Where each source file of this crate goes when the split moves it
+
+Round 7 of the crate split moves every source file under `src/` into the target folder the plan names
+(`doc/planning/cli-git-source-layout-target-tree.md`,
+section "How round 7 runs:
+one placement table and one mover").
+The placement of every file is data before any file moves,
+and this folder holds the part of that data a rule cannot work out.
+Nothing here is approved or final:
+each row is a decision of the coordinating session,
+with the owner's veto open.
+
+## Where a file's placement comes from
+
+The planning data is `doc/planning/cli-git-source-layout-groups.json`.
+Under `after_the_reformat` it holds `placements`,
+one row for each module it knows:
+the crate,
+the target folder and the file name.
+Its `placement_rules` place a file that has no row of its own:
+
+- A module split from a placed module joins that module's target.
+  The placed module is the one in the same source folder whose name is the longest start of the new module's name
+  that ends on an underscore.
+- A module no row and no split reaches takes the target of its source folder,
+  when `folder_placement` gives that folder one target.
+
+A file neither the rows nor these rules place has a row in `decided/`.
+
+## The files of `decided/`
+
+One JSON file for each source folder,
+named for the folder's path under `src/` with each slash written as two underscores:
+`native/lock` is `decided/native__lock.json`.
+
+Each file is one JSON object.
+A key is a source file's path under `src/`,
+such as `native/lock/index_lock_evidence.rs`.
+Its value is an object of four strings:
+
+- `crate`:
+  the plan's name for the crate the file goes to,
+  and `cli` for the program.
+- `folder`:
+  the target folder.
+- `file`:
+  the new file name,
+  without `.rs`.
+- `why`:
+  one sentence that says why the file goes there.
+
+A sidecar,
+a file whose name ends in `_tests.rs`,
+has no row:
+it follows its subject.
+A test-only module has a row like any other,
+and its `why` says that it is test-only.
+
+## What reads these files
+
+The tool that moves the files reads the planning data,
+the rules and these rows,
+and refuses a file that none of them places.
