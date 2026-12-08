@@ -1,0 +1,74 @@
+{
+  "native/process/a_locked_holders_own_unit.rs": {
+    "crate": "cli",
+    "folder": "removing_a_clone_the_kernel_will_not_release",
+    "file": "a_locked_holders_own_unit",
+    "why": "It tells whether a locked holder runs in a unit of this account's manager, which is the forced removal's own question about the holders it spares or ends."
+  },
+  "native/process/a_service_unit_stopped_through_the_accounts_manager.rs": {
+    "crate": "cli",
+    "folder": "removing_a_clone_the_kernel_will_not_release",
+    "file": "a_service_unit_stopped_through_the_accounts_manager",
+    "why": "It stops a locked holder's own service unit through the person's manager and reads the verdict after the wait, which is the stop the forced removal makes."
+  },
+  "native/process/descriptor_of_a_process_that_may_hold_the_file.rs": {
+    "crate": "starting-and-watching-programs",
+    "folder": "which_programs_are_running_and_since_when",
+    "file": "descriptor_of_a_process_that_may_hold_the_file",
+    "why": "It answers whether one descriptor of one process is the file a scan looks for, which is the process facts of who uses a file."
+  },
+  "native/process/holder_identity_parts_and_the_readers_own_facts.rs": {
+    "crate": "starting-and-watching-programs",
+    "folder": "which_programs_are_running_and_since_when",
+    "file": "holder_identity_parts_and_the_readers_own_facts",
+    "why": "It spells the parts of an owner's identity and the reader's own facts, which are the process facts this folder gathers."
+  },
+  "native/process/holder_identity_parts_machine_id_test_support.rs": {
+    "crate": "starting-and-watching-programs",
+    "folder": "which_programs_are_running_and_since_when",
+    "file": "holder_identity_parts_machine_id_test_support",
+    "why": "It is test-only support that gives a control its own machine identifier, and it follows the identity reading it serves."
+  },
+  "native/process/step_output_ceiling_carried_by_the_wait.rs": {
+    "crate": "starting-and-watching-programs",
+    "folder": "starting_programs_catching_signals_and_keeping_their_output",
+    "file": "step_output_ceiling_carried_by_the_wait",
+    "why": "It carries the ceiling the wait for a step's output ends the step at, which belongs to keeping a started program's output."
+  },
+  "native/process/step_output_held_open_by_a_program_the_step_started.rs": {
+    "crate": "starting-and-watching-programs",
+    "folder": "starting_programs_catching_signals_and_keeping_their_output",
+    "file": "step_output_held_open_by_a_program_the_step_started",
+    "why": "It is the error and its words for a stream a program the step started still holds open, which the read of a kept output raises."
+  },
+  "native/process/step_output_pipes_attached_before_the_child_starts.rs": {
+    "crate": "starting-and-watching-programs",
+    "folder": "starting_programs_catching_signals_and_keeping_their_output",
+    "file": "step_output_pipes_attached_before_the_child_starts",
+    "why": "It makes and registers the pipes a started child writes its two streams to, which is keeping that program's output."
+  },
+  "native/process/the_file_a_descriptor_holds_open.rs": {
+    "crate": "starting-and-watching-programs",
+    "folder": "which_programs_are_running_and_since_when",
+    "file": "the_file_a_descriptor_holds_open",
+    "why": "It is the device and inode number of the file an open descriptor refers to, the reading both holder scans and the judgement over them share."
+  },
+  "native/process/the_units_state_after_the_last_signal.rs": {
+    "crate": "cli",
+    "folder": "removing_a_clone_the_kernel_will_not_release",
+    "file": "the_units_state_after_the_last_signal",
+    "why": "It is the vocabulary of what a unit's state can be after the forced act's last signal, which is the act's last word about a stop it made."
+  },
+  "native/process/waiting_for_a_step_the_kernel_holds.rs": {
+    "crate": "starting-and-watching-programs",
+    "folder": "starting_programs_catching_signals_and_keeping_their_output",
+    "file": "waiting_for_a_step_the_kernel_holds",
+    "why": "It is the bound and the three endings of the wait for a step the kernel holds, split out of the file that owns the child and stands beside it in this folder."
+  },
+  "native/process/what_a_reader_makes_of_a_holders_identity.rs": {
+    "crate": "starting-and-watching-programs",
+    "folder": "which_programs_are_running_and_since_when",
+    "file": "what_a_reader_makes_of_a_holders_identity",
+    "why": "It judges the holder an identity names as gone, running or unknown, which is the process facts a lock marker and a stage record both read."
+  }
+}
