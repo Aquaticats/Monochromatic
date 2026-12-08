@@ -1601,6 +1601,15 @@ and a branch of a few thousand files answers in a second or two.
   digits and hyphens,
   so a prefix a new round is given is read from that shape,
   and never from a list of the prefixes in use.
+  Every other word of that shape is the printer's own,
+  taken from the code that prints a row (`src/cli.ts`)
+  and from the state words each backend hands it
+  (`src/listing-states.ts` names the source of each list):
+  the state is one whole state word a backend prints,
+  so libvirt's `in shutdown` counts and a sentence's `in` on its own does not;
+  the size is the numbers and their units inside one pair of parentheses;
+  and the place is `in` and a region's own name,
+  so a sentence's `in the` counts for neither.
 
 The last class exists because a machine's life is not a fact of the branch.
 Six files on `main` on 2026-11-30 held whole listings of the project's machines,
