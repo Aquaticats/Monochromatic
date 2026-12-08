@@ -180,7 +180,8 @@ line 7045);
 both layout allow lists holding nothing that is tolerated;
 the ledger of unbounded waits empty with its guard standing;
 one program file declaring the byte tests;
-and no re-export outside an index file.
+and no re-export outside a folder's `mod.rs`,
+which is every file but that one and counts every `lib.rs`.
 
 ### Round 1, `split-single-item-moves`
 
@@ -291,10 +292,12 @@ and no re-export outside an index file.
 - Reads today:
   every Rust source's code for five shapes,
   the fifth being the after-stop action a caller builds,
-  read as the trait `AfterTheStop` and the parameter `after_the_stop` the tree spells it by,
+  read as either of the two spellings the tree gives it,
+  the trait `AfterTheStop` and the parameter `after_the_stop`,
   and it counts the crate's Rust sources
   (`roundFour` in `bin/the-crate-split-rounds-left-call-and-byte-readings.ts`).
-  It says on every run that it does not read that the watcher's signature lost its lock ledger.
+  It says on every run that it reads the action as either of the two,
+  and that it does not read the watcher's signature or the caller's sweep.
 - At the plan's end state the four declarations stand in program files (`Finished`,
   `NextCommand`,
   `system_attributes`,
@@ -339,25 +342,45 @@ and no re-export outside an index file.
 ### Round 6, `split-flat-re-exports`
 
 - Reads today:
-  every Rust source of the crate,
-  counting re-export lines outside an index file
+  every Rust source of the crate and of each standing lifted package,
+  counting re-export lines outside a folder's `mod.rs`
   (`roundSix` in `bin/the-crate-split-rounds-left-code-readings.ts`);
   the round on round 6's rest measured "Round 6 still holds 319 re-export lines in 138 files on `origin/main`" at `9fcaf690cb`
   (`package/git-policy/cli/doc/the-one-brief-for-lifting-the-test-folders-library...`,
   line 500).
 - At the plan's end state,
-  the program's files hold no re-export outside an index file.
+  the program's files hold no re-export outside a folder's `mod.rs`.
 - Can it read done there:
   yes,
-  and its count is the crate's Rust sources.
-- Too soon:
-  a `pub use` inside an index file is no finding of this line,
-  and the plan says two things about a lifted library's `lib.rs`.
-  Its section "Removal of the flat re-exports" says "no library `lib.rs` re-exports anything"
-  (`doc/planning/cli-git-source-layout-target-tree.md`,
-  line 6871),
-  and the session's decision of round 6 names the defect "a re-export outside an index file",
-  so the line counts none inside one and says so on every run.
+  and its count is the crate's Rust sources and the lifted packages' own.
+- What it read before the commit `0705491897` (2026-12-08T15:40:02-05:00):
+  a `pub use` inside any file named `mod.rs`,
+  `lib.rs` or `main.rs`,
+  so a re-export in a library's root read done.
+  The plan says otherwise twice.
+  Its section on removing the flat re-exports (same page,
+  lines 6870 to 6872) says "All go;
+  no library `lib.rs` re-exports anything (measured above:
+  a re-export in the root makes the root use the folder)".
+  Its section on the layout rules says "So every `lib.rs` in the target tree holds only `mod` lines and its top doc,
+  with no re-exports" (lines 393 to 394).
+  The project's own guard names an index file the same way,
+  "the library root `lib.rs` or is named `mod.rs`",
+  and bans a re-export in either
+  (`package/git-policy/cli/src/source_guard/no_file_outside_an_index_re_exports_a_name_tests.rs`,
+  lines 28 and 129).
+  So the line now reads the program's own `src/lib.rs`,
+  which is that crate's `[lib]` target,
+  and each lifted package's `src/lib.rs`,
+  and counts `main.rs` too,
+  which is no index file at all;
+  a folder's `mod.rs` is the one file it leaves alone,
+  and it says so on every run.
+  `main` holds no `pub use` in the program's `src/lib.rs`,
+  in `src/main.rs` or in the one lifted package's `src/lib.rs`,
+  and holds 335 in 35 `mod.rs` files,
+  which stay uncounted,
+  so no line of `main` turns.
   A re-export that leaves with a lift's files.
   That is measured and recorded for the first lift:
   `package/git-policy/cli/doc/the-one-brief-for-lifting-the-test-folders-library-from-the-tree-as-it-stands-and-every-number-behind-it-measured-2026-12-08.md`,
@@ -628,7 +651,11 @@ and each got a fixture case committed red before its predicate changed:
   The tree names the fifth as the trait `AfterTheStop` and the parameter `after_the_stop`,
   and the plan's own record says "The watcher takes the after-stop action its caller builds" (same page,
   "Where each step stands today (2026-11-26)").
-  The line reads both shapes.
+  Neither name stands in the plan itself,
+  and the plan's section on the call changes chooses no spelling,
+  so the line reads the action as either of the two the tree gives it,
+  and says on every run that it does not read the watcher's own signature or the caller's sweep.
+  A case for each spelling alone is red-free by design and stands in the end-state fixture.
 - Round 5:
   the plan's criterion is "with no use of a program file by a library file and no loop" (same page,
   "What this shows and what it does not"),
@@ -662,9 +689,9 @@ and each got a fixture case committed red before its predicate changed:
   The line reads the binstall table,
   which today's manifest holds at line 68.
 
-The plan does not ask two of the states,
-or says two things about them,
-so those lines are unchanged and name their limit:
+The plan does not ask one of the states,
+and the round after this page first stood changed two of them,
+so those lines now name their limit or read the state the plan asks:
 
 - Round 3's `index-item` entries:
   no step of the plan names them,
@@ -675,13 +702,20 @@ so those lines are unchanged and name their limit:
   and what becomes of an old index's top doc",
   line 7689).
   The list holds `index-item src/main.rs function-end_after_the_log` today and the line reads done beside it.
-- Round 6's `pub use` inside an index file:
-  the plan says "no library `lib.rs` re-exports anything" (same page,
-  "Removal of the flat re-exports",
-  line 6871),
-  and the session's decision of round 6 names the defect "a re-export outside an index file" (same page,
-  "Round 6 after its first merge").
-  The line reads no re-export inside an index file and says so on every run.
+- Round 6's `pub use` inside a `lib.rs`:
+  this page first read the plan as excusing every index file,
+  and the round of 2026-12-08 after it read the plan's two sentences as banning a re-export in every `lib.rs`
+  ("no library `lib.rs` re-exports anything",
+  line 6871,
+  and "every `lib.rs` in the target tree holds only `mod` lines and its top doc,
+  with no re-exports",
+  lines 393 to 394).
+  The line now counts a `pub use` in the program's own `src/lib.rs`,
+  in each lifted package's `src/lib.rs` and in `main.rs`,
+  and leaves alone only a folder's `mod.rs`,
+  saying so on every run
+  (`AGENTS.md` rule `SGO`:
+  the owner declares this round complete).
 
 What that does to `main`,
 measured by `mise run //package/git-policy/cli:split:left`,
