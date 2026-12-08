@@ -7,6 +7,14 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::testing::the_statements_of_the_run::FIXTURE_ROOT_VARIABLE;
 use crate::testing::test_support::fixture_root;
+/// The descriptor limit a control lowers in a child of its own,
+/// and the figures it puts back,
+/// which the test-folders library holds because they name no part of this program.
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::descriptor_limit_child_test_support::{
+    TheDescriptorLimitThisProcessHad,
+    open_descriptors,
+    set_soft_limit,
+};
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::restore_owner_access;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::settle_fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::system_temporary_directories;
@@ -683,7 +691,7 @@ fn lowering_the_soft_limit_outside_a_child_of_the_controls_own_is_refused() {
         rustix::process::getrlimit(rustix::process::Resource::Nofile);
     // The room a child would leave itself, which must never reach this process.
     let room: u64 = u64::try_from(open_descriptors()).expect("a count of descriptors") + 1;
-    let caught: std::thread::Result<rustix::process::Rlimit> =
+    let caught: std::thread::Result<TheDescriptorLimitThisProcessHad> =
         crate::foundation::call_catching_panics::call_catching_panics(room, set_soft_limit);
     // What:     `expect_err` takes the panic out of the `Result` and answers it; a limit that came back instead means
     //           the refusal is gone.

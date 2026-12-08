@@ -23,7 +23,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     fixture,
     remove,
 };
-use crate::testing::test_support::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::descriptor_limit_child_test_support::{
     open_descriptors,
     restore_limit,
     set_soft_limit,

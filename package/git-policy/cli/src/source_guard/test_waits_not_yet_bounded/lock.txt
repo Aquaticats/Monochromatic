@@ -17,7 +17,7 @@ lock/abandoned_lock_proving_tests.rs | a_lock_a_non_dumpable_writer_of_this_acco
 lock/abandoned_lock_proving_tests.rs | a_lock_only_a_reader_holds_open_is_cleared_because_a_reader_cannot_write_into_it | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
 lock/git_stop_lock_tests.rs | assert_after_stop | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
 lock/index_holder_wait_tests.rs | gone_process_id | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-lock/index_lock_holders_tests.rs | a_real_child_holding_the_lock_is_found_on_linux | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+lock/index_lock_evidence_tests.rs | a_real_child_holding_the_lock_is_found_on_linux | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
 lock/lock_holder_records_tests.rs | a_record_of_a_finished_command_is_swept_and_one_a_lock_needs_is_kept | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
 lock/single_owner_claim_tests.rs | only_one_of_many_simultaneous_claimants_holds_the_item | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
 lock/stale_ref_lock_killed_git.rs | kill | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`

@@ -78,22 +78,23 @@ fn end_of_file_wins_over_a_drain_that_is_ready_at_the_same_poll() {
         })
         .expect("the runtime");
     let mut read: Vec<u8> = Vec::new();
-    let mut failures: usize = 0;
+    // What:     the text of every read that failed, one entry each, so the assertion below names what went wrong
+    //           where it went wrong.
+    // Why:      a control that only counted the failures sent their reasons to the program's own log, and this
+    //           file is a test of the library, which names no part of the program.
+    let mut failures: Vec<String> = Vec::new();
     for answer in answers {
         match answer {
             Ok(bytes) => read.extend(bytes),
             Err(error) => {
-                failures = failures.saturating_add(1);
-                crate::foundation::diagnostic_log::warn(
-                    "stepOutput",
-                    format!("a read whose end of file was ready failed: {error}").as_str(),
-                );
+                failures.push(error.to_string());
             }
         }
     }
-    assert_eq!(
-        failures, 0,
-        "a read whose end of file was ready reported the output as held open {failures} times"
+    assert!(
+        failures.is_empty(),
+        "a read whose end of file was ready reported the output as held open {} times: {failures:?}",
+        failures.len()
     );
     assert_eq!(
         read.len(),

@@ -16,14 +16,12 @@
 use super::*;
 use crate::foundation::lazy_runtime::run_on_runtime;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::descriptor_limit_child_test_support::{
-    started_this_test_in_a_child,
-    this_process_is_the_child,
-};
-use crate::testing::test_support::{
     leave_free,
     open_descriptors,
     restore_limit,
     set_soft_limit,
+    started_this_test_in_a_child,
+    this_process_is_the_child,
 };
 use std::process::{
     Command,

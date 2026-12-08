@@ -10,6 +10,11 @@ use super::*;
 /// so a reporter that never prints fails it instead of holding it.
 const PATIENCE: Duration = Duration::from_secs(20);
 
+/// The variable a control states the interval through:
+/// a name of the control's own,
+/// because `Cadence::from_value` is the library's reading and names no variable a program sets.
+const THE_INTERVAL_VARIABLE: &str = "MONOCHROMATIC_TEST_NOTICE_INTERVAL_SECONDS";
+
 /// A cadence the ticker tests drive:
 /// one second of grace and ten seconds between notices.
 ///  The values are the case's input,
@@ -26,7 +31,7 @@ fn the_cadence_follows_the_variable_or_the_standard() {
     assert_eq!(
         Cadence::from_value(
             None,
-            crate::push::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE
+            THE_INTERVAL_VARIABLE
         ),
         Cadence::standard()
     );
@@ -35,7 +40,7 @@ fn the_cadence_follows_the_variable_or_the_standard() {
     assert_eq!(
         Cadence::from_value(
             Some(OsStr::new("30")),
-            crate::push::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE
+            THE_INTERVAL_VARIABLE
         ),
         Cadence {
             grace: NOTICE_GRACE,
@@ -46,7 +51,7 @@ fn the_cadence_follows_the_variable_or_the_standard() {
         assert_eq!(
             Cadence::from_value(
                 Some(OsStr::new(value)),
-                crate::push::push_deadline_and_patience_settings::NOTICE_INTERVAL_VARIABLE
+                THE_INTERVAL_VARIABLE
             ),
             Cadence::standard(),
             "{value:?}"

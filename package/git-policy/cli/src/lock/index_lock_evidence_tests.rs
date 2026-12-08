@@ -26,6 +26,15 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 use std::path::PathBuf;
+/// `Child` is a started program this process owns, `Command` the request that starts it,
+/// and `Stdio` says where its three streams stand.
+/// Why:
+///  The holder the controls below start is a shell with its output discarded.
+use std::process::{
+    Child,
+    Command,
+    Stdio,
+};
 
 /// A lock whose change time is one second after the epoch,
 ///  with a 20 ms start resolution window.
@@ -923,4 +932,111 @@ fn a_name_that_would_end_the_parentheses_cannot_rewrite_the_running_owner_senten
         1,
         "the only line break of the waiting line is the one it ends with: {line:?}"
     );
+}
+
+/// Device and inode of a file,
+///  as the scan matches them.
+fn identity_of(path: &Path) -> (u64, u64) {
+    use std::os::unix::fs::MetadataExt;
+    let metadata: std::fs::Metadata = std::fs::metadata(path).expect("lock metadata");
+    return (metadata.dev(), metadata.ino());
+}
+
+/// Start a child process that holds `lock` open on descriptor 3 until it is killed.
+fn start_holder(lock: &Path) -> Child {
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
+        Command::new("sh")
+            .args([
+                "-c",
+                "exec 3<\"$0\"; exec sleep 30",
+                lock.to_str().expect("UTF-8 lock path"),
+            ])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null()),
+    )
+    .expect("start holder");
+}
+
+/// Whether a holder list names this PID.
+fn holds_pid(
+    holders: &[Holder],
+    pid: i64,
+) -> bool {
+    for holder in holders {
+        if holder.pid == pid {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// Whether a descriptor path names the lock file itself.
+///  The dynamic loader opens shared libraries on descriptor 3 before the shell redirects it,
+///  so the descriptor existing is not proof that the child holds the lock.
+#[cfg(target_os = "linux")]
+fn descriptor_is_lock(
+    proc_fd: &Path,
+    device: u64,
+    inode: u64,
+) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    return match std::fs::metadata(proc_fd) {
+        Ok(found) => found.dev() == device && found.ino() == inode,
+        Err(_) => false,
+    };
+}
+
+
+/// A real child holding the lock open is found by the host scan with its command name,
+///  and the
+/// test's own open descriptor never counts as a holder.
+#[test]
+#[cfg(target_os = "linux")]
+fn a_real_child_holding_the_lock_is_found_on_linux() {
+    let root: PathBuf = fixture("holders-real-child");
+    let lock: PathBuf = root.join("index.lock");
+    std::fs::write(&lock, b"").expect("lock file");
+    let (device, inode): (u64, u64) = identity_of(lock.as_path());
+    let own_open: std::fs::File = std::fs::File::open(&lock).expect("own descriptor");
+    let mut child: Child = start_holder(lock.as_path());
+    let child_pid: i64 = i64::from(child.id());
+    let proc_fd: PathBuf = PathBuf::from(format!("/proc/{child_pid}/fd/3"));
+    let started: std::time::Instant = std::time::Instant::now();
+    while !descriptor_is_lock(proc_fd.as_path(), device, inode) && started.elapsed().as_secs() < 10
+    {
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    assert!(
+        descriptor_is_lock(proc_fd.as_path(), device, inode),
+        "the child opened the lock on descriptor 3 within 10 s"
+    );
+    let evidence: HolderEvidence = the_holder_scan(lock.as_path(), device, inode);
+    let _ = child.kill();
+    let _ = child.wait();
+    drop(own_open);
+    assert_eq!(evidence.method, "proc-fd");
+    assert!(
+        holds_pid(evidence.holders.as_slice(), child_pid),
+        "the child holding the lock must be a holder: {evidence:?}"
+    );
+    assert!(!holds_pid(
+        evidence.holders.as_slice(),
+        i64::from(std::process::id())
+    ));
+    remove(root.as_path());
+}
+
+/// A lock nobody holds has no holders,
+///  on the host scan of this platform.
+#[test]
+#[cfg(target_os = "linux")]
+fn an_unheld_lock_has_no_holders() {
+    let root: PathBuf = fixture("holders-unheld");
+    let lock: PathBuf = root.join("index.lock");
+    std::fs::write(&lock, b"").expect("lock file");
+    let (device, inode): (u64, u64) = identity_of(lock.as_path());
+    let evidence: HolderEvidence = the_holder_scan(lock.as_path(), device, inode);
+    assert!(evidence.holders.is_empty());
+    remove(root.as_path());
 }

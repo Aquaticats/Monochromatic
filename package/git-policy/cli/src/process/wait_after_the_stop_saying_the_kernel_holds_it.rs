@@ -167,8 +167,3 @@ async fn reaped(owned: &mut OwnedChild) -> std::io::Result<ExitStatus> {
 #[cfg(all(test, target_os = "linux"))]
 #[path = "wait_after_the_stop_saying_the_kernel_holds_it_control_window.rs"]
 pub(crate) mod the_controls_window;
-
-/// The wait and its controls stay out of the release executable.
-#[cfg(test)]
-#[path = "wait_after_the_stop_saying_the_kernel_holds_it_tests.rs"]
-mod tests;
