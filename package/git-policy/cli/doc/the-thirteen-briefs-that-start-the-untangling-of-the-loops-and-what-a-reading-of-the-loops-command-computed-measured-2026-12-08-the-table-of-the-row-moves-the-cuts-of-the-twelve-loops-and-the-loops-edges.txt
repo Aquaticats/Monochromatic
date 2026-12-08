@@ -1,0 +1,891 @@
+===== the-move-table.md (kept by the read-only round; copied by the coordinating session) =====
+110 files over 47 pairs of folders
+
+### 13 files: `cli/copying_ignored_files_around_one_git_command` to `cli/copying_ignored_files_into_a_stage`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the worktree_copy_stage files, the staged copy of ignored files and its claims and manifests, as the map of 2026-11-07 had it."
+
+- `native/worktree_copying/worktree_copy_atomic_write.rs` to `copying_ignored_files_into_a_stage/worktree_copy_atomic_write.rs`: what the file does, from its own doc: What: Publishing one record of the linked-worktree copy whole: the name of the temporary its writer fills, the write into that temporary,
+- `native/worktree_copying/worktree_copy_ceiling.rs` to `copying_ignored_files_into_a_stage/worktree_copy_ceiling.rs`: what the file does, from its own doc: What: The longest one command spends finishing an ignored-state copy another command started, and the words a copy stopped at that bound is reported with.
+- `native/worktree_copying/worktree_copy_other_file_systems.rs` to `copying_ignored_files_into_a_stage/worktree_copy_other_file_systems.rs`: what the file does, from its own doc: What: Whether one entry of a source worktree stands on the file system the worktree itself is on, the reading of an entry's file system,
+- `native/worktree_copying/worktree_copy_private_path.rs` to `copying_ignored_files_into_a_stage/worktree_copy_private_path.rs`: what the file does, from its own doc: What: The check that a path the linked-worktree copy acts on is one it may act on: canonical, owned by this account,
+- `native/worktree_copying/worktree_copy_publish_file.rs` to `copying_ignored_files_into_a_stage/worktree_copy_publish_file.rs`: what the file does, from its own doc: What: The publication of one staged regular file at its destination name in one step: its bytes are written to a file the filesystem has given no name,
+- `native/worktree_copying/worktree_copy_publish_file_giving_it_its_name.rs` to `copying_ignored_files_into_a_stage/worktree_copy_publish_file_giving_it_its_name.rs`: what the file does, from its own doc: What: The calls that give a filled file its destination name in one step, and the removal of a name an interrupted fallback left.
+- `native/worktree_copying/worktree_copy_publish_file_making_the_file.rs` to `copying_ignored_files_into_a_stage/worktree_copy_publish_file_making_the_file.rs`: what the file does, from its own doc: What: The calls that make one file in a directory this module holds open: caught before they can wait, an unnamed file where the filesystem has one,
+- `native/worktree_copying/worktree_copy_publish_file_temporary_name.rs` to `copying_ignored_files_into_a_stage/worktree_copy_publish_file_temporary_name.rs`: what the file does, from its own doc: What: The stable name a fallback's temporary is filled under, chosen from the stage token and the entry's path.
+- `native/worktree_copying/worktree_copy_registration_naming.rs` to `copying_ignored_files_into_a_stage/worktree_copy_registration_naming.rs`: what the file does, from its own doc: What: Which of a repository's registrations names one destination. Why: A linked worktree is registered by its administrative directory under `<common>/worktrees`:
+- `native/worktree_copying/worktree_copy_repository_path.rs` to `copying_ignored_files_into_a_stage/worktree_copy_repository_path.rs`: what the file does, from its own doc: What: The path vocabulary of the linked-worktree copy: the bytes of one repository-relative path, how its components are joined,
+- `native/worktree_copying/worktree_copy_settling.rs` to `copying_ignored_files_into_a_stage/worktree_copy_settling.rs`: what the file does, from its own doc: What: The settling of a staged copy against the source it was copied from: the passes that compare the two trees,
+- `native/worktree_copying/worktree_copy_symlink_target.rs` to `copying_ignored_files_into_a_stage/worktree_copy_symlink_target.rs`: what the file does, from its own doc: What: The target a copied symbolic link must hold so that it names, at the new place the copy is installed at, what it named where it was read,
+- `native/worktree_copying/worktree_copy_vanished_entry.rs` to `copying_ignored_files_into_a_stage/worktree_copy_vanished_entry.rs`: what the file does, from its own doc: What: Whether an entry a walk listed is still there when the walk reaches it, as the answer a walk of a live checkout needs:
+
+### 7 files: `cli/merging_without_touching_your_files` to `cli/recovering_a_merge_that_was_cut_short`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the merge_isolation recovery, journal and kept copy files, the finishing of a merge a dead process left half done, as the map of 2026-11-07 had it."
+
+- `native/merge/merge_isolation.rs` to `recovering_a_merge_that_was_cut_short/merge_isolation.rs`: what the file does, from its own doc: What: A true `git merge <branch>` completed in isolation when the index holds staged changes that make native Git
+- `native/merge/merge_isolation_apply.rs` to `recovering_a_merge_that_was_cut_short/merge_isolation_apply.rs`: what the file does, from its own doc: What: The writing half of an isolated merge: the clear of the person's paths, Git's own two-way update that puts the merge in the checkout,
+- `native/merge/merge_isolation_apply_moved.rs` to `recovering_a_merge_that_was_cut_short/merge_isolation_apply_moved.rs`: what the file does, from its own doc: What: The carry of a merge that landed, its lines, and what the branch does if it moved while that carry ran: the person's layers are then merged with the branch as it is now.
+- `native/merge/merge_isolation_apply_save.rs` to `recovering_a_merge_that_was_cut_short/merge_isolation_apply_save.rs`: what the file does, from its own doc: What: The merge a command saves for a later one: its commit kept on a side ref, the record that names that ref and the person's captured bytes,
+- `native/merge/merge_isolation_apply_stops.rs` to `recovering_a_merge_that_was_cut_short/merge_isolation_apply_stops.rs`: what the file does, from its own doc: What: What a step of an isolated merge that stopped means for the command's ending, and what a clear that met newer bytes does about them.
+- `native/merge/merge_isolation_round.rs` to `recovering_a_merge_that_was_cut_short/merge_isolation_round.rs`: what the file does, from its own doc: What: One round of an isolated merge: the command it is asked to complete, the branch as it is now, the settings and the paths it changes,
+- `native/merge/merge_isolation_round_writes.rs` to `recovering_a_merge_that_was_cut_short/merge_isolation_round_writes.rs`: what the file does, from its own doc: What: What one round of an isolated merge writes of its merge, once the round has judged the paths it changes: the message the merge carries,
+
+### 6 files: `cli/repairs_the_service_runs_for_a_new_worktree` to `fix-packages-after-copying-a-folder/repairing_installed_packages`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds package_repair and its cargo, pnpm and toolchain files plus shell_quote, the repairing of installed packages after a folder was copied, and this library's folder stands under one folder named for the library until its lift."
+
+- `native/repair/package_repair_cargo_hand_over.rs` to `repairing_installed_packages/package_repair_cargo_hand_over.rs`: what the file does, from its own doc: What: The hand-over of the filling of a new worktree's build directories to the commit service, and the one line the add answers for it.
+- `native/repair/package_repair_prewarm_job.rs` to `repairing_installed_packages/package_repair_prewarm_job.rs`: what the file does, from its own doc: What: Fill the Cargo build directories a new worktree's record asks for, inside the commit service, after the add that queued it has returned.
+- `native/repair/package_repair_prewarm_job_filling.rs` to `repairing_installed_packages/package_repair_prewarm_job_filling.rs`: what the file does, from its own doc: What: The three steps of one workspace's filling: clone the source's build directory into the staging copy, clean the worktree's own crates out of the copy,
+- `native/repair/package_repair_relink_hand_over.rs` to `repairing_installed_packages/package_repair_relink_hand_over.rs`: what the file does, from its own doc: What: Handing the relinking of a new worktree's copied package state to the commit service, and doing it here when no service takes the record:
+- `native/repair/package_repair_relink_job.rs` to `repairing_installed_packages/package_repair_relink_job.rs`: what the file does, from its own doc: What: Relink the copied package state of a new worktree inside the commit service, after the add that queued it has returned.
+- `native/repair/package_repair_relink_notice.rs` to `repairing_installed_packages/package_repair_relink_notice.rs`: what the file does, from its own doc: What: The notice a relink leaves for the person when the commit service gives the record up, and the lines a later command in that worktree shows of it.
+
+### 5 files: `cli/converting_a_linked_worktree` to `cli/converting_the_main_checkout`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the whole subvolume_ family, the conversion of the main checkout to a disk that copies a folder instantly, a job the map of 2026-11-07 kept as an entry of one folder."
+
+- `native/worktree/worktree_convert_inspection.rs` to `converting_the_main_checkout/worktree_convert_inspection.rs`: what the file does, from its own doc: What: The first look at a worktree a conversion might change: the sibling name the copy is built at, and every reason the conversion must
+- `native/worktree/worktree_convert_journal.rs` to `converting_the_main_checkout/worktree_convert_journal.rs`: what the file does, from its own doc: What: The claim one command at a time takes on a conversion of a worktree, and the kernel lock an older release left in the administrative directory.
+- `native/worktree/worktree_convert_journal_text.rs` to `converting_the_main_checkout/worktree_convert_journal_text.rs`: what the file does, from its own doc: What: The shape of one conversion's journal, and the text it is written as. Why: The journal is the only proof that the converting subvolume and the index lock are this command's,
+- `native/worktree/worktree_convert_journal_writes.rs` to `converting_the_main_checkout/worktree_convert_journal_writes.rs`: what the file does, from its own doc: What: Writing one conversion's journal into a file of its own, reading it back, and sweeping the temporary file a killed write leaves.
+- `native/worktree/worktree_convert_stage_identity.rs` to `converting_the_main_checkout/worktree_convert_stage_identity.rs`: what the file does, from its own doc: What: The identity of the object at a path beside a worktree: the directory held open so that its names keep meaning the same objects,
+
+### 5 files: `cli/copying_ignored_files_into_a_stage` to `cli/copying_ignored_files_around_one_git_command`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the worktree_copy files that copy the ignored files around one Git command, as the map of 2026-11-07 had it."
+
+- `native/worktree_copying/worktree_copy_recovery.rs` to `copying_ignored_files_around_one_git_command/worktree_copy_recovery.rs`: what the file does, from its own doc: What: Recovery of interrupted linked-worktree copies: every pending journal is resumed, completed, or discarded
+- `native/worktree_copying/worktree_copy_stage_claim_owed_copy_elsewhere.rs` to `copying_ignored_files_around_one_git_command/worktree_copy_stage_claim_owed_copy_elsewhere.rs`: what the file does, from its own doc: What: Whether the copy an interrupted add's record still owes has a future in a worktree other than the one the command
+- `native/worktree_copying/worktree_copy_stage_claim_reaping.rs` to `copying_ignored_files_around_one_git_command/worktree_copy_stage_claim_reaping.rs`: what the file does, from its own doc: What: The judging of stage claims and their temporaries, and the removal of the stages that interrupted copies left behind.
+- `native/worktree_copying/worktree_copy_stage_claim_reaping_of_a_claim.rs` to `copying_ignored_files_around_one_git_command/worktree_copy_stage_claim_reaping_of_a_claim.rs`: what the file does, from its own doc: What: What one command's reaping does with the stage of one dead claim: keeps it, removes it, says what stands there,
+- `native/worktree_copying/worktree_copy_transaction.rs` to `copying_ignored_files_around_one_git_command/worktree_copy_transaction.rs`: what the file does, from its own doc: What: One destination's journaled installation to an end, and the synchronization of every created worktree. The journal records the phase,
+
+### 5 files: `cli/the_snapshots_a_removal_takes_before_it_goes` to `cli/making_a_worktree_quickly`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the worktree_clone, worktree_ladder and worktree_add files, making a worktree quickly, as the map of 2026-11-07 had it."
+
+- `native/worktree/worktree_snapshot_index_step.rs` to `making_a_worktree_quickly/worktree_snapshot_index_step.rs`: what the file does, from its own doc: What: The index step of the snapshot rung: compare the copy with the source's index (settling by content the entries its stat data cannot
+- `native/worktree/worktree_snapshot_placeholders.rs` to `making_a_worktree_quickly/worktree_snapshot_placeholders.rs`: what the file does, from its own doc: What: The empty folders a snapshot holds where its source holds a nested subvolume it did not carry, below the folders that hold a
+- `native/worktree/worktree_snapshot_placeholders_entries.rs` to `making_a_worktree_quickly/worktree_snapshot_placeholders_entries.rs`: what the file does, from its own doc: What: One entry of a folder that holds worktrees, while a snapshot is swept for the stand-ins btrfs shows for the nested subvolumes it did not carry:
+- `native/worktree/worktree_snapshot_placeholders_hand_over.rs` to `making_a_worktree_quickly/worktree_snapshot_placeholders_hand_over.rs`: what the file does, from its own doc: What: The trash a whole worktree folder goes into: the folder's move into the leave-out's trash or into one made here,
+- `native/worktree/worktree_snapshot_source_changed_paths.rs` to `making_a_worktree_quickly/worktree_snapshot_source_changed_paths.rs`: what the file does, from its own doc: What: What Git's status lists as changed or untracked in a worktree: how many paths, the first, and whether a `.gitattributes` file
+
+### 4 files: `cli/converting_the_main_checkout` to `cli/is_the_worktree_clean`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the worktree_clean files, whether a worktree holds changes, a question the worktree commands of this shelf ask, as the map of 2026-11-07 had it."
+
+- `native/subvolume/subvolume_index_bytes.rs` to `is_the_worktree_clean/subvolume_index_bytes.rs`: what the file does, from its own doc: What: Reading a Git index file's bytes: the header, the fixed stat fields of an entry, the walk over the entries,
+- `native/subvolume/subvolume_index_file_options.rs` to `is_the_worktree_clean/subvolume_index_file_options.rs`: what the file does, from its own doc: What: What a rewrite of one index file is told beyond its paths, how the rewrite ended, and the repository's hash length that goes into those options.
+- `native/subvolume/subvolume_index_file_stat_fields.rs` to `is_the_worktree_clean/subvolume_index_file_stat_fields.rs`: what the file does, from its own doc: What: The stat fields a Git index entry stores for one file: read from what `lstat` reports now, and compared with the fields an entry recorded when Git wrote it.
+- `native/subvolume/subvolume_index_rewrite_contract.rs` to `is_the_worktree_clean/subvolume_index_rewrite_contract.rs`: what the file does, from its own doc: What: What a caller of the index stat rewrite supplies and reads back: the stat fields a file reports now, the stat fields an entry stored,
+
+### 4 files: `cli/recovering_a_merge_that_was_cut_short` to `cli/merging_without_touching_your_files`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the merge_isolation and pull files, a merge or pull that never touches staged work, a job the map of 2026-11-07 kept as an entry of one folder."
+
+- `native/merge/merge_isolation_changes.rs` to `merging_without_touching_your_files/merge_isolation_changes.rs`: what the file does, from its own doc: What: The raw tree differences between the two commits of an isolated merge, and the state of a worktree path against them.
+- `native/merge/merge_isolation_journal.rs` to `merging_without_touching_your_files/merge_isolation_journal.rs`: what the file does, from its own doc: What: The durable intent record of an isolated merge: the commit it created, the branch value it expects, the process that runs it,
+- `native/merge/merge_isolation_recovery_index_lock.rs` to `merging_without_touching_your_files/merge_isolation_recovery_index_lock.rs`: what the file does, from its own doc: What: Whether the recovery of an interrupted merge may write the index now: the wait a merge that has part of itself
+- `native/merge/merge_isolation_recovery_place.rs` to `merging_without_touching_your_files/merge_isolation_recovery_place.rs`: what the file does, from its own doc: What: Where recovery runs Git: the real Git and its environment, the directory every command starts in, and the repository's common Git directory.
+
+### 4 files: `starting-and-watching-programs/starting_programs_catching_signals_and_keeping_their_output` to `starting-and-watching-programs/which_programs_are_running_and_since_when`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds process identity, start and tree plus the lock holder parsers, which programs are running and since when."
+
+- `native/process/descriptor_record.rs` to `which_programs_are_running_and_since_when/descriptor_record.rs`: what the file does, from its own doc: What: One descriptor's own record (`/proc/<pid>/fdinfo/<n>`), read only when the descriptor's kind is known before the record is opened,
+- `native/process/open_file_of_a_descriptor.rs` to `which_programs_are_running_and_since_when/open_file_of_a_descriptor.rs`: what the file does, from its own doc: What: The device number and the inode of the file an open descriptor of a process refers to. Why: A lock is matched to the descriptor that holds it by the device number and the inode the ...
+- `native/process/open_file_of_a_descriptor_in_a_child.rs` to `which_programs_are_running_and_since_when/open_file_of_a_descriptor_in_a_child.rs`: what the file does, from its own doc: What: The device and the inode of the file an open descriptor of another process refers to, read in a child of this process that the reader stops waiting for at a ceiling.
+- `native/push/start_retry.rs` to `which_programs_are_running_and_since_when/start_retry.rs`: what the file does, from its own doc: What: Starting a child process again when the operating system refuses it for lack of processes. Why: A host that has run out of processes (a process limit,
+
+### 4 files: `starting-and-watching-programs/watching_a_started_program_until_it_stops_making_progress` to `starting-and-watching-programs/starting_programs_catching_signals_and_keeping_their_output`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the captured child, its descriptors and the signal relay, a started program with its signals caught and its output kept, and this library's folders stand together under one folder named for the library until its lift."
+
+- `native/process/wait_after_the_stop_saying_the_kernel_holds_it.rs` to `starting_programs_catching_signals_and_keeping_their_output/wait_after_the_stop_saying_the_kernel_holds_it.rs`: what the file does, from its own doc: What: The wait for a step whose ceiling's `SIGKILL` did not end it: the step is reaped here, and while the kernel has not released it,
+- `native/push/child_watch.rs` to `starting_programs_catching_signals_and_keeping_their_output/child_watch.rs`: what the file does, from its own doc: What: A watcher for a wait that blocks inside a read or a wait on a child process: it prints a notice after the grace and at every interval while the wait lasts,
+- `native/push/child_watch_one_shot_run.rs` to `starting_programs_catching_signals_and_keeping_their_output/child_watch_one_shot_run.rs`: what the file does, from its own doc: What: The one-shot run of a watched step: a command started with its output read whole through pipes, announced by a watch,
+- `native/push/child_watch_output_watched_on_the_runtime.rs` to `starting_programs_catching_signals_and_keeping_their_output/child_watch_output_watched_on_the_runtime.rs`: what the file does, from its own doc: What: The watched one-shot run of `child_watch.rs` for a caller that is itself a task of the runtime: the child's start,
+
+### 3 files: `cli/asking_the_commit_service_to_save_a_commit` to `cli/messages_between_the_wrapper_and_the_commit_service`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the service_messages and service_protocol files, the words and wire form between the wrapper and the helper, as the map of 2026-11-07 had it."
+
+- `native/landing/service_messages_of_a_start_the_manager_did_not_finish.rs` to `messages_between_the_wrapper_and_the_commit_service/service_messages_of_a_start_the_manager_did_not_finish.rs`: what the file does, from its own doc: What: The words of a start the service manager did not finish: the two facts a wait keeps (what the manager last said about the unit and what this command asked it),
+- `native/landing/service_messages_the_failures_a_person_can_meet.rs` to `messages_between_the_wrapper_and_the_commit_service/service_messages_the_failures_a_person_can_meet.rs`: what the file does, from its own doc: What: Every failure the client can meet, and the facts its text names: the platform this command runs on, what the service manager last said about the unit this command asked about,
+- `native/landing/service_messages_what_a_failure_gives_a_person.rs` to `messages_between_the_wrapper_and_the_commit_service/service_messages_what_a_failure_gives_a_person.rs`: what the file does, from its own doc: What: What a failure hands a person to act on: the commands it tells them to run, the sentence it ends with when nothing in the repository changed,
+
+### 3 files: `cli/cleaning_up_the_origin_of_a_zfs_clone` to `cli/proving_a_zfs_clone_may_be_removed`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the lineage proof, the bookmark rule and the persisted destruction plan, the proof a removal of this shelf starts from."
+
+- `native/worktree_clone_origin_cleanup/origin_cleanup_attempt.rs` to `proving_a_zfs_clone_may_be_removed/origin_cleanup_attempt.rs`: what the file does, from its own doc: What: One attempt at one origin cleanup record: prove the origin dataset and the origin snapshot by GUID, read the counts and the mark,
+- `native/worktree_clone_origin_cleanup/origin_cleanup_attempt_identity.rs` to `proving_a_zfs_clone_may_be_removed/origin_cleanup_attempt_identity.rs`: what the file does, from its own doc: What: The identity proof one origin cleanup attempt makes: the dataset's own GUID, its origin's group, and the recorded snapshot's GUID,
+- `native/worktree_clone_origin_cleanup/origin_cleanup_look.rs` to `proving_a_zfs_clone_may_be_removed/origin_cleanup_look.rs`: what the file does, from its own doc: What: The look every worktree command makes at the origin cleanup folder: one listing, one read per record, one attempt per record,
+
+### 3 files: `cli/finding_who_holds_a_lock_file` to `cli/holding_the_index_lock_for_the_commit_service`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the service_index family, the index lock the helper holds while it lands, as the map of 2026-11-07 had it."
+
+- `native/lock/index_lock_evidence.rs` to `holding_the_index_lock_for_the_commit_service/index_lock_evidence.rs`: what the file does, from its own doc: What: Evidence about a foreign `index.lock` and the verdict it supports: proven alive, dead, or evidence-free. Why:
+- `native/lock/index_lock_evidence_words.rs` to `holding_the_index_lock_for_the_commit_service/index_lock_evidence_words.rs`: what the file does, from its own doc: What: The sentences a lock's evidence is reported in: the line that names a holder proven alive, the line that repeats while it keeps the lock,
+- `native/lock/index_lock_holder_words.rs` to `holding_the_index_lock_for_the_commit_service/index_lock_holder_words.rs`: what the file does, from its own doc: What: The words about a lock's holder that the wait lines are built from: the program of a live holder with its start time and the way to end it,
+
+### 2 files: `cli/copying_ignored_files_into_a_stage` to `cli/planning_a_worktree_add_and_what_git_made`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the worktree add plan, option table and binding, the planning of a worktree add and what Git made of it, as the map of 2026-11-07 had it."
+
+- `native/worktree_copying/worktree_copy_error.rs` to `planning_a_worktree_add_and_what_git_made/worktree_copy_error.rs`: what the file does, from its own doc: What: The one failure type of the linked-worktree ignored-state copy, with the complete user-facing diagnostic in its message.
+- `native/worktree_copying/worktree_copy_owner.rs` to `planning_a_worktree_add_and_what_git_made/worktree_copy_owner.rs`: what the file does, from its own doc: What: The process that owns one item of a copy transaction (a journal, a stage claim, a temporary file), written into the
+
+### 2 files: `cli/is_the_worktree_clean` to `cli/is_the_worktree_clean`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the worktree_clean files, whether a worktree holds changes, a question the worktree commands of this shelf ask, as the map of 2026-11-07 had it."
+
+- `native/worktree/worktree_attributes.rs` to `is_the_worktree_clean/worktree_attributes.rs`: what the file does, from its own doc: What: Git's attribute-file lexer and pattern matcher over raw bytes, as far as a refusal needs them: which lines of an
+- `native/worktree/worktree_clean_content_attribute_sources.rs` to `is_the_worktree_clean/worktree_clean_content_attribute_sources.rs`: what the file does, from its own doc: What: The environment and the attribute files a content check reads: where the system and global attributes files are,
+
+### 2 files: `cli/making_a_worktree_quickly` to `cli/recording_where_worktree_add_spent_its_time`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds add_timing, the record of where a worktree add spent its time, a small record other entries log, as the map of 2026-11-07 had it."
+
+- `native/worktree/add_standing_notice.rs` to `recording_where_worktree_add_spent_its_time/add_standing_notice.rs`: what the file does, from its own doc: What: The line an add prints while it is still running, naming the step it is in and how long it has been there.
+- `native/worktree/add_standing_notice_step_words.rs` to `recording_where_worktree_add_spent_its_time/add_standing_notice_step_words.rs`: what the file does, from its own doc: What: Every step an add enters, and the words a person reads for it. Why: The step names are the timing record's,
+
+### 2 files: `cli/proving_a_zfs_clone_may_be_removed` to `cli/cleaning_up_the_origin_of_a_zfs_clone`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the origin_cleanup records and words, the cleanup of the origin snapshot that outlives the clone, a step of a removal."
+
+- `native/worktree_clone_removal_proof_and_plan/canonical_decimal.rs` to `cleaning_up_the_origin_of_a_zfs_clone/canonical_decimal.rs`: what the file does, from its own doc: What: The canonical decimal spelling a destruction plan's numbers take: unsigned 64-bit values with no sign, no leading zero and no byte that is not a digit,
+- `native/worktree_clone_removal_proof_and_plan/started_moment.rs` to `cleaning_up_the_origin_of_a_zfs_clone/started_moment.rs`: what the file does, from its own doc: What: The moment a removal started, as the destruction plan's `started=` field writes it: an ISO 8601 second with the machine's own UTC offset.
+
+### 2 files: `cli/running_policies_and_settling_their_corrections` to `cli/rules_about_where_a_command_may_run`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the linked worktree, root, shared remote and dirty worktree rules, rules about where a command may run, as the map of 2026-11-07 had it."
+
+- `native/repo_read/repository_facts_abort_discard_query_arguments_and_readings.rs` to `rules_about_where_a_command_may_run/repository_facts_abort_discard_query_arguments_and_readings.rs`: what the file does, from its own doc: What: The questions one abort form asks Git and the readings of their answers: the argument list that names each state file,
+- `native/repo_read/the_facts_a_repository_reads.rs` to `rules_about_where_a_command_may_run/the_facts_a_repository_reads.rs`: what the file does, from its own doc: What: The facts a policy may ask a repository read for, and the two shapes the question about an abort form answers in.
+
+### 2 files: `cli/saving_copies_of_what_a_command_would_throw_away` to `cli/what_each_git_command_accepts`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the command_branch, command_commit and command_push tables, what each typed Git command accepts, as the map of 2026-11-07 had it."
+
+- `native/conflict/conflict_side_modes.rs` to `what_each_git_command_accepts/conflict_side_modes.rs`: what the file does, from its own doc: What: The pathspec modes and the pathspec magic that make a pathspec name a set of files, and the spellings of them a command runs under.
+- `native/conflict/discard_audit_facts.rs` to `what_each_git_command_accepts/discard_audit_facts.rs`: what the file does, from its own doc: What: The named facts one audit record carries beside the fields every record has, as the JSON object appended to its line.
+
+### 2 files: `cli/starting_git_and_describing_a_run` to `starting-and-watching-programs/starting_programs_catching_signals_and_keeping_their_output`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the captured child, its descriptors and the signal relay, a started program with its signals caught and its output kept, and this library's folders stand together under one folder named for the library until its lift."
+
+- `native/invocation/forwarding.rs` to `starting_programs_catching_signals_and_keeping_their_output/forwarding.rs`: what the file does, from its own doc: What: Start real Git with the caller's exact arguments, streams and environment. Why: The wrapper adds policy around Git;
+- `native/invocation/hooks_off.rs` to `starting_programs_catching_signals_and_keeping_their_output/hooks_off.rs`: what the file does, from its own doc: What: Start the real Git with every hook switched off, and with Git's file-watching monitor switched off for the Git the wrapper starts for its own work.
+
+### 2 files: `cli/the_state_of_one_zfs_clone_slot` to `cli/the_record_and_the_lock_the_zfs_clone_route_keeps`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the binding record, its inventories and the managed Git lock, the slot records this shelf's mount and add write and read."
+
+- `native/worktree_clone_slot_state/slot_state_mounts.rs` to `the_record_and_the_lock_the_zfs_clone_route_keeps/slot_state_mounts.rs`: what the file does, from its own doc: What: What one process's mount table says about a slot and about the clone dataset a binding record names: whether the clone's own root is mounted at its slot,
+- `native/worktree_clone_slot_state/slot_state_readings.rs` to `the_record_and_the_lock_the_zfs_clone_route_keeps/slot_state_readings.rs`: what the file does, from its own doc: What: The readings one slot's state is decided from, each naming the source it came from: the binding record filed under the slot's name,
+
+### 2 files: `cli/the_trash_a_worktree_removal_sets_aside` to `cli/making_a_worktree_quickly`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the worktree_clone, worktree_ladder and worktree_add files, making a worktree quickly, as the map of 2026-11-07 had it."
+
+- `native/worktree/worktree_trash_dispose_awaiting.rs` to `making_a_worktree_quickly/worktree_trash_dispose_awaiting.rs`: what the file does, from its own doc: What: The service's handler for a trash work item, awaited by a caller that is itself a task of the runtime: empty the one directory the record names,
+- `native/worktree/worktree_trash_unaccounted.rs` to `making_a_worktree_quickly/worktree_trash_unaccounted.rs`: what the file does, from its own doc: What: What every later command in a worktree says about the trash of that worktree: which directory nothing will empty,
+
+### 2 files: `starting-and-watching-programs/starting_programs_catching_signals_and_keeping_their_output` to `starting-and-watching-programs/watching_a_started_program_until_it_stops_making_progress`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds child_watch, the push progress meter and the stop cause, a started program watched until it stops making progress."
+
+- `native/process/member_signalled_through_its_pidfd.rs` to `watching_a_started_program_until_it_stops_making_progress/member_signalled_through_its_pidfd.rs`: what the file does, from its own doc: What: Signalling one member of a process tree, through a descriptor opened while the number still named it. Why:
+- `native/process/output_capture.rs` to `watching_a_started_program_until_it_stops_making_progress/output_capture.rs`: what the file does, from its own doc: What: Output of a child process captured into two anonymous files instead of two pipes, and read back from the start whenever the
+
+### 1 files: `cli/asking_the_commit_service_to_save_a_commit` to `cli/asking_the_commit_service_to_save_a_commit`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds service_client and service_provision, the asking of the helper and the starting of its unit, a job the map of 2026-11-07 kept as an entry of one folder and no other shelf's sentence fits."
+
+- `native/landing/service_route.rs` to `asking_the_commit_service_to_save_a_commit/service_route.rs`: what the file does, from its own doc: What: How a commit reaches the resident service: already listening, or set up first by the wrapper. Why: There is no switch and no install state for the person to manage ...
+
+### 1 files: `cli/asking_the_commit_service_to_save_a_commit` to `cli/pushing_what_the_commit_service_saved`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the auto_push and push retry files, the push the wrapper makes after each commit, as the map of 2026-11-07 had it."
+
+- `native/landing/service_handoff_push_notices.rs` to `pushing_what_the_commit_service_saved/service_handoff_push_notices.rs`: what the file does, from its own doc: What: What a command says to the person about the pushes this worktree holds and the pushes it queued: the one sentence per held record,
+
+### 1 files: `cli/checking_the_repository_link` to `cli/asking_the_commit_service_to_save_a_commit`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds service_client and service_provision, the asking of the helper and the starting of its unit, a job the map of 2026-11-07 kept as an entry of one folder and no other shelf's sentence fits."
+
+- `native/repository_link_check/repository_move_freeze.rs` to `asking_the_commit_service_to_save_a_commit/repository_move_freeze.rs`: what the file does, from its own doc: What: Whether a repository move has frozen a repository, read from the move's own record: the freeze manifest the runner writes into its state folder when it sets the subvolumes read-only,
+
+### 1 files: `cli/clearing_leftover_reference_locks` to `cli/stopping_the_program_at_a_named_step_for_tests`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the service fault switches and the answer a control states, the stopping of the program at a named step for tests, as the map of 2026-11-07 had it."
+
+- `native/lock/stale_ref_lock_judge_limits.rs` to `stopping_the_program_at_a_named_step_for_tests/stale_ref_lock_judge_limits.rs`: what the file does, from its own doc: What: The shipped limits a judgement rests on, and the measurements each was chosen from: the longest step of a landing that updates a reference,
+
+### 1 files: `cli/copying_ignored_files_around_one_git_command` to `cli/making_a_worktree_quickly`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the worktree_clone, worktree_ladder and worktree_add files, making a worktree quickly, as the map of 2026-11-07 had it."
+
+- `native/worktree_copying/worktree_copy.rs` to `making_a_worktree_quickly/worktree_copy.rs`: what the file does, from its own doc: What: The copy's contract with whoever settles a forwarded invocation: the facts a settlement is handed, the steps it asks its Git runner for,
+
+### 1 files: `cli/copying_ignored_files_into_a_stage` to `cli/the_trash_a_worktree_removal_sets_aside`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the worktree_trash files, the trash a worktree removal sets aside and the pass that empties it, which is one of this shelf's removals."
+
+- `native/worktree_copying/worktree_copy_stage_prefix.rs` to `the_trash_a_worktree_removal_sets_aside/worktree_copy_stage_prefix.rs`: what the file does, from its own doc: What: The prefix every private stage container's name begins with. Why: Four readers ask about one stage name and must answer the same way:
+
+### 1 files: `cli/finding_who_holds_a_lock_file` to `cli/clearing_leftover_reference_locks`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the stale_ref_lock family and stopped_git_locks, which judge and retire a lock a dead Git left, and the map of 2026-11-07 moved it off the lock shelf to this one."
+
+- `native/lock/lock_birth_times.rs` to `clearing_leftover_reference_locks/lock_birth_times.rs`: what the file does, from its own doc: What: When a lock file and the PID file beside it were born, as one read, with the arm a control uses to hide those times or to make them coarse.
+
+### 1 files: `cli/finding_who_holds_a_zfs_clone_folder` to `starting-and-watching-programs/which_programs_are_running_and_since_when`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds process identity, start and tree plus the lock holder parsers, which programs are running and since when."
+
+- `native/lock/holder_scan_evidence.rs` to `which_programs_are_running_and_since_when/holder_scan_evidence.rs`: what the file does, from its own doc: What: What one scan of a lock's holders reports: the mechanism it read, the processes holding the file open, and the reasons it could not see a process or identify a descriptor.
+
+### 1 files: `cli/how_long_the_program_waits_for_git_steps` to `cli/stopping_the_program_at_a_named_step_for_tests`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the service fault switches and the answer a control states, the stopping of the program at a named step for tests, as the map of 2026-11-07 had it."
+
+- `native/service/wait_ceilings.rs` to `stopping_the_program_at_a_named_step_for_tests/wait_ceilings.rs`: what the file does, from its own doc: What: The longest the wrapper waits for each thing it waits for without a person at the keyboard, with the measurement or the
+
+### 1 files: `cli/making_a_clone_of_a_worktree_with_zfs` to `cli/copying_ignored_files_around_one_git_command`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the worktree_copy files that copy the ignored files around one Git command, as the map of 2026-11-07 had it."
+
+- `native/worktree_clone_add_route/the_removals_cancelling.rs` to `copying_ignored_files_around_one_git_command/the_removals_cancelling.rs`: what the file does, from its own doc: What: The one value the wrapper's forwarded removal path needs from this folder: the account's answer to a removal that a holder stopped.
+
+### 1 files: `cli/making_a_worktree_quickly` to `cli/copying_ignored_files_around_one_git_command`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the worktree_copy files that copy the ignored files around one Git command, as the map of 2026-11-07 had it."
+
+- `native/worktree/worktree_landed_ignored_files.rs` to `copying_ignored_files_around_one_git_command/worktree_landed_ignored_files.rs`: what the file does, from its own doc: What: The ignored entries of a worktree whose bytes nothing else in the repository holds. Why: The sweep removes a worktree by itself,
+
+### 1 files: `cli/making_a_worktree_quickly` to `cli/planning_a_worktree_add_and_what_git_made`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the worktree add plan, option table and binding, the planning of a worktree add and what Git made of it, as the map of 2026-11-07 had it."
+
+- `native/worktree/worktree_registration_proof.rs` to `planning_a_worktree_add_and_what_git_made/worktree_registration_proof.rs`: what the file does, from its own doc: What: Whether a directory is one of this repository's linked worktrees, proved from the pointer and the registration Git wrote there.
+
+### 1 files: `cli/merging_without_touching_your_files` to `cli/merging_without_touching_your_files`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the merge_isolation and pull files, a merge or pull that never touches staged work, a job the map of 2026-11-07 kept as an entry of one folder."
+
+- `native/merge/merge_isolation_take_asides_proof.rs` to `merging_without_touching_your_files/merge_isolation_take_asides_proof.rs`: what the file does, from its own doc: What: The evidence a take or a removal rests on: the bytes a path holds as Git's object store reads them, the proof that no program can write into a file whose last name is about to go,
+
+### 1 files: `cli/naming_the_service_of_one_worktree` to `cli/naming_the_service_of_one_worktree`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the service instance and unit files, the name of the helper serving one worktree, as the map of 2026-11-07 had it."
+
+- `native/service/service_instance.rs` to `naming_the_service_of_one_worktree/service_instance.rs`: what the file does, from its own doc: What: Which commit service instance belongs to a worktree: a name made from the worktree's own Git directory, and the
+
+### 1 files: `cli/pushing_what_the_commit_service_saved` to `cli/asking_the_commit_service_to_save_a_commit`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds service_client and service_provision, the asking of the helper and the starting of its unit, a job the map of 2026-11-07 kept as an entry of one folder and no other shelf's sentence fits."
+
+- `native/landing/held_push_release_wakes_the_service.rs` to `asking_the_commit_service_to_save_a_commit/held_push_release_wakes_the_service.rs`: what the file does, from its own doc: What: The wake a command gives the commit service when it releases a held push by itself: the record became runnable,
+
+### 1 files: `cli/pushing_what_the_commit_service_saved` to `cli/naming_the_service_of_one_worktree`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the service instance and unit files, the name of the helper serving one worktree, as the map of 2026-11-07 had it."
+
+- `native/push/push_retry_pauses.rs` to `naming_the_service_of_one_worktree/push_retry_pauses.rs`: what the file does, from its own doc: What: The pause before each new try of a push the service stopped or that failed: the variable that sets the first pause,
+
+### 1 files: `cli/rules_about_where_a_command_may_run` to `cli/saving_copies_of_what_a_command_would_throw_away`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the discard audit, store and prune files, the saving of work a command would throw away, an entry of one folder in the map of 2026-11-07."
+
+- `native/command/rule_linked_worktree_nested_repository_messages.rs` to `saving_copies_of_what_a_command_would_throw_away/rule_linked_worktree_nested_repository_messages.rs`: what the file does, from its own doc: What: The notice that names where a clean's nested Git repository went, and the rejection when it could not be moved there.
+
+### 1 files: `cli/running_policies_and_settling_their_corrections` to `cli/scanning_those_bytes_for_forbidden_strings`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the scanner adapter, run and selection, the scanning of the bytes a commit would save for forbidden strings, as the map of 2026-11-07 had it."
+
+- `native/running_every_check_in_order/running_policies_and_settling_their_corrections/messages_as_json_lines.rs` to `scanning_those_bytes_for_forbidden_strings/messages_as_json_lines.rs`: what the file does, from its own doc: What: Render wrapper diagnostics as the JSONL events callers already parse. Why: Agents and hooks read monochromatic-git-policy-cli's event stream line by line;
+
+### 1 files: `cli/starting_git_and_describing_a_run` to `cli/what_each_git_command_accepts`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the command_branch, command_commit and command_push tables, what each typed Git command accepts, as the map of 2026-11-07 had it."
+
+- `native/transaction/transaction_git_request_and_reply_types.rs` to `what_each_git_command_accepts/transaction_git_request_and_reply_types.rs`: what the file does, from its own doc: What: The request that starts one real Git, the reply it gets back, and the failure that names the command: `GitContext`,
+
+### 1 files: `cli/syncing_files_off_the_waiting_path` to `cli/holding_the_index_lock_for_the_commit_service`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the service_index family, the index lock the helper holds while it lands, as the map of 2026-11-07 had it."
+
+- `native/landing/service_durable.rs` to `holding_the_index_lock_for_the_commit_service/service_durable.rs`: what the file does, from its own doc: What: Where the landing's own syncs wait: not on the path the person waits on, unless the landing publishes nothing.
+
+### 1 files: `cli/the_hidden_second_git_folder` to `cli/asking_the_commit_service_to_save_a_commit`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds service_client and service_provision, the asking of the helper and the starting of its unit, a job the map of 2026-11-07 kept as an entry of one folder and no other shelf's sentence fits."
+
+- `native/shadow/shadow_create.rs` to `asking_the_commit_service_to_save_a_commit/shadow_create.rs`: what the file does, from its own doc: What: Creates the shadow repository of one published transaction: an empty bare repository, its config and alternates,
+
+### 1 files: `starting-and-watching-programs/starting_programs_catching_signals_and_keeping_their_output` to `cli/clearing_leftover_reference_locks`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the stale_ref_lock family and stopped_git_locks, which judge and retire a lock a dead Git left, and the map of 2026-11-07 moved it off the lock shelf to this one."
+
+- `native/foundation/shown_so_it_cannot_rewrite_the_line.rs` to `clearing_leftover_reference_locks/shown_so_it_cannot_rewrite_the_line.rs`: what the file does, from its own doc: What: Text another program chose, shown inside one line a person reads on a terminal, escaped for the characters the sentence it lands in puts around it:
+
+### 1 files: `starting-and-watching-programs/watching_a_started_program_until_it_stops_making_progress` to `cli/holding_the_index_lock_for_the_commit_service`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds the service_index family, the index lock the helper holds while it lands, as the map of 2026-11-07 had it."
+
+- `native/push/wait_progress.rs` to `holding_the_index_lock_for_the_commit_service/wait_progress.rs`: what the file does, from its own doc: What: The shared clock of every wait notice: when the first line of a wait is due, how often it repeats, and the place in line a queued commit holds.
+
+### 1 files: `starting-and-watching-programs/watching_a_started_program_until_it_stops_making_progress` to `starting-and-watching-programs/which_programs_are_running_and_since_when`
+
+That folder's own sentence, from `layout-placement/the-group-of-each-target-folder.json`: "Holds process identity, start and tree plus the lock holder parsers, which programs are running and since when."
+
+- `native/process/stuck_children_reaped_when_the_kernel_lets_go.rs` to `which_programs_are_running_and_since_when/stuck_children_reaped_when_the_kernel_lets_go.rs`: what the file does, from its own doc: What: The children this command stopped waiting for, gathered by a thread of their own, and what happens when the system refuses that thread.
+
+===== the-cuts-of-the-twelve-loops.json (kept by the read-only round; copied by the coordinating session) =====
+{
+ "1": {
+  "files": [
+   "native/commit/commit_index_listings.rs",
+   "native/commit/commit_stop_reason.rs",
+   "native/commit/commit_timing.rs",
+   "native/commit/commit_transaction.rs",
+   "native/conflict/abort_recheck.rs",
+   "native/foundation/earlier_names_folded_into_current.rs",
+   "native/foundation/kept_names_in_the_git_directories.rs",
+   "native/landing/claim_time.rs",
+   "native/landing/earlier_service_journal_adopted.rs",
+   "native/landing/held_commit_replay.rs",
+   "native/landing/held_commit_settle.rs",
+   "native/landing/held_commit_settle_carrying_the_change.rs",
+   "native/landing/held_commit_settle_move.rs",
+   "native/landing/held_commit_settle_what_stands_in_the_way.rs",
+   "native/landing/held_commit_settle_what_the_move_owes.rs",
+   "native/landing/owed_index_update.rs",
+   "native/landing/push_record_waiting_for_its_programs.rs",
+   "native/landing/service_amend.rs",
+   "native/landing/service_amend_replayed.rs",
+   "native/landing/service_amend_replayed_the_commit_made_again.rs",
+   "native/landing/service_claim_renewal.rs",
+   "native/landing/service_commit_input_notes_and_embedded_commit.rs",
+   "native/landing/service_commit_stop_without_a_route.rs",
+   "native/landing/service_land_finish.rs",
+   "native/landing/service_land_finish_after_the_move.rs",
+   "native/landing/service_land_finish_branch_questions.rs",
+   "native/landing/service_land_finish_replay_gate.rs",
+   "native/landing/service_message.rs",
+   "native/landing/service_message_the_identity.rs",
+   "native/landing/service_message_what_a_commit_says.rs",
+   "native/landing/service_prepare_ready_shapes.rs",
+   "native/landing/service_replay_the_captured_change.rs",
+   "native/landing/service_work_acceptable_records_and_claims.rs",
+   "native/landing/work_item_claim_taking.rs",
+   "native/landing/work_item_holding.rs",
+   "native/landing/work_item_holding_the_verdicts_and_the_promotion.rs",
+   "native/landing/work_item_settling.rs",
+   "native/landing/work_item_state_directories_and_claim_names.rs",
+   "native/repo_read/repository_facts_git_provider.rs",
+   "native/running_every_check_in_order/the_built_in_policies/policy_linked_worktree.rs",
+   "native/running_every_check_in_order/the_built_in_policies/policy_linked_worktree_abort_carve_out.rs",
+   "native/running_every_check_in_order/the_list_of_checks_every_commit_runs/the_list_of_shipped_checks.rs",
+   "native/service/service_journal.rs",
+   "native/service/service_journal_record_age.rs",
+   "native/service/service_journal_records_read_from_the_journal.rs",
+   "native/service/service_server_land_group_owed_pushes.rs",
+   "native/service/service_server_land_group_the_batches_left_open.rs"
+  ],
+  "usesBetween": 195,
+  "pairs": 103,
+  "cut": [
+   [
+    "native/foundation/earlier_names_folded_into_current.rs",
+    "native/landing/earlier_service_journal_adopted.rs",
+    [
+     "earlier_journals_in_state"
+    ]
+   ]
+  ],
+  "cost": 1,
+  "selfUses": []
+ },
+ "2": {
+  "files": [
+   "native/config/config_snapshot.rs",
+   "native/config/invocation_config.rs",
+   "native/health/hooks_path_values.rs",
+   "native/health/traditional_hook_warning.rs",
+   "native/repo_read/git_metadata.rs",
+   "native/repo_read/repo_read_diff.rs",
+   "native/repo_read/repo_read_hook.rs",
+   "native/repo_read/repo_read_layout.rs",
+   "native/repo_read/repo_read_layout_git_entry_and_head.rs",
+   "native/repo_read/repo_read_odb.rs",
+   "native/repo_read/repo_read_query.rs",
+   "native/repo_read/repo_read_query_quiet.rs",
+   "native/repo_read/repo_read_query_refs.rs",
+   "native/repo_read/repo_read_query_request_answer_and_context.rs",
+   "native/repo_read/repo_read_tree.rs",
+   "native/repo_read/repo_read_tree_cached.rs",
+   "native/repo_read/the_answers_about_commits_trees_and_objects.rs",
+   "native/repo_read/the_answers_about_the_index_and_the_working_tree.rs",
+   "native/repo_read/the_configuration_listing_and_a_remote_address.rs",
+   "native/repo_read/the_environment_and_config_a_content_answer_needs.rs",
+   "native/running_every_check_in_order/running_policies_and_settling_their_corrections/messages_as_json_lines.rs",
+   "native/transaction/transaction_git.rs",
+   "native/transaction/transaction_git_awaiting.rs",
+   "native/worktree/worktree_identity.rs"
+  ],
+  "usesBetween": 116,
+  "pairs": 54,
+  "cut": [
+   [
+    "native/health/hooks_path_values.rs",
+    "native/health/traditional_hook_warning.rs",
+    [
+     "is_wrapper_hooks_path"
+    ]
+   ],
+   [
+    "native/running_every_check_in_order/running_policies_and_settling_their_corrections/messages_as_json_lines.rs",
+    "native/config/invocation_config.rs",
+    [
+     "engine_failure_hint",
+     "push_hint_field"
+    ]
+   ]
+  ],
+  "cost": 3,
+  "selfUses": []
+ },
+ "3": {
+  "files": [
+   "native/foundation/a_private_scratch_folder_and_the_stale_entries_a_sweep_removes.rs",
+   "native/foundation/diagnostic_lines_off_the_calling_thread.rs",
+   "native/foundation/diagnostic_log.rs",
+   "native/foundation/scratch_entry_removal.rs",
+   "native/foundation/scratch_location.rs",
+   "native/service/service_protocol_messages_and_name_checks.rs",
+   "native/service/wait_ceilings.rs"
+  ],
+  "usesBetween": 16,
+  "pairs": 10,
+  "cut": [
+   [
+    "native/foundation/diagnostic_lines_off_the_calling_thread.rs",
+    "native/service/wait_ceilings.rs",
+    [
+     "WARNING_WRITE_CEILING"
+    ]
+   ]
+  ],
+  "cost": 1,
+  "selfUses": []
+ },
+ "4": {
+  "files": [
+   "native/worktree/worktree_remove_hand_over.rs",
+   "native/worktree/worktree_remove_hand_over_around_a_foreign_volume.rs",
+   "native/worktree/worktree_remove_hand_over_service_removal.rs",
+   "native/worktree/worktree_remove_operations.rs",
+   "native/worktree/worktree_remove_when_every_condition_holds.rs"
+  ],
+  "usesBetween": 8,
+  "pairs": 6,
+  "cut": [
+   [
+    "native/worktree/worktree_remove_hand_over_service_removal.rs",
+    "native/worktree/worktree_remove_hand_over_around_a_foreign_volume.rs",
+    [
+     "remove_around_what_is_not_this_removals"
+    ]
+   ]
+  ],
+  "cost": 1,
+  "selfUses": []
+ },
+ "5": {
+  "files": [
+   "native/invocation/action.rs",
+   "native/lock/index_writer_forward.rs",
+   "native/merge/merge_second_pass_worktree_watch.rs",
+   "native/merge/pull_isolation.rs"
+  ],
+  "usesBetween": 9,
+  "pairs": 6,
+  "cut": [
+   [
+    "native/invocation/action.rs",
+    "native/lock/index_writer_forward.rs",
+    [
+     "CoordinatedForward"
+    ]
+   ],
+   [
+    "native/lock/index_writer_forward.rs",
+    "native/merge/pull_isolation.rs",
+    [
+     "PullStep",
+     "pull_step"
+    ]
+   ],
+   [
+    "native/merge/merge_second_pass_worktree_watch.rs",
+    "native/lock/index_writer_forward.rs",
+    [
+     "CoordinatedForward"
+    ]
+   ]
+  ],
+  "cost": 4,
+  "selfUses": []
+ },
+ "6": {
+  "files": [
+   "native/invocation/entry.rs",
+   "native/lock/index_writer_forward_after_the_run.rs",
+   "native/lock/index_writer_forward_step.rs"
+  ],
+  "usesBetween": 10,
+  "pairs": 3,
+  "cut": [
+   [
+    "native/lock/index_writer_forward_after_the_run.rs",
+    "native/invocation/entry.rs",
+    [
+     "become_the_persons_command"
+    ]
+   ]
+  ],
+  "cost": 1,
+  "selfUses": []
+ },
+ "7": {
+  "files": [
+   "native/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs",
+   "native/worktree/worktree_removal_git_work_it_would_destroy.rs",
+   "native/worktree/worktree_removal_second_look.rs"
+  ],
+  "usesBetween": 3,
+  "pairs": 3,
+  "cut": [
+   [
+    "native/worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs",
+    "native/worktree/worktree_removal_second_look.rs",
+    [
+     "nested_worktree_reason_of_every_registration"
+    ]
+   ]
+  ],
+  "cost": 1,
+  "selfUses": []
+ },
+ "8": {
+  "files": [
+   "native/invocation/real_git.rs",
+   "native/invocation/real_git_resolution.rs"
+  ],
+  "usesBetween": 5,
+  "pairs": 2,
+  "cut": [
+   [
+    "native/invocation/real_git.rs",
+    "native/invocation/real_git_resolution.rs",
+    [
+     "RecordedGit"
+    ]
+   ]
+  ],
+  "cost": 1,
+  "selfUses": []
+ },
+ "9": {
+  "files": [
+   "native/landing/landing_location.rs",
+   "native/repo_read/repo_read_adapter.rs"
+  ],
+  "usesBetween": 2,
+  "pairs": 2,
+  "cut": [
+   [
+    "native/landing/landing_location.rs",
+    "native/repo_read/repo_read_adapter.rs",
+    [
+     "landing_of"
+    ]
+   ]
+  ],
+  "cost": 1,
+  "selfUses": []
+ },
+ "10": {
+  "files": [
+   "native/lock/push_lock_clearing.rs",
+   "native/push/bounded_push.rs"
+  ],
+  "usesBetween": 2,
+  "pairs": 2,
+  "cut": [
+   [
+    "native/lock/push_lock_clearing.rs",
+    "native/push/bounded_push.rs",
+    [
+     "run_bounded_push_once_naming"
+    ]
+   ]
+  ],
+  "cost": 1,
+  "selfUses": []
+ },
+ "11": {
+  "files": [
+   "native/worktree_clone_forced_removal/removal_progress_file.rs",
+   "native/worktree_clone_forced_removal/the_progress_file_reads.rs"
+  ],
+  "usesBetween": 3,
+  "pairs": 2,
+  "cut": [
+   [
+    "native/worktree_clone_forced_removal/removal_progress_file.rs",
+    "native/worktree_clone_forced_removal/the_progress_file_reads.rs",
+    [
+     "ProgressReading"
+    ]
+   ]
+  ],
+  "cost": 1,
+  "selfUses": []
+ },
+ "12": {
+  "files": [
+   "native/worktree_clone_mount/slot_identity_store_publication.rs",
+   "native/worktree_clone_mount/slot_identity_store_publication_one_winner.rs"
+  ],
+  "usesBetween": 5,
+  "pairs": 2,
+  "cut": [
+   [
+    "native/worktree_clone_mount/slot_identity_store_publication.rs",
+    "native/worktree_clone_mount/slot_identity_store_publication_one_winner.rs",
+    [
+     "a_forced_answer",
+     "link_or_rename"
+    ]
+   ]
+  ],
+  "cost": 2,
+  "selfUses": []
+ }
+}
+
+===== the-loops-edges.txt (kept by the read-only round; copied by the coordinating session) =====
+=== LOOP 1: 47 files, 195 uses, 103 pairs
+  commit_index_listings.rs <- commit_transaction.rs (2 uses): TransactionStop, failed
+  commit_stop_reason.rs <- commit_transaction.rs (1 uses): TransactionStop
+  commit_timing.rs <- commit_stop_reason.rs (1 uses): CommitStopReason
+  commit_transaction.rs <- the_list_of_shipped_checks.rs (2 uses): ShippedChecks, shipped_checks
+  abort_recheck.rs <- repository_facts_git_provider.rs (1 uses): git_facts
+  earlier_names_folded_into_current.rs <- earlier_service_journal_adopted.rs (1 uses): earlier_journals_in_state
+  kept_names_in_the_git_directories.rs <- earlier_names_folded_into_current.rs (1 uses): fold_kept_names_and_tell
+  claim_time.rs <- service_replay_the_captured_change.rs (1 uses): capture_stamp
+  earlier_service_journal_adopted.rs <- service_land_finish.rs (3 uses): Handled, RecoveryReport, recover_instance_without_drops
+  earlier_service_journal_adopted.rs <- service_journal_records_read_from_the_journal.rs (2 uses): landed_commits_read_only, list_intents_read_only
+  earlier_service_journal_adopted.rs <- service_server_land_group_the_batches_left_open.rs (1 uses): decision_word
+  held_commit_replay.rs <- service_amend_replayed.rs (1 uses): stored_commit_fields
+  held_commit_replay.rs <- service_amend_replayed_the_commit_made_again.rs (2 uses): BuildSite, rebuilt_onto
+  held_commit_settle.rs <- held_commit_replay.rs (1 uses): value_now
+  held_commit_settle.rs <- held_commit_settle_carrying_the_change.rs (1 uses): carry
+  held_commit_settle.rs <- held_commit_settle_move.rs (1 uses): move_the_branch
+  held_commit_settle.rs <- held_commit_settle_what_stands_in_the_way.rs (2 uses): Clearing, readiness
+  held_commit_settle.rs <- held_commit_settle_what_the_move_owes.rs (3 uses): finish, finish_a_moved_branch, index_lock_of
+  held_commit_settle_carrying_the_change.rs <- held_commit_replay.rs (2 uses): Replay, onto
+  held_commit_settle_carrying_the_change.rs <- service_journal.rs (1 uses): write_intent
+  held_commit_settle_move.rs <- service_server_land_group_owed_pushes.rs (2 uses): forget_what_a_batch_owes, what_a_batch_owes
+  held_commit_settle_what_stands_in_the_way.rs <- held_commit_settle_move.rs (1 uses): kept_reference
+  held_commit_settle_what_the_move_owes.rs <- owed_index_update.rs (1 uses): settle
+  held_commit_settle_what_the_move_owes.rs <- service_land_finish_after_the_move.rs (1 uses): follow_up
+  held_commit_settle_what_the_move_owes.rs <- service_land_finish_replay_gate.rs (2 uses): Settled, settle
+  held_commit_settle_what_the_move_owes.rs <- service_journal.rs (3 uses): mark_done, write_start
+  held_commit_settle_what_the_move_owes.rs <- service_journal_records_read_from_the_journal.rs (1 uses): remove_start
+  held_commit_settle_what_the_move_owes.rs <- service_server_land_group_owed_pushes.rs (1 uses): hold_the_pushes_of
+  owed_index_update.rs <- commit_transaction.rs (2 uses): TransactionStop, failed
+  push_record_waiting_for_its_programs.rs <- work_item_state_directories_and_claim_names.rs (3 uses): PENDING, entries_oldest_first, state_directory
+  service_amend.rs <- commit_transaction.rs (2 uses): TransactionStop, failed
+  service_amend.rs <- service_message_the_identity.rs (2 uses): author_overrides, identity
+  service_amend_replayed.rs <- commit_index_listings.rs (1 uses): write_private_tree
+  service_amend_replayed.rs <- commit_transaction.rs (3 uses): CommitInvocation, TransactionStop, failed
+  service_amend_replayed.rs <- service_amend.rs (3 uses): AmendSource
+  service_amend_replayed.rs <- service_amend_replayed_the_commit_made_again.rs (4 uses): AmendedCommit, BuildSite, rebuilt_onto, signing_option
+  service_amend_replayed.rs <- service_commit_input_notes_and_embedded_commit.rs (1 uses): Embedded
+  service_amend_replayed.rs <- service_prepare_ready_shapes.rs (2 uses): NativeInputs, Ready
+  service_amend_replayed.rs <- service_replay_the_captured_change.rs (1 uses): captured_tree
+  service_amend_replayed_the_commit_made_again.rs <- commit_transaction.rs (2 uses): TransactionStop, failed
+  service_amend_replayed_the_commit_made_again.rs <- service_amend.rs (1 uses): split_author
+  service_claim_renewal.rs <- claim_time.rs (1 uses): ClaimTime
+  service_claim_renewal.rs <- work_item_settling.rs (2 uses): renew_claim, settle_named
+  service_claim_renewal.rs <- work_item_state_directories_and_claim_names.rs (4 uses): CLAIMED, entries_oldest_first, id_of_entry, parse_claim_name
+  service_commit_input_notes_and_embedded_commit.rs <- commit_timing.rs (1 uses): CommitTiming
+  service_commit_input_notes_and_embedded_commit.rs <- commit_transaction.rs (3 uses): CommitInvocation, TransactionStop, failed
+  service_commit_input_notes_and_embedded_commit.rs <- service_amend.rs (3 uses): AmendSource, amended_author, read_amend_source
+  service_commit_input_notes_and_embedded_commit.rs <- service_commit_stop_without_a_route.rs (1 uses): refusal_without_route
+  service_commit_input_notes_and_embedded_commit.rs <- service_message.rs (1 uses): build_message
+  service_commit_input_notes_and_embedded_commit.rs <- service_message_the_identity.rs (2 uses): author_overrides, identity
+  service_commit_stop_without_a_route.rs <- commit_transaction.rs (1 uses): TransactionStop
+  service_land_finish.rs <- held_commit_settle.rs (1 uses): one
+  service_land_finish.rs <- held_commit_settle_what_stands_in_the_way.rs (1 uses): Clearing
+  service_land_finish.rs <- owed_index_update.rs (1 uses): remove
+  service_land_finish.rs <- service_land_finish_branch_questions.rs (1 uses): decision_for
+  service_land_finish.rs <- service_land_finish_replay_gate.rs (2 uses): Settled, settle
+  service_land_finish.rs <- service_journal.rs (3 uses): Recovery, mark_done
+  service_land_finish.rs <- service_journal_records_read_from_the_journal.rs (3 uses): list_intents, list_intents_read_only, remove_start
+  service_land_finish.rs <- service_server_land_group_owed_pushes.rs (2 uses): forget_the_pushes_of, hold_the_pushes_of
+  service_land_finish_after_the_move.rs <- owed_index_update.rs (1 uses): settle
+  service_land_finish_after_the_move.rs <- service_journal.rs (1 uses): mark_indexed
+  service_land_finish_branch_questions.rs <- service_journal.rs (2 uses): Recovery, recovery_for
+  service_land_finish_replay_gate.rs <- owed_index_update.rs (1 uses): settle
+  service_land_finish_replay_gate.rs <- service_land_finish_after_the_move.rs (1 uses): follow_up
+  service_land_finish_replay_gate.rs <- service_journal_records_read_from_the_journal.rs (4 uses): Indexed, Started, indexed_state, read_start
+  service_message.rs <- commit_transaction.rs (3 uses): CommitInvocation, TransactionStop, failed
+  service_message.rs <- service_message_the_identity.rs (1 uses): Built
+  service_message.rs <- service_message_what_a_commit_says.rs (4 uses): reused_commit, reused_commit_awaiting, subject_of, subject_of_awaiting
+  service_message_the_identity.rs <- commit_transaction.rs (2 uses): TransactionStop, failed
+  service_message_what_a_commit_says.rs <- commit_transaction.rs (2 uses): TransactionStop, failed
+  service_prepare_ready_shapes.rs <- commit_transaction.rs (1 uses): TransactionResult
+  service_replay_the_captured_change.rs <- commit_index_listings.rs (1 uses): the_private_index_is_there
+  service_replay_the_captured_change.rs <- commit_transaction.rs (2 uses): TransactionStop, failed
+  service_replay_the_captured_change.rs <- service_prepare_ready_shapes.rs (1 uses): Ready
+  service_work_acceptable_records_and_claims.rs <- kept_names_in_the_git_directories.rs (1 uses): path_for_reading
+  service_work_acceptable_records_and_claims.rs <- service_claim_renewal.rs (1 uses): HeldClaims
+  work_item_claim_taking.rs <- claim_time.rs (1 uses): ClaimTime
+  work_item_claim_taking.rs <- push_record_waiting_for_its_programs.rs (2 uses): Reading, reading_in_the_service
+  work_item_claim_taking.rs <- work_item_state_directories_and_claim_names.rs (9 uses): CLAIMED, FAILED, PENDING, RECOVERING, claim_file_name, entries_oldest_first, id_of_entry, new_generation, state_directory
+  work_item_holding.rs <- work_item_claim_taking.rs (1 uses): find_claim
+  work_item_holding.rs <- work_item_holding_the_verdicts_and_the_promotion.rs (3 uses): BLOCKED, BlockedVerdict, forget_held
+  work_item_holding.rs <- work_item_state_directories_and_claim_names.rs (4 uses): DONE, FAILED, HELD, state_directory
+  work_item_holding_the_verdicts_and_the_promotion.rs <- work_item_state_directories_and_claim_names.rs (7 uses): CLAIMED, DONE, FAILED, HELD, PENDING, RECOVERING, state_directory
+  work_item_settling.rs <- claim_time.rs (1 uses): ClaimTime
+  work_item_settling.rs <- work_item_claim_taking.rs (2 uses): Stamp, stamp_modification_time
+  work_item_settling.rs <- work_item_state_directories_and_claim_names.rs (8 uses): CLAIMED, PENDING, claim_file_name, entries_oldest_first, id_of_entry, new_generation, parse_claim_name, state_directory
+  work_item_state_directories_and_claim_names.rs <- claim_time.rs (1 uses): ClaimTime
+  repository_facts_git_provider.rs <- kept_names_in_the_git_directories.rs (1 uses): settle_kept_names
+  policy_linked_worktree.rs <- policy_linked_worktree_abort_carve_out.rs (1 uses): decide_the_abort_carve_out
+  policy_linked_worktree_abort_carve_out.rs <- abort_recheck.rs (2 uses): AbortRecheckPlan, plan_the_second_look
+  the_list_of_shipped_checks.rs <- policy_linked_worktree.rs (1 uses): check_linked_worktree
+  service_journal.rs <- claim_time.rs (1 uses): ClaimTime
+  service_journal.rs <- service_journal_record_age.rs (1 uses): stamp_line
+  service_journal.rs <- service_journal_records_read_from_the_journal.rs (1 uses): remove_start
+  service_journal_record_age.rs <- claim_time.rs (1 uses): ClaimTime
+  service_journal_records_read_from_the_journal.rs <- claim_time.rs (1 uses): ClaimTime
+  service_journal_records_read_from_the_journal.rs <- service_journal_record_age.rs (1 uses): a_client_may_still_read_finished_batch
+  service_server_land_group_owed_pushes.rs <- owed_index_update.rs (2 uses): remove, write
+  service_server_land_group_owed_pushes.rs <- service_work_acceptable_records_and_claims.rs (3 uses): work_directory
+  service_server_land_group_owed_pushes.rs <- work_item_holding.rs (2 uses): hold
+  service_server_land_group_owed_pushes.rs <- work_item_holding_the_verdicts_and_the_promotion.rs (2 uses): forget_held, record_verdict
+  service_server_land_group_the_batches_left_open.rs <- service_land_finish.rs (4 uses): RecoveryReport, recover, recover_instance
+  service_server_land_group_the_batches_left_open.rs <- service_journal.rs (1 uses): Recovery
+=== LOOP 2: 24 files, 116 uses, 54 pairs
+  config_snapshot.rs <- transaction_git.rs (1 uses): run_git
+  config_snapshot.rs <- transaction_git_awaiting.rs (1 uses): run_git_awaiting
+  invocation_config.rs <- messages_as_json_lines.rs (4 uses, mutual): EngineFailureCode, LEGACY_CONFIG_IGNORED_CODE, render_configuration_warning, render_engine_failure
+  invocation_config.rs <- worktree_identity.rs (2 uses): WorktreeIdentity, worktree_root
+  hooks_path_values.rs <- traditional_hook_warning.rs (1 uses): is_wrapper_hooks_path
+  traditional_hook_warning.rs <- config_snapshot.rs (1 uses): ConfigSnapshot
+  traditional_hook_warning.rs <- messages_as_json_lines.rs (1 uses): render_configuration_warning
+  git_metadata.rs <- repo_read_hook.rs (1 uses): try_metadata
+  git_metadata.rs <- transaction_git.rs (1 uses): watch_terms_of
+  repo_read_diff.rs <- repo_read_tree.rs (2 uses): FlatEntry, MODE_GITLINK
+  repo_read_hook.rs <- repo_read_query.rs (1 uses): answer_with
+  repo_read_hook.rs <- repo_read_query_request_answer_and_context.rs (2 uses): Answer, Query
+  repo_read_layout.rs <- repo_read_layout_git_entry_and_head.rs (2 uses): dot_git_target, head_is_valid
+  repo_read_layout_git_entry_and_head.rs <- hooks_path_values.rs (1 uses): path_answer
+  repo_read_odb.rs <- repo_read_layout.rs (1 uses): RepoLayout
+  repo_read_query.rs <- repo_read_layout.rs (2 uses): RepoLayout, read_layout_with
+  repo_read_query.rs <- repo_read_query_refs.rs (3 uses): for_each_ref, rev_parse, symbolic_ref
+  repo_read_query.rs <- repo_read_query_request_answer_and_context.rs (5 uses): Answer, Context, Parsed, Query, parse
+  repo_read_query.rs <- the_answers_about_commits_trees_and_objects.rs (4 uses): batch_objects, diff_tree, diff_tree_names, show_subject
+  repo_read_query.rs <- the_answers_about_the_index_and_the_working_tree.rs (2 uses): diff_cached, list_files
+  repo_read_query.rs <- the_configuration_listing_and_a_remote_address.rs (2 uses): config_list, remote_url
+  repo_read_query.rs <- the_environment_and_config_a_content_answer_needs.rs (3 uses): content_config_is_plain, content_key_of_any_case, environment
+  repo_read_query_quiet.rs <- repo_read_diff.rs (1 uses): PathFilter
+  repo_read_query_quiet.rs <- repo_read_odb.rs (1 uses): ObjectDatabase
+  repo_read_query_quiet.rs <- repo_read_query_request_answer_and_context.rs (4 uses): Answer, Context, Parsed, flags_are
+  repo_read_query_quiet.rs <- repo_read_tree.rs (3 uses): FlatEntry, MODE_GITLINK, flatten_tree_shared
+  repo_read_query_quiet.rs <- repo_read_tree_cached.rs (3 uses): UnequalParts, outside, unequal_parts
+  repo_read_query_refs.rs <- repo_read_odb.rs (1 uses): ObjectDatabase
+  repo_read_query_refs.rs <- repo_read_query_request_answer_and_context.rs (4 uses): Answer, Context, Parsed, flags_are
+  repo_read_query_refs.rs <- the_configuration_listing_and_a_remote_address.rs (4 uses): config_list, listing, messages_are_english, remote_url
+  repo_read_query_request_answer_and_context.rs <- repo_read_layout.rs (1 uses): RepoLayout
+  repo_read_query_request_answer_and_context.rs <- repo_read_odb.rs (1 uses): ObjectDatabase
+  repo_read_query_request_answer_and_context.rs <- repo_read_tree.rs (1 uses): FlatEntry
+  repo_read_tree.rs <- repo_read_odb.rs (1 uses): ObjectDatabase
+  repo_read_tree_cached.rs <- repo_read_diff.rs (2 uses): Change, diff_sorted
+  repo_read_tree_cached.rs <- repo_read_odb.rs (1 uses): ObjectDatabase
+  repo_read_tree_cached.rs <- repo_read_tree.rs (3 uses): FlatEntry, is_tree_mode, parse_tree
+  the_answers_about_commits_trees_and_objects.rs <- repo_read_diff.rs (3 uses): diff_sorted, name_lines, raw_lines
+  the_answers_about_commits_trees_and_objects.rs <- repo_read_odb.rs (1 uses): ObjectDatabase
+  the_answers_about_commits_trees_and_objects.rs <- repo_read_query_request_answer_and_context.rs (4 uses): Answer, Context, Parsed, flags_are
+  the_answers_about_commits_trees_and_objects.rs <- repo_read_tree.rs (3 uses): FlatEntry, flatten_pair, flatten_tree_shared
+  the_answers_about_the_index_and_the_working_tree.rs <- repo_read_diff.rs (6 uses): PathFilter, diff_sorted, name_lines, parse_diff_filter, raw_lines, select
+  the_answers_about_the_index_and_the_working_tree.rs <- repo_read_odb.rs (1 uses): ObjectDatabase
+  the_answers_about_the_index_and_the_working_tree.rs <- repo_read_query_quiet.rs (1 uses): diff_index_quiet
+  the_answers_about_the_index_and_the_working_tree.rs <- repo_read_query_request_answer_and_context.rs (4 uses): Answer, Context, Parsed, flags_are
+  the_answers_about_the_index_and_the_working_tree.rs <- repo_read_tree.rs (2 uses): FlatEntry, flatten_tree_shared
+  the_answers_about_the_index_and_the_working_tree.rs <- repo_read_tree_cached.rs (1 uses): changes_with_cache
+  the_configuration_listing_and_a_remote_address.rs <- repo_read_query_request_answer_and_context.rs (4 uses): Answer, Context, Parsed, flags_are
+  the_environment_and_config_a_content_answer_needs.rs <- repo_read_layout.rs (1 uses): RepoLayout
+  messages_as_json_lines.rs <- invocation_config.rs (2 uses, mutual): engine_failure_hint, push_hint_field
+  transaction_git.rs <- repo_read_hook.rs (1 uses): try_request
+  transaction_git_awaiting.rs <- repo_read_hook.rs (1 uses): try_request
+  transaction_git_awaiting.rs <- transaction_git.rs (4 uses): RefusableGitRun, TermsOfRequest, WatchTermsSource, checked_from
+  worktree_identity.rs <- git_metadata.rs (3 uses): path_from_git_bytes, run_metadata_git, strip_git_line
+=== LOOP 3: 7 files, 16 uses, 10 pairs
+  a_private_scratch_folder_and_the_stale_entries_a_sweep_removes.rs <- diagnostic_log.rs (1 uses): debug
+  a_private_scratch_folder_and_the_stale_entries_a_sweep_removes.rs <- scratch_entry_removal.rs (2 uses): Removal, remove_within
+  diagnostic_lines_off_the_calling_thread.rs <- wait_ceilings.rs (1 uses): WARNING_WRITE_CEILING
+  diagnostic_log.rs <- diagnostic_lines_off_the_calling_thread.rs (1 uses): write_line
+  scratch_entry_removal.rs <- diagnostic_log.rs (1 uses): debug
+  scratch_location.rs <- a_private_scratch_folder_and_the_stale_entries_a_sweep_removes.rs (4 uses): SCRATCH_STALE_AFTER, TAG, assert_private_directory, sweep_stale
+  scratch_location.rs <- diagnostic_log.rs (1 uses): debug
+  scratch_location.rs <- scratch_entry_removal.rs (3 uses): Removal, SCRATCH_REMOVAL_CEILING, remove_within
+  service_protocol_messages_and_name_checks.rs <- scratch_location.rs (1 uses): REPOSITORY_SCRATCH_NAME
+  wait_ceilings.rs <- service_protocol_messages_and_name_checks.rs (1 uses): HEARTBEAT_SILENCE
+=== LOOP 4: 5 files, 8 uses, 6 pairs
+  worktree_remove_hand_over.rs <- worktree_remove_hand_over_service_removal.rs (2 uses): delete_subvolume_of, delete_subvolume_of_with
+  worktree_remove_hand_over_around_a_foreign_volume.rs <- worktree_remove_operations.rs (1 uses): LinuxOperations
+  worktree_remove_hand_over_around_a_foreign_volume.rs <- worktree_remove_when_every_condition_holds.rs (1 uses): remove_with
+  worktree_remove_hand_over_service_removal.rs <- worktree_remove_hand_over_around_a_foreign_volume.rs (1 uses): remove_around_what_is_not_this_removals
+  worktree_remove_operations.rs <- worktree_remove_hand_over.rs (1 uses): hand_over_removal
+  worktree_remove_when_every_condition_holds.rs <- worktree_remove_operations.rs (2 uses): REMOVAL_OPTION, RemoveOperations
+=== LOOP 5: 4 files, 9 uses, 6 pairs
+  action.rs <- index_writer_forward.rs (1 uses, mutual): CoordinatedForward
+  index_writer_forward.rs <- action.rs (1 uses, mutual): REJECTED_EXIT_CODE
+  index_writer_forward.rs <- merge_second_pass_worktree_watch.rs (2 uses, mutual): Watch, watch_before
+  index_writer_forward.rs <- pull_isolation.rs (2 uses, mutual): PullStep, pull_step
+  merge_second_pass_worktree_watch.rs <- index_writer_forward.rs (1 uses, mutual): CoordinatedForward
+  pull_isolation.rs <- index_writer_forward.rs (2 uses, mutual): CoordinatedForward, CoordinatedRun
+=== LOOP 6: 3 files, 10 uses, 3 pairs
+  entry.rs <- index_writer_forward_step.rs (4 uses): CoordinatedForwardStep, CoordinatedStep, a_coordinated_run_started, coordinated_step
+  index_writer_forward_after_the_run.rs <- entry.rs (1 uses): become_the_persons_command
+  index_writer_forward_step.rs <- index_writer_forward_after_the_run.rs (5 uses): TipWatch, adds_commits, after_the_run, the_end_of_the_run, watch_forward
+=== LOOP 7: 3 files, 3 uses, 3 pairs
+  worktree_removal_a_worktree_inside_keeps_the_outer_one.rs <- worktree_removal_second_look.rs (1 uses): nested_worktree_reason_of_every_registration
+  worktree_removal_git_work_it_would_destroy.rs <- worktree_removal_a_worktree_inside_keeps_the_outer_one.rs (1 uses): a_worktree_inside_keeps_the_outer_one
+  worktree_removal_second_look.rs <- worktree_removal_git_work_it_would_destroy.rs (1 uses): git_work_it_would_destroy
+=== LOOP 8: 2 files, 5 uses, 2 pairs
+  real_git.rs <- real_git_resolution.rs (1 uses, mutual): RecordedGit
+  real_git_resolution.rs <- real_git.rs (4 uses, mutual): RealGitNotFound, ResolutionInputs, SearchedCandidate, search_path_for_real_git
+=== LOOP 9: 2 files, 2 uses, 2 pairs
+  landing_location.rs <- repo_read_adapter.rs (1 uses, mutual): landing_of
+  repo_read_adapter.rs <- landing_location.rs (1 uses, mutual): LandingLocation
+=== LOOP 10: 2 files, 2 uses, 2 pairs
+  push_lock_clearing.rs <- bounded_push.rs (1 uses, mutual): run_bounded_push_once_naming
+  bounded_push.rs <- push_lock_clearing.rs (1 uses, mutual): run_clearing_locks_naming
+=== LOOP 11: 2 files, 3 uses, 2 pairs
+  removal_progress_file.rs <- the_progress_file_reads.rs (1 uses, mutual): ProgressReading
+  the_progress_file_reads.rs <- removal_progress_file.rs (2 uses, mutual): ProgressFile, ProgressRefusal
+=== LOOP 12: 2 files, 5 uses, 2 pairs
+  slot_identity_store_publication.rs <- slot_identity_store_publication_one_winner.rs (2 uses, mutual): a_forced_answer, link_or_rename
+  slot_identity_store_publication_one_winner.rs <- slot_identity_store_publication.rs (3 uses, mutual): BETWEEN_THE_BYTES_AND_THE_LINK, THE_LINK_IS_ANSWERED_WITH, THE_RENAME_IS_ANSWERED_WITH

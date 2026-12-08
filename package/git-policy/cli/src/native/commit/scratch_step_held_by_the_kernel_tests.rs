@@ -1,7 +1,10 @@
 //! Controls for the line a commit prints when the step it stopped is still held by the kernel.
 
 use super::*;
-use crate::commit::scratch_step_stall_decided_once::HeldProgram;
+use crate::push::child_watch_step_bounds_and_errors::{
+    TheProgramTheKernelHolds,
+    WhyTheStepWasWaitedFor,
+};
 
 /// The line names the step,
 /// says the stop was sent,
@@ -12,7 +15,7 @@ fn the_line_names_the_step_the_stop_the_state_and_what_is_kept() {
     let said: String = held_by_the_kernel_line(HeldByTheKernel {
         step: 4242,
         waited: Duration::from_secs(17),
-        held: HeldProgram {
+        held: TheProgramTheKernelHolds {
             number: 4242,
             name: String::from("git"),
         },
@@ -53,7 +56,7 @@ fn the_line_is_one_line_that_ends_where_a_line_does() {
     let said: String = held_by_the_kernel_line(HeldByTheKernel {
         step: 7,
         waited: Duration::from_secs(1),
-        held: HeldProgram {
+        held: TheProgramTheKernelHolds {
             number: 7,
             name: String::from("git"),
         },
@@ -81,7 +84,7 @@ fn the_line_names_the_program_the_kernel_holds_when_it_is_not_the_step() {
     let said: String = held_by_the_kernel_line(HeldByTheKernel {
         step: 4242,
         waited: Duration::from_secs(17),
-        held: HeldProgram {
+        held: TheProgramTheKernelHolds {
             number: 5001,
             name: String::from("ssh-keygen"),
         },
@@ -121,7 +124,7 @@ fn a_name_that_would_end_the_backticks_cannot_rewrite_the_kernel_held_line() {
     let said: String = held_by_the_kernel_line(HeldByTheKernel {
         step: 4242,
         waited: Duration::from_secs(17),
-        held: HeldProgram {
+        held: TheProgramTheKernelHolds {
             number: 5001,
             name: String::from("x` FORGED\u{1b}[2K\nsecond line"),
         },
@@ -151,7 +154,7 @@ fn a_name_that_would_end_the_backticks_cannot_rewrite_the_stall_line() {
         step: 4242,
         waited: Duration::from_secs(17),
         until: Duration::from_secs(120),
-        why: WhyTheStepWasWaitedFor::TheKernelHeldIt(HeldProgram {
+        why: WhyTheStepWasWaitedFor::TheKernelHeldIt(TheProgramTheKernelHolds {
             number: 5001,
             name: String::from("x` FORGED\u{202e}[2K"),
         }),
