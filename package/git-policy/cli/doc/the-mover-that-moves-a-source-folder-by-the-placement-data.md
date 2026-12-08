@@ -546,6 +546,13 @@ Every other file of every other folder is byte-equal in the move's commit,
 which `git diff --name-status -M` shows:
 it lists no file this section does not name.
 
+Each file this figure counts names an entry of the one ledger or a test file beside it.
+The ledger is a folder of files since 2026-12-08,
+`source_guard/test_waits_not_yet_bounded/`,
+one `.txt` file for each source folder,
+so a source path this move rewrites stands in one file of that folder now
+(see `doc/the-ledger-of-unbounded-test-waits-is-one-file-for-each-source-folder-2026-12-08.md`).
+
 ## Step 9: the rented machine
 
 The round's prefix is `gf-`,

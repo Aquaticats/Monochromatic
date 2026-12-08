@@ -136,21 +136,6 @@ pub mod policy_dependent_version;
 #[cfg(test)]
 pub(crate) mod dependent_version_test_support;
 
-/// Differential fixture reading and canonical results;
-/// never in the release build.
-#[cfg(test)]
-pub(crate) mod dependent_version_fixture_json;
-
-/// Canonical renderings of the native planner's results;
-/// never in the release build.
-#[cfg(test)]
-pub(crate) mod dependent_version_fixture_output;
-
-/// One differential case evaluated by the native planner;
-/// never in the release build.
-#[cfg(test)]
-pub(crate) mod dependent_version_fixture_cases;
-
 /// The native planner against the incumbent's recorded results;
 /// never in the release build.
 #[cfg(test)]

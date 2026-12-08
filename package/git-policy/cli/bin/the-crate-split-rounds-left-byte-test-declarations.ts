@@ -180,7 +180,7 @@ function codeRegionsIn({
  const code = codeIn({ text: 'return *byte == b" "; // the space' });
  ```
  */
-function codeIn({ text, }: {
+export function codeIn({ text, }: {
   readonly text: string;
 },): string {
   /**
