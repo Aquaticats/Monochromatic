@@ -56,7 +56,7 @@
 //! const elapsed = (now, then) => now.bootId !== '' && now.bootId === then.bootId ? now.monotonicMillis - then.monotonicMillis : (now.wallSeconds - then.wallSeconds) * 1000;
 //! ```
 
-use crate::landing::service_replay::capture_stamp;
+use crate::landing::service_replay_the_captured_change::capture_stamp;
 use std::time::{
     Duration,
     SystemTime,

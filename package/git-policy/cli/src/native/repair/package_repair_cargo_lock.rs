@@ -67,12 +67,7 @@
 use crate::foundation::diagnostic_log::debug;
 /// Import the copy that survives the clean.
 pub(super) use crate::repair::package_repair_cargo_lock_keeping_the_bytes::keep_the_bytes;
-/// Import the names a displaced lock's bytes are kept under,
-/// which this file's own reading and putting back name.
-pub use crate::repair::package_repair_cargo_lock_names::{
-    DISPLACED_DIRECTORY,
-    LOCK_FILE,
-};
+use crate::repair::package_repair_cargo_lock_names::LOCK_FILE;
 /// Import the steps that put the checked-out bytes back,
 /// and the answer each of them gives.
 pub(super) use crate::repair::package_repair_cargo_lock_never_replacing::{

@@ -28,13 +28,13 @@ use crate::worktree_clone_managed_lock::recorded_lock_facts::{
 };
 use crate::worktree_clone_removal_proof_and_plan::plan_record::DestructionPlan;
 use crate::worktree_clone_removal_proof_and_plan::removal_completion_inputs::RemovalCompletion;
-use crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::CloneAbsence;
 use crate::worktree_clone_removal_proof_and_plan::removal_records_end::WhichCloneThisRunDestroyed;
 use crate::worktree_clone_removal_proof_and_plan::removal_settle::{
     SettleAnswer,
     SettleRequest,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
+use crate::worktree_clone_removal_proof_and_plan::the_clones_absence::CloneAbsence;
 
 /// What:
 ///  The Git settle,
@@ -57,7 +57,7 @@ pub(crate) fn settle_the_registration(
     plan: &DestructionPlan,
     which_clone_this_run_destroyed: WhichCloneThisRunDestroyed,
 ) -> Result<SettleAnswer, RemovalStop> {
-    match crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::the_clone_absence(
+    match crate::worktree_clone_removal_proof_and_plan::the_clones_absence::the_clone_absence(
         input.probe,
         plan.facts.clone_dataset.as_str(),
         plan.facts.clone_guid,

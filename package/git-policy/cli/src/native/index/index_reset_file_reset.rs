@@ -52,27 +52,27 @@ use crate::index::index_reset_tree::{
     root_tree,
     tree_entries_at,
 };
-/// Where a new entry's stat data comes from,
-/// and the proof that answers with the worktree's.
-use crate::index::index_reset_worktree_stat::LandingStat;
 /// The stat data the index the commit was staged through can vouch for,
 /// and the fewest paths a change list holds before reading that index is worth its cost.
 use crate::index::index_reset_worktree_stat_carried::{
     CarriedStat,
     INDEX_ENTRIES_PER_PROVEN_PATH,
 };
+/// Where a new entry's stat data comes from,
+/// and the proof that answers with the worktree's.
+use crate::index::index_reset_worktree_stat_landing::LandingStat;
 use crate::index::index_reset_worktree_stat_source::WorktreeStat;
 /// The index paths a caller hands the landing.
-use crate::landing::service_land_follow::IndexPaths;
-/// The object hash the file is written in.
-use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::landing::service_land_follow::index_reset::IndexPaths;
 /// The length of one object name in the repository's hash.
 use crate::repo_read::repo_read_object::name_length;
+/// The object hash the file is written in.
+use crate::repo_read::repo_read_object_format::ObjectFormat;
 /// One entry of the commit's tree.
 use crate::repo_read::repo_read_tree::FlatEntry;
 /// The Git context the worktree's attributes are read in,
 /// and the paths a caller resets.
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// The path the private copy is written to.
 use std::path::Path;
 /// The update,
@@ -132,11 +132,11 @@ fn reset_file(
     // const source = new LandingStat(root, target, stamp, new Cell(0));
     // ```
     let root: std::fs::File =
-        crate::subvolume::fs_beneath::open_root(around.layout.worktree_root.as_path()).ok()?;
+        crate::subvolume::fs_beneath_open::open_root(around.layout.worktree_root.as_path()).ok()?;
     let environment: crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment =
         crate::worktree::worktree_clean_content_attribute_sources::for_context(git);
-    let target: crate::worktree::worktree_clean_tree_walk::ContentTarget<'_> =
-        crate::worktree::worktree_clean_tree_walk::ContentTarget {
+    let target: crate::worktree::worktree_clean_tree_walk_by_content::ContentTarget<'_> =
+        crate::worktree::worktree_clean_tree_walk_by_content::ContentTarget {
             root: around.layout.worktree_root.as_path(),
             git_dir: around.layout.git_dir.as_path(),
             common_dir: around.layout.common_dir.as_path(),

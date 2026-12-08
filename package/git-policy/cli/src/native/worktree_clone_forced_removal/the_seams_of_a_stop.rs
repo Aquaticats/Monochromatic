@@ -27,11 +27,13 @@
 use crate::foundation::plain_file::read_plain_text_at;
 use crate::process::a_service_unit_stopped_through_the_accounts_manager::{
     StoppedUnit,
-    TheUnitsStateAfterTheLastSignal,
     TheUnitsStop,
     UnitNotStopped,
     stop_the_unit,
     the_pause_before_the_next_look,
+};
+use crate::process::the_units_state_after_the_last_signal::{
+    TheUnitsStateAfterTheLastSignal,
     the_units_state_after_the_last_signal,
 };
 use crate::worktree_clone_forced_removal::blocker_end::{

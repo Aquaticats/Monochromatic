@@ -19,7 +19,7 @@
 //! ```
 
 /// The two bounds one tool runs under.
-use crate::repair::package_repair_command::ToolLimits;
+use crate::repair::package_repair_command_answers::ToolLimits;
 /// Operating-system text,
 /// and its borrowed form.
 use std::ffi::{

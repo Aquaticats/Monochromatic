@@ -105,14 +105,16 @@ use git_error_stream_relayed_as_it_arrives::{
 // What: The refusal reading, the sentence, and the record of printing one.
 use the_sentence_after_the_refusal::print_after_a_refusal;
 // What: The command, its remote read and the host the sentence names, plus whether ssh carries the remote.
-use the_remote_a_typed_command_names::{
+pub use the_remote_a_typed_command_names::{
     RemoteRead,
-    TypedNetworkCommand,
     remote_read_for,
     remote_url,
     ssh_carries,
     typed_command,
 };
+// What: The command the options before the remote spell, published here so the folder's index holds no private
+//       `use` and this file's own relay reads it under the module it is named from.
+pub use crate::invocation::typed_network_command_relay::the_options_before_the_remote::TypedNetworkCommand;
 // What: The host the sentence names, built from the URL's own grammar.
 // Why:  A sentence without a host it may print names no next step.
 //

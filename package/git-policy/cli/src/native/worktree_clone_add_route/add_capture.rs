@@ -41,11 +41,11 @@
 //! const capture = captureTheSource({ sourceRoot, indexBytes, hashLength, nonce, ... });
 //! ```
 
-use crate::subvolume::fs_beneath::open_file_at;
-use crate::subvolume::subvolume_index::StoredStat;
+use crate::subvolume::fs_beneath_open::open_file_at;
 use crate::subvolume::subvolume_index_files::matches_stored_exactly;
+use crate::subvolume::subvolume_index_rewrite_contract::StoredStat;
 use crate::subvolume::subvolume_sha::sha256;
-use crate::worktree::worktree_clean::stored_stats;
+use crate::worktree::worktree_clean_state::stored_stats;
 use crate::worktree_clone_binding_record::binding_encoding::bytes_as_hexadecimal;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;

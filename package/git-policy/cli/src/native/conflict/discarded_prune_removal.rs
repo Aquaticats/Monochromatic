@@ -36,11 +36,11 @@ use crate::conflict::discarded_prune_problems::{
 };
 /// A directory's name as a time.
 use crate::conflict::discarded_prune_stamps::Stamped;
+use crate::conflict::discarded_store::Store;
 /// The opened folder,
 /// a directory's contents and what a walk left.
-use crate::conflict::discarded_store::{
+use crate::conflict::discarded_store_records::{
     Interrupted,
-    Store,
     Tally,
 };
 /// The debug log that says what was kept or only partly removed.

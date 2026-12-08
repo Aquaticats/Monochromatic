@@ -47,17 +47,19 @@ use crate::push::start_retry::{
 };
 /// An in-process answer to an exact read-only command line.
 use crate::repo_read::repo_read_hook::try_request;
-/// Building a Git child from an argument array and an overlay,
-/// the private input file and the subject a notice names.
 use crate::transaction::transaction_git::{
-    GitContext,
-    GitFailure,
-    GitOutput,
-    GitRequest,
     RefusableGitRun,
     TermsOfRequest,
     WatchTermsSource,
     checked_from,
+};
+/// Building a Git child from an argument array and an overlay,
+/// the private input file and the subject a notice names.
+use crate::transaction::transaction_git_request_and_reply_types::{
+    GitContext,
+    GitFailure,
+    GitOutput,
+    GitRequest,
     command_text,
 };
 /// The step both faces start,
@@ -101,11 +103,12 @@ pub async fn run_git_awaiting(
     if let Some(answered) = try_request(context, request) {
         return Ok(answered);
     }
-    let label: String = crate::worktree::add_timing::git_step_label(request.arguments.as_slice());
-    let entered: bool = crate::worktree::add_timing::begin_step(label.as_str());
+    let label: String =
+        crate::worktree::add_timing_steps::git_step_label(request.arguments.as_slice());
+    let entered: bool = crate::worktree::add_timing_steps::begin_step(label.as_str());
     let output: std::io::Result<GitOutput> =
         run_git_pausing_awaiting(context, request, START_RETRY_BUDGET).await;
-    crate::worktree::add_timing::end_step(entered);
+    crate::worktree::add_timing_steps::end_step(entered);
     return output;
 }
 
@@ -244,7 +247,7 @@ async fn run_git_once_with_awaiting<Terms: WatchTermsSource + Sync>(
         Err(error)
             if error.kind() == std::io::ErrorKind::TimedOut
                 && may_be_rerun(request)
-                && !crate::push::child_watch::is_ceiling(&error) =>
+                && !crate::push::child_watch_step_bounds_and_errors::is_ceiling(&error) =>
         {
             step_is_run_again(request);
             run_git_watched_awaiting(context, request, terms.terms()).await
@@ -270,7 +273,7 @@ async fn run_git_once_with_awaiting<Terms: WatchTermsSource + Sync>(
 async fn run_git_watched_awaiting(
     context: &GitContext,
     request: &GitRequest,
-    terms: crate::push::child_watch::WatchTerms,
+    terms: crate::push::child_watch_clock_marks_and_stopping::WatchTerms,
 ) -> std::io::Result<GitOutput> {
     // What:     `step_about_to_start(...)` makes the command, the words, the terms, the bound and the record of the step,
     //           exactly as the synchronous face does.

@@ -77,7 +77,7 @@ pub struct Platform<'a> {
     pub watch: &'a dyn Fn(&Path) -> Option<Watch>,
     /// The scan for the processes that have the lock open,
     /// which decides whether a lock nothing is known to hold is removed.
-    pub scan: fn(&Path, u64, u64) -> crate::lock::index_lock_holders::HolderEvidence,
+    pub scan: fn(&Path, u64, u64) -> crate::lock::holder_scan_evidence::HolderEvidence,
     /// The flush of the staged marker to storage,
     /// before it becomes the lock.
     pub sync: &'a dyn Fn(&std::fs::File) -> std::io::Result<()>,
@@ -145,9 +145,8 @@ fn create_exclusive(path: &Path) -> std::io::Result<std::fs::File> {
 fn unlink_file(path: &Path) -> std::io::Result<()> {
     return std::fs::remove_file(path);
 }
-
-pub use crate::foundation::private_storage::rename_noreplace;
-pub use crate::foundation::rename_that_never_replaces::rename_unsupported;
+use crate::foundation::private_storage::rename_noreplace;
+use crate::foundation::rename_that_never_replaces::rename_unsupported;
 
 /// Whether a failed hard link means the filesystem makes none (link(2):
 /// `EPERM`),

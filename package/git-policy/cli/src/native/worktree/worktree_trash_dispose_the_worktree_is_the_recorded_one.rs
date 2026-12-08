@@ -19,7 +19,7 @@
 //! const verifyAssociation = (root, repository, gitDir) => { /* throws the reason the trash is left alone */ };
 //! ```
 
-use crate::subvolume::fs_beneath::open_file_at;
+use crate::subvolume::fs_beneath_open::open_file_at;
 use std::fs::File;
 use std::path::{
     Path,

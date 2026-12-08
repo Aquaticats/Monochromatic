@@ -50,10 +50,8 @@ use crate::worktree_clone_removal_proof_and_plan::removal_fixtures::{
     ScriptedPool,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_head_destroy::{
-    CloneAbsence,
     HeadDestroyRequest,
     destroy_the_head,
-    the_clone_absence,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_inventory::LiveObject;
 use crate::worktree_clone_removal_proof_and_plan::removal_snapshot_settlement::{
@@ -64,6 +62,10 @@ use crate::worktree_clone_removal_proof_and_plan::removal_snapshot_settlement::{
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
     RemovalStop,
     WhatBecameOfTheClone,
+};
+use crate::worktree_clone_removal_proof_and_plan::the_clones_absence::{
+    CloneAbsence,
+    the_clone_absence,
 };
 use monochromatic_zfs_request_to_openzfs_kernel_device::DatasetIdentity;
 use std::cell::{

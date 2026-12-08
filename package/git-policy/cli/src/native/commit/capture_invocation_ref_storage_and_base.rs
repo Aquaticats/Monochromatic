@@ -36,7 +36,7 @@ use crate::shadow::empty_tree::empty_tree_name;
 ///  the context a question is asked in,
 ///  the failure its answer is reported as,
 ///  and the output it prints.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
     GitOutput,

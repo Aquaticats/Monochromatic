@@ -38,10 +38,7 @@
 //! ```
 
 use super::forced_removal_words::RefusalWord;
-use super::mount_namespace_child::{
-    ActReport,
-    run_in,
-};
+use super::mount_namespace_child::run_in;
 use super::namespace_owner::{
     identity_of,
     open_a_namespace,
@@ -60,6 +57,7 @@ use super::the_namespace_listing::{
     open_by_the_id,
     the_mount_namespaces_on_this_machine,
 };
+use crate::worktree_clone_forced_removal::the_childs_report::ActReport;
 use std::collections::BTreeSet;
 use std::os::fd::AsRawFd;
 use std::path::{

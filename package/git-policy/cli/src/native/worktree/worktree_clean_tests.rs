@@ -15,7 +15,7 @@
 
 use super::*;
 use crate::subvolume::fs_beneath_directory_chain::MOST_DIRECTORIES_HELD;
-use crate::subvolume::subvolume_index::StatFields;
+use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
 use crate::testing::descriptor_limit_child_test_support::{
     child_directory,
     started_this_test_in_a_child,
@@ -37,6 +37,18 @@ use crate::testing::test_support::{
     restore_limit,
     set_soft_limit,
 };
+use crate::worktree::worktree_clean_stat_verdicts::CleanRefusal;
+use crate::worktree::worktree_clean_stat_verdicts::CleanRefusalKind;
+use crate::worktree::worktree_clean_stat_verdicts::StatEntry;
+use crate::worktree::worktree_clean_stat_verdicts::metadata_differs_from_entry;
+use crate::worktree::worktree_clean_state::CleanSource;
+use crate::worktree::worktree_clean_state::stored_stats;
+use crate::worktree::worktree_clean_tree_walk::tree_differs_from_index_beneath;
+use crate::worktree::worktree_clean_tree_walk_by_content::ContentTarget;
+use crate::worktree::worktree_clean_tree_walk_by_content::paths_whose_content_differs;
+use crate::worktree::worktree_clean_tree_walk_by_content::tree_fields_by_content;
+use crate::worktree::worktree_clean_tree_walk_held_paths::StatCursor;
+use crate::worktree::worktree_clean_tree_walk_held_paths::stat_fields_beneath;
 use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;
 
@@ -470,7 +482,7 @@ fn the_comparison_below_a_handle_refuses_a_link_in_place_of_a_directory() {
     let clean: CleanSource = check(repo.as_path()).expect("clean");
     let entries: Vec<StatEntry> =
         stored_stats(clean.index_bytes.as_slice(), clean.hash_length).expect("entries");
-    let held: std::fs::File = crate::subvolume::fs_beneath::open_root(
+    let held: std::fs::File = crate::subvolume::fs_beneath_open::open_root(
         std::fs::canonicalize(repo.as_path())
             .expect("canonical")
             .as_path(),
@@ -659,7 +671,7 @@ fn walk_inputs_of(
     let indexed: Vec<crate::repo_read::repo_read_index::IndexEntry> =
         crate::repo_read::repo_read_index::parse_index(
             bytes,
-            crate::repo_read::repo_read_layout::ObjectFormat::Sha1,
+            crate::repo_read::repo_read_object_format::ObjectFormat::Sha1,
         )
         .expect("the index of the fixture is a plain one");
     return (entries, indexed);
@@ -680,14 +692,14 @@ fn walk_inputs(
 fn content_target<'a>(
     worktree: &'a Path,
     git_dir: &'a Path,
-    environment: &'a crate::worktree::worktree_clean_content::ConversionEnvironment,
+    environment: &'a crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment,
 ) -> ContentTarget<'a> {
     return ContentTarget {
         root: worktree,
         git_dir,
         common_dir: git_dir,
         environment,
-        format: crate::repo_read::repo_read_layout::ObjectFormat::Sha1,
+        format: crate::repo_read::repo_read_object_format::ObjectFormat::Sha1,
     };
 }
 
@@ -712,7 +724,7 @@ fn one_walk_judges_the_files_and_returns_their_stat_fields() {
     )
     .expect("every file agrees");
     let held: std::fs::File =
-        crate::subvolume::fs_beneath::open_root(canonical.as_path()).expect("handle");
+        crate::subvolume::fs_beneath_open::open_root(canonical.as_path()).expect("handle");
     assert_eq!(fields.len(), entries.len());
     for (entry, found) in entries.iter().zip(&fields) {
         assert_eq!(
@@ -806,7 +818,7 @@ fn the_one_walk_refuses_a_link_in_place_of_a_directory() {
 fn the_cursor_answers_like_a_lookup_of_each_path_alone() {
     let root: PathBuf = fixture("clean-cursor");
     let repo: PathBuf = aged_repository(root.as_path());
-    let held: std::fs::File = crate::subvolume::fs_beneath::open_root(
+    let held: std::fs::File = crate::subvolume::fs_beneath_open::open_root(
         std::fs::canonicalize(repo.as_path())
             .expect("canonical")
             .as_path(),

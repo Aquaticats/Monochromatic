@@ -11,8 +11,9 @@ use super::tests::{
     world,
 };
 use super::*;
+use crate::landing::service_land_finish::recover;
 use crate::service::service_fault::hooks;
-use crate::service::service_journal::{
+use crate::service::service_journal_file_names::{
     DONE_EXTENSION,
     OPEN_EXTENSION,
     batch_path,
@@ -319,7 +320,9 @@ fn a_changed_index_resets_no_path_of_the_batch() {
 ///  three stages of `c.txt`,
 /// and the copy of `MERGE_AUTOSTASH` names the stash.
 /// Returns the record of the commit's cleanup.
-fn conflicted_autostash(world: &World) -> crate::service::service_protocol::Cleanup {
+fn conflicted_autostash(
+    world: &World
+) -> crate::service::service_protocol_messages_and_name_checks::Cleanup {
     use std::io::Write as _;
     let scratch: PathBuf = world.root.join("scratch");
     let shadow: PathBuf = scratch.join("shadow");
@@ -374,7 +377,7 @@ fn conflicted_autostash(world: &World) -> crate::service::service_protocol::Clea
         .write_all(lines.as_bytes())
         .expect("stages");
     assert!(child.wait().expect("update-index ends").success());
-    return crate::service::service_protocol::Cleanup {
+    return crate::service::service_protocol_messages_and_name_checks::Cleanup {
         git_dir: world.root.join("no-such-git-dir"),
         scratch,
         reftable: false,
@@ -447,7 +450,7 @@ fn a_session_that_stages_between_the_stale_lock_and_the_restart_is_kept() {
         world.repo.join(".git/index.lock"),
         format!(
             "{}{}1 {dead} gone\n",
-            crate::landing::service_index_lock::LOCK_MARKER,
+            crate::landing::service_index_marker::LOCK_MARKER,
             crate::landing::service_index_marker::MARKER_VERSION
         ),
     )

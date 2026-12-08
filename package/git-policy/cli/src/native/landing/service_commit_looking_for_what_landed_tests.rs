@@ -4,13 +4,13 @@
 //! and a look that finds nothing waits no longer than a look that has nothing to wait for.
 
 use super::*;
-use crate::service::service_journal::{
+use crate::service::service_journal::write_intent;
+use crate::service::service_journal_file_names::{
     DONE_EXTENSION,
     batch_path,
-    intent_text,
-    write_intent,
 };
-use crate::service::service_units_of_removed_worktrees::JOURNAL_FOLDER;
+use crate::service::service_journal_folder_of_an_instance::JOURNAL_FOLDER;
+use crate::service::service_journal_intent_text_and_parse::intent_text;
 use crate::testing::test_support::{
     git,
     git_text,

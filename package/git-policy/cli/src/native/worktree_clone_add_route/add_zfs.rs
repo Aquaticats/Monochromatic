@@ -65,28 +65,8 @@ use monochromatic_zfs_request_to_openzfs_kernel_device::{
 // this file; the release reads it through `read_identity` in the answers' own file.
 #[cfg(test)]
 use super::add_zfs_pool_answers::guid_of;
-
-/// What:
-///  One dataset or snapshot's identity,
-///  the two numbers the record writes.
-/// Why:
-///  Every read-back answers the same two numbers,
-///  so the record and its readers
-///  name them once.
-pub use super::add_zfs_pool_answers::ObjectIdentity;
-
-/// What:
-///  What one clone request answered:
-///  the identity the record keeps,
-///  and the properties the add reads to report a clone it cannot use.
-/// Why:
-///  The kernel's own reply for the clone carries both,
-///  so one request answers
-///  what the record and the add's report need.
-pub use super::add_zfs_pool_answers::CloneMade;
-
-/// The sentence for a clone whose mountpoint did not stay the container's.
-pub use super::add_zfs_pool_answers::the_clones_mountpoint_failure;
+use crate::worktree_clone_add_route::add_zfs_pool_answers::CloneMade;
+use crate::worktree_clone_add_route::add_zfs_pool_answers::ObjectIdentity;
 
 /// What:
 ///  The device the route makes its requests through,

@@ -50,18 +50,12 @@ use crate::lock::index_holder_wait::wait_for_index_release_here;
 use crate::lock::index_writer_commands::is_index_writer;
 /// A merge the staged index would make native Git refuse,
 /// completed without disturbing the staged work.
-use crate::merge::merge_isolation::{
-    IsolatedMerge,
-    IsolatedMergeInput,
-    run_isolated_merge,
-};
+use crate::merge::merge_isolation_run_types::{IsolatedMerge, IsolatedMergeInput};
+use crate::merge::merge_isolation::run_isolated_merge;
 /// The word-level second pass for the conflicts a merge,
 /// rebase,
 /// cherry-pick or revert created.
-use crate::merge::merge_second_pass_worktree::{
-    Watch,
-    watch_before,
-};
+use crate::merge::merge_second_pass_worktree_watch::{Watch, watch_before};
 /// A pull that merges,
 /// split into its fetch and its merge so the merge is completed in isolation.
 use crate::merge::pull_isolation::{
@@ -74,17 +68,15 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
     render_engine_failure,
 };
 /// Running real Git for the location query.
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// Running real Git,
 /// settling the linked-worktree copy around it when one applies.
 /// The facts a settled forward carries.
 use crate::worktree::worktree_command_facts::CopyFacts;
 /// The repository shape the invocation selects.
 use crate::worktree::worktree_identity::WorktreeIdentity;
-use crate::worktree_copying::worktree_copy_forward::{
-    ForwardedRun,
-    run_forwarded_git,
-};
+use crate::worktree_copying::worktree_copy_forward_outcome::ForwardedRun;
+use crate::worktree_copying::worktree_copy_forward::run_forwarded_git;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
 /// Writing the merge's own output.

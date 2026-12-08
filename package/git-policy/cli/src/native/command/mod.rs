@@ -306,10 +306,10 @@ pub mod branch_delete_audit;
 
 /// The forms the linked-worktree policy guards:
 ///  every command form that can throw away uncommitted work.
-pub(crate) mod the_guarded_commands;
+pub mod the_guarded_commands;
 
 /// Which index marks a guarded form writes over.
-pub(crate) mod rule_worktree_the_marks_the_index_hides;
+pub mod rule_worktree_the_marks_the_index_hides;
 
 /// Whether a guarded form moves each submodule's worktree.
 pub(crate) mod rule_submodules_a_form_recurses_into;

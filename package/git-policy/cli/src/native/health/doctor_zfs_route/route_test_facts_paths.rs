@@ -14,7 +14,7 @@
 //! const rootDirectory = (path: string, mode: number) => ({ path, state: { kind: 'directory', owner: 0, mode } });
 //! ```
 
-use super::handler_checks::{
+use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::{
     PathFacts,
     PathState,
     ROOT_OWNER,

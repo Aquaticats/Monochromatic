@@ -39,12 +39,9 @@
 // export { ActOutcome, ActReport, ChildRefusal, MAXIMUM_HEADER_BYTES } from './theChildsReport.js';
 // ```
 use super::the_childs_report::MAXIMUM_TABLE_BYTES;
-pub use super::the_childs_report::{
-    ActOutcome,
-    ActReport,
-    ChildRefusal,
-    MAXIMUM_HEADER_BYTES,
-};
+use crate::worktree_clone_forced_removal::the_childs_report::ActReport;
+use crate::worktree_clone_forced_removal::the_childs_report::ChildRefusal;
+use crate::worktree_clone_forced_removal::the_childs_report::MAXIMUM_HEADER_BYTES;
 use std::io::Read;
 use std::os::fd::{
     AsRawFd,

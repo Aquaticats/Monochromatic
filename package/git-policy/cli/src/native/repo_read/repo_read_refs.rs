@@ -21,7 +21,7 @@
 
 #![cfg(unix)]
 
-use crate::foundation::private_storage::read_regular_file;
+use crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file;
 use std::path::{
     Path,
     PathBuf,
@@ -240,7 +240,7 @@ impl Refs {
         let bytes: Vec<u8> =
             match read_regular_file(self.directory.join("packed-refs").as_path(), PACKED_LIMIT) {
                 Ok(bytes) => bytes,
-                Err(crate::foundation::private_storage::ReadRefusal::Missing) => return Some(0),
+                Err(crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing) => return Some(0),
                 Err(_) => return None,
             };
         let text: &str = std::str::from_utf8(bytes.as_slice()).ok()?;
@@ -280,7 +280,7 @@ impl Refs {
         let bytes: Vec<u8> =
             match read_regular_file(self.directory.join("packed-refs").as_path(), PACKED_LIMIT) {
                 Ok(bytes) => bytes,
-                Err(crate::foundation::private_storage::ReadRefusal::Missing) => {
+                Err(crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing) => {
                     return Some(Vec::new());
                 }
                 Err(_) => return None,

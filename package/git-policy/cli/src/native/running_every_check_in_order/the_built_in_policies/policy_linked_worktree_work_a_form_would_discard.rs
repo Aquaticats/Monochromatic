@@ -28,9 +28,9 @@ use crate::command::command_clean::{
 /// What a guarded form does to the operation it finds waiting.
 use crate::command::rule_abort_operation::ended_operation;
 /// The linked-worktree rule core.
-use crate::command::rule_linked_worktree::GuardedCommand;
+use crate::command::the_guarded_commands::GuardedCommand;
 /// The facts interface every check asks.
-use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 

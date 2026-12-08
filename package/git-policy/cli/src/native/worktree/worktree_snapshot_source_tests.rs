@@ -23,6 +23,7 @@ use crate::worktree::worktree_ladder_test_support::{
     subvolume_repository,
     tracked,
 };
+use crate::worktree::worktree_snapshot_source_changed_paths::changed_paths;
 
 /// What:
 ///  The three checks of a source are waits of the process's runtime,
@@ -325,7 +326,7 @@ fn changed_paths_names_the_run_the_exit_code_and_what_git_said_when_git_fails() 
         stub.as_path(),
         b"#!/bin/sh\necho 'fatal: index file corrupt' >&2\nexit 128\n",
     );
-    let failing = crate::transaction::transaction_git::GitContext {
+    let failing = crate::transaction::transaction_git_request_and_reply_types::GitContext {
         real_git: stub.clone(),
         ..git_context()
     };
@@ -336,7 +337,7 @@ fn changed_paths_names_the_run_the_exit_code_and_what_git_said_when_git_fails() 
             && reason.contains("fatal: index file corrupt"),
         "{reason}"
     );
-    let missing = crate::transaction::transaction_git::GitContext {
+    let missing = crate::transaction::transaction_git_request_and_reply_types::GitContext {
         real_git: root.join("no-such-git"),
         ..git_context()
     };

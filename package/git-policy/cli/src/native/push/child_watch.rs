@@ -60,13 +60,10 @@ use crate::foundation::lazy_runtime::spawn_on_runtime;
 /// The longest quiet gap of each step,
 /// kept for the timing records.
 use crate::process::quiet_ledger;
+use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
 use crate::push::child_watch_clock_marks_and_stopping::{
     Mark,
     WatchFlags,
-};
-pub use crate::push::child_watch_clock_marks_and_stopping::{
-    WatchTerms,
-    grace_for,
 };
 /// The refusal a control arms,
 /// which only a control build can reach.
@@ -77,24 +74,7 @@ use crate::push::child_watch_running_task::{
     WATCHER_END_BOUND,
     running_watcher_of,
 };
-/// The sentence for a step whose watcher could not exist,
-/// kept beside the other wordings of a watch's ending.
-pub use crate::push::child_watch_step_bounds_and_errors::no_watcher_text;
-/// The sentence a quiet step is reported with,
-/// kept beside the other wordings of a watch's ending.
-pub use crate::push::child_watch_step_bounds_and_errors::watched_timeout_text;
-pub use crate::push::child_watch_step_bounds_and_errors::{
-    CeilingReached,
-    EndedByStop,
-    NotKnown,
-    StepBound,
-    ended_by_the_stop,
-    is_ceiling,
-    is_ended_by_stop,
-    is_not_known,
-    not_known_text,
-    refused_while_stopping,
-};
+use crate::push::child_watch_step_bounds_and_errors::no_watcher_text;
 use crate::push::child_watch_task_loop_and_notice::watch_loop;
 /// The lock files a stopped step leaves.
 /// The flag the watcher raises when a wait crossed the bound,
@@ -353,14 +333,14 @@ impl ChildWatch {
     /// while one that can prove nothing ends nothing and leaves the ceiling to that wait.
     pub fn what_watches_the_step(
         &self
-    ) -> crate::process::step_output_read_whole_through_pipes::TheWatchOfAStep {
+    ) -> crate::process::step_output_ceiling_carried_by_the_wait::TheWatchOfAStep {
         return match self.unwatched {
-            Some(_) => crate::process::step_output_read_whole_through_pipes::TheWatchOfAStep::NotWatched,
+            Some(_) => crate::process::step_output_ceiling_carried_by_the_wait::TheWatchOfAStep::NotWatched,
             None if self.could_end_the_step => {
-                crate::process::step_output_read_whole_through_pipes::TheWatchOfAStep::WatchedAndProven
+                crate::process::step_output_ceiling_carried_by_the_wait::TheWatchOfAStep::WatchedAndProven
             }
             None => {
-                crate::process::step_output_read_whole_through_pipes::TheWatchOfAStep::WatchedAndUnproven
+                crate::process::step_output_ceiling_carried_by_the_wait::TheWatchOfAStep::WatchedAndUnproven
             }
         };
     }

@@ -28,9 +28,9 @@ use super::staged_folder_identity::{
     StagedFolderField,
     StagedFolderIdentity,
 };
-use super::staging_calls::StagingCalls;
 use super::unmount_checks::ZFS_FILE_SYSTEM_TYPE;
 use crate::subvolume::fs_mount_options::MountFacts;
+use crate::worktree_clone_unmount::staging_calls_contract::StagingCalls;
 use std::path::{
     Path,
     PathBuf,

@@ -25,7 +25,7 @@ use crate::testing::test_support::{
     git_text,
     remove,
 };
-use crate::worktree::worktree_clean::CleanRefusalKind;
+use crate::worktree::worktree_clean_stat_verdicts::CleanRefusalKind;
 use crate::worktree_copying::a_worktrees_cleanliness_sentence::a_worktrees_cleanliness_sentence;
 use std::path::{
     Path,

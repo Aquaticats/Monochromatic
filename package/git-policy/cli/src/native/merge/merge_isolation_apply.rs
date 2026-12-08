@@ -53,11 +53,7 @@ use crate::merge::merge_isolation_apply_stops::{
     a_clear_that_met_newer_bytes,
     the_end_of_a_failed_step,
 };
-use crate::merge::merge_isolation_carry_apply::{
-    LockWait,
-    changes_between,
-    clear,
-};
+use crate::merge::merge_isolation_carry_apply_clear_and_restore::clear;
 /// What Git's own update left at each path,
 /// and the read of it.
 use crate::merge::merge_isolation_carry_landed::{
@@ -65,12 +61,14 @@ use crate::merge::merge_isolation_carry_landed::{
     landed_of,
     write_landed_record,
 };
+use crate::merge::merge_isolation_carry_reads::changes_between;
 /// The person's own work in the paths the merge changes:
 /// the clear before Git's update,
 /// the carry after it,
 /// and the ref that keeps their bytes.
 use crate::merge::merge_isolation_carry_ref::drop_capture_ref;
 use crate::merge::merge_isolation_carry_write_failures::CarryFailure;
+use crate::merge::merge_isolation_carry_writes::LockWait;
 /// The raw differences between the two commits of the merge.
 use crate::merge::merge_isolation_changes::Change;
 /// The questions an isolated merge asks Git.
@@ -82,7 +80,7 @@ use crate::merge::merge_isolation_journal::{
     remove_merge_intent,
 };
 /// Recovery of records.
-use crate::merge::merge_isolation_recovery::RecoveryPlace;
+use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
 use crate::merge::merge_isolation_run_types::{
     Bail,
     IsolatedMerge,
@@ -93,7 +91,7 @@ use crate::merge::merge_isolation_run_types::{
 /// The command-line reading.
 use crate::merge::merge_options::MergeShape;
 /// Real Git.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
 };
@@ -107,13 +105,6 @@ use std::ffi::OsString;
 use std::path::{
     Path,
     PathBuf,
-};
-
-/// The merge tree of an isolated merge and the pass over its conflicts,
-/// which moved to a file of their own and keep their names here.
-pub use crate::merge::merge_isolation_merge_tree::{
-    merge_tree,
-    merge_tree_awaiting,
 };
 
 /// What:

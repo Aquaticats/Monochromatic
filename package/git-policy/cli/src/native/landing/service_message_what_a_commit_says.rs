@@ -24,13 +24,13 @@ use crate::commit::commit_transaction::{
     TransactionStop,
     failed,
 };
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
-    run_git,
 };
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 use std::path::Path;
 
 /// The text of a Git query that must succeed for the line to be covered.

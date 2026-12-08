@@ -13,9 +13,14 @@
 //! // expect(parseOptions(['-am', 'msg'])).toEqual(...)
 //! ```
 
+use crate::command::command_options::parse_options;
+use crate::command::command_options_query::{
+    is_enabled,
+    is_stated,
+};
 /// Tokenizer result types,
 ///  queries and the shared synthetic table.
-use crate::command::command_options::{
+use crate::command::command_options_types::{
     Arity,
     DEFAULT_MODE,
     Occurrence,
@@ -24,12 +29,7 @@ use crate::command::command_options::{
     OptionSpec,
     OptionValue,
     ParsedOptions,
-    parse_options,
     row,
-};
-use crate::command::command_options_query::{
-    is_enabled,
-    is_stated,
 };
 use crate::command::command_test_support::{
     ALL,

@@ -41,7 +41,7 @@
 /// ```ts
 /// import { atomicPush } from '../rule/atomic-push.ts';
 /// ```
-use crate::command::command_options::OptionError;
+use crate::command::command_options_types::OptionError;
 use crate::command::rule_argument_rewrite::ArgumentRewrite;
 use crate::command::rule_atomic_push::atomic_push;
 use crate::command::rule_clean_interactive_nested_repositories::{
@@ -59,8 +59,8 @@ use crate::commit::rule_commit_only::{
     violation_code_text,
 };
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::PolicyEvent;
-use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
 ///  Sibling the reader might
@@ -142,7 +142,7 @@ fn incomplete(
         // `vec![...]` is a macro building an owned list from literal items.
         events: vec![PolicyEvent::EngineFailure {
             code: EngineFailureCode::CoreIncomplete,
-            hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::EngineFailureHint::OfCode,
+            hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::OfCode,
             message,
             // `None` is the "absent" case of `Option`.
             trigger: None,

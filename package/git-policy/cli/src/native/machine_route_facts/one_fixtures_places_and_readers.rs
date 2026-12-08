@@ -92,7 +92,7 @@ use crate::worktree_clone_mount::{
 use crate::worktree_clone_mount_handler::handler_install_paths::ROOT_MODE_INSTALL_PATH;
 /// The version of the record's own format,
 /// which the document a control writes carries.
-use crate::worktree_clone_mount_handler::record_checkout_mode::RECORD_VERSION;
+use crate::worktree_clone_mount_handler::record_checkout_mode_record::RECORD_VERSION;
 /// The handler's reader of the readiness record.
 use crate::worktree_clone_mount_protocol::ReadinessFile;
 /// The folder the handler files its receipts in.

@@ -21,7 +21,7 @@ use super::{
     check_registration,
 };
 use crate::health::doctor_zfs_route::CheckOutcome;
-use crate::health::doctor_zfs_route::handler_checks::PathState;
+use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::PathState;
 use std::path::PathBuf;
 
 /// The slot every control here is about.

@@ -34,19 +34,9 @@
 //! const directory = await store.open('2026-11-02T14-01-07'); // never follows a link
 //! await directory.empty();                           // unlinkat by descriptor, files before subdirectories
 //! ```
-
-/// A directory held open,
-/// which the walk in `discarded_store_directory_walk.rs` holds.
 #[cfg(unix)]
-pub use crate::conflict::discarded_store_directory_walk::Directory;
-/// The plain values of the folder's reader,
-/// which this file and its siblings share.
-pub use crate::conflict::discarded_store_records::{
-    Identity,
-    Interrupted,
-    MAX_DEPTH,
-    Tally,
-};
+use crate::conflict::discarded_store_directory_walk::Directory;
+use crate::conflict::discarded_store_records::Identity;
 
 /// The store a system without descriptor-relative removal has:
 /// none.

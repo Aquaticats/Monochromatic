@@ -35,6 +35,9 @@ use crate::merge::merge_isolation_carry_kept_path::{
     index_after,
     staged_of,
 };
+use crate::merge::merge_isolation_carry_landed::LandedFile;
+use crate::merge::merge_isolation_carry_landed::landed_file_at;
+use crate::merge::merge_isolation_carry_landed::the_file_git_landed;
 /// What one carried path adds to the report.
 use crate::merge::merge_isolation_carry_notice::Report;
 /// Putting one written path into the report the lines are made from.
@@ -56,11 +59,13 @@ use crate::merge::merge_isolation_carry_plans::{
 /// The Git read of one path,
 /// which this file judges and never spells for Git itself.
 use crate::merge::merge_isolation_carry_reads::index_entry_awaiting;
+use crate::merge::merge_isolation_carry_write_failures::CarryFailure;
 /// The write plan of one path.
 use crate::merge::merge_isolation_carry_write_forms::{
     FileWrite,
     IndexWrite,
 };
+use crate::merge::merge_isolation_carry_writes::LockWait;
 /// The one step that lands a batch of writes,
 /// and what it came to.
 use crate::merge::merge_isolation_carry_writes::{
@@ -81,28 +86,11 @@ use crate::merge::merge_isolation_changes::{
 };
 /// The runner the word-level pass is given,
 /// and the Git context every read and write names.
-use crate::merge::merge_second_pass::ContextRunner;
+use crate::merge::merge_second_pass_git_runner::ContextRunner;
 /// The Git context a read and a write take.
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// A path of the worktree.
 use std::path::Path;
-
-/// What Git's own update left at each path,
-/// which tells the merge's own file from a save that accepts it.
-pub use crate::merge::merge_isolation_carry_landed::{
-    LandedFile,
-    landed_file_at,
-    the_file_git_landed,
-};
-/// The paths the merge changes,
-/// read again by whoever holds a `merge_isolation_carry_reads` name.
-pub use crate::merge::merge_isolation_carry_reads::{
-    changes_between,
-    changes_between_awaiting,
-};
-/// Why a carry stopped.
-pub use crate::merge::merge_isolation_carry_write_failures::CarryFailure;
-pub use crate::merge::merge_isolation_carry_writes::LockWait;
 
 /// What the capture and the merge's change say about one path,
 /// and the context this step's reads and the layer merge start from.
@@ -117,14 +105,6 @@ use crate::merge::merge_isolation_carry_apply_at_the_worktree_top::{
     old_entry_of,
     rooted,
     runner_of,
-};
-/// The two writes that put a path back without a merge,
-/// named here so a caller of the carry keeps one path.
-pub use crate::merge::merge_isolation_carry_apply_clear_and_restore::{
-    clear,
-    clear_awaiting,
-    restore,
-    restore_awaiting,
 };
 
 /// What:

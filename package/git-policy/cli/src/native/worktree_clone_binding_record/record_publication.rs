@@ -41,8 +41,8 @@ use super::registration_home::{
     origin_inventory_name,
     record_staging_name,
 };
-use crate::foundation::private_storage::{
-    PRIVATE_FILE_MODE,
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::PRIVATE_FILE_MODE;
+use crate::foundation::a_record_read_with_the_reason_it_was_refused::{
     ReadRefusal,
     open_regular_file,
 };

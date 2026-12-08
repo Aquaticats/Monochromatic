@@ -19,7 +19,7 @@
 //! ```
 
 use crate::foundation::json_record::quote;
-use crate::worktree::worktree_add_binding::{
+use crate::worktree::worktree_add_binding_record::{
     Recorded,
     decode_record,
 };
@@ -246,7 +246,7 @@ pub(crate) fn registration_directory(destination: &Path) -> Option<PathBuf> {
     //  its trailing newlines removed, so a path holding a newline is whole and the remedy never names another repository.
     let pointer: Vec<u8> = crate::foundation::plain_file::read_plain_file(
         destination.join(POINTER).as_path(),
-        crate::worktree::worktree_convert_inspection::GIT_FILE_LIMIT,
+        crate::worktree::worktree_convert_candidate::GIT_FILE_LIMIT,
     )
     .ok()?;
     let resolved: PathBuf =
@@ -485,7 +485,9 @@ pub fn settle_text(
                 }
                 PointerPresence::Absent => {
                     let Some(child) =
-                        crate::worktree::worktree_add_binding::running_child_of(text.as_str())
+                        crate::worktree::worktree_add_binding_record::running_child_of(
+                            text.as_str(),
+                        )
                     else {
                         return unnamed_child_settlement(record);
                     };
@@ -527,7 +529,7 @@ pub fn settle_text(
                 clear_the_waiting_index(admin.as_path());
             }
             let owes_a_copy: bool =
-                crate::worktree::worktree_add_binding::owed_copy_of(text.as_str()).is_some();
+                crate::worktree::worktree_add_binding_record::owed_copy_of(text.as_str()).is_some();
             if let Some(admin) = registered.as_ref()
                 && add_is_finished(destination.as_path(), admin.as_path())
             {
@@ -586,7 +588,7 @@ pub fn settle_text(
             // As above: the rung's waiting index names nothing a person needs once the add is reported.
             clear_the_waiting_index(binding.admin.as_path());
             let owes_a_copy: bool =
-                crate::worktree::worktree_add_binding::owed_copy_of(text.as_str()).is_some();
+                crate::worktree::worktree_add_binding_record::owed_copy_of(text.as_str()).is_some();
             if add_is_finished(binding.destination.as_path(), binding.admin.as_path()) {
                 // As above: a record that names the copy still owed stays, because a command in that worktree can make it.
                 return Settlement {

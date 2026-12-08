@@ -7,7 +7,7 @@
 //! and the two names it writes.
 
 use super::*;
-use crate::landing::work_item::{
+use crate::landing::work_item_state_directories_and_claim_names::{
     FAILED,
     PENDING,
     state_directory,
@@ -30,10 +30,18 @@ use crate::worktree::worktree_ladder_test_support::{
     subvolume_repository,
     tracked,
 };
+use crate::worktree::worktree_snapshot_ahead_asks::AHEAD_REFERENCE;
+use crate::worktree::worktree_snapshot_ahead_asks::AheadService;
+use crate::worktree::worktree_snapshot_ahead_asks::request_item;
 use crate::worktree::worktree_snapshot_ahead_claim::{
     identity_of_name,
     look_for_a_snapshot_ahead,
 };
+use crate::worktree::worktree_snapshot_ahead_names::AHEAD_KEPT;
+use crate::worktree::worktree_snapshot_ahead_names::AHEAD_OLDEST;
+use crate::worktree::worktree_snapshot_ahead_names::AHEAD_PREFIX;
+use crate::worktree::worktree_snapshot_ahead_names::ahead_name;
+use crate::worktree::worktree_snapshot_ahead_names::kept_in;
 use crate::worktree::worktree_snapshot_source::choose_snapshot_source;
 use std::cell::RefCell;
 use std::time::{
@@ -99,7 +107,7 @@ fn stage_of(
 ) -> PathBuf {
     return fixture.repo.join(format!(
         "{}{name}",
-        crate::worktree_copying::worktree_copy_selection::STAGE_PREFIX
+        crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX
     ));
 }
 
@@ -115,7 +123,7 @@ fn make_one_ahead(fixture: &Fixture) -> OsString {
     let verdict = crate::worktree::worktree_snapshot_ahead_job::snapshot_ahead(&item);
     assert_eq!(
         verdict,
-        crate::landing::service_work::Verdict::Done,
+        crate::landing::service_work_handlers_and_verdicts::Verdict::Done,
         "the service makes one snapshot ahead"
     );
     let made: Vec<OsString> = kept_in(fixture.pool.as_path(), fixture.repo.as_path());
@@ -270,26 +278,28 @@ fn btrfs_the_add_stops_waiting_when_the_service_gave_its_request_up() {
     };
     let stage: PathBuf = stage_of(&fixture, "given-up");
     let git_dir: PathBuf = fixture.repo.join(".git");
-    let work: PathBuf = crate::landing::service_work::work_directory(git_dir.as_path());
+    let work: PathBuf = crate::landing::service_work_acceptable_records_and_claims::work_directory(
+        git_dir.as_path(),
+    );
     let handed: RefCell<Vec<OsString>> = RefCell::new(Vec::new());
     let service: AheadService<'_> = AheadService {
         ask: &|| {
             // The service answers this request once and gives it up, as one refused for good does.
-            let asked: WorkItem = crate::worktree::worktree_snapshot_ahead::ask_with(
+            let asked: WorkItem = crate::worktree::worktree_snapshot_ahead_asks::ask_with(
                 git_dir.as_path(),
                 fixture.repo.as_path(),
                 fixture.pool.as_path(),
             )?;
             let id: String = asked.id();
             std::fs::rename(
-                crate::landing::work_item::state_directory(
+                crate::landing::work_item_state_directories_and_claim_names::state_directory(
                     work.as_path(),
-                    crate::landing::work_item::PENDING,
+                    crate::landing::work_item_state_directories_and_claim_names::PENDING,
                 )
                 .join(id.as_str()),
-                crate::landing::work_item::state_directory(
+                crate::landing::work_item_state_directories_and_claim_names::state_directory(
                     work.as_path(),
-                    crate::landing::work_item::FAILED,
+                    crate::landing::work_item_state_directories_and_claim_names::FAILED,
                 )
                 .join(id.as_str()),
             )
@@ -496,7 +506,7 @@ fn btrfs_the_service_makes_snapshots_ahead_up_to_what_an_add_keeps() {
         .expect("a request");
         assert_eq!(
             crate::worktree::worktree_snapshot_ahead_job::snapshot_ahead(&item),
-            crate::landing::service_work::Verdict::Done,
+            crate::landing::service_work_handlers_and_verdicts::Verdict::Done,
             "snapshot {made} is made"
         );
         assert_eq!(
@@ -512,7 +522,10 @@ fn btrfs_the_service_makes_snapshots_ahead_up_to_what_an_add_keeps() {
     .expect("a request");
     let verdict = crate::worktree::worktree_snapshot_ahead_job::snapshot_ahead(&beyond);
     assert!(
-        matches!(verdict, crate::landing::service_work::Verdict::Skipped(_)),
+        matches!(
+            verdict,
+            crate::landing::service_work_handlers_and_verdicts::Verdict::Skipped(_)
+        ),
         "the pool is full, so nothing more is made: {verdict:?}"
     );
     assert_eq!(
@@ -538,7 +551,10 @@ fn btrfs_a_record_that_names_another_tree_makes_no_snapshot() {
     .expect("a request");
     let verdict = crate::worktree::worktree_snapshot_ahead_job::snapshot_ahead(&item);
     assert!(
-        matches!(verdict, crate::landing::service_work::Verdict::Failed(_)),
+        matches!(
+            verdict,
+            crate::landing::service_work_handlers_and_verdicts::Verdict::Failed(_)
+        ),
         "the record names a tree its Git directory does not own: {verdict:?}"
     );
     assert!(kept_in(fixture.pool.as_path(), other.as_path()).is_empty());
@@ -680,7 +696,7 @@ fn a_stale_snapshot_is_deleted_by_the_path_the_service_is_given() {
     assert_eq!(item.parent, root.join(&name).display().to_string());
     assert_eq!(
         item.branch_ref,
-        crate::worktree::worktree_remove_hand_over::DELETE_REFERENCE
+        crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::DELETE_REFERENCE
     );
     assert_eq!(item.oid.len(), 64);
     let again: WorkItem = deletion_item(
@@ -709,7 +725,9 @@ fn a_delete_the_service_gave_up_on_is_queued_again() {
     let git_dir: PathBuf = repo.join(".git");
     std::fs::create_dir_all(git_dir.as_path()).expect("a Git directory");
     let pool: PathBuf = pool_folder(git_dir.as_path());
-    let work: PathBuf = crate::landing::service_work::work_directory(git_dir.as_path());
+    let work: PathBuf = crate::landing::service_work_acceptable_records_and_claims::work_directory(
+        git_dir.as_path(),
+    );
     let name: OsString = ahead_name(repo.as_path(), SystemTime::UNIX_EPOCH).expect("a name");
     let id: String = deletion_item(git_dir.as_path(), pool.as_path(), name.as_os_str()).id();
     hand_over_with(

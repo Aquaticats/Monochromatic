@@ -33,14 +33,7 @@
 //! expect(step.attach(one)).toEqual({ kind: 'refused', step: 'walk' });   // anything else at the slot
 //! ```
 
-use super::{
-    AttachRequest,
-    AttachStepOutcome,
-    CloneAttachStep,
-    CloneMountCall,
-    RealAttachStep,
-    RollbackCalls,
-};
+use super::RealAttachStep;
 use crate::subvolume::fs_beneath_mount_facts::mount_id_of;
 use crate::testing::root_namespace_test_support::in_a_root_namespace;
 use crate::testing::standing_slot_mounts::{
@@ -55,6 +48,15 @@ use crate::worktree_clone_mount::{
     Placement,
     publish_parent_identity_under_root_control,
     publish_slot_identity_under_root_control,
+};
+use crate::worktree_clone_mount_handler::sweep_attach_step_answers::{
+    AttachRequest,
+    AttachStepOutcome,
+};
+use crate::worktree_clone_mount_handler::sweep_attach_step_calls::{
+    CloneAttachStep,
+    CloneMountCall,
+    RollbackCalls,
 };
 use crate::worktree_clone_mount_handler::sweep_standing_mounts::{
     LiveStandingMounts,

@@ -20,7 +20,7 @@
 //! export const promote = (workDir, id): boolean => rename(held/id, pending/id);
 //! ```
 
-use crate::foundation::private_storage::create_private_directory_all;
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::foundation::private_storage_replacing_a_record::{
     replace_private_file,
     replace_private_file_unsynced,

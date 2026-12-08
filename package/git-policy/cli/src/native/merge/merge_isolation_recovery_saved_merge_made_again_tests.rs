@@ -20,7 +20,6 @@
 //! expect(outcomes[0].action).toEqual('merged-again'); expect(await keptRefs()).toEqual([]);
 //! ```
 
-use super::super::*;
 use super::fixtures::{
     A_CONTROLS_MERGE,
     World,
@@ -33,6 +32,7 @@ use crate::merge::merge_isolation_journal::{
     MergeIntent,
     write_merge_intent,
 };
+use crate::merge::merge_isolation_recovery_record::MergeRecoveryAction;
 use crate::merge::merge_isolation_recovery_records::recover_interrupted_merges;
 use crate::testing::test_support::{
     git,
@@ -380,7 +380,7 @@ fn a_saved_merge_over_the_persons_own_bytes_stays_on_its_side_ref() {
 #[test]
 fn a_saved_merge_that_captured_the_persons_work_stays_on_its_side_ref() {
     let world: World = world("merge-recovery-made-again-capture");
-    let context: crate::transaction::transaction_git::GitContext =
+    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
         crate::testing::test_support::git_context();
     std::fs::write(world.repo.join("f.txt"), b"the person's own line\n")
         .expect("the person's file");

@@ -5,6 +5,25 @@
 //! elsewhere reported by the fixture helper).
 
 use super::*;
+use crate::subvolume::fs_btrfs_ioctl_argument_structures::SubvolumeInfoArgs;
+use crate::subvolume::fs_btrfs_ioctl_argument_structures::VolArgs;
+use crate::subvolume::fs_btrfs_ioctl_argument_structures::VolArgsV2;
+use crate::subvolume::fs_btrfs_ioctl_request_numbers::BTRFS_IOC_GET_SUBVOL_INFO;
+use crate::subvolume::fs_btrfs_ioctl_request_numbers::BTRFS_IOC_INO_LOOKUP;
+use crate::subvolume::fs_btrfs_ioctl_request_numbers::BTRFS_IOC_SNAP_CREATE_V2;
+use crate::subvolume::fs_btrfs_ioctl_request_numbers::BTRFS_IOC_SNAP_DESTROY;
+use crate::subvolume::fs_btrfs_ioctl_request_numbers::BTRFS_IOC_SNAP_DESTROY_V2;
+use crate::subvolume::fs_btrfs_ioctl_request_numbers::BTRFS_IOC_SUBVOL_CREATE;
+use crate::subvolume::fs_btrfs_ioctl_request_numbers::GENERIC_IOC_LAYOUT;
+use crate::subvolume::fs_btrfs_ioctl_request_numbers::HOST_IOC_LAYOUT;
+use crate::subvolume::fs_btrfs_ioctl_request_numbers::PARISC_IOC_LAYOUT;
+use crate::subvolume::fs_btrfs_ioctl_request_numbers::SUBVOLUME_INFO_BYTES;
+use crate::subvolume::fs_btrfs_ioctl_request_numbers::VOLUME_ARGUMENT_BYTES;
+use crate::subvolume::fs_btrfs_ioctl_request_numbers::WIDE_DIRECTION_IOC_LAYOUT;
+use crate::subvolume::fs_btrfs_ioctl_request_numbers::ioc_read_with;
+use crate::subvolume::fs_btrfs_ioctl_request_numbers::ioc_read_write_with;
+use crate::subvolume::fs_btrfs_ioctl_request_numbers::ioc_write;
+use crate::subvolume::fs_btrfs_ioctl_request_numbers::ioc_write_with;
 use crate::subvolume::fs_btrfs_test_support::{
     btrfs_fixture,
     removal_allowed,

@@ -67,10 +67,10 @@
 mod copy_removal;
 /// The install and the two faces that wait for it.
 #[path = "package_repair_toolchain_install.rs"]
-mod install;
+pub mod install;
 /// The one reading of a worktree's launcher directory both faces decide from.
 #[path = "package_repair_toolchain_launcher_records.rs"]
-mod launcher_records;
+pub mod launcher_records;
 /// The words and bounds this module reads and prints with.
 #[path = "package_repair_toolchain_names_and_bounds.rs"]
 mod names_and_bounds;
@@ -83,18 +83,6 @@ pub(crate) use self::install::{
     ToolchainNeed,
     need_within_the_budget,
 };
-/// The toolchain repair,
-/// for a caller on its own thread and for one on the runtime.
-pub use self::install::{
-    repair_toolchain,
-    repair_toolchain_awaiting,
-};
-/// The launcher records of a worktree that name another checkout's lock file.
-pub use self::launcher_records::stale_launch_records;
-/// The command a person runs to finish the repair,
-/// which is the repository's own task,
-/// and which this module names for the callers that already read it here.
-pub use crate::repair::the_commands_a_repair_prints::MANUAL_COMMAND;
 
 // The slots this module's controls reach through `super::`,
 // re-exported so a control sees the whole module;

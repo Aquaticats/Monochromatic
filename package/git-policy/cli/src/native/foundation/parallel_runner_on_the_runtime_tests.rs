@@ -10,6 +10,7 @@
 use super::*;
 use crate::foundation::blocking_jobs_within_the_budget::budgeted_blocking_jobs;
 use crate::foundation::parallel_runner::Event;
+use crate::foundation::what_a_failed_run_says_to_a_person::OrderedRunError;
 use crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start;
 use crate::testing::parallel_test_support::{
     PATIENCE,

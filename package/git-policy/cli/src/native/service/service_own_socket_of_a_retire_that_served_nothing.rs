@@ -38,11 +38,9 @@
 //! ```
 
 use crate::service::service_instance::socket_unit_instance;
-use crate::service::systemd_dbus::{
-    Bus,
-    EXCHANGE_WAIT,
-    session_bus_path,
-};
+use crate::service::systemd_dbus::Bus;
+use crate::service::systemd_dbus_manager_calls_and_error_names::EXCHANGE_WAIT;
+use crate::service::systemd_dbus_session_address::session_bus_path;
 use crate::service::systemd_dbus_the_calls_a_stop_asks::stop_one_unit_alone;
 
 /// What:

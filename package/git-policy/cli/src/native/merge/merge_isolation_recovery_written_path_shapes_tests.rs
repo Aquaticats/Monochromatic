@@ -14,7 +14,6 @@
 //! expect(lstat(path).mode).toBe(theModeGitChecksOut(world, path));
 //! ```
 
-use super::super::*;
 use super::fixtures::{
     World,
     aside_names,
@@ -31,6 +30,7 @@ use super::readings::{
     snapshot,
     the_mode_git_checks_out,
 };
+use crate::merge::merge_isolation_recovery_record::MergeRecoveryAction;
 use crate::testing::test_support::{
     git,
     git_text,

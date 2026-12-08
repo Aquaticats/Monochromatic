@@ -6,24 +6,28 @@
 //!  (`testing/process_wide_state_child_test_support.rs`,
 //!  issue 6522).
 
-use super::*;
-use crate::landing::service_messages::ClientFailure;
+use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::service::service_client_listen_and_ask_to_retire::read_message;
-use crate::service::service_protocol::{
+use crate::service::service_client_send_and_wait::submit;
+use crate::service::service_client_settings_and_watches::Activation;
+use crate::service::service_client_settings_and_watches::ClientConfig;
+use crate::service::service_client_the_failure_a_person_reads::read_only_failure;
+use crate::service::service_client_what_a_request_came_to::Submitted;
+use crate::service::service_protocol_decode_service_answers::decode_service;
+use crate::service::service_protocol_encode_service_messages::encode_service;
+use crate::service::service_protocol_messages_and_name_checks::{
     ClientMessage,
     CommitRequest,
     HEARTBEAT_EVERY,
     HEARTBEAT_SILENCE,
     ServiceMessage,
-    encode_service,
 };
-use crate::service::service_protocol::{
+use crate::service::service_protocol_messages_and_name_checks::{
     PROTOCOL_VERSION,
     RELEASE,
-    decode_service,
 };
 /// The socket a stand-in service listens on and the address it names.
-use crate::service::service_server::Bind;
+use crate::service::service_server_socket_binding::Bind;
 use std::io::{
     BufReader,
     Write,
@@ -140,7 +144,7 @@ fn a_read_only_failure_is_the_frozen_move_one_only_when_the_move_record_covers_t
 /// which is the refusal two runs' commits met on 2026-11-12.
 #[test]
 fn a_sent_commit_carries_the_programs_of_this_command() {
-    use crate::service::service_protocol::decode_client;
+    use crate::service::service_protocol_decode_lines_to_messages::decode_client;
     use std::io::BufRead;
     let name: String = an_address("carries-programs");
     let service: UnixListener = a_listener_on(name.as_str());
@@ -400,8 +404,8 @@ fn a_request_that_was_never_sent_keeps_the_answer_that_nothing_answered() {
         failure,
         ClientFailure::DidNotStart {
             unit: None,
-            answer: crate::landing::service_messages::ManagerLastWords::Silent,
-            asked: crate::landing::service_messages::RequestedStart::Nothing
+            answer: crate::landing::service_messages_the_failures_a_person_can_meet::ManagerLastWords::Silent,
+            asked: crate::landing::service_messages_the_failures_a_person_can_meet::RequestedStart::Nothing
         },
         "nothing was sent, so nothing landed"
     );
@@ -516,7 +520,9 @@ fn a_commit_the_person_interrupts_is_withdrawn_and_never_lands() {
                 "{words}"
             );
             assert!(
-                words.contains(crate::landing::service_messages::NOTHING_CHANGED),
+                words.contains(
+                    crate::landing::service_messages_what_a_failure_gives_a_person::NOTHING_CHANGED
+                ),
                 "{words}"
             );
         },
@@ -651,13 +657,13 @@ fn a_request_of_many_changes(id: &str) -> CommitRequest {
         while path.len() < A_PATH_THIS_LONG {
             path.push('p');
         }
-        request
-            .changes
-            .push(crate::service::service_protocol::Change {
+        request.changes.push(
+            crate::service::service_protocol_messages_and_name_checks::Change {
                 path: std::path::PathBuf::from(path),
                 mode: 33_188,
                 blob: Some(String::from("0123456789abcdef0123456789abcdef01234567")),
-            });
+            },
+        );
     }
     return request;
 }

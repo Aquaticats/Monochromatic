@@ -22,7 +22,7 @@
 //! }
 //! ```
 
-use crate::landing::service_index_lock::IndexLock;
+use crate::landing::service_index_hold::IndexLock;
 use crate::landing::service_land_attempt_batch_built::WhatTheBatchBuilt;
 use crate::landing::service_land_attempt_index_lock::Held;
 use crate::landing::service_land_attempt_values::TheAttempt;
@@ -39,13 +39,13 @@ use crate::landing::service_land_reference_lock::{
     Waiting,
     wait_out_the_reference_locks,
 };
-use crate::service::service_journal::{
+use crate::service::service_journal_file_names::{
     OPEN_EXTENSION,
     batch_path,
-    remove_start,
 };
-use crate::service::service_protocol::FailureCode;
-use crate::transaction::transaction_git::GitOutput;
+use crate::service::service_journal_records_read_from_the_journal::remove_start;
+use crate::service::service_protocol_messages_and_name_checks::FailureCode;
+use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
 use std::time::Instant;
 
 /// What a refused branch write of one attempt came to.
@@ -118,7 +118,7 @@ pub(crate) fn judge_the_refused_move(
         );
         match wait_out_the_reference_locks(
             the.lock_roots.as_slice(),
-            &crate::lock::stale_ref_locks::Judge::here(),
+            &crate::lock::stale_ref_lock_judge::Judge::here(),
             deadline,
         ) {
             // Nothing stands any more and the bound for waiting on one has not passed: the branch is where it was,

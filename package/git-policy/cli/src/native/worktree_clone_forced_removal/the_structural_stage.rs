@@ -42,15 +42,13 @@ use crate::worktree_clone_forced_removal::descriptor_calls::{
 };
 use crate::worktree_clone_forced_removal::forced_removal_words::RefusalWord;
 use crate::worktree_clone_forced_removal::holder_preflight::Route;
-use crate::worktree_clone_forced_removal::mount_namespace_child::{
-    ActReport,
-    run_in,
-};
+use crate::worktree_clone_forced_removal::mount_namespace_child::run_in;
 use crate::worktree_clone_forced_removal::receiver_closure::MountRow;
 use crate::worktree_clone_forced_removal::recorded_handle::{
     mount_id_of,
     open_from_the_handle,
 };
+use crate::worktree_clone_forced_removal::the_childs_report::ActReport;
 use std::ffi::CString;
 use std::os::fd::AsRawFd;
 
@@ -84,7 +82,7 @@ pub fn make_the_way_ready(
             };
         })?;
     let mount_id: u64 = match report.outcome {
-        crate::worktree_clone_forced_removal::mount_namespace_child::ActOutcome::Done => report
+        crate::worktree_clone_forced_removal::the_childs_report::ActOutcome::Done => report
             .detail
             .split('|')
             .next()

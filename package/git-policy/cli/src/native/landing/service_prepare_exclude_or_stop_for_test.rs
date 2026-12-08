@@ -22,7 +22,7 @@ use crate::commit::private_index_request::CaptureIndexes;
 /// which the landing's owed-index update owns.
 use crate::landing::owed_index_update::exclude_or_stop;
 use crate::landing::service_land_start::IndexWitness;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::transaction::transaction_journal::TransactionMode;
 
 /// What:

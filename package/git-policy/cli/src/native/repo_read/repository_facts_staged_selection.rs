@@ -20,6 +20,8 @@ use crate::command::rule_add_explicit::{
     whole_worktree_query_arguments,
 };
 use crate::command::rule_worktree_dirty::nul_separated_paths;
+use crate::repo_read::repository_facts_git_provider::GitFacts;
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// What:
 ///  `use` brings names from sibling files into this file;
 ///  `super::` means "the parent
@@ -33,9 +35,7 @@ use crate::command::rule_worktree_dirty::nul_separated_paths;
 /// ```ts
 /// import { stagedSelection } from './repository_facts.ts';
 /// ```
-use crate::repo_read::git_metadata::MetadataOutput;
-use crate::repo_read::repository_facts_git_provider::GitFacts;
-use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
 

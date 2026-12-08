@@ -4,6 +4,7 @@
 //! and a lock no clean touched must not be written again.
 
 use super::*;
+use crate::repair::package_repair_cargo_lock_names::LOCK_FILE;
 use crate::testing::test_support::{
     fixture,
     remove,

@@ -38,12 +38,7 @@
 /// Import the process's runtime,
 /// which the synchronous face enters.
 use crate::foundation::lazy_runtime::run_on_runtime;
-/// Import what a finished clone holds,
-/// which of the process's places its steps take,
-/// the entry kinds it reads,
-/// the size below which it stays on one thread,
-/// and the runner of one step.
-pub use crate::repair::package_repair_tree_clone_entries_and_places::Cloned;
+use crate::repair::package_repair_tree_clone_entries_and_places::Cloned;
 /// Import what a walk of the source finds at one path,
 /// which of the process's places its steps take,
 /// the size below which it stays on one thread,

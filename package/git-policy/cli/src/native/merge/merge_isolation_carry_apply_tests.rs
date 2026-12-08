@@ -6,9 +6,14 @@
 
 use super::*;
 use crate::merge::merge_isolation_carry::capture_work;
+use crate::merge::merge_isolation_carry_apply_clear_and_restore::clear;
+use crate::merge::merge_isolation_carry_apply_clear_and_restore::restore;
+use crate::merge::merge_isolation_carry_landed::LandedFile;
 use crate::merge::merge_isolation_carry_parts::Capture;
+use crate::merge::merge_isolation_carry_reads::changes_between;
 /// The ref of its own that keeps the capture's objects from `git gc`.
 use crate::merge::merge_isolation_carry_ref::keep_capture;
+use crate::merge::merge_isolation_carry_writes::LockWait;
 use crate::testing::test_support::{
     fixture,
     git,

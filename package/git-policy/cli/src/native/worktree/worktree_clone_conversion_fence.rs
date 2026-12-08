@@ -36,41 +36,15 @@
 //!
 
 use crate::foundation::diagnostic_log::debug;
-use crate::transaction::transaction_git::GitContext;
-/// The change a rung cannot serve,
-/// and why,
-/// re-exported so every caller of this fence names it here.
-pub use crate::worktree::worktree_change_a_rung_cannot_serve::{
-    ChangeNotServed,
-    WhyNotServed,
-};
-/// How many paths a rule of their own converts,
-/// and the share that declines the rung,
-/// re-exported so every caller of this fence names them here.
-pub use crate::worktree::worktree_clone_conversion_decline::{
-    DECLINE_PATHS_FLOOR,
-    DECLINE_SHARE_DIVISOR,
-    converting_paths,
-    declines,
-};
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::worktree::worktree_change_a_rung_cannot_serve::ChangeNotServed;
+use crate::worktree::worktree_change_a_rung_cannot_serve::WhyNotServed;
 use crate::worktree::worktree_clone_conversion_decline::{
     MODE_SYMLINK,
     MODE_TYPE_MASK,
 };
-/// The attributes half of the fence,
-/// re-exported so every caller of this fence names it here.
-pub use crate::worktree::worktree_clone_conversion_fence_attributes::{
-    AttributeFence,
-    fence_the_attributes,
-    refuse_untracked_attributes,
-};
-/// The one Git run that writes the paths the fence leaves to Git,
-/// re-exported so every caller of this fence names it here.
-pub use crate::worktree::worktree_clone_conversion_fence_write::{
-    checkout_index_through_git,
-    checkout_index_through_the_index_at,
-    write_through_git,
-};
+use crate::worktree::worktree_clone_conversion_fence_attributes::AttributeFence;
+use crate::worktree::worktree_clone_conversion_fence_attributes::fence_the_attributes;
 use crate::worktree::worktree_clone_conversion_git_reads::{
     BlobSizes,
     blob_sizes,

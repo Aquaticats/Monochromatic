@@ -13,6 +13,8 @@
 //! a decisive configuration key) is declined.
 
 use super::*;
+use crate::repo_read::repo_read_query_request_answer_and_context::Answer;
+use crate::repo_read::repo_read_query_request_answer_and_context::Query;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
 use crate::testing::test_support::{

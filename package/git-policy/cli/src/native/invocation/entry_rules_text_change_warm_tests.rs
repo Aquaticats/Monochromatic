@@ -72,7 +72,8 @@ fn a_rules_file_behind_a_link_is_marked_and_a_link_to_a_named_pipe_is_refused_at
     );
     std::fs::remove_file(link.as_path()).expect("the link goes");
     let pipe: PathBuf = root.join("linked-rules.txt");
-    crate::subvolume::subvolume_sync_attrs::make_fifo(pipe.as_path(), 0o600).expect("named pipe");
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(pipe.as_path(), 0o600)
+        .expect("named pipe");
     let bounded: PathBuf = root.clone();
     let read: Option<Result<u64, NoDigest>> =
         crate::testing::test_support::finished_within(move || {
@@ -119,7 +120,8 @@ fn a_rules_file_behind_a_link_is_marked_and_a_link_to_a_named_pipe_is_refused_at
 fn a_rules_file_that_is_a_named_pipe_is_refused_at_once_and_the_line_names_it() {
     let root: PathBuf = fixture("rules-text-pipe");
     let pipe: PathBuf = root.join("rules.fifo");
-    crate::subvolume::subvolume_sync_attrs::make_fifo(pipe.as_path(), 0o600).expect("named pipe");
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(pipe.as_path(), 0o600)
+        .expect("named pipe");
     config_naming(root.as_path(), "rules.fifo");
     let bounded: PathBuf = root.clone();
     let read: Option<Result<u64, NoDigest>> =

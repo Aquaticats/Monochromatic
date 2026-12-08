@@ -35,35 +35,20 @@
 //!  and `step_output_ceiling_carried_by_the_wait.rs` carries the ceiling and says which enforcer ends the step at it.
 //!  `rust/max-lines` splits a file by role,
 //!  and these are the roles around the read itself.
-
-pub use super::step_output_ceiling_carried_by_the_wait::{
-    CarriedCeiling,
-    CeilingWhy,
-    TheWatchOfAStep,
-    carried_by,
-    carried_for,
-};
-pub use super::step_output_held_open_by_a_program_the_step_started::{
-    OUTPUT_DRAIN_AFTER_EXIT,
-    is_output_held_open,
-};
 use super::step_output_held_open_by_a_program_the_step_started::{
     OutputHeldOpen,
     error_cut_short_text,
 };
-pub use super::step_output_pipes_attached_before_the_child_starts::{
-    StepPipes,
-    attach_pipes,
-    attach_pipes_awaiting,
-    release_write_ends,
-};
 use crate::foundation::lazy_runtime::run_on_runtime;
 use crate::process::child_awaited_through_a_pidfd::adopt;
-use crate::process::process_use::{
+use crate::process::process_use_targets_and_answers::{
     ProcessUser,
     UseScan,
     UseTarget,
 };
+use crate::process::step_output_ceiling_carried_by_the_wait::CarriedCeiling;
+use crate::process::step_output_held_open_by_a_program_the_step_started::OUTPUT_DRAIN_AFTER_EXIT;
+use crate::process::step_output_pipes_attached_before_the_child_starts::StepPipes;
 use std::os::fd::AsFd as _;
 use std::process::{
     Child,

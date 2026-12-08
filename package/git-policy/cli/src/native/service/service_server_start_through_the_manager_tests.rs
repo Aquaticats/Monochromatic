@@ -350,7 +350,7 @@ fn the_start_through_the_manager_wraps_the_bases_own_words() {
     // const server: ServerToStart = { address: { path: socket }, directory, runtimeDir: root, instance: '3f9a', gitDir: '/repo/.git', journal: join(root, 'journal'), git: '/usr/bin/git', program: '/bin/git', manager: undefined };
     // ```
     let server: ServerToStart = ServerToStart {
-        address: crate::service::service_server::Bind::Path(socket),
+        address: crate::service::service_server_socket_binding::Bind::Path(socket),
         directory,
         runtime_dir: root.clone(),
         instance: String::from("3f9a"),

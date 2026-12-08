@@ -19,7 +19,7 @@ use crate::foundation::standard_error_off_the_calling_thread::{
     StandardErrorHand,
     StandardErrorOffTheCallingThread,
 };
-use crate::landing::service_messages::rebuild_notice;
+use crate::landing::service_messages_of_a_wait_for_the_service::rebuild_notice;
 use crate::service::wait_ceilings::MOVED_BRANCH_REBUILD_CEILING;
 
 /// The environment variable that sets the ceiling of the rebuilding in whole seconds,
@@ -124,7 +124,7 @@ mod tests;
 /// ```
 pub(crate) enum AfterAPrepareAgain {
     /// What this preparation captured is merged onto the branch by the next one.
-    Retry(crate::landing::service_replay::Captured),
+    Retry(crate::landing::service_replay_the_captured_change::Captured),
     /// The command stops,
     /// naming the branch.
     Stopped(crate::commit::commit_transaction::TransactionStop),
@@ -136,9 +136,9 @@ pub(crate) enum AfterAPrepareAgain {
 pub(crate) fn after_a_prepare_again(
     native: bool,
     amend: bool,
-    ready: &crate::landing::service_prepare::Ready,
+    ready: &crate::landing::service_prepare_ready_shapes::Ready,
     invocation: &crate::commit::commit_transaction::CommitInvocation<'_>,
-    landed: Vec<crate::service::service_protocol::LandedCapture>,
+    landed: Vec<crate::service::service_protocol_messages_and_name_checks::LandedCapture>,
     attempt: usize,
     first_build_began: std::time::Instant,
 ) -> AfterAPrepareAgain {
@@ -149,8 +149,8 @@ pub(crate) fn after_a_prepare_again(
     }
     let branch: String = ready.reference.short().spoken();
     if !may_rebuild(branch.as_str(), attempt + 1, first_build_began) {
-        let failure: crate::landing::service_messages::ClientFailure =
-            crate::landing::service_messages::ClientFailure::BranchKeepsChanging {
+        let failure: crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure =
+            crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure::BranchKeepsChanging {
                 branch,
                 times: attempt + 1,
             };
@@ -158,7 +158,7 @@ pub(crate) fn after_a_prepare_again(
             failure,
         ));
     }
-    return match crate::landing::service_replay::retry_of(
+    return match crate::landing::service_replay_the_captured_change::retry_of(
         invocation.context,
         invocation.cwd,
         ready,

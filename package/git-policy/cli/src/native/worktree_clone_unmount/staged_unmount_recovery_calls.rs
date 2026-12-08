@@ -19,7 +19,6 @@
 //! const removed = unbindTheLeftover(sweep, record, folder, slot, cloneMountId);
 //! ```
 
-use super::staged_folder_record::StagedFolderRecord;
 use super::staged_unmount_held::{
     HeldOutcome,
     HeldUnmount,
@@ -32,6 +31,7 @@ use super::staged_unmount_recovery_outcome::{
 use super::staged_unmount_recovery_reads::prove_nothing_stands;
 use crate::foundation::diagnostic_log::debug;
 use crate::subvolume::fs_mount_options::MountFacts;
+use crate::worktree_clone_unmount::staged_folder_record_text::StagedFolderRecord;
 use std::path::Path;
 
 /// Module tag for diagnostics,

@@ -112,8 +112,8 @@ fn an_alternate_index_is_reported_apart_from_the_real_one() {
         OsString::from("GIT_INDEX_FILE"),
         repo.join("alternate").into_os_string(),
     ));
-    let context: crate::transaction::transaction_git::GitContext =
-        crate::transaction::transaction_git::GitContext {
+    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+        crate::transaction::transaction_git_request_and_reply_types::GitContext {
             real_git: PathBuf::from(REAL_GIT),
             overlay,
             global_prefix: Vec::new(),
@@ -146,9 +146,9 @@ fn a_line_feed_in_the_repository_name_keeps_its_own_paths() {
     std::fs::create_dir_all(repo.as_path()).expect("repository root");
     crate::testing::test_support::git(repo.as_path(), &["init", "--quiet"]);
     let mut overlay: Vec<(OsString, OsString)> = isolated_overlay();
-    overlay.extend(crate::repo_read::repo_read_hook::switch_off());
-    let context: crate::transaction::transaction_git::GitContext =
-        crate::transaction::transaction_git::GitContext {
+    overlay.extend(crate::repo_read::the_switch_that_turns_the_answers_off::switch_off());
+    let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
+        crate::transaction::transaction_git_request_and_reply_types::GitContext {
             real_git: PathBuf::from(REAL_GIT),
             overlay,
             global_prefix: Vec::new(),
