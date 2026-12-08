@@ -573,10 +573,10 @@ impl RefusedStart {
 /// and no repair part comes before them, so every refusal of that shadow is two parts
 /// (`package/cargo-shadow/cli/src/refused_start.rs`,
 /// `printed`),
-/// and `mpm-shadow` prints a message of its own parts,
-/// whose status sentence says the number and the shell convention and leaves out that nothing of the tool ran,
-/// with its caller indenting or prefixing it,
-/// and its launcher mode printing a different status sentence again
+/// and `mpm-shadow` prints three parts for a start its launcher mode meets,
+/// whose status part says the number and the shell convention and leaves out that nothing of the tool ran,
+/// and a longer message of its own parts for a start its shadow mode meets,
+/// with that same sentence indented and a separate part saying what completed
 /// (`package/mpm-shadow/cli/src/start_failure.rs`,
 /// `exit_status_sentence`).
 /// A control reads the label, the number and the tool's name out of the printed part itself,

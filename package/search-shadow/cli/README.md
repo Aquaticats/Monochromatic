@@ -979,16 +979,18 @@ so the kernel's own answer reaches the parts below
 A start this crate cannot make prints three parts on standard error
 and ends with status 126,
 each part on a line of its own,
-in that order,
-and a fault this crate has no sentence for prints two:
-the cause and the status,
-with no part naming a repair.
+in that order:
 
 ```text
 search-shadow: could not start `rg` at /usr/bin/rg: <the system's own words>
 search-shadow: what to do: <what to check>
 search-shadow: exit status: <what the number means>
 ```
+
+A fault this crate has no sentence for prints two of those parts,
+the cause and the status,
+with no part naming a repair,
+so a start it cannot make prints two parts or three.
 
 The shape is `pnpm-shadow`'s for the same event,
 and `pnpm-shadow` prints these same three parts for a refused start of its own,
@@ -1003,10 +1005,10 @@ and no repair part comes before them,
 so every refusal of that shadow is two parts
 (`package/cargo-shadow/cli/src/refused_start.rs`,
 `printed`),
-and `mpm-shadow` prints a message of its own parts,
-whose status sentence says the number and the shell convention and leaves out that nothing of the tool ran,
-with its caller indenting or prefixing that sentence,
-and its launcher mode printing a different status sentence again
+and `mpm-shadow` prints three parts for a start its own launcher mode meets,
+whose status part says the number and the shell convention and leaves out that nothing of the tool ran,
+and a longer message of its own parts for a start its shadow mode meets,
+with that same sentence indented and a separate part saying what completed
 (`package/mpm-shadow/cli/src/start_failure.rs`,
 `exit_status_sentence`).
 The parts are built in `src/refused_start.rs`
@@ -1059,8 +1061,7 @@ so a person who meets the number in a shell reads what it means.
 A fault no sentence knows keeps the system's own words and claims no cause,
 so it prints two parts,
 the cause and the status,
-with no part naming a repair,
-as the shape above says.
+with no part naming a repair.
 A start that reaches a program the shell then refuses is not a refused start:
 a script whose mode has no read bit for you is started by the kernel through its own interpreter,
 that interpreter cannot read the file either,
