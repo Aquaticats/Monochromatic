@@ -35,6 +35,7 @@
 //! process.kill(process.pid, stopSignal);
 //! ```
 
+use crate::foundation::diagnostic_lines_off_the_calling_thread::WARNING_WRITE_CEILING;
 use crate::process::stop_of_the_service_noticed_by_its_children::{
     SETTLE_CEILING,
     Settled,
@@ -57,10 +58,7 @@ use crate::service::service_sweep_of_the_markers_at_the_stop::{
     start_the_sweep_at_the_stop,
 };
 use crate::service::service_timing_line_text::stamped_line;
-use crate::service::wait_ceilings::{
-    SWEEP_CEILING,
-    WARNING_WRITE_CEILING,
-};
+use crate::service::wait_ceilings::SWEEP_CEILING;
 use std::time::{
     Duration,
     Instant,

@@ -9,15 +9,16 @@
 //!  A reader that is not taking lines may not hold any of that,
 //! so a line is handed to the writer thread and dropped when the line before it is
 //!  still being written;
-//! the same bargain `WARNING_WRITE_CEILING` makes for one warning line (`wait_ceilings.rs`).
+//! the same bargain `WARNING_WRITE_CEILING` makes for one warning line
+//! (`foundation/diagnostic_lines_off_the_calling_thread.rs`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const notices = new NoticeStreamThatDoesNotHoldItsWriter(sink); notices.write(line); notices.finish();
 //! ```
 
+use crate::foundation::diagnostic_lines_off_the_calling_thread::WARNING_WRITE_CEILING;
 use crate::foundation::diagnostic_log::debug;
-use crate::service::wait_ceilings::WARNING_WRITE_CEILING;
 use std::io::Write;
 use std::sync::mpsc::{
     Receiver,
@@ -49,7 +50,7 @@ const WRITER_THREAD_NAME: &str = "notice-lines";
 /// 1 in 6),
 /// and writing one line to a pipe whose
 ///  reader drains it took 0.006 ms at the median and 3.6 ms at the slowest of 200
-/// (`wait_ceilings.rs`,
+/// (`foundation/diagnostic_lines_off_the_calling_thread.rs`,
 ///  `WARNING_WRITE_CEILING`,
 /// measured on this host,
 /// 2026-11-09),

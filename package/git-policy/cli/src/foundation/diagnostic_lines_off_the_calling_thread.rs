@@ -22,6 +22,9 @@
 //!  a reader that was not taking a line by then is not taking any,
 //!  so from the first such bound on the caller never waits again,
 //!  and the lines wait in the queue for a reader that comes back or for the end of the process.
+//!  The ceiling of one written line is this file's constant,
+//!  because a line written for a person is one written line whatever folder writes it:
+//!  every other warning or notice line of this crate reads it from here.
 //!  The stream's own descriptor is written rather than the shared handle,
 //!  because `std::io::stderr()` is one lock for the whole process:
 //!  a thread blocked in a write through it would hold every other writer of this process
@@ -105,9 +108,6 @@ use crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_
     the_reader_stopped_sentence,
     verbose_enabled,
 };
-/// The bound of one write,
-/// measured beside that constant.
-use crate::service::wait_ceilings::WARNING_WRITE_CEILING;
 /// Writing one line into the stream,
 /// which a control of the queue gives the thread.
 use std::io::Write;
@@ -133,6 +133,30 @@ const DROPPED_NOTICE: &str = "monochromatic-git-policy-cli: diagnostic lines wer
 
 /// What it says after the count.
 const DROPPED_NOTICE_TAIL: &str = "\n";
+
+/// The longest the optional configuration warning of a commit may take to reach the stream it is written to.
+///  The warning is written on the commit's preparation path before the request is submitted,
+/// and a stream whose reader
+///  has stopped draining waits in the kernel until it resumes.
+/// Owner,
+/// 2026-11-03:
+/// "nothing should ever wait forever or indefinitely",
+/// with the commit delta the
+///  owner allows at 5,000 ms (`native:perf`,
+/// "commits vs native git should not take 5s longer"),
+/// so this value leaves
+///  4,750 ms of that slack untouched.
+///  Measured on this host,
+/// 2026-11-09:
+/// writing one line of 1 KiB to a pipe whose reader drains it took
+///  0.006 ms at the median and 3.6 ms at the slowest of 200 writes,
+/// so 250 ms is about 39,000 times the median and 69 times
+///  the slowest of them.
+/// A write that is still waiting at this value is abandoned and logged;
+/// the commit goes on,
+///  because the line
+///  is optional beside the command's own result.
+pub const WARNING_WRITE_CEILING: std::time::Duration = std::time::Duration::from_millis(250);
 
 /// How long the end of a process waits for the diagnostic lines it handed over.
 /// Why:

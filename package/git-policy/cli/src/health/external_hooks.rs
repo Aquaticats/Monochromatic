@@ -26,6 +26,8 @@ use crate::config::config_snapshot::{
     ConfigSnapshot,
     Lookup,
 };
+/// The longest this optional line may take to reach the stream it is written to.
+use crate::foundation::diagnostic_lines_off_the_calling_thread::WARNING_WRITE_CEILING;
 /// Debug logging of a stream that refused the warning.
 use crate::foundation::diagnostic_log::debug;
 /// The line given to the stream on a thread of its own,
@@ -34,8 +36,6 @@ use crate::foundation::work_awaited_within_a_ceiling::write_within;
 /// The warning's JSONL rendering,
 /// shared with the other configuration warnings.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::render_configuration_warning;
-/// The longest this optional line may take to reach the stream it is written to.
-use crate::service::wait_ceilings::WARNING_WRITE_CEILING;
 /// A stream the warning is written to.
 use std::io::Write;
 

@@ -22,6 +22,8 @@
 //! deliverNotice(`${note}\n`); // written to descriptor 2 within the ceiling, or dropped
 //! ```
 
+/// The longest such a line may take to reach the person.
+use crate::foundation::diagnostic_lines_off_the_calling_thread::WARNING_WRITE_CEILING;
 /// Debug logging of a line that could not be said.
 use crate::foundation::diagnostic_log::debug;
 /// The process's standard error descriptor,
@@ -30,8 +32,6 @@ use crate::foundation::standard_error_descriptor::StandardErrorDescriptor;
 /// The line,
 /// given to the descriptor on a thread of its own.
 use crate::foundation::work_awaited_within_a_ceiling::write_within;
-/// The longest such a line may take to reach the person.
-use crate::service::wait_ceilings::WARNING_WRITE_CEILING;
 
 /// What:
 ///  Give one notice to standard error within the warning ceiling,
