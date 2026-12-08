@@ -150,13 +150,14 @@ clippy run and test ran on a rented machine,
 never on the workstation,
 and each ran in its own `systemd-run --user --scope --slice=agent-work.slice` scope here.
 The runs below are the ones made after the last commit that changes Rust,
-on the tip that holds `main`'s two landings:
-the level `native/` left and the last re-exports outside index files.
+whose Rust is the tip's Rust:
+the two merges after them brought TypeScript and documents and no `.rs` file of the crate.
 
 - `native:rented:check`,
   which is `cargo check --all-targets`:
   exit 0,
-  with two `Finished` lines and no warning and no error.
+  two `Finished` lines,
+  no warning and no error.
 - `native:rented:clippy`,
   which denies warnings:
   exit 0.
@@ -166,9 +167,7 @@ the level `native/` left and the last re-exports outside index files.
 - the whole library target,
   `native:rented:test` with no filter:
   exit 0,
-  `12587 tests run: 12587 passed (1 slow), 61 skipped`,
-  which is a whole run and holds the four controls of the nested-worktree question
-  and the `73` of the five modules whose files this round touches.
+  `12587 tests run: 12587 passed (1 slow), 61 skipped`.
 - the whole `source_guard` module,
   `native:rented:test -- 'source_guard::'`:
   exit 0,
@@ -178,30 +177,29 @@ the level `native/` left and the last re-exports outside index files.
 - the whole executable target,
   `native:rented:test:binary` with no filter:
   exit 100,
-  `1557 tests run: 1551 passed (4 slow), 6 failed, 4 skipped`,
-  and the six by name:
-  `fault_trace::a_service_killed_at_each_openat_leaves_a_recoverable_repository`,
-  `fault_trace::a_service_killed_at_each_pwrite64_leaves_a_recoverable_repository`,
-  `fault_trace::storage_that_fails_during_a_commit_leaves_a_recoverable_repository`,
+  `1557 tests run: 1553 passed (5 slow), 4 failed, 4 skipped`,
+  and the four by name:
   `service_pruned::content_removed_before_landing_fails_plainly_beside_a_replace_ref`,
   `service_pruned::content_removed_before_landing_fails_plainly_without_reading_the_worktree_again`,
-  `service_pruned::content_removed_while_staged_fails_plainly_without_reading_the_worktree_again`.
-  Each of the three `fault_trace` verdicts is a `garbage` count over Git's own temporary pack files,
-  which is the class a later round's page names as `main`'s own,
-  and the three `service_pruned` controls are named there too.
-  Every one of the six is a state this round's files cannot reach:
-  they build a sentence out of the registrations a removal read,
-  and none of them writes a pack,
-  a record or a landing.
+  `service_pruned::content_removed_while_staged_fails_plainly_without_reading_the_worktree_again`,
+  and `a_start_that_takes_no_lock::one_reading_of_the_record_folder_lists_no_more_of_a_large_folder_than_of_a_small_one`.
+  The three `service_pruned` controls are named as `main`'s own by the page of the round that mends them.
+  The fourth failed on one open of a record more in the larger folder,
+  517 against 516,
+  and it passes alone on both trees:
+  twice on `main`'s tip and twice on this tip,
+  each run in its own rented-machine call.
+  So its one failure belongs to the run and not to a tree,
+  and the files this round changed reach no record folder at all.
 
-An earlier whole run of the same target,
-on the tip before those two merges,
-failed six controls in the same classes,
-and one of them was `budget::a_warm_commit_stays_within_its_budget`,
-whose verdict was also a `garbage` count over Git's own temporary pack files;
-it passed in every run after,
-which is the same code read by the same controls,
-so that family of verdicts varies between runs of one tree and not with this round's change.
+A whole run of the same target on the tip before those two merges failed six controls:
+the three `service_pruned` controls,
+`budget::a_warm_commit_stays_within_its_budget`,
+and two members of the `fault_trace` family,
+and each of those three verdicts was a `garbage` count over Git's own temporary pack files,
+which is the class that page names as `main`'s own too.
+Two earlier whole runs of the same target failed other members of that family and no other control,
+so the family's verdicts vary between runs of one tree.
 
 ## The machine, and what this round left behind
 
