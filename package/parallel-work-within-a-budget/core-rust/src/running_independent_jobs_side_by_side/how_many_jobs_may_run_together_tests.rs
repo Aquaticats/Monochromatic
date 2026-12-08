@@ -216,7 +216,7 @@ fn sliced_jobs_take_the_budget_up_to_their_ceiling() {
 /// so this file holds neither the `/proc/meminfo` label nor the group files.
 #[test]
 fn the_budget_reads_no_memory_file_itself() {
-    let source: &str = include_str!("parallel_budget.rs");
+    let source: &str = include_str!("how_many_jobs_may_run_together.rs");
     let code: String = source
         .lines()
         .filter(|line| {
@@ -233,7 +233,7 @@ fn the_budget_reads_no_memory_file_itself() {
     ] {
         assert!(
             !code.contains(needle),
-            "parallel_budget.rs still holds `{needle}`: the memory figures come from the sysinfo crate"
+            "how_many_jobs_may_run_together.rs still holds `{needle}`: the memory figures come from the sysinfo crate"
         );
     }
 }
