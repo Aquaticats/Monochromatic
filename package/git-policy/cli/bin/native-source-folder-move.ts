@@ -1813,6 +1813,15 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
           sourceRoot,
         },)
         : pathUnderCrate);
+    /**
+     Whether this move removes the file it rewrote: a split folder's old index is carried into the indexes it becomes, so
+     neither its rewritten text nor the formatter's list may name a path the same move unlinks.
+     */
+    const removedHere: boolean = removed.includes(pathUnderCrate,);
+    if (removedHere) {
+      if (pathUnderCrate.startsWith('src/',)) newSourceText.set(pathUnderCrate, next,);
+      continue;
+    }
     texts.set(writtenAt, next,);
     if (pathUnderCrate.startsWith('src/',)) newSourceText.set(pathUnderCrate, next,);
     if (!placementMoved.some(function isMoved(path): boolean {
