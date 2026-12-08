@@ -48,6 +48,13 @@ use super::zfs_sweep_guest::{
     zfs,
     zfs_ok,
 };
+use crate::support_observation_bound::{
+    Answer,
+    LineBound,
+    wait_under_bound,
+};
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::worktree_clone_mount_protocol::clone_mount_readiness::{
     ReadinessRecord,
     ReadyState,
@@ -129,6 +136,105 @@ const LOST_EVENT_WINDOW: Duration = Duration::from_secs(5);
 
 /// How long a transient unit may take to leave its cgroup.
 const STOP_WAIT_BOUND: Duration = Duration::from_secs(30);
+
+/// What:
+///  `COMMAND_CEILING` is how long one program this file starts may take before the arm ends it.
+/// Why:
+///  every wait of this file has a bound of its own,
+///  and the add it times, or a `systemctl` the guest's manager holds answering, would otherwise hold a whole guest
+///  run and give the measurement no verdict;
+///  the value is the crate's own wall clock for one command the harness runs,
+///  `supervisor_limits::SHARED.backstop` (`binary_supervisor_limits.rs`, ten minutes),
+///  which is the same figure `TIME_BOUND_SECONDS` and `NATIVE_GIT_BOUND_SECONDS` carry
+///  and the same clock the supervisor's own `timeout` line gives a wrapped command.
+///  What this bound gives up is the supervisor's progress window:
+///  these commands are started without the shared `timeout` line,
+///  so a program that is alive and making no progress spends the whole clock before the arm fails,
+///  which is a failure at a named ceiling and never a hang.
+///  `ADD_WAIT` above stays the arm's own window for one add round,
+///  and `STOP_WAIT_BOUND` the measure of one unit's stop:
+///  both are what the arm measures or watches, so neither is the command's ceiling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const COMMAND_CEILING = supervisorLimits.SHARED.backstop; // 600_000 ms
+/// ```
+const COMMAND_CEILING: Duration = crate::supervisor_limits::SHARED.backstop;
+
+/// What:
+///  `fn the_child_has_ended_without_reaping(child: &Child) -> bool` answers whether the add this arm started has
+///  ended, read from the process's own record so the child stays unreaped for the wait that follows.
+/// Why:
+///  the arm watches the add's own binding record and mounts its clone while the add runs, so it looks at the add on
+///  every turn of its poll,
+///  and `Child::try_wait` reaps the add on the turn it ended,
+///  which leaves the bounded wait beside it with no process whose start time it can read.
+///  `/proc/<pid>/stat`'s third field is the process's state, and `Z` (a zombie) or `X` (gone) is a process that has
+///  ended and is not yet reaped.
+///  A record that is not there is an ending too: the process left and nothing of it is left to wait for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function theChildHasEndedWithoutReaping(child: ChildProcess): boolean {
+///   const stat = read(`/proc/${child.pid}/stat`);
+///   if (stat === null) return true;
+///   return ['Z', 'X'].includes(stat.slice(stat.lastIndexOf(')') + 2, stat.lastIndexOf(')') + 3));
+/// }
+/// ```
+fn the_child_has_ended_without_reaping(child: &Child) -> bool {
+    let record: String = match std::fs::read_to_string(format!("/proc/{}/stat", child.id())) {
+        Ok(text) => text,
+        // What: no record of this number is the process having gone.
+        // Why:  a number that names no process cannot be waited for any longer, and the arm goes on to its read.
+        Err(_gone) => return true,
+    };
+    // What: `rsplit_once(')')` cuts the record after the command's own name, which is written in brackets and may
+    //  hold a space or a bracket of its own.
+    // Why:  the state is the first word after that name, and a name nobody cut off would be read as the state.
+    let Some((_, after_the_name)) = record.rsplit_once(')') else {
+        return true;
+    };
+    let Some(state) = after_the_name.split_whitespace().next() else {
+        return true;
+    };
+    return state == "Z" || state == "X";
+}
+
+/// What:
+///  `fn output_of_the_started_child(child: Child) -> Output` waits for a child this file started itself and answers
+///  its status and both streams.
+/// Why:
+///  the add is watched while it runs, so its wait cannot be the one `output_of_within_bound` makes;
+///  this wait drains both pipes on threads of its own, bounds the wait by `COMMAND_CEILING`,
+///  and at the bound ends the child and says so rather than waiting for ever.
+///  `None` for the group because the child is started by a plain `spawn` and leads no process group.
+///  `refuse_a_second_ending` is the crate's own reading of the answer, so a round that reached the ceiling is a
+///  named failure instead of a measurement.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = waitUnderBound(child, null, { kept: COMMAND_CEILING, stated: null }, new Uint8Array());
+/// answer.refuseASecondEnding(); return answer.output;
+/// ```
+fn output_of_the_started_child(child: Child) -> Output {
+    let answer: Answer = wait_under_bound(
+        child,
+        None,
+        LineBound {
+            kept: COMMAND_CEILING,
+            stated: None,
+        },
+        // What: no input, because the add is given its words on its own command line.
+        // Why:  an empty slice leaves the child's standard input as the caller set it.
+        b"",
+    );
+    answer.refuse_a_second_ending("the add this arm timed", None);
+    return Output {
+        status: answer.status,
+        stdout: answer.stdout,
+        stderr: answer.stderr,
+    };
+}
 
 /// How many build-like mebibytes the retention arm writes into an ignored folder.
 const BUILD_OUTPUT_MIB: usize = 12;
@@ -542,10 +648,9 @@ impl Fixture {
             command_line.env(key, value);
         }
         command_line.stdout(Stdio::piped()).stderr(Stdio::piped());
-        let mut child: Child = command_line.spawn().expect("the wrapper starts");
+        let child: Child = command_line.spawn().expect("the wrapper starts");
         let mut phases: Vec<(&'static str, u128)> = Vec::new();
         let mut attach_made: bool = false;
-        let mut ended: bool = false;
         while started.elapsed() < ADD_WAIT {
             for &word in PHASES {
                 if phases.iter().any(|(already, _at)| return *already == word) {
@@ -558,8 +663,10 @@ impl Fixture {
                     phases.push((word, started.elapsed().as_millis()));
                 }
             }
-            if let Ok(Some(_status)) = child.try_wait() {
-                ended = true;
+            // What: the poll asks whether the add ended, read without reaping it.
+            // Why:  `Child::try_wait` would reap the add, and the bounded wait beside this poll reads the add's own
+            //  start time from the process's record.
+            if the_child_has_ended_without_reaping(&child) {
                 break;
             }
             // The probe stops once the mount stands: a poll that kept asking
@@ -584,17 +691,19 @@ impl Fixture {
                         run.elapsed.as_millis()
                     );
                 } else {
-                    let output: Output = Command::new("/usr/bin/mount")
-                        .args([
-                            "-t",
-                            "zfs",
-                            "-o",
-                            "nosuid,nodev",
-                            clone.as_str(),
-                            slot.to_str().expect("a text path"),
-                        ])
-                        .output()
-                        .expect("mount starts");
+                    // What: the direct mount of the add's clone, built as the command the bounded wait takes.
+                    // Why:  a `mount` the kernel holds answering would hold the guest run.
+                    let mut mount: Command = Command::new("/usr/bin/mount");
+                    mount.args([
+                        "-t",
+                        "zfs",
+                        "-o",
+                        "nosuid,nodev",
+                        clone.as_str(),
+                        slot.to_str().expect("a text path"),
+                    ]);
+                    let output: Output = output_of_within_bound(&mut mount, COMMAND_CEILING)
+                        .expect("the mount runs and answers within the arm's ceiling");
                     assert!(
                         output.status.success(),
                         "the mount of {clone} at the slot was refused: {}",
@@ -609,8 +718,10 @@ impl Fixture {
             }
             std::thread::sleep(POLL);
         }
-        let output: Output = child.wait_with_output().expect("the add ends");
-        let _ended: bool = ended;
+        // What: the add's own status and streams, from the bounded wait for a child this arm started.
+        // Why:  `Child::wait_with_output` waits with no end, and a round that hung would give the measurement no
+        //  number at all.
+        let output: Output = output_of_the_started_child(child);
         for &word in PHASES {
             if phases.iter().any(|(already, _at)| return *already == word) {
                 continue;
@@ -794,10 +905,12 @@ fn make_the_designs_layout(
     );
     assert!(made.0, "the checkout dataset is made: {}", made.2);
     std::fs::create_dir_all(checkout).expect("the checkout's mount point");
-    let _private: Output = Command::new("/usr/bin/mount")
-        .args(["--make-private", checkout.to_str().expect("a text path")])
-        .output()
-        .expect("the private mount starts");
+    // What: the `mount --make-private` of the checkout, built as the command the bounded wait takes.
+    // Why:  a `mount` the kernel holds answering would hold the guest run.
+    let mut private: Command = Command::new("/usr/bin/mount");
+    private.args(["--make-private", checkout.to_str().expect("a text path")]);
+    let _private: Output = output_of_within_bound(&mut private, COMMAND_CEILING)
+        .expect("the private mount runs and answers within the arm's ceiling");
     let container_made: (bool, String, String) = zfs(
         sbin,
         "zfs",
@@ -909,10 +1022,12 @@ pub(super) fn mounted_at_path(path: &Path) -> bool {
 /// Take one mount down where it stands,
 /// without insisting that it did.
 pub(super) fn unmount_quiet(folder: &Path) {
-    let _unmounted: Output = Command::new("/usr/bin/umount")
-        .arg(folder)
-        .output()
-        .expect("the cleanup unmount starts");
+    // What: the cleanup's own `umount`, built as the command the bounded wait takes.
+    // Why:  a `umount` the kernel holds answering would hold the guest run.
+    let mut command: Command = Command::new("/usr/bin/umount");
+    command.arg(folder);
+    let _unmounted: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
+        .expect("the cleanup unmount runs and answers within the arm's ceiling");
 }
 
 /// Run one program with an environment of its own and no inherited variable.
@@ -927,9 +1042,10 @@ fn command(
     for (key, value) in environment {
         started.env(key, value);
     }
-    return started
-        .output()
-        .unwrap_or_else(|error| panic!("{program} {arguments:?} could not start: {error}"));
+    // What: the command as this file's bounded wait takes it.
+    // Why:  `Command::output` waits with no end, and a Git or a mount that never answered would hold the run.
+    return output_of_within_bound(&mut started, COMMAND_CEILING)
+        .unwrap_or_else(|error| panic!("{program} {arguments:?} could not run: {error}"));
 }
 
 /// What:
@@ -1289,10 +1405,12 @@ fn unmount_arm(fixture: &Fixture) {
         // the kernel's own unmount by path is the call the route makes, not
         // `zfs unmount`, which refuses a legacy dataset by name.
         let started: Instant = Instant::now();
-        let unmounted: Output = Command::new("/usr/bin/umount")
-            .arg(slot.to_str().expect("a text path"))
-            .output()
-            .expect("the plain unmount starts");
+        // What: the plain unmount the arm times, built as the command the bounded wait takes.
+        // Why:  the time is the number this arm reads, and a `umount` that never answered would give it none.
+        let mut unmount: Command = Command::new("/usr/bin/umount");
+        unmount.arg(slot.to_str().expect("a text path"));
+        let unmounted: Output = output_of_within_bound(&mut unmount, COMMAND_CEILING)
+            .expect("the plain unmount runs and answers within the arm's ceiling");
         plain.push(started.elapsed().as_millis());
         assert!(
             unmounted.status.success(),
@@ -1320,7 +1438,7 @@ fn unmount_arm(fixture: &Fixture) {
             mounted_at_path(slot.as_path()),
             "round {round}: the held clone stood at its slot"
         );
-        let mut holder: Child = Command::new("/bin/sleep")
+        let holder: Child = Command::new("/bin/sleep")
             .arg("600")
             .current_dir(slot.as_path())
             .stdin(Stdio::null())
@@ -1330,21 +1448,29 @@ fn unmount_arm(fixture: &Fixture) {
             .expect("the holder starts");
         std::thread::sleep(Duration::from_millis(200));
         let refused: Instant = Instant::now();
-        let while_held: Output = Command::new("/usr/bin/umount")
-            .arg(slot.to_str().expect("a text path"))
-            .output()
-            .expect("the busy unmount starts");
+        // What: the unmount of a held mount, built as the command the bounded wait takes.
+        // Why:  the refusal is the number this arm reads, and a `umount` that hung would give it none.
+        let mut busy_unmount: Command = Command::new("/usr/bin/umount");
+        busy_unmount.arg(slot.to_str().expect("a text path"));
+        let while_held: Output = output_of_within_bound(&mut busy_unmount, COMMAND_CEILING)
+            .expect("the busy unmount runs and answers within the arm's ceiling");
         busy.push(refused.elapsed().as_millis());
         assert!(
             !while_held.status.success(),
             "round {round}: a working directory inside the mount refuses the unmount"
         );
         let signalled: Instant = Instant::now();
-        let _signal: Output = Command::new("/usr/bin/kill")
-            .args(["--signal", "TERM", holder.id().to_string().as_str()])
-            .output()
-            .expect("the signal starts");
-        let waited: std::io::Result<std::process::ExitStatus> = holder.wait();
+        // What: the polite signal the arm times, built as the command the bounded wait takes.
+        // Why:  a `kill` that never answered would give the arm no number.
+        let mut signal: Command = Command::new("/usr/bin/kill");
+        signal.args(["--signal", "TERM", holder.id().to_string().as_str()]);
+        let _signal: Output = output_of_within_bound(&mut signal, COMMAND_CEILING)
+            .expect("the signal runs and answers within the arm's ceiling");
+        // What: `wait_within` reaps the holder this arm signalled, and hands one the signal could not end to the
+        //  crate's own reaper once the ceiling has passed.
+        // Why:  `Child::wait` waits with no end, and the wait is the number this arm calls `T_wait`.
+        let waited: std::io::Result<std::process::ExitStatus> =
+            wait_within(holder, COMMAND_CEILING);
         leaving.push(signalled.elapsed().as_millis());
         assert!(
             waited.is_ok(),
@@ -1391,20 +1517,26 @@ fn unmount_arm(fixture: &Fixture) {
         .spawn()
         .expect("the stubborn holder starts");
     std::thread::sleep(Duration::from_millis(200));
-    let _signal: Output = Command::new("/usr/bin/kill")
-        .args(["--signal", "TERM", stubborn.id().to_string().as_str()])
-        .output()
-        .expect("the signal starts");
+    // What: the polite signal to the stubborn holder, built as the command the bounded wait takes.
+    // Why:  a `kill` that never answered would hold the guest run.
+    let mut polite: Command = Command::new("/usr/bin/kill");
+    polite.args(["--signal", "TERM", stubborn.id().to_string().as_str()]);
+    let _signal: Output = output_of_within_bound(&mut polite, COMMAND_CEILING)
+        .expect("the signal runs and answers within the arm's ceiling");
     std::thread::sleep(Duration::from_millis(500));
     let still: Option<std::process::ExitStatus> = stubborn
         .try_wait()
         .expect("the stubborn holder is asked how it is");
     let killed: Instant = Instant::now();
-    let _kill: Output = Command::new("/usr/bin/kill")
-        .args(["--signal", "KILL", stubborn.id().to_string().as_str()])
-        .output()
-        .expect("the kill starts");
-    let _ended: std::io::Result<std::process::ExitStatus> = stubborn.wait();
+    // What: the `SIGKILL` that ends the stubborn holder, built as the command the bounded wait takes.
+    // Why:  the time it takes is the number this arm prints, and a `kill` that never answered would give it none.
+    let mut kill: Command = Command::new("/usr/bin/kill");
+    kill.args(["--signal", "KILL", stubborn.id().to_string().as_str()]);
+    let _kill: Output = output_of_within_bound(&mut kill, COMMAND_CEILING)
+        .expect("the kill runs and answers within the arm's ceiling");
+    // What: `wait_within` reaps the holder this arm killed, within the same ceiling.
+    // Why:  `Child::wait` waits with no end.
+    let _ended: std::io::Result<std::process::ExitStatus> = wait_within(stubborn, COMMAND_CEILING);
     println!(
         "STEP22 forced-arm stubborn-alive-after-term={} kill-ms={}",
         still.is_none(),
@@ -1427,17 +1559,19 @@ fn stop_wait_arm() {
         // The test process's own number keeps a second run in the same guest
         // from meeting a transient unit the first run left behind.
         let unit: String = format!("step22-holder-{}-{round}", std::process::id());
-        let started: Output = Command::new("/usr/bin/systemd-run")
-            .args([
-                "--unit",
-                unit.as_str(),
-                "--property",
-                "Type=exec",
-                "/bin/sleep",
-                "600",
-            ])
-            .output()
-            .expect("systemd-run starts");
+        // What: the transient unit the arm starts, built as the command the bounded wait takes.
+        // Why:  a manager that never answered would hold the guest run and give `T_stop` no number.
+        let mut start_unit: Command = Command::new("/usr/bin/systemd-run");
+        start_unit.args([
+            "--unit",
+            unit.as_str(),
+            "--property",
+            "Type=exec",
+            "/bin/sleep",
+            "600",
+        ]);
+        let started: Output = output_of_within_bound(&mut start_unit, COMMAND_CEILING)
+            .expect("systemd-run runs and answers within the arm's ceiling");
         assert!(
             started.status.success(),
             "round {round}: the unit started: {}",
@@ -1445,10 +1579,13 @@ fn stop_wait_arm() {
         );
         std::thread::sleep(Duration::from_millis(200));
         let asked: Instant = Instant::now();
-        let _stop: Output = Command::new("/usr/bin/systemctl")
-            .args(["stop", unit.as_str()])
-            .output()
-            .expect("the stop starts");
+        // What: the manager's own stop of the unit, built as the command the bounded wait takes.
+        // Why:  the time the unit takes to leave is what this arm measures, and a `systemctl` that never answered
+        //  would give it none.
+        let mut stop: Command = Command::new("/usr/bin/systemctl");
+        stop.args(["stop", unit.as_str()]);
+        let _stop: Output = output_of_within_bound(&mut stop, COMMAND_CEILING)
+            .expect("the stop runs and answers within the arm's ceiling");
         let cgroup: PathBuf = PathBuf::from(format!("/sys/fs/cgroup/system.slice/{unit}.service"));
         while asked.elapsed() < STOP_WAIT_BOUND && cgroup.exists() {
             std::thread::sleep(POLL);
@@ -1459,10 +1596,12 @@ fn stop_wait_arm() {
             !cgroup.exists(),
             asked.elapsed().as_millis()
         );
-        let _reset: Output = Command::new("/usr/bin/systemctl")
-            .args(["reset-failed", unit.as_str()])
-            .output()
-            .expect("the reset starts");
+        // What: the manager's own `reset-failed` for the unit, built as the command the bounded wait takes.
+        // Why:  a `systemctl` that never answered would hold the guest run.
+        let mut reset: Command = Command::new("/usr/bin/systemctl");
+        reset.args(["reset-failed", unit.as_str()]);
+        let _reset: Output = output_of_within_bound(&mut reset, COMMAND_CEILING)
+            .expect("the reset runs and answers within the arm's ceiling");
     }
     println!(
         "STEP22 forced-arm t-stop-ms={stops:?} mid={}",
