@@ -1607,6 +1607,13 @@ and a branch of a few thousand files answers in a second or two.
   whose source `src/listing-states.ts` names,
   so a sentence's `in` on its own is no state
   and its `in the` is no place a machine stands in.
+  A row a sentence quotes,
+  and ends after its region with a period,
+  a bracket,
+  a quote or another character no region's name holds,
+  is a listing's line too.
+  So is a row a terminal wrap or a log's truncation cuts short,
+  which ends inside the size clause or the place clause a printer would have written.
 
 The last class exists because a machine's life is not a fact of the branch.
 Six files on `main` on 2026-11-30 held whole listings of the project's machines,
