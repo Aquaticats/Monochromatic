@@ -5,6 +5,9 @@ unapproved and non-final,
 on `27f49c04be`,
 the commit that wrote `package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json`.
 The owner declares completion and the owner's veto stands open.
+Every count below was taken again on `8d9480cdb2`,
+after both merges of `origin/main` this round made,
+and each one stands.
 
 Nothing here is a decision of the project except what it quotes with a path.
 The decision this page measures is the coordinating session's,
