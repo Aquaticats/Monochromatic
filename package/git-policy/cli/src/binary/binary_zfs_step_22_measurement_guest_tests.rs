@@ -48,10 +48,18 @@ use super::zfs_sweep_guest::{
     zfs,
     zfs_ok,
 };
-use crate::support_observation_bound::{
+/// What:
+///  `wait_under_bound` is the crate's bounded wait for a child a caller started itself,
+///  and `Answer` and `LineBound` are what it takes and answers.
+/// Why:
+///  the bound a site of this file gets is a `Duration` beside the wait, and the wait's own reading
+///  of a command's line states none, so the bound is passed whole;
+///  `main`'s re-export removal names each item at the module that defines it, so the two names
+///  come from the file that defines them and the wait from the file that holds it.
+use crate::support_observation_bound::wait_under_bound;
+use crate::support_observation_bound_what_the_wait_answers_with::{
     Answer,
     LineBound,
-    wait_under_bound,
 };
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
