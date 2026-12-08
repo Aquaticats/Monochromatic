@@ -1490,6 +1490,80 @@ under the section named.
 - Two briefs of the session named a batch log where a reader's message stands.
   A queued prompt is not edited by hand,
   so each of the two rounds gets the right path in a note at its start.
+- Recorded at 2026-12-08T16:26:10-05:00:
+  the first tool round of the move was read and held.
+  Its closing dry run of every folder refuses nothing,
+  but its own new rows turn one unit test of the placement readers red,
+  and one row sends a test file that names program files into the test-folders library.
+  It runs again for those two.
+- Three of that round's rows are dropped.
+  The lift of the test-folders library keeps those three test files in the program,
+  so they still need a program folder after the lift merges;
+  the session writes those rows then.
+- The session asked that round to narrow the tool's widening to real users,
+  and called that a rule of the project.
+  No record says it;
+  the package's guide asks only for `pub(crate)`,
+  `pub(super)` or `pub(in path)`,
+  never bare `pub`.
+  The ask was withdrawn the same hour.
+  The tool keeps its upper bound,
+  which cannot break a build,
+  and restricted fields of a widened type are widened the same way.
+  Narrowing waits until after the move,
+  when a build can judge it.
+- The branch scan ended 1 on a merge for one line of the message of commit `0705491897`.
+  The line is a wrapped quotation of the plan and names no machine.
+  The session read it and accepted the finding as false.
+  A round was queued that takes the shape of a listing line from the code that prints one.
+- The round on the split's command merged as `ad5822378f`.
+  Round 6 now reads a `pub use` in a `lib.rs`.
+  Round 4's fifth shape keeps its reading,
+  because the plan's words name no spelling;
+  the merge owner reads the plan the same way.
+  A record behind the plan spells the trait `AfterTheStop`,
+  so a stricter reading with a record behind it is that the trait is declared.
+  No line of the command turned.
+- The survey of tests red only in whole runs found no test where the program is wrong.
+  Its six briefs are queued.
+  The session queued two more:
+  eight controls say in their own failure what explains them,
+  and the detached start of the service.
+- The brief on the detached start was sized on a link nobody proved.
+  The installed page of `setsid` says the call fails only for a process group leader,
+  which a process that a fork just made is not.
+  The round's first step decides:
+  if the call always follows a fork,
+  the program is not changed and only the control's message is.
+- The round on the LFS upload's child merged as `c9ea5f6d92`,
+  and the pair of folders it was credited with stands.
+- Of the 73 pairs,
+  rounds that have not merged end 30,
+  three briefs queued today end 19,
+  and 24 have no brief.
+  The rows brief among the three starts beside the tool round of the move,
+  not behind it,
+  because rows are data and merge by line.
+  A second read-only round makes each remaining cut on an export and measures it.
+- The split's command also prints one loop of 111 target folders.
+  Nobody has shown that ending every pair ends that loop;
+  the second read-only round looks into it.
+- The session told the owner that the count of done rounds moves to six once the lift merges.
+  That was a forecast:
+  round 10 read done on the lift's own branch,
+  which did not merge with `main` when last tried.
+  It is withdrawn.
+- The round on the queued-push controls changed one test file and made no whole library run.
+  The session's ruling for its merge owner:
+  if the library target does not compile that file,
+  the whole library run is not owed.
+- The session's own queue tool copied a scope paragraph with no swap cap into prompts.
+  It was mended at 16:21,
+  and the two rounds queued before that get the swap cap in a note at their start.
+- A proposal waits for the owner:
+  the rule of `AGENTS.md` on a command's own scope names four properties and no swap cap.
+  The driver round that merged as `1086f2c2f5` wrote a rule of 21 words for it
+  and changed neither file.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
