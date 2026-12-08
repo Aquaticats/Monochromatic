@@ -148,3 +148,69 @@ for (const one of [...today].sort()) {
 
 #endregion
 The folders the group map of 2026-11-07 names, against today's
+
+#region The uses each of the folders the page names one by one makes, and the shelves that reach it
+
+#!/usr/bin/env python3
+"""What the data says about six folders the page names one by one, at the level
+of the folder: which shelves its uses reach and which shelves reach it."""
+import json
+
+data = json.load(open("doc/planning/cli-git-source-layout-groups.json"))
+uses = data["after_the_reformat"]["target_folder_uses"]
+group = json.load(open("package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json"))
+lifts = json.load(open("package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json"))
+folded = set(lifts["folded into the program"])
+of = {}
+for name, shelf in group["shelves"].items():
+    for child in shelf["children"]:
+        of[child] = name
+
+
+def shelf_of_key(key):
+    crate, folder = key.split("/")[0], key.split("/")[1]
+    if crate == "cli" or crate in folded:
+        return of.get(folder)
+    return None
+
+
+def key_of(folder):
+    for key in uses:
+        if key.split("/")[1] == folder:
+            return key
+    for targets in uses.values():
+        for target in targets:
+            if target.split("/")[1] == folder:
+                return target
+    raise SystemExit(f"no key for {folder}")
+
+
+subjects = [
+    "relaying_what_git_writes_while_a_typed_command_runs",
+    "the_snapshots_a_removal_takes_before_it_goes",
+    "the_trash_a_worktree_removal_sets_aside",
+    "talking_to_the_systemd_user_manager",
+    "the_references_kept_for_unlanded_commits",
+    "repairs_the_service_runs_for_a_new_worktree",
+    "checking_the_repository_link",
+]
+for subject in subjects:
+    key = key_of(subject)
+    mine = shelf_of_key(key)
+    out = {}
+    for target in uses.get(key, []):
+        other = shelf_of_key(target)
+        out[other] = out.get(other, 0) + 1
+    inn = {}
+    for source, targets in uses.items():
+        if key in targets:
+            other = shelf_of_key(source)
+            inn[other] = inn.get(other, 0) + 1
+    out.pop(mine, None)
+    inn.pop(mine, None)
+    print(f"\n{subject}  (key {key}, shelf {mine})")
+    print(f"  its uses reach {len(out)} shelves in {sum(out.values())} uses: {sorted(out.items(), key=str)}")
+    print(f"  {len(inn)} shelves reach it in {sum(inn.values())} uses: {sorted(inn.items(), key=str)}")
+
+#endregion
+The uses each of the folders the page names one by one makes, and the shelves that reach it

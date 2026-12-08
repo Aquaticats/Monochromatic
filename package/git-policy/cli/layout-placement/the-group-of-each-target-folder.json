@@ -1,5 +1,5 @@
 {
-  "note": "Unapproved and non-final: this file is the coordinating session's reading, written under the owner's 'Make decisions yourself until after the split.', with the owner's veto open. It changes no Rust file and moves nothing. Every target folder of the placement data stands under one shelf named here, and the path the folder has after the move is read from its shelf.",
+  "note": "Unapproved and non-final: this file is the coordinating session's reading, written under the owner's 'Make decisions yourself until after the split.', with the owner's veto open. It changes no Rust file and moves nothing. Every target folder of the placement data stands under one shelf named here, and the path the folder has after the move is read from its shelf. A folder of a folded crate name stands under the folder named for its crate until the fold moves it into the shelf its row names, which is the `until_the_fold` of each folded library.",
   "decided": "doc/planning/cli-git-source-layout-target-tree.md, section \"Round 9's real size: the folder loop, and the group level the move must create\"",
   "reads": {
     "the rows": "doc/planning/cli-git-source-layout-groups.json, after_the_reformat: placements, folder_placement and new_target_folders name the target folders, and target_folder_uses names the uses between them.",
@@ -1105,25 +1105,29 @@
       "spelled_as": "safe_file_saving",
       "stands": "folded into the program",
       "holds_target_folders": true,
-      "why": "Folds into the program, so its crate name becomes no folder at all: its one target folder joins the shelf that holds the small things every entry uses."
+      "why": "Folds into the program, so its crate name becomes no folder at all: its one target folder joins the shelf that holds the small things every entry uses.",
+      "until_the_fold": "safe_file_saving"
     },
     "linux-file-and-disk-calls": {
       "spelled_as": "linux_file_and_disk_calls",
       "stands": "folded into the program",
       "holds_target_folders": true,
-      "why": "Folds into the program, and its three folders form a shelf of their own spelled linux_file_and_disk_calls, because every Linux call the program makes belongs together."
+      "why": "Folds into the program, and its three folders form a shelf of their own spelled linux_file_and_disk_calls, because every Linux call the program makes belongs together.",
+      "until_the_fold": "linux_file_and_disk_calls"
     },
     "text-time-and-log-line-formats": {
       "spelled_as": "text_time_and_log_line_formats",
       "stands": "folded into the program",
       "holds_target_folders": true,
-      "why": "Folds into the program, so its crate name becomes no folder at all: its two target folders join the shelf that already holds the program's log lines, waits and checksums."
+      "why": "Folds into the program, so its crate name becomes no folder at all: its two target folders join the shelf that already holds the program's log lines, waits and checksums.",
+      "until_the_fold": "text_time_and_log_line_formats"
     },
     "talking-to-the-systemd-user-manager": {
       "spelled_as": "talking_to_the_systemd_user_manager",
       "stands": "folded into the program",
       "holds_target_folders": true,
-      "why": "Folds into the program, so its crate name becomes no folder at all: its one target folder joins the shelf that owns the helper's unit."
+      "why": "Folds into the program, so its crate name becomes no folder at all: its one target folder joins the shelf that owns the helper's unit.",
+      "until_the_fold": "talking_to_the_systemd_user_manager"
     }
   }
 }
