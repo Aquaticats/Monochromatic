@@ -47,18 +47,18 @@ use crate::lfs::lfs_upload_settings::{
     read_settings,
     read_settings_awaiting,
 };
+/// The bounded push of the fetch,
+/// which clears a stale reference lock before it runs.
+use crate::lock::push_lock_clearing::run_bounded_push;
 use crate::push::auto_push_single_flight::{
     PushGit,
     git_command,
     run_query,
     run_query_awaiting,
 };
-use crate::push::bounded_push::{
-    run_bounded_push,
-    run_bounded_push_awaiting,
-};
-/// The patience,
-/// the grace and the two faces of the push itself.
+use crate::push::bounded_push::run_bounded_push_awaiting;
+/// The grace a stopped child gets,
+/// and how long a push's patience lets a wait pass.
 use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 /// The attempt record,
 /// the coordinator's Git and its error type.

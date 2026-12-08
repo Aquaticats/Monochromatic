@@ -2008,10 +2008,8 @@ config::config_snapshot_value_conversions fn canonical_bool
 config::config_snapshot_value_conversions fn canonical_bool_or_int
 config::config_snapshot_value_conversions fn plain_path
 config::invocation_config fn config_invalid_event
-config::invocation_config fn engine_failure_hint
 config::invocation_config fn legacy_warning_events
 config::invocation_config fn load_identity_config
-config::invocation_config fn push_hint_field
 conflict::abort_discard_guard enum AbortVerdict
 conflict::abort_discard_guard fn judge_abort_discard
 conflict::abort_recheck const LATE_WORK
@@ -2654,8 +2652,8 @@ foundation::what_a_fold_is_given_and_what_it_answers enum KeptKind
 foundation::what_a_fold_is_given_and_what_it_answers enum Outcome
 foundation::what_a_fold_is_given_and_what_it_answers field FoldReport::held
 foundation::what_a_fold_is_given_and_what_it_answers field FoldReport::outcomes
+foundation::what_a_fold_is_given_and_what_it_answers field FoldSurroundings::earlier_journals_folder
 foundation::what_a_fold_is_given_and_what_it_answers field FoldSurroundings::proc_root
-foundation::what_a_fold_is_given_and_what_it_answers field FoldSurroundings::state_dir
 foundation::what_a_fold_is_given_and_what_it_answers field KeptName::kind
 foundation::what_a_fold_is_given_and_what_it_answers field KeptName::name
 foundation::what_a_fold_is_given_and_what_it_answers fn FoldSurroundings::of_this_process
@@ -3114,6 +3112,7 @@ health::external_hooks fn explain_external_hooks
 health::external_hooks fn external_hooks_warning
 health::external_hooks fn warn_external_hooks
 health::external_hooks struct ConfiguredHook
+health::hooks_path_values fn is_wrapper_hooks_path
 health::lfs_shims fn is_lfs_shim
 health::lfs_shims fn lfs_shim_text
 health::lfs_shims fn render_lfs_shims
@@ -3251,7 +3250,6 @@ health::sanoid_coverage::space_guard_scope struct ScopeAnswer
 health::sanoid_coverage::space_guard_scope struct SpaceGuardFacts
 health::traditional_hook_warning const TRADITIONAL_HOOKS_UNSUPPORTED_CODE
 health::traditional_hook_warning fn configured_hooks_path
-health::traditional_hook_warning fn is_wrapper_hooks_path
 health::traditional_hook_warning fn traditional_hooks_warning
 health::traditional_hook_warning fn warn_traditional_hooks
 index::index_byte_search fn common_prefix_length
@@ -5021,6 +5019,8 @@ lock::proc_fd_holder_scan fn scan_proc_fd_holders_stopping_with
 lock::proc_fd_holder_scan fn scan_proc_fd_holders_until
 lock::proc_fd_holder_scan fn scan_proc_fd_holders_with
 lock::proc_fd_holder_scan struct ScanLimit
+lock::push_lock_clearing fn run_bounded_push
+lock::push_lock_clearing fn run_bounded_push_naming
 lock::push_lock_clearing fn run_clearing_locks
 lock::push_lock_clearing fn run_clearing_locks_naming
 lock::single_owner_claim enum ClaimOutcome
@@ -5671,7 +5671,9 @@ running_every_check_in_order::running_policies_and_settling_their_corrections::m
 running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines const SCHEMA_VERSION
 running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines enum EngineFailureCode
 running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines fn engine_failure_code_name
+running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines fn engine_failure_hint
 running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines fn json_string
+running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines fn push_hint_field
 running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines fn render_configuration_warning
 running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines fn render_engine_failure
 running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines fn render_engine_failure_with_hint
@@ -6197,10 +6199,8 @@ push::blocked_commit_questions fn upstream_of_a_branch
 push::blocked_commit_questions struct ContextHistory
 push::blocked_commit_questions struct QueueHistory
 push::bounded_push fn command_label
-push::bounded_push fn run_bounded_push
 push::bounded_push fn run_bounded_push_awaiting
 push::bounded_push fn run_bounded_push_awaiting_naming
-push::bounded_push fn run_bounded_push_naming
 push::bounded_push fn run_bounded_push_once
 push::bounded_push fn run_bounded_push_once_naming
 push::bounded_query fn query_window

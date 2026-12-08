@@ -24,6 +24,11 @@
 //! ```
 
 use crate::foundation::diagnostic_log::debug;
+/// The synchronous push of the fetch,
+/// which only the control that compares the two faces still asks,
+/// and which clears a stale reference lock before it runs.
+#[cfg(test)]
+use crate::lock::push_lock_clearing::run_bounded_push;
 use crate::push::auto_push_destination_settings::Destination;
 /// The synchronous reading of a start's output,
 /// which only the controls that compare the two faces still ask.
@@ -36,10 +41,6 @@ use crate::push::auto_push_single_flight::{
     run_query,
     run_query_awaiting,
 };
-/// The synchronous push of the fetch,
-/// which only the control that compares the two faces still asks.
-#[cfg(test)]
-use crate::push::bounded_push::run_bounded_push;
 use crate::push::bounded_push::run_bounded_push_awaiting;
 use crate::push::bounded_query_run_of_one_command::QueryOutput;
 use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
