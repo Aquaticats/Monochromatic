@@ -1,8 +1,9 @@
 /**
  Two runs of the generated module's write, at the same time, on one target.
 
- The package's `lint` starts `lint:types` and `lint:oxlint`, and each of those runs the step that
- writes the module, so two runs of it are ordinary rather than rare. The first case here holds both
+ The package's `lint` starts `lint:types` and `lint:oxlint`, and `lint:oxlint` runs the step that
+ writes the module through its `depends`, so two runs of it at once are ordinary rather than rare:
+ two `lint` runs, or one beside a `build`. The first case here holds both
  runs open at the seam between the partial file and the rename, so the two meet every time the case
  runs rather than in a race that shows up twice a month. What is asserted is what a lint run needs:
  both runs end without an error, and the target holds one of the two whole modules, never half of
