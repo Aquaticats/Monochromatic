@@ -14,6 +14,11 @@
 //!  kill,
 //! the next command says it is queued,
 //! and a service that starts pushes it with no further commit.
+//! The bare remote writes down every push it takes,
+//! with the processes that carried it,
+//! so a control can say which process pushed:
+//!  a commit service the fixture started,
+//! or the process tree of the command itself.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -45,7 +50,12 @@ use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bou
 use git_policy_cli::service::service_fault::AFTER_PROMOTE;
 use git_policy_cli::service::wait_ceilings::LOOK_AGAIN_AFTER;
 use std::ffi::OsStr;
-use std::path::PathBuf;
+use std::os::unix::fs::PermissionsExt;
+use std::os::unix::process::CommandExt;
+use std::path::{
+    Path,
+    PathBuf,
+};
 use std::process::{
     Command,
     Output,
@@ -102,6 +112,14 @@ fn setup(name: &str) -> Setup {
         &repo,
         &["push", "--quiet", "--set-upstream", "origin", "main"],
     );
+    // What: The remote writes down every push it takes from here on, with the processes that carried it.
+    // Why:  the control after the kill is about the command's own push and the one a service makes, and only the
+    //       remote's own record tells them apart (`pushes_a_command_carried`). The push above is the fixture's own and
+    //       stands before the record, so the record holds no push this fixture did not make after it.
+    record_every_push_the_remote_takes(&fixture, remote.as_path());
+    // PLANT: the fixture holds a `git` that pushes when a marker arms it, so a control can be shown its own process tree
+    //  pushing (this block leaves in the commit after the red one).
+    plant_a_git_that_pushes_after_the_question(&fixture, repo.as_path());
     let service: FixtureService = start_fixture_service(&fixture);
     service.serve(&fixture, repo.join(".git").as_path());
     return Setup {
@@ -223,6 +241,16 @@ fn run_without_settling(
     let mut command: Command =
         super::commit::wrapped_commit(&setup.fixture, setup.repo.as_path(), arguments);
     command.env("XDG_RUNTIME_DIR", &setup.service.runtime);
+    // What: The command writes down its own process number before any step of it runs.
+    // Why:  the remote's record names the processes that carried a push, and the command's own number is what tells a
+    //  push of its process tree from a service's (`pushes_a_command_carried`). The file stays open here so the number is
+    //  written while this call holds the descriptor, and `_numbers` is kept for that reason alone.
+    let _numbers: std::fs::File = give_the_command_a_place_to_say_its_number(setup, &mut command);
+    // PLANT: the command's PATH names the planted folder and nothing else, so the wrapper's real Git is this `git`:
+    //  `candidate_sequence` puts the candidates that match a common path first, so a planted folder beside `/usr/bin`
+    //  would lose to `/usr/bin/git` (`invocation/real_git.rs:508`).
+    let planted: String = setup.fixture.root.join("planted-bin").display().to_string();
+    command.env("PATH", planted.as_str());
     // The bound is the one the command's own line states (`COMMIT_BOUND_SECONDS`, through `wrapped_commit`), read by the
     //  harness's own reader of that line, so this wait ends the command where its line's `timeout` does.
     let within: Duration = line_bound_of(&command).kept;
@@ -235,9 +263,360 @@ fn run_without_settling(
     };
 }
 
+/// The file the bare remote's `pre-receive` hook appends to,
+/// in the fixture's own folder.
+/// Why a file beside the fixture and not the remote's own state:
+///  the remote can say whether it holds the commit and never which process put it there,
+///  and the question these controls ask is who pushed.
+const WHAT_PUSHED: &str = "what-pushed";
+
+/// The file each command these controls run writes its own process number into,
+/// in the fixture's own folder.
+const COMMAND_NUMBERS: &str = "command-numbers";
+
+/// How many bytes one command's number takes,
+/// which is the width of the type the kernel hands a process its own number in.
+const ONE_NUMBER: usize = std::mem::size_of::<libc::pid_t>();
+
+/// What:
+///  How many processes above the remote's hook one push's record follows.
+/// Why:
+///  a push of this fixture stands a few processes above its hook:
+///  the hook's own shell,
+///  `git receive-pack`,
+///  the pushing Git,
+///  and the `timeout` of a wrapped command;
+///  this is more than any chain here needs,
+///  and the walk ends at the first process of the machine anyway,
+///  so a chain is never cut short before it reaches the process that asked for the push.
+const PROCESSES_ABOVE_THE_HOOK: usize = 12;
+
+/// What:
+///  The bare remote's `pre-receive` hook,
+///  as the shell reads it.
+/// Why:
+///  the remote is the one place a push is known by the process that made it,
+///  and it is one block for each push:
+/// `push` opens the block,
+/// `by <number> <parent> <group> <name>` is one process of the push's own tree,
+///  its nearest ancestor first,
+/// and `ref <old> <new> <name>` is one ref the push asked the remote to take.
+/// The words come from `/proc/<pid>/stat`,
+///  whose name field is read between the first `(` and the last `)`,
+///  because that field may hold both characters.
+/// `__RECORD__` and `__ABOVE__` are the file and the depth the fixture gives it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // for each push: appendOnce(['push', ...processesAbove(process.ppid, 12), ...refs])
+/// ```
+const RECORDING_HOOK: &str = r#"#!/bin/sh
+record='__RECORD__'
+refs=
+while read -r old new ref; do
+refs="${refs}ref $old $new $ref
+"
+done
+chain=
+pid=$PPID
+steps=0
+while [ -n "$pid" ] && [ "$pid" != 0 ] && [ "$steps" -lt __ABOVE__ ]; do
+stat_line=
+read -r stat_line < "/proc/$pid/stat" || break
+name=${stat_line#*(}
+name=${name%%)*}
+rest=${stat_line##*)}
+set -- $rest
+chain="by $pid $2 $3 $name
+${chain}"
+pid=$2
+steps=$((steps + 1))
+done
+printf 'push\n%s%s' "$chain" "$refs" >> "$record"
+exit 0
+"#;
+
+/// What:
+///  Ask the bare remote to write down every push it takes:
+///  the refs it was asked to take and the processes that carried them.
+/// Why:
+///  a read of the remote after a command cannot say who pushed,
+///  and two kinds of process of this fixture can:
+///  a commit service the command woke or the fixture started,
+///  and the command's own process tree.
+///  `pre-receive` runs inside the push's own tree,
+///  so one line there names the pusher and every process above it,
+///  and the record answers the question without a clock.
+/// The hook starts no program,
+///  writes nothing to any stream,
+///  and exits zero,
+///  so a push it writes down is a push the remote took.
+fn record_every_push_the_remote_takes(
+    fixture: &Fixture,
+    remote: &Path,
+) {
+    let hooks: PathBuf = remote.join("hooks");
+    std::fs::create_dir_all(hooks.as_path()).expect("the remote's hooks folder");
+    let record: PathBuf = fixture.root.join(WHAT_PUSHED);
+    // A fixture's root holds no quote, which is what lets this path stand inside a quoted shell word.
+    let source: String = RECORDING_HOOK
+        .replace("__RECORD__", record.display().to_string().as_str())
+        .replace("__ABOVE__", PROCESSES_ABOVE_THE_HOOK.to_string().as_str());
+    let hook: PathBuf = hooks.join("pre-receive");
+    std::fs::write(hook.as_path(), source.as_str()).expect("the hook's source");
+    std::fs::set_permissions(hook.as_path(), std::fs::Permissions::from_mode(0o755))
+        .expect("the hook's mode");
+}
+
+/// PLANT:
+///  the marker whose presence arms the planted `git`.
+const PLANT_MARKER: &str = "plant-push-now";
+
+/// PLANT:
+///  the file the planted `git` writes each call of it into,
+///  so a plant that does not push can say what it was asked.
+const PLANT_CALLS: &str = "planted-git-calls";
+
+/// PLANT:
+///  a `git` the command finds first,
+///  which answers the wrapper's question with real Git and then pushes the branch,
+///  so the push is made by the command's own process tree.
+const PLANTED_GIT: &str = r#"#!/bin/sh
+printf 'called: %s %s\n' "$PWD" "$*" >> "<CALLS>"
+<REAL_GIT> "$@"
+status=$?
+case " $* " in
+*" merge-base "*)
+if [ -e <MARKER> ]; then
+<REAL_GIT> -C <REPO> push --quiet origin main
+fi
+;;
+esac
+exit $status
+"#;
+
+/// PLANT:
+///  writes the planted `git` into a folder the command's PATH names first.
+fn plant_a_git_that_pushes_after_the_question(
+    fixture: &Fixture,
+    repo: &Path,
+) {
+    let folder: PathBuf = fixture.root.join("planted-bin");
+    std::fs::create_dir_all(folder.as_path()).expect("the planted folder");
+    let marker: PathBuf = fixture.root.join(PLANT_MARKER);
+    let source: String = PLANTED_GIT
+        .replace("<MARKER>", marker.display().to_string().as_str())
+        .replace("<REPO>", repo.display().to_string().as_str())
+        .replace(
+            "<CALLS>",
+            fixture
+                .root
+                .join(PLANT_CALLS)
+                .display()
+                .to_string()
+                .as_str(),
+        )
+        .replace(
+            "<REAL_GIT>",
+            super::support_program_names_and_time_bound::REAL_GIT,
+        );
+    let shim: PathBuf = folder.join("git");
+    std::fs::write(shim.as_path(), source.as_str()).expect("the planted git's source");
+    std::fs::set_permissions(shim.as_path(), std::fs::Permissions::from_mode(0o755))
+        .expect("the planted git's mode");
+}
+
+/// What:
+///  Gives `command` the place where it writes its own process number,
+///  and answers the file the numbers of this fixture's commands arrive in.
+/// Why:
+///  the remote's record names the processes that carried a push and no more,
+///  and the one number that tells a command's own tree from a service's is the command's own:
+///  the harness reads a command's output and never its child,
+///  and a service of this fixture may push before the command runs or long after it answered.
+///  The number is written in the child between the fork and the exec,
+///  so no step of the wrapper runs before it,
+///  and one write appended under `O_APPEND` is one the kernel keeps whole,
+///  so two commands started at once cannot mix theirs.
+fn give_the_command_a_place_to_say_its_number(
+    setup: &Setup,
+    command: &mut Command,
+) -> std::fs::File {
+    let numbers: std::fs::File = std::fs::OpenOptions::new()
+        .append(true)
+        .create(true)
+        .open(setup.fixture.root.join(COMMAND_NUMBERS))
+        .expect("the file a command's own number goes to");
+    let written_to: std::os::fd::RawFd = std::os::fd::AsRawFd::as_raw_fd(&numbers);
+    // SAFETY: the closure runs in the child between the fork and the exec, reads no memory this process shares, and calls
+    //  only `getpid` and `write`, which are async-signal-safe, on a descriptor the child inherited.
+    unsafe {
+        let _registered: &mut Command = command.pre_exec(move || {
+            let own: libc::pid_t = libc::getpid();
+            let bytes: [u8; std::mem::size_of::<libc::pid_t>()] = own.to_ne_bytes();
+            let _written: libc::ssize_t =
+                libc::write(written_to, bytes.as_ptr().cast(), bytes.len());
+            return Ok(());
+        });
+    }
+    return numbers;
+}
+
+/// One push the bare remote took,
+/// as its own hook wrote it down.
+struct RecordedPush {
+    /// The processes that carried it,
+    /// the hook's nearest ancestor first.
+    carried_by: Vec<CarryingProcess>,
+    /// The refs it asked the remote to take,
+    /// each as `<new> <name>`.
+    taken: Vec<String>,
+}
+
+/// One process in the record of a push.
+struct CarryingProcess {
+    /// Its number.
+    number: libc::pid_t,
+    /// The number of the process that started it.
+    parent: libc::pid_t,
+    /// The name the kernel gives it,
+    /// as `/proc/<pid>/stat` spells it.
+    name: String,
+}
+
+impl RecordedPush {
+    /// Whether this push asked the remote to take `commit`.
+    fn it_took(
+        &self,
+        commit: &str,
+    ) -> bool {
+        return self.taken.iter().any(|taken| {
+            return taken.split_whitespace().next() == Some(commit);
+        });
+    }
+
+    /// What to print about this push:
+    /// the refs it took and the processes that carried it.
+    fn describe(&self) -> String {
+        let mut lines: Vec<String> = vec![format!("a push that took {}", self.taken.join(", "))];
+        for process in &self.carried_by {
+            lines.push(format!(
+                "carried by {} ({}, started by {})",
+                process.number, process.name, process.parent
+            ));
+        }
+        return lines.join("; ");
+    }
+}
+
+/// What:
+///  The pushes the bare remote's hook has written down.
+/// Why:
+///  the record is the remote's own account of what reached it,
+///  so a control reads who pushed instead of asking the clock.
+fn pushes(setup: &Setup) -> Vec<RecordedPush> {
+    let record: PathBuf = setup.fixture.root.join(WHAT_PUSHED);
+    let Ok(written) = std::fs::read(record.as_path()) else {
+        return Vec::new();
+    };
+    let mut pushes: Vec<RecordedPush> = Vec::new();
+    for line in String::from_utf8_lossy(written.as_slice()).lines() {
+        if line == "push" {
+            pushes.push(RecordedPush {
+                carried_by: Vec::new(),
+                taken: Vec::new(),
+            });
+            continue;
+        }
+        let Some(push) = pushes.last_mut() else {
+            continue;
+        };
+        if let Some(rest) = line.strip_prefix("by ") {
+            // `by <number> <parent> <group> <name>`; the name is the rest of the line, because it may hold spaces.
+            let mut fields = rest.splitn(4, ' ');
+            let number: libc::pid_t = fields
+                .next()
+                .expect("the hook writes a process's number")
+                .parse()
+                .expect("the kernel writes a process's number as digits");
+            let parent: libc::pid_t = fields
+                .next()
+                .expect("the hook writes a process's parent")
+                .parse()
+                .expect("the kernel writes a process's parent as digits");
+            let _group: &str = fields.next().expect("the hook writes a process's group");
+            let name: &str = fields.next().unwrap_or_default();
+            push.carried_by.push(CarryingProcess {
+                number,
+                parent,
+                name: name.to_string(),
+            });
+        } else if let Some(rest) = line.strip_prefix("ref ") {
+            let mut fields = rest.split(' ');
+            let _old: Option<&str> = fields.next();
+            let new: &str = fields
+                .next()
+                .expect("the hook writes a ref's old object, its new one and its name");
+            let name: &str = fields
+                .next()
+                .expect("the hook writes a ref's old object, its new one and its name");
+            push.taken.push(format!("{new} {name}"));
+        }
+    }
+    return pushes;
+}
+
+/// What:
+///  The process numbers of the commands these controls started,
+///  each written by the command itself before it became the wrapper.
+/// Why:
+///  a chain that holds one of these numbers is a chain of a command's own process tree,
+///  which is what a push from the command itself is,
+///  and no other process of this fixture carries it:
+///  a service the fixture started has its own number,
+///  and one the command started is detached from it.
+/// A number is compared only inside one control's run,
+///  and the kernel would have to hand out its whole pid space again within it
+///  for a stale number to name another process.
+fn command_numbers(setup: &Setup) -> Vec<libc::pid_t> {
+    let Ok(written) = std::fs::read(setup.fixture.root.join(COMMAND_NUMBERS)) else {
+        return Vec::new();
+    };
+    let (numbers, _rest): (&[[u8; ONE_NUMBER]], &[u8]) = written.as_chunks::<{ ONE_NUMBER }>();
+    return numbers
+        .iter()
+        .map(|bytes| return libc::pid_t::from_ne_bytes(*bytes))
+        .collect();
+}
+
+/// What:
+///  The pushes that carried `commit` and that a process of one of these commands carried:
+///  the ones a command's own process tree made.
+/// Why:
+///  the two acts the queued line separates are the command's own push and the one a service makes later,
+///  and the remote's record names the process that made each push and every process above it,
+///  so this answer is the same whatever a service does and however soon it does it.
+fn pushes_a_command_carried(
+    setup: &Setup,
+    commit: &str,
+) -> Vec<String> {
+    let numbers: Vec<libc::pid_t> = command_numbers(setup);
+    return pushes(setup)
+        .iter()
+        .filter(|push| return push.it_took(commit))
+        .filter(|push| {
+            return push
+                .carried_by
+                .iter()
+                .any(|process| return numbers.contains(&process.number));
+        })
+        .map(RecordedPush::describe)
+        .collect();
+}
+
 /// What:
 ///  The command after the kill says the commit's push is queued,
-/// and the remote does not have it.
+///  and the command's own process tree pushed nothing.
 /// Why:
 ///   `SPEC.md` accepts a record left for the next wake only when the line the person reads says the push is queued,
 /// and
@@ -249,6 +628,10 @@ fn run_without_settling(
 /// because a running service now finds the record by itself within
 ///  `LOOK_AGAIN_AFTER` and pushes it,
 /// and this control is about the words of a record that still waits.
+/// The command's own construction starts a service again,
+/// which may push the aged record before the command runs or after it has answered,
+///  so what the service does is not asserted and what the command itself did is,
+/// by the remote's own record of the processes that carried each push it took.
 #[test]
 fn the_command_after_the_kill_says_the_push_is_queued() {
     let setup: Setup = setup("push-queued-after-promote");
@@ -284,7 +667,26 @@ fn the_command_after_the_kill_says_the_push_is_queued() {
         .expect("the record opens")
         .set_modified(aged)
         .expect("the record is aged");
+    // PLANT: from here the planted `git` pushes, so the command itself makes the push.
+    std::fs::write(setup.fixture.root.join(PLANT_MARKER), b"").expect("the plant's marker");
     let said: Observed = run_without_settling(&setup, &["status", "--short"]);
+    // PLANT: wait, bounded, for the push the plant made, so the evidence has it before the control reads it.
+    let planted_calls: String =
+        std::fs::read_to_string(setup.fixture.root.join(PLANT_CALLS)).unwrap_or_default();
+    let every_push: Vec<String> = pushes(&setup).iter().map(RecordedPush::describe).collect();
+    wait_until(
+        format!(
+            "the planted command pushed the commit; it ended {} and said {}; it is on the remote: {}; the pushes the remote took: {}; the planted git was called:\n{planted_calls}",
+            said.code.map_or_else(|| String::from("nothing"), |code| code.to_string()),
+            stderr_of(&said),
+            remote_has(&setup, commit.as_str()),
+            every_push.join(" | ")
+        )
+        .as_str(),
+        &|| {
+            return !pushes_a_command_carried(&setup, commit.as_str()).is_empty();
+        },
+    );
     let text: String = stderr_of(&said);
     assert_eq!(said.code, Some(0), "{text}");
     assert!(
@@ -303,9 +705,16 @@ fn the_command_after_the_kill_says_the_push_is_queued() {
         text.contains("needs no further commit"),
         "and that the service needs no further commit: {text}"
     );
+    // What: no push of the commit came from the command's own process tree.
+    // Why:  the act the line separates from the push a service makes is the command's own push, and a service the
+    //  command's construction started may have pushed the aged record already or may do it a moment from now: a read of
+    //  the remote here measures this host's scheduling and never what the command did. The remote's own record names the
+    //  processes that carried every push it took, so this answer is the same whenever the service acts.
+    let by_the_command: Vec<String> = pushes_a_command_carried(&setup, commit.as_str());
     assert!(
-        !remote_has(&setup, commit.as_str()),
-        "still nothing pushed it"
+        by_the_command.is_empty(),
+        "the command's own process tree pushed nothing, and these pushes a command's own number carried: {}",
+        by_the_command.join(" | ")
     );
     remove_settled(&setup.fixture);
 }
@@ -349,7 +758,26 @@ fn the_queued_line_names_the_bound_and_how_long_the_record_has_waited() {
         !remote_has(&setup, commit.as_str()),
         "nothing pushed it while no service ran"
     );
+    // PLANT: from here the planted `git` pushes, so the command itself makes the push.
+    std::fs::write(setup.fixture.root.join(PLANT_MARKER), b"").expect("the plant's marker");
     let said: Observed = run_without_settling(&setup, &["status", "--short"]);
+    // PLANT: wait, bounded, for the push the plant made, so the evidence has it before the control reads it.
+    let planted_calls: String =
+        std::fs::read_to_string(setup.fixture.root.join(PLANT_CALLS)).unwrap_or_default();
+    let every_push: Vec<String> = pushes(&setup).iter().map(RecordedPush::describe).collect();
+    wait_until(
+        format!(
+            "the planted command pushed the commit; it ended {} and said {}; it is on the remote: {}; the pushes the remote took: {}; the planted git was called:\n{planted_calls}",
+            said.code.map_or_else(|| String::from("nothing"), |code| code.to_string()),
+            stderr_of(&said),
+            remote_has(&setup, commit.as_str()),
+            every_push.join(" | ")
+        )
+        .as_str(),
+        &|| {
+            return !pushes_a_command_carried(&setup, commit.as_str()).is_empty();
+        },
+    );
     let text: String = stderr_of(&said);
     assert!(
         text.contains(commit.as_str()),
@@ -372,6 +800,17 @@ fn the_queued_line_names_the_bound_and_how_long_the_record_has_waited() {
                 .as_str()
         ),
         "and gives the wait as it is: {text}"
+    );
+    // What: no push of the commit came from the command's own process tree.
+    // Why:  the read above says the push had not been made when the command began, and this says the command did not make
+    //  it: the service the command's construction started may push the aged record at any moment now, so a read of the
+    //  remote here would measure this host's scheduling. The remote's own record names the processes that carried every
+    //  push it took, so this answer is the same whenever the service acts.
+    let by_the_command: Vec<String> = pushes_a_command_carried(&setup, commit.as_str());
+    assert!(
+        by_the_command.is_empty(),
+        "the command's own process tree pushed nothing, and these pushes a command's own number carried: {}",
+        by_the_command.join(" | ")
     );
     remove_settled(&setup.fixture);
 }
