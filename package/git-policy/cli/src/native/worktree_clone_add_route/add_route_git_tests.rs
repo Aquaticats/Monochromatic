@@ -6,8 +6,8 @@
 use super::RouteGit;
 use crate::invocation::forwarding::NoChildRecorded;
 use crate::process::captured_child_run_to_its_end::output_of_within_bound;
-use crate::testing::fixture_git_query_bounds::FIXTURE_GIT_BOUND;
 use crate::testing::test_support::{
+    FIXTURE_GIT_BOUND,
     REAL_GIT,
     fixture,
     git,

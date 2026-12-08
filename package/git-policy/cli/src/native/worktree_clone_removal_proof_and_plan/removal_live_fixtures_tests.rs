@@ -26,6 +26,7 @@
 //! fixture.writeTheAddsRecords(fixture.recorded());
 //! ```
 
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::worktree_clone_binding_record::binding_encoding::{
     FolderIdentity,
     bytes_as_hexadecimal,
@@ -62,6 +63,7 @@ use std::process::{
     Command,
     Output,
 };
+use std::time::Duration;
 
 /// The slot every guest arm removes.
 pub(crate) const SLOT: &str = "fix-flaky-test";
@@ -70,6 +72,13 @@ pub(crate) const SLOT: &str = "fix-flaky-test";
 pub(crate) const POOL_IMAGE_SIZE: &str = "1G";
 /// The account the item-12 grant set is written for.
 pub(crate) const ACCOUNT: &str = "ubuntu";
+
+/// The wait one command this fixture runs in the guest is given,
+/// which only stops a hang:
+///  the guest's own `hostname`,
+/// `zfs` and `zpool` answer at once,
+///  and no promise of the release's sizes this wait.
+const A_HARNESSES_COMMAND_DEADLINE: Duration = Duration::from_secs(30);
 
 /// What:
 ///  The four environment variables and the two defaults one arm's fixture takes.
