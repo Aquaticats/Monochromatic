@@ -72,12 +72,38 @@ fn child_numbers_of(pid: i32) -> Option<Vec<i32>> {
     let mut found: Vec<i32> = Vec::new();
     let mut read_one: bool = false;
     for task in tasks.flatten() {
-        let Ok(text) = crate::foundation::plain_file::read_plain_text_at(
+        // What: `rustix::fs::open` is the published crate's `open(2)`, with `NOFOLLOW` refusing a link, `NONBLOCK`
+        //  answering at once rather than under a pipe, and `CLOEXEC` keeping the handle from a child.
+        // Why: a thread whose list this kernel does not offer is skipped, and nothing under `/proc` may be waited on.
+        // In TS: `const fd = openSync(children, 'r', 0o666, O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)`
+        let Ok(opened): std::io::Result<std::os::fd::OwnedFd> = rustix::fs::open(
             task.path().join("children").as_path(),
-            CHILDREN_BYTES_AT_MOST,
+            rustix::fs::OFlags::RDONLY
+                | rustix::fs::OFlags::NONBLOCK
+                | rustix::fs::OFlags::CLOEXEC
+                | rustix::fs::OFlags::NOFOLLOW,
+            rustix::fs::Mode::empty(),
         ) else {
             continue;
         };
+        // What: `File::from` takes the open descriptor over, `Read::take` hands the reader one byte past the list's
+        //  bound, and `Take<T>` is that bounded reader.
+        // Why: a list past the bound is not used rather than read whole, and no handle outlives this loop's turn.
+        // In TS: `const reader = bounded(new FileHandle(opened), CHILDREN_BYTES_AT_MOST + 1)`
+        let mut reader: std::io::Take<std::fs::File> =
+            std::io::Read::take(std::fs::File::from(opened), CHILDREN_BYTES_AT_MOST + 1);
+        // What: `read_to_string` reads every byte the reader gives into `String`, and answers the count or the error.
+        // Why: the numbers are separated by spaces, so the text is what this list is parsed from.
+        // In TS: `const read = readAllInto(reader, text)`
+        let mut text: String = String::new();
+        let read: std::io::Result<usize> = std::io::Read::read_to_string(&mut reader, &mut text);
+        // What: `is_err()` says the read failed (a link, a directory, bytes that are not text), and `len()` is the
+        //  count of bytes read.
+        // Why: a list this kernel does not offer and one past the bound are both skipped, as a missing list already is.
+        // In TS: `if (failed || text.length > CHILDREN_BYTES_AT_MOST) continue;`
+        if read.is_err() || text.len() as u64 > CHILDREN_BYTES_AT_MOST {
+            continue;
+        }
         read_one = true;
         for word in text.split_ascii_whitespace() {
             if let Ok(member) = word.parse::<i32>() {

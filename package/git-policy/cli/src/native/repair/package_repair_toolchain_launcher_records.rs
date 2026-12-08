@@ -28,16 +28,16 @@ use super::names_and_bounds::{
     LOCK_FILE,
     LONGEST_LOCK,
 };
-/// Import the object comparisons a record is judged by.
+/// Import the object comparisons a record is judged by,
+/// and the one bounded read both readers of this directory take.
 use super::object_identity::{
     Identity,
     ThisWorktreesLock,
     identity_of,
+    read_at_most,
 };
 /// Import the one diagnostic log this crate writes.
 use crate::foundation::diagnostic_log::debug;
-/// Import the bounded read of the worktree's own lock through any link of the person's.
-use crate::foundation::plain_file::read_plain_file_through_links;
 /// Import the set of launcher names a lock declares.
 use std::collections::HashSet;
 /// Import native paths.
@@ -93,11 +93,11 @@ pub(super) struct CopyOfAnEarlierLayout {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const declared = (destination) => { const lock = JSON.parse(readPlainFileThroughLinks(join(destination, 'toolchain.lock.json'), SMALL_FILE_LIMIT)); return new Set(Object.values(lock.tools).flatMap((tool) => tool.bins ?? [])); };
+/// const declared = (destination) => { const lock = JSON.parse(readAtMost(join(destination, 'toolchain.lock.json'), SMALL_FILE_LIMIT, true)); return new Set(Object.values(lock.tools).flatMap((tool) => tool.bins ?? [])); };
 /// ```
 pub(super) fn declared_launcher_names(destination: &Path) -> Option<HashSet<String>> {
     let bytes: Vec<u8> =
-        read_plain_file_through_links(destination.join(LOCK_FILE).as_path(), LONGEST_LOCK).ok()?;
+        read_at_most(destination.join(LOCK_FILE).as_path(), LONGEST_LOCK, true).ok()?;
     let lock: serde_json::Value =
         serde_json::from_slice::<serde_json::Value>(bytes.as_slice()).ok()?;
     let tools: &serde_json::Map<String, serde_json::Value> = lock.get("tools")?.as_object()?;

@@ -4,6 +4,7 @@
 //! and a lock no clean touched must not be written again.
 
 use super::*;
+use crate::repair::package_repair_cargo_lock_keeping_the_bytes::THE_PUBLISH_IS_REFUSED;
 use crate::repair::package_repair_cargo_lock_names::LOCK_FILE;
 use crate::testing::test_support::{
     fixture,
@@ -17,6 +18,11 @@ const CHECKED_OUT: &[u8] = b"# the checked-out lock\n";
 
 /// The bytes a command that is not the clean wrote while the clean ran.
 const ANOTHER_COMMAND: &[u8] = b"# a lock another command wrote\n";
+
+/// How a staging name ends,
+///  which a publish removes with itself.
+///  The published crate's suffix for a file written into a name before it takes it.
+const PARTIAL_SUFFIX: &str = ".partial";
 
 /// What:
 ///  The Git directory these controls keep displaced bytes in.
@@ -309,6 +315,58 @@ fn a_lock_displaced_with_no_place_to_keep_it_is_left_as_it_was_found() {
         said.is_some(),
         "the person is told why the worktree shows a difference"
     );
+    remove(root.as_path());
+}
+
+/// What:
+///  A publish the filesystem refuses is a line naming the file it left alone,
+///  and the bytes that stood in the lock are still there.
+/// Why:
+///  A disk with neither `renameat2` with `RENAME_NOREPLACE` nor hard links refuses the publish the published
+///  crate makes
+///  (`doc/audit/tech-safe-file-saving-published-crates-vet-2026-11-07.md`,
+///  "What no crate gives"),
+///  and no fixture root on this host answers that refusal,
+///  so it is planted at the seam beside this control.
+///  The checked-out bytes are in the branch and the bytes standing there are nowhere else,
+///  so a copy that could not be kept leaves the lock exactly as the clean left it,
+///  and the line names it.
+#[test]
+fn a_lock_whose_publish_the_filesystem_refuses_is_left_as_it_was_found() {
+    let root: PathBuf = fixture("cargo-lock-publish-refused");
+    let lock: PathBuf = root.join(LOCK_FILE);
+    let git_dir: PathBuf = git_directory(root.as_path());
+    std::fs::write(lock.as_path(), CHECKED_OUT).expect("the checked-out lock");
+    let before: Option<Vec<u8>> = read_lock(root.as_path());
+    std::fs::write(lock.as_path(), ANOTHER_COMMAND).expect("a newer lock");
+    THE_PUBLISH_IS_REFUSED.with(|flag| {
+        flag.set(true);
+    });
+    let said: Option<String> =
+        restore_lock(root.as_path(), before.as_deref(), Some(git_dir.as_path()));
+    let spent: bool = THE_PUBLISH_IS_REFUSED.with(|flag| return flag.get());
+    assert!(!spent, "the planted refusal is spent on the one publish");
+    assert_eq!(
+        std::fs::read(lock.as_path()).expect("the lock"),
+        ANOTHER_COMMAND,
+        "the bytes that could not be kept are still there"
+    );
+    let words: String = said.expect("the person is told what happened");
+    assert!(
+        words.contains(lock.display().to_string().as_str()),
+        "{words}: the line names the file it left alone"
+    );
+    for path in names_beside_the_lock(git_dir.as_path(), lock.as_path()).iter() {
+        let name: String = path
+            .file_name()
+            .map(|name| return name.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        assert!(
+            !name.ends_with(PARTIAL_SUFFIX),
+            "the staging file a refused publish leaves is removed with it: {}",
+            path.display()
+        );
+    }
     remove(root.as_path());
 }
 
