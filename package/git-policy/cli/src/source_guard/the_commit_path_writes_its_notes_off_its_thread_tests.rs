@@ -209,31 +209,16 @@ const THE_NOTE_FILES: &[&str] = &[
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MAY_HOLD = [{ file: 'foundation/time_spent_outside_the_phases.rs', text: 'stderr', line: '...', why: '...' }];
+/// const MAY_HOLD = [{ file: 'landing/service_commit_input_notes_and_embedded_commit.rs', text: 'stderr', line: '...', why: '...' }];
 /// ```
-const MAY_HOLD: &[MayHold] = &[
-    MayHold {
-        file: "foundation/time_spent_outside_the_phases.rs",
-        text: "stderr",
-        line: "inner: std::io::stderr(),",
-        why: "the measured stream's other arm is built over this process's own standard error, which is what the \
-              timing record counts; it says no note of the commit path",
-    },
-    MayHold {
-        file: "foundation/time_spent_outside_the_phases.rs",
-        text: "Stderr",
-        line: "impl MeasuredStandardError<std::io::Stderr> {",
-        why: "the same arm, named as the type the measured stream is built over",
-    },
-    MayHold {
-        file: "landing/service_commit_input_notes_and_embedded_commit.rs",
-        text: "stderr",
-        line: "let _reported = writeln!(std::io::stderr(), \"fatal: write error: {error}\");",
-        why: "a commit that cannot say its summary ends as Git does, with `fatal: write error` on standard error and \
+const MAY_HOLD: &[MayHold] = &[MayHold {
+    file: "landing/service_commit_input_notes_and_embedded_commit.rs",
+    text: "stderr",
+    line: "let _reported = writeln!(std::io::stderr(), \"fatal: write error: {error}\");",
+    why: "a commit that cannot say its summary ends as Git does, with `fatal: write error` on standard error and \
               status 128, and that sentence is the whole of what a person gets there; the entry goes when the \
               summary is printed another way",
-    },
-];
+}];
 
 /// What:
 ///  `note_files()` is every release source that says a note,
@@ -419,7 +404,7 @@ fn the_check_fails_on_a_note_file_that_takes_the_shared_standard_error() {
         );
     }
     let excused_file: Vec<(String, String)> = vec![(
-        String::from("foundation/time_spent_outside_the_phases.rs"),
+        String::from("landing/service_commit_input_notes_and_embedded_commit.rs"),
         String::from(
             "use crate::foundation::standard_error_off_the_calling_thread::MeasuredStandardError;\nfn say() { let _ = writeln!(std::io::stderr(), \"one\"); }\nfn also() { let _ = writeln!(std::io::stderr(), \"two\"); }\n",
         ),

@@ -195,7 +195,7 @@ fn the_window_a_control_states_is_the_window_its_child_gets() {
     let caught: std::thread::Result<bool> = call_catching_panics((), |()| {
         return in_a_root_namespace_within(
             THE_CHILD_HALF,
-            "crate::testing::fixture_root_taking_any_name_of_unit_tests::tests::the_window_a_control_states_is_the_window_its_child_gets",
+            "testing::fixture_root_taking_any_name_of_unit_tests::tests::the_window_a_control_states_is_the_window_its_child_gets",
             THE_WINDOW,
         );
     });
