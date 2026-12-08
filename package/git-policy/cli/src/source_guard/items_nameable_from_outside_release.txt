@@ -5227,12 +5227,9 @@ merge::merge_isolation_git_reads field Session::context
 merge::merge_isolation_git_reads fn Session::run
 merge::merge_isolation_git_reads fn Session::run_with_input
 merge::merge_isolation_git_reads fn Session::text
-merge::merge_isolation_git_reads fn editor_would_open
 merge::merge_isolation_git_reads fn lines_of
-merge::merge_isolation_git_reads fn parse_maybe_bool
 merge::merge_isolation_git_reads fn read_config
 merge::merge_isolation_git_reads fn read_fetch_head
-merge::merge_isolation_git_reads fn stdin_and_stdout_are_one_terminal
 merge::merge_isolation_git_reads fn unsaved_paths
 merge::merge_isolation_git_reads struct Session
 merge::merge_isolation_index_reading fn entries_by_path
@@ -5409,6 +5406,9 @@ merge::merge_second_pass_conflicts fn is_nul_byte
 merge::merge_second_pass_conflicts fn split_once
 merge::merge_second_pass_conflicts struct Conflict
 merge::merge_second_pass_conflicts struct Stage
+merge::merge_second_pass_finish fn editor_would_open
+merge::merge_second_pass_finish fn parse_maybe_bool
+merge::merge_second_pass_finish fn stdin_and_stdout_are_one_terminal
 merge::merge_second_pass_finish struct Finish
 merge::merge_second_pass_finish_stops const HARMLESS_MERGE_OPTIONS
 merge::merge_second_pass_finish_stops const HARMLESS_PICK_OPTIONS
