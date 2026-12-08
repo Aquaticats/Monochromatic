@@ -82,9 +82,15 @@ and both directions of a loop are gone with it:
 the reads file still uses the progress file,
 and the progress file uses the reads file no more.
 
-The loop between target folders,
-the loop between groups,
-and the 121 pairs of target folders that use each other read the same before and after.
+The comparison a reader can repeat was made on one base:
+main's tip `375d0df16f` read through the command's `--repository` option,
+and the branch's `4a3424af7c`.
+Both read one loop between target folders and one loop between groups,
+and both read 105 pairs of target folders that use each other,
+so the only difference between the two arms is the loop above.
+The 121 pairs of the round's first reading at `e843becc3f` became 105 on `main` by that tip,
+because the round that writes placement rows changed that data,
+and no file of this round is part of that move.
 
 ## What was checked, and on which tree
 
@@ -92,21 +98,31 @@ and the 121 pairs of target folders that use each other read the same before and
   its clippy and its tests ran on a rented machine,
   never on the workstation.
 - `native:rented:check` and `native:rented:clippy` ended zero on `d80debc756`,
-  and again on the merged tree.
+  and again on `4a3424af7c`,
+  the branch's tip after its last merge of `main`.
 - The whole library target,
   `native:rented:test` with `--no-fail-fast`,
   ran 12,578 tests on `d80debc756`,
-  and 12,585 on the merged tree,
+  and 12,585 on `c8c7ac4a39`,
   all of them passing,
   with 61 skipped.
+  No `.rs` file differs between `c8c7ac4a39` and `4a3424af7c`
+  (`git diff --stat c8c7ac4a39..4a3424af7c -- '*.rs'` prints nothing),
+  so that run is the run of the tip's own Rust.
 - The module of the control file beside the changed file,
   `worktree_clone_forced_removal::removal_progress_file::tests`,
-  ran its 10 controls and passed all 10.
+  ran its 10 controls and passed all 10 on `4a3424af7c`,
+  the tip after its last merge of `main`.
+- The whole source guard module,
+  `source_guard::`,
+  ran 290 controls and passed all 290 on that same tip.
 - The whole executable target,
   `native:rented:test:binary` with `--no-fail-fast`,
-  ran 1,557 tests and passed 1,554 on `d80debc756`;
-  the three reds were three controls of `service_pruned`
-  that the coordinating session names on `main`.
+  ran 1,557 tests and passed 1,552 on `c8c7ac4a39`;
+  the five reds were two of the controls the coordinating session names on `main`
+  (`fault_trace::a_service_killed_at_each_pwrite64_leaves_a_recoverable_repository`
+  and three of `service_pruned`),
+  and one budget control that passes alone in its own module and in a whole run on `main`'s tip.
 - The format check,
   `mise run //package/git-policy/cli:format:rust -- --check`,
   exits 0 and rewrites nothing.
