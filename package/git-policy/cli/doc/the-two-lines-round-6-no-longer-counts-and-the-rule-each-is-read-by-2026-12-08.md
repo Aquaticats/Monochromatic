@@ -43,11 +43,14 @@ and no round of the split can remove them:
 - two statements re-export the names of a module written inside the same file,
   each with an inline `mod other` body that only another platform compiles:
   `src/native/conflict/discarded_store.rs` line 44,
+  which is `src/conflict/discarded_store.rs` since the crate's sources left the `native/` level on 2026-12-08,
   whose body stands at line 223 under `#[cfg(not(unix))]`,
   and `src/native/worktree/worktree_ladder.rs` line 116,
+  which is `src/worktree/worktree_ladder.rs` since that day,
   whose body stands at line 36 under `#[cfg(not(target_os = "linux"))]`.
 - five further lines stand inside a text literal of a test's fixture,
   `src/native/source_guard/surface_shapes_a_split_writes_tests.rs` lines 175,
+  which is `src/source_guard/surface_shapes_a_split_writes_tests.rs` since that day,
   179,
   180,
   181 and 376:
@@ -104,46 +107,48 @@ moved or added.
 
 ## The rule an inline module is read by
 
-`moduleShapeOf` (`bin/the-crate-split-rounds-left-inline-modules-in-a-text.ts`) pairs the brackets the code opens and
-reads every `mod` declaration,
-with its name,
-whether it names another file,
-the bracket its name and its body or semicolon stand in,
-and the bracket its own body opens.
-It also says which bracket each line of the text starts inside.
+The default is that a statement counts.
+`reExportsANameOfAnInlineModule` (`bin/the-crate-split-rounds-left-inline-modules-in-a-text.ts`)
+leaves a statement out of the count only when the walk over its path is certain at every step,
+and certain means exactly three things:
+
+- a segment names exactly one inline body in the body being walked,
+  and that body holds no `mod` of the name with no body of its own;
+- the next segment is an item written in that body,
+  or again exactly one inline body in it,
+  and then the first rule again one level down;
+- the last segment,
+  or every entry of a brace list read entry by entry,
+  is an item written in the body the walk stands in,
+  and a glob is certain only when the body it opens declares no module with no body of its own.
+
+Everything else counts,
+and no shape needs a case of its own for that:
+two or more bodies of one name,
+whatever their attributes,
+because the reading resolves no `cfg`;
+a `mod` with no body of the name anywhere in the body being walked;
+a glob over a body that declares a file module;
+a name a body writes more than once in any way;
+a body holding a `macro_rules!` body,
+whose text the reading cannot know;
+and any construct the walk has no arm for.
+The walk's fall-through answer is "counts",
+so an unknown shape cannot be excused.
+
+`moduleShapeOf` (`bin/the-crate-split-rounds-left-inline-modules-in-a-text.ts`) reads what the walk stands on:
+it pairs the brackets the code opens and gives every `mod` declaration its name,
+whether it names a file,
+the body its name and its body or semicolon stand in,
+and the body its own body opens;
+it gives each line the body it starts inside and the place it starts at;
+and it says which body each `macro_rules!` body stands in.
 A body is an identity and not a depth:
 two sibling modules' bodies are two bodies,
-and a `mod` written inside a `fn` body,
-or inside a `macro_rules!` body of any delimiter,
-declares no module.
-
-`reExportsANameOfAnInlineModule` (`bin/the-crate-split-rounds-left-inline-modules-in-a-text.ts`)
-leaves a statement out of the count only when every entry of its path stays inside the module bodies of the same file,
-and counts it otherwise.
-It reads the statement's use tree from the whole code,
-so a brace list written over several lines is one entry per name,
-and walks each entry's segments:
-
-- the first segment,
-  after an optional `self::`,
-  names a `mod <name> { … }` whose braces stand directly in the same enclosing module body as the line,
-  and no body-less `mod <name>;` of that name stands in that body,
-  because that one names another file's module on the platform whose gate holds;
-- every further segment that names a module is looked up directly inside the body before it:
-  declared there with a body,
-  the walk goes on inside it,
-  and declared there without a body,
-  `mod <segment>;` whatever its visibility or attributes,
-  it is a file module,
-  so the name is another file's and the line counts;
-- a segment that names no module declared in the body the walk stands in is an item of that body,
-  and the path stays inside it;
-- a brace list is read entry by entry,
-  so a line with one entry that counts is counted;
-- a path that begins `crate::` or `super::` is never left out.
+and a `mod` written inside a `fn` body or inside a `macro_rules!` body declares no module.
 
 No file and no line is named in the code:
-what makes a statement no finding is the body its own path stays inside,
+what makes a statement no finding is that its own walk is certain,
 so a statement a later round moves or adds is read the same way.
 
 Its reason is in the function's own doc:
@@ -174,8 +179,14 @@ With the two rules it reads `312 re-export lines in 135 files`:
   walked through the crate's own module reading;
 - 48 lines in 10 files of the executable's test target,
   which is the file the manifest's first `[[test]]` names,
-  `src/native/binary/binary_tests.rs`,
+  `src/binary/binary_tests.rs`,
   and what its declarations reach.
+
+The two numbers were measured again on this page's tree after the crate's sources left the `native/` level,
+by a script of the round that walks the same sources the command walks:
+`counted: 312 re-export lines in 135 files`,
+`reached by lib.rs: 264 lines in 125 files`,
+`reached by binary/binary_tests.rs: 48 lines in 10 files`.
 
 The line itself prints the total and no split:
 the two numbers above are a reading of the same 312 lines by the target that compiles each.
@@ -188,10 +199,13 @@ The three files that leave the count,
 and what each holds:
 
 - `src/native/conflict/discarded_store.rs`,
+  `src/conflict/discarded_store.rs` since that day,
   one statement of an inline module's names;
 - `src/native/worktree/worktree_ladder.rs`,
+  `src/worktree/worktree_ladder.rs` since that day,
   one statement of an inline module's names;
 - `src/native/source_guard/surface_shapes_a_split_writes_tests.rs`,
+  `src/source_guard/surface_shapes_a_split_writes_tests.rs` since that day,
   five lines inside one fixture's text.
 
 Each of the three holds nothing else the command counts,
@@ -229,6 +243,7 @@ so neither is rewritten (`AGENTS.md` rule `WR6`).
 
 The check beside the round,
 `src/native/source_guard/no_file_outside_an_index_re_exports_a_name_tests.rs`,
+`src/source_guard/no_file_outside_an_index_re_exports_a_name_tests.rs` since that day,
 still excuses the two statements by file and line:
 widening it to the rule this page records is a round of its own,
 and this page states only what that round inherits.
