@@ -24,6 +24,7 @@ import {
   PlacementDataError,
   placeSourceFiles,
   readDecidedRows,
+  readEveryDecidedRow,
   readPlacementData,
   readSourceFiles,
 } from './native-source-folder-placement.ts';
@@ -862,6 +863,155 @@ await describe({
         },);
         expect(index?.target,).toBe('native/target_folder/mod.rs',);
         expect(index?.rule,).toBe('the one target folder its own rows name',);
+      },
+    },),
+
+    //region A row keyed where the file came from, once the level has gone
+
+    it({
+      name: 'places a file a decided row keys at the level the rows keep, one level up, and one a folder target keys so',
+      fn: async () => {
+        const folder = await mkdtempDisposable(join(
+          homedir(),
+          'temp',
+          'agent',
+          'native-source-folder-placement-level-',
+        ),);
+        /**
+         The crate of this case: its sources stand at `src/` itself, and its rows keep the level they were written with.
+         */
+        await writeFile(
+          join(
+            folder.path,
+            'Cargo.toml',
+          ),
+          '[package]\nname = "fixture"\nversion = "0.0.0"\nedition = "2024"\n\n[lib]\npath = "src/lib.rs"\n\n[[bin]]\nname = "fixture"\npath = "src/main.rs"\n',
+        );
+        const data = {
+          after_the_reformat: {
+            placements: {},
+            folder_placement: {
+              'native/one_target_folder': [{ target: 'cli/other_target', files: 1, },],
+            },
+            new_target_folders: {},
+            rows_whose_file_is_gone: [],
+          },
+        };
+        const dataPath: string = join(
+          folder.path,
+          'data.json',
+        );
+        await writeFile(
+          dataPath,
+          `${JSON.stringify(data, null, 2,)}\n`,
+        );
+        const decidedPath: string = join(
+          folder.path,
+          'decided',
+        );
+        await mkdir(decidedPath,);
+        await writeFile(
+          join(
+            decidedPath,
+            'native__decided_folder.json',
+          ),
+          `${JSON.stringify({
+            'native/decided_folder/decided_module.rs': {
+              crate: 'cli',
+              folder: 'decided_target',
+              file: 'decided_module',
+              why: 'The row keeps the level its round wrote it with.',
+            },
+          }, null, 2,)}\n`,
+        );
+        for (const name of ['decided_folder', 'one_target_folder',]) {
+          await mkdir(
+            join(
+              folder.path,
+              'src',
+              name,
+            ),
+            { recursive: true, },
+          );
+        }
+        await writeFile(
+          join(
+            folder.path,
+            'src',
+            'decided_folder',
+            'decided_module.rs',
+          ),
+          'pub fn decided() {}\n',
+        );
+        await writeFile(
+          join(
+            folder.path,
+            'src',
+            'one_target_folder',
+            'plain_module.rs',
+          ),
+          'pub fn plain() {}\n',
+        );
+        /**
+         The group file, which gives each target the data names its whole path.
+         */
+        const groupPath: string = join(
+          folder.path,
+          'group.json',
+        );
+        await writeFile(
+          groupPath,
+          `${JSON.stringify({
+            shelves: {
+              decided_target: { kind: 'entry', purpose: 'The entry of the row this case reads.', children: ['decided_target',], },
+              other_target: { kind: 'entry', purpose: 'The entry of the folder this case reads.', children: ['other_target',], },
+            },
+            target_folders: {
+              'cli/decided_target': { crate: 'cli', folder: 'decided_target', stands_under: 'decided_target', why: 'The entry of the row this case reads.', },
+              'cli/other_target': { crate: 'cli', folder: 'other_target', stands_under: 'other_target', why: 'The entry of the folder this case reads.', },
+            },
+            libraries: {},
+          }, null, 2,)}\n`,
+        );
+        const rows = await readEveryDecidedRow({ path: decidedPath, },);
+        const read = await readSourceFiles({
+          crateRoot: folder.path,
+          folder: 'decided_folder',
+        },);
+        const group = await readGroupRecord({ path: groupPath, },);
+        const answer = placeSourceFiles({
+          programCrate: 'cli',
+          sourceFolder: '',
+          data: await readPlacementData({ path: dataPath, },),
+          decided: rows,
+          folder: 'decided_folder',
+          files: read.files,
+          declarations: read.declarations,
+          group,
+        },);
+        expect(answer.placements.map(function line(placement): string {
+          return `${placement.source} -> ${placement.target}`;
+        },),).toEqual(['decided_folder/decided_module.rs -> decided_target/decided_module.rs',],);
+        /**
+         The folder's one target, which its own key spells at the level too.
+         */
+        const other = await readSourceFiles({
+          crateRoot: folder.path,
+          folder: 'one_target_folder',
+        },);
+        const second = placeSourceFiles({
+          programCrate: 'cli',
+          sourceFolder: '',
+          data: await readPlacementData({ path: dataPath, },),
+          decided: new Map(),
+          folder: 'one_target_folder',
+          files: other.files,
+          declarations: other.declarations,
+          group,
+        },);
+        expect(second.placements.map(function line(placement): string {
+          return `${placement.source} -> ${placement.target}`;
+        },),).toEqual(['one_target_folder/plain_module.rs -> other_target/plain_module.rs',],);
       },
     },),
 
