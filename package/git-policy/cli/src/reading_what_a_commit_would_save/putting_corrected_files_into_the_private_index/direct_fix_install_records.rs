@@ -1,7 +1,6 @@
 //! What:
 //!  The records an install hands between its steps:
 //!  the correction it is given,
-//!  the site it has prepared,
 //!  and what it leaves for the person.
 //! Why:
 //!  The preparation,
@@ -14,16 +13,12 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! type InstallChange = { path: Uint8Array; mode: CandidateMode; original: Uint8Array; replacement: Uint8Array };
-//! type Prepared = { destination: string; journal: string; original: Uint8Array; replacement: Uint8Array; kept: Kept };
 //! type InstallOutcome = { notices: string[] };
 //! ```
 
 /// The mode a candidate carries,
 ///  which the installed wrapper's fix records beside each correction.
 use crate::candidate::candidate_object::CandidateMode;
-/// What the file being replaced had:
-///  its permission bits and owner.
-use crate::running_every_check_in_order::the_built_in_policies::direct_fix_install_writes::Kept;
 /// `PathBuf` is an owned filesystem path of raw bytes (sibling `&Path` borrows).
 use std::path::PathBuf;
 /// `Rc<T>` is a shared,
@@ -71,35 +66,6 @@ pub struct InstallChange {
     pub replacement: Rc<[u8]>,
 }
 
-/// What:
-///  One correction,
-///  ready to swap:
-///  the file,
-///  the journal that holds its bytes,
-///  and what the file
-///       was when the fix read it.
-/// Why:
-///   The swap and every later judgement need only these,
-///  and nothing here changes the worktree until the swap.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Prepared = { destination: string; journal: string; original: Uint8Array; replacement: Uint8Array; kept: Kept };
-/// ```
-#[derive(Debug)]
-pub struct Prepared {
-    /// The worktree file.
-    pub(crate) destination: PathBuf,
-    /// The journal directory that holds the corrected bytes,
-    ///  and then the bytes the swap displaced.
-    pub(crate) journal: PathBuf,
-    /// The bytes the fix read.
-    pub(crate) original: Rc<[u8]>,
-    /// The corrected bytes.
-    pub(crate) replacement: Rc<[u8]>,
-    /// The permission bits and owner the file had.
-    pub(crate) kept: Kept,
-}
 /// What:
 ///  What an install leaves for the person to look at.
 ///  `Vec<String>` is one sentence per site,
