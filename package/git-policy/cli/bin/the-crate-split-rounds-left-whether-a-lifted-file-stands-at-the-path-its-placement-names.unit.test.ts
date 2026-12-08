@@ -124,6 +124,16 @@ const TEST_FOLDERS_TARGET_FOLDER = 'running_a_child';
 const TEST_FOLDERS_MODULE = 'a_test_folders_module';
 
 /**
+ The module of the fixture's sidecar test file, which the test-folders library's subject declares with a `#[path]` line.
+ */
+const TEST_FOLDERS_SIDECAR_MODULE = 'a_test_folders_module_tests';
+
+/**
+ The module of the file the split rule gives the second library, whose name begins with the module its row places.
+ */
+const SECOND_SPLIT_MODULE = 'a_jobs_module_step';
+
+/**
  The folder the plan's placement data gives the second library's file inside its package.
  */
 const SECOND_TARGET_FOLDER = 'running_jobs_side_by_side';
@@ -174,6 +184,11 @@ const DECIDED_FOLDER = 'package/git-policy/cli/layout-placement/decided';
 const LIFTED_LIBRARIES_PATH = 'package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json';
 
 /**
+ The path of the file that names the shelf of every target folder, under the fixture's root.
+ */
+const GROUP_FILE_PATH = 'package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json';
+
+/**
  The text of a fixture's program file, which names no library's crate until a case plants one that does.
  */
 const PROGRAM_FILE = `//! A program module of the fixture tree.
@@ -195,6 +210,27 @@ pub const HELD: u8 = 1;
 const PLACED_FILE = `//! A file of a library the plan lifted out of the program crate.
 
 pub const PLACED: u8 = 1;
+`;
+
+/**
+ The text the test-folders library's subject file holds once a case plants a sidecar: the `#[path]` line is the only place
+ that names it (`doc/planning/cli-git-source-layout-target-tree.md`, "Sidecar tests follow their subject").
+ */
+const SUBJECT_WITH_SIDECAR = `//! A file of a library the plan lifted out of the program crate.
+
+pub const PLACED: u8 = 1;
+
+#[cfg(test)]
+#[path = "${TEST_FOLDERS_SIDECAR_MODULE}.rs"]
+mod ${TEST_FOLDERS_SIDECAR_MODULE};
+`;
+
+/**
+ The text the second library's folder index holds, which declares the file the split rule gives the library.
+ */
+const INDEX_WITH_SPLIT_MODULE = `//! The folder's index, which declares the files the move put beside it.
+
+pub mod ${SECOND_SPLIT_MODULE};
 `;
 
 /**
@@ -399,6 +435,79 @@ function liftedLibrariesFile({ lifted, }: {
 }
 
 /**
+ The file that names the shelf of every target folder the fixture's rows name, and the libraries the fixture lifts.
+
+ The fifth fact reads a target folder's place from this file as round 7 does, and a row whose folder it holds no row for is
+ the state it refuses. Every folder a row of the fixture names has its row here, and the test-folders library has its
+ entry too, because its folder stands directly under its crate once the lift has carried it there.
+
+ @param lifted - the libraries the fixture's decision lifts
+
+ @returns the file's whole text
+
+ @example
+ ```ts
+ const text = fixtureGroupFile({ lifted: LIFTED });
+ ```
+ */
+function fixtureGroupFile({ lifted, }: {
+  readonly lifted: readonly string[];
+},): string {
+  /**
+   The target folders the fixture's rows name, one row each.
+   */
+  const folders: readonly { readonly library: string; readonly folder: string }[] = [
+    {
+      library: TEST_FOLDERS_LIBRARY,
+      folder: TEST_FOLDERS_TARGET_FOLDER,
+    },
+    {
+      library: SECOND_LIBRARY,
+      folder: SECOND_TARGET_FOLDER,
+    },
+    {
+      library: PLANNING_KEY_LIBRARY,
+      folder: PLANNING_KEY_TARGET_FOLDER,
+    },
+    {
+      library: DECIDED_KEY_LIBRARY,
+      folder: DECIDED_KEY_TARGET_FOLDER,
+    },
+  ];
+  return `${JSON.stringify(
+    {
+      target_folders: Object.fromEntries(folders.map(function rowOf(target) {
+        return [
+          `${target.library}/${target.folder}`,
+          {
+            crate: target.library,
+            folder: target.folder,
+            stands_under: target.library.split('-',)
+              .join('_',),
+            why: 'The fixture puts every folder of a lifted crate under no shelf above it.',
+            what_it_holds: 'The fixture\'s files of one folder.',
+          },
+        ];
+      },),),
+      libraries: Object.fromEntries(lifted.map(function entryOf(library) {
+        return [
+          library,
+          {
+            spelled_as: library.split('-',)
+              .join('_',),
+            stands: 'lifted',
+            holds_target_folders: true,
+            why: 'The fixture lifts this library.',
+          },
+        ];
+      },),),
+    },
+    undefined,
+    2,
+  )}\n`;
+}
+
+/**
  One file of the fixture tree, with the text it holds.
  */
 type FixtureFile = {
@@ -446,10 +555,22 @@ function fixtureFiles({ lifted, }: {
       text: PROGRAM_FILE,
     },
     {
+      path: GROUP_FILE_PATH,
+      text: fixtureGroupFile({ lifted, },),
+    },
+    {
       path: placedFilePathOf({
         library: TEST_FOLDERS_LIBRARY,
         folder: TEST_FOLDERS_TARGET_FOLDER,
         module: TEST_FOLDERS_MODULE,
+      },),
+      text: SUBJECT_WITH_SIDECAR,
+    },
+    {
+      path: placedFilePathOf({
+        library: TEST_FOLDERS_LIBRARY,
+        folder: TEST_FOLDERS_TARGET_FOLDER,
+        module: TEST_FOLDERS_SIDECAR_MODULE,
       },),
       text: PLACED_FILE,
     },
@@ -458,6 +579,22 @@ function fixtureFiles({ lifted, }: {
         library: SECOND_LIBRARY,
         folder: SECOND_TARGET_FOLDER,
         module: SECOND_MODULE,
+      },),
+      text: PLACED_FILE,
+    },
+    {
+      path: placedFilePathOf({
+        library: SECOND_LIBRARY,
+        folder: SECOND_TARGET_FOLDER,
+        module: 'mod',
+      },),
+      text: INDEX_WITH_SPLIT_MODULE,
+    },
+    {
+      path: placedFilePathOf({
+        library: SECOND_LIBRARY,
+        folder: SECOND_TARGET_FOLDER,
+        module: SECOND_SPLIT_MODULE,
       },),
       text: PLACED_FILE,
     },
@@ -1025,5 +1162,191 @@ await describe({
     },),
 
     //endregion The faults that keep a placed file from counting
+
+    //region The files the placing gives by a rule rather than a row
+
+    it({
+      name: 'a sidecar test file the lift lost keeps both lines not done and names the path beside its subject',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        await using scratch = await scratchFolder({ name: 'split-lift-path-sidecar-lost-', },);
+        /**
+         The path the subject's `#[path]` line names, which the lost sidecar does not stand at.
+         */
+        const expected = placedFilePathOf({
+          library: TEST_FOLDERS_LIBRARY,
+          folder: TEST_FOLDERS_TARGET_FOLDER,
+          module: TEST_FOLDERS_SIDECAR_MODULE,
+        },);
+        /**
+         The rounds of a tree whose subject stands at its path and whose sidecar the lift lost.
+         */
+        const rounds = await readRounds(await makeFixture({
+          where: join(
+            scratch.path,
+            'tree',
+          ),
+          lifted: LIFTED,
+          plant: async function plant(root) {
+            await rm(join(
+              root,
+              expected,
+            ),);
+          },
+        },), LIFTED,);
+        expect(rounds.ten.done,).toBe(false,);
+        expect(rounds.ten.reason,).toContain(
+          `no file stands at 1 of the 2 paths the placing names for ${TEST_FOLDERS_LIBRARY} inside its `
+            + `package, first ${expected}`,
+        );
+        expect(rounds.eleven.done,).toBe(false,);
+        expect(rounds.eleven.reason,).toContain(
+          `no file stands at 1 of the 2 paths the placing names for ${TEST_FOLDERS_LIBRARY} inside its `
+            + `package, first ${expected}`,
+        );
+        /**
+         The test-folders library's reading, whose only missing path is the sidecar's.
+         */
+        const reading = readingOf({
+          readings: rounds.readings,
+          library: TEST_FOLDERS_LIBRARY,
+        },);
+        expect(reading.lifted,).toBe(false,);
+        expect(reading.pathsNoFileStandsAt,).toEqual([expected,],);
+      },
+    },),
+
+    it({
+      name: 'a sidecar test file the lift wrote into another folder of the package keeps both lines not done',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        await using scratch = await scratchFolder({ name: 'split-lift-path-sidecar-elsewhere-', },);
+        /**
+         The path the subject's `#[path]` line names, which this case's plant does not write.
+         */
+        const expected = placedFilePathOf({
+          library: TEST_FOLDERS_LIBRARY,
+          folder: TEST_FOLDERS_TARGET_FOLDER,
+          module: TEST_FOLDERS_SIDECAR_MODULE,
+        },);
+        /**
+         The rounds of a tree whose sidecar stands one folder over from the path its subject names.
+         */
+        const rounds = await readRounds(await makeFixture({
+          where: join(
+            scratch.path,
+            'tree',
+          ),
+          lifted: LIFTED,
+          plant: async function plant(root) {
+            await rm(join(
+              root,
+              expected,
+            ),);
+            await writeFixtureFile({
+              root,
+              path: placedFilePathOf({
+                library: TEST_FOLDERS_LIBRARY,
+                folder: ONE_FOLDER_OVER,
+                module: TEST_FOLDERS_SIDECAR_MODULE,
+              },),
+              text: PLACED_FILE,
+            },);
+          },
+        },), LIFTED,);
+        expect(rounds.ten.done,).toBe(false,);
+        expect(rounds.eleven.done,).toBe(false,);
+        expect(rounds.eleven.reason,).toContain(
+          `no file stands at 1 of the 2 paths the placing names for ${TEST_FOLDERS_LIBRARY} inside its `
+            + `package, first ${expected}`,
+        );
+        /**
+         The test-folders library's reading, whose only missing path is the one its subject names.
+         */
+        const reading = readingOf({
+          readings: rounds.readings,
+          library: TEST_FOLDERS_LIBRARY,
+        },);
+        expect(reading.pathsNoFileStandsAt,).toEqual([expected,],);
+      },
+    },),
+
+    it({
+      name: 'a file the split rule gives the library keeps the line not done when its package lost it',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        await using scratch = await scratchFolder({ name: 'split-lift-path-split-lost-', },);
+        /**
+         The path the split rule names, beside the module its row places.
+         */
+        const expected = placedFilePathOf({
+          library: SECOND_LIBRARY,
+          folder: SECOND_TARGET_FOLDER,
+          module: SECOND_SPLIT_MODULE,
+        },);
+        /**
+         The rounds of a tree whose folder index declares the split-rule file the lift lost.
+         */
+        const rounds = await readRounds(await makeFixture({
+          where: join(
+            scratch.path,
+            'tree',
+          ),
+          lifted: LIFTED,
+          plant: async function plant(root) {
+            await rm(join(
+              root,
+              expected,
+            ),);
+          },
+        },), LIFTED,);
+        expect(rounds.eleven.done,).toBe(false,);
+        expect(rounds.eleven.reason,).toContain(
+          `no file stands at 1 of the 2 paths the placing names for ${SECOND_LIBRARY} inside its `
+            + `package, first ${expected}`,
+        );
+        /**
+         The second library's reading, whose only missing path is the split-rule file's.
+         */
+        const reading = readingOf({
+          readings: rounds.readings,
+          library: SECOND_LIBRARY,
+        },);
+        expect(reading.pathsNoFileStandsAt,).toEqual([expected,],);
+      },
+    },),
+
+    it({
+      name: 'every file the placing gives, rows and rule-placed files alike, standing at its path reads lifted',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        await using scratch = await scratchFolder({ name: 'split-lift-path-every-file-', },);
+        /**
+         The rounds of the end-state tree, whose rows, sidecar and split-rule file all stand at their paths.
+         */
+        const rounds = await readRounds(await makeFixture({
+          where: join(
+            scratch.path,
+            'tree',
+          ),
+          lifted: LIFTED,
+        },), LIFTED,);
+        expect(rounds.ten.done,).toBe(true,);
+        expect(rounds.eleven.done,).toBe(true,);
+        for (const library of LIFTED) {
+          /**
+           This library's reading.
+           */
+          const reading = readingOf({
+            readings: rounds.readings,
+            library,
+          },);
+          expect(reading.lifted,).toBe(true,);
+          expect(reading.pathsNoFileStandsAt,).toHaveLength(0,);
+        }
+      },
+    },),
+
+    //endregion The files the placing gives by a rule rather than a row
   ],
 },);
