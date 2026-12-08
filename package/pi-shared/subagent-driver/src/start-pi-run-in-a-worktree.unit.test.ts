@@ -50,6 +50,7 @@ import {
   KEPT_FOLDER_NAME,
   NEURALWATT_DEEPSEEK_FLEX,
   NEURALWATT_KEY_VARIABLE,
+  WOKEN_ABOUT_FILE_NAME,
   NEURALWATT_KIMI_FLEX,
   NEURALWATT_STANDARD,
   NO_SLOT_EXIT_STATUS,
@@ -167,6 +168,17 @@ const A_GRACE_THE_TEST_NAMES = 'PI_RUNS_OWN_WORK_GRACE_SECONDS';
  launcher to read the process table twice.
  */
 const A_GRACE_SHORT_ENOUGH_FOR_A_TEST = 2;
+
+/**
+ The machine's boot clock as the fixture's process folder reads it, in seconds. The launcher reads the run's own start from the same
+ record, so a process whose `stat` names this second is the run's own, and one naming an earlier second stood there before it.
+ */
+const THE_BOOT_CLOCK_OF_THE_FIXTURE = 1_000;
+
+/**
+ The unit the fixture's own-work process is in, which is the run's own unit, as a process the run started is.
+ */
+const THE_WORK_OF_THE_RUN = 'pi-refused';
 
 /**
  Seconds the control of a launcher that stays after its run ended allows it to end: the launcher's grace, the reads around it, and
@@ -685,6 +697,8 @@ async function launchThroughTheStandIns({
   withScratchFolder = false,
   scratchFolderIsAPath = false,
   withOwnWorkStillRunning = false,
+  withANoteFromAnEarlierWake = false,
+  summaryNamesASession = false,
   withAPluginThatOwesABuild = false,
   runEndedOnItsOwnTerms = false,
   theRunWorksInAWorktree = false,
@@ -711,6 +725,18 @@ async function launchThroughTheStandIns({
    */
   readonly scratchFolderIsAPath?: boolean;
   readonly withOwnWorkStillRunning?: boolean;
+
+  /**
+   Whether this launch is the one that continues a wake: its prompt file is a note an earlier wake left, and that note's folder
+   records the process the wake was about.
+   */
+  readonly withANoteFromAnEarlierWake?: boolean;
+
+  /**
+   Whether the run's summary names a session file, as a real summary does: the one the launcher would resume the session from.
+   */
+  readonly summaryNamesASession?: boolean;
+
   readonly withAPluginThatOwesABuild?: boolean;
 
   /**
@@ -795,12 +821,22 @@ async function launchThroughTheStandIns({
     'runs',
   );
   /**
-   The prompt of the run.
+   The prompt of the run, which for a launch that continues a wake is the note that wake left.
    */
-  const prompt = join(
+  const noteFolder = join(
     folder.path,
-    'prompt.md',
+    'the-note-of-an-earlier-wake',
   );
+  const prompt = withANoteFromAnEarlierWake
+    ? join(noteFolder, 'wake-prompt.md',)
+    : join(
+      folder.path,
+      'prompt.md',
+    );
+  if (withANoteFromAnEarlierWake) {
+    // The folder the note goes in is made before the stand-ins write the prompt a start would read.
+    await mkdir(noteFolder, { recursive: true, },);
+  }
   /**
    The marker the unit manager leaves, which is what says the launcher got past every check.
    */
@@ -868,7 +904,10 @@ async function launchThroughTheStandIns({
     theRunWorksInAWorktree,
     ...(runEndedOnItsOwnTerms
       ? {
-        theUnitWritesThisSummary: '{"endReason":"idle"}',
+        theUnitWritesThisSummary: `{"endReason":"idle"${summaryNamesASession ? `,"sessionStats":{"sessionFile":"${join(
+          folder.path,
+          'a-session.jsonl',
+        )}"}` : ''}}`,
         theUnitEndsWithStatus: 0,
       }
       : {}),
@@ -950,6 +989,53 @@ async function launchThroughTheStandIns({
         '9001',
         'cwd',
       ),
+    );
+    // The machine's boot clock and the process's start on it, which is what tells the work this run started from the work that stood
+    // there before it. The run's own start is read from this same record, so the process below is the run's own to the second.
+    await writeFile(
+      join(
+        processes,
+        'uptime',
+      ),
+      `${String(THE_BOOT_CLOCK_OF_THE_FIXTURE,)}.00 4000.00\n`,
+    );
+    await writeFile(
+      join(
+        processes,
+        '9001',
+        'stat',
+      ),
+      `9001 (${THE_WORK_OF_THE_RUN}) S 1 9001 9001 0 -1 4194560 100 0 0 0 1 0 0 0 20 0 1 0 ${String(THE_BOOT_CLOCK_OF_THE_FIXTURE * 100,)} 20000 1000 18446744073709551615\n`,
+    );
+    await writeFile(
+      join(
+        processes,
+        '9001',
+        'cgroup',
+      ),
+      `0::/user.slice/user-1000.slice/user@1000.service/app.slice/agent-work.slice/${THE_WORK_OF_THE_RUN}.scope\n`,
+    );
+    await writeFile(
+      join(
+        processes,
+        '9001',
+        'cmdline',
+      ),
+      'node\0--input-type=commonjs\0-e\0setInterval(() => {}, 1000)\0',
+    );
+  }
+  if (withANoteFromAnEarlierWake) {
+    // The note an earlier wake of this launch's chain left, and the record beside it saying which process it was about: the launch
+    // that continues it must not wake the run about that process a second time.
+    await mkdir(
+      noteFolder,
+      { recursive: true, },
+    );
+    await writeFile(join(noteFolder, 'wake-prompt.md',), 'work you left running is still running',);
+    await writeFile(
+      join(noteFolder, WOKEN_ABOUT_FILE_NAME,),
+      `9001 ${String(THE_BOOT_CLOCK_OF_THE_FIXTURE,)}
+`,
     );
   }
   /**
@@ -2105,6 +2191,40 @@ await describe({
         // it may do without starting a second launch.
         expect(answered.stdout,).toContain('the agent was not resumed',);
         expect(answered.stdout,).toContain('worktree kept',);
+      },
+    },),
+    it({
+      name: 'ends within its bound, keeps the worktree and names the process when the work has had its one wake and still runs',
+      fn: async () => {
+        /**
+         How long the control lets the run last, which no wait after its end may follow.
+         */
+        const WALL_SECONDS_FAR_BEYOND_THE_BOUND = 3_600;
+        const answered = await launchThroughTheStandIns({
+          provider: OPENCODE_GO.provider,
+          model: OPENCODE_GO.model,
+          withScratchFolder: true,
+          // A process of the run's own, working in its run folder, that never ends.
+          withOwnWorkStillRunning: true,
+          // This launch continues a wake: its prompt is that wake's note, and the note's folder records the process it was about.
+          withANoteFromAnEarlierWake: true,
+          // The summary names a session file, as a real one does, so this is the shape that used to resume a finished round again and
+          // again, once per launch, each resume a whole session of the owner's own.
+          summaryNamesASession: true,
+          theRunWorksInAWorktree: true,
+          runEndedOnItsOwnTerms: true,
+          wallSeconds: WALL_SECONDS_FAR_BEYOND_THE_BOUND,
+          graceSeconds: A_GRACE_SHORT_ENOUGH_FOR_A_TEST,
+          patienceSeconds: A_BOUND_THE_CONTROL_NAMES + PATIENCE_SECONDS,
+        },);
+        expect(answered.unitWasReached,).toBe(true,);
+        // The bound this control names: a process that has had its one wake is waited for by nothing and wakes the run no second time.
+        expect(answered.elapsedMilliseconds,).toBeLessThan(A_BOUND_THE_CONTROL_NAMES * 1_000,);
+        expect(answered.stdout,).toContain('has had its one wake and still runs',);
+        expect(answered.stdout,).toContain('process 9001',);
+        expect(answered.stdout,).toContain('worktree kept',);
+        // No second wake: nothing in what the launcher printed says it started a session.
+        expect(answered.stdout,).not.toContain('resumed run ended with status',);
       },
     },),
     it({

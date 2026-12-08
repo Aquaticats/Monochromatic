@@ -734,6 +734,61 @@ await describe({
           },
         },),
         it({
+          name: 'names nothing for a launcher whose newer run folder holds no summary yet, because that run is going',
+          fn: async () => {
+            await using folder = await makeFolderWithPrograms();
+            /**
+             The folder the runs live in.
+             */
+            const runs = join(folder.path, 'pi-runs',);
+            /**
+             The launcher of a round: 45 minutes old, one of its attempts ended ten minutes ago, and a newer attempt of its name going.
+             */
+            const A_LAUNCHER_OF_45_MINUTES = 2_700;
+            /**
+             How long ago the summary of the attempt that ended was written, in seconds.
+             */
+            const THE_SUMMARY_IS_THIS_OLD = 600;
+            await mkdir(join(runs, 'a-stay-1',), { recursive: true, },);
+            /**
+             The summary of the attempt that ended an hour before.
+             */
+            const summaryPath = join(runs, 'a-stay-1', SUMMARY_FILE_NAME,);
+            await writeFile(summaryPath, '{"endReason":"idle"}',);
+            await utimes(
+              summaryPath,
+              new Date(),
+              new Date(Date.now() - (THE_SUMMARY_IS_THIS_OLD * 1_000)),
+            );
+            // The attempt that is going now: a run folder of the same name, newer, with no summary in it yet.
+            await mkdir(join(runs, 'a-stay-2',), { recursive: true, },);
+            await writeFile(join(runs, 'a-stay-2', 'feed.jsonl',), '{"type":"session"}\n',);
+            await writeProgram({
+              folder: folder.bins,
+              name: 'ps',
+              body: `printf '%s\\n' ' 12 1 ${String(A_LAUNCHER_OF_45_MINUTES,)} S - node /runs/${LAUNCHER_ENTRY_NAMES[0] ?? ''} --name=a-stay'`,
+            },);
+            await writeProgram({
+              folder: folder.bins,
+              name: 'systemctl',
+              body: `printf '%s\\n' 'inactive'`,
+            },);
+            /**
+             What the command printed.
+             */
+            const ran = await runTheCommand({
+              folder,
+              words: [`--runs-folder=${runs}`,],
+              environment: {},
+            },);
+            expect(ran.status,).toBe(0,);
+            // A newer run folder with no summary in it is a run that is going: the launcher that started it is no launcher that
+            // outlived its run, and ending it would take that run's launcher from under it.
+            expect(ran.stdout,).not.toContain('a-stay:');
+            expect(ran.stdout.trim(),).toContain('no launcher outlived its unit or its run',);
+          },
+        },),
+        it({
           name: 'says no launcher outlived its unit when every unit still runs, and refuses an age it cannot read',
           fn: async () => {
             await using folder = await makeFolderWithPrograms();
