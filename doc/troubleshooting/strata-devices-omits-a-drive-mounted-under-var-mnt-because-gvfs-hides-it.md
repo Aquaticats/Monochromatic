@@ -445,9 +445,8 @@ the audit log gained no refusal for `umount`,
 `cryptsetup`,
 `mount`,
 the gvfs monitor or `dbus-session`.
-The owner saw Strata's row before the move,
-not after it,
-and no boot has been watched with the new unit.
+The owner saw Strata's row before the move and again after it (2026-12-08T12:33-05:00);
+no boot has been watched with the new unit.
 
 Tradeoffs:
 

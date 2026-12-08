@@ -215,11 +215,18 @@ in order:
     Since 2026-12-08 the unit also carries `x-gvfs-show` and names `/mnt/encrypted`
     (the section "Moved to `/mnt` on 2026-12-08" of
     [`strata-devices-omits-a-drive-mounted-under-var-mnt-because-gvfs-hides-it.md`](../troubleshooting/strata-devices-omits-a-drive-mounted-under-var-mnt-because-gvfs-hides-it.md)):
-    a `.before` copy made earlier undoes both,
-    and the stage's expected unit text (`package/repository-move/cli/src/guided-unit-edit.ts`)
-    and its drive default (`MOVE_DRIVE` in `package/repository-move/cli/src/guided-config.ts`)
-    still name `/var/mnt/encrypted`,
-    which is now a link to `/mnt/encrypted`.
+    a `.before` copy made earlier undoes both.
+    The stage itself skips the edit on the unit as it is:
+    `prepareUnitEdit` run against it at 2026-12-08T12:35-05:00 answered
+    `already holds user_subvol_rm_allowed and the stop block that names the holders; the edit is not needed`
+    and wrote nothing.
+    `MOVE_DRIVE` (`package/repository-move/cli/src/guided-config.ts`) defaults to `/mnt/encrypted` since that day,
+    because the holder scan matches resolved paths against it.
+    The cutover stage `c18-guard` still assumes Bazzite's layout:
+    it binds `/var` and looks for the folder hidden under the mount there,
+    but on CachyOS `/var/mnt/encrypted` is the link,
+    so by reading the code it would count the drive's own entries and stop before changing anything;
+    it has not been run here.
     No unprivileged route exists for a remount or a file under `/etc/systemd/system`.
 10. `p4b-print`:
     the copy tool prints every step of the first pass to `first-pass-print.txt`.
