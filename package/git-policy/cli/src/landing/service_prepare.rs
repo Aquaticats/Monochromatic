@@ -37,7 +37,7 @@
 use crate::commit::commit_conclusion::events_with_changed_summary;
 use crate::commit::commit_index_selection::{IndexSelection, prepare_interactive_selection};
 use crate::commit::commit_index_listings::{list_changed_index_paths, list_unmerged_index_paths, write_private_tree};
-use crate::commit::commit_index::the_private_index_or_refuse;
+use crate::commit::commit_index_listings::the_private_index_or_refuse;
 use crate::commit::commit_index_named_worktree_entries::StagedNamedFiles;
 use crate::commit::commit_prepare_part_durations::PreparePartClock;
 use crate::commit::commit_transaction::{

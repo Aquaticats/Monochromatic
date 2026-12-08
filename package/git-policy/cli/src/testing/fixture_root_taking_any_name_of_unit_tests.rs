@@ -19,7 +19,7 @@
 //! ```
 
 use super::fixture_root_taking_any_name::in_a_root_taking_any_name;
-use super::test_support::fixture_root;
+use crate::testing::fixture_support_shared_by_both_test_targets::fixture_root;
 
 /// What:
 ///  Whether this run may go on to make a fixture whose name is not valid UTF-8,

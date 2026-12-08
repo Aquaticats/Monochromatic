@@ -24,10 +24,8 @@ use crate::command::command_test_parseopt::{
     compare_singles_and_pairs,
     empty_tally,
 };
-use crate::command::command_test_support::{
-    fixture,
-    remove,
-};
+use crate::command::command_test_support::fixture;
+use crate::testing::disposable_test_folders::remove;
 use std::path::PathBuf;
 
 /// Tokens covering clusters,

@@ -12,7 +12,7 @@ use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::
     protect_path,
 };
 use crate::foundation::time_spent_outside_the_phases::outside_the_phases;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -685,14 +685,15 @@ fn a_write_to_a_scratch_file_after_it_was_emptied_lands_at_the_start_and_leaves_
     let script: String = format!(
         "echo first >&2; while [ ! -e '{}' ] && {}; do sleep 0.01; done; echo second >&2",
         go.display(),
-        crate::testing::test_support::while_test_lives(root.as_path())
+        crate::testing::test_alive::while_test_lives(root.as_path())
     );
     let mut command: std::process::Command = std::process::Command::new("sh");
     command
         .args(["-c", script.as_str()])
         .current_dir(root.as_path())
         .stderr(for_child);
-    let mut child = crate::testing::test_support::spawn_owned(&mut command).expect("the child");
+    let mut child =
+        crate::testing::test_process_owner::spawn_owned(&mut command).expect("the child");
     // The child writes to its standard error, which is the file; wait until its first line is there.
     let began: std::time::Instant = std::time::Instant::now();
     while file.metadata().expect("metadata").len() == 0 {
@@ -1221,13 +1222,14 @@ fn renewing_a_scratch_entry_that_is_a_named_pipe_answers_at_once() {
     crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(entry.as_path(), 0o600)
         .expect("a named pipe where a scratch entry goes");
     let waitee: PathBuf = entry.clone();
-    let asked = crate::testing::test_support::finished_within(move || {
-        renew(waitee.as_path());
-        return std::fs::symlink_metadata(waitee.as_path())
-            .expect("the pipe is still there")
-            .file_type()
-            .is_fifo();
-    });
+    let asked =
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            renew(waitee.as_path());
+            return std::fs::symlink_metadata(waitee.as_path())
+                .expect("the pipe is still there")
+                .file_type()
+                .is_fifo();
+        });
     let Some(still_a_pipe) = asked else {
         panic!("renewing a scratch entry that is a named pipe waited for a writer")
     };

@@ -14,12 +14,12 @@ use super::{
     git_directory_of,
     roots_for,
 };
-/// Fixture folders and their removal.
-use crate::testing::test_support::{
-    finished_within,
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
+/// Fixture folders and their removal.
+use crate::testing::test_support::test_support_wait_bounds::finished_within;
 use std::path::PathBuf;
 
 /// A `.git` pointer file names the Git directory it holds,

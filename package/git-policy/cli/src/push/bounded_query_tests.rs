@@ -4,11 +4,25 @@
 //! stall or flood.
 
 use super::*;
+#[cfg(test)]
+use crate::push::bounded_query_input::InputWriter;
+#[cfg(test)]
+use crate::push::bounded_query_input::WRITER_SETTLE_CEILING;
+#[cfg(test)]
+use crate::push::bounded_query_input::feed_standard_input;
 use crate::push::bounded_query_run_of_one_command::QueryOutput;
 use crate::push::bounded_query_run_of_one_command::query_clock;
+#[cfg(test)]
+use crate::push::push_progress::Clock;
+#[cfg(test)]
+use crate::push::stop_cause_and_words::StopCause;
 use crate::testing::test_support::scratch_environment;
+#[cfg(test)]
+use std::process::Child;
 /// The pipe a control gives a writer.
 use std::process::ChildStdin;
+#[cfg(test)]
+use std::process::Stdio;
 
 /// A shell command running `script`.
 #[cfg(unix)]
@@ -205,7 +219,7 @@ fn a_query_whose_input_cannot_be_given_is_stopped_within_its_grace() {
     use std::os::unix::process::CommandExt as _;
     let grace: Duration = Duration::from_millis(400);
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("query-input-thread-refused");
+        crate::testing::disposable_test_folders::fixture("query-input-thread-refused");
     let shim: std::path::PathBuf = root.join("git-that-ignores-the-polite-stop");
     std::fs::write(shim.as_path(), "#!/bin/sh\ntrap '' TERM\nexec sleep 30\n").expect("stand-in");
     {
@@ -252,7 +266,7 @@ fn a_query_whose_input_cannot_be_given_is_stopped_within_its_grace() {
         waited < Duration::from_secs(10),
         "the stop is bounded, not a wait for the child: {waited:?}"
     );
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// A program that cannot start is a start failure.
@@ -334,8 +348,8 @@ fn an_input_writer_gives_up_when_the_command_takes_nothing() {
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    let mut child: Child =
-        crate::testing::test_support::spawn_owned(&mut command).expect("a child that never reads");
+    let mut child: Child = crate::testing::test_process_owner::spawn_owned(&mut command)
+        .expect("a child that never reads");
     let pipe: Option<ChildStdin> = child.stdin.take();
     let window: Duration = Duration::from_millis(200);
     let writer: InputWriter = feed_standard_input(pipe, vec![b'x'; 1 << 20], window, None)
@@ -369,7 +383,8 @@ fn an_input_writer_gives_up_when_the_command_takes_nothing() {
 #[cfg(unix)]
 #[test]
 fn a_request_that_could_not_be_written_whole_is_a_failure() {
-    let root: std::path::PathBuf = crate::testing::test_support::fixture("query-request-cut");
+    let root: std::path::PathBuf =
+        crate::testing::disposable_test_folders::fixture("query-request-cut");
     let shim: std::path::PathBuf = root.join("command-that-reads-late");
     // It shows work every 300 ms for three seconds without reading its input, then reads what is there and exits 0, which is
     //  longer than the writer waits and shorter than the quiet window of the query.
@@ -403,7 +418,7 @@ fn a_request_that_could_not_be_written_whole_is_a_failure() {
         }
         other => panic!("expected a Git failure, got {other}"),
     }
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:
@@ -420,7 +435,7 @@ fn a_request_that_could_not_be_written_whole_is_a_failure() {
 #[test]
 fn a_command_that_closes_its_input_early_is_not_an_answer() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("query-input-closed-early");
+        crate::testing::disposable_test_folders::fixture("query-input-closed-early");
     let shim: std::path::PathBuf = root.join("command-that-closes-its-input");
     // It reads a prefix, closes standard input, prints an answer and exits zero.
     std::fs::write(
@@ -458,7 +473,7 @@ fn a_command_that_closes_its_input_early_is_not_an_answer() {
         }
         other => panic!("expected a Git failure, got {other}"),
     }
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:
@@ -477,7 +492,7 @@ fn a_command_that_closes_its_input_early_is_not_an_answer() {
 #[test]
 fn a_request_written_whole_is_not_cut_when_the_writer_publishes_late() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("query-writer-publishes-late");
+        crate::testing::disposable_test_folders::fixture("query-writer-publishes-late");
     let shim: std::path::PathBuf = root.join("command-that-reads-it-all");
     let marker: std::path::PathBuf = root.join("the-command-exited");
     // It reads all ten bytes, closes its input, prints its answer, leaves the marker and exits zero.
@@ -538,7 +553,7 @@ fn a_request_written_whole_is_not_cut_when_the_writer_publishes_late() {
     );
     assert_eq!(output.stdout, b"answer\n".to_vec());
     running.join().expect("the query thread ends");
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:
@@ -556,7 +571,7 @@ fn a_request_written_whole_is_not_cut_when_the_writer_publishes_late() {
 #[test]
 fn a_writer_still_held_at_the_ceiling_is_the_cut_request() {
     let root: std::path::PathBuf =
-        crate::testing::test_support::fixture("query-writer-held-past-the-ceiling");
+        crate::testing::disposable_test_folders::fixture("query-writer-held-past-the-ceiling");
     let shim: std::path::PathBuf = root.join("command-that-reads-it-all");
     let marker: std::path::PathBuf = root.join("the-command-exited");
     // It reads all ten bytes, closes its input, prints its answer, leaves the marker and exits zero.
@@ -617,7 +632,7 @@ fn a_writer_still_held_at_the_ceiling_is_the_cut_request() {
     }
     let _released = release.send(());
     running.join().expect("the query thread ends");
-    crate::testing::test_support::remove(root.as_path());
+    crate::testing::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:
@@ -648,7 +663,7 @@ fn where_no_thread_can_start_the_input_writer_names_the_limit() {
                 .expect("the process limit rises");
             let mut reader: Command = shell("sleep 20");
             let mut reading: Child =
-                crate::testing::test_support::spawn_owned(reader.stdin(Stdio::piped()))
+                crate::testing::test_process_owner::spawn_owned(reader.stdin(Stdio::piped()))
                     .expect("the reader starts");
             let pipe: ChildStdin = reading.stdin.take().expect("the input");
             crate::testing::no_threads_child_test_support::refuse_threads_again()

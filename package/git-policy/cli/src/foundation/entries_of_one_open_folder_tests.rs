@@ -6,7 +6,7 @@
 
 use super::*;
 use crate::foundation::publishing_entries_in_one_open_folder::create_new_entry;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

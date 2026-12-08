@@ -14,7 +14,7 @@ use crate::shadow::shadow_git::{
     SHADOW_NO_HOOKS_NAME,
     SHADOW_ROOT_NAME,
 };
-use crate::testing::test_support::SharedSink;
+use crate::testing::test_support::fixture_notice_sinks::SharedSink;
 /// `Path` is a borrowed filesystem path a control probes.
 use std::path::Path;
 

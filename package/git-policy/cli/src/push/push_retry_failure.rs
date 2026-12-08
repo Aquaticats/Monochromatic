@@ -18,13 +18,11 @@
 //! const cause = finalFailure(output); if (outOfTries(output, tryNumber)) fail(outOfTriesWords(first));
 //! ```
 
+use crate::lfs::lfs_pre_push::PLAN_NOT_WORKED_OUT;
 /// The sentence a refusal prints for a host key this machine does not know,
 /// the reading that says OpenSSH's words are that refusal,
 /// and the opening words that say the sentence is already there.
-use crate::lfs::lfs_pre_push::{
-    HOST_KEY_NOT_KNOWN_SENTENCE_OPENING,
-    PLAN_NOT_WORKED_OUT,
-};
+use crate::lfs::lfs_pre_push_host_key_refusal::HOST_KEY_NOT_KNOWN_SENTENCE_OPENING;
 use crate::lfs::lfs_pre_push_host_key_refusal::{
     host_key_not_known_sentence,
     reads_as_unknown_host_key,

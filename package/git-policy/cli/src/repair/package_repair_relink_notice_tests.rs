@@ -26,7 +26,7 @@ use crate::repair::package_repair_relink_work_item::{
     item_of,
     object_name_of,
 };
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -443,7 +443,7 @@ fn a_worktree_whose_registration_is_gone_is_told_where_a_command_reads_it() {
     );
     std::fs::remove_dir_all(admin.as_path()).expect("the registration is gone");
     assert!(
-        crate::landing::service_work_handlers_replanning_and_acceptance::tell_about_given_up(
+        crate::landing::service_work_given_up_notices::tell_about_given_up(
             common.as_path(),
             std::slice::from_ref(&item)
         ),
@@ -489,11 +489,10 @@ fn a_worktree_whose_own_git_directory_refuses_the_words_is_told_in_the_drain_dir
     );
     std::fs::set_permissions(admin.as_path(), std::fs::Permissions::from_mode(0o555))
         .expect("the registration refuses writes");
-    let told: bool =
-        crate::landing::service_work_handlers_replanning_and_acceptance::tell_about_given_up(
-            common.as_path(),
-            std::slice::from_ref(&item),
-        );
+    let told: bool = crate::landing::service_work_given_up_notices::tell_about_given_up(
+        common.as_path(),
+        std::slice::from_ref(&item),
+    );
     std::fs::set_permissions(admin.as_path(), std::fs::Permissions::from_mode(0o755))
         .expect("the registration takes writes again");
     assert!(
@@ -548,7 +547,7 @@ fn a_later_worktree_at_the_same_path_does_not_answer_for_an_earlier_records_noti
     );
     assert_eq!(later_worktree, worktree, "and at the same path");
     assert!(
-        crate::landing::service_work_handlers_replanning_and_acceptance::tell_about_given_up(
+        crate::landing::service_work_given_up_notices::tell_about_given_up(
             common.as_path(),
             std::slice::from_ref(&item)
         ),
@@ -583,9 +582,10 @@ fn a_notice_that_is_a_named_pipe_is_answered_at_once() {
     )
     .expect("a named pipe where a notice goes");
     let inside: PathBuf = root.clone();
-    let answered = crate::testing::test_support::finished_within(move || {
-        return take_notices(inside.as_path()).len();
-    });
+    let answered =
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            return take_notices(inside.as_path()).len();
+        });
     let Some(count) = answered else {
         panic!("a notice that is a named pipe held the command")
     };
