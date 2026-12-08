@@ -11759,6 +11759,11 @@
         "converting_a_linked_worktree",
         "worktree_convert_arguments"
       ],
+      "worktree_convert_candidate": [
+        "cli",
+        "converting_the_main_checkout",
+        "worktree_convert_candidate"
+      ],
       "worktree_convert_command": [
         "cli",
         "converting_a_linked_worktree",
