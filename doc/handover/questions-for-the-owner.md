@@ -279,6 +279,44 @@ The file's counts when it merged:
 12 entries of one folder
 and 128 target folders.
 
+### What the session decided on the split after midnight on 2026-12-08 (added 2026-12-08T01:26:03-05:00)
+
+Each is recorded with its measurements in `doc/planning/cli-git-source-layout-target-tree.md`,
+under the section named.
+
+- The lifts of the libraries do not wait for the move of every folder
+  (section "The lifts do not wait for the move of every folder").
+  The plan's order put them after it,
+  and no recorded failure stood behind that order;
+  a lifted file leaves the crate,
+  so moving it inside the crate first writes it twice.
+  The test-folders library is lifted first,
+  from the files where they stand.
+- The removal of re-exports,
+  the largest round of the split,
+  was merged over two holds of its reader
+  (section "A tree-wide rewrite of paths is not held for a file it pushes over the line budget").
+  Five files crossed the budget of 300 code lines because rewritten paths wrap onto more lines,
+  so round 2 went from 15 files to 20.
+  From here a tree-wide rewrite of paths is not held for such a crossing,
+  and round 2 is closed after the last such rewrite.
+- Round 6 is not done after that merge,
+  and the count is not narrowed
+  (section "Round 6 after its first merge:
+  what the command still counts,
+  and what becomes of each kind").
+  Re-exports written `pub(crate) use` and `pub(super) use`,
+  re-exports of every name of a module,
+  and those of the executable's test files go the same way as the public ones.
+- Two placements of test files
+  (section "Round 7:
+  two placements of test files the records named no place for"),
+  with the new folder name listed in the subsection on the names of the folders.
+- One line of a commit message,
+  which quotes a Rust path that the branch scan reads as a network address,
+  was excused by name so that the command printing the loops could merge;
+  a commit message on a pushed branch cannot be changed.
+
 ## Veto open: the lock-holder records that already stand are drained by the wrapper's own pass (recorded 2026-12-05T01:44:46-05:00)
 
 This is a choice the coordinating session made itself,

@@ -11328,8 +11328,11 @@ each with its sidecar test file.
 - A path names the folder and then the module,
   as `crate::command::command_options` does,
   and a name inside that module is reached through the module that defines it:
-  no file outside a folder's `mod.rs` and the root re-exports a name of another file,
-  so an import names the file the name is declared in.
+  no file of the library outside a folder's `mod.rs` and the root holds a `pub use` that re-exports a name of another file,
+  so an import names the file the name is declared in
+  (re-exports written `pub(crate) use` or `pub(super) use`,
+  and those of the executable's test files,
+  still stand on 2026-12-08 and are the next round's to remove).
 - From another crate the same module is `git_policy_cli::command::command_options`.
   The fuzz crate and the integration tests name modules the same way.
 - `use super::` in a module that a folder declares directly names the folder,
