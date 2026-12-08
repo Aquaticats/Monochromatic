@@ -7,10 +7,10 @@
 
 use super::*;
 /// What:
-///  `wait_within` collects a child this control owns, ending it at the ceiling it is given, and
-///  `output_of_within_bound` runs a command this control built to its end under a ceiling
+///  `wait_within` collects a child this control owns, ending it at the ceiling it is given
 ///  (the siblings a reader might expect:
-///  `Child::wait` and `Command::status`, which wait for ever).
+///  `Child::wait`, which waits for ever;
+///  `try_wait`, which only looks).
 /// Why:
 ///  Every wait of this file that is not the watcher's own is a wait on a child this file started, so each takes a bound of
 ///  the crate's own instead of none.
@@ -18,9 +18,7 @@ use super::*;
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { waitWithin } from '../process/child-waited-for-within-a-ceiling.ts'
-/// import { outputOfWithinBound } from '../process/captured-child-run-to-its-end.ts'
 /// ```
-use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::process::output_capture::Capture;
 use crate::push::child_class::{
@@ -1982,17 +1980,27 @@ fn the_output_of_a_step_is_released_once_it_is_read() {
         .args(["-c", "echo kept-for-the-reader; echo and-this >&2"])
         .stdout(out)
         .stderr(err);
-    // What: `output_of_within_bound` runs that command under `CHILD_TEST_DEADLINE` and answers its status, which `output_of`
-    //  then judges.
-    // Why:  the command ends by itself, so it takes the deadline the crate gives a test child.
+    // What: `spawn_owned` starts that command as this test's child, and `wait_within` collects its status under
+    //  `CHILD_TEST_DEADLINE`, which `output_of` then judges.
+    // Why:  the streams the command was given are the control's own capture, so the wait is the child's own and the capture
+    //  still receives what the step wrote.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const status = outputOfWithinBound(command, CHILD_TEST_DEADLINE).expect('the child').status;
+    // const child = spawnOwned(command).expect('the child');
+    // const status = waitWithin(child, CHILD_TEST_DEADLINE).expect('the child');
+    // command = undefined;
     // ```
-    let status = output_of_within_bound(&mut command, CHILD_TEST_DEADLINE)
-        .expect("the child")
-        .status;
+    let child = crate::testing::test_process_owner::spawn_owned(&mut command).expect("the child");
+    let status = wait_within(child, CHILD_TEST_DEADLINE).expect("the child");
+    // What: `drop(command)` closes the command's own copies of the capture's write ends before the read below.
+    // Why:  the bytes and the closed write end are both what the snapshot reads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // command = undefined;
+    // ```
+    drop(command);
     let output: Output = output_of(status, Some(&capture), "monochromatic-git-policy-cli");
     assert!(String::from_utf8_lossy(output.stdout.as_slice()).contains("kept-for-the-reader"));
     let again: crate::process::output_capture::Captured = capture.snapshot(1024);

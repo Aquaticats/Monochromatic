@@ -2,21 +2,6 @@
 
 use super::*;
 /// What:
-///  `output_of_within_bound` runs a command this control built to its end under a ceiling of this crate's own and answers
-///  its status and captured streams
-///  (siblings a reader might expect:
-///  `Command::status`, which waits for ever;
-///  `Command::output`, which waits for ever as well).
-/// Why:
-///  Every command here is a `sh` this test builds, so a `sh` that never answers must fail the control at the ceiling
-///  instead of holding the module.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { outputOfWithinBound } from './captured-child-run-to-its-end.ts'
-/// ```
-use crate::process::captured_child_run_to_its_end::output_of_within_bound;
-/// What:
 ///  `wait_within` collects a child this control owns, ending it at the ceiling it is given
 ///  (siblings:
 ///  `Child::wait`, which waits for ever;
@@ -63,16 +48,25 @@ fn what_a_child_writes_to_both_streams_is_read_back_whole() {
         .args(["-c", "printf one; printf two >&2; printf three"])
         .stdout(out)
         .stderr(err);
-    // What: `output_of_within_bound` runs that command under `CHILD_TEST_DEADLINE` and answers its status.
+    // What: `spawn_owned` starts that command as this test's child, and `wait_within` collects its status under
+    //  `CHILD_TEST_DEADLINE`, so the streams the command was given stay the control's own capture.
     // Why:  a `sh` that never answers must fail here rather than hold the module, and the control judges the status.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const status = outputOfWithinBound(command, CHILD_TEST_DEADLINE).expect('the child').status;
+    // const child = spawnOwned(command).expect('the child');
+    // const status = waitWithin(child, CHILD_TEST_DEADLINE).expect('the child');
     // ```
-    let status = output_of_within_bound(&mut command, CHILD_TEST_DEADLINE)
-        .expect("the child")
-        .status;
+    let child = crate::testing::test_process_owner::spawn_owned(&mut command).expect("the child");
+    let status = wait_within(child, CHILD_TEST_DEADLINE).expect("the child");
+    // What: `drop(command)` closes the command's own copies of the capture's write ends.
+    // Why:  the bytes and the closed write end are both what the snapshot below reads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // command = undefined;
+    // ```
+    drop(command);
     assert!(status.success());
     let first: Captured = capture.snapshot(1024);
     assert_eq!(
@@ -100,16 +94,26 @@ fn output_larger_than_a_read_buffer_is_collected_whole() {
         .args(["-c", "head -c 100000 /dev/zero | tr '\\0' x"])
         .stdout(out)
         .stderr(err);
-    // What: `output_of_within_bound` runs that command under `CHILD_TEST_DEADLINE` and answers its status.
-    // Why:  the same bound as the control above, and the control judges the status it answers.
+    // What: `spawn_owned` starts that command as this test's child, and `wait_within` collects its status under
+    //  `CHILD_TEST_DEADLINE`, so the streams the command was given stay the control's own capture.
+    // Why:  the same bound as the control above: a `sh` that never answers fails here by name, and the capture
+    //  still receives what it writes.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const status = outputOfWithinBound(command, CHILD_TEST_DEADLINE).expect('the child').status;
+    // const child = spawnOwned(command).expect('the child');
+    // const status = waitWithin(child, CHILD_TEST_DEADLINE).expect('the child');
     // ```
-    let status = output_of_within_bound(&mut command, CHILD_TEST_DEADLINE)
-        .expect("the child")
-        .status;
+    let child = crate::testing::test_process_owner::spawn_owned(&mut command).expect("the child");
+    let status = wait_within(child, CHILD_TEST_DEADLINE).expect("the child");
+    // What: `drop(command)` closes the command's own copies of the capture's write ends.
+    // Why:  the bytes and the closed write end are both what the snapshot below reads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // command = undefined;
+    // ```
+    drop(command);
     assert!(status.success());
     let all: Captured = capture.snapshot(1_000_000);
     assert_eq!(all.stdout.len(), 100_000);
@@ -136,16 +140,26 @@ fn output_past_the_limit_keeps_the_tail_and_says_what_was_left_out() {
         ])
         .stdout(out)
         .stderr(err);
-    // What: `output_of_within_bound` runs that command under `CHILD_TEST_DEADLINE` and answers its status.
-    // Why:  the same bound as the two controls above, and the control judges the status it answers.
+    // What: `spawn_owned` starts that command as this test's child, and `wait_within` collects its status under
+    //  `CHILD_TEST_DEADLINE`, so the streams the command was given stay the control's own capture.
+    // Why:  the same bound as the two controls above: a `sh` that never answers fails here by name, and the capture
+    //  still receives what it writes.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const status = outputOfWithinBound(command, CHILD_TEST_DEADLINE).expect('the child').status;
+    // const child = spawnOwned(command).expect('the child');
+    // const status = waitWithin(child, CHILD_TEST_DEADLINE).expect('the child');
     // ```
-    let status = output_of_within_bound(&mut command, CHILD_TEST_DEADLINE)
-        .expect("the child")
-        .status;
+    let child = crate::testing::test_process_owner::spawn_owned(&mut command).expect("the child");
+    let status = wait_within(child, CHILD_TEST_DEADLINE).expect("the child");
+    // What: `drop(command)` closes the command's own copies of the capture's write ends.
+    // Why:  the bytes and the closed write end are both what the snapshot below reads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // command = undefined;
+    // ```
+    drop(command);
     assert!(status.success());
     let shown: Captured = capture.snapshot(100);
     assert_eq!(shown.stdout.len(), 100);
@@ -193,16 +207,26 @@ fn the_snapshot_reads_the_length_it_found_and_no_more() {
         ])
         .stdout(out)
         .stderr(err);
-    // What: `output_of_within_bound` runs that command under `CHILD_TEST_DEADLINE` and answers its status.
-    // Why:  the same bound as the three controls above, and the control judges the status it answers.
+    // What: `spawn_owned` starts that command as this test's child, and `wait_within` collects its status under
+    //  `CHILD_TEST_DEADLINE`, so the streams the command was given stay the control's own capture.
+    // Why:  the same bound as the three controls above: a `sh` that never answers fails here by name, and the capture
+    //  still receives what it writes.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const status = outputOfWithinBound(command, CHILD_TEST_DEADLINE).expect('the child').status;
+    // const child = spawnOwned(command).expect('the child');
+    // const status = waitWithin(child, CHILD_TEST_DEADLINE).expect('the child');
     // ```
-    let status = output_of_within_bound(&mut command, CHILD_TEST_DEADLINE)
-        .expect("the child")
-        .status;
+    let child = crate::testing::test_process_owner::spawn_owned(&mut command).expect("the child");
+    let status = wait_within(child, CHILD_TEST_DEADLINE).expect("the child");
+    // What: `drop(command)` closes the command's own copies of the capture's write ends.
+    // Why:  the bytes and the closed write end are both what the snapshot below reads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // command = undefined;
+    // ```
+    drop(command);
     assert!(status.success());
     let mut appender = capture
         .out
