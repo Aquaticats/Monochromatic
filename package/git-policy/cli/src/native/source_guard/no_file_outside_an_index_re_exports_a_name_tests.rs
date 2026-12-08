@@ -18,7 +18,8 @@
 //!  the ban's scope is below, and each excuse is a statement that cannot go.
 //!
 //! Scope.
-//!  The library target only: every file `classified_sources` reaches from this crate's `lib.rs` root,
+//!  The library target only: every file this crate's `lib.rs` root reaches,
+//!  read through the shared module tree of this folder's scans,
 //!  test-only modules included,
 //!  because a facade in a test file hides a use as well.
 //!  Outside the scope, and named so a reader looking for them does not widen it:
@@ -58,6 +59,8 @@ use crate::source_guard::source_scan_tests::{
     CrateRoot,
     SourceFile,
     classified_sources,
+    module_tree,
+    real_roots,
     release_root,
     source_root,
 };
@@ -161,17 +164,18 @@ fn naming_re_exports(text: &str) -> Vec<(usize, String)> {
     let mut found: Vec<(usize, String)> = Vec::new();
     let mut collected: Option<(usize, String)> = None;
     for (index, line) in text.lines().enumerate() {
-        match collected.as_mut() {
-            None => {
-                if !line.starts_with("pub use ") {
-                    continue;
-                }
-                collected = Some((index + 1, line.to_owned()));
+        if collected.is_none() {
+            if !line.starts_with("pub use ") {
+                continue;
             }
-            Some((_started, statement)) => {
-                statement.push(' ');
-                statement.push_str(line.trim());
-            }
+            collected = Some((index + 1, line.to_owned()));
+        } else {
+            let statement: &mut String = &mut collected
+                .as_mut()
+                .expect("a statement is being collected")
+                .1;
+            statement.push(' ');
+            statement.push_str(line.trim());
         }
         if line.trim_end().ends_with(';') {
             let finished: (usize, String) = collected.take().expect("the statement just collected");
@@ -180,7 +184,9 @@ fn naming_re_exports(text: &str) -> Vec<(usize, String)> {
     }
     return found
         .into_iter()
-        .filter(|(_line, statement)| return !statement.trim_end().ends_with("::*;"))
+        .filter(|(_line, statement): &(usize, String)| {
+            return !statement.trim_end().ends_with("::*;");
+        })
         .collect();
 }
 
@@ -189,13 +195,14 @@ fn naming_re_exports(text: &str) -> Vec<(usize, String)> {
 ///  the library target and answers every statement outside an index file that re-exports a name by name.
 /// Why:
 ///  The scope is the tree's own classification rather than a folder list,
-///  and a file the classification cannot place is an error rather than a silent skip.
+///  so a module a split adds is read the day it lands,
+///  and a file the tree cannot place is an error rather than a silent skip.
 fn findings_in(
     root: &std::path::Path,
     roots: &[CrateRoot],
 ) -> Result<Vec<NamingReExport>, String> {
     let mut found: Vec<NamingReExport> = Vec::new();
-    let sources: Vec<SourceFile> = classified_sources(root, roots)?;
+    let sources: Vec<SourceFile> = module_tree(root, roots)?;
     for source in sources {
         if is_index_file(source.path.as_str()) {
             continue;
@@ -215,9 +222,17 @@ fn findings_in(
 
 /// The library target's statements that re-export a name by name outside an index file.
 fn the_findings() -> Vec<NamingReExport> {
+    let root: std::path::PathBuf = source_root();
+    // Every file of the source root must be placed by some target before a part of it is read:
+    // a file no `mod` declaration reaches is text this ban would otherwise skip in silence.
+    let placed: Vec<SourceFile> = classified_sources(root.as_path(), real_roots().as_slice())
+        .expect("every source file of this crate placed by a target of the manifest");
+    assert!(
+        placed.iter().any(|file| return file.path == LIBRARY_ROOT),
+        "the manifest's targets must reach the library root"
+    );
     let roots: [CrateRoot; 1] = [release_root(LIBRARY_ROOT)];
-    return findings_in(source_root().as_path(), roots.as_slice())
-        .expect("the library target's sources");
+    return findings_in(root.as_path(), roots.as_slice()).expect("the library target's sources");
 }
 
 /// What:
