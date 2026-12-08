@@ -5015,6 +5015,8 @@ lock::proc_fd_holder_scan fn scan_proc_fd_holders_stopping_with
 lock::proc_fd_holder_scan fn scan_proc_fd_holders_until
 lock::proc_fd_holder_scan fn scan_proc_fd_holders_with
 lock::proc_fd_holder_scan struct ScanLimit
+lock::push_lock_clearing fn run_bounded_push
+lock::push_lock_clearing fn run_bounded_push_naming
 lock::push_lock_clearing fn run_clearing_locks
 lock::push_lock_clearing fn run_clearing_locks_naming
 lock::single_owner_claim enum ClaimOutcome
@@ -6191,10 +6193,8 @@ push::blocked_commit_questions fn upstream_of_a_branch
 push::blocked_commit_questions struct ContextHistory
 push::blocked_commit_questions struct QueueHistory
 push::bounded_push fn command_label
-push::bounded_push fn run_bounded_push
 push::bounded_push fn run_bounded_push_awaiting
 push::bounded_push fn run_bounded_push_awaiting_naming
-push::bounded_push fn run_bounded_push_naming
 push::bounded_push fn run_bounded_push_once
 push::bounded_push fn run_bounded_push_once_naming
 push::bounded_query fn query_window
