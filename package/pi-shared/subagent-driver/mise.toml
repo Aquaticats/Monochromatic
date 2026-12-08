@@ -209,6 +209,10 @@ run = "node src/list-running-pi-runs-with-their-turns.ts"
 description = "Print the Pi runs that ended since a time, oldest first, each with the reason its summary gives, the status Pi left with and the head of its last message"
 run = "node src/list-runs-that-ended-since.ts"
 
+[tasks."the-first-answer-of-every-run-started-since-a-time"]
+description = "Print how long each Pi run started since a time took to give its first answer, mark every answer past the bound the search's criterion gives, and name the runs that gave none"
+run = "node src/the-first-answer-of-every-run-started-since-a-time.ts"
+
 [tasks."report-or-wait-for-the-context-a-claude-subagent-reads-with-an-answer"]
 description = "Count the context each answer of a Claude Code transcript read, one line per transcript, or with --mark-tokens wait, bounded, until a transcript's newest answer has read more than that mark"
 run = "node src/report-or-wait-for-the-context-a-claude-subagent-reads-with-an-answer.ts"
