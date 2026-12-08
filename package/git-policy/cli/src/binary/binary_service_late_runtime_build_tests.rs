@@ -10,7 +10,7 @@
 //! a build that missed its one-second deadline stood in for the runtime,
 //! and the service ended at the deadline itself instead of waiting for the build that is kept for it.
 //! The commit of that case failed with the service.
-//! The builds here are made slower than the deadline on purpose (`SLOW_BUILD_VARIABLE`),
+//! The builds here are made slower than the deadline on purpose (`RUNTIME_BUILD_PAUSE_VARIABLE`),
 //! so these controls reach the state the gate reached by load,
 //! one of them past the six seconds a service used to wait before it ended.
 //!
@@ -30,7 +30,7 @@ use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
 use crate::support_fixture_service_log::service_log;
 use crate::support_fixture_service_start::start_fixture_service;
-use git_policy_cli::foundation::the_build_of_the_process_runtime::SLOW_BUILD_VARIABLE;
+use git_policy_cli::invocation::entry::RUNTIME_BUILD_PAUSE_VARIABLE;
 use std::path::PathBuf;
 
 /// The pause the build of the service's runtime is given:
@@ -54,7 +54,7 @@ fn a_service_whose_runtime_build_outlasted_its_deadline_still_lands_the_commit()
     let repo: PathBuf = base_repository(&fixture);
     give_service_environment(
         &fixture,
-        SLOW_BUILD_VARIABLE,
+        RUNTIME_BUILD_PAUSE_VARIABLE,
         THE_BUILD_OUTLASTS_ITS_DEADLINE_BY_MILLISECONDS,
     );
     let service: crate::support_fixture_service::FixtureService = start_fixture_service(&fixture);
@@ -98,7 +98,7 @@ fn a_runtime_that_arrives_after_the_old_patience_still_lands_the_commit() {
     let repo: PathBuf = base_repository(&fixture);
     give_service_environment(
         &fixture,
-        SLOW_BUILD_VARIABLE,
+        RUNTIME_BUILD_PAUSE_VARIABLE,
         THE_BUILD_OUTLASTS_THE_OLD_PATIENCE_BY_MILLISECONDS,
     );
     let service: crate::support_fixture_service::FixtureService = start_fixture_service(&fixture);

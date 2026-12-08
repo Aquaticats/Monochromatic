@@ -16,7 +16,13 @@
 
 #![cfg(unix)]
 
-use crate::repo_read::object_abbreviation_byte_and_prefix_checks::is_nul;
+// What:
+//  Whether `byte` is the zero byte, the separator between pack names in a multi-pack-index.
+// Why:
+//  The pack names of one multi-pack-index are split on it, and a name may hold any other byte.
+//
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 use std::fs::File;
 use std::os::unix::fs::FileExt;
 use std::path::{
@@ -255,7 +261,7 @@ fn read_midx(
         return Err(());
     };
     let mut covered: Vec<String> = Vec::new();
-    for name in listed.split(is_nul) {
+    for name in listed.split(is_nul_byte) {
         if covered.len() >= pack_limit {
             break;
         }

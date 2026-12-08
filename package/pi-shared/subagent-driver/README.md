@@ -2227,9 +2227,50 @@ such as a build or a reproduction in a scope of its own,
 and before 2026-11-11 this launcher called such a run finished and removed its worktree,
 so a review whose reproduction was still running was never written.
 Now the launcher waits for that work,
-at most the run's own wall clock,
+at most its own grace of `OWN_WORK_GRACE_SECONDS` (five minutes,
+and never longer than the run's own wall clock),
 then resumes the agent's session with a short note naming what it left running,
 at most five wakes per run name.
+The wait's bound is the launcher's and not the run's,
+because the run is over.
+On 2026-12-08 three runs of one round were each held hours,
+by a lock-holding process a test of that round had left in its worktree,
+during the round's first run.
+The run's own wall clock was all the bound that wait had,
+thirty-one hours and twenty minutes in the journal of one of them.
+Two rules now decide whose work a process is.
+A process that started before this run did is no work of its at all,
+because a process the run never started cannot be a result it would read,
+and the launcher prints one line naming it and waits for it no more,
+with its number and how long it has run,
+the unit or scope it is in,
+and the head of its command line.
+A process the run did start gets exactly one wake.
+Work that ends inside the grace wakes the run once to read its result.
+Work that is still running at the grace wakes it once,
+with a note naming each process,
+stating the seconds the launcher really waited,
+and saying that this is the only wake that process gets:
+the agent waits for its own work inside that turn and ends a leftover.
+When a turn ends and the same process still runs,
+the launch ends,
+the worktree is kept and one line names the process,
+so no finish of a round spends a second session on a process that has already had its say.
+One run is launched more than once for one turn of its agent,
+because a wake starts a launcher of its own and that launcher reads a clock of its own,
+which stands after every process its run began under the launcher before it.
+So a wake also writes the clock the first launcher of the run read,
+beside the processes its note named.
+Every later launch of the same run then classifies a process against the earlier of its own clock and that one.
+A process the run started stays the run's work in every launch of it,
+which is what keeps its worktree and its scratch folder when its turn ends again.
+A launcher that cannot know when its run began,
+which is a resumed launch whose wake wrote no record because it ran `main`'s code,
+classifies against no clock at all and so reads every process as the run's own,
+which keeps that worktree as well.
+The record a wake writes names only the processes that wake named,
+so in a chain of three launches a process woken for in the first can be woken for once more in the third,
+though the number of wakes stays bounded by `WAKE_LIMIT` and nothing is removed.
 A resumed run gets a folder number of its own,
 so it never writes over the summary the first run wrote.
 The number is dropped however it was written,
@@ -4389,12 +4430,15 @@ the basename a launcher is run as
 (this package's launcher and the scratch one it replaced by default);
 `--minimum-age-seconds`,
 one hour by default;
+`--runs-folder`,
+`~/temp/agent/pi-runs` by default;
 and `--stop`,
 which ends each launcher it names.
 
 ```text
 # --minimum-age-seconds=3600
 copy-route: unit inactive, launcher 12 started 120 min ago, children 20:systemd-run
+a-stay: its run ended 10 min ago (run folder a-stay-1, whose summary was written then), and no unit of it is active (unit inactive), launcher 13 started 45 min ago, children none
 ```
 
 A launcher that outlived its unit makes the pool gate answer `ALREADY RUNNING` for that run's name
@@ -4402,6 +4446,19 @@ and holds that run's slot,
 and it waits on a waiter that never heard the unit end.
 The age matters because a launcher makes a worktree before its unit exists,
 so one younger than the minimum may simply not have got there yet.
+Below that age the run's own record decides instead:
+the newest run folder of the launcher's name holds a summary,
+that summary was written after the launcher started,
+it is older than `RUN_ENDED_GRACE_SECONDS` (seven minutes of the launcher's own last steps),
+no unit of that run is active,
+and the launcher is one whose run is over while it holds the round's name,
+so the line says `its run ended` and `--stop` ends it beside the other case.
+On 2026-12-08 three runs of one round met that second case:
+a test of that round left a process in its worktree,
+and that process held each launcher for the run's whole wall clock,
+which was hours after the run's summary was written,
+and the command a coordinator acts on is this one:
+`mise run //package/pi-shared/subagent-driver:list-launchers-whose-unit-has-ended -- --stop`.
 
 `--stop` sends `SIGTERM` to each child before the launcher itself,
 because ending the launcher alone can leave its waiter holding the unit's name.

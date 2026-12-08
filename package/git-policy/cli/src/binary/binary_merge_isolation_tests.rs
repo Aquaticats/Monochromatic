@@ -24,6 +24,8 @@ use super::commit::{
     remove_settled,
     wrapped_commit,
 };
+/// The one reading of a command's own line that gives both the bound the wait keeps and the bound the line states.
+use super::support_observation_bound::line_bound_of;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_directories::fixture_executable::executable;
 use crate::support_fixture_service::Fixture;
@@ -49,6 +51,10 @@ use git_policy_cli::merge::merge_isolation_journal::{
     MergeIntent,
     write_merge_intent,
 };
+/// A command run to its end under a ceiling of its own,
+/// and a child waited for within one.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use git_policy_cli::service::wait_ceilings::MERGE_LOCK_CEILING;
 use git_policy_cli::transaction::transaction_owner::TransactionOwner;
 use git_policy_cli::transaction::transaction_phase::PHASE_SIGNAL_VARIABLE;
@@ -66,6 +72,14 @@ use std::time::{
     Duration,
     Instant,
 };
+
+/// The longest a wait of this file may run before it is ended:
+/// the crate's own ceiling for the foreign `index.lock` a merge waits on
+/// (`MERGE_LOCK_CEILING`,
+/// five times the landing's measured holder wait of 8,000 ms,
+/// one minute),
+/// which is what every command of this file's controls does.
+const WAIT_CEILING: Duration = MERGE_LOCK_CEILING;
 
 /// Paths of the fixture repository and what each side of the history does to them:
 ///  `feature` changes `f.txt` and `g.txt`,
@@ -323,10 +337,18 @@ fn saved_merge_record(
         repo,
         &["update-ref", "refs/cli-git/kept/1", merge.as_str()],
     );
-    let mut ended: Child =
+    let ended: Child =
         spawn_owned(Command::new("/bin/sh").arg("-c").arg("exit 0")).expect("a process that ends");
     let gone: i64 = i64::from(ended.id());
-    ended.wait().expect("it ends");
+    // What: `wait_within` waits for the shell under `WAIT_CEILING` and ends it at that bound.
+    // Why:  `Child::wait` waits with no end, and a shell the kernel holds would hold this control; the status says
+    //       nothing this function reads, and the number it answered is still the dead owner the record names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ended = waitWithin(shell, WAIT_CEILING);
+    // ```
+    let _ended: std::io::Result<std::process::ExitStatus> = wait_within(ended, WAIT_CEILING);
     let intent: MergeIntent = MergeIntent {
         owner: TransactionOwner {
             transaction_id: String::from("11111111-1111-4111-8111-111111111111"),
@@ -1391,7 +1413,25 @@ fn observe_releasing_on_notice(
             std::fs::write(release, b"").expect("release the held child");
         }
     }
-    let status = child.wait().expect("process finishes");
+    // What: the bound the command's own line states, read from that line.
+    // Why:  this control's command is a wrapped commit under `timeout --signal=KILL 120`, and the wait below keeps the
+    //       figure that line already carries rather than one typed here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = lineBoundOf(command).kept;
+    // ```
+    let bound: Duration = line_bound_of(command).kept;
+    // What: `wait_within` waits for the child under `bound` and ends it at that bound, answering its status.
+    // Why:  `Child::wait` waits with no end, and this control reads only the status: both of the child's pipes were
+    //       taken above and read on threads of their own, so no byte of its output waits on this call.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const status = waitWithin(child, bound);
+    // ```
+    let status =
+        wait_within(child, bound).expect("process finishes within the bound its own line states");
     assert_ne!(
         status.signal(),
         Some(TIMED_OUT_SIGNAL),
@@ -1600,10 +1640,34 @@ fn killed_merge_at(
     let markers: PathBuf = fixture.root.join(format!("markers-{phase}"));
     std::fs::create_dir(&markers).expect("marker directory");
     let signal: String = format!("{phase}:kill:{}", markers.display());
-    let output = wrapped_commit(fixture, repo, &["merge", "--no-edit", "feature"])
-        .env(PHASE_SIGNAL_VARIABLE, signal)
-        .output()
-        .expect("the merge starts");
+    // What: the wrapped merge as this control built it, kept in a name so its own line can be read for the wait's bound.
+    // Why:  the wait keeps the bound the command's line states, and reading the line is how that figure is derived
+    //       rather than typed a second time.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = wrappedCommit(['merge', '--no-edit', 'feature']).env(PHASE_SIGNAL_VARIABLE, signal);
+    // ```
+    let mut command: Command = wrapped_commit(fixture, repo, &["merge", "--no-edit", "feature"]);
+    command.env(PHASE_SIGNAL_VARIABLE, signal);
+    // What: the bound the merge's own line states, read from that line.
+    // Why:  a wait that ended at another figure would report a bound the line never made.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = lineBoundOf(command).kept;
+    // ```
+    let bound: Duration = line_bound_of(&command).kept;
+    // What: `output_of_within_bound` runs the wrapped merge on this thread and ends it at `bound`.
+    // Why:  `Command::output` waits with no end, so a merge that never answers holds the suite; the signal this control
+    //       planted arrives long before the bound, and the asserts below read the ending it left.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = outputOfWithinBound(command, bound);
+    // ```
+    let output: std::process::Output =
+        output_of_within_bound(&mut command, bound).expect("the merge starts");
     assert!(
         output.status.signal() == Some(9) || output.status.code() == Some(137),
         "the merge died of the marker: {:?} {}",
@@ -2152,21 +2216,70 @@ fn run_on(
     streams: (std::process::Stdio, std::process::Stdio),
     editor: &Path,
 ) -> Observed {
+    use std::io::Read;
     let (input, output) = streams;
-    let finished = spawn_owned(
-        wrapped_in(fixture, repo, arguments)
-            .env("GIT_EDITOR", editor)
-            .stdin(input)
-            .stdout(output)
-            .stderr(std::process::Stdio::piped()),
-    )
-    .expect("process starts")
-    .wait_with_output()
-    .expect("process finishes");
+    // What: the wrapped merge as this control built it, kept in a name so its own line can be read for the wait's bound.
+    // Why:  the wait below keeps the bound the command's line states rather than one typed here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = wrappedIn(repo, arguments).env('GIT_EDITOR', editor).stdin(input).stdout(output).stderr('piped');
+    // ```
+    let mut command: Command = wrapped_in(fixture, repo, arguments);
+    command
+        .env("GIT_EDITOR", editor)
+        .stdin(input)
+        .stdout(output)
+        .stderr(std::process::Stdio::piped());
+    // What: the bound the merge's own line states, read from that line.
+    // Why:  the wait below ends the merge at the figure its line already carries.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = lineBoundOf(command).kept;
+    // ```
+    let bound: Duration = line_bound_of(&command).kept;
+    let mut child: Child = spawn_owned(&mut command).expect("process starts");
+    // What: each pipe the child was given, read to its end on a thread of its own.
+    // Why:  a merge that writes more than a pipe holds would be blocked by this thread's own wait, so both pipes are
+    //       read while it runs; the caller's other streams (a terminal, a file, nothing) give no pipe to read.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const drained = (pipe) => pipe === undefined ? undefined : spawnThread(() => pipe.readAll());
+    // ```
+    let stdout_reader = child.stdout.take().map(|mut pipe| {
+        return std::thread::spawn(move || {
+            let mut bytes: Vec<u8> = Vec::new();
+            let _read = pipe.read_to_end(&mut bytes);
+            return bytes;
+        });
+    });
+    let stderr_reader = child.stderr.take().map(|mut pipe| {
+        return std::thread::spawn(move || {
+            let mut bytes: Vec<u8> = Vec::new();
+            let _read = pipe.read_to_end(&mut bytes);
+            return bytes;
+        });
+    });
+    // What: `wait_within` waits for the merge under `bound` and ends it at that bound, answering its status.
+    // Why:  `wait_with_output` waits for the child with no end, and a merge whose editor never returns would hold the
+    //       whole suite; the bytes its two pipes hold are read by the threads above and never by this wait.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const status = waitWithin(child, bound);   // throws when the bound ended the merge
+    // ```
+    let status =
+        wait_within(child, bound).expect("the merge finishes within the bound its own line states");
     return Observed {
-        code: finished.status.code(),
-        stdout: finished.stdout,
-        stderr: finished.stderr,
+        code: status.code(),
+        stdout: stdout_reader
+            .map(|reader| return reader.join().expect("standard output reader"))
+            .unwrap_or_default(),
+        stderr: stderr_reader
+            .map(|reader| return reader.join().expect("standard error reader"))
+            .unwrap_or_default(),
     };
 }
 

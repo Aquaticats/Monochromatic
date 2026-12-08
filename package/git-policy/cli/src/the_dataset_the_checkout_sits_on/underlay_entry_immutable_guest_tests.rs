@@ -37,6 +37,7 @@
 //! ```
 
 use crate::testing::test_process_owner::spawn_owned;
+use crate::testing::test_support::test_support_wait_bounds::finished_within_at;
 use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::{
     CoveredEntryFacts,
     EntryReader,
@@ -89,6 +90,13 @@ const COMMAND_DEADLINE: Duration = Duration::from_secs(120);
 
 /// Run one command and answer its output,
 /// ending the child that overruns the deadline.
+/// Why the output read is bounded too:
+///  `try_wait` has already reaped the child,
+/// so `wait_with_output` waits for no child,
+///  but it reads the two pipes to their end,
+///  and a descendant of the mount or the `chattr` that keeps one of them open holds that read;
+///  `finished_within_at` gives the read the same `COMMAND_DEADLINE`,
+///  so neither the ending nor the bytes after it can hold the arm.
 fn run_bounded(
     program: &str,
     arguments: &[&str],
@@ -108,8 +116,7 @@ fn run_bounded(
             .unwrap_or_else(|error| panic!("{program} answers whether it ended: {error}"))
         {
             Some(_) => {
-                return child
-                    .wait_with_output()
+                return output_of_a_child_that_ended(child)
                     .unwrap_or_else(|error| panic!("{program}'s output reads: {error}"));
             }
             None if began.elapsed() >= COMMAND_DEADLINE => {
@@ -122,6 +129,19 @@ fn run_bounded(
             None => std::thread::sleep(Duration::from_millis(10)),
         }
     }
+}
+
+/// The two pipes of a child that has already ended,
+/// read within `COMMAND_DEADLINE`.
+/// Why a helper:
+///  `try_wait` has reaped the child,
+/// so this waits for no child,
+///  but it reads the pipes to their end,
+///  and a descendant of the mount or the `chattr` that keeps one of them open holds that read;
+///  the deadline is one argument list a reader and the source guard can both see.
+fn output_of_a_child_that_ended(child: std::process::Child) -> std::io::Result<Output> {
+    return finished_within_at(COMMAND_DEADLINE, move || return child.wait_with_output())
+        .unwrap_or_else(|| panic!("the child's pipes are read within {COMMAND_DEADLINE:?}"));
 }
 
 /// Run one command that must succeed,

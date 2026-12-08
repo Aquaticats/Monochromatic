@@ -15,14 +15,23 @@
  published-name list, the planted-control tables and the paths in `mise.toml` and `e2e/`, and the two release documents.
 
  What the tool refuses, and the sentence it refuses with: a file no row and no rule places, a target path that already
- holds a file, two source files that would end at one target name, a source folder whose files go to several target
- folders while it holds an index, and an allow-list line the move would add without the file pair that proves the use
- stood before.
+ holds a file, two source files that would end at one target name, a line of a folder's index that the splitting module
+ cannot split, a target folder no record gives a sentence for, and an allow-list line the move would add without the file
+ pair that proves the use stood before.
 
  The tool writes an index's file list only where the moved list names a file the folder no longer holds, leaves a file
  out, or lists a file before a file it uses. The order it writes is then the dependency order the top-doc rule reads,
  and the block's own order is reported beside it. The block's folder job sentence is reported too; the index keeps the
  hand-written top doc that says the same job at greater length.
+
+ A folder whose files go to several target folders keeps no index of its own: the splitting module
+ (`bin/native-one-index-per-target-folder.ts`) answers one index for each target folder that receives a module of it, and
+ the move writes each one where its folder holds none, merges the carried `mod` lines, `use` items and list entries into
+ an index that already stands, and removes the old `mod.rs` in the same commit. A path that named an item through the old
+ index's re-exports takes the folder that now carries it. The old index's `What:`/`Why:` paragraph is carried into no new
+ index, and the move appends it, under the old folder's path and the commit, to
+ `doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md`, so no sentence of an old index is lost
+ (`doc/the-mover-splits-an-index-into-one-index-for-each-target-folder-2026-12-08.md`).
 
  A move is whole or undone: before its first write it refuses, naming them, the paths Git reports an uncommitted change
  in; it records every write it makes, and a stop after the first write puts exactly those paths back to the commit it
@@ -70,6 +79,7 @@ import {
   type PlacementRow,
   type RefusedFile,
   type SourceFile,
+  type SplitIndexPlacement,
   placeSourceFiles,
   readEveryDecidedRow,
   readPlacementData,
@@ -87,6 +97,11 @@ import {
 
 export type { SourceLayout, } from './native-source-layout.ts';
 import { sourceTreeFiles, } from './source-tree-files.ts';
+
+/**
+ The page that keeps the top docs of the folder indexes the move replaced, under the crate's root.
+ */
+const OLD_TOP_DOCS_PAGE = 'doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md';
 
 /**
  The two ends of one moved path, each relative to the crate's root.
@@ -193,6 +208,16 @@ export interface MoveReport {
   readonly itemList: { readonly path: string; readonly lines: number; readonly renamed: number; } | undefined;
   /** What each target folder's index carries. */
   readonly index: readonly IndexReport[];
+  /**
+   Every target folder an index's splitting reported without refusing the folder, in the module's own words.
+
+   A target folder whose sentence no record holds refuses the folder instead, and its sentence stands in `refused`.
+   */
+  readonly reportedTargetFolders: readonly string[];
+  /** Each index one source folder's index was split into, with the path the move writes it at and the lines it carries. */
+  readonly splitIndexes: readonly SplitIndexPlacement[];
+  /** Every path the move removes, which is the old index each split replaced. */
+  readonly removed: readonly string[];
   /** Every Rust file the move formatted after rewriting it and before the check command, in code unit order. */
   readonly formatted: readonly string[];
   /** The commit the move started from, which every path it writes is put back to when it stops. */
@@ -251,6 +276,24 @@ export interface MoveOptions {
 }
 
 /**
+ One file of a target folder after the move: its name, the module it declares and its rewritten text.
+ */
+type TargetFolderFile = {
+  /**
+   The file's own name, as the folder's list spells it.
+   */
+  readonly name: string;
+  /**
+   The module the file declares after the move.
+   */
+  readonly module: string;
+  /**
+   The file's text after the move, which the dependency order reads.
+   */
+  readonly text: string;
+};
+
+/**
  One target folder's block in `cli-git-source-layout-target-tree-files.md`.
  */
 interface TargetBlock {
@@ -292,6 +335,18 @@ export interface WritePlan {
   readonly itemList: { readonly path: string; readonly text: string; readonly lines: number; readonly renamed: number; } | undefined;
   /** What each target folder's index carries. */
   readonly index: readonly IndexReport[];
+  /**
+   Each index one source folder's index was split into, with the target path the level take leaves it and the lines it
+   carries, so a person reads every target folder before anything moves.
+   */
+  readonly splitIndexes: readonly SplitIndexPlacement[];
+  /** Every path the move removes, which is the old index a split replaced. */
+  readonly removed: readonly string[];
+  /**
+   The page the top docs of the indexes a split replaced are appended to, with its new text and what it reports, and
+   nothing when this move replaces no index.
+   */
+  readonly oldTopDocs: { readonly path: string; readonly text: string; readonly paragraphs: number; } | undefined;
 }
 
 /**
@@ -726,6 +781,11 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
       allowList: undefined,
       itemList: undefined,
       index: [],
+      reportedTargetFolders: answer.reportedTargetFolders,
+      splitIndexes: reportedIndexes({ splitIndexes: answer.splitIndexes, },),
+      removed: answer.removedIndexes.map(function underTheCrate(path): string {
+        return `src/${path}`;
+      },),
       formatted: [],
       startCommit: undefined,
       check: undefined,
@@ -737,13 +797,6 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
       answer.refused.map(function sentence(refused): string {
         return refused.message;
       },).join('\n',),
-    );
-  }
-  if (answer.targetFolders.length > 1 && answer.placements.some(function isIndexFile(placement): boolean {
-    return placement.source.endsWith('/mod.rs',);
-  },)) {
-    throw new SourceFolderMoveRefusal(
-      `'${sourceFolder}' holds an index and goes to ${answer.targetFolders.length} target folders (${answer.targetFolders.join(', ')}): its \`pub use\` lines and its file list have to be split by a round that reads the re-exports, and this tool writes one index per move`,
     );
   }
   /**
@@ -772,6 +825,9 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
       allowList: undefined,
       itemList: undefined,
       index: [],
+      reportedTargetFolders: [],
+      splitIndexes: [],
+      removed: [],
       formatted: [],
       startCommit: undefined,
       check: undefined,
@@ -869,6 +925,9 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
           renamed: plan.itemList.renamed,
         },
       index: plan.index,
+      reportedTargetFolders: answer.reportedTargetFolders,
+      splitIndexes: reportedIndexes({ splitIndexes: plan.splitIndexes, },),
+      removed: plan.removed,
       formatted,
       startCommit,
       check,
@@ -912,6 +971,30 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
   }
 }
 
+
+/**
+ Each index a split answered, as a reader of the report meets it: both ends of the path under the crate's root.
+
+ @param options - the indexes a split answered, whose own paths stand under `src/`
+
+ @returns each index with its old path and its new one under the crate's root
+
+ @example
+ ```ts
+ reportedIndexes({ splitIndexes }); // [{ source: 'src/lock/mod.rs', target: 'src/the_lock/mod.rs', ... }]
+ ```
+ */
+function reportedIndexes({ splitIndexes, }: {
+  readonly splitIndexes: readonly SplitIndexPlacement[];
+},): readonly SplitIndexPlacement[] {
+  return splitIndexes.map(function underTheCrate(split): SplitIndexPlacement {
+    return {
+      ...split,
+      source: `src/${split.source}`,
+      target: `src/${split.target}`,
+    };
+  },);
+}
 
 /**
  One line of a text the caller split, or a throw naming the position it asked for.
@@ -1163,6 +1246,38 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
     levelTake,
   },);
   /**
+   The rewrites a line naming an item through the old index's re-exports needs, which names the folder that now carries the
+   re-export in the old folder's place.
+   */
+  const reexports: readonly PathRewrite[] = answer.splitIndexes.flatMap(function ofOne(split): readonly PathRewrite[] {
+    return split.reexportedNames.map(function named(reexported): PathRewrite {
+      return {
+        from: `${oldFolder}::${reexported}`,
+        to: `${split.modulePath}::${reexported}`,
+      };
+    },);
+  },);
+  /**
+   Each index the folder's own index was split into, with the target path this move writes it at.
+   */
+  const splitIndexes: readonly SplitIndexPlacement[] = levelTake
+    ? answer.splitIndexes.map(function withoutTheLevel(split): SplitIndexPlacement {
+      return {
+        ...split,
+        target: withoutLevel({
+          path: split.target,
+          sourceRoot,
+        },),
+      };
+    },)
+    : answer.splitIndexes;
+  /**
+   Every path this move removes, which is the old index each split replaced.
+   */
+  const removed: readonly string[] = answer.removedIndexes.map(function underTheCrate(path): string {
+    return `src/${path}`;
+  },);
+  /**
    The path each target folder has after the move, which a line naming a folder is rewritten to.
    */
   const folderPaths: ReadonlyMap<string, string> = targetFolderPaths({ placements, },);
@@ -1229,6 +1344,7 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
       folder: oldFolder,
       placements,
       paths,
+      reexports,
       superRewrites: superRewritesOf({
         source: pathUnderCrate,
         placements,
@@ -1353,7 +1469,7 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
       sourceRoot,
       taken: new Set([...placementMoved, ...links,].map(function oldPath(path): string {
         return path.from;
-      },),),
+      },).concat(removed,),),
     },) : [],
     ...links,
   ];
@@ -1410,8 +1526,19 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
     placements,
     blocks,
     newSourceText,
+    splitIndexes,
   },);
   for (const [path, text] of indexes.texts) texts.set(path, text,);
+  /**
+   The page the old indexes' top docs are kept on, which a move that replaces no index leaves alone.
+   */
+  const oldTopDocs: WritePlan['oldTopDocs'] = await planOldTopDocs({
+    crateRoot,
+    oldFolder: sourceFolder,
+    splitIndexes,
+    message: options.message ?? '',
+  },);
+  if (oldTopDocs !== undefined) texts.set(oldTopDocs.path, oldTopDocs.text,);
   return {
     sourceRoot,
     levelTake,
@@ -1421,6 +1548,82 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
     allowList,
     itemList,
     index: indexes.reports,
+    splitIndexes,
+    removed,
+    oldTopDocs,
+  };
+}
+
+/**
+ The page that keeps the top docs of the indexes a move replaced, with each old paragraph appended under its folder and the
+ commit the move is made on.
+
+ An old index's `What:`/`Why:` paragraph is carried into no new index, because it speaks of a folder that no longer stands,
+ and no sentence of it may be lost: the move appends it to
+ `doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md` in the same commit as the move
+ (`doc/planning/cli-git-source-layout-target-tree.md`, section "Round 7: what the index of a target folder opens with, and
+ what becomes of an old index's top doc").
+
+ @param options - the crate's root, the old index's folder, each index the split answered and the message the move's one
+ commit is made with
+
+ @returns the page's path and new text with the count of paragraphs appended, and nothing when no index was replaced
+
+ @example
+ ```ts
+ const page = await planOldTopDocs({ crateRoot, oldFolder: 'lock', splitIndexes, message });
+ ```
+ */
+async function planOldTopDocs({ crateRoot, oldFolder, splitIndexes, message, }: {
+  readonly crateRoot: string;
+  readonly oldFolder: string;
+  readonly splitIndexes: readonly SplitIndexPlacement[];
+  readonly message: string;
+}): Promise<{ readonly path: string; readonly text: string; readonly paragraphs: number; } | undefined> {
+  /**
+   The paragraph each replaced index gave back, which is one paragraph for this move's one old index.
+   */
+  const paragraphs: readonly string[] = [...new Set(splitIndexes.map(function paragraphOf(split): string {
+    return split.oldParagraph;
+  },),),].filter(function isParagraph(paragraph): boolean {
+    return paragraph.trim() !== '';
+  },);
+  if (paragraphs.length === 0) return undefined;
+  /**
+   The page's own path under the crate's root.
+   */
+  const path = OLD_TOP_DOCS_PAGE;
+  /**
+   The page as it stands, which a move that replaces an index always holds already.
+   */
+  const before: string | null = await textOrNothing({ path: join(
+    crateRoot,
+    path,
+  ), },);
+  if (before === null) {
+    throw new SourceFolderMoveRefusal(
+      `this move replaces the index of '${oldFolder}', whose \`What:\`/\`Why:\` paragraph no new index carries, and the page that keeps it, '${path}', is not there: the move refuses rather than lose a sentence of the old index`,
+    );
+  }
+  /**
+   Each replaced index, with its folder's path under `src/` and the commit its move is made on.
+   */
+  const appended: readonly string[] = paragraphs.map(function entry(paragraph): string {
+    return [
+      `### \`${oldFolder}/mod.rs\``,
+      '',
+      `The commit \`${message.split('\n',)[0] ?? ''}\` moved this folder.`,
+      '',
+      '````text',
+      paragraph,
+      '````',
+      '',
+    ].join('\n',);
+  },);
+  return {
+    path,
+    text: `${before.replace(/\n+$/gu, '',)}\n\n${appended.join('\n',)}`,
+    paragraphs: paragraphs.length,
   };
 }
 
@@ -1808,8 +2011,8 @@ function lastSegment({ path, }: {
 /**
  The rewritten text of one file, with every module path and source path the moved folder's names stand for.
 
- @param options - the file's text, the old folder's name, the placements, the path rewrites and whether the bare name
- is rewritten
+ @param options - the file's text, the old folder's name, the placements, the path rewrites, the re-export rewrites and
+ whether the bare name is rewritten
 
  @returns the text with every path rewritten
 
@@ -1818,19 +2021,20 @@ function lastSegment({ path, }: {
  const next = rewriteText({ text, folder: 'lock', placements, paths, bareFolder: true });
  ```
  */
-export function rewriteText({ text, folder, placements, paths, superRewrites = [], bareFolder, }: {
+export function rewriteText({ text, folder, placements, paths, reexports = [], superRewrites = [], bareFolder, }: {
   readonly text: string;
   readonly folder: string;
   readonly placements: readonly FilePlacement[];
   readonly paths: readonly PathRewrite[];
+  readonly reexports?: readonly PathRewrite[] | undefined;
   readonly superRewrites?: readonly PathRewrite[] | undefined;
   readonly bareFolder: boolean;
 },): string {
   /**
-   The text as each `super::` path and each source path rewrites it, longest old path first.
+   The text as each `super::` path, each re-exported name and each source path rewrites it, longest old path first.
    */
   let next: string = text;
-  for (const path of [...superRewrites, ...paths,]) next = next.split(path.from,).join(path.to,);
+  for (const path of [...superRewrites, ...reexports, ...paths,]) next = next.split(path.from,).join(path.to,);
   for (const placement of placements) {
     next = next.replaceAll(
       new RegExp(
@@ -2498,6 +2702,73 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
   const oldPath: string = `src/${sourceFolder}`;
   if (!line.includes(oldPath,)) return undefined;
   const words: readonly string[] = line.split(' ',);
+  /**
+   The target folders this move writes, each once.
+   */
+  const eachTarget: readonly string[] = targetsOf({ placements, },);
+  /**
+   The folders each target folder's moved files use after the move, which a `missing-link` line is rewritten by.
+   */
+  const usedByTarget: ReadonlyMap<string, ReadonlySet<string>> = foldersUsed({
+    placements,
+    newSourceText,
+    oldFolder,
+  },);
+  if (words[0] === 'missing-link' && words[2] === '->' && words[3] === oldPath) {
+    /**
+     The folder the missing link stands for, which the line names first.
+     */
+    const other: string = words[1] ?? '';
+    /**
+     The folder the link comes from, as its path under `src/` is written.
+     */
+    const folder: string = other.replace(/^src\//u, '',);
+    /**
+     The target folders whose files that folder uses, and whose link the move has not written.
+     */
+    const open: readonly string[] = eachTarget.filter(function usedHere(target): boolean {
+      if (!usesFolder({
+        newSourceText,
+        folder,
+        target,
+        modulePaths,
+      },)) return false;
+      return !links.some(function linkHere(link): boolean {
+        return link.to === `${other}/uses/${target}`;
+      },);
+    },);
+    return {
+      lines: open.map(function one(target): string {
+        return `missing-link ${other} -> src/${folderPaths.get(target,) ?? target}`;
+      },),
+      added: [],
+    };
+  }
+  if (words[0] === 'missing-link' && words[2] === '->' && words[1] === oldPath) {
+    /**
+     The folder the moved folder's files use, as the line names it last.
+     */
+    const other: string = words[3] ?? '';
+    /**
+     The folder that use is made of, as its path under `src/` is written.
+     */
+    const folder: string = other.replace(/^src\//u, '',);
+    /**
+     The target folders whose files use that folder, and whose link the move has not written.
+     */
+    const open: readonly string[] = eachTarget.filter(function usedHere(target): boolean {
+      if (usedByTarget.get(target,)?.has(folder,) !== true) return false;
+      return !links.some(function linkHere(link): boolean {
+        return link.to === `src/${folderPaths.get(target,) ?? target}/uses/${folder}`;
+      },);
+    },);
+    return {
+      lines: open.map(function one(target): string {
+        return `missing-link src/${folderPaths.get(target,) ?? target} -> ${other}`;
+      },),
+      added: [],
+    };
+  }
   if (words[0] === 'missing-link' && words[2] === oldPath) {
     const folder: string = wordOf({ words, position: 1, },).replace(/^src\//u, '',);
     const targets: readonly string[] = targetsOf({ placements, },).filter(function usedHere(target): boolean {
@@ -2825,20 +3096,32 @@ async function planItemList({ crateRoot, oldFolder, placements, sourceRoot, newP
  hold, leaves one out, or lists a file before a file it uses; the order written is then the dependency order the top-doc
  rule reads, and the block's own order is reported beside it.
 
- @param options - the crate's root, the placement, the blocks and the rewritten sources
+ An index the folder's own index was split into is written whole where its target folder holds no index, so its own top doc
+ and its own list stand. Where the target folder already holds one, that index keeps its top doc, its `mod` lines and its
+ `use` items, and gains the carried items after them and the carried list entries in the dependency order of every file the
+ folder holds after the move.
 
- @returns each folder's report, and the index text to write where the list was wrong
+ @param options - the crate's root, the placement, the blocks, the rewritten sources and the indexes a split answered
+
+ @returns each folder's report, and the index text to write where the move writes one
 
  @example
  ```ts
- const indexes = await planIndexes({ crateRoot, answer, blocks, newSourceText, moved });
+ const indexes = await planIndexes({ crateRoot, placements, blocks, newSourceText, splitIndexes });
  ```
  */
-async function planIndexes({ crateRoot, placements, blocks, newSourceText, }: {
+async function planIndexes({
+  crateRoot,
+  placements,
+  blocks,
+  newSourceText,
+  splitIndexes,
+}: {
   readonly crateRoot: string;
   readonly placements: readonly FilePlacement[];
   readonly blocks: ReadonlyMap<string, TargetBlock>;
   readonly newSourceText: ReadonlyMap<string, string>;
+  readonly splitIndexes: readonly SplitIndexPlacement[];
 },): Promise<{ readonly reports: readonly IndexReport[]; readonly texts: ReadonlyMap<string, string>; }> {
   /**
    Each target folder's report, and the text the move writes for its index.
@@ -2853,19 +3136,11 @@ async function planIndexes({ crateRoot, placements, blocks, newSourceText, }: {
     /**
      The files of the target folder, each with the module it declares after the move.
      */
-    const files: readonly { readonly name: string; readonly module: string; readonly text: string; }[] = placements
-      .filter(function landsHere(placement): boolean {
-        return placement.targetFolder === target
-          && !placement.target.endsWith('/mod.rs',)
-          && !placement.targetModule.endsWith('_tests',);
-      },)
-      .map(function one(placement): { name: string; module: string; text: string; } {
-        return {
-          name: lastSegment({ path: placement.target, },),
-          module: placement.targetModule,
-          text: newSourceText.get(`src/${placement.source}`,) ?? '',
-        };
-      },);
+    const files: readonly TargetFolderFile[] = filesOfTargetFolder({
+      placements,
+      newSourceText,
+      target,
+    },);
     const writtenOrder: readonly string[] = dependencyOrder({ files, },);
     const block: TargetBlock | undefined = blocks.get(target,);
     const blockOrder: readonly string[] = block === undefined ? [] : block.files.map(function nameOf(row): string {
@@ -2903,10 +3178,322 @@ async function planIndexes({ crateRoot, placements, blocks, newSourceText, }: {
       },),
     );
   }
+  for (const split of splitIndexes) {
+    /**
+     The new index's path under the crate's root, and the block the target tree's page gives its folder.
+     */
+    const path: string = `src/${split.target}`;
+    /**
+     The block the target tree's page gives this folder, and the sentence and `uses/` row a report prints.
+     */
+    const block = blocks.get(split.targetFolder,);
+    /**
+     The file the target folder already holds for its index, and nothing when the folder holds none.
+     */
+    const standing = await textOrNothing({ path: join(
+      crateRoot,
+      path,
+    ), },);
+    /**
+     The files of the target folder after the move, each with the module it declares then.
+     */
+    const files: readonly TargetFolderFile[] = filesOfTargetFolder({
+      placements,
+      newSourceText,
+      target: split.targetFolder,
+    },);
+    /**
+     The names this move writes into the folder, which a list entry it already holds names too.
+     */
+    const writing: ReadonlySet<string> = new Set(files.map(function nameOf(file): string {
+      return file.name;
+    },),);
+    /**
+     The files the standing index lists that still stand beside it, which the list of a merged index must name too.
+     */
+    const beside: readonly TargetFolderFile[] = standing === null
+      ? []
+      : await filesStandingBeside({
+        crateRoot,
+        folderPath: dirname(path,),
+        listed: indexListOf({ text: standing, },),
+        writing,
+      },);
+    /**
+     The entry lines the standing index already carries, and the ones the split carries, each keyed by its file.
+     */
+    const own: ReadonlyMap<string, readonly string[]> = docEntriesOf({ text: standing ?? '', },);
+    /**
+     The entry lines the new index's own text carries, keyed by the file each names.
+     */
+    const carried: ReadonlyMap<string, readonly string[]> = docEntriesOf({ text: split.text, },);
+    /**
+     The list the written index holds: the dependency order of every file the folder holds after the move.
+     */
+    const writtenOrder: readonly string[] = dependencyOrder({ files: [
+      ...files,
+      ...beside,
+    ], },);
+    /**
+     The entry each file's own list line, which an entry the standing index already carries keeps as it stands.
+     */
+    const entries: readonly (readonly string[])[] = writtenOrder.map(function entry(name): readonly string[] {
+      /**
+       The entry the standing index or the split already carries for this file.
+       */
+      const held: readonly string[] | undefined = own.get(name,)
+        ?? carried.get(name,);
+      if (held !== undefined) return held;
+      return [entryLine({
+        name,
+        sentence: sentenceOfBlock({ block, name, },),
+      },),];
+    },);
+    /**
+     The index the move writes: the splitting module's own text where the folder holds no index, and the standing index
+     with the carried items after its own and the list of every file where it holds one.
+     */
+    const written: string = standing === null
+      ? split.text
+      : mergedIndex({
+        standing: indexWithEntries({
+          text: standing,
+          entries,
+        },),
+        carried: split.carried,
+      },);
+    texts.set(
+      path,
+      written,
+    );
+    reports.push({
+      path,
+      blockOrder: namesOfBlock({ block, },),
+      writtenOrder,
+      wroteList: standing !== null,
+      jobSentence: block?.jobSentence,
+      usesRow: block?.usesRow,
+    },);
+  }
   return {
     reports,
     texts,
   };
+}
+
+/**
+ The files one target folder holds after the move, each with the module it declares then.
+
+ A test file is no entry of an index's list, so the folder's own controls stand out of the order the list reads.
+
+ @param options - the placements this move writes, the rewritten sources and the target folder's name
+
+ @returns each file's name, module and rewritten text, in the order the walk placed them
+
+ @example
+ ```ts
+ filesOfTargetFolder({ placements, newSourceText, target: 'the_lock' });
+ ```
+ */
+function filesOfTargetFolder({
+  placements,
+  newSourceText,
+  target,
+}: {
+  readonly placements: readonly FilePlacement[];
+  readonly newSourceText: ReadonlyMap<string, string>;
+  readonly target: string;
+},): readonly TargetFolderFile[] {
+  /**
+   Each file of the folder this move writes, and no index and no test file.
+   */
+  const here: readonly FilePlacement[] = placements.filter(function landsHere(placement): boolean {
+    if (placement.targetFolder !== target) return false;
+    if (placement.target.endsWith('/mod.rs',)) return false;
+    return !placement.targetModule.endsWith('_tests',);
+  },);
+  return here.map(function one(placement): TargetFolderFile {
+    return {
+      name: lastSegment({ path: placement.target, },),
+      module: placement.targetModule,
+      text: newSourceText.get(`src/${placement.source}`,) ?? '',
+    };
+  },);
+}
+
+/**
+ The files an index standing at a target folder lists that still stand beside it.
+
+ An index the move finds already standing belongs to the folder's earlier moves, and its list names files this move does
+ not write: their own text is what tells the merged list the order the top-doc rule reads.
+
+ @param options - the crate's root, the folder's path under the crate's root, the names the index lists and the names this
+ move writes
+
+ @returns each file that stands there, with the module it declares
+
+ @example
+ ```ts
+ await filesStandingBeside({ crateRoot, folderPath: 'src/the_lock', listed, writing });
+ ```
+ */
+async function filesStandingBeside({
+  crateRoot,
+  folderPath,
+  listed,
+  writing,
+}: {
+  readonly crateRoot: string;
+  readonly folderPath: string;
+  readonly listed: readonly string[];
+  readonly writing: ReadonlySet<string>;
+},): Promise<readonly TargetFolderFile[]> {
+  /**
+   The names this move does not write, each read beside the standing index.
+   */
+  const names: readonly string[] = listed.filter(function notWritten(name): boolean {
+    return !writing.has(name,);
+  },);
+  /**
+   Each file's text, and nothing for a name the folder no longer holds.
+   */
+  const texts: readonly (string | null)[] = await Promise.all(names.map(function readOne(name): Promise<string | null> {
+    return textOrNothing({ path: join(
+      crateRoot,
+      folderPath,
+      name,
+    ), },);
+  },),);
+  /**
+   Each file that stands there, with the module it declares.
+   */
+  const files: TargetFolderFile[] = [];
+  for (const [at, name,] of names.entries()) {
+    /**
+     The file's own text, and nothing when the folder no longer holds it.
+     */
+    const text = texts[at];
+    if (text === null || text === undefined) continue;
+    files.push({
+      name,
+      module: stripRustExtension({ name, },),
+      text,
+    },);
+  }
+  return files;
+}
+
+/**
+ The names one target tree block lists, in the order it lists them, and none when the page gives the folder no block.
+
+ @param block - the folder's block, and nothing when the page holds none
+
+ @returns each file name the block lists
+
+ @example
+ ```ts
+ namesOfBlock({ block }); // ['alpha.rs', 'beta.rs']
+ ```
+ */
+function namesOfBlock({ block, }: {
+  readonly block?: TargetBlock | undefined;
+},): readonly string[] {
+  if (block === undefined) return [];
+  return block.files.map(function nameOf(row): string {
+    return row.name;
+  },);
+}
+
+/**
+ The sentence the target tree's block gives one file, and empty when no block gives it one.
+
+ @param block - the folder's block, and nothing when the page holds none
+
+ @param name - the file's name
+
+ @returns the block's sentence for the file
+
+ @example
+ ```ts
+ sentenceOfBlock({ block, name: 'alpha.rs' }); // 'The alpha module of the fixture.'
+ ```
+ */
+function sentenceOfBlock({ block, name, }: {
+  readonly block?: TargetBlock | undefined;
+  readonly name: string;
+},): string {
+  if (block === undefined) return '';
+  return block.files.find(function named(row): boolean {
+    return row.name === name;
+  },)?.sentence ?? '';
+}
+
+/**
+ One text without the newlines it ends with.
+
+ @param text - the text to cut
+
+ @returns the text up to its last line that holds a character, and empty when it holds none
+
+ @example
+ ```ts
+ withoutTrailingNewlines({ text: 'a\n\n' }); // 'a'
+ ```
+ */
+function withoutTrailingNewlines({ text, }: {
+  readonly text: string;
+},): string {
+  /**
+   The position after the text's last character that is no newline.
+   */
+  let end: number = text.length;
+  while (end > 0 && (text[end - 1] === '\n' || text[end - 1] === '\r')) end -= 1;
+  return text.slice(0, end,);
+}
+
+/**
+ One file's name without `.rs`, which is the module it declares.
+
+ @param name - the file's name
+
+ @returns the name without the extension, and the name as it stands when it ends otherwise
+
+ @example
+ ```ts
+ stripRustExtension({ name: 'alpha.rs' }); // 'alpha'
+ ```
+ */
+function stripRustExtension({ name, }: {
+  readonly name: string;
+},): string {
+  return name.endsWith('.rs',) ? name.slice(0, -'.rs'.length) : name;
+}
+
+/**
+ One index standing at a target folder with the items a split carried into that folder after its own.
+
+ The standing index keeps every line it holds, its top doc and its list included; the carried `mod` lines and `use` items
+ follow its body, each group of lines apart from the next.
+
+ @param options - the standing index's text and the lines the split carried
+
+ @returns the merged index's whole text
+
+ @example
+ ```ts
+ mergedIndex({ standing, carried: ['pub mod alpha;'] });
+ ```
+ */
+function mergedIndex({ standing, carried, }: {
+  readonly standing: string;
+  readonly carried: readonly string[];
+},): string {
+  if (carried.length === 0) return standing;
+  /**
+   The standing index's text without the newlines it ends with, which the carried lines follow after one blank line.
+   */
+  const head: string = withoutTrailingNewlines({ text: standing, },);
+  return `${head}\n\n${carried.join('\n',)}\n`;
 }
 
 /**
@@ -3261,22 +3848,179 @@ function indexWithList({ text, order, block, }: {
   readonly order: readonly string[];
   readonly block: TargetBlock | undefined;
 },): string {
+  return indexWithEntries({
+    text,
+    entries: order.map(function entry(name): readonly string[] {
+      return [entryLine({
+        name,
+        sentence: block?.files.find(function named(row): boolean {
+          return row.name === name;
+        },)?.sentence ?? '',
+      },),];
+    },),
+  },);
+}
+
+/**
+ One list entry's line, with the sentence the target tree's block gives its file and none where the block gives none.
+
+ @param options - the file's name and the block's sentence
+
+ @returns the entry's line
+
+ @example
+ ```ts
+ entryLine({ name: 'alpha.rs', sentence: 'The alpha module.' }); // '//! - `alpha.rs`: The alpha module.'
+ ```
+ */
+function entryLine({ name, sentence, }: {
+  readonly name: string;
+  readonly sentence: string;
+},): string {
+  return `//! - \`${name}\`${sentence === '' ? '' : `: ${sentenceOf({ text: sentence, },)}`}`;
+}
+
+/**
+ One index's doc list, with each entry's own lines kept and its name beside them.
+
+ An entry is one `//! - \`name\`` line and every indented `//!` line under it, which is what a standing index's own list
+ holds and what a split's new index carries.
+
+ @param options - the index's whole text
+
+ @returns each entry's lines, keyed by the file name between its backticks
+
+ @example
+ ```ts
+ docEntriesOf({ text }); // Map { 'alpha.rs' => ['//! - `alpha.rs`: the alpha module.'] }
+ ```
+ */
+function docEntriesOf({ text, }: {
+  readonly text: string;
+},): ReadonlyMap<string, readonly string[]> {
+  /**
+   Each entry's own lines, keyed by the file it names.
+   */
+  const entries: Map<string, readonly string[]> = new Map();
+  /**
+   The lines of the entry being read, and the name it gives.
+   */
+  let current: string[] = [];
+  /**
+   The name the entry being read gives, and the empty text while no entry stands open.
+   */
+  let name = '';
+  for (const line of text.split('\n',)) {
+    /**
+     The file name this line gives as a list entry, and empty when the line is no entry.
+     */
+    const head: string = entryNameIn({ line, },);
+    if (head !== '') {
+      if (name !== '') entries.set(name, current,);
+      current = [line,];
+      name = head;
+      continue;
+    }
+    if (!line.startsWith('//!',)) break;
+    if (name === '') continue;
+    if (isAnIndentedDocLine({ line, },)) current.push(line,);
+  }
+  if (name !== '') entries.set(name, current,);
+  return entries;
+}
+
+/**
+ The file name one line gives as a list entry of an index's top doc, and empty when the line is no entry.
+
+ A list entry is `//! - \`<name>\``, which is what the top-doc rule reads.
+
+ @param line - one line of an index
+
+ @returns the name between the line's backticks, and empty when the line is no entry
+
+ @example
+ ```ts
+ entryNameIn({ line: '//! - `alpha.rs`: the alpha module.' }); // 'alpha.rs'
+ ```
+ */
+function entryNameIn({ line, }: {
+  readonly line: string;
+},): string {
+  /**
+   The line's own text, without the spaces around it.
+   */
+  const trimmed: string = line.trim();
+  /**
+   The words a list entry opens with.
+   */
+  const opening = '//! - `';
+  if (!trimmed.startsWith(opening,)) return '';
+  /**
+   The position the entry's name starts at.
+   */
+  const start: number = opening.length;
+  /**
+   The position of the backtick that closes the name, and -1 when the line holds none.
+   */
+  const close: number = trimmed.indexOf('`', start,);
+  if (close < 0) return '';
+  return trimmed.slice(
+    start,
+    close,
+  );
+}
+
+/**
+ Whether one line of a top doc belongs to the entry above it, which is a `//!` line indented under it.
+
+ @param line - one line of an index
+
+ @returns whether the line is indented under the entry above it
+
+ @example
+ ```ts
+ isAnIndentedDocLine({ line: '//!   the alpha module.' }); // true
+ ```
+ */
+function isAnIndentedDocLine({ line, }: {
+  readonly line: string;
+},): boolean {
+  /**
+   The position of the first character that is neither a space nor the doc's `//!`.
+   */
+  let at: number = 4;
+  while (at < line.length && line[at] === ' ') at += 1;
+  return at < line.length && at >= 6;
+}
+
+/**
+ One index's text with its file list replaced by the entries the move wrote.
+
+ @param options - the index's text and each entry's own lines, in the order the list is read
+
+ @returns the text with the list rewritten
+
+ @example
+ ```ts
+ const text = indexWithEntries({ text, entries: [['//! - `alpha.rs`: the alpha module.']] });
+ ```
+ */
+function indexWithEntries({ text, entries, }: {
+  readonly text: string;
+  readonly entries: readonly (readonly string[])[];
+},): string {
   const lines: readonly string[] = text.split('\n',);
   const marker: number = lines.findIndex(function isMarker(line): boolean {
     return line.includes('Files in this folder,',);
-  },);
-  const entries: readonly string[] = order.map(function entry(name): string {
-    const sentence: string = block?.files.find(function named(row): boolean {
-      return row.name === name;
-    },)?.sentence ?? '';
-    return `//! - \`${name}\`${sentence === '' ? '' : `: ${sentenceOf({ text: sentence, },)}`}`;
   },);
   if (marker < 0) {
     return [
       '//! Files in this folder,',
       '//! each using only files listed before it:',
       '//!',
-      ...entries,
+      ...entries.flatMap(function linesOfEntry(entry): readonly string[] {
+        return entry;
+      },),
       '',
       ...lines,
     ].join('\n',);
@@ -3303,7 +4047,9 @@ function indexWithList({ text, order, block, }: {
       end + 1,
     ),
     '//!',
-    ...entries,
+    ...entries.flatMap(function linesOfEntry(entry): readonly string[] {
+      return entry;
+    },),
     ...lines.slice(after,),
   ].join('\n',);
 }
@@ -3577,6 +4323,7 @@ function everyWrittenPath({ plan, }: {
       return moved.from;
     },),
     ...plan.texts.keys(),
+    ...plan.removed,
     ...plan.allowList === undefined ? [] : [plan.allowList.path,],
     ...plan.itemList === undefined ? [] : [plan.itemList.path,],
   ];
@@ -3775,6 +4522,27 @@ async function applyPlan({ options, plan, undo, }: {
     );
   }
   /**
+   The files the move removes, which is the old index each split replaced: a stop writes each one back.
+   */
+  for (const path of plan.removed) {
+    undo.write({
+      path,
+      before: await textOrNothing({ path: join(
+        crateRoot,
+        path,
+      ), },),
+    },);
+    try {
+      await unlink(join(
+        crateRoot,
+        path,
+      ),);
+    }
+    catch (error) {
+      if ((error as { readonly code?: unknown; }).code !== 'ENOENT') throw error;
+    }
+  }
+  /**
    The folders the move emptied, which are removed when they hold nothing.
    */
   for (const folder of emptiedFolders({
@@ -3878,7 +4646,7 @@ async function formatRewrittenRust({ options, edition, plan, undo, }: {
   readonly undo: UndoLog;
 },): Promise<readonly string[]> {
   /**
-   Every Rust file the move wrote: each renamed Rust file and each rewritten one.
+   Every Rust file the move wrote: each renamed Rust file, each rewritten one, and each index a split wrote.
    */
   const files: readonly string[] = [...new Set([
     ...plan.moved.map(function renamed(moved): string {
@@ -3887,6 +4655,7 @@ async function formatRewrittenRust({ options, edition, plan, undo, }: {
     ...plan.rewritten.map(function rewritten(file): string {
       return file.path;
     },),
+    ...plan.texts.keys(),
   ],),].filter(function isRust(path): boolean {
     return path.endsWith('.rs',);
   },).toSorted();
@@ -4037,6 +4806,7 @@ async function stageEveryPath({ options, plan, }: {
       return moved.from;
     },),
     ...plan.texts.keys(),
+    ...plan.removed,
     ...plan.allowList === undefined ? [] : [plan.allowList.path,],
     ...plan.itemList === undefined ? [] : [plan.itemList.path,],
   ].filter(function first(path, position, all): boolean {

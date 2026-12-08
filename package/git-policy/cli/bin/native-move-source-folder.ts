@@ -9,16 +9,21 @@
  stop after its first write puts every path it wrote back to the commit it started from and says which paths those were.
 
  The commit message is `--message <text>` or `--message-file <path>`, and a good one is
- `refactor(cli): the source folder '<path under native/>' moves into the folders the placement data names`.
+ `refactor(cli): the source folder '<path under src/>' moves into the folders the placement data names`.
  The other words are `--source-folder <path under src/>`, `--dry-run`, `--check-command <words>` for the check that must
  pass before it, and the paths a fixture names: `--crate-root`, `--repository-root`, `--data`, `--decided`,
  `--target-tree-files`, `--lifts` and `--group`. `--beside-the-crate <path>` names a folder beside the crate whose TypeScript and
  `mise.toml` name source paths, and may be given more than once.
 
+ A folder whose files go to several target folders keeps no index of its own: the splitting module reads it once and
+ answers one index for each of them, the move writes each one where its folder holds none, merges the carried lines into an
+ index that already stands, and removes the old `mod.rs` in the same commit. A dry run prints each target folder and the
+ lines that folder's new index carries.
+
  Every refusal is printed with the file or the line it names, and the command exits 1: a file no row and no rule places,
- a target path that already holds a file, two source files that would end at one target name, a folder whose files go to
- several target folders while it holds an index, an allow-list line the move would add without a proof, and a check
- command that failed, which stops the move before the commit.
+ a target path that already holds a file, two source files that would end at one target name, a line of an index the
+ splitting module cannot split, a target folder no record gives a sentence for, an allow-list line the move would add
+ without a proof, and a check command that failed, which stops the move before the commit.
 
  The two `mise` tasks that start it are `native:move:source-folder` for one folder and
  `native:move:every-source-folder` for every folder the data places, in the plan's "Move order"
@@ -198,9 +203,19 @@ function printReport({ report, }: {
     `  ${placement.target} <- ${placement.source} (${placement.rule})`,
   );
   for (const refused of report.refused) console.log(`  REFUSED ${refused.message}`,);
+  for (const reported of report.reportedTargetFolders) console.log(`  REPORTED ${reported}`,);
   console.log(`placements: ${String(report.placements.length,)} placed, ${String(report.refused.length,)} refused`,);
   if (report.levelTake !== undefined) console.log(`level take: the source root's own level goes, and ${String(report.levelTake.entries,)} entries of src/${report.sourceFolder.split('/')[0] ?? ''} move up with it`,);
   if (report.dryRun) {
+    for (const split of report.splitIndexes) {
+      console.log(`  index ${split.target} <- ${split.source} (one index for the target folder ${split.targetFolder})`,);
+      for (const line of split.carried) {
+        if (line === '') continue;
+        console.log(`    ${line}`,);
+      }
+      console.log(`    re-exports: ${split.reexportedNames.length === 0 ? 'none' : split.reexportedNames.join(', ')}`,);
+    }
+    for (const path of report.removed) console.log(`  removed ${path}`,);
     console.log(`target folders: ${report.targetFolders.join(', ')}`,);
     return;
   }

@@ -859,6 +859,141 @@ under the section named.
   each time the session is woken.
   A round of round 12 that had ended at 06:48 was found unread at 08:59 by accident;
   the session's notes had lost it.
+- Recorded at 2026-12-08T09:42:58-05:00:
+  the move of every source file into its target folder is two rounds and not one.
+  The brief a round wrote for it asked one round to mend the moving tool in three places
+  and then to move 2,640 files with it.
+  The tool's mends are TypeScript with unit tests,
+  and get a round of their own that runs beside the tool's last round;
+  the move is then read as a move and nothing else.
+- Rows of the placement data are edited by hand,
+  in `doc/planning/cli-git-source-layout-groups.json`,
+  as both rounds on rows did;
+  no tool writes them.
+- Of the 77 pairs of folders that the command says a placement row can end,
+  rows end 8 and open none,
+  by a computation over the command's own uses
+  (`split:loops` on `main` at `021eaaaff7`).
+  Four briefs of that second wave are written,
+  and two of them are queued.
+  Sixty-nine pairs stay:
+  23 whose named move would send a file to a folder its own doc does not describe,
+  17 held by a file several pairs want at once,
+  26 held by a file the first round on rows declined,
+  and 8 held by a library the split lifts.
+  Three rounds that read and change nothing now design what ends each of the first three groups:
+  a cut of code,
+  another row than the command names,
+  or a draft of the decision that two folders are one.
+  The session decides each such draft and records it here before its brief is queued.
+- The brief that traces which process sends the SIGTERM that ends a round's command on its rented machine is queued,
+  and is not held for the split.
+  A round that read and changed nothing measured the first five such ends as one event of this workstation:
+  twenty-two scopes of the agents' slice ended between 07:49:51 and 07:50:00 on 2026-12-08.
+  The sender is not known.
+- Recorded at 2026-12-08T10:12:49-05:00:
+  round 9's bar stays an empty allow list,
+  and its size is now measured.
+  On `main` at `021eaaaff7` the command reads 105 pairs of target folders that use each other.
+  28 end with four loops between files,
+  each with a round out.
+  17 are ended by briefs that are written or queued.
+  60 remain,
+  8 of them held by a library the split lifts.
+  The split's command exits 0 only when no pair is left,
+  so the hold on other wrapper work lasts until then.
+  The session keeps that bar,
+  because the owner's words on issue 6261 ask that the direction of what depends on what be understandable,
+  and because the owner's instruction of 2026-12-07 asks that the split be finished and not only called finished.
+  The owner's answer of 2026-11-25,
+  "Enable now,
+  untangle over time",
+  was given when the ZFS route came first;
+  a veto of this entry puts the pairs back on the shrinking list,
+  to be ended beside other work,
+  and makes round 9 read done on the lists and links alone.
+- The pairs that no clean row ends are ended by rule,
+  so that the same question gets the same answer in every slice.
+  In the order they are tried:
+  the direction with fewer uses is the one removed;
+  an item one file reads goes to its reader;
+  names,
+  codes,
+  types that only describe,
+  and renderers of the wrapper's own lines go to a home every reader may use;
+  a file goes where its own doc says its subject is,
+  never against it;
+  two folders that are two halves of one job become one folder;
+  a file that folders beyond the pair read,
+  and that no folder's sentence covers,
+  gets a folder of its own.
+  The rules stand whole in the note the design rounds were given;
+  each brief quotes the rule it applies and the sentences it rests on.
+- By the rule on one job in two folders,
+  the two halves of an isolated merge are one folder:
+  `cli/merging_without_touching_your_files` keeps its name,
+  its sentence widened to name the record and the finishing,
+  and takes the 23 files of `cli/recovering_a_merge_that_was_cut_short`.
+  The uses run 100 one way and 74 the other,
+  and no single item or file ends the pair.
+  The pair the fold opens is ended by the same brief,
+  or the brief is not written.
+- Two rounds change the repair's request,
+  and their tips conflict in thirteen files.
+  The round on the program's ceilings goes first,
+  because three other rounds are built on it.
+  The round that hands the repair its start directory and three ceilings runs a third time on that round's branch,
+  keeps both rounds' fields,
+  and mends the one lint line its reader held it for.
+- Three ended rounds each left a rented machine standing;
+  a merge reader found the first.
+  The session deleted all three at 2026-12-08T10:07 and 10:08,
+  and the listing after holds none of their prefixes.
+  From here on the session counts,
+  at each wake,
+  the machines whose prefix no running round names,
+  and deletes them.
+- The library of test folders keeps the surface it has.
+  Narrowing it produced 2,597 errors of a private item,
+  because the program's test files call the whole of it.
+  The package's own test,
+  clippy and format tasks run once each on this workstation,
+  in a scope with a cap on memory and on processor time.
+- Recorded at 2026-12-08T10:27:49-05:00:
+  the ground of round 9's bar,
+  dated.
+  The plan's own sentence for round 9,
+  first written 2026-11-26T02:32:42-05:00,
+  has the tolerated links and entries "deleted as they go";
+  the rule that two source folders never use each other was first written 2026-11-04T18:49:47-05:00.
+  An empty allow list is the plain reading of both.
+- The moves of single items that end a pair are bundled:
+  each slice of the untangling writes at most two briefs that change Rust,
+  each move a commit of its own with its own control,
+  the six runs made once.
+  The first slice came back with eleven briefs of one item each;
+  every round of Rust costs a merge read,
+  and the merge reads are the scarce thing.
+- The rules for a pair that no clean row ends gained three things.
+  A file with no top doc is placed by what its items do,
+  and the brief that places it writes that sentence into the file.
+  Functions that do work and that several folders call move together into a folder of their own,
+  when that folder then uses neither folder of the pair.
+  Each brief names the files that other running rounds also change,
+  from a map the session keeps.
+- The round that makes the mover split an index merged with 145 findings of the package's `oxlint` on lines it added,
+  named and not held.
+  They are style findings in five files that hold 1,175 more on `main`;
+  a round that mends the tool further is built on that branch and runs,
+  so one round clears those files after the tool's last round merges.
+- The round of nine placement rows merges with one wrong sentence on its page,
+  named and not held:
+  every row and count is right,
+  and the session corrects the sentence by hand after the merge.
+- The number of uses inside a pair that a row ends is no bar for a merge.
+  One round raised such a pair from 41 uses to 45 by reading four values through their owner;
+  the pair is still ended by its row,
+  and no pair or loop is new.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 

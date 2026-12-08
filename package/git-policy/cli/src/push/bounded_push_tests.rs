@@ -441,6 +441,26 @@ fn a_child_released_late_is_swept_and_its_lock_stays_named() {
 /// so the member lives until the control lets go of its input.
 const HELD_UP_TEST_THREAD: Duration = Duration::from_millis(1500);
 
+/// The longest a control here waits for its own child to end.
+/// Why:
+///  Every child here is this control's own:
+///  a `true` that ends at once,
+///  a `sleep`,
+///  and a `cat` whose input the control closes.
+///  Its ending is therefore the control's wait and not a promise of the code:
+///  six times `STOP_GRACE`,
+///  the grace a stopped child is given before it is killed (`push/child_watch_clock_marks_and_stopping.rs`),
+///  because a child the kernel holds is reaped inside that grace,
+///  and a control's wait is a multiple of the bound the code owes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SWEEP_CONTROL_CHILD_DEADLINE = STOP_GRACE.multipliedBy(6);
+/// ```
+const SWEEP_CONTROL_CHILD_DEADLINE: Duration = Duration::from_secs(
+    crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE.as_secs() * 6,
+);
+
 /// A tree that has not ended when the grace is over is not swept then,
 /// which would leave its lock and never try again:
 /// the sweep waits for it on a thread of its own,
@@ -463,7 +483,15 @@ fn a_tree_still_running_after_the_grace_is_swept_when_it_ends_and_its_lock_stays
     command.current_dir(root.as_path());
     let locks: LockLedger = LockLedger::before_start(&command)
         .with_judge(crate::lock::stale_ref_lock_killed_git::judge());
-    let mut ended: Child = crate::testing::test_process_owner::spawn_owned(&mut command)
+    // What: `test_process_owner::spawn_owned` starts the process in a group of its own and hands it to the test
+    //       thread's fixtures, and the child is bound without `mut` because the bounded wait below takes it by value.
+    // Why: `wait_within` owns the child, so nothing here changes it after the start.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ended = spawnOwned(command);
+    // ```
+    let ended: Child = crate::testing::test_process_owner::spawn_owned(&mut command)
         .expect("start the collected child");
     // `cat` lives until its input is closed, which the control does when it wants the member to end.
     let mut lingering: Child = crate::testing::test_process_owner::spawn_owned(
@@ -480,7 +508,19 @@ fn a_tree_still_running_after_the_grace_is_swept_when_it_ends_and_its_lock_stays
         format!("pid {}\n", member.pid),
     )
     .expect("the pid file of the member");
-    ended.wait().expect("the child is collected");
+    // What: `wait_within` reaps the child on this thread, and at its bound it kills the child and names the program it
+    //       left running.
+    // Why: `Child::wait` waits with no end, and a child the kernel held would hold the whole run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const collected = waitWithin(ended, SWEEP_CONTROL_CHILD_DEADLINE);
+    // ```
+    crate::process::child_waited_for_within_a_ceiling::wait_within(
+        ended,
+        SWEEP_CONTROL_CHILD_DEADLINE,
+    )
+    .expect("the child is collected");
     std::thread::sleep(HELD_UP_TEST_THREAD);
     let started = crate::foundation::lazy_runtime::run_on_runtime(settle_locks(
         None,
@@ -492,7 +532,19 @@ fn a_tree_still_running_after_the_grace_is_swept_when_it_ends_and_its_lock_stays
     assert!(lock.exists(), "a tree that still runs is not swept");
     let sweeper = started.expect("the sweep waits for the tree in a task of its own");
     drop(lingering.stdin.take());
-    lingering.wait().expect("the member ends");
+    // What: `wait_within` reaps the member on this thread, and at its bound it kills the member and names the program it
+    //       left running.
+    // Why: `Child::wait` waits with no end, and a member the kernel held would hold the whole run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const memberEnding = waitWithin(lingering, SWEEP_CONTROL_CHILD_DEADLINE);
+    // ```
+    crate::process::child_waited_for_within_a_ceiling::wait_within(
+        lingering,
+        SWEEP_CONTROL_CHILD_DEADLINE,
+    )
+    .expect("the member ends");
     crate::foundation::lazy_runtime::run_on_runtime(sweeper)
         .expect("the runtime runs the wait")
         .expect("the sweeping task ends");
@@ -531,6 +583,7 @@ fn a_push_that_keeps_printing_past_the_cap_is_stopped_by_the_flood_look() {
         shell("head -c 4194305 /dev/zero; exec sleep 30"),
         Patience::Progress {
             stall: Duration::from_secs(60),
+            connected: Duration::ZERO,
         },
         Duration::from_secs(1),
         crate::testing::test_support::scratch_environment().as_slice(),
@@ -662,6 +715,47 @@ fn the_wait_line_names_the_connected_window_that_ends_the_wait() {
 }
 
 /// What:
+///  A stop's line begins with the word the caller stated for the program,
+///  and a word that is not this program's is used as it stands.
+/// Why:
+///  The prefix is the program's, so it arrives in `PushStopWords` since this round,
+///  and a control that states another word is what shows the field is read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(stalledReason({ ...words, messagePrefix: 'another-program' }, report).startsWith('another-program: git push')).toBe(true)
+/// ```
+#[test]
+fn a_stop_line_begins_with_the_word_the_caller_stated() {
+    let stopped: String = stalled_reason(
+        &PushStopWords {
+            label: "git push",
+            named: None,
+            advice: extend_clause().as_str(),
+            stall_variable: PUSH_DEADLINE_VARIABLE,
+            minimum_rate_variable: PUSH_MINIMUM_RATE_VARIABLE,
+            message_prefix: "another-program",
+        },
+        &StopReport {
+            window: StopWindow::Stall,
+            limit: Duration::from_secs(30),
+            moved: 0,
+            elapsed: Duration::from_secs(31),
+            carried: 0,
+            minimum: 0,
+        },
+    );
+    assert!(
+        stopped.starts_with("another-program: git push "),
+        "the line begins with the caller's word: {stopped}"
+    );
+    assert!(
+        !stopped.contains("monochromatic-git-policy-cli"),
+        "no line of a library names the program it was not given: {stopped}"
+    );
+}
+
+/// What:
 ///  A stop by the connected window names that window and does not offer the stall setting;
 /// a stop by the stall window keeps the setting as its remedy.
 /// Why:
@@ -682,6 +776,7 @@ fn a_connected_stop_says_its_window_is_fixed_and_a_stall_stop_offers_the_setting
             advice: extend_clause().as_str(),
             stall_variable: PUSH_DEADLINE_VARIABLE,
             minimum_rate_variable: PUSH_MINIMUM_RATE_VARIABLE,
+            message_prefix: "monochromatic-git-policy-cli",
         },
         &StopReport {
             window: StopWindow::Connected,
@@ -721,6 +816,7 @@ fn a_connected_stop_says_its_window_is_fixed_and_a_stall_stop_offers_the_setting
             advice: extend_clause().as_str(),
             stall_variable: PUSH_DEADLINE_VARIABLE,
             minimum_rate_variable: PUSH_MINIMUM_RATE_VARIABLE,
+            message_prefix: "monochromatic-git-policy-cli",
         },
         &StopReport {
             window: StopWindow::Connected,
@@ -739,6 +835,7 @@ fn a_connected_stop_says_its_window_is_fixed_and_a_stall_stop_offers_the_setting
             advice: extend_clause().as_str(),
             stall_variable: PUSH_DEADLINE_VARIABLE,
             minimum_rate_variable: PUSH_MINIMUM_RATE_VARIABLE,
+            message_prefix: "monochromatic-git-policy-cli",
         },
         &StopReport {
             window: StopWindow::Connected,
@@ -768,6 +865,7 @@ fn a_connected_stop_says_its_window_is_fixed_and_a_stall_stop_offers_the_setting
             advice: extend_clause().as_str(),
             stall_variable: PUSH_DEADLINE_VARIABLE,
             minimum_rate_variable: PUSH_MINIMUM_RATE_VARIABLE,
+            message_prefix: "monochromatic-git-policy-cli",
         },
         &StopReport {
             window: StopWindow::Stall,
@@ -814,6 +912,7 @@ fn a_connected_stop_that_carried_bytes_names_them_and_the_floor_that_judged_them
             advice: extend_clause().as_str(),
             stall_variable: PUSH_DEADLINE_VARIABLE,
             minimum_rate_variable: PUSH_MINIMUM_RATE_VARIABLE,
+            message_prefix: "monochromatic-git-policy-cli",
         },
         &StopReport {
             window: StopWindow::Connected,
@@ -851,6 +950,7 @@ fn a_connected_stop_that_carried_bytes_names_them_and_the_floor_that_judged_them
             advice: extend_clause().as_str(),
             stall_variable: PUSH_DEADLINE_VARIABLE,
             minimum_rate_variable: PUSH_MINIMUM_RATE_VARIABLE,
+            message_prefix: "monochromatic-git-policy-cli",
         },
         &StopReport {
             window: StopWindow::Connected,
@@ -908,6 +1008,7 @@ fn the_words_of_a_wait_name_the_program_once() {
     let diagnostic: String = crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::diagnostic_line(
         "warn",
         "2026-11-19T00:00:00.000Z",
+        "monochromatic-git-policy-cli",
         "wait_with_clock",
         &words,
     );

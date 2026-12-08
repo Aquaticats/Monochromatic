@@ -17,6 +17,12 @@
 //! if (!mergeIsStated(plan, settings, rebaseStatement(context, branch))) return nativePull();
 //! ```
 
+// Whether one byte is the NUL byte that ends each entry of a `-z` listing.
+// `&u8` borrows the byte,
+// as `split` hands it over.
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
 /// The plan a pull's command line was read into.
 use crate::merge::pull_isolation_options::PullPlan;
 use crate::transaction::transaction_git::run_git;
@@ -227,13 +233,6 @@ pub(crate) fn rebase_statement(
         }
     }
     return RebaseStatement::Unstated;
-}
-
-/// Whether one byte is the NUL byte that ends each entry of a `-z` listing.
-/// `&u8` borrows the byte,
-/// as `split` hands it over.
-fn is_nul_byte(byte: &u8) -> bool {
-    return *byte == 0;
 }
 
 /// What:

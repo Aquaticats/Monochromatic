@@ -21,6 +21,11 @@
 //! // const { identity, prefix } = parseLocationOutput(await git(locationQueryArguments(globalPrefix)));
 //! ```
 
+// Named predicate for finding the last line break;
+//  `&u8` borrows one byte.
+// The answer is the shared one: `is_line_feed_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+
 /// What:
 ///  `use` brings names from sibling files into this file;
 ///  `super::` means "the parent
@@ -122,12 +127,6 @@ pub struct RepositoryLocation {
     pub common_directory_outside_a_worktree: Option<PathBuf>,
 }
 
-/// Named predicate for finding the last line break;
-///  `&u8` borrows one byte.
-fn is_line_feed(byte: &u8) -> bool {
-    return *byte == b'\n';
-}
-
 /// What:
 ///  Interpret the location query's exit state and output.
 ///  `&[u8]` borrows the raw
@@ -165,7 +164,7 @@ pub fn parse_location_output(
     }
     let body: &[u8] = strip_git_line(stdout);
     // `.iter().rposition(f)` is the index of the last byte for which `f` is true, or nothing.
-    let Some(last_break) = body.iter().rposition(is_line_feed) else {
+    let Some(last_break) = body.iter().rposition(is_line_feed_byte) else {
         // `Err(...)` is the failure variant; `std::io::Error::other` wraps a message.
         return Err(std::io::Error::other(
             "monochromatic-git-policy-cli could not locate the command inside the Git worktree: git rev-parse \
