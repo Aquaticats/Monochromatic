@@ -15,6 +15,7 @@ import {
   mkdir,
   mkdtempDisposable,
   readFile,
+  symlink,
   writeFile,
 } from 'node:fs/promises';
 import { homedir, } from 'node:os';
@@ -871,6 +872,94 @@ await describe({
           ),
           'utf8',
         ),).toContain('//! The second module of the fixture.',);
+      },
+    },),
+
+    it({
+      name: 'reads a nested folder whose parent\'s move took its files as already at its target',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         A nested folder whose one module the data sends to the parent's target folder, and which uses the parent, so the
+         order visits the parent first and the walk of the parent reads the nested folder's file.
+         */
+        await mkdir(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'second_folder',
+            'a_nested_folder',
+            'uses',
+          ),
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'second_folder',
+            'a_nested_folder',
+            'nested_module.rs',
+          ),
+          '//! The nested folder\'s one module.\n/// The nested function.\npub fn nested() {}\n',
+        );
+        await symlink(
+          join(
+            '..',
+            '..',
+          ),
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'second_folder',
+            'a_nested_folder',
+            'uses',
+            'second_folder',
+          ),
+          'dir',
+        );
+        const data: { after_the_reformat: { placements: Record<string, readonly string[]>; folder_placement: Record<string, readonly { readonly target: string; readonly files: number; }[]>; }; } = JSON.parse(await readFile(
+          join(
+            fixture.root,
+            'data.json',
+          ),
+          'utf8',
+        ),);
+        data.after_the_reformat.placements.nested_module = ['cli', 'second_target', 'nested_module',];
+        data.after_the_reformat.folder_placement = {
+          ...data.after_the_reformat.folder_placement,
+          'native/second_folder/a_nested_folder': [{ target: 'cli/second_target', files: 1, },],
+        };
+        await writeFile(
+          join(
+            fixture.root,
+            'data.json',
+          ),
+          `${JSON.stringify(data, null, 2,)}` + '\n',
+        );
+        const run = await runCommand({
+          fixture,
+          words: [],
+        },);
+        expect(run.status,).toBe(0,);
+        /**
+         The nested folder's own entry, which finds its file gone and says so rather than moving nothing or refusing.
+         */
+        expect(run.output,).toContain('already at its target: native/second_folder/a_nested_folder (0 files)',);
+        expect(run.output,).not.toContain('REFUSED native/second_folder/a_nested_folder',);
+        /**
+         The nested folder's file, which the parent's walk moved, and the folder itself, which stands with its link only.
+         */
+        expect(existsSync(join(
+          fixture.root,
+          'src',
+          'native',
+          'second_target',
+          'nested_module.rs',
+        ),),).toBe(true,);
       },
     },),
 
