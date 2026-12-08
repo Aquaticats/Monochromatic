@@ -5,17 +5,13 @@
 //! the summary line and exit statuses.
 
 use super::*;
-/// The Git step, its status and its runner,
-/// which the copy's contract reads from the transaction's own types.
-use crate::transaction::transaction_git_request_and_reply_types::{
-    GitRunner,
-    GitStatus,
-    GitStep,
-};
 /// The switch a build made for tests takes the route's runtime directory from,
 /// which this control hands in.
 #[cfg(target_os = "linux")]
 use crate::foundation::session_runtime_directory_and_bus_address::RUNTIME_DIRECTORY_SWITCH;
+/// The Git step, its status and its runner,
+/// which the copy's contract reads from the transaction's own types.
+use crate::invocation::forwarding::ChildStarted;
 /// The wait for a child the control started and ends itself,
 /// under a ceiling of its own.
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
@@ -38,6 +34,11 @@ use crate::testing::test_support::fixture_git_commands::with_no_account_setting:
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::git_context;
 use crate::testing::test_support_dead_copy_owner::dead_copy_owner;
+use crate::transaction::transaction_git_request_and_reply_types::{
+    GitRunner,
+    GitStatus,
+    GitStep,
+};
 /// The trash a snapshot leaves in a new worktree.
 #[cfg(target_os = "linux")]
 use crate::worktree::the_names_and_the_manifest_of_the_trash::PendingTrash;

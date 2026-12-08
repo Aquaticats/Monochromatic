@@ -759,6 +759,10 @@
 //!   the one the stand-in step puts a whole worktree folder into,
 //!   the two ways it is made or opened again,
 //!   and the moves in and out of it.
+//! - `worktree_kept_folders.rs`:
+//!   the folder a taken worktree folder is kept in when the name it came from is taken,
+//!   the cleanup that must leave it alone,
+//!   and the prefix every private stage container's name begins with.
 //! - `worktree_trash_set_aside_entries.rs`:
 //!   the entries a snapshot's leave-out sets aside:
 //!   where they go,
@@ -772,10 +776,6 @@
 //! - `worktree_ladder_finish_trash_record.rs`:
 //!   the record of the trash a snapshot's leave-out made,
 //!   written before the rung that published the worktree returns.
-//! - `worktree_kept_folders.rs`:
-//!   the folder a taken worktree folder is kept in when the name it came from is taken,
-//!   the cleanup that must leave it alone,
-//!   and the prefix every private stage container's name begins with.
 //! - `worktree_ladder_run_rung_and_refusal.rs`:
 //!   the rung the ladder chose before real Git ran,
 //!   and the log line and abandoned read every refused rung leaves.
