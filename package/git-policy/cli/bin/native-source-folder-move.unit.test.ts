@@ -4288,6 +4288,176 @@ await describe({
 
 
     it({
+      name: 're-aims a link that keeps its own name over itself, so the folder that holds the link still moves',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The first move, which takes the source root's own level: after it, a link stands at `src/<folder>/uses/<name>` and
+         no later move shifts the folder it stands in.
+         */
+        await aShelfSourceFolder({
+          fixture,
+          folder: 'shelf_a',
+          module: 'shelf_a_module',
+          target: 'a_group_folder',
+          dataKey: 'native/shelf_a',
+        },);
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/shelf_a',
+          message: 'refactor(cli): the fixture shelf folder takes the level',
+        },),);
+        /**
+         The second move's data: one folder whose files go to a target folder of the same name, which stands under the
+         fixture's group.
+         */
+        await writeFile(
+          fixture.dataPath,
+          `${JSON.stringify({
+            after_the_reformat: {
+              placements: {
+                same_name_module: ['cli', 'same_name_folder', 'same_name_module',],
+              },
+              folder_placement: {
+                'same_name_folder': [{ target: 'cli/same_name_folder', files: 1, },],
+              },
+              new_target_folders: {},
+              rows_whose_file_is_gone: [],
+            },
+          }, null, 2,)}\n`,
+        );
+        /**
+         The group file, whose group gains the target folder this move writes and whose shelf lists it.
+         */
+        const group: typeof FIXTURE_GROUP = structuredClone(FIXTURE_GROUP,);
+        group.shelves.a_group_of_two_folders.children = [
+          ...group.shelves.a_group_of_two_folders.children,
+          'same_name_folder',
+        ];
+        group.target_folders['cli/same_name_folder'] = {
+          crate: 'cli',
+          folder: 'same_name_folder',
+          stands_under: 'a_group_of_two_folders',
+          why: 'The fixture puts this folder in its group of two folders.',
+          what_it_holds: 'The fixture folder whose own name its target folder keeps.',
+        };
+        await writeFile(
+          fixture.groupPath,
+          `${JSON.stringify(group, null, 2,)}\n`,
+        );
+        /**
+         The source folder the second move places.
+         */
+        const source: string = join(
+          fixture.root,
+          'src',
+          'same_name_folder',
+        );
+        await mkdir(
+          source,
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            source,
+            'mod.rs',
+          ),
+          [
+            '//! What:',
+            '//!  The fixture folder whose target folder keeps its name.',
+            '//! Why:',
+            '//!  A folder a move sends under a group, whose link name therefore stays.',
+            '//!',
+            '//! Files in this folder,',
+            '//! each using only files listed before it:',
+            '//!',
+            '//! - `same_name_module.rs`:',
+            '//!   the folder\'s one module.',
+            '',
+            'pub mod same_name_module;',
+            '',
+          ].join('\n',),
+        );
+        await writeFile(
+          join(
+            source,
+            'same_name_module.rs',
+          ),
+          '//! The folder\'s one module, which the reader folder uses.\npub fn same_name() {}\n',
+        );
+        /**
+         The reader folder's link to the folder, at the name the target folder keeps, and a file of the reader folder that
+         uses it.
+         */
+        await symlink(
+          join(
+            '..',
+            '..',
+            'same_name_folder',
+          ),
+          join(
+            fixture.root,
+            'src',
+            'reader_folder',
+            'uses',
+            'same_name_folder',
+          ),
+          'dir',
+        );
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'reader_folder',
+            'reader_linked.rs',
+          ),
+          [
+            '//! The file of the reader folder that uses the folder whose link keeps its name.',
+            'use crate::same_name_folder::same_name_module::same_name;',
+            '/// Uses the folder\'s one module.',
+            'pub fn read_linked() { same_name(); }',
+            '',
+          ].join('\n',),
+        );
+        /**
+         The refusal the second move gave, which is the empty text when it moved.
+         */
+        let refusal = '';
+        try {
+          await moveSourceFolder(moveOptions({
+            fixture,
+            sourceFolder: 'same_name_folder',
+            message: 'refactor(cli): the fixture folder whose target keeps its name moves',
+          },),);
+        }
+        catch (error) {
+          refusal = (error as Error).message;
+        }
+        expect(refusal,).toBe('',);
+        /**
+         The link, which stands at the name it held and points where the moved folder now stands.
+         */
+        const link: string = join(
+          fixture.root,
+          'src',
+          'reader_folder',
+          'uses',
+          'same_name_folder',
+        );
+        const held: string = await readlink(link,);
+        expect(resolve(
+          dirname(link,),
+          held,
+        ),).toBe(join(
+          fixture.root,
+          'src',
+          'a_group_of_two_folders',
+          'same_name_folder',
+        ),);
+      },
+    },),
+
+    it({
       name: 'lists a target folder\'s files in the order each uses the one before it, and names no test-only sidecar',
       fn: async () => {
         const fixture = await makeFixture();
