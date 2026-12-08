@@ -79,6 +79,10 @@ use git_policy_cli::machine_route_facts::{
     gather_the_machine_route_facts,
 };
 use git_policy_cli::subvolume::fs_mount_options::parse_mount_table;
+use git_policy_cli::the_zfs_kernel_gate::{
+    BeforeRequests,
+    LiveGate,
+};
 use git_policy_cli::worktree_clone_mount::{
     CloneFolderIdentity,
     CloneSlotRefusal,
@@ -111,10 +115,6 @@ use git_policy_cli::worktree_clone_mount_protocol::{
     RequestNonce,
     SweepState,
     read_intent,
-};
-use git_policy_cli::zfs_compatibility_gate::{
-    BeforeRequests,
-    LiveGate,
 };
 use git_policy_cli::zfs_mounted_dataset::mounted_dataset_instance::LiveMountedDatasets;
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
@@ -735,16 +735,14 @@ fn device_facts() -> DeviceFacts {
 /// The ABI gate's answer in the checks' three states.
 fn abi_facts() -> AbiFacts {
     return match LiveGate.verdict() {
-        git_policy_cli::zfs_compatibility_gate::Verdict::Compatible(facts) => {
-            AbiFacts::Compatible {
-                module: facts.version.clone(),
-                details: vec![
-                    format!("base type information {} bytes", facts.base_btf_bytes),
-                    format!("module type information {} bytes", facts.module_btf_bytes),
-                ],
-            }
-        }
-        git_policy_cli::zfs_compatibility_gate::Verdict::Refused(refusal) => {
+        git_policy_cli::the_zfs_kernel_gate::Verdict::Compatible(facts) => AbiFacts::Compatible {
+            module: facts.version.clone(),
+            details: vec![
+                format!("base type information {} bytes", facts.base_btf_bytes),
+                format!("module type information {} bytes", facts.module_btf_bytes),
+            ],
+        },
+        git_policy_cli::the_zfs_kernel_gate::Verdict::Refused(refusal) => {
             if refusal.step == CompatibilityStep::Device {
                 AbiFacts::Unreadable {
                     why: refusal.to_string(),
@@ -1431,7 +1429,7 @@ fn clone_facts(
     let common: PathBuf = PathBuf::from(format!("{FIXTURE}/repo/.git"));
     let slot: PathBuf = PathBuf::from(format!("{CHECKOUT}/.claude/worktrees/one"));
     let intents: GatedCloneIntentReads<'_> =
-        GatedCloneIntentReads::new(&git_policy_cli::zfs_compatibility_gate::LiveGate);
+        GatedCloneIntentReads::new(&git_policy_cli::the_zfs_kernel_gate::LiveGate);
     let mounts: git_policy_cli::zfs_mounted_dataset::mounted_dataset_instance::LiveMountedDatasets =
         git_policy_cli::zfs_mounted_dataset::mounted_dataset_instance::LiveMountedDatasets;
     let readings: git_policy_cli::worktree_clone_slot_state::slot_state_readings::SlotReadings =

@@ -53,6 +53,12 @@ use crate::health::doctor_zfs_route::zfs_checks_reading::{
     Reading,
     reading_of,
 };
+/// The gate the wrapper and its root modes run before their first request.
+use crate::the_zfs_kernel_gate::{
+    BeforeRequests,
+    LiveGate,
+    Verdict,
+};
 /// The facts one kernel read of a dataset answered.
 use crate::worktree_clone_mount_handler::sweep_dataset_facts::{
     CloneObjectFacts,
@@ -66,12 +72,6 @@ use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
     Listing,
     ZfsDatasetReader,
     each_child,
-};
-/// The gate the wrapper and its root modes run before their first request.
-use crate::zfs_compatibility_gate::{
-    BeforeRequests,
-    LiveGate,
-    Verdict,
 };
 /// The binding's device handle,
 /// the reply a dataset's statistics carry,

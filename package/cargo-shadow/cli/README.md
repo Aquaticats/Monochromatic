@@ -171,7 +171,8 @@ The install step:
 - When the step fails for an operational reason (no network,
   a registry lookup that fails,
   a cargo error,
-  an unreadable catalog),
+  an unreadable catalog,
+  a base-revision lockfile the read could not answer for),
   or a frozen step finds a stale lockfile,
   it prints a warning naming what failed and why,
   and then runs your cargo command with `--locked` added (before any `--`) unless you already passed `--locked` or `--frozen`;
@@ -626,6 +627,19 @@ which `rust-catalog.toml` carries with pnpm's name (default false):
   else `HEAD`),
   so the lockfile changes that are not pushed yet are the ones checked.
   A lockfile that did not exist at the base counts as new in full.
+  A read of the base lockfile that stops at its own bound answers an absent lockfile at the base
+  when the stop fell in the `git show` that reads it,
+  so every version the lockfile holds counts as new since the base and the check widens to all of them;
+  whether that answer stays is the third question of
+  `doc/planning/cargo-shadow-bound-on-the-git-calls-before-a-command.md`.
+  A read that stopped in the `git ls-tree` behind it,
+  or that did not answer any other way,
+  leaves the versions new since the base unchecked:
+  `cargo-shadow install --frozen-lockfile` names that crate root,
+  says that no version new since the base was checked against the release-age and trust policy,
+  and ends `1`;
+  a cargo command then runs under the shim with `--locked` added,
+  and `cargo-shadow update` ends `1`.
   This is the base check the former `rust:verify --base` made,
   now inside the frozen install.
 - `trustLockfile = false`,

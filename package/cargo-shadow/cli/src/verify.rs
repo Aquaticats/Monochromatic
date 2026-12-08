@@ -470,10 +470,17 @@ pub fn verify_locked_entries_outcome(
 /// age is a resolution-time rule,
 /// so a version that was locked has already passed it.
 /// A lockfile that the base does not hold is the empty text there,
-/// so every version in it counts as new;
-/// a read that did not answer is not that case:
-/// it refuses the run with the failure that names it,
-/// rather than being checked as an absence.
+/// so every version in it counts as new.
+/// A read that stopped at its bound answers the same empty text when the stop fell in the `git show` that reads it,
+/// so the check widens to every version the lockfile holds;
+/// whether that answer stays is the third question of
+/// `doc/planning/cargo-shadow-bound-on-the-git-calls-before-a-command.md`.
+/// A read that stopped in the `git ls-tree` behind it,
+/// or that did not answer any other way,
+/// is answered as the failure that names it and is never checked as an absence:
+/// the versions new since the base are then not judged,
+/// a cargo command runs under the shim with `--locked` added,
+/// and `cargo-shadow install` and `cargo-shadow update` end `1`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -596,7 +603,7 @@ pub fn verify_added_since_base_outcome(
 ) -> Result<CheckOutcome, BaseComparisonFailure> {
     let mut base_sources: Vec<String> = Vec::new();
     // What: `unreadable` collects the crate roots whose read of the base's lockfile did not answer.
-    // Why: such a read must refuse the run with what happened, and it must never be checked as a lockfile the base does not hold.
+    // Why: such a read is answered as a failure that says what happened, which the install step words as an operational failure, and it must never be checked as a lockfile the base does not hold.
     let mut unreadable: Vec<String> = Vec::new();
     for snapshot in snapshots {
         // `match`: picks the arm whose pattern fits the value.
@@ -607,7 +614,7 @@ pub fn verify_added_since_base_outcome(
             LockBaseRead::Absent => base_sources.push(String::new()),
             // `LockBaseRead::Unreadable`: the read did not answer, and the line printed beside it says why.
             LockBaseRead::Unreadable => unreadable.push(format!(
-                "the lockfile of the verification base could not be read for the crate root {}, so the versions new since the base cannot be told; nothing was checked there, and the warning above says what happened to that read",
+                "cargo-shadow: the lockfile of the verification base could not be read for the crate root {}, so no version new since the base was checked against the release-age and trust policy; the warning above says what happened to that read",
                 snapshot.crate_dir
             )),
         }

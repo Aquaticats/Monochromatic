@@ -127,6 +127,151 @@ All are in `doc/planning/cli-git-source-layout-target-tree.md` unless another pa
   as the rule for an operational failure says;
   no README of a shadow tool states what a sibling prints.
 
+Added at 2026-12-07T23:31:41-05:00,
+the later part of the same night:
+
+- Five questions of the round that wrote round 5's briefs
+  (section "Round 5's rest:
+  five questions of the round that wrote its briefs,
+  decided,
+  and the rows measured").
+  Three placement rows moved to the library that reads each,
+  each measured against the split command's list before and after;
+  one row was moved,
+  measured worse and put back.
+- The byte tests of round 8 run once the removal of re-exports has merged,
+  and do not wait for the folder move
+  (the same section on round 8,
+  its fourth decision).
+  The plan's order put them after the move so that the rewrite is written once;
+  a tool that renames a file with its body keeps that true either way.
+- The split command's reading of a file's placement is mended in three rounds that run side by side,
+  each with a unit test file of its own:
+  a file that was moved and renamed is read as placed by the row that sent it there,
+  and the rows stay as the record of the move.
+- The red of the fault sweeps
+  ("1 of N kills left the repository unrecovered")
+  is read as a fault of the test's last assertion and not as a loss in the wrapper:
+  the assertion counts files that Git's own packing leaves when it is killed
+  (`package/git-policy/cli/doc/the-fault-sweeps-unrecovered-red-is-a-count-of-gits-own-temporary-pack-files-read-from-the-logs-and-five-probes-2026-12-07.md`).
+  A round mends the read and keeps it failing on every leftover the wrapper owns.
+  The wrapper does not sweep Git's temporary pack files:
+  no run has met a cost from them.
+- Outside the split:
+  two rounds of the shadow tools were merged over a hold of their reader,
+  each for comment or page sentences the session then mends by hand
+  (`cargo-shadow`:
+  two comments in `src/verify.rs` that say a failed read of the base refuses the run,
+  where the install warns and runs;
+  `search-shadow`:
+  two sentences that still say what a sibling prints);
+  `pnpm-shadow` gets no release now,
+  because `main` holds only comment and page changes past its newest tag.
+
+### The names of the folders the move creates (added 2026-12-08T00:17:47-05:00)
+
+The file that says where each target folder stands after the move merged as `98b7ba06b5`:
+`package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json`.
+It keeps the sixteen groups of the owner's map of 2026-11-07 under their names,
+and adds the names in this list.
+Every path of the crate carries them after the move,
+so a name is cheapest to change before the move runs:
+say so here to change one.
+The sentence after each name is the group's or the entry's purpose as the file gives it.
+
+Groups the map does not hold:
+
+- `linux_file_and_disk_calls`:
+  The Linux calls the program makes on files,
+  folders and disks:
+  copies that never follow a link,
+  instant copies and swaps,
+  and which disk a folder sits on.
+- `the_doctor_report_of_your_setup`:
+  What the doctor command prints about this machine and this checkout:
+  the hooks,
+  settings and file watching,
+  the ZFS route's device,
+  dataset and mount checks,
+  and the sanoid.conf sections that cover the home folder.
+- `making_and_mounting_a_worktree_clone`:
+  Makes a worktree as a ZFS clone of the checkout,
+  mounts and unmounts the clone's folder,
+  and keeps the slot records,
+  receipts and mount-table reads every step of that route goes through.
+- `removing_a_worktree_clone_and_settling_what_it_leaves`:
+  Removes a worktree's ZFS clone:
+  proves the removal safe,
+  destroys the snapshots it verified,
+  finishes or cancels a removal that stopped,
+  takes out a clone the kernel will not release,
+  and settles the records it leaves.
+- `the_parts_that_run_as_root_and_the_scans_they_make`:
+  The parts of the program that run as the machine's administrator (root) for the clone route,
+  the start probe and the kernel gate they begin with,
+  and the scans of this machine's mounts and other mount namespaces they make.
+- `the_programs_a_machine_start_runs_and_the_dataset_it_reads`:
+  The programs a machine's start and shutdown run to reconnect worktree clones,
+  and the dataset the checkout sits on,
+  read before a clone is attached.
+- `the_link_between_a_worktree_and_its_git_registration`:
+  The link that joins a worktree to its Git registration:
+  the underlay pointer a prune reads before it goes,
+  and the report of a link that broke.
+
+Entries of one folder whose name changed against the map,
+each now named for the folder it holds:
+
+- `running_git_push_until_it_ends_or_stalls`,
+  which the map called `running_git_push_with_a_time_limit`:
+  Runs git push,
+  stops it when it shows no sign of work,
+  and runs one push at a time.
+- `uploading_large_files`,
+  which the map called `uploading_big_files_kept_outside_git`:
+  Git LFS keeps big files on a separate server;
+  this uploads them before a push.
+- `converting_the_main_checkout`,
+  which the map called `instant_folder_copies_on_btrfs_disks`:
+  btrfs is a kind of disk that can copy a whole folder instantly;
+  this converts the main project folder so it can be copied that way.
+- `saving_copies_of_what_a_command_would_throw_away`,
+  which the map called `keeping_what_a_command_would_throw_away`:
+  Saves a copy of work a command would throw away,
+  records what happened,
+  and removes old copies.
+- `asking_the_commit_service_to_save_a_commit`,
+  which the map called `talking_to_the_background_commit_helper`:
+  Asks the background helper to save a commit,
+  starting it first when nothing answers.
+
+Entries of one folder the map does not hold:
+
+- `relaying_what_git_writes_while_a_typed_command_runs`:
+  The relay a typed network command gets when ssh carries its remote:
+  Git with its error stream on a terminal,
+  the bytes relayed,
+  and the sentence that names the next step.
+- `the_fixtures_and_controls_a_test_of_the_built_program_uses`:
+  The test target of the built program:
+  the hang guard,
+  the fault injections and the harnesses a control runs the program through.
+- `the_real_git_and_the_stand_ins_a_control_starts`:
+  The real Git a control measures against,
+  the stand-in that records each start,
+  and the fixtures a control builds its repository with.
+
+One folder moved between groups:
+the check of a setup left its own entry for the group `the_doctor_report_of_your_setup`.
+The nine library names are spelled as folders with underscores for hyphens;
+the five lifted libraries each stand under one folder of that name until their lift,
+and no folder is named for the four that fold into the program,
+though `linux_file_and_disk_calls` is also a group's name.
+The file's counts when it merged:
+23 groups,
+12 entries of one folder
+and 128 target folders.
+
 ## Veto open: the lock-holder records that already stand are drained by the wrapper's own pass (recorded 2026-12-05T01:44:46-05:00)
 
 This is a choice the coordinating session made itself,

@@ -3,6 +3,12 @@
  the rule of a source folder with one target, and last a row the coordinating session decided.
 
  One reading of that order serves every file, so no round carries a copy of it.
+
+ A row is the record of a move and is never rewritten after it: a planning row is keyed by the module a file came from and
+ names the folder and the file name it goes to, and a decided row is keyed by the path a file came from and names the same
+ two. So a file stands at either end of a row, and a file that stands where a row sends a file is placed by that row as
+ surely as one whose own name is the row's key. Reading only the key leaves every file the move already renamed unplaced,
+ which is what the twenty-eight release files of 2026-12-07 were.
  */
 import type {
   PlacementData,
@@ -14,51 +20,311 @@ import {
 } from './the-crate-split-rounds-left-source-paths.ts';
 
 /**
- The placed module one module splits from: the module of its own source folder whose name is the longest start of it that
- ends on an underscore.
+ The rule of the plan's data a file's placement came from, named so a line or a report can say which one answered.
 
- The planning data keys its rows by module name and says nothing about the source folder, so this is the rule as the names
- answer it, over every module the plan knows.
+ The split rule names the module it joined, because the same target folder can be joined by two modules of one folder.
+ */
+export type RowRule =
+  | 'the planning row of its module'
+  | 'the planning row whose file stands where this one stands'
+  | `the split rule, joining ${string}`
+  | 'the one target of its source folder'
+  | 'the decided row at its path'
+  | 'the decided row whose file stands where this one stands';
 
- @param data - the plan's placement data
+/**
+ The rows of the plan's data read one way each file can stand at them, so one file's placement is a lookup rather than a
+ walk of every row of the plan.
 
- @param module - the module to place
+ A planning row's key is the module a file came from, and its row names the folder and the file name it goes to; a decided
+ row's key is the path a file came from, and its row names the same two. Two files of the tree can stand at one row's
+ destination only where the data sends two rows to one path, which `the-crate-split-rounds-left-placement-faults.ts`
+ counts.
+ */
+export type PlacementIndex = {
+  /**
+   Each planning row whose file stands in a folder under a file name, keyed by `<folder>/<file>`.
+   */
+  readonly plannedAt: ReadonlyMap<string, PlacementRow>;
+  /**
+   Each decided row whose file stands in a folder under a file name, keyed by `<folder>/<file>`.
+   */
+  readonly decidedAt: ReadonlyMap<string, PlacementRow>;
+  /**
+   Each planning row's key, by the target folder its row names: the modules the plan places in that folder.
+   */
+  readonly plannedInFolder: ReadonlyMap<string, readonly string[]>;
+};
 
- @returns the row of the module it splits from, and nothing when no placed module is such a start
+/**
+ The own name of a folder, which a row names and which a file's path holds below the group above it.
+
+ @param folder - the row's target folder, or the folder path a file stands in
+
+ @returns the last segment of that path
 
  @example
  ```ts
- const from = splitFrom({ data, module: 'candidate_store_lifecycle' });
+ const name = folderNameOf('running_every_check_in_order/running_policies_and_settling_their_corrections');
+ ```
+ */
+export function folderNameOf(folder: string,): string {
+  return folder.split('/',)
+    .at(-1,)
+    ?? '';
+}
+
+/**
+ The key a row's destination is found by, and the key a file's own place is looked up with.
+
+ A row names a folder's own name and a file's name, and a file stands at `<group>/<folder>/<file>.rs` in the program or
+ `<crate>/<folder>/<file>.rs` in a library, so the key is the folder's own name and the file's name and never the group
+ above them.
+
+ @param folder - the row's target folder, or the folder path a file stands in
+
+ @param file - the row's file name, or a file's own name without the Rust ending
+
+ @returns `<the folder's own name>/<file>`
+
+ @example
+ ```ts
+ const key = standingKeyOf({ folder: 'running_policies', file: 'events_of_a_policy_pass' });
+ ```
+ */
+export function standingKeyOf({
+  folder,
+  file,
+}: {
+  readonly folder: string;
+  readonly file: string;
+},): string {
+  return `${folderNameOf(folder,)}/${file}`;
+}
+
+/**
+ The place a file's own path gives, in the two segments a row's destination is written as.
+
+ @param pathUnderSource - the file's path under the crate's `src` folder, with forward slashes
+
+ @returns the folder it stands in and its name without the Rust ending
+
+ @example
+ ```ts
+ const place = placeOf({ pathUnderSource: 'native/lock/index_lock_evidence.rs' });
+ ```
+ */
+export function placeOf({ pathUnderSource, }: {
+  readonly pathUnderSource: string;
+},): {
+  readonly folder: string;
+  readonly file: string;
+} {
+  /**
+   The file's name without its Rust ending, which is the module name for every file but an old folder index.
+   */
+  const name = pathUnderSource.split('/',)
+    .at(-1,)
+    ?? '';
+  return {
+    folder: folderOf({ pathUnderSource, },),
+    file: name.endsWith('.rs',) ? name.slice(
+      0,
+      -'.rs'.length,
+    ) : name,
+  };
+}
+
+/**
+ The rows of the plan's data, read once into the index every file's placement is looked up in.
+
+ @param data - the plan's placement data
+
+ @returns the planning rows and the decided rows by the place a file stands at, and the planning rows by their folder
+
+ @example
+ ```ts
+ const index = placementIndexIn(data);
+ ```
+ */
+export function placementIndexIn(data: PlacementData,): PlacementIndex {
+  /**
+   The places two rows name, which no reading of one file's place can answer.
+   */
+  const doubled = new Set<string>();
+  /**
+   Each planning row, by the place its file stands at.
+   */
+  const plannedAt = new Map<string, PlacementRow>();
+  /**
+   Each planning row's key, by the own name of the target folder it names: a folder may stand under a group, and a row
+   names the folder and never the group above it.
+   */
+  const plannedInFolder = new Map<string, string[]>();
+  for (const [key, row] of data.placements) {
+    /**
+     The place this row's file stands at.
+     */
+    const at = standingKeyOf({
+      folder: row.folder,
+      file: row.file,
+    },);
+    hold({
+      at,
+      row,
+      held: plannedAt,
+      doubled,
+    },);
+    /**
+     The keys already read of this row's folder, by the folder's own name.
+     */
+    const inFolder = plannedInFolder.get(folderNameOf(row.folder,),)
+      ?? [];
+    inFolder.push(key,);
+    plannedInFolder.set(
+      folderNameOf(row.folder,),
+      inFolder,
+    );
+  }
+  /**
+   Each decided row, by the place its file stands at.
+   */
+  const decidedAt = new Map<string, PlacementRow>();
+  for (const row of data.decided.values()) {
+    hold({
+      at: standingKeyOf({
+        folder: row.folder,
+        file: row.file,
+      },),
+      row,
+      held: decidedAt,
+      doubled,
+    },);
+  }
+  return {
+    plannedAt,
+    decidedAt,
+    plannedInFolder,
+  };
+}
+
+/**
+ Hold one row at the place its file stands at, and forget a place two rows name.
+
+ @param held - the rows held so far, by the place their file stands at
+
+ @param at - the place this row's file stands at
+
+ @param row - the row to hold
+
+ @param doubled - the places two rows have named, which a reading of one file cannot answer
+ */
+function hold({
+  at,
+  row,
+  held,
+  doubled,
+}: {
+  readonly at: string;
+  readonly row: PlacementRow;
+  readonly held: Map<string, PlacementRow>;
+  readonly doubled: Set<string>;
+},): void {
+  if (doubled.has(at,))
+    return;
+  if (!held.has(at,)) {
+    held.set(
+      at,
+      row,
+    );
+    return;
+  }
+  held.delete(at,);
+  doubled.add(at,);
+}
+
+/**
+ The placed module one module splits from: the module the plan places in the file's own source folder whose name is the
+ longest start of the new module's name that ends on an underscore.
+
+ A module the plan places stands in the file's own source folder when it stands there under the name the tree gives it, or
+ when its row sends a file to that folder, which is where it stands once the move has renamed it. The second reading is
+ what places a file split from a module the plan's folder move renamed: on 2026-12-07 `policy_events_kinds.rs` stands
+ beside `events_of_a_policy_pass.rs`, whose row is keyed `policy_events`.
+
+ A reading that is told nothing of the tree takes every module the plan knows, which is the reading of a file whose folder
+ is unknown to it: `the-crate-split-rounds-left-placements.ts` says what a caller owes it.
+
+ @param data - the plan's placement data
+
+ @param index - the rows of that data, read once
+
+ @param module - the module to place
+
+ @param folder - the source folder the module stands in
+
+ @param standing - the modules that stand in that folder, and nothing when the reading is told no tree
+
+ @returns the placed module it splits from and that module's row, and nothing when no placed module is such a start
+
+ @example
+ ```ts
+ const from = splitFrom({ data, index, module: 'candidate_store_lifecycle', folder: 'native/candidate', standing });
  ```
  */
 function splitFrom({
   data,
+  index,
   module,
+  folder,
+  standing,
 }: {
   readonly data: PlacementData;
+  readonly index: PlacementIndex;
   readonly module: string;
-},): { readonly row?: PlacementRow } {
+  readonly folder: string;
+  readonly standing: readonly string[] | undefined;
+},): {
+  readonly name?: string;
+  readonly row?: PlacementRow;
+} {
   /**
-   The longest placed module whose name is a start of this one ending on an underscore.
+   The modules this rule may join: the ones standing in the file's own folder as the tree names them, the ones the plan
+   places in it, and every module the plan knows when the reading is told no tree.
+   */
+  const names = standing === undefined
+    ? [...data.placements.keys(),]
+    : [
+      ...standing,
+      ...index.plannedInFolder.get(folderNameOf(folder,),)
+        ?? [],
+    ];
+  /**
+   The longest of them whose name is a start of this module's, ending on an underscore.
    */
   const longest = { name: '', };
-  for (const placed of data.placements
-    .keys()) {
+  for (const placed of names) {
     if (placed.length >= module.length)
       continue;
     if (!module.startsWith(`${placed}_`,))
+      continue;
+    if (!data.placements.has(placed,))
       continue;
     if (placed.length
       > longest.name
         .length)
       longest.name = placed;
   }
+  if (longest.name === '')
+    return {};
   /**
-   That module's row, when the plan places one of that name.
+   The module it joined and that module's row.
    */
-  const chosen = longest.name === '' ? undefined : data.placements
-    .get(longest.name,);
-  return chosen === undefined ? {} : { row: chosen, };
+  const row = data.placements.get(longest.name,);
+  return row === undefined ? {} : {
+    name: longest.name,
+    row,
+  };
 }
 
 /**
@@ -138,47 +404,85 @@ function oneTargetOf({
 
  @param data - the plan's placement data
 
+ @param index - the rows of that data, read once for every file
+
  @param pathUnderSource - the file's path under the crate's `src` folder, with forward slashes
 
- @returns where the plan puts the file, and nothing when none of the four sources places it
+ @param standing - the modules that stand in the file's own source folder, and nothing when the reading is told no tree
+
+ @returns where the plan puts the file and the rule that placed it, and nothing when none of the four sources places it
 
  @example
  ```ts
- const row = placementIn({ data, pathUnderSource: 'native/lock/index_lock_evidence.rs' });
+ const { row } = placementIn({ data, index, pathUnderSource: 'native/lock/index_lock_evidence.rs' });
  ```
  */
 export function placementIn({
   data,
+  index,
   pathUnderSource,
+  standing,
 }: {
   readonly data: PlacementData;
+  readonly index: PlacementIndex;
   readonly pathUnderSource: string;
-},): { readonly row?: PlacementRow } {
+  readonly standing: readonly string[] | undefined;
+},): {
+  readonly row?: PlacementRow;
+  readonly rule?: RowRule;
+} {
   /**
    The module this file declares.
    */
   const module = moduleOf({ pathUnderSource, },);
   /**
-   A row of the planning data, which is the first source the README names.
+   The folder it stands in.
+   */
+  const folder = folderOf({ pathUnderSource, },);
+  /**
+   The place it stands at, in the two segments a row's destination is written as.
+   */
+  const place = placeOf({ pathUnderSource, },);
+  /**
+   A row of the planning data for this module, which is the first source the README names.
    */
   const planned = data.placements
     .get(module,);
   if (planned !== undefined)
-    return { row: planned, };
+    return {
+      row: planned,
+      rule: 'the planning row of its module',
+    };
+  /**
+   A row of the planning data whose file stands where this one stands: the file the row renamed and the move already
+   placed.
+   */
+  const plannedHere = index.plannedAt
+    .get(standingKeyOf(place,),);
+  if (plannedHere !== undefined) {
+    return {
+      row: plannedHere,
+      rule: 'the planning row whose file stands where this one stands',
+    };
+  }
   /**
    The split rule, which gives the module its own name in the target its sibling's row names.
    */
-  const { row: sibling, } = splitFrom({
+  const split = splitFrom({
     data,
+    index,
     module,
+    folder,
+    standing,
   },);
-  if (sibling !== undefined) {
+  if ((split.row !== undefined) && (split.name !== undefined)) {
     return {
       row: {
-        crate: sibling.crate,
-        folder: sibling.folder,
+        crate: split.row.crate,
+        folder: split.row.folder,
         file: module,
       },
+      rule: `the split rule, joining ${split.name}`,
     };
   }
   /**
@@ -186,7 +490,7 @@ export function placementIn({
    */
   const { row: target, } = oneTargetOf({
     data,
-    folder: folderOf({ pathUnderSource, },),
+    folder,
   },);
   if (target !== undefined) {
     return {
@@ -195,12 +499,29 @@ export function placementIn({
         folder: target.folder,
         file: module,
       },
+      rule: 'the one target of its source folder',
     };
   }
   /**
-   The last source the placement README names: a row the coordinating session decided.
+   The last source the placement README names: a row the coordinating session decided, keyed by the path the file came
+   from.
    */
   const decided = data.decided
     .get(pathUnderSource,);
-  return decided === undefined ? {} : { row: decided, };
+  if (decided !== undefined) {
+    return {
+      row: decided,
+      rule: 'the decided row at its path',
+    };
+  }
+  /**
+   A decided row whose file stands where this one stands: the row the move already carried out, keyed by the path the
+   file had before it.
+   */
+  const decidedHere = index.decidedAt
+    .get(standingKeyOf(place,),);
+  return decidedHere === undefined ? {} : {
+    row: decidedHere,
+    rule: 'the decided row whose file stands where this one stands',
+  };
 }

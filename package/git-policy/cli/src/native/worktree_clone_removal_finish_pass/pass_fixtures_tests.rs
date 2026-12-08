@@ -20,6 +20,10 @@
 //! const lines = passLines(fixture, liveFolder, gate, probe, settle);
 //! ```
 
+use crate::the_zfs_kernel_gate::{
+    BeforeRequests,
+    Verdict,
+};
 use crate::worktree_clone_binding_record::registration_home::{
     clone_inventory_name,
     home_folder,
@@ -71,10 +75,6 @@ use crate::worktree_clone_removal_proof_and_plan::removal_settle::{
     SettleRequest,
 };
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::RemovalStop;
-use crate::zfs_compatibility_gate::{
-    BeforeRequests,
-    Verdict,
-};
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
     CompatibilityRefusal,
     CompatibilityStep,
@@ -287,7 +287,7 @@ impl AGate {
 impl BeforeRequests for AGate {
     fn verdict(&self) -> Verdict {
         let Some(detail) = &self.refused else {
-            return Verdict::Compatible(crate::zfs_compatibility_gate::Facts {
+            return Verdict::Compatible(crate::the_zfs_kernel_gate::Facts {
                 target: "x86_64-unknown-linux-gnu",
                 version: None,
                 absent: Vec::new(),

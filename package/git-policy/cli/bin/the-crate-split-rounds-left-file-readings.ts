@@ -1,6 +1,7 @@
 /**
  Rounds 3, 9 and 10 of the crate split, read out of one file of the tree each: the file-loop allow list round 3 empties,
- the folder-rule allow list round 9 empties, and the test-folders library's own manifest.
+ the folder-rule allow list round 9 empties, and the test-folders library's own manifest beside the list of libraries the
+ plan lifts.
  */
 import { join, } from 'node:path';
 
@@ -17,6 +18,7 @@ import {
   entryLines,
   nameInTree,
 } from './the-crate-split-rounds-left-lines.ts';
+import { liftedLibrariesReadingOf, } from './the-crate-split-rounds-left-lifted-libraries.ts';
 import {
   manifestStands,
   readText,
@@ -117,11 +119,13 @@ export async function roundNine({ root, }: ReadingContext,): Promise<RoundReadin
  Round 10, `refactor/git-policy-cli-split-test-folders-library`: step 9's `disposable-test-folders`.
 
  The library stands when its package folder holds a manifest of its own, under the location the owner answered for on
- 2026-11-15: `package/<job>/core-rust`.
+ 2026-11-15: `package/<job>/core-rust`. This round is one of the rounds that read the list of lifted libraries
+ (`layout-placement/the-libraries-the-split-lifts.json`), so a list that cannot be read keeps it not done: a manifest in
+ a folder no lift names is no proof that the move's own library stands.
 
- @param root - repository root the package folder is read from
+ @param root - repository root the package folder and the decision are read from
 
- @returns the reading
+ @returns the reading, done when the manifest stands and the list of lifted libraries names the libraries to lift
 
  @example
  ```ts
@@ -143,24 +147,27 @@ export async function roundTen({ root, }: ReadingContext,): Promise<RoundReading
    Whether that manifest stands.
    */
   const stands = await manifestStands({ path: manifest, },);
+  /**
+   The plan's own list of the libraries it lifts, and why it holds none when it does not.
+   */
+  const lists = await liftedLibrariesReadingOf({ root, },);
+  /**
+   What the line says about the manifest, which stands or does not.
+   */
+  const named = nameInTree({
+    root,
+    path: manifest,
+  },);
   return {
     number: 10,
     round: 'split-test-folders-library',
-    done: stands,
+    done: stands && (lists.problem === undefined),
     read: {
       count: 1,
       noun: 'entry',
     },
-    reason: stands
-      ? `${nameInTree({
-        root,
-        path: manifest,
-      },)} stands`
-      : `no manifest stands at ${
-        nameInTree({
-          root,
-          path: manifest,
-        },)
-      }`,
+    reason: lists.problem === undefined
+      ? stands ? `${named} stands` : `no manifest stands at ${named}`
+      : `${stands ? `${named} stands` : `no manifest stands at ${named}`}, and no lift is known: ${lists.problem}`,
   };
 }

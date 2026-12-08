@@ -203,6 +203,69 @@ export function wordsOf({ line, }: {
 }
 
 /**
+ The characters the fold treats as whitespace, which is what a line of a terminal cannot hold inside one line.
+ */
+const WHITESPACE: ReadonlySet<string> = new Set([
+  ' ',
+  '\t',
+  '\n',
+  '\r',
+  '\f',
+  '\v',
+]);
+
+/**
+ One text as a single line, with every run of whitespace folded into one space.
+
+ A line of this command's output is one line of the terminal's, and a tool's own message may be written over two lines:
+ V8 writes a JSON parse error across a line break once its context snippet is long enough. So a refusal that prints
+ another program's words folds them before the line is built, and the folding is written out here rather than as a
+ regular expression, which this repository asks to be rare and justified at each use.
+
+ @param text - the text to fold
+
+ @returns the text on one line, with no space at either end
+
+ @example
+ ```ts
+ const line = oneLine({ text: 'Unexpected token } in JSON at position 53\n "is not valid JSON' });
+ ```
+ */
+export function oneLine({ text, }: {
+  readonly text: string;
+},): string {
+  /**
+   The words found so far.
+   */
+  const words: string[] = [];
+  /**
+   Where the word being read began, and `-1` between words.
+   */
+  const open = { start: -1, };
+  for (let index = 0; index < text.length; index += 1) {
+    /**
+     The character at this place in the text.
+     */
+    const at = text.charAt(index,);
+    if (!WHITESPACE.has(at,)) {
+      if (open.start === (-1))
+        open.start = index;
+      continue;
+    }
+    if (open.start === (-1))
+      continue;
+    words.push(text.slice(
+      open.start,
+      index,
+    ),);
+    open.start = -1;
+  }
+  if (open.start !== (-1))
+    words.push(text.slice(open.start,),);
+  return words.join(' ',);
+}
+
+/**
  The last name-segment of a path, which is how a file the tree may move is found again.
 
  @param path - absolute path to take the last segment of
