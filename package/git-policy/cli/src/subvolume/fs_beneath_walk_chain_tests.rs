@@ -4,12 +4,41 @@
 //! and the last hop crosses a mount that a walk refusing the crossing would stop at.
 
 use super::*;
+/// What:
+///  `output_of_within_bound` runs a command this control built to its end under a ceiling of this crate's own and answers
+///  its status and captured streams
+///  (the siblings a reader might expect:
+///  `Command::output`, which waits for ever;
+///  `real_git_within`, which is for a query of real Git).
+/// Why:
+///  The probe below asks whether this host lets an unprivileged process make a mount namespace, so a probe that never
+///  answers is the host refusing and has a path of the file's own rather than a panic.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { outputOfWithinBound } from '../process/captured-child-run-to-its-end.ts'
+/// ```
+#[cfg(target_os = "linux")]
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::subvolume::fs_beneath_identity::{
     identity_at,
     identity_of,
 };
 use crate::subvolume::fs_beneath_mount_facts::mount_id_of;
 use crate::subvolume::fs_beneath_open::open_root;
+/// What:
+///  `CHILD_TEST_DEADLINE` is the crate's own bound on how long a child of a control may run before the control counts it
+///  as a child that did not end (sibling a reader might expect:
+///  the harness's five minutes, which is the harness's bound and not the crate's).
+/// Why:
+///  The `unshare` probe is a child of this control, so the deadline the crate gives a test child is the one it takes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CHILD_TEST_DEADLINE } from '../testing/child-test-process.ts'
+/// ```
+#[cfg(target_os = "linux")]
+use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -182,6 +211,38 @@ const MOUNT_SIDE_VARIABLE: &str = "FS_BENEATH_WALK_CHAIN_MOUNT_SIDE";
 const NO_MOUNT_NAMESPACES_ACKNOWLEDGED_VARIABLE: &str = "CLI_GIT_TEST_NO_MOUNT_NAMESPACES";
 
 /// What:
+///  The path this control takes when this host lets no unprivileged process make a mount namespace,
+///  said either as the probe's own refused status or as the bound running out before the probe answered:
+///  it fails unless the run acknowledged that this host has none, and prints the line that says the control did not run.
+/// Why:
+///  A control that quietly returns passes a run in which it never ran,
+///  so the acknowledgement is what lets it skip,
+///  and a probe that never answers is this host's refusal and not the control's failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function noMountNamespaceOnThisHost(said: string): void {
+///   const acknowledged = Boolean(process.env.CLI_GIT_TEST_NO_MOUNT_NAMESPACES);
+///   assert(acknowledged, `this control needs a mount namespace of its own ...: ${said}`);
+///   console.error(`MOUNT NAMESPACE CONTROL NOT RUN: ... (${said})`);
+/// }
+/// ```
+#[cfg(target_os = "linux")]
+fn no_mount_namespace_on_this_host(said: &str) {
+    let acknowledged: bool = std::env::var_os(NO_MOUNT_NAMESPACES_ACKNOWLEDGED_VARIABLE)
+        .is_some_and(|value| {
+            return !value.is_empty();
+        });
+    assert!(
+        acknowledged,
+        "this control needs a mount namespace of its own, and this host lets no unprivileged process make one: {said}; set {NO_MOUNT_NAMESPACES_ACKNOWLEDGED_VARIABLE}=1 to state that this host has none"
+    );
+    eprintln!(
+        "MOUNT NAMESPACE CONTROL NOT RUN: the_last_hop_crosses_a_real_mount_in_a_namespace_of_its_own ({said})"
+    );
+}
+
+/// What:
 ///  With a filesystem mounted on one folder below the held one,
 ///  the walk's own open refuses that hop with `EXDEV` while the mount-crossing open reaches the mounted root,
 ///  and the mount is on another device than the folder above it.
@@ -197,34 +258,50 @@ const NO_MOUNT_NAMESPACES_ACKNOWLEDGED_VARIABLE: &str = "CLI_GIT_TEST_NO_MOUNT_N
 #[test]
 fn the_last_hop_crosses_a_real_mount_in_a_namespace_of_its_own() {
     if std::env::var_os(MOUNT_SIDE_VARIABLE).is_none() {
-        let probe: std::process::Output = std::process::Command::new("unshare")
-            .args([
-                "--user",
-                "--map-root-user",
-                "--mount",
-                "--propagation",
-                "private",
-                "--",
-                "mount",
-                "--version",
-            ])
-            .output()
-            .expect("unshare runs");
+        // What: `probe_command` is the `unshare ... mount --version` question this control asks, built first so the
+        //  bounded run can take it by reference.
+        // Why:  `Command::output` waits for ever, and a builder chain cannot be handed to the bounded run.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const probeCommand = new Command('unshare').args(['--user', '--map-root-user', '--mount', '--propagation', 'private', '--', 'mount', '--version']);
+        // ```
+        let mut probe_command: std::process::Command = std::process::Command::new("unshare");
+        probe_command.args([
+            "--user",
+            "--map-root-user",
+            "--mount",
+            "--propagation",
+            "private",
+            "--",
+            "mount",
+            "--version",
+        ]);
+        // What: `output_of_within_bound` runs that probe under `CHILD_TEST_DEADLINE`, and a wait that ends at the bound is
+        //  read as this host refusing the namespace rather than as a failed control.
+        // Why:  a probe that never answers must take this file's own refused-probe path (the acknowledgement and the skip)
+        //  instead of holding the suite or panicking.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const asked = outputOfWithinBound(probeCommand, CHILD_TEST_DEADLINE);
+        // if (!asked.ok) { noMountNamespaceOnThisHost(`${asked.error}`); return; }
+        // ```
+        let asked: std::io::Result<std::process::Output> =
+            output_of_within_bound(&mut probe_command, CHILD_TEST_DEADLINE);
+        let probe: std::process::Output = match asked {
+            Ok(output) => output,
+            Err(error) => {
+                let said: String = error.to_string();
+                no_mount_namespace_on_this_host(said.as_str());
+                return;
+            }
+        };
         if !probe.status.success() {
             let said: String = String::from_utf8_lossy(probe.stderr.as_slice())
                 .trim()
                 .to_string();
-            let acknowledged: bool = std::env::var_os(NO_MOUNT_NAMESPACES_ACKNOWLEDGED_VARIABLE)
-                .is_some_and(|value| {
-                    return !value.is_empty();
-                });
-            assert!(
-                acknowledged,
-                "this control needs a mount namespace of its own, and this host lets no unprivileged process make one: {said}; set {NO_MOUNT_NAMESPACES_ACKNOWLEDGED_VARIABLE}=1 to state that this host has none"
-            );
-            eprintln!(
-                "MOUNT NAMESPACE CONTROL NOT RUN: the_last_hop_crosses_a_real_mount_in_a_namespace_of_its_own ({said})"
-            );
+            no_mount_namespace_on_this_host(said.as_str());
             return;
         }
         // The inner half is this test binary in a mount namespace of its own, and its pass is this control's assertion.
