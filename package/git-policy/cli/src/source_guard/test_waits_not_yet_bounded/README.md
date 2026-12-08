@@ -1,42 +1,56 @@
-# The unbounded test waits, one file for each source folder
+# The unbounded test waits, one file for each round that pays them
 
 Status:
 unapproved and non-final.
 The owner declares completion.
 
 This folder is the ledger of the child waits in this crate's test sources that are given no bound yet,
-one file for each source folder under `src/native` that still holds a site.
+one file for each round of the crate split that pays one,
+named after the source folder whose sites it holds or, where one folder's sites need more than one round,
+after the round.
 The guard `../every_test_wait_is_bounded_tests.rs` reads every `.txt` file of this folder at run time and fails on a wait
 that none of them names,
 and on a line whose site the tree no longer holds.
-The crate split's round 12 counts the entries of every `.txt` file of the folder and reads its work done when none is
-left and the guard stands.
+The crate split's round 12 counts the entries of every `.txt` file of the folder and names each file that still holds
+one,
+and reads its work done when none is left and the guard stands.
+
+The level `native/` left this crate's sources on 2026-12-08 (main's `9741d0e94d`),
+so every path here is relative to `src`.
 
 ## What one file holds
 
 One file holds the sites of one source folder,
 and nothing of another:
-`binary.txt` holds the sites of `src/native/binary/`,
-`commit.txt` those of `src/native/commit/`,
+`binary.txt` and the six files beside it hold the sites of `src/binary/`,
+`commit.txt` those of `src/commit/`,
 and so on down the folder's name.
+The executable's test folder has seven files because its 447 entries stand in 120 test files,
+and seven rounds of the split pay them one set of test files each,
+so one file for that folder would have put all seven rounds in one file:
+`binary.txt` keeps the test-support files' 23 entries,
+and `binary_zfs_add_sweep_and_holder_scan_arms.txt` (74), `binary_zfs_removal_unmount_doctor_and_slot_arms.txt` (28),
+`binary_controls_of_the_commit_service.txt` (108), `binary_commit_and_merge_controls.txt` (72),
+`binary_push_hook_ssh_and_lfs_controls.txt` (60) and `binary_remaining_controls_and_fixtures.txt` (82) hold the rest.
+
 A file's name is how the rounds that pay the ledger stay out of one another's way.
 It is nothing either reader reads:
 both read the folder's lines,
-and a line names its own file by a path relative to `src/native`.
+and a line names its own file by a path relative to `src`.
 So a file whose name no longer matches the folder its lines name costs nothing,
-which is what lets a later round move this folder with the guards that read it.
+which is what lets a later move of a folder cost nothing here.
 
 Each file opens with the notes its lines are read by,
 and then one line per site,
 four fields cut at the `|`:
 
 ```text
-# package/git-policy/cli/src/native/source_guard/test_waits_not_yet_bounded/landing.txt
-</path relative to src/native>/<file> | <the function the wait stands in> | <the call that waits> | <why it is not moved yet>
+# package/git-policy/cli/src/source_guard/test_waits_not_yet_bounded/landing.txt
+</path relative to src>/<file> | <the function the wait stands in> | <the call that waits> | <why it is not moved yet>
 ```
 
 - the path of the file that holds the site,
-  relative to `src/native`,
+  relative to `src`,
   `/`-separated;
 - the function the wait stands in,
   as its `fn` declaration names it;
@@ -70,8 +84,8 @@ with the record that decided it.
 
 ## A round deletes its own file
 
-A round pays one source folder,
-deletes the lines of that folder's file,
+A round pays one round's sites,
+deletes the lines of its own file,
 and deletes the file itself once it holds no entry:
 an empty file says nothing,
 and the folder without it says the same.
@@ -79,11 +93,16 @@ The folder's `README.md` stays,
 so a tree whose ledger is empty still shows where the ledger stood,
 and round 12 reads that state done when the guard stands.
 
-Two rounds that pay two folders never touch a file of one another,
+Two rounds that pay two sets of sites never touch a file of one another,
 and no round edits the guard to delete a line.
 
-## Where this folder goes
+## What the two readers do and do not do
 
-The folder stands beside the guard today.
-The round that gives the source guards their target folder carries this folder with the other data files the guards read,
-as it carries `../items_nameable_from_outside_release.txt` and `../test_children_not_yet_owned.txt`.
+- An entry stands in the file the reader found it in: neither reader compares a file's name with the first folder of its
+  lines' paths, so a round that puts its lines in another round's file is a convention and not a finding.
+- The guard reads a `.txt` file and no other, follows a link a file of the folder is, and refuses the whole reading with
+  the file's name when a file cannot be read;
+  the split command walks the folder's own entries and follows no link,
+  so a `README.md`, a subfolder, a file named `UPPER.TXT`, a symlink and a missing folder read differently in the two.
+  Nobody has met any of those states, and the guard's reading of them is the safe direction: one that finds a wait the
+  ledger does not name.

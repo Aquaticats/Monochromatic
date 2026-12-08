@@ -45,7 +45,7 @@ const LEDGER_FILE_SUFFIX: string = '.txt';
 
  @example
  ```ts
- const folder = folderNamedOf('/repo/package/git-policy/cli/src/native/source_guard/test_waits_not_yet_bounded/binary.txt');
+ const folder = folderNamedOf('/repo/package/git-policy/cli/src/source_guard/test_waits_not_yet_bounded/binary.txt');
  ```
  */
 function folderNamedOf(path: string,): string {
@@ -71,10 +71,19 @@ function folderNamedOf(path: string,): string {
 function ledgerFilesIn({ sources, }: {
   readonly sources: CrateSources;
 },): readonly string[] {
-  return sources.files.filter(function standsInTheLedgerFolder(file) {
-    return folderNamedOf(file,) === UNBOUNDED_WAIT_LEDGER_FOLDER;
-  },);
+  return sources.files
+    .filter(function standsInTheLedgerFolder(file) {
+      return folderNamedOf(file,) === UNBOUNDED_WAIT_LEDGER_FOLDER;
+    },);
 }
+
+/**
+ One ledger file of the folder as round 12 reads it: its own name, and the entries its lines hold.
+ */
+type LedgerReading = {
+  readonly name: string;
+  readonly entries: readonly string[];
+};
 
 /**
  Round 12, `refactor/git-policy-cli-split-test-waits-<folder>`: debt ledger item 7.
@@ -138,32 +147,43 @@ export async function roundTwelve({
    The entries of every ledger file of the folder, and the file each of them stands in, read from the files themselves
    because the walk holds the Rust sources' text alone.
    */
-  const held = await Promise.all(ledgers.map(async function entriesOf(ledger) {
-    return {
-      name: lastSegmentOf(ledger,),
-      entries: entryLines({ text: await readText({ path: ledger, },), },),
-    };
-  },),);
+  const held: readonly LedgerReading[] = await Promise.all(ledgers.map(
+    async function entriesOf(ledger): Promise<LedgerReading> {
+      return {
+        name: lastSegmentOf(ledger,),
+        entries: entryLines({ text: await readText({ path: ledger, },), },),
+      };
+    },
+  ),);
   /**
    The files that still hold an entry, in the order the walk read them, which is what the line names.
    */
   const holding = held
-    .filter(function holdsOne(each) {
-      return each.entries.length > 0;
+    .filter(function holdsOne({ entries, }: LedgerReading) {
+      return entries.length > 0;
     },);
   /**
    How many waits the folder's files still name.
    */
   const entries = holding
-    .reduce(function total(count, each) {
-      return count + each.entries.length;
-    }, 0,);
+    .reduce(
+    function total(
+      count: number,
+      { entries: waits, }: LedgerReading,
+    ): number {
+      return count + waits.length;
+    },
+    0,
+    );
   /**
    The files that still hold an entry, each with its own count, which is the part of the line that says where to pay.
    */
   const counts = holding
-    .map(function counted(each) {
-      return `${each.name} ${String(each.entries.length,)}`;
+    .map(function counted({
+      entries: waits,
+      name,
+    }: LedgerReading) {
+      return `${name} ${String(waits.length,)}`;
     },)
     .join(', ',);
   /**

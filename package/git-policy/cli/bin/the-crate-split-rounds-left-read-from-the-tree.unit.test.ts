@@ -194,7 +194,6 @@ const FIXTURE_CONFIGURATION = `[
  */
 const FIXTURE_PLACEMENT_ROWS: Readonly<Record<string, readonly [string, string, string]>> = {
   shared: [FIXTURE_LIBRARY, PLACED_LIBRARY_FOLDER, 'shared',],
-  shared_by_a_test: [TEST_FOLDERS_LIBRARY, 'handing_out_folders', 'shared_by_a_test',],
   one_module: ['cli', PLACED_PROGRAM_FOLDER, 'one_module',],
   another_module: ['cli', CHECK_FOLDER, 'another_module',],
   every_test_wait_is_bounded: ['cli', CHECK_FOLDER, 'every_test_wait_is_bounded',],

@@ -1,6 +1,6 @@
-# The child waits of this crate's test sources under `native/merge/` that are given no bound yet.
+# The child waits of this crate's test sources under `merge/` that are given no bound yet.
 #
-# One line per site, four fields cut at the `|`: the file's path relative to `src/native`, the function the
+# One line per site, four fields cut at the `|`: the file's path relative to `src`, the function the
 # wait stands in, the call that waits as `WAIT_CALLS` spells it, and why the site is not moved onto the
 # bounded helper yet.  A line that begins with `#`, and a blank line, is a note.
 # The three names are what an edit does not move: a line's number is not read, because an edit above a wait
@@ -9,7 +9,7 @@
 # `source_guard/every_test_wait_is_bounded_tests.rs` reads every file of this folder at run time, and fails on
 # a wait none of them names and on a line whose site the tree no longer holds, so moving a site means
 # deleting its line.  A site whose bound is the harness's own five minutes is not here: it is one line of
-# `BOUNDED_BY_THE_HARNESS` in that guard.  The folder `native/merge/` pays this file, by one round that
+# `BOUNDED_BY_THE_HARNESS` in that guard.  The folder `merge/` pays this file, by one round that
 # deletes it once it is empty; its name tells the rounds apart and is nothing the guard reads.
 merge/merge_isolation_a_special_file_the_merge_changes_tests.rs | a_named_pipe_is_named_and_a_plain_file_a_link_and_a_directory_are_not | .status( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
 merge/merge_isolation_carry_apply_tests.rs | a_save_through_a_descriptor_opened_before_the_take_is_kept_beside_the_carried_file | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`

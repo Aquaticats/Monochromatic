@@ -61,7 +61,7 @@
 //!  a site whose bound is the harness's own is one line of `BOUNDED_BY_THE_HARNESS` with the record that decided it,
 //!  and a site not moved yet is one line of a file of `test_waits_not_yet_bounded/` with its own reason,
 //!  the way `test_children_not_yet_owned.txt` holds its own.
-//!  The ledger is one file for each source folder under `src/native` that still holds a site,
+//!  The ledger is one file for each source folder under `src` that still holds a site,
 //!  so a round pays one folder's file and touches no file of another round;
 //!  this guard reads every file of the folder at run time,
 //!  and a file's name is nothing it reads.
@@ -114,7 +114,7 @@ use crate::source_guard::source_scan_tests::{
 
 /// The folder of ledger files beside this guard,
 /// `/`-separated and relative to the crate's source root.
-/// One file for each source folder under `src/native` that still holds a site,
+/// One file for each source folder under `src` that still holds a site,
 /// each named after that folder and holding one line per site with the file it is written in,
 /// the function it stands in,
 /// the call that waits,
