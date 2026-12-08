@@ -213,7 +213,7 @@ pub fn a_full_pipe() -> (PipeNobodyDrains, OwnedFd) {
 /// const waitBounded = (child, within, what) => { const ended = waitInAThread(child); try { return ended.recv(within) } catch { kill(-child.pid, SIGKILL); throw new Error(`${what} waited ${within}`) } };
 /// ```
 pub fn wait_bounded(
-    mut child: Child,
+    child: Child,
     within: Duration,
     what: &str,
 ) -> ExitStatus {

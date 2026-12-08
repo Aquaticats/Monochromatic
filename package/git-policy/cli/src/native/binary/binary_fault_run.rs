@@ -256,7 +256,7 @@ impl Watched {
         let_stragglers_end: bool,
     ) -> (Output, Option<Reason>) {
         let Watched {
-            mut child,
+            child,
             mut stdout,
             mut stderr,
             finished,

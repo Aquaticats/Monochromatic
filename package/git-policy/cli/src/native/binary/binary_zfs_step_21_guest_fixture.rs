@@ -344,7 +344,7 @@ impl Fixture {
             command_line.env(key, value);
         }
         command_line.stdout(Stdio::piped()).stderr(Stdio::piped());
-        let mut child: Child = command_line.spawn().expect("the wrapper starts");
+        let child: Child = command_line.spawn().expect("the wrapper starts");
         let pid: libc::pid_t =
             libc::pid_t::try_from(child.id()).expect("a process ID fits the pid type");
         let mut attach_made: bool = false;
