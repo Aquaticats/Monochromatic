@@ -24,6 +24,18 @@ use std::path::{
 };
 use std::process::Child;
 
+/// What:
+///  The files this crate names by their old place under `src/native/testing`, which the crate split's
+///  round 10 lifted into the test-folders library.
+/// Why:
+///  This target reaches each of them as another crate does, so it holds no copy of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as fixtureExecutable from 'monochromatic-disposable-test-folders/…/fixture_executable';
+/// ```
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_alive;
+
 /// One disposable directory with a `bin/git` link to the wrapper.
 pub struct Fixture {
     /// Canonical fixture root.

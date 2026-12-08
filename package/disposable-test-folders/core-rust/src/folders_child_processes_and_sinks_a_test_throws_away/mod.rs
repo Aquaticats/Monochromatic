@@ -77,6 +77,11 @@ pub mod pid_namespace_controls_that_ran_elsewhere;
 #[path = "pid_namespace_controls_that_ran_elsewhere_tests.rs"]
 mod pid_namespace_controls_that_ran_elsewhere_tests;
 
+/// How a signal was disposed of when this process started,
+/// and the word a person reads for it.
+#[cfg(unix)]
+pub mod signal_disposition_of_the_process;
+
 /// The watchdog, the look a control takes now, and the judgment they share,
 /// with the seven files it declares in its own body.
 pub mod run_progress;

@@ -257,6 +257,19 @@ pub use fixture_executable::executable;
 pub(crate) use text_without_the_paths_a_fixture_chose::without_the_paths;
 
 /// What:
+///  The files this crate names by their old place under `src/native/testing`, which the crate split's
+///  round 10 lifted into the test-folders library.
+/// Why:
+///  This target reaches each of them as another crate does, so it holds no copy of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as fixtureExecutable from 'monochromatic-disposable-test-folders/…/fixture_executable';
+/// ```
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::text_without_the_paths_a_fixture_chose;
+
+/// What:
 ///  The paths one fixture chose,
 ///  which a control takes out of the text it judges.
 /// Why:

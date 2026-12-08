@@ -7,7 +7,7 @@ EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE
 
 A test that is written once and run by more than one program needs a folder no other test reads, a
 helper process that dies with the test that started it, and a place to keep what a child printed. This
-crate is that half of a test suite and nothing else: it reads no Git, it names no part of any program
+crate is that half of a test suite and nothing else: it reads no repository, it names no part of any program
 that uses it, and it takes every value a caller would otherwise read from a program as an argument.
 
 ## What it holds
@@ -48,7 +48,7 @@ rather than slept.
 `cargo tree --depth 1` lists those two and nothing else. The crate uses no other crate of this
 repository, which is what lets every library lifted after it take it as a dev-dependency.
 
-## What a caller of the wrapper's tests reaches, and how
+## What a caller's own tests reach, and how
 
 This crate is test-only. The program's test support re-exports the names
 its tests already wrote, so a path such as `crate::testing::test_support::fixture` still names the same
