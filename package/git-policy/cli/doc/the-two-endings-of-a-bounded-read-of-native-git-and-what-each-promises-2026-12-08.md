@@ -351,6 +351,13 @@ and every log is in the round's `keep/` folder.
    and `format-rust-check-06b-final-tip-after-the-page.log` on `893b5c3e13`,
    `exit=0`,
    nothing printed.
+   The last commits of the round change this page only,
+   and the check ran again after the first of them,
+   in `format-rust-check-06c-final-tip-after-the-run-page.log` on `76e62d068a`,
+   `exit=0`,
+   nothing printed:
+   the Rust of this round's last tip is the Rust that check read,
+   since no page is Rust.
 
 The five added controls and the six controls this round changed,
 by name,
