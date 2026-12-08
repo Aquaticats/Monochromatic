@@ -5854,15 +5854,85 @@
         "the_doctor_report_of_the_zfs_route",
         "delegation_reply"
       ],
+      "dependent_version_bundled": [
+        "dependent-version-bump-check",
+        "planning_version_bumps_of_dependents",
+        "dependent_version_bundled"
+      ],
+      "dependent_version_content": [
+        "dependent-version-bump-check",
+        "planning_version_bumps_of_dependents",
+        "dependent_version_content"
+      ],
+      "dependent_version_graph": [
+        "dependent-version-bump-check",
+        "planning_version_bumps_of_dependents",
+        "dependent_version_graph"
+      ],
+      "dependent_version_imports": [
+        "dependent-version-bump-check",
+        "planning_version_bumps_of_dependents",
+        "dependent_version_imports"
+      ],
       "dependent_version_lifecycle": [
         "cli",
         "checking_version_bumps_in_a_commit",
         "dependent_version_lifecycle"
       ],
+      "dependent_version_manifest": [
+        "dependent-version-bump-check",
+        "planning_version_bumps_of_dependents",
+        "dependent_version_manifest"
+      ],
+      "dependent_version_paths": [
+        "dependent-version-bump-check",
+        "planning_version_bumps_of_dependents",
+        "dependent_version_paths"
+      ],
+      "dependent_version_plan": [
+        "dependent-version-bump-check",
+        "planning_version_bumps_of_dependents",
+        "dependent_version_plan"
+      ],
       "dependent_version_policy": [
         "cli",
         "checking_version_bumps_in_a_commit",
         "dependent_version_policy"
+      ],
+      "dependent_version_publishable": [
+        "dependent-version-bump-check",
+        "planning_version_bumps_of_dependents",
+        "dependent_version_publishable"
+      ],
+      "dependent_version_release": [
+        "dependent-version-bump-check",
+        "planning_version_bumps_of_dependents",
+        "dependent_version_release"
+      ],
+      "dependent_version_states": [
+        "dependent-version-bump-check",
+        "planning_version_bumps_of_dependents",
+        "dependent_version_states"
+      ],
+      "dependent_version_text": [
+        "dependent-version-bump-check",
+        "planning_version_bumps_of_dependents",
+        "dependent_version_text"
+      ],
+      "dependent_version_yaml": [
+        "dependent-version-bump-check",
+        "planning_version_bumps_of_dependents",
+        "dependent_version_yaml"
+      ],
+      "dependent_version_yaml_lines": [
+        "dependent-version-bump-check",
+        "planning_version_bumps_of_dependents",
+        "dependent_version_yaml_lines"
+      ],
+      "dependent_version_yaml_lines_scalar": [
+        "dependent-version-bump-check",
+        "planning_version_bumps_of_dependents",
+        "dependent_version_yaml_lines_scalar"
       ],
       "descriptor_calls": [
         "cli",
@@ -12531,6 +12601,10 @@
         }
       ],
       "native/dependent_version": [
+        {
+          "target": "dependent-version-bump-check/planning_version_bumps_of_dependents",
+          "files": 14
+        },
         {
           "target": "cli/checking_version_bumps_in_a_commit",
           "files": 4
