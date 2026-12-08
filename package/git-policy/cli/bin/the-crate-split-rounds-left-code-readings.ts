@@ -1,0 +1,127 @@
+/**
+ Rounds 1 and 6 of the crate split, read out of the crate's own code: the named changes of step 2 that round 1 places and
+ re-points, and the re-exports outside an index file that round 6 deletes the last of.
+ */
+import { basename, } from 'node:path';
+
+import { reExportsAName, } from './the-crate-split-rounds-left-code-scans.ts';
+import { linesOf, } from './the-crate-split-rounds-left-lines.ts';
+import {
+  type CrateSources,
+  INDEX_FILE_NAMES,
+  type RoundReading,
+} from './the-crate-split-rounds-left-reading.ts';
+
+/**
+ The changes of the plan's step 2 that round 1 places and re-points, each read by the name the tree spells.
+
+ They are read by name and never by path, because round 7 moves every file again: a round that read done stays done when
+ its reading names the item rather than the file the item sat in.
+ */
+const STEP_TWO_CHANGES: readonly string[] = [
+  'worktree_command_facts',
+  'copy_file_exclusive',
+  'rename_noreplace',
+  'engine_failure_hint',
+  'push_hint_field',
+];
+
+/**
+ Round 1, `refactor/git-policy-cli-split-single-item-moves`: the rest of step 2.
+
+ @param sources - the crate's sources, read once for every predicate
+
+ @returns the reading, done when every named change of step 2 is somewhere in the crate's code
+
+ @example
+ ```ts
+ const reading = roundOne({ sources });
+ ```
+ */
+export function roundOne({
+  sources,
+}: {
+  readonly sources: CrateSources;
+},): RoundReading {
+  /**
+   The names no source file of the crate spells, which is what a not-done reading lists.
+   */
+  const absent = STEP_TWO_CHANGES.filter(function missing(name) {
+    for (const text of sources.texts
+      .values()) {
+      if (text.includes(name,))
+        return false;
+    }
+    return true;
+  },);
+  return {
+    number: 1,
+    round: 'split-single-item-moves',
+    done: absent.length === 0,
+    read: {
+      count: sources.sources
+        .length,
+      noun: 'source files',
+    },
+    reason: absent.length === 0
+      ? `every one of the ${String(STEP_TWO_CHANGES.length,)} named changes of step 2 is in the code`
+      : `${String(absent.length,)} of ${String(STEP_TWO_CHANGES.length,)} named changes are absent: ${
+        absent.join(', ',)
+      }`,
+  };
+}
+
+/**
+ Round 6, `refactor/git-policy-cli-split-flat-re-exports`: step 6's deletion of the flat re-exports.
+
+ @param sources - the crate's sources, read once for every predicate
+
+ @returns the reading, done when no file but an index file re-exports a name
+
+ @example
+ ```ts
+ const reading = roundSix({ sources });
+ ```
+ */
+export function roundSix({
+  sources,
+}: {
+  readonly sources: CrateSources;
+},): RoundReading {
+  /**
+   The re-export lines that stand outside an index file, and the files that hold them.
+   */
+  const found = {
+    lines: 0,
+    files: 0,
+  };
+  for (const [path, text] of sources.texts) {
+    if (INDEX_FILE_NAMES.includes(basename(path,),))
+      continue;
+    /**
+     How many re-export lines this file holds.
+     */
+    const here = linesOf({ text, },)
+      .filter(function reExports(line) {
+        return reExportsAName(line,);
+      },)
+      .length;
+    if (here === 0)
+      continue;
+    found.lines += here;
+    found.files += 1;
+  }
+  return {
+    number: 6,
+    round: 'split-flat-re-exports',
+    done: found.lines === 0,
+    read: {
+      count: sources.sources
+        .length,
+      noun: 'source files',
+    },
+    reason: found.lines === 0
+      ? 'no re-export stands outside an index file'
+      : `${String(found.lines,)} re-export lines in ${String(found.files,)} files stand outside an index file`,
+  };
+}

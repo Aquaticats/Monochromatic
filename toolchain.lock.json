@@ -804,7 +804,7 @@
     },
     "mpm-shadow": {
       "request": "github:Aquaticats/Monochromatic@latest",
-      "version": "0.2.7-alpha.41",
+      "version": "0.2.7-alpha.42",
       "route": "archive",
       "bins": [
         "mpm-shadow"
@@ -826,20 +826,12 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-mpm-shadow-v0.2.7-alpha.41/monochromatic-mpm-shadow-0.2.7-alpha.41-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "35e723a9620210628649bd9c6e3ccd580fd94d4072c39141528194747390eb82"
-        },
-        "linux-arm64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-mpm-shadow-v0.2.7-alpha.41/monochromatic-mpm-shadow-0.2.7-alpha.41-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "35e723a9620210628649bd9c6e3ccd580fd94d4072c39141528194747390eb82"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-mpm-shadow-v0.2.7-alpha.42/monochromatic-mpm-shadow-0.2.7-alpha.42-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "16c0ddcb0e7cc78863cf22e5d6ec082527bcf315241866606f91797b69179cf2"
         },
         "linux-x64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-mpm-shadow-v0.2.7-alpha.41/monochromatic-mpm-shadow-0.2.7-alpha.41-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "22932637c9116cca7345064361da36168cffa0f9a1c2d65acefdeb865342cb7a"
-        },
-        "linux-x64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-mpm-shadow-v0.2.7-alpha.41/monochromatic-mpm-shadow-0.2.7-alpha.41-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "22932637c9116cca7345064361da36168cffa0f9a1c2d65acefdeb865342cb7a"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-mpm-shadow-v0.2.7-alpha.42/monochromatic-mpm-shadow-0.2.7-alpha.42-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "3cbd5ebb172568bd8a01336cb5b0aceec68ddaa524f08c9c29510edd8f12b586"
         }
       }
     },
@@ -1690,5 +1682,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:699a159f2aaf1fd2be73b9109dd65d5d8faefe0cfba06066ba7da6f9c67f949d"
+  "digest": "sha256:69ca58ab0202b18a33222fc07c06fe73b192641d5c8e9bc5d7cffe8b480ef037"
 }
