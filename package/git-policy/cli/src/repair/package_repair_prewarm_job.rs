@@ -149,7 +149,8 @@ fn refusal_of_a_worktree_this_repository_does_not_register(item: &WorkItem) -> O
 
 /// What:
 ///  Fill every build directory one prewarm record names,
-/// awaited by the service's round.
+/// awaited by the service's round,
+/// with the bounds and the search path the program hands in.
 /// Why:
 ///   The add no longer does this work (`package_repair_prewarm.rs`);
 /// the record says which workspaces,
@@ -158,27 +159,14 @@ fn refusal_of_a_worktree_this_repository_does_not_register(item: &WorkItem) -> O
 /// so no metadata read is repeated here.
 /// A record whose payload cannot be read is a failure that says why,
 /// and one workspace that fails does not stop the others.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function prewarmAwaiting(item): Promise<Verdict>;
-/// ```
-pub async fn prewarm_awaiting(item: &WorkItem) -> Verdict {
-    return prewarm_awaiting_with(item, &RepairEnvironment::from_process()).await;
-}
-
-/// What:
-///  `prewarm_awaiting` with the environment handed over instead of read from the process.
-/// Why:
-///   The program lookup and the two bounds come from the process,
-/// which a control cannot change,
-/// so a control that proves where the worktree's own Cargo is found hands its own environment in.
+/// The environment arrives as a value,
+/// because a library that read the process for the program's own bounds could not stand beside another program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// prewarmAwaitingWith(item, environment);
 /// ```
-async fn prewarm_awaiting_with(
+pub(crate) async fn prewarm_awaiting_with(
     item: &WorkItem,
     environment: &RepairEnvironment,
 ) -> Verdict {

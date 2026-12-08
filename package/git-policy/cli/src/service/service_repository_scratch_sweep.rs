@@ -32,8 +32,6 @@
 //! start(commonDir); // returns at once
 //! ```
 
-/// One thread for this collection,
-/// and the sentence a machine writes when it refuses one.
 use crate::foundation::scoped_start::{
     refused_thread_sentence,
     spawn_named,
@@ -41,6 +39,11 @@ use crate::foundation::scoped_start::{
 /// What a collection does,
 /// and the rules it applies.
 use crate::foundation::scratch_location::sweep_repository_scratch;
+/// One thread for this collection,
+/// and the sentence a machine writes when it refuses one.
+/// The names the scratch places are made under,
+///  which this program states and the library spells none of.
+use crate::foundation::wrapper_names_old_and_new::SCRATCH_PLACES;
 /// A path,
 /// and what keeps one collection at a time for each directory.
 use std::path::{
@@ -195,7 +198,7 @@ pub fn start(common_dir: &Path) {
         crate::service::service_fault::hooks::run_on_any_thread(
             collection_point(owned.as_path()).as_str(),
         );
-        let removed: usize = sweep_repository_scratch(owned.as_path());
+        let removed: usize = sweep_repository_scratch(owned.as_path(), SCRATCH_PLACES);
         crate::foundation::diagnostic_log::debug(
             "repositoryScratchSweep",
             format!(

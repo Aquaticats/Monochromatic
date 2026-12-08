@@ -18,9 +18,12 @@
 //! const output = await runBoundedGitAwaiting({ command, arguments, windowMs, ceilingMs, graceMs, environment, input, cap });
 //! ```
 
+use crate::foundation::scratch_location::scratch_file;
 /// The anonymous output file of the run,
 /// made in the per-user scratch directory.
-use crate::foundation::scratch_location::scratch_file;
+/// The names the scratch places are made under,
+///  which this program states and the library spells none of.
+use crate::foundation::wrapper_names_old_and_new::SCRATCH_PLACES;
 use crate::lock::stopped_git_locks::LockLedger;
 /// A child this process owns through its pidfd.
 use crate::process::child_awaited_through_a_pidfd::{
@@ -50,6 +53,9 @@ use crate::push::child_watch_step_bounds_and_errors::{
 };
 /// The failure type of the auto-push coordination.
 use crate::push::one_push_attempt_and_its_failure::SingleFlightError;
+/// The window a run whose connection to a remote is open may show no sign of work for,
+///  which the program reads from the environment a command was started with.
+use crate::push::push_deadline_and_patience_settings::connected_window;
 /// The clock a wait is judged by,
 /// and its reading of the signs of work.
 use crate::push::push_progress::Clock;
@@ -143,11 +149,13 @@ pub struct QueryOutput {
 pub fn query_clock(
     pid: u32,
     window: Duration,
+    connected_window: Duration,
 ) -> Clock {
     return Clock::start(
         pid,
         Patience::Progress {
             stall: window,
+            connected: connected_window,
         },
     );
 }
@@ -228,8 +236,10 @@ pub(crate) async fn run_bounded_git_held(
         Err(refusal) => return Err(SingleFlightError::Start(refused_while_stopping(&refusal))),
     };
     let stop: Option<StopArm> = unfinished.take_arm();
-    let mut stdout: File = scratch_file(environment).map_err(SingleFlightError::Start)?;
-    let mut stderr: File = scratch_file(environment).map_err(SingleFlightError::Start)?;
+    let mut stdout: File =
+        scratch_file(environment, SCRATCH_PLACES).map_err(SingleFlightError::Start)?;
+    let mut stderr: File =
+        scratch_file(environment, SCRATCH_PLACES).map_err(SingleFlightError::Start)?;
     let for_stdout: File = stdout.try_clone().map_err(SingleFlightError::Start)?;
     let for_stderr: File = stderr.try_clone().map_err(SingleFlightError::Start)?;
     command
@@ -262,7 +272,7 @@ pub(crate) async fn run_bounded_git_held(
     let mut child: OwnedChild = adopt(started);
     let mut quiet: Option<Duration> = None;
     // The clock is made from the child's number before the wait borrows it.
-    let clock: Clock = query_clock(child.id(), window);
+    let clock: Clock = query_clock(child.id(), window, connected_window(environment));
     // The progress window and the total ceiling are two bounds: a silent command is stopped by the first, and one that keeps working without returning only by the second.
     let ended: Result<ExitStatus, StopCause> = match ceiling {
         Some(total) => match tokio::time::timeout(
