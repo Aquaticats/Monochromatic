@@ -15,6 +15,11 @@
 //! // const identity = await resolveGitWorktreeIdentity({ args, gitPath });
 //! ```
 
+// Named predicate for splitting output into lines;
+//  `&u8` borrows one byte.
+// The answer is the shared one: `is_line_feed_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+
 use crate::repo_read::git_metadata::{
     path_from_git_bytes,
     run_metadata_git,
@@ -197,7 +202,7 @@ pub fn parse_identity_and_common_directory(
     // const lines = stripGitLine(stdout).split('\n');
     // ```
     let mut lines: Vec<&[u8]> = Vec::<&[u8]>::new();
-    for line in strip_git_line(stdout).split(is_line_feed) {
+    for line in strip_git_line(stdout).split(is_line_feed_byte) {
         // A Windows Git may end lines with `\r\n`; the `\r` is not part of the value.
         lines.push(line.strip_suffix(b"\r").unwrap_or(line));
     }
@@ -256,12 +261,6 @@ pub fn parse_identity_and_common_directory(
         },
         None,
     ));
-}
-
-/// Named predicate for splitting output into lines;
-///  `&u8` borrows one byte.
-fn is_line_feed(byte: &u8) -> bool {
-    return *byte == b'\n';
 }
 
 /// What:

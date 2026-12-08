@@ -23,12 +23,20 @@
 //! ```
 
 use super::commit::remove_settled;
+/// The one reading of a command's own line that gives both the bound the wait keeps and the bound the line states.
+use super::support_observation_bound::line_bound_of;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::{
     Fixture,
     FixtureService,
 };
 use crate::support_fixture_service_start::start_fixture_service;
+/// A read of real Git under the bound of one fixture command,
+/// which ends it at the figure its own line states.
+use crate::support_native_git_command::native_git_within;
+/// The text `timeout` takes for one native Git command,
+/// which is the shared backstop.
+use crate::support_program_names_and_time_bound::NATIVE_GIT_BOUND_SECONDS;
 use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
@@ -37,6 +45,9 @@ use git_policy_cli::landing::service_work_acceptable_records_and_claims::work_di
 use git_policy_cli::landing::work_item_enqueue::enqueue;
 use git_policy_cli::landing::work_item_kinds_and_their_names::WorkKind;
 use git_policy_cli::landing::work_item_record::WorkItem;
+/// A command run to its end under a ceiling of its own,
+/// which is how every wait of this file is bounded.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::process::Output;
@@ -303,17 +314,31 @@ fn commit_and_time(
     );
     command.env("XDG_RUNTIME_DIR", &setup.service.runtime);
     let began: Instant = Instant::now();
-    let output: Output = command.output().expect("the wrapped commit runs");
+    // What: the bound the wrapped commit's own line states, read from that line rather than typed here.
+    // Why:  the commit runs under `timeout --signal=KILL 120`, and a wait that ended at another figure would report a
+    //       bound the command's line never made.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = lineBoundOf(command).kept;
+    // ```
+    let bound: Duration = line_bound_of(&command).kept;
+    // What: `output_of_within_bound` runs the command on this thread and ends it at `bound`, answering its `Output`.
+    // Why:  `Command::output` waits for the child with no end, so a commit that never answers would hold this measurement
+    //       and the whole suite with it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = outputOfWithinBound(command, bound);
+    // ```
+    let output: Output =
+        output_of_within_bound(&mut command, bound).expect("the wrapped commit runs");
     return (output, began.elapsed());
 }
 
 /// The commit the repository's branch names now.
 fn head(setup: &Setup) -> String {
-    let named: Output = crate::support_native_git_command::direct(&setup.fixture)
-        .current_dir(setup.repo.as_path())
-        .args(["rev-parse", "HEAD"])
-        .output()
-        .expect("real Git answers");
+    let named: Output = git(&setup.fixture, setup.repo.as_path(), &["rev-parse", "HEAD"]);
     return String::from_utf8_lossy(named.stdout.as_slice())
         .trim()
         .to_owned();
@@ -324,11 +349,12 @@ fn remote_has(
     setup: &Setup,
     commit: &str,
 ) -> bool {
-    let asked: Output = crate::support_native_git_command::direct(&setup.fixture)
-        .current_dir(setup.remote.as_path())
-        .args(["cat-file", "-e", format!("{commit}^{{commit}}").as_str()])
-        .output()
-        .expect("real Git answers");
+    let asked: Output = native_git_within(
+        &setup.fixture,
+        setup.remote.as_path(),
+        &["cat-file", "-e", format!("{commit}^{{commit}}").as_str()],
+        NATIVE_GIT_BOUND_SECONDS,
+    );
     return asked.status.success();
 }
 
