@@ -167,6 +167,7 @@ async function readLogIdentity(
   };
 }
 
+
 /**
  Keeps the newest whole records of a window, dropping a partial one at each end.
 
@@ -249,7 +250,11 @@ async function trimOpenedLog(
   /**
    Byte size and identity of the log as it stands, before anything is written.
    */
-  const { size: bytesBefore, dev: deviceRead, ino: inodeRead, } = await handle.stat();
+  const {
+    size: bytesBefore,
+    dev: deviceRead,
+    ino: inodeRead,
+  } = await handle.stat();
   if (bytesBefore <= SHADOW_LOG_MAX_BYTES) {
     return {
       bytesBefore,
@@ -306,22 +311,16 @@ async function trimOpenedLog(
   /**
    What the log's path holds now, asked immediately before the rename.
    */
-  let identityNow: ShadowLogIdentity;
-  try {
-    identityNow = await readCurrentIdentity({ logPath, },);
-  } catch (error) {
-    await unlink(temporaryPath,);
-    throw error;
-  }
+  const identityNow = await readCurrentIdentity({ logPath, },);
   /**
    Whether the path still holds the file the window was read from, at the size it
    was read. Size alone is not enough: another trim of the same log replaces the
    file without appending to it, and its kept records can add up to the same byte
    count.
    */
-  const stillTheSameLog = identityNow.size === bytesBefore
-    && identityNow.device === deviceRead
-    && identityNow.inode === inodeRead;
+  const stillTheSameLog = (identityNow.size === bytesBefore)
+    && (identityNow.device === deviceRead)
+    && (identityNow.inode === inodeRead);
   if (!stillTheSameLog) {
     await unlink(temporaryPath,);
     loggerForTrim.warn(

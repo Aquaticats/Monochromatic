@@ -4,8 +4,9 @@
  The writer's own suite holds the three controls the owner's rule turns on:
  an append with no new hit writes no bytes, a log past the bound is trimmed to
  whole newest records, and an append beside the trim loses nothing. This file
- holds the bound itself: where its numbers come from, and what a trim does to a
- log at each edge.
+ holds the bound itself: where its numbers come from, what a trim does to a log
+ at each edge, and the two cases where the log changed between the trim's read and
+ its rename.
  @module
  */
 

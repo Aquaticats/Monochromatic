@@ -220,10 +220,11 @@ function isTheSameLog(
     readonly identityNow: ShadowLogIdentity;
   },
 ): boolean {
-  return identityNow.size === window.size
-    && identityNow.device === window.device
-    && identityNow.inode === window.inode;
+  return (identityNow.size === window.size)
+    && (identityNow.device === window.device)
+    && (identityNow.inode === window.inode);
 }
+
 
 /**
  Reads the log's last {@link SHADOW_LOG_KEPT_BYTES} bytes.
@@ -252,7 +253,11 @@ async function readKeptWindow(
    Byte size and identity of the log, which place the window's start and name the
    file it came from.
    */
-  const { size, dev, ino, } = await handle.stat();
+  const {
+    size,
+    dev,
+    ino,
+  } = await handle.stat();
   /**
    Offset of the window's first byte, clamped so a log inside the bound reads whole.
    */
@@ -409,13 +414,7 @@ async function trimOpenedLog(
   /**
    What the log's path holds now, asked immediately before the rename.
    */
-  let identityNow: ShadowLogIdentity;
-  try {
-    identityNow = await readCurrentIdentity({ logPath, },);
-  } catch (error) {
-    await unlink(temporaryPath,);
-    throw error;
-  }
+  const identityNow = await readCurrentIdentity({ logPath, },);
   if (!isTheSameLog({
     window,
     identityNow,
