@@ -126,8 +126,8 @@ so neither record decides anything for the module itself.
 
 ## The 9 folders with neither sentence
 
-Measured on this branch's base,
-`af6b5b5ee3`:
+Measured on `main` at `03f62639ba`,
+the tip this round merged before its last checks:
 the 79 old index files of `src/native` name files that reach 121 target folders,
 80 of which the page's section holds and 32 of which the data's `new_target_folders` holds,
 so 9 have neither.
@@ -225,30 +225,30 @@ so a caller keeps it on `package/git-policy/cli/doc/the-top-docs-of-the-folder-i
 
 ## Measured on the branch's base
 
-`main` at `af6b5b5ee3`,
+`main` at `03f62639ba`,
 with `src/native` holding 79 old index files,
 measured by `node` scripts the round kept in its own scratch folder:
 
-- the 79 index files hold 23,693 lines,
-  of which 10,152 are top-doc lines,
-  2,682 are `mod` lines,
-  and 327 are `use` items over 1,738 lines,
-  317 of those items `pub`,
-  as 306 `pub use` and 11 `pub(crate) use`;
+- the 79 index files hold 23,729 lines,
+  of which 10,155 are top-doc lines,
+  2,683 are `mod` lines,
+  and 347 are `use` items over 1,762 lines,
+  338 of those items `pub`,
+  as 327 `pub use` and 11 `pub(crate) use`;
 - by the tool's own index rule,
   33 of the 79 go to one target folder,
   24 go to several,
   and 22 have no target;
-- the module run over the 24 answers 148 index texts carrying 1,653 list entries,
+- the module run over the 24 answers 148 index texts carrying 1,654 list entries,
   refuses 15 lines,
   and reports 3 target folders that receive no declared module.
   Those 3 are the two child folders of `native/health` and the relay folder of `native/invocation`,
   whose `mod` lines are among the 15 refused;
-- the module run over all 79 answers without throwing and refuses 385 lines:
-  198 code in the index,
-  179 naming no placed module,
+- the module run over all 79 answers without throwing and refuses 409 lines:
+  197 code in the index,
+  204 naming no placed module,
   and 8 it cannot read.
-  The 198 stand in `native/invocation/typed_network_command_relay`,
+  The 197 stand in `native/invocation/typed_network_command_relay`,
   `native/source_guard` and `native/testing`,
   which the linter does not read or which move whole.
   Of the 8 it cannot read,
