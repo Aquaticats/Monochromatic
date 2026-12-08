@@ -330,6 +330,58 @@ pub fn scratch_steps_json(entries: &[ScratchStepFacts]) -> String {
     return format!("[{}]", members.join(","));
 }
 
+/// The word written for a release a service did not announce (the services of the earliest releases sent no release).
+pub const UNANNOUNCED: &str = "unannounced";
+
+/// What:
+///  What the client did to reach a service that speaks its protocol and was started from its release.
+/// Why:
+///   The 17-second commit began with a service of another release being asked to retire;
+/// the tries,
+/// the wait for a start,
+/// the
+///  retires sent and the releases that answered tell that apart from a slow landing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ReachTrace = { tries: number; refused: number; startWaited: number; retiresSent: number; releasesSeen: string[]; answeredBy?: string };
+/// ```
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct ReachTrace {
+    /// Connection attempts made,
+    /// each one a `connect` call.
+    pub tries: usize,
+    /// Attempts that found nothing listening or no greeting,
+    /// which is the service being started by the manager.
+    pub refused: usize,
+    /// Time from the first attempt of a reach to the greeting,
+    /// summed over the reaches that needed more than one attempt.
+    pub start_waited: Duration,
+    /// Retire messages sent to services of another release.
+    pub retires_sent: usize,
+    /// The release of every greeting,
+    /// in the order received,
+    /// without repeats.
+    pub releases_seen: Vec<String>,
+    /// The release of the service that finally took the request.
+    pub answered_by: Option<String>,
+    /// Time spent reaching,
+    /// retire rounds included.
+    pub elapsed: Duration,
+}
+
+impl ReachTrace {
+    /// Notes the release a greeting named.
+    pub fn saw_release(
+        &mut self,
+        release: Option<&str>,
+    ) {
+        let word: String = release.unwrap_or(UNANNOUNCED).to_string();
+        if !self.releases_seen.contains(&word) {
+            self.releases_seen.push(word);
+        }
+    }
+}
 /// When a connection was accepted and how long its request line took to arrive.
 #[derive(Clone, Copy, Debug)]
 pub struct Arrival {

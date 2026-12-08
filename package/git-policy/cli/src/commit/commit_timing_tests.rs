@@ -26,7 +26,7 @@ use super::{
 use crate::command::command_test_support::fixture;
 /// The record and its writer.
 use crate::service::service_timing_records::PreparePart;
-use crate::commit::commit_reach_trace::{
+use crate::service::service_timing_records::{
     ReachTrace,
     UNANNOUNCED,
 };

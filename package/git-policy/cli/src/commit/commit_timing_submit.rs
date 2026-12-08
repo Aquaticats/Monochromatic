@@ -17,7 +17,7 @@
 
 /// What the client did to reach a service that speaks this release,
 /// with the waits that reaching cost.
-use crate::commit::commit_reach_trace::ReachTrace;
+use crate::service::service_timing_records::ReachTrace;
 /// The landing figures the service answers with,
 /// which this trace carries.
 use crate::service::service_protocol_messages_and_name_checks::LandingFigures;

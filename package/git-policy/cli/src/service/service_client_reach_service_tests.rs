@@ -333,7 +333,7 @@ fn the_first_inactive_answer_asks_the_manager_to_start_the_unit() {
                 &config(socket.as_str(), unit.as_str(), socket_unit.as_str()),
                 &mut std::io::sink(),
                 &mut announced,
-                &mut crate::commit::commit_reach_trace::ReachTrace::default(),
+                &mut crate::service::service_timing_records::ReachTrace::default(),
                 false,
             );
             let asked_of_the_manager: Vec<String> = asked();
@@ -404,7 +404,7 @@ fn a_unit_the_manager_holds_no_such_unit_for_is_asked_to_start() {
                 &config(socket.as_str(), unit.as_str(), socket_unit.as_str()),
                 &mut std::io::sink(),
                 &mut announced,
-                &mut crate::commit::commit_reach_trace::ReachTrace::default(),
+                &mut crate::service::service_timing_records::ReachTrace::default(),
                 false,
             );
             let asked_of_the_manager: Vec<String> = asked();
@@ -466,7 +466,7 @@ fn a_manager_that_cannot_be_asked_names_itself_and_asks_for_no_start() {
                 &settings,
                 &mut notices,
                 &mut announced,
-                &mut crate::commit::commit_reach_trace::ReachTrace::default(),
+                &mut crate::service::service_timing_records::ReachTrace::default(),
                 false,
             )
             .expect_err("nothing answers and no manager can start anything");
@@ -592,7 +592,7 @@ fn a_service_of_another_release_that_will_not_stop_asks_the_manager_for_nothing_
                 &settings,
                 &mut std::io::sink(),
                 &mut announced,
-                &mut crate::commit::commit_reach_trace::ReachTrace::default(),
+                &mut crate::service::service_timing_records::ReachTrace::default(),
                 false,
             )
             .expect_err("a service of another release that will not stop ends the command");
@@ -674,7 +674,7 @@ fn a_service_of_another_release_that_outlasts_the_bound_ends_the_command() {
                 &settings,
                 &mut notices,
                 &mut announced,
-                &mut crate::commit::commit_reach_trace::ReachTrace::default(),
+                &mut crate::service::service_timing_records::ReachTrace::default(),
                 false,
             );
             assert!(
@@ -762,7 +762,7 @@ fn a_greeting_four_seconds_late_lands_the_commit_and_nothing_is_restarted() {
                 &settings,
                 &mut std::io::sink(),
                 &mut announced,
-                &mut crate::commit::commit_reach_trace::ReachTrace::default(),
+                &mut crate::service::service_timing_records::ReachTrace::default(),
                 false,
             )
             .expect("a greeting that is late still lands the commit");
@@ -832,7 +832,7 @@ fn a_unit_that_never_greets_ends_the_wait_at_the_start_ceiling_and_nothing_is_as
                 &settings,
                 &mut std::io::sink(),
                 &mut announced,
-                &mut crate::commit::commit_reach_trace::ReachTrace::default(),
+                &mut crate::service::service_timing_records::ReachTrace::default(),
                 false,
             );
             let asked_of_the_manager: Vec<String> = asked();
@@ -937,7 +937,7 @@ fn a_running_unit_that_greets_nothing_ends_the_wait_without_a_restart() {
                 &settings,
                 &mut notices,
                 &mut announced,
-                &mut crate::commit::commit_reach_trace::ReachTrace::default(),
+                &mut crate::service::service_timing_records::ReachTrace::default(),
                 false,
             );
             let asked_of_the_manager: Vec<String> = asked();
@@ -1059,7 +1059,7 @@ fn an_address_that_answers_nothing_with_no_manager_to_ask_is_named_truly() {
                 &settings,
                 &mut notices,
                 &mut announced,
-                &mut crate::commit::commit_reach_trace::ReachTrace::default(),
+                &mut crate::service::service_timing_records::ReachTrace::default(),
                 false,
             )
             .expect_err("nothing answered, so nothing is reached");
@@ -1158,7 +1158,7 @@ fn an_address_nothing_listens_on_is_the_service_that_did_not_start() {
                 &settings,
                 &mut std::io::sink(),
                 &mut announced,
-                &mut crate::commit::commit_reach_trace::ReachTrace::default(),
+                &mut crate::service::service_timing_records::ReachTrace::default(),
                 false,
             )
             .expect_err("nothing listens, so nothing is reached");
@@ -1221,7 +1221,7 @@ fn a_unit_the_manager_calls_failed_is_asked_to_start_again_and_the_service_is_re
                 &config(socket.as_str(), unit.as_str(), socket_unit.as_str()),
                 &mut std::io::sink(),
                 &mut announced,
-                &mut crate::commit::commit_reach_trace::ReachTrace::default(),
+                &mut crate::service::service_timing_records::ReachTrace::default(),
                 false,
             );
             let asked_of_the_manager: Vec<String> = asked();
@@ -1362,7 +1362,7 @@ fn the_notice_of_a_wait_with_no_manager_reaches_the_person_before_the_wait_ends(
                 &settings,
                 &mut notices,
                 &mut announced,
-                &mut crate::commit::commit_reach_trace::ReachTrace::default(),
+                &mut crate::service::service_timing_records::ReachTrace::default(),
                 false,
             )
             .expect_err("nothing answered, so nothing is reached");
@@ -1459,7 +1459,7 @@ fn a_start_the_manager_reports_as_under_way_is_not_described_as_never_asked_for(
                 &settings,
                 &mut std::io::sink(),
                 &mut announced,
-                &mut crate::commit::commit_reach_trace::ReachTrace::default(),
+                &mut crate::service::service_timing_records::ReachTrace::default(),
                 false,
             )
             .expect_err("nothing greets while the manager says a start is under way");
@@ -1535,7 +1535,7 @@ fn a_unit_the_manager_holds_no_such_unit_for_is_not_described_as_a_manager_that_
                 &settings,
                 &mut std::io::sink(),
                 &mut announced,
-                &mut crate::commit::commit_reach_trace::ReachTrace::default(),
+                &mut crate::service::service_timing_records::ReachTrace::default(),
                 false,
             )
             .expect_err("nothing answers, and the manager holds no such unit");
@@ -1849,8 +1849,8 @@ fn a_client_keeps_a_service_of_a_newer_release_and_asks_it_to_leave_not_once() {
             );
             let mut notices: Vec<u8> = Vec::new();
             let mut announced: bool = false;
-            let mut trace: crate::commit::commit_reach_trace::ReachTrace =
-                crate::commit::commit_reach_trace::ReachTrace::default();
+            let mut trace: crate::service::service_timing_records::ReachTrace =
+                crate::service::service_timing_records::ReachTrace::default();
             let reader = reach_current(&settings, &mut notices, &mut announced, &mut trace, false)
                 .expect("a service of a newer release is kept, so this command is served");
             drop(reader);
@@ -1939,8 +1939,8 @@ fn a_client_replaces_a_service_of_an_older_release() {
             );
             let mut notices: Vec<u8> = Vec::new();
             let mut announced: bool = false;
-            let mut trace: crate::commit::commit_reach_trace::ReachTrace =
-                crate::commit::commit_reach_trace::ReachTrace::default();
+            let mut trace: crate::service::service_timing_records::ReachTrace =
+                crate::service::service_timing_records::ReachTrace::default();
             let reader = reach_current(&settings, &mut notices, &mut announced, &mut trace, false)
                 .expect("the older service is asked to leave and this release's program serves the command");
             drop(reader);
@@ -2012,8 +2012,8 @@ fn a_service_of_another_release_is_asked_to_retire() {
             );
             let mut notices: Vec<u8> = Vec::new();
             let mut announced: bool = false;
-            let mut trace: crate::commit::commit_reach_trace::ReachTrace =
-                crate::commit::commit_reach_trace::ReachTrace::default();
+            let mut trace: crate::service::service_timing_records::ReachTrace =
+                crate::service::service_timing_records::ReachTrace::default();
             let failure: ClientFailure =
                 reach_current(&settings, &mut notices, &mut announced, &mut trace, false)
                     .expect_err("a service that will not leave ends the command");
