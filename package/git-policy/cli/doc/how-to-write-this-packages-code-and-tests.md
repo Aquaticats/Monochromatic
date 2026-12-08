@@ -611,8 +611,9 @@ the writer holds every field the grammar holds,
 and `publish` reads the record back through the grammar's parser before it lands,
 so no control can plant a plan the design refuses.
 That file is included by `#[path]` in both test targets,
-and each crate declares `the_destruction_plans_writer` so the shared file can
-name the writer's items;
+and the files that plant a plan name the writer's items at the modules they stand in,
+`worktree_clone_removal_proof_and_plan::plan_record` and `...::plan_words`,
+because the index that re-exported them was removed on 2026-12-08 (`1b61e2b2dd`);
 `testing/a_planted_plans_snapshot_line.rs` adds the lines of a later history and
 stays in the library,
 because the binary controls plant a first write and nothing else.
