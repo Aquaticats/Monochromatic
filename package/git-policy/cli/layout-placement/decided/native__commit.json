@@ -1,0 +1,8 @@
+{
+  "native/commit/commit_carried_additions.rs": {
+    "crate": "cli",
+    "folder": "the_commit_command",
+    "file": "commit_carried_additions",
+    "why": "It puts the selected additions an explicit-path commit carries into the commit's private index, which the commit command builds in this folder."
+  }
+}
