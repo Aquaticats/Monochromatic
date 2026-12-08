@@ -158,6 +158,7 @@ export const UNBOUNDED_WAIT_LEDGER_FOLDER: string = 'test_waits_not_yet_bounded'
  The guard that reads that ledger, whose presence is what makes an empty ledger a reading rather than a missing file.
  */
 export const WAIT_GUARD: string = 'every_test_wait_is_bounded_tests.rs';
+
 /**
  The repository linter's own configuration, which round 2 hands it so the exemptions are the project's.
  */

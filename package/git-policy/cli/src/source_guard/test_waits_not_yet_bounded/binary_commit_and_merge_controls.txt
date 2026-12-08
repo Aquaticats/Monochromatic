@@ -1,5 +1,5 @@
 # The child waits of this crate's test sources under `binary/` that the round of the commit and merge controls
-# the round `binary-commit-and-merge-controls` pays, and that are given no bound yet.
+# (`binary-commit-and-merge-controls`) pays, and that are given no bound yet.
 # One round of the split owns this file, and the split command's round 12 counts its entries.
 # One line per site, four fields cut at the `|`: the file's path relative to `src`, the function the
 # wait stands in, the call that waits as `WAIT_CALLS` spells it, and why the site is not moved onto the
