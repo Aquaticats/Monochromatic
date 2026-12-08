@@ -19,6 +19,7 @@ use crate::cargo_run::{
     CargoRunner,
 };
 use crate::http::RegistryError;
+use crate::git_base::LockBaseRead;
 use crate::install::{
     InstallError,
     InstallReport,
@@ -837,8 +838,8 @@ fn frozen_under_trust_lockfile(
         // `Ok(...)`: builds the success or the failure variant of a `Result`.
         // `.clone()`: an independent owned copy.
         // Constructor `Box::new(`: an empty owned collection or a boxed value.
-        return Ok(Box::new(move |_crate_dir: &str| -> String {
-            return text.clone();
+        return Ok(Box::new(move |_crate_dir: &str| -> LockBaseRead {
+            return LockBaseRead::Text(text.clone());
         }));
     };
     return install_rust_lockfiles(&InstallRequest {

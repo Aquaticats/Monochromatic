@@ -142,9 +142,28 @@ use crate::verify::{
     ALL_ENTRIES_SCOPE,
     is_verified,
 };
+/// What:
+/// `use crate::git_base::LockBaseRead;` imports what a read of a base lockfile answered.
+/// Why:
+/// The reader this module names answers that value,
+/// so a lockfile the base does not hold is told apart from one the base could not be read for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LockBaseRead } from 'crate/git_base';
+/// ```
+use crate::git_base::LockBaseRead;
 
-/// A reader of one crate root's lockfile text at the base revision.
-pub type LockBaseReader = Box<dyn Fn(&str) -> String>;
+/// What:
+/// A reader of one crate root's lockfile at the base revision:
+/// which of the three states of `LockBaseRead` the base answers there
+/// (a text,
+/// no lockfile,
+/// or a read that did not answer).
+/// Why:
+/// A bare text could not tell a lockfile the base does not hold from one the base could not be read for,
+/// and reading the second as the first checks every version in it as new since the base.
+pub type LockBaseReader = Box<dyn Fn(&str) -> LockBaseRead>;
 
 /// Makes a `LockBaseReader`,
 /// or says why the base cannot be read.

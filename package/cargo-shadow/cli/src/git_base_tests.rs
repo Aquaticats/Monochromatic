@@ -27,8 +27,9 @@ use std::process::Command;
 /// The control below names the bound it gives its stand-in program.
 use std::time::Duration;
 
-// Imports `crate::git_base::{git_lock_reader_at, resol...`.
+// Imports `crate::git_base::{LockBaseRead, git_lock_reader_at, resol...`.
 use crate::git_base::{
+    LockBaseRead,
     git_lock_reader_at,
     resolve_trust_base,
 };
@@ -270,18 +271,24 @@ fn without_an_upstream_the_base_is_origin_main_and_without_a_remote_it_is_head()
     assert_eq!(alone.spelling, "HEAD");
 }
 
-/// The reader names a commit and reads the lockfile text there,
-/// empty when it did not exist.
+/// The reader names a commit and reads the lockfile there:
+/// the text the base holds,
+/// or the value that says it holds none there.
 #[test]
-fn the_reader_reads_a_lockfile_at_the_commit_and_an_absent_one_as_empty() {
+fn the_reader_reads_a_lockfile_at_the_commit_and_an_absent_one_as_the_absent_value() {
     let (_root, work, pushed, _local) = repository_ahead_of_its_upstream();
     // Borrow `&work`: lends the value without copying or giving it away.
     let read = git_lock_reader_at(&work, &pushed);
 
+    let held: LockBaseRead = read("package/a/one");
+    // `matches!`: says whether a value is one variant, and can bind that variant's parts for a further test.
     // Macro `assert!`: builds or prints text (or a list) from a template.
-    assert!(read("package/a/one").starts_with("pushed lock"));
+    assert!(
+        matches!(&held, LockBaseRead::Text(text) if text.starts_with("pushed lock")),
+        "the lockfile the base holds is not read as its own text: {held:?}"
+    );
     // Macro `assert_eq!`: builds or prints text (or a list) from a template.
-    assert_eq!(read("package/a/two"), "");
+    assert_eq!(read("package/a/two"), LockBaseRead::Absent);
 }
 
 /// The variable that names the folder the stand-in `git` of the control below lives in,
@@ -333,11 +340,10 @@ fn a_base_lockfile_the_read_did_not_answer_for_is_not_read_as_an_absent_one() {
             PathBuf::from(std::env::var(STAND_IN_FOLDER_VARIABLE).expect("the stand-in's folder"));
         // Borrow `&root`: lends the value without copying or giving it away.
         let read = git_lock_reader_at(&root, "the-base");
-        // `.is_empty()`: says whether the text has no characters, which is the reading an absent lockfile gave on `main`.
-        let answer: String = read("package/a/one");
+        let answer: LockBaseRead = read("package/a/one");
         // Macro `assert!`: builds or prints text (or a list) from a template.
         assert!(
-            !answer.is_empty(),
+            !matches!(answer, LockBaseRead::Absent),
             "a read that did not answer was read as an absent lockfile at the base: {answer:?}"
         );
         return;
@@ -413,12 +419,12 @@ fn a_lockfile_the_base_does_not_hold_is_still_read_as_absent_and_leaves_no_line(
         let commit: String = std::env::var(BASE_COMMIT_VARIABLE).expect("the base commit");
         // Borrow `&work`: lends the value without copying or giving it away.
         let read = git_lock_reader_at(&work, &commit);
-        // `.is_empty()`: says whether the text has no characters, which is the reading an absent lockfile gives.
-        let answer: String = read("package/a/two");
-        // Macro `assert!`: builds or prints text (or a list) from a template.
-        assert!(
-            answer.is_empty(),
-            "a lockfile the base does not hold is not read as an absent one: {answer:?}"
+        let answer: LockBaseRead = read("package/a/two");
+        // Macro `assert_eq!`: builds or prints text (or a list) from a template.
+        assert_eq!(
+            answer,
+            LockBaseRead::Absent,
+            "a lockfile the base does not hold is not read as an absent one"
         );
         return;
     }

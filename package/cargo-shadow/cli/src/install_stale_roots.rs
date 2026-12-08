@@ -146,6 +146,18 @@ use crate::install_verify::{
     verification_scope,
 };
 /// What:
+/// `use crate::git_base::LockBaseRead;` imports what a read of the base's lockfile answered.
+/// Why:
+/// The baseline this file builds from those reads may rest on a lockfile the base holds,
+/// or on none;
+/// it may not rest on a read that did not answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LockBaseRead } from 'crate/git_base';
+/// ```
+use crate::git_base::LockBaseRead;
+/// What:
 /// `use crate::journal::run_recording;` imports the runner that records what a cargo call wrote.
 /// Why:
 /// The offline update of a root is recorded,
@@ -521,8 +533,26 @@ pub(crate) fn update_stale_roots(
             // Typed binding: `texts: Vec<String>`.
             // Constructor `Vec::new()`: an empty owned collection or a boxed value.
             let mut texts: Vec<String> = Vec::new();
+            // What: `unreadable` collects the crate roots whose read of the base's lockfile did not answer.
+            // Why: a baseline that rests on such a read would move a refused release aside against a base nobody read, and write a lockfile for it.
+            let mut unreadable: Vec<String> = Vec::new();
             for dir in request.crate_dirs {
-                texts.push(reader(dir));
+                // `match`: picks the arm whose pattern fits the value.
+                match reader(dir) {
+                    // `LockBaseRead::Text(...)`: the base holds that lockfile, and this is its text.
+                    LockBaseRead::Text(text) => texts.push(text),
+                    // `LockBaseRead::Absent`: the base holds no lockfile for that crate root, which reads as the empty text.
+                    LockBaseRead::Absent => texts.push(String::new()),
+                    // `LockBaseRead::Unreadable`: the read did not answer, and the line printed beside it says why.
+                    LockBaseRead::Unreadable => unreadable.push(format!(
+                        "the lockfile of the verification base could not be read for the crate root {dir}, so the versions new since the base cannot be told; the warning above says what happened to that read"
+                    )),
+                }
+            }
+            if !unreadable.is_empty() {
+                // What: `io_message(text)` wraps an error text as `InstallError::Io`, which the update reports as an operational failure.
+                // Why: the update cannot go on from a base nobody read, and its own error type has no variant for a read of the base.
+                return Err(io_message(unreadable.join("\n")));
             }
             texts
         } else {
