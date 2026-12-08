@@ -67,9 +67,9 @@
   },
   "native/repo_read/the_output_a_captured_query_gives.rs": {
     "crate": "cli",
-    "folder": "what_each_git_command_accepts",
+    "folder": "running_git_for_a_transaction",
     "file": "the_output_a_captured_query_gives",
-    "why": "It is the status and the two streams one captured Git query hands back, a shape the files that say what each Git command accepts name, and its own doc says it names nothing of that folder back."
+    "why": "It is the status and the two streams one captured Git query hands back, which the runner that starts Git for a transaction answers with."
   },
   "native/repo_read/the_switch_that_turns_the_answers_off.rs": {
     "crate": "cli",
