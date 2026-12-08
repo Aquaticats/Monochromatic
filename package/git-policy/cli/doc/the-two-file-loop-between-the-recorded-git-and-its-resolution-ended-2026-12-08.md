@@ -431,3 +431,132 @@ and `mise exec -- mvm --backend ovh list --prefix if-` answered `no VM begins th
   a label may be written only after `mvm destroy` answered done,
   and `mise exec -- mvm --backend ovh list --prefix if-` answered
   `no VM begins this round's prefix` after that destroy.
+
+## The runs after the re-export removal merged, at this branch's tip
+
+The round that removes the re-exports outside index files merged as `c1d16c93bf`
+(2026-12-08T07:24:25-05:00),
+and this round merged `main` at `fa5b401da7` on top of it,
+which is the merge `ab485fb95b`.
+That merge changed no line of this round's files by hand:
+its `use` lines already named the module that defines each item,
+and `cargo check` found no path that went through a removed re-export.
+
+Every run below is at `ab485fb95b`,
+which is this branch's last commit that changes Rust,
+and each log's first line is `git rev-parse HEAD`,
+and its last line is the call's exit status.
+
+- `cargo check` for every target (`native:rented:check`),
+  exit 0,
+  two `Finished` lines,
+  `in 38.53s` for the crate and `in 7.92s` for the fuzz sidecar,
+  with no `E0432`,
+  `E0425` or `E0433` line,
+  and 5398 MiB in use at the machine's highest;
+- clippy for every target with warnings denied (`native:rented:clippy`),
+  exit 0,
+  `Finished` the dev profile `in 49.37s`,
+  with 6236 MiB at its highest;
+- the format check on a rented machine,
+  whose tree carries `clippy.toml` and no `rustfmt.toml`,
+  so this round pushed the repository's own `rustfmt.toml` into it,
+  and whose prepared toolchain carries clippy and not rustfmt,
+  so this round added that component on its own machine:
+  `FMT_EXIT=0`;
+- the whole library target with no filter (`native:rented:test`),
+  whose own action log ends `DONE=0`:
+  `12587 tests run: 12587 passed (1 slow), 61 skipped`,
+  so every control of the library is green on this tip,
+  and the control that was red once passed here too.
+  The local call prints exit 1 because its follower was killed by `SIGTERM`
+  after the Summary line,
+  which its own refusal names;
+- the whole `source_guard` module (`native:rented:test` with `source_guard::`),
+  exit 0,
+  `292 tests run: 292 passed, 12356 skipped`;
+- the executable's test target with no filter (`native:rented:test:binary`),
+  `1557 tests run: 1552 passed (5 slow), 5 failed, 4 skipped`.
+  The five reds are `main`'s own,
+  and none of them is this round's:
+  `fault_trace::a_service_killed_at_each_openat_leaves_a_recoverable_repository`,
+  `fault_trace::a_service_killed_at_each_rename_leaves_a_recoverable_repository`,
+  `service_pruned::content_removed_before_landing_fails_plainly_beside_a_replace_ref`,
+  `service_pruned::content_removed_before_landing_fails_plainly_without_reading_the_worktree_again`,
+  and `service_pruned::content_removed_while_staged_fails_plainly_without_reading_the_worktree_again`.
+
+## The two commands, once on this tip and once on `origin/main`
+
+`split:loops` at this tip (`ab485fb95b`):
+
+```text
+read 4573 source files: 2575 the build compiles and 1998 only a test-gated declaration reaches
+loops between files: 10 of two or more, holding 96 of the 2575 release files
+loops between target folders: 1 of two or more, holding 110 of the 126 folders the placement data gives the release files
+loops between groups: 1 of two or more, read from package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json; 1 folders of the graph are in no group of that data
+pairs of target folders that use each other: 105; CODE ends 76 (76 by a loop between files and 0 because no set of files ends it without moving every file of one folder), ROW ends 29
+```
+
+`split:loops` on `origin/main` at `415710dbad`,
+read by its own command in a throwaway worktree of it:
+
+```text
+read 4573 source files: 2575 the build compiles and 1998 only a test-gated declaration reaches
+loops between files: 11 of two or more, holding 98 of the 2575 release files
+loops between target folders: 1 of two or more, holding 110 of the 126 folders the placement data gives the release files
+loops between groups: 1 of two or more, read from package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json; 1 folders of the graph are in no group of that data
+pairs of target folders that use each other: 105; CODE ends 77 (77 by a loop between files and 0 because no set of files ends it without moving every file of one folder), ROW ends 28
+```
+
+Comparing the two as data:
+
+- the only loop `main` holds and this tip does not is this round's,
+  `invocation/real_git.rs` with `invocation/real_git_resolution.rs`;
+- no loop stands on this tip that `main` does not hold;
+- the folder loop and the group loop are the same on both,
+  of 110 folders and of 34 groups;
+- the two arms hold the same 105 pairs,
+  and one changes its word,
+  which is the pair `cli/converting_a_linked_worktree` with `cli/finding_the_real_git_program`.
+  That pair reads `CODE` on `main`,
+  because this loop holds it there,
+  and reads `ROW` here,
+  ended by moving `src/worktree/worktree_convert_candidate.rs`;
+- no count rose.
+  10 loops stand against 11,
+  96 files in loops against 98,
+  and 105 pairs on both.
+
+`split:left` at this tip reads thirteen lines,
+of which 3 rounds are done:
+
+```text
+thirteen rounds: 3 read done, 10 not done
+```
+
+and its round-6 line reads:
+
+```text
+round 6 split-flat-re-exports: not done (read 4573 source files; 11 re-export lines in 4 files stand outside an index file)
+```
+
+`split:left` on `origin/main` at `415710dbad` reads thirteen lines too,
+with 4 rounds done,
+and its round-6 line reads:
+
+```text
+round 6 split-flat-re-exports: done (read 4573 source files; no re-export stands outside an index file)
+```
+
+Those two lines differ for the command's version and not for the tree,
+measured both ways round:
+
+- this tip's own command reading `origin/main`'s worktree,
+  prints the same thirteen lines it prints on this tip,
+  round 6 included,
+  and the only text that differs is that round 2's file list is printed as an absolute path under the folder given;
+- `origin/main`'s own command reading this tip's tree,
+  prints `round 6 ... done` there as well.
+
+So no re-export stands outside an index file in either tree by the current reading,
+and no line of `split:left` rose by this round.
