@@ -125,7 +125,9 @@ pub fn engine_failure_code_name(code: EngineFailureCode) -> &'static str {
 /// by the code's wire spelling.
 /// Why:
 ///   An engine failure stops the command before Git runs;
-/// the person needs to know whether to retry, fix a file, or report a defect.
+/// the person needs to know whether to retry,
+/// fix a file,
+/// or report a defect.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
