@@ -45,7 +45,7 @@ use std::path::{
 
 /// Create one empty fixture directory owned by this test process and test name.
 fn fixture(name: &str) -> PathBuf {
-    return crate::testing::test_support::fixture_with_prefix("native-kept-names", name);
+    return crate::testing::disposable_test_folders::fixture_with_prefix("native-kept-names", name);
 }
 
 /// What:
@@ -66,7 +66,8 @@ fn settle_within(
     common_dir: &Path,
 ) {
     // The fixture root holds only directories named after tests, so it is a process table that lists no process.
-    let proc_root: PathBuf = crate::testing::test_support::fixture_root();
+    let proc_root: PathBuf =
+        crate::testing::fixture_support_shared_by_both_test_targets::fixture_root();
     let surroundings: FoldSurroundings = FoldSurroundings {
         earlier_journals_folder: None,
         proc_root,

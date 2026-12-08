@@ -44,20 +44,10 @@ use super::push_failure_notice_record_parsed::{
     ParsedRecord,
     parse_record,
 };
-/// Import what only the controls read:
-/// the display cap they cut to and the masking whose result they assert on.
-#[cfg(test)]
-pub(crate) use super::push_failure_notice_record_text::LONGEST_REASON;
 /// Import the part of a record's name that belongs to one branch,
 /// which the controls read.
 #[cfg(test)]
 use super::push_failure_notice_record_text::branch_prefix;
-/// Publish the field names this module and the module that words a notice write records with.
-pub(crate) use super::push_failure_notice_record_text::{
-    ADDRESS_FIELD,
-    BRANCH_FIELD,
-    COMMIT_FIELD,
-};
 /// Import the first lines a record can carry,
 /// the kinds they name,
 /// and the record's name in its directory.
@@ -94,6 +84,9 @@ use crate::push::push_failure_notice_claimed_by_one_command::{
     record_of_claim,
     take_over,
 };
+use crate::push::push_failure_notice_record_text::ADDRESS_FIELD;
+use crate::push::push_failure_notice_record_text::BRANCH_FIELD;
+use crate::push::push_failure_notice_record_text::COMMIT_FIELD;
 use crate::push::push_failure_notice_record_text::ORPHAN_NOTICE_DIRECTORY;
 use crate::push::push_failure_notice_record_text::clean_reason;
 use crate::push::push_failure_notice_record_text::notice_directory;
@@ -101,13 +94,11 @@ use crate::push::push_failure_notice_record_text::record_name;
 use crate::push::push_failure_notice_reports::REPORT_MAGIC;
 use crate::push::push_failure_notice_shown_then_removed::Notice;
 use crate::push::push_failure_notice_words::PushOutcome;
-pub(crate) use crate::push::push_failure_notice_words::{
-    worded,
-    worded_lost,
-    worded_no_remote_address,
-    worded_report,
-    worded_skipped,
-};
+use crate::push::push_failure_notice_words::worded;
+use crate::push::push_failure_notice_words::worded_lost;
+use crate::push::push_failure_notice_words::worded_no_remote_address;
+use crate::push::push_failure_notice_words::worded_report;
+use crate::push::push_failure_notice_words::worded_skipped;
 use crate::push::push_failure_notice_worktrees::CommitNamer;
 use crate::push::push_failure_notice_worktrees::Worktrees;
 /// Import the borrowed and owned path types a record's directory is named with.

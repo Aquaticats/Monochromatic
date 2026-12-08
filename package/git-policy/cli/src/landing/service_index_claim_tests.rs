@@ -32,7 +32,7 @@ use crate::landing::the_names_of_the_index_lock::Announce;
 use crate::landing::the_names_of_the_index_lock::lock_path_of;
 use crate::landing::the_names_of_the_index_lock::notice_every;
 use crate::service::service_fault::hooks;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -64,7 +64,7 @@ pub(super) fn link_unless_claim(
 /// a holder that is not any running process.
 pub(super) fn gone_marker(seq: u64) -> String {
     let mut child =
-        crate::testing::test_support::spawn_owned(&mut std::process::Command::new("true"))
+        crate::testing::test_process_owner::spawn_owned(&mut std::process::Command::new("true"))
             .expect("a short process");
     let pid: i64 = i64::from(child.id());
     child.wait().expect("reaped");
@@ -858,13 +858,16 @@ fn the_claim_name_of_a_marker_without_a_holder_does_not_depend_on_the_file() {
 ///  claim's name is a fixed-length digest and not the lock's name with the whole identity appended.
 #[test]
 fn a_claim_is_placed_beside_a_lock_with_a_very_long_name() {
-    crate::landing::claim_time::test_machine::inject("0123456789abcdef0123456789abcdef");
+    crate::process::holder_identity_parts_and_the_readers_own_facts::test_machine::inject(
+        "0123456789abcdef0123456789abcdef",
+    );
     let root: PathBuf = fixture("claim-very-long-name");
     let lock: PathBuf = root.join("i".repeat(LONG_LOCK_NAME) + ".lock");
     // A gone process with a whole identity (boot, namespace and machine), so that the identity is as long as a real one.
     let scope: &str =
         crate::landing::service_index_identity::current_pid_scope().expect("a PID namespace");
-    let boot: &str = crate::landing::claim_time::current_boot_id();
+    let boot: &str =
+        crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id();
     let text: String = gone_marker(5).replacen(
         "gone",
         &format!("gone#{boot}#{scope}#0123456789abcdef0123456789abcdef"),
@@ -906,7 +909,8 @@ const LONG_LOCK_NAME: usize = 150;
 /// its maker cannot be judged here,
 /// and it is not another machine's.
 fn claim_text_of_an_unjudgeable_maker() -> String {
-    let boot: &str = crate::landing::claim_time::current_boot_id();
+    let boot: &str =
+        crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id();
     return format!(
         "{LOCK_MARKER}{}0 4242 linux:1#{boot}#1\n",
         crate::landing::service_index_marker::MARKER_VERSION

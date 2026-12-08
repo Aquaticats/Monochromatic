@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::subvolume::subvolume_index_rewrite_contract::StoredStat;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

@@ -29,7 +29,7 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     DONE,
     state_directory,
 };
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

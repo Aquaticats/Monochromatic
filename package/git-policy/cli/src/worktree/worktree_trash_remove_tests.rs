@@ -11,7 +11,7 @@ use crate::subvolume::fs_btrfs_ioctl::{
     subvolume_create_at,
 };
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

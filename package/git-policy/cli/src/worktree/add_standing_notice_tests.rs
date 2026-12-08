@@ -13,6 +13,7 @@
 
 use super::*;
 use crate::service::wait_ceilings::ADD_STANDING_NOTICE_AFTER;
+use crate::worktree::add_standing_notice_step_words::step_sentence;
 use crate::worktree::add_timing;
 use std::path::PathBuf;
 use std::sync::mpsc::{
@@ -86,7 +87,8 @@ fn the_add_s_own_steps_are_what_the_notice_names() {
         module_path!(),
         "the_add_s_own_steps_are_what_the_notice_names",
         || {
-            let root: PathBuf = crate::testing::test_support::fixture("add-standing-published");
+            let root: PathBuf =
+                crate::testing::disposable_test_folders::fixture("add-standing-published");
             crate::worktree::add_timing_steps::begin(root.join("common"), false);
             the_add_ended();
             assert_eq!(
@@ -121,7 +123,7 @@ fn the_add_s_own_steps_are_what_the_notice_names() {
             );
             add_timing::finish(0);
             assert_eq!(published(), None, "an add that answered publishes no step");
-            crate::testing::test_support::remove(root.as_path());
+            crate::testing::disposable_test_folders::remove(root.as_path());
         },
     );
 }
@@ -147,7 +149,8 @@ fn a_notice_is_printed_once_the_wait_is_over_and_stops_with_its_value() {
         module_path!(),
         "a_notice_is_printed_once_the_wait_is_over_and_stops_with_its_value",
         || {
-            let root: PathBuf = crate::testing::test_support::fixture("add-standing-printed");
+            let root: PathBuf =
+                crate::testing::disposable_test_folders::fixture("add-standing-printed");
             crate::worktree::add_timing_steps::begin(root.join("common"), false);
             let standing: bool = crate::worktree::add_timing_steps::begin_step("gitAdd");
             let (announced, heard): (std::sync::mpsc::Sender<String>, Receiver<String>) = channel();
@@ -174,7 +177,7 @@ fn a_notice_is_printed_once_the_wait_is_over_and_stops_with_its_value() {
             drop(notice);
             crate::worktree::add_timing_steps::end_step(standing);
             add_timing::finish(0);
-            crate::testing::test_support::remove(root.as_path());
+            crate::testing::disposable_test_folders::remove(root.as_path());
         },
     );
 }
@@ -265,7 +268,8 @@ fn a_quiet_add_prints_no_line_and_a_loud_one_does() {
         module_path!(),
         "a_quiet_add_prints_no_line_and_a_loud_one_does",
         || {
-            let root: PathBuf = crate::testing::test_support::fixture("add-standing-quiet");
+            let root: PathBuf =
+                crate::testing::disposable_test_folders::fixture("add-standing-quiet");
             crate::worktree::add_timing_steps::begin(root.join("common"), false);
             let standing: bool = crate::worktree::add_timing_steps::begin_step("gitAdd");
             let (quiet_lines, quiet_heard): (std::sync::mpsc::Sender<String>, Receiver<String>) =
@@ -301,7 +305,7 @@ fn a_quiet_add_prints_no_line_and_a_loud_one_does() {
             drop(loud);
             crate::worktree::add_timing_steps::end_step(standing);
             add_timing::finish(0);
-            crate::testing::test_support::remove(root.as_path());
+            crate::testing::disposable_test_folders::remove(root.as_path());
         },
     );
 }
@@ -620,10 +624,10 @@ fn step_names(text: &str) -> Vec<String> {
 #[test]
 fn every_step_an_add_enters_has_its_own_sentence() {
     let root: PathBuf = crate::source_guard::source_scan_tests::source_root();
-    let roots: Vec<crate::source_guard::source_scan_tests::CrateRoot> =
+    let roots: Vec<crate::source_guard::source_scan_tests::tree::CrateRoot> =
         crate::source_guard::source_scan_tests::real_roots();
-    let sources: Vec<crate::source_guard::source_scan_tests::SourceFile> =
-        crate::source_guard::source_scan_tests::classified_sources(
+    let sources: Vec<crate::source_guard::source_scan_tests::tree::SourceFile> =
+        crate::source_guard::source_scan_tests::tree::classified_sources(
             root.as_path(),
             roots.as_slice(),
         )
@@ -699,7 +703,8 @@ fn a_plain_add_s_line_names_git_s_own_add_and_the_missing_folder() {
         module_path!(),
         "a_plain_add_s_line_names_git_s_own_add_and_the_missing_folder",
         || {
-            let root: PathBuf = crate::testing::test_support::fixture("add-standing-plain-route");
+            let root: PathBuf =
+                crate::testing::disposable_test_folders::fixture("add-standing-plain-route");
             // A destination inside a folder that was never made: the ladder's reading of the destination
             // refuses it, and the wrapper runs Git plainly.
             let destination: PathBuf = root.join("missing-parent").join("topic");
@@ -753,7 +758,7 @@ fn a_plain_add_s_line_names_git_s_own_add_and_the_missing_folder() {
                 "and still says why it is plain: {later}"
             );
             the_add_ended();
-            crate::testing::test_support::remove(root.as_path());
+            crate::testing::disposable_test_folders::remove(root.as_path());
         },
     );
 }

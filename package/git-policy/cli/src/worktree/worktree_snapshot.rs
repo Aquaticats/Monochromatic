@@ -50,15 +50,10 @@ use crate::worktree::worktree_snapshot_index_step::{
     install_index,
     read_own_index,
 };
-use crate::worktree::worktree_snapshot_placeholders::HandOver;
+use crate::worktree::worktree_snapshot_placeholders_hand_over::HandOver;
 use crate::worktree::worktree_snapshot_source::SnapshotSource;
-/// The stubs a nested worktree leaves in a snapshot,
-/// and the worktree's own `.git` pointer,
-/// re-exported so every caller of this rung names them here.
-pub(crate) use crate::worktree::worktree_snapshot_stubs::{
-    remove_stubs,
-    replace_git_pointer,
-};
+use crate::worktree::worktree_snapshot_stubs::remove_stubs;
+use crate::worktree::worktree_snapshot_stubs::replace_git_pointer;
 use crate::worktree::worktree_trash::{
     Pruned,
     prune_snapshot,

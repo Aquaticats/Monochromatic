@@ -30,11 +30,6 @@ use crate::worktree_copying::worktree_copy_install_entry::{
     ensure_parents_remembering,
 };
 use crate::worktree_copying::worktree_copy_install_leaves::install_leaves;
-use crate::worktree_copying::worktree_copy_vanished_entry::lstat_or_absent;
-// What: the entry count below which one batch's leaves are created by one worker, which only a control states.
-// Why: the sidecar asks for it by this file's name, so the name stays where it looks for it.
-#[cfg(test)]
-pub(crate) use crate::worktree_copying::worktree_copy_install_leaves::PARALLEL_INSTALL_MIN_LEAVES;
 use crate::worktree_copying::worktree_copy_manifest::{
     EntryKind,
     WorktreeCopyEntry,
@@ -45,6 +40,7 @@ use crate::worktree_copying::worktree_copy_repository_path::{
     shown_repository_path,
 };
 use crate::worktree_copying::worktree_copy_rollback::rollback_created;
+use crate::worktree_copying::worktree_copy_vanished_entry::lstat_or_absent;
 use std::collections::BTreeSet;
 use std::path::{
     Path,

@@ -3,14 +3,14 @@
 //! and what that closure may do is what these controls pin.
 
 use super::remove_tree_split;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 use crate::testing::no_threads_child_test_support::{
     let_threads_start_again,
     refuse_threads_again,
     run_the_body_where_no_thread_can_start,
-};
-use crate::testing::test_support::{
-    fixture,
-    remove,
 };
 use std::path::PathBuf;
 

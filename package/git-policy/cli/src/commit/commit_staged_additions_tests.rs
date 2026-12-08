@@ -20,14 +20,16 @@ use crate::commit::commit_named_ignored_files::{
 };
 use crate::commit::commit_selection_staging_failure::SelectionStagingFailure;
 use crate::commit::private_index_request::CaptureIndexes;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::{
     REAL_GIT,
-    fixture,
-    git,
     git_context,
     git_text,
-    remove,
-    repository,
 };
 use crate::transaction::transaction_journal::TransactionMode;
 use std::path::{
@@ -418,17 +420,17 @@ fn index_text(
         ),
     ];
     // The bounded wait the fixture's own bound ends, so no reading of an index holds a test open.
-    let answer = crate::testing::test_support::real_git_within(
+    let answer = crate::testing::test_support::fixture_git_commands::bounded_query::real_git_within(
         Path::new(REAL_GIT),
         Some(repo),
         environment.as_slice(),
         words.as_slice(),
         None,
-        crate::testing::test_support::FIXTURE_GIT_BOUND,
+        crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND,
     );
     assert_eq!(
         answer.ending,
-        crate::testing::test_support::QueryEnding::Itself,
+        crate::testing::test_support::fixture_git_commands::query_ending::QueryEnding::Itself,
         "the Git reading {arguments:?} did not answer within its bound"
     );
     assert!(
