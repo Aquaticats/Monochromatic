@@ -3857,6 +3857,55 @@ await describe({
     },),
 
     it({
+      name: 'rewrites the group end of a `names-group` line when the group folder the line names moves',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await aShelfSourceFolder({
+          fixture,
+          folder: 'shelf_a',
+          module: 'shelf_a_module',
+          target: 'a_group_folder',
+          dataKey: 'native/shelf_a',
+        },);
+        /**
+         The line a folder's files make for the group folder itself, whose group end is the folder this move carries.
+         */
+        await appendAllowLines({
+          fixture,
+          lines: ['names-group src/native/reader_folder src/native/shelf_a',],
+        },);
+        /**
+         The refusal the move gave, which is the empty text when it moved.
+         */
+        let refusal = '';
+        try {
+          await moveSourceFolder(moveOptions({
+            fixture,
+            sourceFolder: 'native/shelf_a',
+            message: 'refactor(cli): the fixture folder a names-group line names as its group moves',
+          },),);
+        }
+        catch (error) {
+          refusal = (error as Error).message;
+        }
+        /**
+         The ledger after the move, whose line names the shelf the group folder became.
+         */
+        const allowList: string = await readFile(
+          join(
+            fixture.root,
+            'layout-allow-list',
+            'folder-rule.txt',
+          ),
+          'utf8',
+        );
+        expect(refusal,).toBe('',);
+        expect(allowList,).toContain('names-group src/reader_folder src/a_group_of_two_folders',);
+        expect(allowList,).not.toContain('src/native/shelf_a',);
+      },
+    },),
+
+    it({
       name: 'writes one `names-group` line for each of two target folders whose files name the group, each proved',
       fn: async () => {
         const fixture = await makeFixture();
