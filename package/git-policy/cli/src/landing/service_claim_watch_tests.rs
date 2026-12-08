@@ -16,7 +16,7 @@ use crate::landing::service_claim_watch_watched_repositories::watched_repositori
 use crate::landing::service_claim_watch_writing_a_note::note_for_the_next_service;
 use crate::service::service_instance::instance_of;
 use crate::service::service_timing_log_entry::capture::Captured;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use std::ffi::OsString;
 use std::os::unix::fs::FileTypeExt;
 
