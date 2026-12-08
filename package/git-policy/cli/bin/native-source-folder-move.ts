@@ -67,6 +67,8 @@ import {
   type SourceLayout,
   readSourceLayout,
 } from './native-source-layout.ts';
+
+export type { SourceLayout, } from './native-source-layout.ts';
 import { sourceTreeFiles, } from './source-tree-files.ts';
 
 /**

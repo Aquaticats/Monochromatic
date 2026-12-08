@@ -168,7 +168,7 @@ async function main(): Promise<void> {
     /**
      The move each folder of this run is given, which is the one folder command's own.
      */
-    const moveOptions: MoveOptions = {
+    const moveOptions: Omit<MoveOptions, 'sourceFolder'> = {
       crateRoot: options.values['crate-root'],
       repositoryRoot: options.values['repository-root'],
       dataPath: options.values.data,
@@ -199,7 +199,6 @@ async function main(): Promise<void> {
          */
         if (!options.values['dry-run']) {
           printSweep({
-            layout,
             attempted,
             missing,
             already,
@@ -256,7 +255,6 @@ async function main(): Promise<void> {
       }
     }
     printSweep({
-      layout,
       attempted,
       missing,
       left: [],
@@ -318,16 +316,16 @@ export function alreadyAtItsTarget({ crateRoot, answer, }: {
 /**
  Prints what the sweep attempted, what it stopped at and what is left.
 
- @param options - the layout, the folders attempted, the data's folders this crate does not hold, the folders not
- attempted, the folder that stopped the run and whether the run wrote anything
+ @param options - the folders attempted, the data's folders this crate does not hold, the folders not attempted, the
+ folder that stopped the run, the folders it refused and the ones already at their targets, and whether the run wrote
+ anything
 
  @example
  ```ts
- printSweep({ layout, attempted, missing, left, stopped, dryRun: true });
+ printSweep({ attempted, missing, left, stopped, dryRun: true });
  ```
  */
-function printSweep({ layout, attempted, missing, left, stopped, refusedFolders = [], already = [], dryRun, }: {
-  readonly layout: SourceLayout;
+function printSweep({ attempted, missing, left, stopped, refusedFolders = [], already = [], dryRun, }: {
   readonly attempted: readonly AttemptedFolder[];
   readonly missing: readonly string[];
   readonly left: readonly string[];
