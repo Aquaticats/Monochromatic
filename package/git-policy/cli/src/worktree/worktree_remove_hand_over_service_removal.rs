@@ -17,7 +17,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! deleteSubvolumeOf(item): Verdict // Git's own removal, or the kernel's delete
+//! deleteSubvolumeOfWith(given, item, procRoot): Verdict // Git's own removal, or the kernel's delete
 //! removeTheWorktreeOf(given, item, procRoot): Verdict
 //! ```
 
@@ -78,29 +78,6 @@ use std::path::{
 
 /// Import the tag every log line of this subject carries.
 use crate::worktree::worktree_remove_hand_over_begun_record::TAG;
-
-/// The process table a removal reads to see whether anything works in the worktree.
-const PROCESS_TABLE: &str = "/proc";
-
-/// What:
-///  The service's own call for one handed-over record,
-///  as the release runs it:
-///  the delete of `delete_subvolume_of_with` over this machine's own process table (`/proc`),
-///  with no Git setup handed in,
-///  so the removal finds the Git this process resolves.
-/// Why:
-///  Nothing in the release picks a process table or a Git setup,
-///  so the call that does the work takes both as arguments and this one supplies the machine's,
-///  and every caller that must see the real processes and the release's own Git keeps reading them.
-///  A control calls `delete_subvolume_of_with` and hands in the setup of its fixture (issue 6571).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const deleteSubvolumeOf = (item) => deleteSubvolumeOfWith(undefined, item, '/proc');
-/// ```
-pub fn delete_subvolume_of(item: &WorkItem) -> Verdict {
-    return delete_subvolume_of_with(None, item, Path::new(PROCESS_TABLE));
-}
 
 /// What:
 ///  The service's own delete of one handed-over record:

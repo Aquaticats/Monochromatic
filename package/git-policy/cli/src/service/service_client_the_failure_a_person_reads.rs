@@ -1,6 +1,7 @@
 //! What:
 //!  The plain failure a person reads for each code the service answers with,
-//!  and the read-only one that says whether a repository move froze this repository.
+//!  the read-only one that says whether a repository move froze this repository,
+//!  and how many times the service builds a batch again before it reports a branch that keeps changing.
 //! Why:
 //!  The service answers with a code and nothing a person can read;
 //!  this is the one place a code becomes a sentence of `service_messages.rs`,
@@ -17,6 +18,10 @@ use crate::service::service_protocol_messages_and_name_checks::{
     FailureCode,
 };
 use std::path::Path;
+
+/// How many times a batch is built again when the branch moved under it before the failure is reported.
+pub const LANDING_ATTEMPTS: usize = 3;
+
 /// What:
 ///  The failure for a repository whose filesystem is read-only:
 /// the frozen-move one when the state of a repository move says it froze this repository,
@@ -79,7 +84,7 @@ pub fn failure_for(
         FailureCode::Rejected => ClientFailure::Refused,
         FailureCode::BranchKeepsChanging => ClientFailure::BranchKeepsChanging {
             branch: request.reference.short().spoken(),
-            times: crate::landing::service_land_settings::LANDING_ATTEMPTS,
+            times: LANDING_ATTEMPTS,
         },
         FailureCode::BranchMoved => ClientFailure::BranchMoved {
             branch: request.reference.short().spoken(),
