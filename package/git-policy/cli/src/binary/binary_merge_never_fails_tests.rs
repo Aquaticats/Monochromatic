@@ -44,7 +44,8 @@ use super::merge_isolation::{
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
 use crate::support_native_git_command::direct;
-/// A child waited for under the bound the whole harness keeps, with its two pipes read on threads.
+/// A child waited for under the bound the whole harness keeps,
+/// with its two pipes read on threads.
 use crate::support_observation::supervised_wait;
 use crate::support_observation::{
     Observed,

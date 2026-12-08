@@ -41,7 +41,8 @@ use super::support::{
 };
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
-/// A child waited for under the bound the whole harness keeps, with its two pipes read on threads.
+/// A child waited for under the bound the whole harness keeps,
+/// with its two pipes read on threads.
 use crate::support_observation::supervised_wait;
 use crate::support_observation::{
     Observed,
