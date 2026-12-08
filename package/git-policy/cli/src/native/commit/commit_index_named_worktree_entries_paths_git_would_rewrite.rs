@@ -16,8 +16,6 @@
 //! return new Map(rows.map(([path, attribute, value]) => [path, rewriteOf(attribute, value)]));
 //! ```
 
-/// The one Git start that carries the private index and object store a step answers from.
-use crate::commit::private_index_request::indexed_request;
 /// The transaction's one way to start Git and read what it answered.
 use crate::transaction::transaction_git::run_git;
 /// The context a step runs in,

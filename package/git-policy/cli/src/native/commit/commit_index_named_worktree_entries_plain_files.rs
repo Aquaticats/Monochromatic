@@ -51,7 +51,7 @@ const FILE_LIMIT_BYTES: u64 = crate::foundation::plain_file::SMALL_FILE_LIMIT;
 /// ```ts
 /// const PLAIN_FILE_MODE = 0o100644;
 /// ```
-const PLAIN_FILE_MODE: u32 = 0o100644;
+pub(crate) const PLAIN_FILE_MODE: u32 = 0o100644;
 
 /// The bits of a file's permissions that make Git call it executable.
 ///
