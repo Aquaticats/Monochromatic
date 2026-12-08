@@ -2089,6 +2089,130 @@ fn a_dangling_link_from_an_older_release_is_repaired_and_then_survives_an_upgrad
 }
 
 /// What:
+///     `fn every_link_of_two_installs_resolves_after_the_older_folder_goes()` is the check issue 6772 asks for:
+///     one tool folder holding two installed versions,
+///     `link` run through the newer version's `current` link,
+///     then the older version's folder removed,
+///     as the next install of any checkout removes it.
+/// Why:
+///     The owner's documented step rests on links written from then on surviving later upgrades
+///     (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+///     "The owner confirms the two picks"),
+///     and two versions in one folder are what makes the removal real rather than described.
+///     One link resolving proves less than every link the run wrote resolving,
+///     which is the state 128 of 416 links in 52 worktrees met.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('every link of two installs resolves after the older folder goes', () => { ... });
+/// ```
+#[test]
+fn every_link_of_two_installs_resolves_after_the_older_folder_goes() {
+    let fixture = installed_with(OLDER_VERSION);
+    // What:     The upgrade's install: the newer version is unpacked beside the older one and `current` moves to it.
+    // Why:      `link` must be run by the newer version while the older folder is still there,
+    //           or there is no removal for the link to survive.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const newerProgram = installOneVersion(toolDirectory, NEWER_VERSION);
+    // pointCurrentAt(toolDirectory, NEWER_VERSION);
+    // ```
+    let newer_program: PathBuf = install_one_version(&fixture.tool_directory, NEWER_VERSION);
+    point_current_at(&fixture.tool_directory, NEWER_VERSION);
+
+    // The README's documented step, run by the program the newer install exposed.
+    let linked = link_from_current(
+        &fixture.tool_directory,
+        &fixture.real_directory,
+        &fixture.link_directory,
+    );
+    assert!(
+        linked.status.success(),
+        "the link run failed: {}",
+        String::from_utf8_lossy(&linked.stderr)
+    );
+
+    // What:     Every entry of the link directory that is a symbolic link, by its own name.
+    // Why:      Directories are none of this check's business, and a link is what the run wrote.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const linkNames = fs.readdirSync(linkDirectory).filter((name) => fs.lstatSync(path.join(linkDirectory, name)).isSymbolicLink());
+    // ```
+    let mut link_names: Vec<OsString> = Vec::new();
+    for name in entry_names(&fixture.link_directory) {
+        let entry = fixture.link_directory.join(&name);
+        if entry
+            .symlink_metadata()
+            .expect("read the entry's own record")
+            .file_type()
+            .is_symlink()
+        {
+            link_names.push(name);
+        }
+    }
+    // Only the fixture's stand-in `rg` is on PATH, so the run wrote exactly that one link.
+    assert_eq!(link_names, vec![OsString::from("rg")]);
+
+    // What:     The target each link spells, read before the older folder goes.
+    // Why:      The claim is about the path in place when the link is written,
+    //           not about how a link that names a removed folder would read afterwards.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const name of linkNames) expect(fs.readlinkSync(path.join(linkDirectory, name))).toBe(path.join(toolDirectory, 'current', 'search-shadow'));
+    // ```
+    for name in &link_names {
+        let written = fs::read_link(fixture.link_directory.join(name)).expect("read the link");
+        assert_eq!(
+            written,
+            fixture
+                .tool_directory
+                .join(CURRENT_LINK_NAME)
+                .join(PROGRAM_NAME),
+            "a link must name the path an upgrade leaves in place"
+        );
+    }
+
+    // The next install of any checkout removes the older version's folder.
+    remove_one_version(&fixture.tool_directory, OLDER_VERSION);
+    // The folder that went must be the older one, and the installed newer program must still be there.
+    assert!(
+        !fixture.tool_directory.join(OLDER_VERSION).exists(),
+        "the older version's folder must be the one that was removed"
+    );
+    let newer_resolved = fs::canonicalize(&newer_program)
+        .expect("the newer install's program is still there after the older folder goes");
+
+    // What:     Every link the run wrote, resolved and started.
+    // Why:      A link that dangles starts nothing,
+    //           and a start that reaches the shadow is the whole point of the link.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const name of linkNames) { const link = path.join(linkDirectory, name); expect(fs.realpathSync(link)).toBe(newerResolved); ... }
+    // ```
+    for name in &link_names {
+        let link: PathBuf = fixture.link_directory.join(name);
+        assert_eq!(
+            fs::canonicalize(&link).expect(
+                "every link must still resolve after the older version's folder is removed"
+            ),
+            newer_resolved,
+            "a link must lead to the program the newer install placed"
+        );
+        let searched = run_through_the_link(&link, &fixture.link_directory, &fixture.real_directory);
+        let stdout = String::from_utf8_lossy(&searched.stdout).to_string();
+        assert!(
+            stdout.contains("shadowing rg at"),
+            "the start through the link did not reach this shadow: {stdout}"
+        );
+    }
+    drop(fixture.root);
+}
+
+/// What:
 /// `fn run_rg_with_file_stdin(...) -> Output` declares a helper that runs the `rg` shadow link with standard input
 /// attached to a real file.
 /// Why:

@@ -467,6 +467,75 @@ fn a_programs_own_path_is_named_when_no_current_link_leads_to_it() {
     );
 }
 
+/// What:
+///     A link this crate's writer makes from a program an install placed under a `current` link names the `current`
+///     path,
+///     and names no version folder.
+/// Why:
+///     The version folder a link names is the folder the next install of any checkout removes,
+///     and a search through a link that names it resolves to the next tool on PATH instead, unshadowed
+///     (issue 6772).
+///     The check is made on what `link_shadows` wrote rather than on what `surviving_target` answered,
+///     so a writer that hands the link function the program's own path fails it even while the path choice is right.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('names current instead of the version folder', () => { const program = writeOneVersion(toolDirectory, '0.2.3-alpha.2'); linkShadows(links, survivingTarget(program), path); expect(readlinkSync(links + '/rg')).toBe(toolDirectory + '/current/search-shadow'); expect(readlinkSync(links + '/rg')).not.toBe(program); });
+/// ```
+#[test]
+fn a_link_written_from_an_installed_program_names_the_current_path_not_the_version_folder() {
+    let world = crate::test_scratch::scratch();
+    // What:     The tool's own folder is the one the toolchain keeps this crate under, and `write_one_version` builds
+    //           the version folder, the version folder's version-independent link and the `current` link inside it.
+    // Why:      A test proves nothing about an install unless it leaves the layout an install leaves.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const toolDirectory = path.join(world.path(), 'toolchain', 'cargo-monochromatic-search-shadow');
+    // ```
+    let tool_directory = world
+        .path()
+        .join("toolchain")
+        .join("cargo-monochromatic-search-shadow");
+    // What:     `write_one_version` answers the program's own path below the unpacked folder, which is the path
+    //           `env::current_exe()` answers for a run of the installed program.
+    // Why:      That path, not the `current` one, is what the program used to hand the link function.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const program = writeOneVersion(toolDirectory, '0.2.3-alpha.2');
+    // ```
+    let program = write_one_version(&tool_directory, "0.2.3-alpha.2");
+    let tools = world.path().join("tools");
+    fs::create_dir(&tools).expect("make the tools directory");
+    write_tool(&tools, "rg");
+    let links_directory = world.path().join("bin");
+    let path_variable = tools.to_string_lossy().to_string();
+
+    // What:     `surviving_target(&program)` is the argument the writer hands the link function,
+    //           and `link_shadows` is the function that writes the links.
+    // Why:      The pair is the writer, so a link read back after the call is the link a person meets.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // linkShadows(linksDirectory, survivingTarget(program), pathVariable);
+    // ```
+    let target = surviving_target(&program);
+    link_shadows(&links_directory, &target, &path_variable).expect("create the links");
+
+    // `fs::read_link` gives the target as it is spelled in the link, which is the whole claim here.
+    let written = fs::read_link(links_directory.join("rg")).expect("read the link");
+    assert_eq!(
+        written,
+        tool_directory.join("current").join("search-shadow"),
+        "a link must name the path an upgrade leaves in place"
+    );
+    assert_ne!(
+        written, program,
+        "a link naming the version folder dangles at the next install"
+    );
+}
+
 /// A `current` link that leads to another program is not this program's stable name,
 /// so its own path is named instead.
 #[test]
