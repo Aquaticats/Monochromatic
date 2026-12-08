@@ -80,11 +80,199 @@ const LARGE_HOST: HostResources = HostResources {
     memory_available: None,
 };
 
+/// Where a planted boundary writes a linked worktree's files and index,
+/// in seconds since the epoch:
+/// a quarter of an hour before the clock,
+/// as `backdate` writes the checkout's own files.
+/// Why:
+///  A quarter of an hour is far wider than any run's own work,
+///  so no machine's speed can move a second of it.
+const PLANTED_SECONDS_BEFORE_THE_CLOCK: i64 = 900;
+
+/// How many of a worktree's countable files the `ThreeFilesInTheEarlierSecond` boundary puts in the
+/// earlier second:
+/// the count a whole library run met once, in a `w1` index that reported `3 of 7`.
+const PLANTED_FILES_IN_THE_EARLIER_SECOND: usize = 3;
+
+/// Where the second boundary fell while `git worktree add` wrote a linked worktree's files and its index.
+/// Why:
+///  `git worktree add` writes a worktree's index in the same act as the files it checks out,
+///  so a second boundary between the two writings leaves entries that a refresh counts,
+///  because Git counts an entry only when it is strictly older than the index;
+///  a whole library run met this control red with `3 of 7` and with `6 of 7` that way.
+///  `DecidedByTheFixture` is the state a control asks for its recorded lines;
+///  the other two write what a loaded machine's clock left, planted.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TheSecondBoundary = 'decided by the fixture' | 'every countable file in the earlier second' | 'three files in the earlier second';
+/// ```
+#[derive(Clone, Copy)]
+enum TheSecondBoundary {
+    /// The fixture writes every index itself, a quarter of an hour after its entries.
+    DecidedByTheFixture,
+    /// The boundary fell after every countable file of a worktree had been written, and before its index.
+    EveryCountableFileInTheEarlierSecond,
+    /// The boundary fell after three of a worktree's countable files had been written, and before its index.
+    ThreeFilesInTheEarlierSecond,
+}
+
+/// What:
+///  Set the modification time of `path` to `seconds` since the epoch,
+///  and of the file it names only when the path is a link itself.
+/// Why:
+///  A planted boundary is written by a file's own second,
+///  and `AT_SYMLINK_NOFOLLOW` keeps the fixture's one link the link Git recorded
+///  rather than the file it names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function setSecond(path: string, seconds: number): void;
+/// ```
+fn set_second(
+    path: &Path,
+    seconds: i64,
+) {
+    let times: [libc::timespec; 2] = [
+        libc::timespec {
+            tv_sec: seconds,
+            tv_nsec: 0,
+        },
+        libc::timespec {
+            tv_sec: seconds,
+            tv_nsec: 0,
+        },
+    ];
+    // The path as the NUL-terminated bytes `utimensat` reads.
+    let name: std::ffi::CString =
+        std::ffi::CString::new(path.as_os_str().as_encoded_bytes()).expect("path text");
+    // SAFETY: `name` is NUL-terminated and `times` holds its two values; both outlive the call.
+    let result: libc::c_int = unsafe {
+        libc::utimensat(
+            libc::AT_FDCWD,
+            name.as_ptr(),
+            times.as_ptr(),
+            libc::AT_SYMLINK_NOFOLLOW,
+        )
+    };
+    assert_eq!(result, 0, "set the second of {}", path.display());
+}
+
+/// What:
+///  The tracked paths of `worktree` whose index entry a refresh counts:
+///  its regular files and links, without the empty file.
+/// Why:
+///  A planted boundary must name the entries a report's count is made of,
+///  and the empty file is one no rewrite of this crate counts.
+/// Gotcha:
+///  Whether an entry is counted is the index's stored size, and a size of zero is the one thing that rules an
+///  entry out before the racy test;
+///  the file's own length is the same number here, because the index was written from those files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function countablePaths(worktree: string): string[];   // tracked, regular or a link, length > 0
+/// ```
+fn countable_paths(worktree: &Path) -> Vec<PathBuf> {
+    let staged: String =
+        String::from_utf8(git(worktree, &["ls-files", "--stage"]).stdout).expect("UTF-8");
+    let mut counted: Vec<PathBuf> = Vec::new();
+    for line in staged.lines() {
+        // The stage line of one path: its mode, a hash and a stage, a tab, and the path.
+        let Some((fields, path)) = line.split_once('\t') else {
+            continue;
+        };
+        let Some(written) = fields.split(' ').next() else {
+            continue;
+        };
+        let Ok(mode) = u32::from_str_radix(written, 8) else {
+            continue;
+        };
+        if !matches!(mode & 0o170_000, 0o100_000 | 0o120_000) {
+            continue;
+        }
+        let named: PathBuf = PathBuf::from(path);
+        let size: u64 = std::fs::symlink_metadata(worktree.join(named.as_path()))
+            .expect("the tracked file")
+            .len();
+        if size == 0 {
+            continue;
+        }
+        counted.push(named);
+    }
+    counted.sort();
+    return counted;
+}
+
+/// The index file of the linked worktree `root/w<index>`.
+fn linked_index(
+    root: &Path,
+    index: usize,
+) -> PathBuf {
+    return root.join(format!(".git/worktrees/w{index}")).join("index");
+}
+
+/// What:
+///  Write the boundary `boundary` into the linked worktrees of `root`,
+///  the way a wall-clock second fell inside `git worktree add` in a whole run,
+///  and answer how many entries of each worktree's index it leaves for a refresh to count.
+/// Why:
+///  The fixture decides the stat state of every index,
+///  so a control that must show what the clock used to decide writes that state itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function plantTheBoundary(root: string, boundary: TheSecondBoundary): number;
+/// ```
+fn plant_the_boundary(
+    root: &Path,
+    boundary: TheSecondBoundary,
+) -> usize {
+    let clock: i64 = i64::try_from(
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("clock")
+            .as_secs(),
+    )
+    .expect("seconds");
+    let earlier: i64 = clock - PLANTED_SECONDS_BEFORE_THE_CLOCK;
+    let later: i64 = earlier + 1;
+    let mut counted: usize = 0;
+    for index in 0..LINKED {
+        let worktree: PathBuf = root.join(format!("w{index}"));
+        let paths: Vec<PathBuf> = countable_paths(worktree.as_path());
+        let in_the_earlier_second: usize = match boundary {
+            TheSecondBoundary::DecidedByTheFixture => return 0,
+            TheSecondBoundary::EveryCountableFileInTheEarlierSecond => paths.len(),
+            TheSecondBoundary::ThreeFilesInTheEarlierSecond => PLANTED_FILES_IN_THE_EARLIER_SECOND,
+        };
+        assert!(
+            in_the_earlier_second > 0 && in_the_earlier_second <= paths.len(),
+            "the boundary needs countable files on both sides of the second: {in_the_earlier_second} of {}",
+            paths.len()
+        );
+        for (position, path) in paths.iter().enumerate() {
+            let second: i64 = if position < in_the_earlier_second {
+                earlier
+            } else {
+                later
+            };
+            set_second(worktree.join(path).as_path(), second);
+        }
+        // The index records the seconds the files now hold, and then its own second is the later one.
+        git(worktree.as_path(), &["update-index", "--refresh"]);
+        set_second(linked_index(root, index).as_path(), later);
+        counted = in_the_earlier_second;
+    }
+    return counted;
+}
+
 /// A checkout with `LINKED` linked worktrees `w0`,
 /// `w1`,
 /// ... inside it,
-/// each with an index.
-fn checkout_with_linked(name: &str) -> (PathBuf, PathBuf) {
+/// each with an index,
+/// just as `git worktree add` left them.
+fn checkout_with_linked_just_as_the_add_left_it(name: &str) -> (PathBuf, PathBuf) {
     let parent: PathBuf = fixture(name);
     let root: PathBuf = make_checkout(parent.as_path(), "checkout");
     for index in 0..LINKED {
@@ -100,6 +288,14 @@ fn checkout_with_linked(name: &str) -> (PathBuf, PathBuf) {
         );
     }
     return (parent, root);
+}
+
+/// A checkout with `LINKED` linked worktrees `w0`,
+/// `w1`,
+/// ... inside it,
+/// each with an index.
+fn checkout_with_linked(name: &str) -> (PathBuf, PathBuf) {
+    return checkout_with_linked_just_as_the_add_left_it(name);
 }
 
 /// Rewrite every index of `root` with `rewrite` on `host` and return the count and the lines.
@@ -229,12 +425,8 @@ fn the_report_keeps_the_order_of_the_checkout_then_its_worktrees() {
             for index in 0..LINKED {
                 assert!(
                     lines[index + 1].starts_with(
-                        format!(
-                            "index {}:",
-                            root.join(format!(".git/worktrees/w{index}/index"))
-                                .display()
-                        )
-                        .as_str()
+                        format!("index {}:", linked_index(root.as_path(), index).display())
+                            .as_str()
                     ),
                     "{lines:#?}"
                 );
@@ -332,18 +524,19 @@ fn the_budget_of_the_host_bounds_the_overlap() {
     );
 }
 
-/// What a person reads is the report the code gave before this step,
-/// line for line and in the order of the checkout's index first and then each worktree's by path.
-#[test]
-fn the_lines_of_a_run_are_the_ones_recorded_before_the_step() {
-    let (parent, root) = checkout_with_linked("index-parallel-lines");
-    let (count, lines) = refresh_with(
-        root.as_path(),
-        &LARGE_HOST,
-        &(Arc::new(refresh_index_file_with) as Arc<RewriteOne>),
-        false,
-    );
-    assert_eq!(count, LINKED + 1);
+/// What:
+///  The lines the report of a run over `root` must hold:
+///  the checkout's own index first and then each linked worktree's by path.
+/// Why:
+///  Two controls ask the same report of a fixture,
+///  so the lines are built once here,
+///  and one count a legitimate change to the fixture or to the rewrite breaks the controls that name it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function recordedLines(root: string): string[];
+/// ```
+fn recorded_lines(root: &Path) -> Vec<String> {
     let of_the_checkout: String = format!(
         "{CHECKOUT_ENTRIES_REFRESHED} of {TRACKED_FILES_IN_THE_FIXTURE_CHECKOUT} entries refreshed"
     );
@@ -357,16 +550,105 @@ fn the_lines_of_a_run_are_the_ones_recorded_before_the_step() {
     for index in 0..LINKED {
         expected.push(format!(
             "index {}: {of_a_worktree}",
-            root.join(format!(".git/worktrees/w{index}"))
-                .join("index")
-                .display()
+            linked_index(root, index).display()
         ));
     }
+    return expected;
+}
+
+/// What a person reads is the report the code gave before this step,
+/// line for line and in the order of the checkout's index first and then each worktree's by path.
+#[test]
+fn the_lines_of_a_run_are_the_ones_recorded_before_the_step() {
+    let (parent, root) = checkout_with_linked("index-parallel-lines");
+    let (count, lines) = refresh_with(
+        root.as_path(),
+        &LARGE_HOST,
+        &(Arc::new(refresh_index_file_with) as Arc<RewriteOne>),
+        false,
+    );
+    assert_eq!(count, LINKED + 1);
     assert_eq!(
-        lines, expected,
+        lines,
+        recorded_lines(root.as_path()),
         "the report of a run is no longer the one recorded before this step"
     );
     remove(parent.as_path());
+}
+
+/// What:
+///  Ask a run over a fixture, whose linked worktree indexes the clock crossed a second inside, for its report,
+///  and assert that it is the recorded one.
+/// Why:
+///  Two controls ask this of the two boundaries a whole library run met,
+///  so the making, the planting and the assertion are written once here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function assertTheRecordedLinesAfterABoundary(name: string, boundary: TheSecondBoundary): void;
+/// ```
+fn assert_the_recorded_lines_after_a_boundary(
+    name: &str,
+    boundary: TheSecondBoundary,
+) {
+    let (parent, root) = checkout_with_linked_just_as_the_add_left_it(name);
+    // The boundary the clock made, written by the fixture itself.
+    let _planted: usize = plant_the_boundary(root.as_path(), boundary);
+    let (count, lines) = refresh_with(
+        root.as_path(),
+        &LARGE_HOST,
+        &(Arc::new(refresh_index_file_with) as Arc<RewriteOne>),
+        false,
+    );
+    assert_eq!(count, LINKED + 1);
+    assert_eq!(
+        lines,
+        recorded_lines(root.as_path()),
+        "the report of a run is no longer the one recorded before this step: a second boundary inside git worktree add moved it"
+    );
+    remove(parent.as_path());
+}
+
+/// What:
+///  The report of a run is the one recorded before the step when the clock crossed a second after every
+///  countable file of each worktree had been written and before its index,
+///  which is the `6 of 7` a whole library run met.
+/// Why:
+///  `git worktree add` wrote a worktree's index in the same act as the files it checks out,
+///  so a second boundary between the two writings leaves entries a refresh counts;
+///  this control plants that boundary inside the fixture's own making,
+///  so a run meets what a loaded machine made the clock do on purpose.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// assertTheRecordedLinesAfterABoundary(name, 'every countable file in the earlier second');
+/// ```
+#[test]
+fn the_lines_of_a_run_are_the_ones_recorded_after_the_whole_add_crossed_a_second() {
+    assert_the_recorded_lines_after_a_boundary(
+        "index-parallel-lines-after-the-whole-add-crossed",
+        TheSecondBoundary::EveryCountableFileInTheEarlierSecond,
+    );
+}
+
+/// What:
+///  The report of a run is the one recorded before the step when the clock crossed a second after three of a
+///  worktree's countable files had been written and before its index,
+///  which is the `3 of 7` another whole library run met.
+/// Why:
+///  A boundary that leaves only some files in the earlier second is the state a loaded machine made often,
+///  and it is the one no settled fixture can share by accident.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// assertTheRecordedLinesAfterABoundary(name, 'three files in the earlier second');
+/// ```
+#[test]
+fn the_lines_of_a_run_are_the_ones_recorded_after_three_files_fell_in_the_earlier_second() {
+    assert_the_recorded_lines_after_a_boundary(
+        "index-parallel-lines-after-three-files-crossed",
+        TheSecondBoundary::ThreeFilesInTheEarlierSecond,
+    );
 }
 
 /// What:
