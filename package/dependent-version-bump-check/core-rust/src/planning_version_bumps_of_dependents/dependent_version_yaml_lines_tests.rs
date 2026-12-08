@@ -23,7 +23,7 @@ use super::{
     read_lines,
     split_key,
 };
-use crate::dependent_version::dependent_version_yaml_lines_scalar::read_scalar;
+use crate::planning_version_bumps_of_dependents::dependent_version_yaml_lines_scalar::read_scalar;
 
 /// The lines of a text that carries content.
 fn lines(text: &str) -> Vec<YamlLine<'_>> {

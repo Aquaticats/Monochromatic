@@ -29,9 +29,9 @@
 /// ```ts
 /// import { readManifestStates, bumpedNames } from './dependent_version_states.ts';
 /// ```
-use crate::dependent_version::dependent_version_bundled::bundled_development_edges;
+use crate::planning_version_bumps_of_dependents::dependent_version_bundled::bundled_development_edges;
 /// The content seam and its failures.
-use crate::dependent_version::dependent_version_content::{
+use crate::planning_version_bumps_of_dependents::dependent_version_content::{
     PlanError,
     TrackedMode,
     TrackedPath,
@@ -39,29 +39,29 @@ use crate::dependent_version::dependent_version_content::{
     WorkspaceContent,
 };
 /// The dependency walk and the bump plan.
-use crate::dependent_version::dependent_version_graph::{
+use crate::planning_version_bumps_of_dependents::dependent_version_graph::{
     PlannedBump,
     WorkspaceNode,
     plan_dependent_bumps,
 };
 /// Strict decoding of the registry configuration.
-use crate::dependent_version::dependent_version_manifest::strict_text;
+use crate::planning_version_bumps_of_dependents::dependent_version_manifest::strict_text;
 /// The registry configuration's path.
-use crate::dependent_version::dependent_version_paths::PNPR_CONFIG_PATH;
+use crate::planning_version_bumps_of_dependents::dependent_version_paths::PNPR_CONFIG_PATH;
 /// The publish set from the registry configuration.
-use crate::dependent_version::dependent_version_publishable::read_publishable_names;
+use crate::planning_version_bumps_of_dependents::dependent_version_publishable::read_publishable_names;
 /// A dependent whose version cannot be bumped automatically.
-use crate::dependent_version::dependent_version_release::UnsupportedVersion;
+use crate::planning_version_bumps_of_dependents::dependent_version_release::UnsupportedVersion;
 /// Manifest states,
 /// raised names and duplicate names.
-use crate::dependent_version::dependent_version_states::{
+use crate::planning_version_bumps_of_dependents::dependent_version_states::{
     ManifestState,
     bumped_names,
     duplicate_name,
     read_manifest_states,
 };
 /// The byte-preserving version rewrite.
-use crate::dependent_version::dependent_version_text::replace_manifest_version;
+use crate::planning_version_bumps_of_dependents::dependent_version_text::replace_manifest_version;
 
 /// What:
 /// One dependent bump with the manifest change that performs it.
@@ -77,20 +77,20 @@ use crate::dependent_version::dependent_version_text::replace_manifest_version;
 /// type ManifestBump = PlannedBump & { path: string; text: string; replacement: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct ManifestBump {
+pub(crate) struct ManifestBump {
     /// The dependent,
     /// its directory and the version change.
-    pub planned: PlannedBump,
+    pub(crate) planned: PlannedBump,
     /// The manifest path.
-    pub path: Vec<u8>,
+    pub(crate) path: Vec<u8>,
     /// Its mode in the candidate state.
-    pub mode: TrackedMode,
+    pub(crate) mode: TrackedMode,
     /// Its exact current bytes.
-    pub original: Vec<u8>,
+    pub(crate) original: Vec<u8>,
     /// The same bytes with only the version value changed;
     /// a leading byte-order mark is
     /// kept.
-    pub replacement: Vec<u8>,
+    pub(crate) replacement: Vec<u8>,
 }
 
 /// What:
@@ -104,13 +104,13 @@ pub struct ManifestBump {
 /// type WorkspaceBumpPlan = { bumpedNames: string[]; bumps: ManifestBump[] };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct WorkspaceBumpPlan {
+pub(crate) struct WorkspaceBumpPlan {
     /// Packages whose version differs from the base,
     /// in manifest order.
-    pub bumped_names: Vec<String>,
+    pub(crate) bumped_names: Vec<String>,
     /// Dependent bumps,
     /// sorted by name.
-    pub bumps: Vec<ManifestBump>,
+    pub(crate) bumps: Vec<ManifestBump>,
 }
 
 /// What:
@@ -126,7 +126,7 @@ pub struct WorkspaceBumpPlan {
 /// type PlanOutcome = { kind: 'planned'; plan: WorkspaceBumpPlan } | { kind: 'unsupported'; error: UnsupportedVersionError };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub enum PlanOutcome {
+pub(crate) enum PlanOutcome {
     /// Every needed bump was planned;
     /// the list may be empty.
     Planned(
@@ -250,7 +250,7 @@ fn planned_without_bumps(bumped_names: Vec<String>) -> PlanOutcome {
 /// ```ts
 /// async function planWorkspaceBumps(reader: WorkspaceFileReader): Promise<WorkspaceBumpPlan>;
 /// ```
-pub fn plan_workspace_bumps(content: &mut dyn WorkspaceContent) -> Result<PlanOutcome, PlanError> {
+pub(crate) fn plan_workspace_bumps(content: &mut dyn WorkspaceContent) -> Result<PlanOutcome, PlanError> {
     let tracked: Vec<TrackedPath> = content.tracked_paths()?;
     let states: Vec<ManifestState> = read_manifest_states(content, &tracked)?;
     let bumped: Vec<String> = bumped_names(&states);

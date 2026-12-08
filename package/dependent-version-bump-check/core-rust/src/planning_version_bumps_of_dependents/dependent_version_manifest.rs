@@ -36,7 +36,7 @@
 /// ```ts
 /// import { WhatMakesAPolicyCheckIncomplete, displayPath } from './dependent_version_content.ts';
 /// ```
-use crate::dependent_version::dependent_version_content::{
+use crate::planning_version_bumps_of_dependents::dependent_version_content::{
     WhatMakesAPolicyCheckIncomplete,
     display_path,
 };
@@ -95,20 +95,20 @@ const RUNTIME_DEPENDENCY_FIELDS: &[&str] =
 /// type ManifestDependencyFacts = { name: string; version?: string; runtimeDependencyNames: string[]; devDependencyNames: string[] };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct ManifestFacts {
+pub(crate) struct ManifestFacts {
     /// The package name.
-    pub name: String,
+    pub(crate) name: String,
     /// The version,
     /// absent when the manifest declares none.
-    pub version: Option<Vec<u16>>,
+    pub(crate) version: Option<Vec<u16>>,
     /// Names under `dependencies`,
     /// `peerDependencies` and `optionalDependencies`,
     /// in that
     /// field order,
     /// each field's names in first-occurrence order.
-    pub runtime_dependency_names: Vec<String>,
+    pub(crate) runtime_dependency_names: Vec<String>,
     /// Names under `devDependencies`.
-    pub dev_dependency_names: Vec<String>,
+    pub(crate) dev_dependency_names: Vec<String>,
 }
 
 /// What:
@@ -123,7 +123,7 @@ pub struct ManifestFacts {
 /// ```ts
 /// const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
 /// ```
-pub fn strict_text<'bytes>(
+pub(crate) fn strict_text<'bytes>(
     path: &[u8],
     bytes: &'bytes [u8],
 ) -> Result<&'bytes str, WhatMakesAPolicyCheckIncomplete> {
@@ -325,7 +325,7 @@ fn dependency_names(
 /// ```ts
 /// throw new ManifestShapeError(`${path} ${problem}`);
 /// ```
-pub fn shape(
+pub(crate) fn shape(
     path: &[u8],
     problem: &str,
 ) -> WhatMakesAPolicyCheckIncomplete {
@@ -353,7 +353,7 @@ pub fn shape(
 /// ```ts
 /// function readManifestDependencyFacts({ path, text }): ManifestDependencyFacts;
 /// ```
-pub fn read_manifest_facts(
+pub(crate) fn read_manifest_facts(
     path: &[u8],
     text: &str,
 ) -> Result<ManifestFacts, WhatMakesAPolicyCheckIncomplete> {

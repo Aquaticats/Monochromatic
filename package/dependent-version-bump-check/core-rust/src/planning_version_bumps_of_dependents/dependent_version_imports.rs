@@ -183,7 +183,7 @@ fn is_specifier_position(
 /// ```ts
 /// function importsPackage({ sourceText, packageName }): boolean;
 /// ```
-pub fn imports_package(
+pub(crate) fn imports_package(
     source_text: &str,
     package_name: &str,
 ) -> bool {

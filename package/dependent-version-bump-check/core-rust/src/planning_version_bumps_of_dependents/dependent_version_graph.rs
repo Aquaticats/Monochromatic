@@ -32,7 +32,7 @@
 /// ```ts
 /// import { patchBumpVersion } from './dependent_version_release.ts';
 /// ```
-use crate::dependent_version::dependent_version_release::{
+use crate::planning_version_bumps_of_dependents::dependent_version_release::{
     ReleaseBump,
     UnsupportedVersion,
     patch_bump_version,
@@ -58,17 +58,17 @@ use std::collections::{
 /// type WorkspaceManifest = { name: string; directory: string; version?: string; edgeNames: string[] };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct WorkspaceNode {
+pub(crate) struct WorkspaceNode {
     /// The package name.
-    pub name: String,
+    pub(crate) name: String,
     /// The package directory,
     /// repository-relative,
     /// without a trailing slash.
-    pub directory: Vec<u8>,
+    pub(crate) directory: Vec<u8>,
     /// The current version.
-    pub version: Option<Vec<u16>>,
+    pub(crate) version: Option<Vec<u16>>,
     /// Names this package depends on.
-    pub edge_names: Vec<String>,
+    pub(crate) edge_names: Vec<String>,
 }
 
 /// What:
@@ -81,13 +81,13 @@ pub struct WorkspaceNode {
 /// type PlannedBump = { name: string; directory: string; from: string; to: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct PlannedBump {
+pub(crate) struct PlannedBump {
     /// The dependent's package name.
-    pub name: String,
+    pub(crate) name: String,
     /// Its directory.
-    pub directory: Vec<u8>,
+    pub(crate) directory: Vec<u8>,
     /// The version before and after.
-    pub bump: ReleaseBump,
+    pub(crate) bump: ReleaseBump,
 }
 
 /// What:
@@ -106,7 +106,7 @@ pub struct PlannedBump {
 /// ```ts
 /// function transitiveDependentNames({ manifests, bumpedNames }): Set<string>;
 /// ```
-pub fn transitive_dependent_names(
+pub(crate) fn transitive_dependent_names(
     nodes: &[WorkspaceNode],
     bumped_names: &[String],
 ) -> HashSet<String> {
@@ -154,7 +154,7 @@ pub fn transitive_dependent_names(
 /// ```ts
 /// const byName = (left: string, right: string) => (left < right ? -1 : left > right ? 1 : 0);
 /// ```
-pub fn utf16_order(
+pub(crate) fn utf16_order(
     left: &str,
     right: &str,
 ) -> std::cmp::Ordering {
@@ -195,7 +195,7 @@ fn compare_bumps_by_name(
 /// ```ts
 /// function planDependentBumps({ manifests, bumpedNames, publishableNames }): PlannedBump[];
 /// ```
-pub fn plan_dependent_bumps(
+pub(crate) fn plan_dependent_bumps(
     nodes: &[WorkspaceNode],
     bumped_names: &[String],
     publishable_names: &[String],

@@ -37,7 +37,7 @@
 //! ```
 
 /// The block document reader and its problems.
-use crate::dependent_version::dependent_version_yaml::{
+use crate::planning_version_bumps_of_dependents::dependent_version_yaml::{
     YamlNode,
     parse_yaml_document,
 };
@@ -106,7 +106,7 @@ const PACKAGES: &str = "packages";
 /// ```ts
 /// function readPublishableNames(configText: string): string[];
 /// ```
-pub fn read_publishable_names(config_text: &str) -> Result<Vec<String>, String> {
+pub(crate) fn read_publishable_names(config_text: &str) -> Result<Vec<String>, String> {
     let document: YamlNode = match parse_yaml_document(config_text) {
         Ok(read) => read,
         Err(problem) => {

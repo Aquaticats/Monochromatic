@@ -22,7 +22,7 @@ use super::{
     transitive_dependent_names,
     utf16_order,
 };
-use crate::dependent_version::dependent_version_release::{
+use crate::planning_version_bumps_of_dependents::dependent_version_release::{
     ReleaseBump,
     UnsupportedVersion,
 };

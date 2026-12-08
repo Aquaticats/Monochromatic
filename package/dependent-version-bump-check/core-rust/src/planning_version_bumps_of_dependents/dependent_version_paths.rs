@@ -36,7 +36,7 @@
 /// ```ts
 /// export const PNPR_CONFIG_PATH = 'package/config/pnpr/config.yaml';
 /// ```
-pub const PNPR_CONFIG_PATH: &[u8] = b"package/config/pnpr/config.yaml";
+pub(crate) const PNPR_CONFIG_PATH: &[u8] = b"package/config/pnpr/config.yaml";
 
 /// What:
 /// The file name every workspace manifest has,
@@ -104,7 +104,7 @@ fn is_slash_byte(byte: &u8) -> bool {
 /// ```ts
 /// const segments = path.split('/'); return segments.length === 4 && segments[0] === 'package' && segments[3] === 'package.json';
 /// ```
-pub fn is_workspace_manifest_path(path: &[u8]) -> bool {
+pub(crate) fn is_workspace_manifest_path(path: &[u8]) -> bool {
     let segments: Vec<&[u8]> = path.split(is_slash_byte).collect();
     // `matches!` tests a value against a pattern; the slice pattern names all four segments.
     return matches!(segments.as_slice(), [b"package", _, _, b"package.json"]);
@@ -122,7 +122,7 @@ pub fn is_workspace_manifest_path(path: &[u8]) -> bool {
 /// ```ts
 /// const directory = manifestPath.slice(0, -'/package.json'.length);
 /// ```
-pub fn package_directory(manifest_path: &[u8]) -> &[u8] {
+pub(crate) fn package_directory(manifest_path: &[u8]) -> &[u8] {
     return manifest_path
         .strip_suffix(MANIFEST_SUFFIX)
         .unwrap_or(manifest_path);
@@ -142,7 +142,7 @@ pub fn package_directory(manifest_path: &[u8]) -> &[u8] {
 /// ```ts
 /// return path.startsWith(`${directory}/src/`) && SOURCE_EXTENSIONS.some(e => name.endsWith(e)) && !name.includes('.test.');
 /// ```
-pub fn is_non_test_source_path(
+pub(crate) fn is_non_test_source_path(
     directory: &[u8],
     path: &[u8],
 ) -> bool {

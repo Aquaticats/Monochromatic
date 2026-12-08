@@ -33,22 +33,22 @@
 /// ```ts
 /// import { transitiveDependentNames } from './dependent_version_graph.ts';
 /// ```
-use crate::dependent_version::dependent_version_content::{
+use crate::planning_version_bumps_of_dependents::dependent_version_content::{
     ContentUnavailable,
     TrackedPath,
     WorkspaceContent,
 };
 /// The superset walk over every edge.
-use crate::dependent_version::dependent_version_graph::{
+use crate::planning_version_bumps_of_dependents::dependent_version_graph::{
     WorkspaceNode,
     transitive_dependent_names,
 };
 /// The specifier scan.
-use crate::dependent_version::dependent_version_imports::imports_package;
+use crate::planning_version_bumps_of_dependents::dependent_version_imports::imports_package;
 /// Which tracked paths are a package's non-test source.
-use crate::dependent_version::dependent_version_paths::is_non_test_source_path;
+use crate::planning_version_bumps_of_dependents::dependent_version_paths::is_non_test_source_path;
 /// One manifest's facts and directory.
-use crate::dependent_version::dependent_version_states::ManifestState;
+use crate::planning_version_bumps_of_dependents::dependent_version_states::ManifestState;
 /// A hash-based set of relevant names.
 use std::collections::HashSet;
 
@@ -119,7 +119,7 @@ fn source_texts(
 /// ```ts
 /// async function bundledDevelopmentEdges({ reader, states, bumpedNames }): Map<string, string[]>;
 /// ```
-pub fn bundled_development_edges(
+pub(crate) fn bundled_development_edges(
     content: &mut dyn WorkspaceContent,
     tracked: &[TrackedPath],
     states: &[ManifestState],
