@@ -3,7 +3,9 @@
 //!  emptying the trash a snapshot-made worktree set aside,
 //!  filling a new worktree's Cargo build directories,
 //!  relinking its copied package state,
-//!  deleting the subvolume a removal renamed out of the person's way,
+//!  deleting what a removal handed over:
+//!  the subvolume it renamed out of the person's way,
+//!  or the whole worktree a handed-over record names,
 //!  making a snapshot ahead of the next add,
 //!  and running the repository's automatic upkeep.
 //! Why:
@@ -28,6 +30,7 @@ use crate::landing::maintenance_run::{
     run_auto_maintenance_with_awaiting,
 };
 use crate::landing::work_item_record::WorkItem;
+use std::path::Path;
 
 /// The thread name one removal of a whole worktree carries in a process listing,
 /// so a removal that gave no answer is recognisable.
@@ -37,6 +40,9 @@ use crate::landing::work_item_record::WorkItem;
 /// const REMOVAL_THREAD_NAME = 'cli-git-worktree-removal';
 /// ```
 const REMOVAL_THREAD_NAME: &str = "cli-git-worktree-removal";
+
+/// The process table a removal reads to see whether anything works in the worktree.
+const PROCESS_TABLE: &str = "/proc";
 
 pub(super) fn trash(item: &WorkItem) -> Verdict {
     return crate::worktree::worktree_trash_dispose::empty_trash(item);
@@ -133,6 +139,30 @@ pub(super) fn relink_awaiting<'a>(
 }
 
 /// What:
+///  The service's own call for one handed-over record,
+///  as the release runs it:
+///  the delete of `delete_subvolume_of_with` over this machine's own process table (`/proc`),
+///  with no Git setup handed in,
+///  so the removal finds the Git this process resolves.
+/// Why:
+///  Nothing in the release picks a process table or a Git setup,
+///  so the call that does the work takes both as arguments and this one supplies the machine's,
+///  and every caller that must see the real processes and the release's own Git keeps reading them.
+///  A control calls `delete_subvolume_of_with` and hands in the setup of its fixture (issue 6571).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const deleteSubvolumeOf = (item) => deleteSubvolumeOfWith(undefined, item, '/proc');
+/// ```
+pub fn delete_subvolume_of(item: &WorkItem) -> Verdict {
+    return crate::worktree::worktree_remove_hand_over_service_removal::delete_subvolume_of_with(
+        None,
+        item,
+        Path::new(PROCESS_TABLE),
+    );
+}
+
+/// What:
 ///  Delete the subvolume a removal renamed out of the person's way.
 /// Why:
 ///  The removal records the path and returns,
@@ -144,7 +174,7 @@ pub(super) fn relink_awaiting<'a>(
 /// subvolumeDelete(item) { return deleteSubvolumeOf(item); }
 /// ```
 pub(super) fn subvolume_delete(item: &WorkItem) -> Verdict {
-    return crate::worktree::worktree_remove_hand_over_service_removal::delete_subvolume_of(item);
+    return delete_subvolume_of(item);
 }
 
 /// What:
@@ -184,11 +214,7 @@ pub(super) fn subvolume_delete_awaiting<'a>(
             .name(String::from(REMOVAL_THREAD_NAME))
             .spawn(move || {
                 // A round that stopped waiting is gone with its receiver, and the verdict goes with the send.
-                let _sent = sender.send(
-                    crate::worktree::worktree_remove_hand_over_service_removal::delete_subvolume_of(
-                        &held,
-                    ),
-                );
+                let _sent = sender.send(delete_subvolume_of(&held));
             });
         if started.is_err() {
             return Verdict::Retry(format!(

@@ -311,6 +311,10 @@
 //!   the record of one subvolume a removal renamed aside,
 //!   written before the rename and settled by nothing,
 //!   and the queueing of its delete that outlives the queue record's own state.
+//! - `worktree_snapshot_ahead_asks.rs`:
+//!   the seams through which an add reaches the commit service,
+//!   and the records that ask it for a snapshot ahead,
+//!   and the references both kinds of record carry.
 //! - `worktree_removal_leaves_a_subvolume_for_the_service.rs`:
 //!   the subvolumes this program leaves for the commit service to delete,
 //!   moved out of a tree that is being removed with one rename and a record.
@@ -620,9 +624,6 @@
 //!   the names a snapshot made ahead of an add carries,
 //!   the pool folder it stands in,
 //!   and which entries a source keeps.
-//! - `worktree_snapshot_ahead_asks.rs`:
-//!   the seams through which an add reaches the commit service,
-//!   and the records that ask it for a snapshot ahead.
 //! - `worktree_snapshot_ahead.rs`:
 //!   the snapshots the wrapper makes ahead of an add,
 //!   and the add's claim of one instead of a snapshot of its own.
@@ -1190,6 +1191,12 @@ pub mod worktree_removal_interrupted_destroy;
 /// and the words for what a person still has to do.
 pub mod worktree_removal_finishes_an_interrupted_destroy;
 
+/// The seams through which an add reaches the commit service,
+/// and the records that ask it for a snapshot ahead,
+/// and the references both kinds of record carry.
+#[cfg(target_os = "linux")]
+pub mod worktree_snapshot_ahead_asks;
+
 /// The subvolumes this program leaves for the commit service to delete,
 /// moved out of a tree that is being removed with one rename and a record.
 pub mod worktree_removal_leaves_a_subvolume_for_the_service;
@@ -1319,11 +1326,6 @@ pub mod worktree_snapshot_index_step;
 /// and which entries a source keeps.
 #[cfg(target_os = "linux")]
 pub mod worktree_snapshot_ahead_names;
-
-/// The seams through which an add reaches the commit service,
-/// and the records that ask it for a snapshot ahead.
-#[cfg(target_os = "linux")]
-pub mod worktree_snapshot_ahead_asks;
 
 /// The answer one add's look for a snapshot came to,
 /// and the hand-over of the copies it proved stale.
