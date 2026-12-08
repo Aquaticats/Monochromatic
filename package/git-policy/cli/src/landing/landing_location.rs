@@ -21,8 +21,11 @@
 //! ```
 
 use crate::repo_read::git_system_config::with_real_git;
-use crate::repo_read::repo_read_adapter::landing_of;
-use crate::repo_read::repo_read_layout::read_layout;
+use crate::repo_read::repo_read_layout::{
+    RepoLayout,
+    git_path,
+    read_layout,
+};
 /// Running real Git for the location queries.
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes;
 use crate::transaction::transaction_git::run_git;
@@ -158,6 +161,26 @@ pub fn landing_location_of(
         real_index_path: git_dir.join("index"),
         index_path,
         git_dir,
+    });
+}
+
+/// What:
+///  The landing location (Git directory,
+/// index) for this layout,
+/// or `None` for a layout whose
+///  per-worktree and shared names Git splits.
+/// Why:
+///   Only a worktree that owns its Git directory has one answer per name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// { gitDir, indexPath: gitPath('index'), realIndexPath: join(gitDir, 'index') }
+/// ```
+pub fn landing_of(layout: &RepoLayout) -> Option<LandingLocation> {
+    return Some(LandingLocation {
+        git_dir: layout.git_dir.clone(),
+        index_path: git_path(layout, "index")?,
+        real_index_path: layout.git_dir.join("index"),
     });
 }
 

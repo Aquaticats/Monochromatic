@@ -277,7 +277,6 @@ missing-link src/repo_read -> src/commit
 missing-link src/repo_read -> src/conflict
 missing-link src/repo_read -> src/foundation
 missing-link src/repo_read -> src/index
-missing-link src/repo_read -> src/landing
 missing-link src/repo_read -> src/process
 missing-link src/repo_read -> src/push
 missing-link src/repo_read -> src/service
@@ -710,7 +709,6 @@ uses src/repo_read -> src/foundation
 uses src/repo_read -> src/health
 uses src/repo_read -> src/index
 uses src/repo_read -> src/invocation
-uses src/repo_read -> src/landing
 uses src/repo_read -> src/process
 uses src/repo_read -> src/push
 uses src/repo_read -> src/service
