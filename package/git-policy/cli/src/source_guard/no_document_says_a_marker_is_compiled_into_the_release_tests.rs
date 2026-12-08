@@ -84,7 +84,7 @@ const THE_READ_IS_ABSENT: &str = "the read of the variable does not";
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const thePlacesThatSayWhatTheBuildDoes = [
-///   ['package/parallel-work-within-a-budget/core-rust/src/running_independent_jobs_side_by_side/the_build_of_the_process_runtime.rs', 1],
+///   ['../../../parallel-work-within-a-budget/core-rust/src/running_independent_jobs_side_by_side/the_build_of_the_process_runtime.rs', 1],
 ///   ['service/service_warm_request_control_window.rs', 1],
 ///   ['transaction/transaction_phase.rs', 2],
 ///   ['transaction/mod.rs', 2],
@@ -92,7 +92,7 @@ const THE_READ_IS_ABSENT: &str = "the read of the variable does not";
 /// ```
 const THE_SOURCES_THAT_SAY_IT: &[(&str, usize)] = &[
     (
-        "package/parallel-work-within-a-budget/core-rust/src/running_independent_jobs_side_by_side/the_build_of_the_process_runtime.rs",
+        "../../../parallel-work-within-a-budget/core-rust/src/running_independent_jobs_side_by_side/the_build_of_the_process_runtime.rs",
         1,
     ),
     ("service/service_warm_request_control_window.rs", 1),
