@@ -42,7 +42,8 @@ pub const FIXTURE_GIT_BOUND: std::time::Duration = std::time::Duration::from_sec
 ///  appeared about 37 seconds after a stop,
 ///  which justify the kill and the sweep and not this span,
 ///  and no measurement of how long a killed program takes to go exists.
-///  It is an open question for the owner, kept here so this library and the program give a killed child one grace.
+///  It is an open question for the owner,
+/// kept here so this library and the program give a killed child one grace.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

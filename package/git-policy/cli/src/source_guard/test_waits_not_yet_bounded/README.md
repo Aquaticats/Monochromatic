@@ -30,15 +30,17 @@ a file is named after the folder whose sites it holds,
 or,
 where one folder's sites need more than one round,
 after the round that pays them.
-A folder whose sites stand in more than one hundred test files takes one file for each round that pays
-them,
+A folder whose sites stand in more than one hundred test files takes one file for each round that pays them,
 because one file would have put every one of those rounds in one file.
 
 What the folder holds today is what the tree still owes:
 on 2026-12-08 it held `process.txt` for `src/process/`,
 `push.txt` for `src/push/` and `subvolume.txt` for `src/subvolume/`,
 and every other folder's file had been paid and deleted,
-the folders `testing/`, `foundation/`, `repair/`, `lock/` and `worktree/` among them,
+the folders `testing/`,
+`foundation/`,
+`repair/`,
+`lock/` and `worktree/` among them,
 with the sites of the test-folders library paid at the paths its files stand at now.
 
 A round that meets a wait it cannot bound writes one line in this folder in the same commit,

@@ -18,11 +18,14 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::STILL_WORKING_WINDOW;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::WAIT_LOOK_EVERY;
 /// What:
-///  The library's own bound for work a control runs on its own thread, the one wait it gives a child,
-///  the grace it gives a child it has just killed, and the span it gives one command a control builds.
+///  The library's own bound for work a control runs on its own thread,
+///  the one wait it gives a child,
+///  the grace it gives a child it has just killed,
+///  and the span it gives one command a control builds.
 /// Why:
 ///  The three waits of this file would otherwise wait with no end,
-///  and the library holds one answer for each of them, so this file takes them from there.
+///  and the library holds one answer for each of them,
+///  so this file takes them from there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

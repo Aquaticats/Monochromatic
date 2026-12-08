@@ -20,8 +20,10 @@
 //! ```
 
 /// What:
-///  `FIXTURE_GIT_BOUND`, the span this crate gives one command a control builds,
-///  named from the constant the test-folders library holds, so the number stands in one place.
+///  `FIXTURE_GIT_BOUND`,
+///  the span this crate gives one command a control builds,
+///  named from the constant the test-folders library holds,
+///  so the number stands in one place.
 /// Why:
 ///  A test file the placement data gives a library may name that library and no part of the program,
 ///  so the number lives where every one of those files may take it,

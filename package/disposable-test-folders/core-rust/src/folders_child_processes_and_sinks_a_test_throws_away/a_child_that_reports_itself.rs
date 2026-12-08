@@ -98,12 +98,14 @@ use super::child_test_process::{
     what_the_pipe_holds,
 };
 /// What:
-///  The one wait this library gives a child, and the grace it gives a child it has just killed to be reaped in.
+///  The one wait this library gives a child,
+///  and the grace it gives a child it has just killed to be reaped in.
 /// Why:
 ///  A child the kernel never lets go holds the run for ever,
 ///  and this file's own reap runs after it ended the child itself,
 ///  so the grace the library's wait allows a killed child is the span that reap owes;
-///  a file of this library names no part of the program whose tests use it, so both stand here.
+///  a file of this library names no part of the program whose tests use it,
+///  so both stand here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

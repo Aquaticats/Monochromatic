@@ -27,6 +27,7 @@
 //! - `run_progress_one_look.rs`
 //! - `run_progress_watchdog.rs`
 //! - `run_progress.rs`
+//! - `the_bounds_a_controls_wait_gives_up_under.rs`
 //! - `test_process_owner.rs`
 //! - `child_test_process.rs`
 //! - `a_child_that_reports_itself.rs`
@@ -45,7 +46,6 @@
 //! - `helper_process_test_support.rs`
 //! - `strace_the_controls_run_under.rs`
 //! - `text_without_the_paths_a_fixture_chose.rs`
-//! - `the_bounds_a_controls_wait_gives_up_under.rs`
 //! - `ticker_beside_a_wait.rs`
 //! - `a_printed_command_and_its_words.rs`
 //!
@@ -111,6 +111,10 @@ pub mod signal_disposition_of_the_process;
 /// and the judgment they share,
 /// with the seven files it declares in its own body.
 pub mod run_progress;
+
+/// The bounds a control's wait and its timed step give up under,
+/// which stands here because four files after it give their waits one of these.
+pub mod the_bounds_a_controls_wait_gives_up_under;
 
 /// The owner every helper process is started under,
 /// so it dies with the test thread and this process.
@@ -193,9 +197,6 @@ mod strace_the_controls_run_under_tests;
 
 /// A page of text with the paths the run chose taken out.
 pub mod text_without_the_paths_a_fixture_chose;
-
-/// The bounds a control's wait and its timed step give up under.
-pub mod the_bounds_a_controls_wait_gives_up_under;
 
 /// A future awaited on a current-thread runtime beside a task that counts every millisecond.
 pub mod ticker_beside_a_wait;

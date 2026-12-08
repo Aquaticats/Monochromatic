@@ -36,7 +36,8 @@ use crate::foundation::call_catching_panics::call_catching_panics;
 ///  and `in_a_root_namespace_within` is the test-folders library's re-execution of a control as root.
 /// Why:
 ///  The shell below would otherwise hold the run when it never answers;
-///  this file is a control of the program, so it takes the program's own bound,
+///  this file is a control of the program,
+///  so it takes the program's own bound,
 ///  and the re-execution moved into the library with the other helpers of that folder.
 ///
 /// In TS you'd write (pseudocode):

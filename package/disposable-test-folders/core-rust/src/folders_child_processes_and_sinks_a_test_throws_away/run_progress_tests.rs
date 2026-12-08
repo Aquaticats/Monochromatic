@@ -17,7 +17,8 @@ use super::*;
 use super::readers::current_thread_id;
 use super::watchdog::SAMPLE_INTERVAL;
 /// What:
-///  This library's own wait for a child, the grace it gives a child it has just killed,
+///  This library's own wait for a child,
+///  the grace it gives a child it has just killed,
 ///  and the deadline it gives a child of a test.
 /// Why:
 ///  The helper control below ends its `sleep` itself and then reaps it,

@@ -3,11 +3,13 @@
 //! and the order and gating of the two mpm-shadow runs.
 
 /// What:
-///  The program's own wait for a child, and the library's own deadline for a child of a test.
+///  The program's own wait for a child,
+///  and the library's own deadline for a child of a test.
 /// Why:
 ///  The short-lived `true` below ends by itself,
 ///  and a bare `wait_with_output()` on one that never did would hold the control for ever;
-///  this file is a control of the repair, so the program's wait is the one it takes,
+///  this file is a control of the repair,
+///  so the program's wait is the one it takes,
 ///  and the deadline came with `child_test_process` into the test-folders library.
 ///
 /// In TS you'd write (pseudocode):

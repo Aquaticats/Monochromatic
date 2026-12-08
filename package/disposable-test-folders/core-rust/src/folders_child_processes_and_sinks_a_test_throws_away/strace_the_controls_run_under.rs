@@ -62,7 +62,8 @@ use std::time::Duration;
 ///  A `--version` answers in milliseconds,
 ///  and a `strace` that never answers would hold the whole run;
 ///  the value is the span this library gives one command a control builds (`FIXTURE_GIT_BOUND`),
-///  which its own file sizes on the longest disk stall a trivial command showed on this host, 4.74 s,
+///  which its own file sizes on the longest disk stall a trivial command showed on this host,
+///  4.74 s,
 ///  so a host that wakes a start slowly still sees its tracer.
 ///
 /// In TS you'd write (pseudocode):

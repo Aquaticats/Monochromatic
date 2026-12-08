@@ -19,11 +19,13 @@ use crate::foundation::scratch_location_renewal::SCRATCH_REFRESH_EVERY;
 use crate::foundation::scratch_location_renewal::renew;
 use crate::foundation::time_spent_outside_the_phases::outside_the_phases;
 /// What:
-///  The program's own wait for a child, and the library's own deadline for a child of a test.
+///  The program's own wait for a child,
+///  and the library's own deadline for a child of a test.
 /// Why:
 ///  The `sh` below ends once the control lets it go on,
 ///  and a bare `wait()` on one that never did would hold the control for ever;
-///  this file is a control of the program, so the program's wait is the one it takes,
+///  this file is a control of the program,
+///  so the program's wait is the one it takes,
 ///  and the deadline came with `child_test_process` into the test-folders library.
 ///
 /// In TS you'd write (pseudocode):

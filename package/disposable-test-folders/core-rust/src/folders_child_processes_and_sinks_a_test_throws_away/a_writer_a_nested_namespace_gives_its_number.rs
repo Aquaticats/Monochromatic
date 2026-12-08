@@ -120,11 +120,13 @@ use super::mounting_the_proc_of_this_pid_namespace::mount_the_proc_of_this_pid_n
 /// ```
 use super::root_namespace_test_support::this_host_makes_user_namespaces;
 /// What:
-///  The one wait this library gives a child, and the grace it gives a child it has just killed to be reaped in.
+///  The one wait this library gives a child,
+///  and the grace it gives a child it has just killed to be reaped in.
 /// Why:
 ///  This file's `Drop` ends the writer itself and then reaps it,
 ///  and neither step may hold a control that is already unwinding;
-///  a file of this library names no part of the program whose tests use it, so both stand here.
+///  a file of this library names no part of the program whose tests use it,
+///  so both stand here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
