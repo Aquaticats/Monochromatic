@@ -62,6 +62,15 @@ with those three file loops and those two other loops holding the same sets,
 and the same 78 files and 8 uses,
 and it exits 1 for the loops that stand.
 
+On the tree this branch holds,
+where `main`'s `1b61e2b2dd` has merged,
+the same command reads 85 pairs without the row and 84 with it,
+the same pair gone and none new,
+three loops between files holding 11 of the 2577 release files,
+one loop between target folders holding 111 of the 126 folders,
+and one loop between groups holding 35 groups,
+all four readings equal on the two arms.
+
 The pair it reads as gone:
 `cli/pushing_what_the_commit_service_saved` with `cli/the_service_program`.
 No pair is new,
@@ -117,8 +126,8 @@ which joined the row of `service_server` because no row of the planning data pla
 The mover's dry run,
 `mise run //package/git-policy/cli:native:move:every-source-folder -- --dry-run`,
 reads the same tree twice,
-once with the data of `620d0bfc19` and once with the row,
-and exactly two of its 4480 placement lines differ,
+once with the data of `main` at `1b61e2b2dd` and once with the row,
+and exactly two of its 4487 placement lines differ,
 the file and its sidecar `service_server_start_by_the_wrapper_tests.rs`,
 which follows it by the sidecar rule.
 The file was placed by the split rule,
@@ -130,8 +139,9 @@ Every other line is equal on the two arms:
 2 refused,
 0 already at their target,
 4 not in this crate,
+0 left,
 2 unnamed,
-48 files refused,
+47 files refused,
 and none of the four other modules whose name begins `service_server_start_` moves,
 because the split rule still joins each of those names to `service_server`,
 the longest placed module name that begins each of them.
