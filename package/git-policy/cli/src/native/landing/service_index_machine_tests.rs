@@ -10,7 +10,7 @@ use super::claim_tests::{
     names_in,
 };
 use super::*;
-use crate::landing::claim_time::current_machine_id;
+use crate::process::holder_identity_parts_and_the_readers_own_facts::current_machine_id;
 use crate::landing::service_index_identity::own_identity;
 use crate::landing::service_index_identity::{
     HolderState,
@@ -39,7 +39,7 @@ const SCOPE: &str = "4026532000";
 /// Gives this thread's reader the machine ID `machine` (none for a host with no valid one),
 /// whatever the host has.
 fn on_machine(machine: Option<&'static str>) {
-    crate::landing::claim_time::test_machine::inject(machine.unwrap_or(""));
+    crate::process::holder_identity_parts_and_the_readers_own_facts::test_machine::inject(machine.unwrap_or(""));
 }
 
 /// A marker of this release for a gone process,
@@ -443,7 +443,7 @@ fn lock_text_on(
 fn a_lock_of_another_machine_is_left_and_named() {
     on_machine(Some(MACHINE_A));
     let (root, _index, lock) = index_in("machine-lock");
-    let text: String = lock_text_on(MACHINE_B, crate::landing::claim_time::current_boot_id());
+    let text: String = lock_text_on(MACHINE_B, crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id());
     std::fs::write(&lock, &text).expect("a lock of another machine");
     let outcome: Reclaimed = reclaim(&SYSTEM, &lock);
     match outcome {
@@ -551,7 +551,7 @@ fn a_claim_of_another_machine_is_left_and_named() {
     on_machine(Some(MACHINE_A));
     let (root, _index, lock) = index_in("machine-claim");
     let claim: PathBuf = claim_at(&lock, 0);
-    let text: String = lock_text_on(MACHINE_B, crate::landing::claim_time::current_boot_id());
+    let text: String = lock_text_on(MACHINE_B, crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id());
     std::fs::write(&claim, &text).expect("a claim of another machine");
     let outcome: Reclaimed = reclaim(&SYSTEM, &lock);
     match outcome {
@@ -599,7 +599,7 @@ fn a_landing_names_the_lock_of_another_machine() {
     let (root, index, lock) = index_in("machine-landing");
     std::fs::write(
         &lock,
-        lock_text_on(MACHINE_B, crate::landing::claim_time::current_boot_id()),
+        lock_text_on(MACHINE_B, crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id()),
     )
     .expect("a lock of another machine");
     let ceiling: std::time::Duration = crate::landing::service_index_watch::POLL_PAUSE * 4;

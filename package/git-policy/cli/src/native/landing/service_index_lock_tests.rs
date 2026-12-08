@@ -9,6 +9,8 @@
 //!  the removal of a stale lock only when it is the service's own and its holder is gone.
 
 use super::*;
+#[cfg(test)]
+use crate::landing::the_names_of_the_index_lock::notice_interval;
 use crate::landing::service_index_found::WaitNotes;
 use crate::landing::service_index_found::describe_lock;
 use crate::landing::service_index_lock_without_a_wait::try_acquire;
@@ -1950,7 +1952,7 @@ fn the_identity_in_a_marker_names_the_boot_and_the_namespace() {
     let identity: String = own_identity().expect("identity");
     let parts: Vec<&str> = identity.split('#').collect();
     // The machine ID of the host comes fourth when the host has a valid one.
-    let machine: &str = crate::landing::claim_time::current_machine_id();
+    let machine: &str = crate::process::holder_identity_parts_and_the_readers_own_facts::current_machine_id();
     assert_eq!(
         parts.len(),
         if machine.is_empty() { 3 } else { 4 },

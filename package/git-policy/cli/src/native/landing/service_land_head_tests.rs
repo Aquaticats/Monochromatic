@@ -264,13 +264,13 @@ fn a_restart_that_cannot_read_the_head_leaves_the_batch_open() {
     intent.git_dir = world.root.join("no-git-dir");
     intent.index = intent.git_dir.join("index");
     intent.repository = world.root.clone();
-    let settled = crate::landing::service_land_finish::settle(
+    let settled = crate::landing::service_land_finish_replay_gate::settle(
         &blind_context(world.root.as_path()),
         &intent,
         world.context.journal.as_path(),
     );
     assert!(
-        matches!(settled, crate::landing::service_land_finish::Settled::Open),
+        matches!(settled, crate::landing::service_land_finish_replay_gate::Settled::Open),
         "the batch stays open"
     );
     assert!(

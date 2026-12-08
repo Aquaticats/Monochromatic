@@ -88,12 +88,9 @@ pub mod index_reset;
 /// The awaited derived names,
 /// read by the control that compares both faces of the reset.
 #[cfg(test)]
-use self::index_reset::derived_names_awaiting;
+#[cfg(test)]
+use crate::landing::service_land_follow_index_reset_paths::derived_names_awaiting;
 use self::index_reset::reset_once;
-pub(crate) use self::index_reset::{
-    classify,
-    derived_names,
-};
 use crate::landing::service_land_follow::index_reset::IndexPaths;
 
 /// What:

@@ -44,7 +44,7 @@
 //! const record = withProgramsFrom(item.encode(), thisProcess()); const waits = !provenGone(command) && held(gitDir, id) === undefined;
 //! ```
 
-use crate::landing::claim_time::current_boot_id;
+use crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id;
 use crate::landing::held_push_holder_and_verdict::{
     pid_of,
     proven_gone,

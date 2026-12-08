@@ -62,44 +62,9 @@ use std::time::{
     SystemTime,
     UNIX_EPOCH,
 };
-
-/// The first machine ID of the places a control names,
-/// which only a control asks for.
-#[cfg(test)]
-pub(crate) use crate::process::holder_identity_parts_and_the_readers_own_facts::machine_id_from;
-/// What:
-///  The readings of the boot ID and the machine ID this module's lease comparisons use,
-/// and the shapes those texts are compared in.
-/// Why:
-///  A stage's maker record is judged by the same rule a lock's marker is,
-/// so the spelling and the reading stand in one place both folders may use
-/// (`holder_identity_parts_and_the_readers_own_facts.rs`),
-/// and this module names them under the paths its callers already reach.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { currentBootId, currentMachineId, isBootId, isMachineId, machineIdFrom, BOOT_ID_LENGTH } from '../process/holderIdentityParts';
-/// ```
-pub(crate) use crate::process::holder_identity_parts_and_the_readers_own_facts::{
-    BOOT_ID_LENGTH,
-    current_boot_id,
-    current_machine_id,
-    is_machine_id,
-};
-
-/// What:
-///  The test-only machine ID a control gives its thread,
-/// kept where the reading that uses it lives.
-/// Why:
-///  The reading moved to the folder both this module and the stage's maker record may use,
-///  so the injection a control hands in moves with it and this path stays the one its callers use.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { testMachine } from '../process/holderIdentityParts';
-/// ```
-#[cfg(test)]
-pub(crate) use crate::process::holder_identity_parts_and_the_readers_own_facts::test_machine;
+use crate::process::holder_identity_parts_and_the_readers_own_facts::BOOT_ID_LENGTH;
+use crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id;
+use crate::process::holder_identity_parts_and_the_readers_own_facts::current_machine_id;
 
 /// Separates the parts of a reading when it is written into a claim's file name.
 const FIELD_SEPARATOR: char = '~';

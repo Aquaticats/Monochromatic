@@ -34,21 +34,11 @@ use super::tests::{
 };
 use super::*;
 use crate::landing::service_land_outcomes::Outcome;
-use crate::landing::service_land_side_reference_write::{
-    AKeptCommit,
-    ASideRefWrite,
-    keep_on_a_side_ref,
-    keep_on_the_scratch_reference,
-    keep_on_the_scratch_reference_awaiting,
-    keep_unlanded,
-    keep_unlanded_awaiting,
-};
-use crate::landing::service_scratch_ref_of_a_dropped_batch::{
-    ScratchRefRemoval,
-    clear_after_dropped_batch,
-    kept_ref,
-    scratch_ref,
-};
+use crate::landing::the_commit_a_side_reference_did_not_keep::{AKeptCommit, keep_unlanded, keep_unlanded_awaiting};
+use crate::landing::the_write_of_a_side_reference::ASideRefWrite;
+use crate::landing::the_side_references_a_commit_is_kept_on::{keep_on_a_side_ref, keep_on_the_scratch_reference, keep_on_the_scratch_reference_awaiting};
+use crate::landing::service_scratch_ref_names_and_values::{ScratchRefRemoval, kept_ref, scratch_ref};
+use crate::landing::service_scratch_ref_of_a_dropped_batch::clear_after_dropped_batch;
 use crate::landing::the_names_of_the_index_lock::{
     Announce,
     Announcer,
@@ -273,7 +263,7 @@ fn a_held_commit_git_built_is_kept_when_its_side_ref_write_outlasts_the_wait_for
         matches!(outcomes.as_slice(), [Outcome::Held { .. }]),
         "{outcomes:?}"
     );
-    let scratch: String = crate::landing::service_scratch_ref_of_a_dropped_batch::scratch_ref(1);
+    let scratch: String = crate::landing::service_scratch_ref_names_and_values::scratch_ref(1);
     assert_eq!(
         git_text(world.repo.as_path(), &["rev-parse", scratch.as_str()]),
         commit,
@@ -687,7 +677,7 @@ fn the_awaited_side_reference_write_keeps_what_the_synchronous_one_keeps() {
     let repo: PathBuf = repository(root.as_path(), "repo");
     let context: GitContext = git_context();
     let tip: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
-    let scratch: String = crate::landing::service_scratch_ref_of_a_dropped_batch::scratch_ref(1);
+    let scratch: String = crate::landing::service_scratch_ref_names_and_values::scratch_ref(1);
     let synchronous: ASideRefWrite =
         keep_on_the_scratch_reference(&context, repo.as_path(), scratch.as_str(), tip.as_str());
     assert_eq!(
@@ -752,9 +742,9 @@ fn the_awaited_kept_commit_is_the_one_the_synchronous_line_names() {
     let repo: PathBuf = repository(root.as_path(), "repo");
     let context: GitContext = git_context();
     let tip: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
-    let kept: String = crate::landing::service_scratch_ref_of_a_dropped_batch::kept_ref(BATCH);
+    let kept: String = crate::landing::service_scratch_ref_names_and_values::kept_ref(BATCH);
     let scratch: String =
-        crate::landing::service_scratch_ref_of_a_dropped_batch::scratch_ref(BATCH);
+        crate::landing::service_scratch_ref_names_and_values::scratch_ref(BATCH);
     let synchronous: AKeptCommit = keep_unlanded(
         &context,
         repo.as_path(),

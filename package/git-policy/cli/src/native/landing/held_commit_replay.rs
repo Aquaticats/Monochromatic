@@ -28,10 +28,8 @@
 
 use crate::invocation::child_environment::environment_with_overlay;
 use crate::landing::held_commit_record::Held;
-use crate::landing::service_amend_replayed::{
-    rebuilt_onto,
-    stored_commit_fields,
-};
+use crate::landing::service_amend_replayed_the_commit_made_again::rebuilt_onto;
+use crate::landing::service_amend_replayed::stored_commit_fields;
 use crate::landing::service_amend_replayed_the_commit_made_again::BuildSite;
 use crate::merge::merge_second_pass_conflicts::conflicts_of_merge_tree;
 use crate::merge::merge_second_pass_git_runner::ContextRunner;

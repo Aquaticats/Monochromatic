@@ -12,10 +12,7 @@ use crate::landing::service_land_finish::Handled;
 use crate::landing::service_land_finish::RecoveryReport;
 use crate::landing::service_land_finish::recover;
 use crate::landing::service_land_finish::recover_instance;
-use crate::landing::service_land_git_steps_and_import_stream::{
-    commits_from_marks,
-    overlaps,
-};
+use crate::landing::service_land_git_steps_and_import_stream::batch_text::{commits_from_marks, overlaps};
 use crate::landing::service_land_outcomes::Outcome;
 use crate::landing::service_land_settings::LANDING_ATTEMPTS;
 use crate::landing::the_names_of_the_index_lock::Announce;
@@ -399,7 +396,7 @@ fn the_changes_of_a_worktree_hold_a_name_that_is_not_text() {
 /// a byte that could end the line is the octal escape `fast-import` reads.
 #[test]
 fn a_name_that_is_not_text_is_quoted_as_its_bytes() {
-    use crate::landing::service_land_git_steps_and_import_stream::quoted;
+        use crate::landing::service_land_git_steps_and_import_stream::batch_text::quoted;
     assert_eq!(
         quoted(b"caf\xff.txt"),
         b"\"caf\xff.txt\"".to_vec(),
@@ -4029,7 +4026,7 @@ fn a_ceiling_landing_whose_keep_is_refused_leaves_the_commit_on_the_reference_th
         let request: CommitRequest = request(&world, "mine", "mine.txt", "mine\n");
         let head: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
         let scratch: String =
-            crate::landing::service_scratch_ref_of_a_dropped_batch::scratch_ref(1);
+            crate::landing::service_scratch_ref_names_and_values::scratch_ref(1);
         let built: String = a_commit_off_the_branch(&world, "the commit the batch built");
         git(
             world.repo.as_path(),
@@ -4049,7 +4046,7 @@ fn a_ceiling_landing_whose_keep_is_refused_leaves_the_commit_on_the_reference_th
         );
         crate::landing::landing_state_carried_by_its_task::on_the_landing_state(
             String::from("rev-parse was ended at its step's ceiling"),
-            crate::landing::service_land_side_reference_write::keep_the_ceiling_step,
+            crate::landing::the_answer_of_one_git_step_of_a_side_reference::keep_the_ceiling_step,
         );
         let said: std::sync::Mutex<Vec<Announce>> = std::sync::Mutex::new(Vec::new());
         crate::landing::service_land_git_steps_and_import_stream::keep_what_an_ended_step_built(
@@ -4106,7 +4103,7 @@ fn a_ceiling_landing_does_not_remove_a_scratch_reference_another_command_wrote()
         let world: World = world("service-land-ceiling-scratch-written");
         let request: CommitRequest = request(&world, "mine", "mine.txt", "mine\n");
         let scratch: String =
-            crate::landing::service_scratch_ref_of_a_dropped_batch::scratch_ref(1);
+            crate::landing::service_scratch_ref_names_and_values::scratch_ref(1);
         let built: String = a_commit_off_the_branch(&world, "the commit the batch built");
         let competing: String = a_commit_off_the_branch(&world, "another command's commit");
         git(
@@ -4130,7 +4127,7 @@ fn a_ceiling_landing_does_not_remove_a_scratch_reference_another_command_wrote()
             git_that_races_for_the_scratch_reference(&world, scratch.as_str(), competing.as_str());
         crate::landing::landing_state_carried_by_its_task::on_the_landing_state(
             String::from("rev-parse was ended at its step's ceiling"),
-            crate::landing::service_land_side_reference_write::keep_the_ceiling_step,
+            crate::landing::the_answer_of_one_git_step_of_a_side_reference::keep_the_ceiling_step,
         );
         let said: std::sync::Mutex<Vec<Announce>> = std::sync::Mutex::new(Vec::new());
         crate::landing::service_land_git_steps_and_import_stream::keep_what_an_ended_step_built(
@@ -4313,7 +4310,7 @@ fn an_index_lock_refused_for_a_storage_reason_whose_keep_is_refused_leaves_the_c
         Err(FailureCode::PermissionDenied),
         "the refusal is not another program's lock"
     );
-    let scratch: String = crate::landing::service_scratch_ref_of_a_dropped_batch::scratch_ref(1);
+    let scratch: String = crate::landing::service_scratch_ref_names_and_values::scratch_ref(1);
     let held: String = git_text(
         world.repo.as_path(),
         &["rev-parse", "--verify", "--quiet", scratch.as_str()],

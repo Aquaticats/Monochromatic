@@ -97,12 +97,9 @@ pub(crate) fn request_for_git_built(
     };
 }
 use crate::landing::service_amend_replayed_the_commit_made_again::BuildSite;
-/// The `-S` option of a command line is read beside the commit it signs.
-pub(crate) use crate::landing::service_amend_replayed_the_commit_made_again::signing_option;
-pub(crate) use crate::landing::service_amend_replayed_the_commit_made_again::{
-    AmendedCommit,
-    rebuilt_onto,
-};
+use crate::landing::service_amend_replayed_the_commit_made_again::signing_option;
+use crate::landing::service_amend_replayed_the_commit_made_again::AmendedCommit;
+use crate::landing::service_amend_replayed_the_commit_made_again::rebuilt_onto;
 
 /// The header line that starts a signature,
 /// which is dropped and made again.

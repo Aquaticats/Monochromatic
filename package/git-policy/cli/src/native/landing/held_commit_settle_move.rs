@@ -32,7 +32,7 @@ pub(crate) fn git_did_not_start(error: std::io::Error) -> String {
 
 /// The reference a batch's commit is kept on while its branch has not moved.
 pub fn kept_reference(sequence: u64) -> String {
-    return crate::landing::service_scratch_ref_of_a_dropped_batch::scratch_ref(sequence);
+    return crate::landing::service_scratch_ref_names_and_values::scratch_ref(sequence);
 }
 
 /// What:

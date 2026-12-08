@@ -846,7 +846,7 @@ fn a_command_that_has_ended() -> String {
     let _reaped = child.wait();
     return format!(
         "{}/{pid}/{birth}",
-        crate::landing::claim_time::current_boot_id()
+        crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id()
     );
 }
 
@@ -1553,7 +1553,7 @@ fn a_push_record_waiting_for_its_commands_programs_is_named_as_waiting_and_not_a
     );
     // The command that wrote it is this test process, which lives for the whole control.
     let here: String = crate::landing::push_record_waiting_for_its_programs::this_process();
-    crate::landing::work_item::enqueue_waiting_for_its_programs(
+    crate::landing::work_item_enqueue::enqueue_waiting_for_its_programs(
         work.as_path(),
         &item,
         here.as_str(),

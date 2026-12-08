@@ -36,11 +36,7 @@
 /// its birth,
 /// the boot,
 /// the PID namespace and the machine.
-use crate::landing::claim_time::{
-    current_boot_id,
-    current_machine_id,
-    is_machine_id,
-};
+use crate::process::holder_identity_parts_and_the_readers_own_facts::{current_boot_id, current_machine_id, is_machine_id};
 /// The one identity spelling the commit service's marker uses,
 /// so one reader judges both.
 use crate::landing::service_index_identity::{

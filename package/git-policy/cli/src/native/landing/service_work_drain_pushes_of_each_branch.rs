@@ -29,13 +29,13 @@ use crate::landing::service_work_handlers_and_verdicts::{
     Verdict,
     WorkHandlers,
 };
-use crate::landing::service_work_handlers_replanning_and_acceptance::Replanning;
+use crate::landing::service_work_drained_and_replanning::Replanning;
 use crate::landing::service_work_items_side_by_side::{
     pushes_side_by_side,
     waves_of,
 };
 use crate::landing::service_work_settling_a_verdict::settle_after_the_push;
-use crate::landing::service_work_storage_awaited::still_held_awaiting;
+use crate::landing::service_work_storage_claims_awaited::still_held_awaiting;
 use crate::landing::work_item_record::{
     Claimed,
     WorkItem,

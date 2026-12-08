@@ -3,6 +3,10 @@
 //! and that a reading survives a file name.
 
 use super::*;
+#[cfg(test)]
+use crate::process::holder_identity_parts_and_the_readers_own_facts::machine_id_from;
+use crate::process::holder_identity_parts_and_the_readers_own_facts::BOOT_ID_LENGTH;
+use crate::process::holder_identity_parts_and_the_readers_own_facts::is_machine_id;
 use crate::testing::test_support::{
     fixture,
     remove,
@@ -337,7 +341,7 @@ fn a_stamp_an_earlier_release_wrote_with_a_machine_id_of_any_case_still_decodes_
         let name: String = format!(
             "item~0123456789abcdef0123456789abcdef~00112233445566778899aabbccddeeff~5000~1700000000~{stored}"
         );
-        let (_, stamp) = crate::landing::work_item::parse_claim_name(name.as_str())
+        let (_, stamp) = crate::landing::work_item_state_directories_and_claim_names::parse_claim_name(name.as_str())
             .expect("the name still parses");
         let now: ClaimTime = ClaimTime::from_parts(
             "ffeeddccbbaa99887766554433221100",

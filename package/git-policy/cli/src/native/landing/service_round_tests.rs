@@ -1198,7 +1198,7 @@ fn a_job_that_outlasted_its_ceiling_does_not_hold_the_drains_next_storage_step()
                         )
                         .await;
                         // The drain's first storage step, given the same ceiling here so the control reaches its bound in a moment.
-                        let step = crate::landing::service_work_storage_awaited::claim_all_within_awaiting(
+                        let step = crate::landing::service_work_storage_claims_awaited::claim_all_within_awaiting(
                             THE_STEPS_CEILING,
                             work_dir.as_path(),
                             crate::landing::service_work_kinds_and_a_wake::SERVICE_KINDS,

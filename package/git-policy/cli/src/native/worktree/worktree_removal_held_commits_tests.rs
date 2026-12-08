@@ -14,7 +14,7 @@ use crate::landing::held_commit_record::{
     path_of,
     write,
 };
-use crate::landing::service_land_side_reference_write::keep_on_a_side_ref;
+use crate::landing::the_side_references_a_commit_is_kept_on::keep_on_a_side_ref;
 use crate::testing::test_support::{
     fixture,
     git,
@@ -41,13 +41,13 @@ const SEQ: u64 = 7;
 
 /// The reference of the common Git directory a held commit of batch `seq` is kept on.
 fn the_kept_name(seq: u64) -> String {
-    return crate::landing::service_scratch_ref_of_a_dropped_batch::kept_ref(seq);
+    return crate::landing::service_scratch_ref_names_and_values::kept_ref(seq);
 }
 
 /// The reference beside it,
 /// written when the batch's own kept reference cannot be written.
 fn the_rescue_name(seq: u64) -> String {
-    return crate::landing::service_scratch_ref_of_a_dropped_batch::rescue_ref(seq);
+    return crate::landing::service_scratch_ref_names_and_values::rescue_ref(seq);
 }
 
 /// A repository,

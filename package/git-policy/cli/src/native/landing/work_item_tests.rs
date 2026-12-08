@@ -7,6 +7,15 @@
 //! and refusal of bad records.
 
 use super::*;
+#[cfg(test)]
+use crate::landing::work_item_claim_taking::claim_next_stamped;
+#[cfg(test)]
+use crate::landing::work_item_claim_taking::stamp_modification_time;
+#[cfg(test)]
+use crate::landing::work_item_ids_and_names::MAX_OBJECT_NAME_LENGTH;
+#[cfg(test)]
+use crate::landing::work_item_settling::renew_claim_stamped;
+use crate::landing::work_item_state_directories_and_claim_names::parse_claim_name;
 use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::landing::claim_time::ClaimTime;
 use crate::landing::work_item_claim_taking::claim_next;

@@ -4370,7 +4370,7 @@ fn a_round_whose_claim_step_got_no_place_asks_to_be_looked_at_again() {
                 "this control is the only holder of the process's one place"
             );
             // The claim step is given a ceiling a control reaches in a moment instead of the shipped sixty seconds.
-            crate::landing::service_work_storage_awaited::hold_the_claim_steps_to(
+            crate::landing::service_work_storage_step_awaited::hold_the_claim_steps_to(
                 A_SLICE_ONE_ITEM_SPENDS,
             );
             let repo: Repo = repo("work-claim-step-with-no-place");
@@ -4546,7 +4546,7 @@ fn a_repository_proved_gone_gives_up_the_values_of_its_push_records() {
         due: Vec::new(),
         plans: None,
     };
-    let _drained: Drained = await_it(crate::landing::service_work_handlers_replanning_and_acceptance::end_the_plans_of_a_gone_repository_awaiting(
+    let _drained: Drained = await_it(crate::landing::service_work_unreachable_repository_plans::end_the_plans_of_a_gone_repository_awaiting(
         gone.common.as_path(),
         &retrying,
         &unreachable,

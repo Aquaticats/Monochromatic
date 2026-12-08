@@ -15,10 +15,7 @@ use super::{
     end_a_batch_the_write_never_started,
 };
 use crate::landing::service_land_context::LandContext;
-use crate::landing::service_scratch_ref_of_a_dropped_batch::{
-    kept_ref,
-    scratch_ref,
-};
+use crate::landing::service_scratch_ref_names_and_values::{kept_ref, scratch_ref};
 use crate::landing::the_names_of_the_index_lock::Announce;
 use crate::service::service_journal::write_intent;
 use crate::service::service_journal_file_names::{

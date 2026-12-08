@@ -9,7 +9,7 @@
 
 use super::*;
 use crate::landing::service_land_settings::Settings;
-use crate::landing::service_scratch_ref_of_a_dropped_batch::scratch_ref;
+use crate::landing::service_scratch_ref_names_and_values::scratch_ref;
 use crate::landing::side_reference_written_here::{
     LockMark,
     SideReferenceWritePlan,

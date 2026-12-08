@@ -287,8 +287,8 @@ pub(crate) fn end_a_batch_that_will_not_land(
     announce: &dyn Announcer,
 ) {
     let new: &str = drop.intent.new.as_str();
-    let kept: crate::landing::service_land_side_reference_write::AKeptCommit =
-        crate::landing::service_land_side_reference_write::keep_an_unlanded_commit(
+    let kept: crate::landing::the_commit_a_side_reference_did_not_keep::AKeptCommit =
+        crate::landing::the_commit_a_side_reference_did_not_keep::keep_an_unlanded_commit(
             drop.git,
             drop.repository,
             drop.seq,
@@ -299,7 +299,7 @@ pub(crate) fn end_a_batch_that_will_not_land(
     forget_the_batch_that_will_not_land(drop);
     if kept.named {
         let _let_go =
-            crate::landing::service_land_side_reference_write::let_go_of_a_reference_only_while_it_names(
+            crate::landing::the_commit_a_side_reference_did_not_keep::let_go_of_a_reference_only_while_it_names(
                 drop.git,
                 drop.repository,
                 drop.scratch,
@@ -386,7 +386,7 @@ pub struct DropTheBatch<'a> {
 pub(crate) fn drop_the_batch(drop: &DropTheBatch<'_>) {
     forget_the_batch_that_will_not_land(drop);
     let _let_go =
-        crate::landing::service_land_side_reference_write::let_go_of_a_reference_only_while_it_names(
+        crate::landing::the_commit_a_side_reference_did_not_keep::let_go_of_a_reference_only_while_it_names(
             drop.git,
             drop.repository,
             drop.scratch,

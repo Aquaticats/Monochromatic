@@ -470,7 +470,7 @@ pub fn hand_over_worktree_removal(
 pub fn requeue_removals_an_earlier_release_refused(common_dir: &Path) -> Vec<String> {
     let mut said: Vec<String> = Vec::new();
     let work: PathBuf = work_directory(common_dir);
-    for (id, _queued) in crate::landing::work_item::entries_oldest_first(work.as_path(), FAILED) {
+    for (id, _queued) in crate::landing::work_item_state_directories_and_claim_names::entries_oldest_first(work.as_path(), FAILED) {
         let failed: PathBuf = state_directory(work.as_path(), FAILED).join(id.as_str());
         // A record that is not a plain file is one this command cannot read: a named pipe there answers at once instead of
         // waiting for a writer that may never come (`crate::foundation::plain_file::read_plain_text`).

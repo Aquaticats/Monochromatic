@@ -954,7 +954,7 @@ fn removal_records_for(
     // Why: The caller counts the records and reads each one, so they are collected rather than answered one at a time.
     let mut found: Vec<WorkItem> = Vec::new();
     // What: `entries_oldest_first` lists one state of the queue and answers each entry's name with the time it was written.
-    for (name, _written) in crate::landing::work_item::entries_oldest_first(work.as_path(), PENDING)
+    for (name, _written) in crate::landing::work_item_state_directories_and_claim_names::entries_oldest_first(work.as_path(), PENDING)
     {
         let path: PathBuf =
             crate::landing::work_item_state_directories_and_claim_names::state_directory(

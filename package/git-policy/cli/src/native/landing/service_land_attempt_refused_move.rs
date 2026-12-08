@@ -132,7 +132,7 @@ pub(crate) fn judge_the_refused_move(
                 ));
                 crate::service::service_server_land_group_owed_pushes::forget_what_a_batch_owes(&built.intent);
                 remove_start(the.context.journal.as_path(), the.seq);
-                let _let_go = crate::landing::service_land_side_reference_write::let_go_of_a_reference_only_while_it_names(&the.git, the.repository, the.scratch.as_str(), built.new.as_str());
+                let _let_go = crate::landing::the_commit_a_side_reference_did_not_keep::let_go_of_a_reference_only_while_it_names(&the.git, the.repository, the.scratch.as_str(), built.new.as_str());
                 return Ok(WhatTheRefusalSays::WriteAgain);
             }
             // The bound has passed and nothing stands now: the refusal this batch keeps meeting is Git's own, and
@@ -186,7 +186,7 @@ pub(crate) fn judge_the_refused_move(
     crate::service::service_server_land_group_owed_pushes::forget_what_a_batch_owes(&built.intent);
     remove_start(the.context.journal.as_path(), the.seq);
     let _let_go =
-        crate::landing::service_land_side_reference_write::let_go_of_a_reference_only_while_it_names(
+        crate::landing::the_commit_a_side_reference_did_not_keep::let_go_of_a_reference_only_while_it_names(
             &the.git,
             the.repository,
             the.scratch.as_str(),

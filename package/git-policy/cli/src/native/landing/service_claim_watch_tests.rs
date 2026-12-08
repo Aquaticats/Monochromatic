@@ -1,6 +1,14 @@
 //! Controls for the Git directories a restarted service looks at by itself.
 
 use super::*;
+#[cfg(test)]
+use crate::landing::service_claim_watch_note_format::NOTE_FILE_LIMIT;
+#[cfg(test)]
+use crate::landing::service_claim_watch_note_format::WATCH_EXTENSION;
+#[cfg(test)]
+use crate::landing::service_claim_watch_note_format::encode;
+#[cfg(test)]
+use crate::landing::service_claim_watch_note_format::watch_name;
 use crate::landing::service_claim_watch_note_format::ReadFile;
 use crate::landing::service_claim_watch_watched_repositories::WatchedRepositories;
 use crate::landing::service_claim_watch_watched_repositories::named_repositories;

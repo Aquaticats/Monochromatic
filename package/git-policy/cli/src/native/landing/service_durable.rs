@@ -63,8 +63,7 @@ use std::time::{
     Duration,
     Instant,
 };
-
-pub(crate) use crate::landing::service_durable_the_background_sync_thread::Pending;
+use crate::landing::service_durable_the_background_sync_thread::Pending;
 use crate::landing::service_durable_the_background_sync_thread::{
     hand_to_the_background,
     sync_all_at_once,

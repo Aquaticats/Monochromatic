@@ -518,7 +518,7 @@ fn a_reading_of(
 #[test]
 fn a_tree_whose_command_stopped_goes_a_bound_after_its_last_renewal() {
     // This thread's host, as the sweep's own reading sees it: a machine of its own, whatever the real host has.
-    crate::landing::claim_time::test_machine::inject(A_MACHINE_THIS_CONTROL_GIVES_THE_HOST);
+    crate::process::holder_identity_parts_and_the_readers_own_facts::test_machine::inject(A_MACHINE_THIS_CONTROL_GIVES_THE_HOST);
     let root: PathBuf = fixture("shadow-drawn-reading-bound");
     let folder: PathBuf = root.join("drawn-folder");
     std::fs::create_dir(folder.as_path()).expect("the worktree's drawn folder");
@@ -551,7 +551,7 @@ fn a_tree_whose_command_stopped_goes_a_bound_after_its_last_renewal() {
             Duration::ZERO,
             wall_reading_before(Duration::ZERO),
         )
-        .on_machine(crate::landing::claim_time::current_machine_id()),
+        .on_machine(crate::process::holder_identity_parts_and_the_readers_own_facts::current_machine_id()),
     );
     let removed: Vec<PathBuf> = sweep_drawn_folder(folder.as_path(), SystemTime::now());
     assert!(
@@ -587,7 +587,7 @@ fn a_tree_whose_command_stopped_goes_a_bound_after_its_last_renewal() {
 #[test]
 fn a_tree_of_another_boot_on_a_host_with_no_machine_identity_goes_by_its_renewal_alone() {
     // The machine identity this thread reads, which is the empty text a host with no machine identity file answers.
-    crate::landing::claim_time::test_machine::inject("");
+    crate::process::holder_identity_parts_and_the_readers_own_facts::test_machine::inject("");
     let root: PathBuf = fixture("shadow-drawn-reading-no-machine");
     let folder: PathBuf = root.join("drawn-folder");
     std::fs::create_dir(folder.as_path()).expect("the worktree's drawn folder");

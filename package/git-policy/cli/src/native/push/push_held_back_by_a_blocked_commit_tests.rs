@@ -679,7 +679,7 @@ fn a_command_that_has_ended() -> String {
     let _reaped = child.wait();
     return format!(
         "{}/{pid}/{birth}",
-        crate::landing::claim_time::current_boot_id()
+        crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id()
     );
 }
 

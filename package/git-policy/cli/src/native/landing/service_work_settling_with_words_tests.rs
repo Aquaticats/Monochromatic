@@ -9,10 +9,8 @@ use crate::landing::service_work_acceptable_records_and_claims::work_directory;
 use crate::landing::service_work_drain_pending_claims::drain_pending_awaiting;
 use crate::landing::service_work_handlers_and_verdicts::Verdict;
 use crate::landing::service_work_handlers_and_verdicts::WorkHandlers;
-use crate::landing::service_work_handlers_replanning_and_acceptance::{
-    Replanning,
-    tell_about_given_up,
-};
+use crate::landing::service_work_drained_and_replanning::Replanning;
+use crate::landing::service_work_given_up_notices::tell_about_given_up;
 use crate::landing::service_work_kinds_and_a_wake::MAX_TRIES;
 use crate::landing::service_work_kinds_and_a_wake::SERVICE_KINDS;
 use crate::landing::work_item_enqueue::enqueue;
@@ -502,7 +500,7 @@ fn a_given_up_relink_quotes_the_reason_the_last_try_gave_and_lands_in_its_own_wo
             &after_the_lease,
             CLAIM_LEASE,
             MAX_TRIES,
-            &crate::landing::service_work_handlers_replanning_and_acceptance::SkipNotice(
+            &crate::landing::service_work_given_up_notices::SkipNotice(
                 common.as_path(),
             ),
         );
@@ -604,7 +602,7 @@ fn a_push_the_recovery_gives_up_on_gives_up_the_programs_it_held() {
         &after_the_lease,
         CLAIM_LEASE,
         MAX_TRIES,
-        &crate::landing::service_work_handlers_replanning_and_acceptance::SkipNotice(
+        &crate::landing::service_work_given_up_notices::SkipNotice(
             common.as_path(),
         ),
     );
@@ -738,7 +736,7 @@ impl RelinkScene {
             &after_the_lease,
             CLAIM_LEASE,
             MAX_TRIES,
-            &crate::landing::service_work_handlers_replanning_and_acceptance::SkipNotice(
+            &crate::landing::service_work_given_up_notices::SkipNotice(
                 self.common.as_path(),
             ),
         );

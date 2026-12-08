@@ -19,18 +19,13 @@ use crate::landing::service_built_checks::{
     adds_only_present_objects,
     read_commit,
 };
-use crate::landing::service_land_follow::classify;
-use crate::landing::service_land_git_steps_and_import_stream::{
-    commits_from_marks,
-    import_stream,
-    run,
-};
+use crate::landing::service_land_follow_index_reset_git_questions::classify;
+use crate::landing::service_land_git_steps_and_import_stream::batch_text::{commits_from_marks, import_stream};
+use crate::landing::service_land_git_steps_and_import_stream::run;
 use crate::landing::service_land_settings::Settings;
-use crate::landing::service_land_side_reference_write::{
-    ASideRefWrite,
-    keep_on_the_scratch_reference,
-    remember_the_tip_a_side_reference_does_not_hold,
-};
+use crate::landing::the_write_of_a_side_reference::ASideRefWrite;
+use crate::landing::the_side_references_a_commit_is_kept_on::keep_on_the_scratch_reference;
+use crate::landing::the_commit_a_side_reference_did_not_keep::remember_the_tip_a_side_reference_does_not_hold;
 use crate::landing::service_land_without_its_scratch_reference::remember_why_it_has_none;
 use crate::landing::service_scratch_ref_marker_of_a_batch::record_scratch_ref;
 use crate::landing::side_reference_written_here::{
@@ -239,9 +234,9 @@ pub(crate) fn objects_of_batch(
             // The whole of Git's words go to the service's log, and the person reads the line that names the refusal: the
             //  import follows it with its statistics report, which is no sentence for a person (`the_refusal_line_of`).
             let refused: String =
-                crate::landing::service_land_side_reference_write::refused_words_of(&imported);
+                crate::landing::the_write_of_a_side_reference::refused_words_of(&imported);
             let told: String =
-                crate::landing::service_land_side_reference_write::the_refusal_line_of(&imported);
+                crate::landing::the_write_of_a_side_reference::the_refusal_line_of(&imported);
             let whole: Option<Vec<String>> = match imported.code.is_some()
                 && marks_are_this_attempts
             {

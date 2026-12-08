@@ -55,10 +55,7 @@
 //! ```
 
 use crate::landing::claim_time::ClaimTime;
-use crate::landing::work_item::{
-    entries_oldest_first,
-    parse_claim_name,
-};
+use crate::landing::work_item_state_directories_and_claim_names::{entries_oldest_first, parse_claim_name};
 use crate::landing::work_item_record::Claimed;
 use crate::landing::work_item_settling::{
     renew_claim,

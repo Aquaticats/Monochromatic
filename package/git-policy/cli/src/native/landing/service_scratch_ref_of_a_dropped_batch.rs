@@ -59,18 +59,11 @@
 //! ```
 
 use crate::landing::service_land_context::LandContext;
-/// What:
-///  The names and the reader of a reference's value that this file serves,
-/// declared beside it and kept at the paths its callers already name.
-pub(crate) use crate::landing::service_scratch_ref_names_and_values::{
-    RefValue,
-    ScratchRefRemoval,
-    kept_ref,
-    rescue_ref,
-    scratch_ref,
-    value_of,
-    value_of_awaiting,
-};
+use crate::landing::service_scratch_ref_names_and_values::RefValue;
+use crate::landing::service_scratch_ref_names_and_values::ScratchRefRemoval;
+use crate::landing::service_scratch_ref_names_and_values::kept_ref;
+use crate::landing::service_scratch_ref_names_and_values::scratch_ref;
+use crate::landing::service_scratch_ref_names_and_values::value_of;
 use crate::landing::service_scratch_ref_names_and_values::{
     left,
     write_ref,

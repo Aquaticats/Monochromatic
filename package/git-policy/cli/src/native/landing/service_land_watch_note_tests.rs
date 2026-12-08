@@ -43,11 +43,8 @@ use super::tests::{
     world,
 };
 use super::*;
-use crate::landing::service_claim_watch::{
-    ClaimWatch,
-    WATCH_DIRECTORY,
-    next_service_note_point,
-};
+use crate::landing::service_claim_watch::{ClaimWatch, WATCH_DIRECTORY};
+use crate::landing::service_claim_watch_writing_a_note::next_service_note_point;
 use crate::landing::service_handoff::{
     ServiceHandoff,
     hand_over,

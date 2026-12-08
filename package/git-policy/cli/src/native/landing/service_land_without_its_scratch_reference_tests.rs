@@ -27,10 +27,7 @@ use super::tests::{
 };
 use super::*;
 use crate::landing::service_land_outcomes::Outcome;
-use crate::landing::service_scratch_ref_of_a_dropped_batch::{
-    kept_ref,
-    scratch_ref,
-};
+use crate::landing::service_scratch_ref_names_and_values::{kept_ref, scratch_ref};
 use crate::landing::the_names_of_the_index_lock::{
     Announce,
     Announcer,

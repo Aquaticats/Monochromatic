@@ -37,11 +37,8 @@ use crate::landing::service_work_common_directory::{
 use crate::landing::service_work_drain_pending_claims::drain_pending_awaiting;
 use crate::landing::service_work_drained_and_replanning::Drained;
 use crate::landing::service_work_handlers_and_verdicts::WorkHandlers;
-use crate::landing::service_work_handlers_replanning_and_acceptance::{
-    Replanning,
-    end_the_plans_of_a_gone_repository_awaiting,
-    keep_plans_while_unreachable,
-};
+use crate::landing::service_work_drained_and_replanning::Replanning;
+use crate::landing::service_work_unreachable_repository_plans::{end_the_plans_of_a_gone_repository_awaiting, keep_plans_while_unreachable};
 use crate::landing::service_work_storage_awaited::instance_of_awaiting;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::push::push_retry_waiting_branches::Retrying;
@@ -50,12 +47,7 @@ use std::path::{
     PathBuf,
 };
 use std::time::Duration;
-
-/// The pushes a round runs again because their retry is due
-/// are declared beside this file
-/// (`service_work_drains_awaiting_the_due_push_retries.rs`),
-/// because the round that drains the queue is at its line bound.
-pub(crate) use crate::landing::service_work_drains_awaiting_the_due_push_retries::run_due_push_retries_awaiting;
+use crate::landing::service_work_drains_awaiting_the_due_push_retries::run_due_push_retries_awaiting;
 
 /// What:
 ///  Drain one directory of the kinds `kinds` names for a service round,

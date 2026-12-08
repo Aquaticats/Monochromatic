@@ -22,10 +22,8 @@ use crate::commit::commit_transaction::{
     TransactionStop,
 };
 use crate::foundation::diagnostic_log::warn;
-use crate::landing::service_amend_replayed::{
-    AmendedCommit,
-    amended_fields,
-};
+use crate::landing::service_amend_replayed_the_commit_made_again::AmendedCommit;
+use crate::landing::service_amend_replayed::amended_fields;
 use crate::landing::service_branch_shows::branch_moved;
 use crate::landing::service_commit_input_notes_and_embedded_commit::Embedded;
 use crate::landing::service_commit_rebuild_ceiling::may_rebuild;

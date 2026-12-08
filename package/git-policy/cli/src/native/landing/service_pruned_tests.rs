@@ -1,6 +1,12 @@
 //! Controls for recognizing content that was removed before a commit landed.
 
 use super::*;
+#[cfg(test)]
+use crate::landing::service_pruned_tree_closures::ClosureEnd;
+#[cfg(test)]
+use crate::landing::service_pruned_tree_closures::ClosureWalk;
+#[cfg(test)]
+use crate::landing::service_pruned_tree_closures::walk_tree_closures;
 use crate::service::service_protocol_messages_and_name_checks::{
     ALLOWED_MODES,
     Change,

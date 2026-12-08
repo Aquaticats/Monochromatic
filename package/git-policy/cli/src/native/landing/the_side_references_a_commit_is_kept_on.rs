@@ -21,7 +21,7 @@
 //! expect(await keepOnASideRef(git, repo, name, tip)).toBeUndefined()
 //! ```
 
-use crate::landing::service_scratch_ref_of_a_dropped_batch::kept_ref;
+use crate::landing::service_scratch_ref_names_and_values::kept_ref;
 use crate::landing::the_write_of_a_side_reference::{
     ASideRefWrite,
     write_until_the_reference_names,

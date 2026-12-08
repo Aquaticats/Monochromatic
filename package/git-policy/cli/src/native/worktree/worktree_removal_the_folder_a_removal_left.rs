@@ -363,7 +363,7 @@ impl TheRecordsPresent<'_> {
             crate::landing::work_item_state_directories_and_claim_names::RECOVERING,
         ] {
             for (name, _queued) in
-                crate::landing::work_item::entries_oldest_first(work.as_path(), state)
+                crate::landing::work_item_state_directories_and_claim_names::entries_oldest_first(work.as_path(), state)
             {
                 let record: PathBuf =
                     crate::landing::work_item_state_directories_and_claim_names::state_directory(
@@ -390,7 +390,7 @@ impl TheRecordsPresent<'_> {
                 let (what, writes): (&'static str, Option<Vec<OsString>>) = match item.kind {
                     crate::landing::work_item_kinds_and_their_names::WorkKind::Prewarm => (
                         "the package state of this worktree, which is still to be filled",
-                        crate::landing::work_item::the_names_a_writer_writes(&item),
+                        crate::landing::work_item_names_a_writer_writes::the_names_a_writer_writes(&item),
                     ),
                     crate::landing::work_item_kinds_and_their_names::WorkKind::Relink => (
                         "the package state of this worktree, which is still to be relinked",
