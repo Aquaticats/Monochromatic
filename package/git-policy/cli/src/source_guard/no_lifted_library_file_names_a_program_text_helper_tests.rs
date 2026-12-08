@@ -346,22 +346,25 @@ pub(crate) struct TheCount {
 }
 
 /// What:
-///  `pub(crate) fn count(root, sources, plan) -> TheCount` is the guard's one measurement:
-///  every code line of a release file the plan places in a lifted library that names a text helper.
-///  `&Path` borrows the source root,
-///  and `&[(String, String)]` borrows the pairs of file and text a caller read.
+///  `pub(crate) fn count(sources, plan, names) -> TheCount` is the guard's one measurement:
+///  every code line of a release file the plan places in a lifted library that names one of `names`.
+///  `&[(String, String)]` borrows the pairs of file and text a caller read,
+///  and `&[&str]` borrows the module names the caller's ban is about.
 /// Why:
 ///  The fixture hands planted pairs and the real check hands this crate's release files,
 ///  so both read one body,
 ///  and a file the check cannot read is the caller's to name.
+///  The names are the caller's because two bans read the same placement data for two families of program file,
+///  and one body keeps both readings the same.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const count = (sources, plan) => ({ lines: sources.flatMap(([file, text]) => ...), placed, unplaced });
+/// const count = (sources, plan, names) => ({ lines: sources.flatMap(([file, text]) => ...), placed, unplaced });
 /// ```
 pub(crate) fn count(
     sources: &[(String, String)],
     plan: &ThePlan,
+    names: &[&str],
 ) -> TheCount {
     let mut lines: Vec<String> = Vec::<String>::new();
     let mut placed: usize = 0;
@@ -375,7 +378,7 @@ pub(crate) fn count(
             continue;
         }
         placed += 1;
-        lines.extend(findings_in(relative.as_str(), text.as_str()));
+        lines.extend(findings_in(relative.as_str(), text.as_str(), names));
     }
     return TheCount {
         lines,
@@ -385,25 +388,27 @@ pub(crate) fn count(
 }
 
 /// What:
-///  `pub(crate) fn findings_in(relative, text) -> Vec<String>` is each code line of one file that names a text helper.
+///  `pub(crate) fn findings_in(relative, text, names) -> Vec<String>` is each code line of one file that names one of
+///  `names`.
 /// Why:
 ///  A guard over a whole tree needs the line number a reader can open,
 ///  and a comment line that names a helper is a file's own words about it and never a use.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// text.split('\n').flatMap((line, i) => line.trimStart().startsWith('//') ? [] : HELPERS.filter((m) => line.includes(m)).map((m) => `${relative}:${i + 1} names ${m}`))
+/// text.split('\n').flatMap((line, i) => line.trimStart().startsWith('//') ? [] : names.filter((m) => line.includes(m)).map((m) => `${relative}:${i + 1} names ${m}`))
 /// ```
 pub(crate) fn findings_in(
     relative: &str,
     text: &str,
+    names: &[&str],
 ) -> Vec<String> {
     let mut found: Vec<String> = Vec::<String>::new();
     for (index, line) in text.lines().enumerate() {
         if line.trim_start().starts_with("//") {
             continue;
         }
-        for helper in TEXT_HELPERS {
+        for helper in names {
             if !line.contains(helper) {
                 continue;
             }
@@ -741,7 +746,7 @@ fn no_release_file_a_lifted_library_is_placed_in_names_a_text_helper() {
         .collect();
     let plan: ThePlan =
         ThePlan::read(files.as_slice()).expect("the placement data and the lifted list");
-    let counted: TheCount = count(sources.as_slice(), &plan);
+    let counted: TheCount = count(sources.as_slice(), &plan, TEXT_HELPERS);
     // The one line this check prints, so a passing run says what it read and not only that it passed.
     println!(
         "lifted libraries: {} release files placed, {} placed nowhere, {} code lines naming a text helper",
@@ -812,7 +817,7 @@ fn a_planted_name_is_a_finding_only_where_the_plan_places_the_file_in_a_lifted_l
         .iter()
         .map(|relative| return (relative.clone(), String::from(planted)))
         .collect();
-    let counted: TheCount = count(sources.as_slice(), &plan);
+    let counted: TheCount = count(sources.as_slice(), &plan, TEXT_HELPERS);
     assert_eq!(
         counted.lines,
         vec![String::from("lock/a_placed_module.rs:1 names `js_text`")],
