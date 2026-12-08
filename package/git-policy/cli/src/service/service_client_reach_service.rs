@@ -78,7 +78,6 @@
 //! ```
 
 use super::service_client_reach_service_the_waits_own_steps::reach;
-use crate::service::service_timing_records::ReachTrace;
 use crate::landing::service_messages_of_a_wait_for_the_service::UPDATING_NOTICE;
 use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::service::service_client_settings_and_watches::{
@@ -90,6 +89,7 @@ use crate::service::service_protocol_messages_and_name_checks::{
     PROTOCOL_VERSION,
     RELEASE,
 };
+use crate::service::service_timing_records::ReachTrace;
 use std::io::{
     BufReader,
     Write,

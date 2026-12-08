@@ -25,7 +25,6 @@
 //! const stop = theStopOfTheStep({ facts, theWaitsStop, theStall, theUsualCeiling, signs }); // StopStop | undefined
 //! ```
 
-use crate::service::service_timing_records::ScratchStepFacts;
 /// The words of a stop,
 /// the bound that ended it,
 /// and what a step was waited for.
@@ -37,6 +36,7 @@ use crate::commit::scratch_step_stop_words::{
 /// and the stop the wait that owns the child answered.
 use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::CeilingStop;
 use crate::push::child_watch_step_bounds_and_errors::TheStall;
+use crate::service::service_timing_records::ScratchStepFacts;
 /// Time spans,
 /// for the usual ceiling a stop names.
 use std::time::Duration;

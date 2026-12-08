@@ -2,12 +2,6 @@
 
 use super::*;
 use crate::landing::held_push_commit_on_the_remote::OnTheRemote;
-use crate::transaction::transaction_owner::{
-    Holding,
-    Verdict,
-    holding_in,
-    pid_of,
-};
 use crate::landing::service_handoff_push_notices::PUSH_QUEUED_AFTER;
 use crate::landing::service_handoff_push_notices::held_push_notices;
 use crate::landing::service_handoff_push_notices::queued_push_notices;
@@ -25,6 +19,12 @@ use crate::testing::disposable_test_folders::{
 };
 use crate::testing::test_process_owner::spawn_owned;
 use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::transaction::transaction_owner::{
+    Holding,
+    Verdict,
+    holding_in,
+    pid_of,
+};
 use std::time::Duration;
 
 /// How long the child this control started is waited for once it has been killed.
@@ -894,8 +894,11 @@ fn held_with_verdict(
     .join(item.id());
     std::fs::create_dir_all(path.parent().expect("the held directory")).expect("a state directory");
     let record: String =
-        crate::landing::work_item_holding_the_verdicts_and_the_promotion::with_holding(item.encode().as_str(), holding)
-            .expect("one record");
+        crate::landing::work_item_holding_the_verdicts_and_the_promotion::with_holding(
+            item.encode().as_str(),
+            holding,
+        )
+        .expect("one record");
     std::fs::write(path.as_path(), record.as_bytes()).expect("a record a killed command left");
     return (item, path);
 }

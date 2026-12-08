@@ -24,7 +24,6 @@
 //! const { stream, version } = await reach(config, notices, announced, trace, serviceSeen);
 //! ```
 
-use crate::service::service_timing_records::ReachTrace;
 use crate::landing::service_messages_of_a_wait_for_the_service::starting_notice;
 use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::landing::service_messages_the_failures_a_person_can_meet::{
@@ -44,6 +43,7 @@ use crate::service::service_client_settings_and_watches::{
     START_NOTICE_GRACE,
 };
 use crate::service::service_protocol_messages_and_name_checks::ServiceMessage;
+use crate::service::service_timing_records::ReachTrace;
 use std::io::{
     BufReader,
     Write,

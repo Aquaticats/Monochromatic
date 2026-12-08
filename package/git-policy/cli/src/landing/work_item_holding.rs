@@ -29,12 +29,6 @@ use crate::foundation::private_storage::{
     write_private_file,
     write_private_file_unsynced,
 };
-use crate::transaction::transaction_owner::{
-    Holding,
-    Verdict,
-    holding_in,
-    proven_gone,
-};
 use crate::landing::work_item_holding_the_verdicts_and_the_promotion::BLOCKED;
 use crate::landing::work_item_holding_the_verdicts_and_the_promotion::BlockedVerdict;
 use crate::landing::work_item_holding_the_verdicts_and_the_promotion::forget_held;
@@ -48,6 +42,12 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     FAILED,
     HELD,
     state_directory,
+};
+use crate::transaction::transaction_owner::{
+    Holding,
+    Verdict,
+    holding_in,
+    proven_gone,
 };
 use std::path::{
     Path,

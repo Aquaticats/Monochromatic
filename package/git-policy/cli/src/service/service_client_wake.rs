@@ -19,7 +19,6 @@
 //! await wake(config, gitDir, reviewKey, pushPrograms); await forgetPrograms(config, gitDir, recordIds);
 //! ```
 
-use crate::service::service_timing_records::ReachTrace;
 use crate::foundation::diagnostic_log::debug;
 use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::service::service_client_listen_and_ask_to_retire::{
@@ -42,6 +41,7 @@ use crate::service::service_protocol_messages_and_name_checks::{
     ServiceMessage,
 };
 use crate::service::service_review_key::ReviewKey;
+use crate::service::service_timing_records::ReachTrace;
 use std::io::{
     BufReader,
     Write,

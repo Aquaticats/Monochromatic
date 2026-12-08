@@ -25,6 +25,15 @@ use crate::foundation::private_storage_replacing_a_record::{
     replace_private_file,
     replace_private_file_unsynced,
 };
+use crate::landing::work_item_state_directories_and_claim_names::{
+    CLAIMED,
+    DONE,
+    FAILED,
+    HELD,
+    PENDING,
+    RECOVERING,
+    state_directory,
+};
 /// The record field naming the command that will decide the commit's checks,
 /// and the two beside it.
 use crate::transaction::transaction_owner::{
@@ -34,15 +43,6 @@ use crate::transaction::transaction_owner::{
     VERDICT_FIELD,
     Verdict,
     this_command,
-};
-use crate::landing::work_item_state_directories_and_claim_names::{
-    CLAIMED,
-    DONE,
-    FAILED,
-    HELD,
-    PENDING,
-    RECOVERING,
-    state_directory,
 };
 use std::path::{
     Path,

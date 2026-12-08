@@ -16,7 +16,6 @@
 //! const end = await withdraw(config, id, heardBlocker, answerDeadline, why); // 'landed' | 'withdrawn' | not known
 //! ```
 
-use crate::service::service_timing_records::ReachTrace;
 use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::service::service_client_listen_and_ask_to_retire::{
     Heard,
@@ -35,6 +34,7 @@ use crate::service::service_protocol_messages_and_name_checks::{
     ClientMessage,
     ServiceMessage,
 };
+use crate::service::service_timing_records::ReachTrace;
 use std::time::{
     Duration,
     Instant,

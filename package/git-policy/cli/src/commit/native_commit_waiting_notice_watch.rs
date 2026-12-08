@@ -20,7 +20,6 @@
 //! const watched = spawn(() => watchTheStep({ cadence, ceiling, signs, sending, ended, toldAnswers, watched, theStall, began }));
 //! ```
 
-use crate::service::service_timing_records::ScratchStepFacts;
 use crate::commit::scratch_step_ceiling_stop::{
     CeilingCame,
     TheCeiling,
@@ -59,6 +58,7 @@ use crate::push::wait_progress::{
     Cadence,
     Ticker,
 };
+use crate::service::service_timing_records::ScratchStepFacts;
 /// A decision two enforcers of one ceiling share,
 /// kept across this thread.
 use std::sync::Arc;

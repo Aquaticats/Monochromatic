@@ -22,11 +22,11 @@
 //! const seen = seenBelow(look); creditBetweenLooks(facts, seen, nextLook, interval);
 //! ```
 
-/// What the record keeps of the programs below the step.
-use crate::service::service_timing_records::ScratchStepFacts;
 /// The kernel's name,
 /// state and processor time of one process.
 use crate::process::process_tree::ProcessUse;
+/// What the record keeps of the programs below the step.
+use crate::service::service_timing_records::ScratchStepFacts;
 /// Time spans,
 /// for the interval one look credits.
 use std::time::Duration;

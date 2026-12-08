@@ -24,12 +24,6 @@ use super::{
     whole_milliseconds,
 };
 use crate::command::command_test_support::fixture;
-/// The record and its writer.
-use crate::service::service_timing_records::PreparePart;
-use crate::service::service_timing_records::{
-    ReachTrace,
-    UNANNOUNCED,
-};
 /// The reason one commit did not land,
 /// which the controls state and read back.
 use crate::commit::commit_stop_reason::CommitStopReason;
@@ -41,6 +35,12 @@ use crate::service::service_protocol_messages_and_name_checks::{
     LandingFigures,
     LandingSync,
     RELEASE,
+};
+/// The record and its writer.
+use crate::service::service_timing_records::PreparePart;
+use crate::service::service_timing_records::{
+    ReachTrace,
+    UNANNOUNCED,
 };
 use crate::testing::disposable_test_folders::remove;
 use std::path::{
@@ -626,8 +626,8 @@ fn whole_milliseconds_drop_the_part_of_a_millisecond() {
 /// A record of a commit that did not wait states null.
 #[test]
 fn the_holder_kind_follows_what_the_notice_says() {
-    use crate::service::service_client_wait_for_the_answer::holder_kind_of;
     use crate::landing::service_index_holder_look::COMMIT_WITHDRAWN;
+    use crate::service::service_client_wait_for_the_answer::holder_kind_of;
     use crate::service::wait_ceilings::LANDING_LOCK_CEILING;
     let end: crate::lock::index_lock_evidence_words::WaitEnd<'_> =
         crate::lock::index_lock_evidence_words::WaitEnd {
@@ -783,8 +783,8 @@ fn the_record_states_every_index_build_with_whether_it_kept_the_stat_data() {
 /// and a notice that proves an earlier unproven wait counts.
 #[test]
 fn a_holder_proven_alive_stays_proven_after_any_later_notice() {
-    use crate::service::service_client_wait_for_the_answer::holder_kind_after;
     use crate::landing::service_index_holder_look::COMMIT_WITHDRAWN;
+    use crate::service::service_client_wait_for_the_answer::holder_kind_after;
     use crate::service::wait_ceilings::LANDING_LOCK_CEILING;
     let end: crate::lock::index_lock_evidence_words::WaitEnd<'_> =
         crate::lock::index_lock_evidence_words::WaitEnd {

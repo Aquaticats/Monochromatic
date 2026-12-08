@@ -64,10 +64,6 @@
 //! programs = held(gitDir, pushRecordId); forget(gitDir, pushRecordId); // once the record can no longer run
 //! ```
 
-use crate::transaction::transaction_owner::{
-    pid_of,
-    proven_gone,
-};
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_record::WorkItem;
 use crate::landing::work_item_state_directories_and_claim_names::{
@@ -77,6 +73,10 @@ use crate::landing::work_item_state_directories_and_claim_names::{
 };
 use crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id;
 use crate::service::service_protocol_programs_of_a_request::PushPrograms;
+use crate::transaction::transaction_owner::{
+    pid_of,
+    proven_gone,
+};
 use serde_json::{
     Map,
     Value,
