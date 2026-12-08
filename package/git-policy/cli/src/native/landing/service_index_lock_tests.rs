@@ -61,11 +61,14 @@ use crate::landing::service_index_identity::{
 };
 use crate::landing::service_index_placement::place_marked;
 use crate::landing::service_index_staging::stage_marker;
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::process::process_identity::{
     ProcessIdentityError,
     process_birth_identity,
 };
 use crate::testing::test_support::{
+    FIXTURE_GIT_BOUND,
     fixture,
     remove,
     wait_until,
@@ -111,11 +114,10 @@ impl Drop for LetsGoOnEveryPath<'_> {
 /// The number of a process that has exited and been reaped,
 /// so nothing runs under it.
 fn dead_pid() -> i64 {
-    let mut child =
-        crate::testing::test_support::spawn_owned(&mut std::process::Command::new("true"))
-            .expect("a short process");
+    let child = crate::testing::test_support::spawn_owned(&mut std::process::Command::new("true"))
+        .expect("a short process");
     let pid: i64 = i64::from(child.id());
-    child.wait().expect("reaped");
+    wait_within(child, A_CHILD_ENDS_WITHIN).expect("reaped");
     return pid;
 }
 
@@ -468,6 +470,19 @@ fn where_no_watch_can_be_set_the_wait_polls_until_the_lock_goes() {
 /// and no control reads the host's speed for it.
 const LONG_HOLD: Duration = Duration::from_millis(2500);
 
+/// How long a child this control started is waited for, and how long one of its own short programs runs.
+/// Why:
+///  `FIXTURE_GIT_BOUND`,
+///  the bound the crate gives one child a control waits on,
+///  and the measurement that sizes it is the same one:
+///  the longest disk stall one `fsync` of a trivial command showed on this host is 4.74 s
+///  (`doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md`),
+///  so sixty seconds is more than ten times it.
+///  A child a `SIGKILL` ended, and a program as short as `true`,
+///  ends at once,
+///  so only a hang reaches this bound.
+const A_CHILD_ENDS_WITHIN: Duration = FIXTURE_GIT_BOUND;
+
 /// The shortest ceiling a wait can be given:
 /// the wait's clock has already run out when it begins,
 /// so an ending that comes before the ceiling is proven to take no time over it,
@@ -624,12 +639,31 @@ fn a_dead_service_instances_lock_does_not_block_the_next_landing() {
 /// A child process that is killed and reaped when the control ends,
 /// failed or not,
 /// so a failing control leaks nothing.
-struct Holder(std::process::Child);
+///  The child is held in an `Option` because reaping it under a ceiling takes it by value
+/// (`wait_within`),
+/// and a `Drop` may not move a field out of its own `&mut self`.
+struct Holder(Option<std::process::Child>);
+
+impl Holder {
+    /// The number of the child this control started,
+    /// while the control still holds it.
+    fn id(&self) -> u32 {
+        return self
+            .0
+            .as_ref()
+            .expect("the control still holds its child")
+            .id();
+    }
+}
 
 impl Drop for Holder {
     fn drop(&mut self) {
-        let _killed = self.0.kill();
-        let _reaped = self.0.wait();
+        let Some(mut child) = self.0.take() else {
+            return;
+        };
+        // The control's own child, already told to end: a bound that only a hang reaches.
+        let _killed = child.kill();
+        let _waited = wait_within(child, A_CHILD_ENDS_WITHIN);
     }
 }
 
@@ -653,11 +687,11 @@ impl Drop for Holder {
 #[test]
 fn a_live_service_holders_lock_is_never_taken_over() {
     let (root, index) = index_in("index-lock-live-holder");
-    let holder: Holder = Holder(
+    let holder: Holder = Holder(Some(
         crate::testing::test_support::spawn_owned(std::process::Command::new("sleep").arg("30"))
             .expect("a live holder"),
-    );
-    let pid: i64 = i64::from(holder.0.id());
+    ));
+    let pid: i64 = i64::from(holder.id());
     let birth: String = process_birth_identity(pid)
         .expect("identity")
         .expect("running");
@@ -1249,7 +1283,7 @@ fn the_scan_for_open_holders_stops_at_its_deadline_and_says_so() {
     let (root, index) = index_in("index-lock-scan-bound");
     let lock_path: PathBuf = lock_path_of(&index);
     std::fs::write(&lock_path, "").expect("a lock");
-    let holder: Holder = Holder(
+    let holder: Holder = Holder(Some(
         crate::testing::test_support::spawn_owned(
             std::process::Command::new("sh")
                 .arg("-c")
@@ -1257,8 +1291,8 @@ fn the_scan_for_open_holders_stops_at_its_deadline_and_says_so() {
                 .arg(&lock_path),
         )
         .expect("a holder"),
-    );
-    let pid: u32 = holder.0.id();
+    ));
+    let pid: u32 = holder.id();
     let began: Instant = Instant::now();
     // The holder is ready when it has the lock open and has become `sleep`: the shell opens the lock first and executes `sleep` after,
     //  so a look in between names the shell (measured in the container gate, 2026-11-07: `open_by=[14748 (sh)]`).
@@ -2402,7 +2436,7 @@ fn a_foreign_lock_is_described_with_the_process_that_has_it_open() {
     let lock_path: PathBuf = lock_path_of(&index);
     std::fs::write(&lock_path, "").expect("foreign lock");
     // A process that has the lock open, as a Git that writes the index has.
-    let holder: Holder = Holder(
+    let holder: Holder = Holder(Some(
         crate::testing::test_support::spawn_owned(
             std::process::Command::new("sh")
                 .arg("-c")
@@ -2410,8 +2444,8 @@ fn a_foreign_lock_is_described_with_the_process_that_has_it_open() {
                 .arg(&lock_path),
         )
         .expect("a holder"),
-    );
-    let pid: u32 = holder.0.id();
+    ));
+    let pid: u32 = holder.id();
     let began: Instant = Instant::now();
     // The holder is ready when it has the lock open and has become `sleep`: the shell opens the lock first and executes `sleep` after,
     //  so a look in between names the shell (measured in the container gate, 2026-11-07: `open_by=[14748 (sh)]`).
@@ -2912,9 +2946,16 @@ const OUTSIDE_SCOPE: &str = "INDEX_LOCK_TEST_OUTSIDE_PID_SCOPE";
 #[cfg(target_os = "linux")]
 fn a_new_pid_namespace_over_the_old_proc_is_told_from_the_view() {
     let Ok(outside) = std::env::var(OUTSIDE_SCOPE) else {
-        let probe = std::process::Command::new("unshare")
-            .args(["--user", "--map-root-user", "--pid", "--fork", "true"])
-            .output();
+        // What: `output_of_within_bound` runs the probe on this thread, and the ceiling ends it and says how long it waited.
+        // Why: `Command::output` waits with no end, and a probe that never answers would hold the whole control.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const probe = outputOfWithinBound(new Command('unshare', ['--user', '--map-root-user', '--pid', '--fork', 'true']), A_CHILD_ENDS_WITHIN);
+        // ```
+        let mut command: std::process::Command = std::process::Command::new("unshare");
+        command.args(["--user", "--map-root-user", "--pid", "--fork", "true"]);
+        let probe = output_of_within_bound(&mut command, A_CHILD_ENDS_WITHIN);
         if !probe.is_ok_and(|done| {
             return done.status.success();
         }) {

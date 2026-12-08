@@ -27,9 +27,25 @@ use super::{
 use crate::landing::claim_time::current_boot_id;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_record::WorkItem;
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::process::process_identity::current_birth_identity;
-use crate::testing::test_support::spawn_owned;
+use crate::testing::test_support::{
+    FIXTURE_GIT_BOUND,
+    spawn_owned,
+};
 use std::path::PathBuf;
+
+/// How long the child this control started is waited for once it has been killed.
+/// Why:
+///  `FIXTURE_GIT_BOUND`,
+///  the bound the crate gives one child a control waits on,
+///  and the measurement that sizes it is the same one:
+///  the longest disk stall one `fsync` of a trivial command showed on this host is 4.74 s
+///  (`doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md`),
+///  so sixty seconds is more than ten times it.
+///  A `sleep` a `SIGKILL` ended is reaped at once,
+///  so only a hang reaches this bound.
+const A_CHILD_ENDS_WITHIN: std::time::Duration = FIXTURE_GIT_BOUND;
 
 /// One held push record's text,
 /// as the queue writes it.
@@ -135,7 +151,7 @@ fn a_command_that_ended_is_proven_gone() {
         .expect("the table is readable")
         .expect("the child runs");
     let _ended = child.kill();
-    let _reaped = child.wait();
+    let _waited = wait_within(child, A_CHILD_ENDS_WITHIN);
     assert!(
         proven_gone(holder_of_an_ended_process(pid, birth.as_str()).as_str()),
         "a process that ended is gone"

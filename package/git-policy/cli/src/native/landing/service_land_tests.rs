@@ -19,6 +19,8 @@ use crate::landing::service_land_git_steps_and_import_stream::{
 use crate::landing::service_land_outcomes::Outcome;
 use crate::landing::service_land_settings::LANDING_ATTEMPTS;
 use crate::landing::the_names_of_the_index_lock::Announce;
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::service::service_journal::Recovery;
 use crate::service::service_journal_file_names::{
     DONE_EXTENSION,
@@ -31,6 +33,7 @@ use crate::service::service_protocol_messages_and_name_checks::{
 };
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::test_support::{
+    FIXTURE_GIT_BOUND,
     fixture,
     git,
     git_context,
@@ -45,6 +48,19 @@ use std::sync::atomic::{
     Ordering,
 };
 use std::sync::mpsc::RecvTimeoutError;
+
+/// How long the child this control started is waited for,
+/// once it is a program as short as `true`.
+/// Why:
+///  `FIXTURE_GIT_BOUND`,
+///  the bound the crate gives one child a control waits on,
+///  and the measurement that sizes it is the same one:
+///  the longest disk stall one `fsync` of a trivial command showed on this host is 4.74 s
+///  (`doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md`),
+///  so sixty seconds is more than ten times it.
+///  `true` is reaped at once,
+///  so only a hang reaches this bound.
+const A_CHILD_ENDS_WITHIN: std::time::Duration = FIXTURE_GIT_BOUND;
 
 const COMMITTER: &str = "T <t@example.invalid> 1793535889 +0000";
 
@@ -1047,11 +1063,10 @@ fn an_absent_pid_number_is_waited_for_and_changes_nothing() {
     let head: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
     let lock: PathBuf = world.repo.join(".git/index.lock");
     std::fs::write(&lock, "foreign").expect("foreign lock");
-    let mut gone =
-        crate::testing::test_support::spawn_owned(&mut std::process::Command::new("true"))
-            .expect("a short process");
+    let gone = crate::testing::test_support::spawn_owned(&mut std::process::Command::new("true"))
+        .expect("a short process");
     let gone_pid: u32 = gone.id();
-    gone.wait().expect("it ends");
+    wait_within(gone, A_CHILD_ENDS_WITHIN).expect("it ends");
     std::fs::write(
         crate::transaction::recovery_files::lock_pid_path(world.repo.join(".git/index").as_path()),
         format!("pid {gone_pid}\n"),
@@ -3824,12 +3839,13 @@ pub(super) fn git_with_index(
     index: &Path,
     arguments: &[&str],
 ) -> String {
-    let output = std::process::Command::new(crate::testing::test_support::REAL_GIT)
+    let mut command: std::process::Command =
+        std::process::Command::new(crate::testing::test_support::REAL_GIT);
+    command
         .current_dir(repository)
         .env("GIT_INDEX_FILE", index)
-        .args(arguments)
-        .output()
-        .expect("git");
+        .args(arguments);
+    let output = output_of_within_bound(&mut command, FIXTURE_GIT_BOUND).expect("git");
     assert!(
         output.status.success(),
         "git {arguments:?}: {}",

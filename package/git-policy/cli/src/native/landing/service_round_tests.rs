@@ -167,8 +167,12 @@ impl WorkHandlers for Handlers {
                 .expect("the order of the pushes")
                 .push(directory.clone());
             if let Some(gate) = self.gate.as_ref() {
-                // Every lane must arrive for the round to go on, so a round that runs its lanes in turn never finishes.
-                gate.wait().await;
+                // Every lane must arrive for the round to go on, so a round that runs its lanes in turn never finishes,
+                // and a lane that never arrives must fail this control rather than hold it: the gate is waited for
+                // under a control's own patience.
+                let _met = tokio::time::timeout(PATIENCE, gate.wait())
+                    .await
+                    .expect("the lanes of this round meet at the gate");
                 return Verdict::Done;
             }
             let on_push: Arc<dyn Fn(&Path) + Sync + Send + 'static> = Arc::clone(&self.on_push);

@@ -38,6 +38,7 @@ use crate::landing::service_work_handlers_and_verdicts::Verdict;
 use crate::landing::service_work_kinds_and_a_wake::SERVICE_KINDS;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_record::WorkItem;
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::push::push_retry_waiting_branches::{
     RetryChange,
     Retrying,
@@ -51,6 +52,22 @@ use std::path::{
     PathBuf,
 };
 use std::time::Duration;
+
+/// How long a program of this control that is not a query of real Git is waited for:
+/// the probe that asks whether this host lets an unprivileged process mount,
+/// the `mount` that mounts the fixture's tmpfs,
+/// and the `umount` that takes it away.
+/// Why:
+///  `FIXTURE_GIT_BOUND`,
+///  the bound the crate gives one child a control waits on,
+///  and the measurement that sizes it is the same one:
+///  the longest disk stall one `fsync` of a trivial command showed on this host is 4.74 s
+///  (`doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md`),
+///  so sixty seconds is more than ten times it.
+///  A mount and an unmount of a tmpfs on this machine answer at once,
+///  so only a hang reaches this bound.
+#[cfg(target_os = "linux")]
+const A_CHILD_ENDS_WITHIN: Duration = crate::testing::test_support::FIXTURE_GIT_BOUND;
 
 /// The first pause of a plan,
 /// as a service that retries states it.
@@ -453,19 +470,21 @@ const MOUNT_SIDE: &str = "UNREACHABLE_GIT_DIR_TEST_MOUNT_SIDE";
 #[test]
 fn the_mount_table_is_read_again_after_a_drive_is_mounted() {
     if std::env::var_os(MOUNT_SIDE).is_none() {
-        let probe: std::process::Output = std::process::Command::new("unshare")
-            .args([
-                "--user",
-                "--map-root-user",
-                "--mount",
-                "--propagation",
-                "private",
-                "--",
-                "mount",
-                "--version",
-            ])
-            .output()
-            .expect("unshare runs");
+        // What: `output_of_within_bound` runs the probe on this thread, and the ceiling ends it and says how long it waited.
+        // Why: `Command::output` waits with no end, and a probe that never answers would hold the control here.
+        let mut command: std::process::Command = std::process::Command::new("unshare");
+        command.args([
+            "--user",
+            "--map-root-user",
+            "--mount",
+            "--propagation",
+            "private",
+            "--",
+            "mount",
+            "--version",
+        ]);
+        let probe: std::process::Output =
+            output_of_within_bound(&mut command, A_CHILD_ENDS_WITHIN).expect("unshare runs");
         if !probe.status.success() {
             eprintln!(
                 "skipped: this host lets no unprivileged process mount in a namespace of its own, so no table changes here"
@@ -540,11 +559,11 @@ impl MountedTmpfs {
     /// Mount a tmpfs on `path`,
     /// which this process may only do as root in a mount namespace of its own.
     fn at(path: &Path) -> Self {
-        let mounted: std::process::Output = std::process::Command::new("mount")
-            .args(["-t", "tmpfs", "tmpfs"])
-            .arg(path)
-            .output()
-            .expect("the mount command runs");
+        let mut command: std::process::Command = std::process::Command::new("mount");
+        command.args(["-t", "tmpfs", "tmpfs"]).arg(path);
+        let mounted: std::process::Output =
+            output_of_within_bound(&mut command, A_CHILD_ENDS_WITHIN)
+                .expect("the mount command runs");
         assert!(
             mounted.status.success(),
             "a tmpfs is mounted at {}: {}",
@@ -560,10 +579,10 @@ impl MountedTmpfs {
 #[cfg(target_os = "linux")]
 impl Drop for MountedTmpfs {
     fn drop(&mut self) {
+        let mut command: std::process::Command = std::process::Command::new("umount");
+        command.arg(self.at.as_path());
         let _unmounted: std::io::Result<std::process::Output> =
-            std::process::Command::new("umount")
-                .arg(self.at.as_path())
-                .output();
+            output_of_within_bound(&mut command, A_CHILD_ENDS_WITHIN);
     }
 }
 

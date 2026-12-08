@@ -12,6 +12,7 @@ use super::tests::{
 };
 use super::*;
 use crate::landing::service_land_finish::recover;
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::service::service_fault::hooks;
 use crate::service::service_journal_file_names::{
     DONE_EXTENSION,
@@ -19,10 +20,23 @@ use crate::service::service_journal_file_names::{
     batch_path,
 };
 use crate::testing::test_support::{
+    FIXTURE_GIT_BOUND,
     git,
     git_text,
     remove,
 };
+
+/// How long the child this control started is waited for when it is a program as short as `true`.
+/// Why:
+///  `FIXTURE_GIT_BOUND`,
+///  the bound the crate gives one child a control waits on,
+///  and the measurement that sizes it is the same one:
+///  the longest disk stall one `fsync` of a trivial command showed on this host is 4.74 s
+///  (`doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md`),
+///  so sixty seconds is more than ten times it.
+///  `true` is reaped at once,
+///  so only a hang reaches this bound.
+const A_CHILD_ENDS_WITHIN: std::time::Duration = FIXTURE_GIT_BOUND;
 
 /// Commits `path` with `content` as the branch's tip,
 /// so a landing starts from an index that has an entry for it.
@@ -376,7 +390,11 @@ fn conflicted_autostash(
         .expect("stdin")
         .write_all(lines.as_bytes())
         .expect("stages");
-    assert!(child.wait().expect("update-index ends").success());
+    assert!(
+        wait_within(child, FIXTURE_GIT_BOUND)
+            .expect("update-index ends")
+            .success()
+    );
     return crate::service::service_protocol_messages_and_name_checks::Cleanup {
         git_dir: world.root.join("no-such-git-dir"),
         scratch,
@@ -441,11 +459,10 @@ fn a_session_that_stages_between_the_stale_lock_and_the_restart_is_kept() {
     let landed: CommitRequest = request(&world, "landed", "a.txt", "B\n");
     land_with_failed_index(&world, 1, &[landed]);
     // The killed service's lock, as it stays after a kill: its marker names a process that is gone.
-    let mut child =
-        crate::testing::test_support::spawn_owned(&mut std::process::Command::new("true"))
-            .expect("a short process");
+    let child = crate::testing::test_support::spawn_owned(&mut std::process::Command::new("true"))
+        .expect("a short process");
     let dead: u32 = child.id();
-    child.wait().expect("reaped");
+    wait_within(child, A_CHILD_ENDS_WITHIN).expect("reaped");
     std::fs::write(
         world.repo.join(".git/index.lock"),
         format!(

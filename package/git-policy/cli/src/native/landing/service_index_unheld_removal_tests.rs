@@ -31,9 +31,11 @@ use crate::lock::proc_fd_holder_scan::{
     ScanLimit,
     scan_proc_fd_holders_stopping,
 };
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::service::service_fault::hooks;
 use crate::service::service_protocol_messages_and_name_checks::FailureCode;
 use crate::testing::test_support::{
+    FIXTURE_GIT_BOUND,
     fixture,
     remove,
 };
@@ -47,6 +49,19 @@ use std::time::{
     Duration,
     Instant,
 };
+
+/// How long a child this control started is waited for,
+/// once it has been killed or once it is a program as short as `true`.
+/// Why:
+///  `FIXTURE_GIT_BOUND`,
+///  the bound the crate gives one child a control waits on,
+///  and the measurement that sizes it is the same one:
+///  the longest disk stall one `fsync` of a trivial command showed on this host is 4.74 s
+///  (`doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md`),
+///  so sixty seconds is more than ten times it.
+///  A child a `SIGKILL` ended is reaped at once,
+///  so only a hang reaches this bound.
+const A_CHILD_ENDS_WITHIN: Duration = FIXTURE_GIT_BOUND;
 
 /// What:
 ///  How many walks of the account's process table the counting scan below made.
@@ -114,16 +129,15 @@ fn holder_of(lock: &Path) -> std::process::Child {
 /// Ends a holder started by `holder_of`.
 fn release(mut child: std::process::Child) {
     child.kill().expect("the holder ends");
-    child.wait().expect("reaped");
+    wait_within(child, A_CHILD_ENDS_WITHIN).expect("reaped");
 }
 
 /// The number of a process that has exited and been reaped.
 fn dead_pid() -> i64 {
-    let mut child =
-        crate::testing::test_support::spawn_owned(&mut std::process::Command::new("true"))
-            .expect("a short process");
+    let child = crate::testing::test_support::spawn_owned(&mut std::process::Command::new("true"))
+        .expect("a short process");
     let pid: i64 = i64::from(child.id());
-    child.wait().expect("reaped");
+    wait_within(child, A_CHILD_ENDS_WITHIN).expect("reaped");
     return pid;
 }
 
@@ -233,7 +247,7 @@ fn a_lock_with_content_is_never_removed_and_a_real_commit_in_its_editor_is_why()
         .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
         .env("GIT_EDITOR", &editor)
         .args(["commit", "--all", "--quiet"]);
-    let mut commit: std::process::Child =
+    let commit: std::process::Child =
         crate::testing::test_support::spawn_owned(&mut command).expect("a real commit");
     let started: PathBuf = root.join("editor.started");
     let give_up: Instant = Instant::now() + Duration::from_secs(60);
@@ -256,7 +270,8 @@ fn a_lock_with_content_is_never_removed_and_a_real_commit_in_its_editor_is_why()
     );
     let outcome: Unheld = remove_if_unheld(&SYSTEM, &index, &scan_platform_holders_bounded);
     std::fs::write(root.join("editor.release"), "").expect("release");
-    let status: std::process::ExitStatus = commit.wait().expect("the commit ends");
+    let status: std::process::ExitStatus =
+        wait_within(commit, FIXTURE_GIT_BOUND).expect("the commit ends");
     assert_eq!(outcome, Unheld::Kept);
     assert!(
         status.success(),
