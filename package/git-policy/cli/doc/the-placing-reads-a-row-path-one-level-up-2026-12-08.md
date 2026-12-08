@@ -147,15 +147,20 @@ and the branch's own move of `native/worktree_clone_move_refusal` into the group
 
 On `main`'s tip at `01cb13a82c` the two commands' whole outputs are byte-identical before and after this change,
 by `diff`,
-and the loops reading's data is the same file by `sha256sum`.
+and the loops reading's data is the same file by `sha256sum`;
+the same comparison at `main`'s tip `25a3e132fe` gives the same answer,
+and again after the branch merged that tip.
 On the level-less branch the counts above are the branch's own reading with these files copied in.
 The eight cases of `bin/the-crate-split-rounds-left-placements-of-a-file-one-level-up.unit.test.ts` pass on this branch,
-and five of them fail by name on `main`'s code:
+and five of them fail by name on `main`'s code at `3fb311df2f`:
 the decided row at its path,
 the one target of a folder,
 the sidecar that follows its subject,
 the path that stands twice,
 and round 7's line on that tree.
+The three that read green there too are the split rule's case,
+the row's other end,
+and a file still standing under the level.
 The fourth standing unit test file of these two commands passes beside it,
 `lint:types` passes,
 and `lint:oxlint` reads the package at the same 1341 findings as `main`'s tip,
