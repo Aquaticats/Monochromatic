@@ -22,7 +22,9 @@ fn folder(name: &str) -> PathBuf {
 /// Why:
 ///  A red of this control printed one session number against another and said nothing about either process,
 ///  so a reader could not tell a server that had not made its session yet from a number the kernel had given out again;
-///  the four are read together, from the one file, so a red's sentence describes one look.
+///  the four are read together,
+///  from the one file,
+///  so a red's sentence describes one look.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -30,13 +32,17 @@ fn folder(name: &str) -> PathBuf {
 /// ```
 #[derive(Clone, Copy)]
 struct TheProcessAsTheKernelGivesIt {
-    /// Field 5: the process group the process is in.
+    /// Field 5:
+    /// the process group the process is in.
     group: u32,
-    /// Field 6: the session the process is in.
+    /// Field 6:
+    /// the session the process is in.
     session: u32,
-    /// Field 4: the number of the process that forked it.
+    /// Field 4:
+    /// the number of the process that forked it.
     parent: u32,
-    /// Field 22: the clock ticks after boot at which it started.
+    /// Field 22:
+    /// the clock ticks after boot at which it started.
     started_after_boot: u64,
 }
 
@@ -47,7 +53,8 @@ struct TheProcessAsTheKernelGivesIt {
 ///  The command name sits in parentheses and may hold spaces and parentheses of its own,
 ///  so the fields are read after the last closing parenthesis,
 ///  as `process/process_tree.rs` reads the same file;
-///  a process that has ended is a fact a red has to state, so its absence is nothing and never a panic.
+///  a process that has ended is a fact a red has to state,
+///  so its absence is nothing and never a panic.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -74,7 +81,8 @@ fn the_process_as_the_kernel_gives_it(pid: i32) -> Option<TheProcessAsTheKernelG
 ///  The same four fields of this test process.
 /// Why:
 ///  A red's sentence names the session the server would be in if it had made none of its own,
-///  which is this process's session, and a reader has no other way to tell the two apart.
+///  which is this process's session,
+///  and a reader has no other way to tell the two apart.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -88,7 +96,9 @@ fn this_test_process() -> TheProcessAsTheKernelGivesIt {
 /// What:
 ///  The facts a reader of a red needs in one sentence:
 ///  the number this control asked about and where it took that number from,
-///  the session, process group, parent and start time the kernel gives that process,
+///  the session,
+///  process group,
+///  parent and start time the kernel gives that process,
 ///  and the session and start time the kernel gives this test process.
 /// Why:
 ///  The red of 2026-12-08 printed `left: Some(1026184)` against `right: Some(1195650)` and nothing else,
@@ -123,9 +133,12 @@ fn what_the_kernel_says_about(pid: i32) -> String {
 ///  or the fields it has when the run's own patience is spent.
 /// Why:
 ///  The start answers once the middle process is gone,
-///  and the session is made after that, by the server itself: `setsid()` stands in `become_the_server`,
+///  and the session is made after that,
+///  by the server itself:
+///  `setsid()` stands in `become_the_server`,
 ///  so a read taken the instant `spawn` answers can still see the session the server inherited from this control.
-///  The wait is the crate's own bounded one, and the fields are read once more after it,
+///  The wait is the crate's own bounded one,
+///  and the fields are read once more after it,
 ///  so a failed assertion prints what the wait ended on.
 ///
 /// In TS you'd write (pseudocode):
