@@ -33,6 +33,13 @@ every file it changes is a test source,
 a ledger of test sites,
 or this page.
 
+The last run of this round changed this page and nothing else,
+so `git diff --name-only 5492d9d2f5 HEAD` names this page's path alone,
+and `git merge-tree --write-tree origin/main HEAD` exits `0`:
+the six runs of `5492d9d2f5` stand,
+and no `main` was merged,
+no cargo command ran and no machine was rented in that run.
+
 ## The state at the base, and where it differs from the brief
 
 The base is `main` at `92e94dcd93`,
@@ -976,8 +983,7 @@ gave its size and the place it stood in,
 and said that the machines of other rounds are not shown.
 The listings themselves stand in the run's `keep/` folder and are not quoted here.
 The scan after this edit exits `0` on the pushed tip,
-reading `branch-scan: 1938 added lines, 1 new file name, 225 commit message lines` and
-`branch-scan: nothing of a refusing class`.
+and its last line reads `branch-scan: nothing of a refusing class`.
 
 ### The four sentences the logs contradicted
 
