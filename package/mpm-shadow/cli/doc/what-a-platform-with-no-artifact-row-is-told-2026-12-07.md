@@ -53,26 +53,73 @@ and those routes never call this function.
 
 ## What the sentence says now
 
-It names the tool,
-the platform,
-the four ids a lock records,
-the rule that left the row out,
-and that no other machine and no glob settles it;
-then two steps:
+Stated on 2026-12-08T01:57:43-05:00 from `the_no_row_refusal` in
+`src/toolchain/install_support/the_artifact_row_of_this_host.rs`,
+and from the controls that carry out every step it prints
+(`src/toolchain/install_support/the_steps_the_refusal_prints_tests.rs`).
+Its first line names the tool and the platform;
+the parts after it depend on the arm the platform is in.
 
-- a version whose release carries a build the platform can take,
-  written into the plan's request,
-  followed by the named `update` of the run's own scope and an install;
-- an install that reads no artifact row:
-  a `cargo:`,
-  `npm:`,
+- A platform the lock records whose release carries no build it can take.
+  It is told the four ids a lock records
+  and the rule that left the row out.
+  A `-musl` platform's row needs an asset whose name says Linux,
+  this CPU
+  and `musl`.
+  Any other recorded platform's row needs an asset whose name says Linux
+  and this CPU.
+  It is told the kinds of name the chooser also drops,
+  that no other machine gives the platform a row the release does not name,
+  and what an `options.asset` glob can and cannot do.
+  Then the steps:
+  the named `update` alone,
+  for a request that names a range;
+  the version,
+  written into the entry's `request`,
+  then that `update` and an install;
+  for a `-musl` platform of one of this repository's tools,
+  the build from a checkout;
+  the `cargo:` request with `cargo-binstall`;
+  a `npm:`,
   `pipx:` or `go:` request,
-  the program's own installer,
-  or the system package manager.
+  only where the plan's manager row can install on that platform;
+  and deleting the entry.
+  Two edits are named as no steps:
+  a program placed by its own installer or by the system package manager,
+  and a new entry added beside the refused one.
+- A platform the lock never records.
+  It is told the four ids,
+  that the lock can hold no row for it whatever a release names,
+  that no other machine settles it,
+  and a glob clause of its own:
+  no name a pattern matches gives that platform a row.
+  It is printed no version step and no `update`,
+  because none can settle that state,
+  and no `npm:`,
+  `pipx:` or `go:` form,
+  because each of those starts a row of the plan,
+  and that row's own install is refused here.
+  It is printed the `cargo:` request with `cargo-binstall`,
+  each manager form as a step that is not one and the row it needs,
+  and the two edits that end it:
+  the entry's `os` set to a family list the platform is not in,
+  or the entry deleted.
 
-A platform the lock never records is told that no plan and no release gives it a row,
-and is printed no `update` at all,
-because none can settle that state.
+The `os` example that arm prints takes the platform's own family,
+not its platform id:
+for a Linux host whose CPU the lock never records it shows `"os": ["macos"]`,
+so the entry leaves every Linux machine that reads that plan
+and stays for the machines it is for.
+
+## The repetition a host the lock never records meets
+
+On a host the lock never records,
+`install` prints that whole block once for each tool whose route reads an artifact row
+and whose `os` field names the host's family:
+on a macOS host that is the 33 such tools the lock holds with no `os` field,
+and on a Linux host whose CPU the lock never records it is those 33 and the 7 whose `os` is `["linux"]`,
+so 40,
+and the one fact that differs between the blocks is the tool's name in the first line.
 
 ## The step a control shows working
 
@@ -100,19 +147,59 @@ python3 -I -c 'import json;l=json.load(open("toolchain.lock.json"));r=[(t,p) for
   a real lock step ran under the rule and the count fell to `41 keys of 21 tools`:
   `cargo:monochromatic-search-shadow` lost `linux-arm64-musl` and `linux-x64-musl`,
   because its release names an aarch64 and an x86_64 gnu tarball and nothing that says `musl`.
+- At `9fcaf690cb` (2026-12-08T01:27:23-05:00) it answered `37 keys of 19 tools`.
+  Two of them are the pinned `github:ggml-org/llama.cpp@b9829`'s:
+  its `linux-arm64-musl` row points at `llama-b9829-bin-ubuntu-arm64.tar.gz`
+  and its `linux-x64-musl` row at `llama-b9829-bin-ubuntu-x64.tar.gz`.
+- At `e9bd07060b` (2026-12-08T01:49:16-05:00,
+  `chore(toolchain): daily update of the repository toolchain lock`)
+  the whole plan was resolved by a live lock step and the count fell to `2 keys of 1 tools`.
+  Every floating request's pre-rule key went,
+  and the two that remain are that pin's,
+  because an exact request the lock already holds keeps every row it holds.
 
 So the state is no longer only a prediction:
 a run of the repository's own lock step has written a lock
 whose `musl` keys are gone for a tool a person may install on a `musl` machine.
-The 41 keys that remain are the `musl` rows resolved before the rule,
-and the next lock step leaves each of them out the same way.
+The rows that remain are the `musl` rows resolved before the rule,
+and they go in one of two ways:
+an exact request the lock already holds keeps every row it holds,
+so `github:ggml-org/llama.cpp@b9829` keeps both of its `musl` keys while its request text is unchanged,
+and a floating request's keys go on the next `update` that resolves that request.
+
+## What three archives were measured to do
+
+Measured on 2026-12-08 from the lock's own rows,
+with `podman run --rm --cpus 1 --memory 2G --pids-limit 128`
+and the archive's folder mounted read-only in `docker.io/library/alpine:latest` (Alpine 3.25.0):
+
+- `cmake` 4.5.1's `linux-x64` archive
+  (`cmake-4.5.1-linux-x86_64.tar.gz`,
+  sha256 `83b71181fb62b4fe8f26067a9321448572e7a43bd04ff6c7f54a24c33698f16d`) does not start:
+  its binary asks for `/lib64/ld-linux-x86-64.so.2`,
+  and the container answers `exec container process (missing dynamic library?) ...: No such file or directory`,
+  and it exits 1.
+  Alpine holds `/lib/ld-musl-x86_64.so.1`
+  and no `/lib64` at all.
+- `caddy` 2.11.9's `linux-x64` archive
+  (`caddy_2.11.9_linux_amd64.tar.gz`,
+  sha256 `5b8cb7faf8726a2028ad96a66e54e6e81e8f361bc6175e5d22bbd997cc5177fb`) starts and prints `v2.11.9`.
+- `opentofu` 1.13.11's `linux-x64` archive
+  (`tofu_1.13.11_linux_amd64.tar.gz`,
+  sha256 `a1a6709a90d0e83a8ad8108df9a1aeec7e9d33127670e5a4ccbe244125a79e44`) starts and prints `OpenTofu v1.13.11`.
+
+So a dynamically linked build against glibc does not start on a `musl` machine,
+which is what the rule rests on,
+and a static Go build does,
+which is why the name alone is no answer.
 
 ## What is not measured
 
-Whether the program inside a name that says no C library starts on a `musl` machine.
-`caddy` and `opentofu` are Go programs and a Go build without cgo is statically linked and starts there;
-`cmake` is built against glibc and does not;
-the name says neither.
+Whether the program inside any other archive this plan names starts on a `musl` machine:
+`caddy` and `opentofu` are Go programs and a Go build without cgo is statically linked,
+`cmake` is built against glibc,
+the name says neither,
+and the measurements above cover three archives and not the rest.
 The rule refuses the platform rather than guess,
 which the coordinating session chose on 2026-12-07T11:20:03-05:00 with the owner's veto open;
 it is not an answer of the owner,
