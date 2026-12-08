@@ -794,13 +794,16 @@ and every log is in the round's `keep/` folder with `git rev-parse HEAD` first a
   `Summary [ 274.266s] 12614 tests run: 12614 passed (1 slow), 61 skipped`,
   no FAIL line,
   exit 0.
-  Its one FAIL line is `push::push_progress::tests::a_write_of_a_process_the_root_started_is_progress`,
-  panicking at `src/push/push_progress_tests.rs:194:5` on `assertion failed: meter.moved() > idle`;
-  that control,
-  run alone on the same machine and the same tree,
-  passed (`1 test run: 1 passed, 12651 skipped`,
-  `keep/resume5-04b-push-progress-control-alone-passes-49cca768387c15006a39e148c616b73e79922d30.log`),
-  so it alternates under a suite of this size and its file is not this round's.
+  The log holds no FAIL line.
+  The run of `49cca76838` had one:
+  `keep/resume5-04-whole-library-target-49cca768387c15006a39e148c616b73e79922d30.log`,
+  12591 tests run,
+  12590 passed,
+  1 failed,
+  `push::push_progress::tests::a_write_of_a_process_the_root_started_is_progress`,
+  which passed alone
+  (`keep/resume5-04b-push-progress-control-alone-passes-49cca768387c15006a39e148c616b73e79922d30.log`)
+  and passes in this log (5924 of 12614).
 - the whole `source_guard` module,
   `native:rented:test -- '<the round's label>' 'source_guard::'`:
   `keep/resume7-05-source-guard-module-549358559287dae4bd7c9d7cb4b1628828231f41.log`,
@@ -812,7 +815,7 @@ and every log is in the round's `keep/` folder with `git rev-parse HEAD` first a
   `native:rented:test:binary` with no filter:
   `keep/resume7-06-whole-binary-target-549358559287dae4bd7c9d7cb4b1628828231f41.log`,
   `Summary [ 326.717s] 1567 tests run: 1567 passed (5 slow), 4 skipped`,
-  exit 100.
+  exit 0.
   No FAIL line stands in that log at all:
   `main`'s `7d359cdad2` mends the kill,
   disk and budget sweeps,
@@ -820,12 +823,12 @@ and every log is in the round's `keep/` folder with `git rev-parse HEAD` first a
   so the whole target is green here for the first time in this round's runs.
 
   The six `service_pruned::` PASS lines by name:
-  - `service_pruned::a_blob_removed_below_an_amended_tree_fails_plainly_where_the_reader_declines` (1138 of 1557);
-  - `service_pruned::a_commit_git_builds_that_a_prune_removed_fails_plainly_where_the_reader_declines` (1140);
-  - `service_pruned::content_removed_before_landing_fails_plainly_in_a_reftable_repository` (1141);
-  - `service_pruned::content_removed_before_landing_fails_plainly_beside_a_replace_ref` (1142);
-  - `service_pruned::content_removed_before_landing_fails_plainly_without_reading_the_worktree_again` (1144);
-  - `service_pruned::content_removed_while_staged_fails_plainly_without_reading_the_worktree_again` (1145).
+  - `service_pruned::a_blob_removed_below_an_amended_tree_fails_plainly_where_the_reader_declines` (1143 of 1567);
+  - `service_pruned::a_commit_git_builds_that_a_prune_removed_fails_plainly_where_the_reader_declines` (1147);
+  - `service_pruned::content_removed_before_landing_fails_plainly_in_a_reftable_repository` (1148);
+  - `service_pruned::content_removed_before_landing_fails_plainly_beside_a_replace_ref` (1145);
+  - `service_pruned::content_removed_before_landing_fails_plainly_without_reading_the_worktree_again` (1146);
+  - `service_pruned::content_removed_while_staged_fails_plainly_without_reading_the_worktree_again` (1150).
 
   No other FAIL line stands in that log,
   and no `service_pruned` FAIL.

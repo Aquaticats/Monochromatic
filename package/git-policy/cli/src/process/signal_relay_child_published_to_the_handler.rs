@@ -153,7 +153,7 @@ fn send_to_published_child(signal: c_int) {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type CeilingDuty = { told: ChildNumber; ceiling?: TheCeilingOfAWatchedStep };
+/// type CeilingDuty = { told: ChildNumber; ceiling?: TheCeilingOfAWatchedStep; afterTheStop?: AfterTheStop };
 /// ```
 pub struct CeilingDuty<'a> {
     /// The spot the step's number is published into the moment it starts.
@@ -162,6 +162,12 @@ pub struct CeilingDuty<'a> {
     /// and nothing when a message may be typed into an editor in it,
     /// so a step under no ceiling carries nothing a ceiling would need.
     pub ceiling: Option<TheCeilingOfAWatchedStep<'a>>,
+    /// What the program asks to happen once a stop has ended the step this duty watches,
+    /// and nothing when that step leaves nothing for a sweep.
+    ///  It travels here and not with the ceiling,
+    ///  because a step under no ceiling is stopped exactly as one under a ceiling is.
+    pub after_the_stop:
+        Option<std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::AfterTheStop>>,
 }
 
 /// What:
@@ -274,10 +280,11 @@ pub(super) async fn run_relayed(
             ceiling.ceilings,
             "a Git step of a commit",
             ceiling.told,
+            duty.after_the_stop,
         )
         .await?,
         None => (
-            crate::invocation::forwarding::outcome_of(crate::process::child_awaited_until_it_exits_or_the_service_is_stopped::wait_until_exit_or_stop(owned, stop, "a Git step of a commit").await?),
+            crate::invocation::forwarding::outcome_of(crate::process::child_awaited_until_it_exits_or_the_service_is_stopped::wait_until_exit_or_stop(owned, stop, "a Git step of a commit", duty.after_the_stop).await?),
             None,
         ),
     };

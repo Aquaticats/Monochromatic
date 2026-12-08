@@ -240,7 +240,6 @@ missing-link src/merge -> src/service
 missing-link src/merge -> src/transaction
 missing-link src/merge -> src/worktree
 missing-link src/merge -> src/worktree_copying
-missing-link src/process -> src/commit
 missing-link src/process -> src/foundation
 missing-link src/process -> src/lock
 missing-link src/process -> src/push
@@ -666,7 +665,6 @@ uses src/merge -> src/worktree_copying
 uses src/mount_namespace_scan -> src/foundation
 uses src/mount_namespace_scan -> src/subvolume
 uses src/mount_namespace_scan -> src/worktree_clone_mount
-uses src/process -> src/commit
 uses src/process -> src/foundation
 uses src/process -> src/invocation
 uses src/process -> src/lock

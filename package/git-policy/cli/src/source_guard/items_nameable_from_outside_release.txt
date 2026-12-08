@@ -4777,6 +4777,7 @@ landing::work_item_state_directories_and_claim_names const DONE
 landing::work_item_state_directories_and_claim_names const FAILED
 landing::work_item_state_directories_and_claim_names const HELD
 landing::work_item_state_directories_and_claim_names const PENDING
+landing::work_item_state_directories_and_claim_names const PLAN_DIRECTORY
 landing::work_item_state_directories_and_claim_names const RECOVERING
 landing::work_item_state_directories_and_claim_names fn claim_file_name
 landing::work_item_state_directories_and_claim_names fn id_of_entry
@@ -6052,6 +6053,7 @@ process::signal_relay struct SignalGuard
 process::signal_relay_child_published_to_the_handler field CeilingDuty::told
 process::signal_relay_child_published_to_the_handler struct CeilingDuty
 process::signal_relay_child_published_to_the_handler field CeilingDuty::ceiling
+process::signal_relay_child_published_to_the_handler field CeilingDuty::after_the_stop
 process::signal_relay_child_published_to_the_handler field TheCeilingOfAWatchedStep::ceilings
 process::signal_relay_child_published_to_the_handler field TheCeilingOfAWatchedStep::told
 process::signal_relay_child_published_to_the_handler struct TheCeilingOfAWatchedStep
@@ -6466,9 +6468,9 @@ push::push_progress fn Clock::check
 push::push_progress fn Clock::longest_quiet
 push::push_progress fn Clock::measures
 push::push_progress fn Clock::start
+push::push_progress fn Clock::with_connected_window
 push::push_progress fn Clock::take_wait_note
 push::push_progress fn Clock::wait_report
-push::push_progress fn Clock::with_connected_window
 push::push_progress fn Clock::with_minimum_rate
 push::push_progress fn Clock::without_wall_fallback
 push::push_progress struct Clock
@@ -6534,7 +6536,6 @@ push::push_retry_failure fn retried_failure_record
 push::push_retry_failure fn unrecognised_rejection
 push::push_retry_pauses const FIRST_PAUSE
 push::push_retry_pauses const LONGEST_PAUSE
-push::push_retry_pauses const PLAN_DIRECTORY
 push::push_retry_pauses const RETRY_VARIABLE
 push::push_retry_pauses fn first_pause_from
 push::push_retry_pauses fn pause_before
