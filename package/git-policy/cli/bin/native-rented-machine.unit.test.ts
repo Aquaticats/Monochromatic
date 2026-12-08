@@ -48,7 +48,6 @@ import {
   RENTED_REPOSITORY_DIR,
 } from './native-rented-machine-command.ts';
 import { RentedMachineError, } from './native-rented-machine-error.ts';
-import { PLACEMENT_DATA, } from './the-crate-split-rounds-left-reading.ts';
 import {
   NEXTEST_DOWNLOAD_URL,
   prepareScriptOf,
@@ -599,7 +598,6 @@ await describe({
               'clippy.toml',
               'doc/planning/cli-git-source-layout-groups.json',
               'monochromatic-git-policy-cli.config.jsonc',
-              PLACEMENT_DATA,
             ],);
           },
         },),
