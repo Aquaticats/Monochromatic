@@ -478,7 +478,7 @@ fn both_copies_are_written_by_the_write_the_repair_was_handed() {
     );
     // A command writes the lock again, so the checked-out bytes are staged before they are exchanged with it.
     std::fs::write(lock.as_path(), ANOTHER_COMMAND).expect("a newer lock again");
-    let _empty: Vec<PathBuf> = paths_written_here();
+    let _nothing_from_the_first_arm: Vec<PathBuf> = paths_written_here();
     let _staged_said: Option<String> = restore_lock(
         root.as_path(),
         before.as_deref(),
