@@ -25,16 +25,19 @@ and every use names the module that defines the name.
   bringing the tree to `4e43eff366`;
   every reading of the base below is against that tree.
 - The round's own commits run from `ac707be87b` to the tip.
-- `origin/main` was merged into the branch three times:
+- `origin/main` was merged into the branch four times:
   `1cd11df216` as `4d9bae2094`,
   `375d0df16f` as `a10794a50b`,
-  and `540b765018` as `988014955f`.
-  The tip is the commit that carries this page.
+  `540b765018` as `988014955f`,
+  and `9741d0e94d` as `af433b891b`.
+  `af433b891b` is the tree the six readings below ran on,
+  and the commits after it write documents only.
 - One rented machine,
   `im-r2`,
   under the round's `im-` prefix.
   It is destroyed before the run ends,
-  and the listing of the prefix names none.
+  `keep/rented-destroy-final.log`,
+  and the listing the `im-` prefix returns reads `no VM begins this round's prefix`.
 - Nothing of `doc/handover/`,
   `doc/decision/` or `bin/the-crate-split-rounds-left-*` was touched.
 - `main` took the level `native/` out of the crate's sources at `9741d0e94d`,
@@ -547,6 +550,11 @@ or of the published-names list is among them.
 - `README.md`:
   the section "How a module is reached" states the rule,
   and the sentence about the folder allow list's `glob` lines says they left with the re-exports.
+  The layout linter reads it and this page at the tip with no finding on a line either wrote,
+  `keep/layout-lint-after-the-move-at-108109698d….log`:
+  this page 0 findings,
+  and the README 0 errors,
+  its 510 warnings being pairs of prose lines that stood there before this round.
 - `layout-allow-list/folder-rule.txt`:
   the two `glob` lines are removed.
 - `doc/what-the-removal-of-the-last-re-exports-outside-index-files-did-and-what-it-left-2026-12-08.md`:
