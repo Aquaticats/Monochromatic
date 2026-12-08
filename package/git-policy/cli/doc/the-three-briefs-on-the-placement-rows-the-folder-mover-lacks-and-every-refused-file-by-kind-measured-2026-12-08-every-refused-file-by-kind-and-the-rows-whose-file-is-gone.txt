@@ -1,0 +1,897 @@
+===== kinds-of-refused-files-2026-12-08.txt (a file the read-only round kept; copied by the coordinating session) =====
+197	test-target
+	  it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+91	index-no-single-target
+	  the index of a folder whose rows name no one target folder
+54	stands-at-a-rows-place
+	  a planning row (direct_fix_install) sends a file to where it stands
+17	index-several-targets
+	  the index of a folder the data places into several target folders
+5	no-row
+	  no row and no rule of the data places it
+364	total files refused by the mover
+
+=== test-target (197)
+  native/binary/binary_a_commit_whose_record_cannot_be_written_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_a_record_nothing_announced_is_found_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_a_start_that_takes_no_lock_reads_no_record_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_abort_during_an_operation_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_alias_expansion_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_announced_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_autocorrection_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_budget_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_build_script_clone_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_builtin_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_catalog_specifiers_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_child_bound_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_client_service_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_commit_during_merge_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_commit_form_refusal_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_commit_shape_tree_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_commit_stalled_standard_error_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_commit_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_commit_timing_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_commit_when_the_service_stops_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_conclusion_on_a_moved_branch_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_conflict_side_hardening_tests.rs
+      it follows binary_conflict_side_tests, whose place is it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_conflict_side_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_controls_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_convert_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_coordination_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_correction_pass_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_dependent_version_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_discard_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_event_path_commit_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_event_path_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_external_hook_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_fault_limits_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_fault_remote_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_fault_run_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_fault_signal_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_fault_stream_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_fault_trace_a_query_after_a_kill_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_fault_trace_lock_without_links_tests.rs
+      it follows binary_fault_trace_tests, whose place is it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_fault_trace_owed_copy_tests.rs
+      it follows binary_fault_trace_tests, whose place is it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_fault_trace_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_final_newline_hint_steps_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_fixture_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_forwarded_command_makes_no_thread_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_forwarding_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_fresh_service_commit_timing_measurement_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_frontier_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_held_push_carried_by_a_later_push_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_held_push_settled_by_the_verdict_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_hint_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_hooks_off_escape_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_hooks_off_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_housekeeping_beside_a_commit_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_installed_git_fallback_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_kept_references_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_killed_holder_lock_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_known_content_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_lfs_command_scope_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_lfs_hang_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_lfs_install_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_lfs_parent_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_lfs_pre_push_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_lfs_server_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_long_runtime_directory_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_management_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_markdown_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_merge_carries_edits_kill_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_merge_carries_edits_moved_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_merge_carries_edits_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_merge_isolation_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_merge_lock_after_the_clear_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_merge_mode_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_merge_never_fails_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_merge_notice_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_merge_rr_cleanup_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_merge_the_branch_moved_before_its_save_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_mount_git_worktree_clone_datasets_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_moved_branch_commit_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_name_description_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_named_pipe_in_a_record_folder_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_native_git_bound_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_never_self_start_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_no_checkout_clone_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_option_order_guard_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_package_repair_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_policy_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_printed_remedies_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_private_index_lost_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_program_rename_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_pull_isolation_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_push_environment_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_push_failure_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_push_minimum_rate_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_push_probe_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_push_programs_end_to_end_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_push_programs_held_in_memory_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_push_queued_after_a_killed_wrapper_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_push_refusal_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_push_scope_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_push_stacking_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_push_stops_before_a_refused_commit_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_push_trigger_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_reconcile_report_shown_once_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_refused_commit_tells_what_stands_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_repository_naming_commit_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_resolution_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_root_mode_name_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_runtime_build_under_limits_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_service_amend_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_service_commit_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_service_connections_without_a_thread_each_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_service_earlier_release_units_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_service_finished_record_retention_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_service_heartbeat_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_service_landing_lock_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_service_landing_selection_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_service_landing_state_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_service_lane_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_service_late_runtime_build_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_service_mode_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_service_native_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_service_no_manager_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_service_options_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_service_program_link_of_a_leftover_unit_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_service_pruned_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_service_reference_lock_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_service_replay_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_service_scratch_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_service_selection_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_service_sequencer_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_service_starts_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_service_stop_ends_its_gits_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_service_stop_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_service_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_service_withdraw_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_shadow_pool_refusal_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_shadow_pool_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_shared_remote_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_shell_alias_acts_in_two_places_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_ssh_terminal_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_stale_ref_lock_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_subvolume_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_supervisor_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_support_fixture_service_start_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_support_package_filling_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_support_process_cpu_counters_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_tests.rs
+      the root of a Cargo test target, which the program manifest names
+  native/binary/binary_version_cache_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_wait_notice_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_word_merge_finish_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_word_merge_pass_gate_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_word_merge_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_worktree_add_source_proof_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_worktree_checkout_workers_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_worktree_clone_conversion_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_worktree_clone_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_worktree_clone_zfs_measurement_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_worktree_clone_zfs_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_worktree_copy_concurrent_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_worktree_copy_ended_record_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_worktree_copy_flush_measurement_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_worktree_copy_forms_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_worktree_copy_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_worktree_copy_unreadable_record_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_worktree_dirty_snapshot_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_worktree_ladder_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_worktree_removal_around_a_volume_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_worktree_removal_git_work_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_worktree_removal_held_commit_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_worktree_slow_route_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_worktree_snapshot_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_wrapper_store_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_zfs_add_grants_guest_tests.rs
+      it follows binary_zfs_add_guest_tests, whose place is it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_zfs_add_guest_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_zfs_adoption_guest_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_zfs_doctor_route_guest_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_zfs_grammar_commands_guest_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_zfs_holder_scan_guest_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_zfs_lost_event_triggers_guest_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_zfs_managed_lock_guest_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_zfs_removal_force_guest_arms_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_zfs_removal_force_guest_holders_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_zfs_removal_force_guest_lock_and_changes_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_zfs_removal_force_guest_plan_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_zfs_removal_refusal_guest_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_zfs_sanoid_coverage_guest_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_zfs_shutdown_stop_line_guest_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_zfs_shutdown_unmount_guest_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_zfs_slot_state_guest_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_zfs_step9_m_arms_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_zfs_step_21_guest_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_zfs_step_22_large_parent_guest_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_zfs_step_22_measurement_guest_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_zfs_step_22_pinned_output_guest_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_zfs_sweep_guest_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/binary/binary_zfs_unmount_guest_tests.rs
+      it follows binary_tests, whose place is the root of a Cargo test target, which the program manifest names
+  native/candidate/candidate_consumer_tests.rs
+      the root of a Cargo test target, which the program manifest names
+=== index-no-single-target (91)
+  native/checkout_propagation/mod.rs
+      the index of a folder whose rows name no one target folder
+  native/checkout_propagation/propagation_guest_arms_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/checkout_propagation/propagation_guest_fixture_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/group_drop_report/mod.rs
+      the index of a folder whose rows name no one target folder
+  native/machine_route_facts/mod.rs
+      the index of a folder whose rows name no one target folder
+  native/reading_what_a_commit_would_save/mod.rs
+      the index of a folder whose rows name no one target folder
+  native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index/mod.rs
+      the index of a folder whose rows name no one target folder
+  native/running_every_check_in_order/checking_version_bumps_in_a_commit/mod.rs
+      the index of a folder whose rows name no one target folder
+  native/running_every_check_in_order/mod.rs
+      the index of a folder whose rows name no one target folder
+  native/running_every_check_in_order/running_policies_and_settling_their_corrections/mod.rs
+      the index of a folder whose rows name no one target folder
+  native/running_every_check_in_order/the_built_in_policies/mod.rs
+      the index of a folder whose rows name no one target folder
+  native/running_every_check_in_order/the_list_of_checks_every_commit_runs/mod.rs
+      the index of a folder whose rows name no one target folder
+  native/safe_file_saving/mod.rs
+      the index of a folder whose rows name no one target folder
+  native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file/mod.rs
+      the index of a folder whose rows name no one target folder
+  native/source_guard/a_name_a_document_names_is_one_a_release_file_defines_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/add_route_issues_no_destroy_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/blocking_code_off_the_runtime_fixture_tests.rs
+      it follows blocking_code_off_the_runtime_tests, whose place is it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/blocking_code_off_the_runtime_rules_tests.rs
+      it follows blocking_code_off_the_runtime_tests, whose place is it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/blocking_code_off_the_runtime_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/diagnostic_door_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/event_filter_opens_nothing_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/every_exec_puts_the_signal_action_back_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/every_printed_command_ends_its_options_first_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/every_sentence_that_names_a_process_shows_it_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/every_test_wait_is_bounded_scan_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/every_test_wait_is_bounded_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/heartbeat_controls_own_their_manager_switch_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/hook_self_invocation_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/lint_attribute_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/lists_are_slices_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/mod.rs
+      the index of a folder whose rows name no one target folder
+  native/source_guard/modules_a_library_root_reaches_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/nameable_items_of_a_source_tree_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/no_control_folds_a_log_twice_in_the_run_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/no_control_leaves_sigpipe_at_its_default_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/no_control_reads_the_commit_ledgers_in_the_run_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/no_control_reads_the_preparation_steps_in_the_run_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/no_control_records_or_reads_the_service_stop_in_the_run_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/no_control_starts_an_interactive_git_on_the_run_s_input_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/no_control_takes_the_log_line_queue_in_the_run_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/no_control_takes_the_production_runner_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/no_control_writes_a_fixture_git_in_the_run_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/no_document_says_a_marker_is_compiled_into_the_release_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/no_release_read_of_a_test_only_switch_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/no_release_read_of_the_session_places_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/no_self_invocation_fixture_tests.rs
+      it follows no_self_invocation_tests, whose place is it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/no_self_invocation_rules_tests.rs
+      it follows no_self_invocation_tests, whose place is it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/no_self_invocation_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/no_start_at_login_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/no_test_changes_the_process_directory_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/no_test_service_is_handed_the_runs_streams_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/nothing_becomes_nameable_from_outside_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/notice_controls_take_their_window_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/only_the_process_wide_starter_reads_its_marker_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/packaged_uses_links_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/process_wide_fact_readers_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/raw_file_reads_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/records_read_without_blocking_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/relay_controls_own_the_child_s_group_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/release_bins_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/root_mode_name_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/service_client_controls_own_their_process_wide_state_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/service_lock_inventory_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/slot_command_reads_its_words_first_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/source_code_places_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/source_scan_banned_lines_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/source_scan_checks_tests.rs
+      it follows source_scan_tests, whose place is it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/source_scan_declaration_tests.rs
+      it follows source_scan_tests, whose place is it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/source_scan_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/source_scan_tree_tests.rs
+      it follows source_scan_tests, whose place is it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/source_scan_walk_tests.rs
+      it follows source_scan_tests, whose place is it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/spec_and_readme_reach_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/standards_review_boundary_fixture_tests.rs
+      it follows standards_review_boundary_tests, whose place is it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/standards_review_boundary_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/standing_notice_controls_own_the_published_step_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/supervisor_registry_questions_in_a_child_process_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/surface_shapes_a_split_writes_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/test_children_owned_ledger_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/test_children_owned_scan_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/test_children_owned_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/the_commit_path_writes_its_notes_off_its_thread_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/the_policy_folder_stands_no_more_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/the_removals_moment_comes_through_its_own_reader_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/the_zfs_compatibility_gate_folder_is_gone_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/source_guard/typed_ban_configuration_tests.rs
+      it follows mod, whose place is the index of a folder whose rows name no one target folder
+  native/understanding_the_git_command_you_typed/mod.rs
+      the index of a folder whose rows name no one target folder
+  native/understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper/mod.rs
+      the index of a folder whose rows name no one target folder
+  native/worktree_clone_cancel_and_settle_commands/mod.rs
+      the index of a folder whose rows name no one target folder
+  native/worktree_clone_mount_event_filter/mod.rs
+      the index of a folder whose rows name no one target folder
+  native/worktree_clone_mount_sweep_merge/mod.rs
+      the index of a folder whose rows name no one target folder
+  native/worktree_clone_shutdown_unmount_pass/mod.rs
+      the index of a folder whose rows name no one target folder
+=== stands-at-a-rows-place (54)
+  native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index/putting_corrections_into_the_private_index.rs
+      a planning row (direct_fix_install) sends a file to where it stands
+  native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index/putting_corrections_into_the_private_index_tests.rs
+      it follows putting_corrections_into_the_private_index, whose place is a planning row (direct_fix_install) sends a file to where it stands
+  native/running_every_check_in_order/running_policies_and_settling_their_corrections/content_offered_to_policies.rs
+      a planning row (policy_content) sends a file to where it stands
+  native/running_every_check_in_order/running_policies_and_settling_their_corrections/content_offered_to_policies_tests.rs
+      it follows content_offered_to_policies, whose place is a planning row (policy_content) sends a file to where it stands
+  native/running_every_check_in_order/running_policies_and_settling_their_corrections/events_of_a_policy_pass.rs
+      a planning row (policy_events) sends a file to where it stands
+  native/running_every_check_in_order/running_policies_and_settling_their_corrections/events_of_a_policy_pass_tests.rs
+      it follows events_of_a_policy_pass, whose place is a planning row (policy_events) sends a file to where it stands
+  native/running_every_check_in_order/running_policies_and_settling_their_corrections/fixed_changes_to_a_command.rs
+      a planning row (policy_transforms) sends a file to where it stands
+  native/running_every_check_in_order/running_policies_and_settling_their_corrections/fixed_changes_to_a_command_tests.rs
+      it follows fixed_changes_to_a_command, whose place is a planning row (policy_transforms) sends a file to where it stands
+  native/running_every_check_in_order/running_policies_and_settling_their_corrections/hints_after_a_finding.rs
+      a planning row (event_hints) sends a file to where it stands
+  native/running_every_check_in_order/running_policies_and_settling_their_corrections/hints_after_a_finding_tests.rs
+      it follows hints_after_a_finding, whose place is a planning row (event_hints) sends a file to where it stands
+  native/running_every_check_in_order/running_policies_and_settling_their_corrections/may_a_fix_change_an_unselected_file.rs
+      a planning row (policy_added_path) sends a file to where it stands
+  native/running_every_check_in_order/running_policies_and_settling_their_corrections/may_a_fix_change_an_unselected_file_tests.rs
+      it follows may_a_fix_change_an_unselected_file, whose place is a planning row (policy_added_path) sends a file to where it stands
+  native/running_every_check_in_order/running_policies_and_settling_their_corrections/messages_as_json_lines.rs
+      a planning row (diagnostics) sends a file to where it stands
+  native/running_every_check_in_order/running_policies_and_settling_their_corrections/messages_as_json_lines_tests.rs
+      it follows messages_as_json_lines, whose place is a planning row (diagnostics) sends a file to where it stands
+  native/running_every_check_in_order/running_policies_and_settling_their_corrections/points_at_which_policies_run.rs
+      a planning row (policy_trigger) sends a file to where it stands
+  native/running_every_check_in_order/running_policies_and_settling_their_corrections/points_at_which_policies_run_tests.rs
+      it follows points_at_which_policies_run, whose place is a planning row (policy_trigger) sends a file to where it stands
+  native/running_every_check_in_order/running_policies_and_settling_their_corrections/policy_test_support.rs
+      a decided row (native/policy/policy_test_support.rs) sends a file to where it stands
+  native/running_every_check_in_order/running_policies_and_settling_their_corrections/policy_test_support_answers.rs
+      a decided row (native/policy/policy_test_support_answers.rs) sends a file to where it stands
+  native/running_every_check_in_order/running_policies_and_settling_their_corrections/repeating_a_pass_until_it_settles.rs
+      a planning row (policy_convergence) sends a file to where it stands
+  native/running_every_check_in_order/running_policies_and_settling_their_corrections/repeating_a_pass_until_it_settles_tests.rs
+      it follows repeating_a_pass_until_it_settles, whose place is a planning row (policy_convergence) sends a file to where it stands
+  native/running_every_check_in_order/running_policies_and_settling_their_corrections/repository_path_in_an_event.rs
+      a planning row (event_path) sends a file to where it stands
+  native/running_every_check_in_order/running_policies_and_settling_their_corrections/repository_path_in_an_event_tests.rs
+      it follows repository_path_in_an_event, whose place is a planning row (event_path) sends a file to where it stands
+  native/running_every_check_in_order/running_policies_and_settling_their_corrections/running_policies_in_order.rs
+      a planning row (policy_engine) sends a file to where it stands
+  native/running_every_check_in_order/running_policies_and_settling_their_corrections/running_policies_in_order_tests.rs
+      it follows running_policies_in_order, whose place is a planning row (policy_engine) sends a file to where it stands
+  native/running_every_check_in_order/running_policies_and_settling_their_corrections/work_not_ported_yet.rs
+      a planning row (unported) sends a file to where it stands
+  native/running_every_check_in_order/running_policies_and_settling_their_corrections/work_not_ported_yet_tests.rs
+      it follows work_not_ported_yet, whose place is a planning row (unported) sends a file to where it stands
+  native/running_every_check_in_order/the_built_in_policies/name_description_agreement_tests.rs
+      it follows name_description_verdict, whose place is a decided row (native/policy/name_description_verdict.rs) sends a file to where it stands
+  native/running_every_check_in_order/the_built_in_policies/name_description_characters.rs
+      a decided row (native/policy/name_description_characters.rs) sends a file to where it stands
+  native/running_every_check_in_order/the_built_in_policies/name_description_characters_tests.rs
+      it follows name_description_characters, whose place is a decided row (native/policy/name_description_characters.rs) sends a file to where it stands
+  native/running_every_check_in_order/the_built_in_policies/name_description_markers.rs
+      a decided row (native/policy/name_description_markers.rs) sends a file to where it stands
+  native/running_every_check_in_order/the_built_in_policies/name_description_markers_tests.rs
+      it follows name_description_markers, whose place is a decided row (native/policy/name_description_markers.rs) sends a file to where it stands
+  native/running_every_check_in_order/the_built_in_policies/name_description_namespace.rs
+      a decided row (native/policy/name_description_namespace.rs) sends a file to where it stands
+  native/running_every_check_in_order/the_built_in_policies/name_description_namespace_tests.rs
+      it follows name_description_namespace, whose place is a decided row (native/policy/name_description_namespace.rs) sends a file to where it stands
+  native/running_every_check_in_order/the_built_in_policies/name_description_refusal.rs
+      a decided row (native/policy/name_description_refusal.rs) sends a file to where it stands
+  native/running_every_check_in_order/the_built_in_policies/name_description_refusal_tests.rs
+      it follows name_description_refusal, whose place is a decided row (native/policy/name_description_refusal.rs) sends a file to where it stands
+  native/running_every_check_in_order/the_built_in_policies/name_description_thresholds.rs
+      a decided row (native/policy/name_description_thresholds.rs) sends a file to where it stands
+  native/running_every_check_in_order/the_built_in_policies/name_description_verdict.rs
+      a decided row (native/policy/name_description_verdict.rs) sends a file to where it stands
+  native/running_every_check_in_order/the_built_in_policies/name_description_verdict_tests.rs
+      it follows name_description_verdict, whose place is a decided row (native/policy/name_description_verdict.rs) sends a file to where it stands
+  native/running_every_check_in_order/the_built_in_policies/name_description_words.rs
+      a decided row (native/policy/name_description_words.rs) sends a file to where it stands
+  native/running_every_check_in_order/the_built_in_policies/name_description_words_tests.rs
+      it follows name_description_words, whose place is a decided row (native/policy/name_description_words.rs) sends a file to where it stands
+  native/running_every_check_in_order/the_built_in_policies/policy_name_description.rs
+      a decided row (native/policy/policy_name_description.rs) sends a file to where it stands
+  native/running_every_check_in_order/the_built_in_policies/policy_name_description_tests.rs
+      it follows policy_name_description, whose place is a decided row (native/policy/policy_name_description.rs) sends a file to where it stands
+  native/running_every_check_in_order/the_built_in_policies/the_answers_a_policy_gives.rs
+      a decided row (native/policy/the_answers_a_policy_gives.rs) sends a file to where it stands
+  native/running_every_check_in_order/the_list_of_checks_every_commit_runs/fixing_files_in_place_command.rs
+      a planning row (direct_fix) sends a file to where it stands
+  native/running_every_check_in_order/the_list_of_checks_every_commit_runs/fixing_files_in_place_command_tests.rs
+      it follows fixing_files_in_place_command, whose place is a planning row (direct_fix) sends a file to where it stands
+  native/running_every_check_in_order/the_list_of_checks_every_commit_runs/one_complete_policy_pass.rs
+      a planning row (policy_pass) sends a file to where it stands
+  native/running_every_check_in_order/the_list_of_checks_every_commit_runs/one_complete_policy_pass_tests.rs
+      it follows one_complete_policy_pass, whose place is a planning row (policy_pass) sends a file to where it stands
+  native/running_every_check_in_order/the_list_of_checks_every_commit_runs/policy_checks_registry_names_its_check_tests.rs
+      it follows the_list_of_shipped_checks, whose place is a planning row (policy_checks) sends a file to where it stands
+  native/running_every_check_in_order/the_list_of_checks_every_commit_runs/the_list_of_shipped_checks.rs
+      a planning row (policy_checks) sends a file to where it stands
+  native/running_every_check_in_order/the_list_of_checks_every_commit_runs/the_list_of_shipped_checks_tests.rs
+      it follows the_list_of_shipped_checks, whose place is a planning row (policy_checks) sends a file to where it stands
+  native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file/paths_as_exact_bytes.rs
+      a planning row (path_bytes) sends a file to where it stands
+  native/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file/paths_as_exact_bytes_tests.rs
+      it follows paths_as_exact_bytes, whose place is a planning row (path_bytes) sends a file to where it stands
+  native/understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper/names_of_the_built_in_policies.rs
+      a planning row (policy_registry) sends a file to where it stands
+  native/understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper/names_of_the_built_in_policies_tests.rs
+      it follows names_of_the_built_in_policies, whose place is a planning row (policy_registry) sends a file to where it stands
+=== index-several-targets (17)
+  native/candidate/mod.rs
+      the index of a folder the data places into several target folders
+  native/command/mod.rs
+      the index of a folder the data places into several target folders
+  native/commit/commit_preparation_work_counted_tests.rs
+      it follows mod, whose place is the index of a folder the data places into several target folders
+  native/commit/mod.rs
+      the index of a folder the data places into several target folders
+  native/config/mod.rs
+      the index of a folder the data places into several target folders
+  native/conflict/mod.rs
+      the index of a folder the data places into several target folders
+  native/health/mod.rs
+      the index of a folder the data places into several target folders
+  native/index/mod.rs
+      the index of a folder the data places into several target folders
+  native/invocation/mod.rs
+      the index of a folder the data places into several target folders
+  native/landing/mod.rs
+      the index of a folder the data places into several target folders
+  native/lfs/mod.rs
+      the index of a folder the data places into several target folders
+  native/merge/mod.rs
+      the index of a folder the data places into several target folders
+  native/repo_read/mod.rs
+      the index of a folder the data places into several target folders
+  native/repo_read/reader_fsmonitor_tests.rs
+      it follows mod, whose place is the index of a folder the data places into several target folders
+  native/shadow/mod.rs
+      the index of a folder the data places into several target folders
+  native/worktree_copying/mod.rs
+      the index of a folder the data places into several target folders
+  native/worktree_copying/one_mended_command_of_each_program_tests.rs
+      it follows mod, whose place is the index of a folder the data places into several target folders
+=== no-row (5)
+  native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index/direct_fix_install_preparing.rs
+      no row and no rule of the data places it
+  native/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index/direct_fix_install_records.rs
+      no row and no rule of the data places it
+  native/running_every_check_in_order/checking_version_bumps_in_a_commit/policy_dependent_version_outcomes.rs
+      no row and no rule of the data places it
+  native/running_every_check_in_order/running_policies_and_settling_their_corrections/policy_content_the_corrections_of_a_pass.rs
+      no row and no rule of the data places it
+  native/running_every_check_in_order/running_policies_and_settling_their_corrections/policy_events_kinds.rs
+      no row and no rule of the data places it
+
+===== dead-rows-and-double-places.json (a file the read-only round kept; copied by the coordinating session) =====
+{
+ "rowsAtNeitherEnd": [
+  {
+   "kind": "planning",
+   "key": "claim_time_machine_id_test_support",
+   "row": {
+    "crate": "cli",
+    "folder": "work_left_for_the_service_to_finish_later",
+    "file": "claim_time_machine_id_test_support"
+   }
+  },
+  {
+   "kind": "planning",
+   "key": "conflict_side_source",
+   "row": {
+    "crate": "cli",
+    "folder": "saving_copies_of_what_a_command_would_throw_away",
+    "file": "conflict_side_source"
+   }
+  },
+  {
+   "kind": "planning",
+   "key": "later_step_checks",
+   "row": {
+    "crate": "cli",
+    "folder": "the_doctor_report_of_the_zfs_route",
+    "file": "later_step_checks"
+   }
+  },
+  {
+   "kind": "planning",
+   "key": "mode_awaiting_its_step",
+   "row": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "mode_awaiting_its_step"
+   }
+  },
+  {
+   "kind": "planning",
+   "key": "service_busy_step_record_on_this_thread",
+   "row": {
+    "crate": "cli",
+    "folder": "landing_commits",
+    "file": "service_busy_step_record_on_this_thread"
+   }
+  },
+  {
+   "kind": "planning",
+   "key": "service_messages_of_a_manager_that_did_not_answer",
+   "row": {
+    "crate": "cli",
+    "folder": "messages_between_the_wrapper_and_the_commit_service",
+    "file": "service_messages_of_a_manager_that_did_not_answer"
+   }
+  },
+  {
+   "kind": "planning",
+   "key": "service_messages_of_a_start_that_was_asked_and_did_not_come",
+   "row": {
+    "crate": "cli",
+    "folder": "messages_between_the_wrapper_and_the_commit_service",
+    "file": "service_messages_of_a_start_that_was_asked_and_did_not_come"
+   }
+  },
+  {
+   "kind": "planning",
+   "key": "service_provision",
+   "row": {
+    "crate": "cli",
+    "folder": "asking_the_commit_service_to_save_a_commit",
+    "file": "service_provision"
+   }
+  },
+  {
+   "kind": "planning",
+   "key": "service_provision_earlier_service_retirement",
+   "row": {
+    "crate": "cli",
+    "folder": "asking_the_commit_service_to_save_a_commit",
+    "file": "service_provision_earlier_service_retirement"
+   }
+  },
+  {
+   "kind": "planning",
+   "key": "service_provision_host_and_manager",
+   "row": {
+    "crate": "cli",
+    "folder": "asking_the_commit_service_to_save_a_commit",
+    "file": "service_provision_host_and_manager"
+   }
+  },
+  {
+   "kind": "planning",
+   "key": "service_provision_instance_unloaded",
+   "row": {
+    "crate": "cli",
+    "folder": "asking_the_commit_service_to_save_a_commit",
+    "file": "service_provision_instance_unloaded"
+   }
+  },
+  {
+   "kind": "planning",
+   "key": "service_provision_loaded_unit_texts",
+   "row": {
+    "crate": "cli",
+    "folder": "asking_the_commit_service_to_save_a_commit",
+    "file": "service_provision_loaded_unit_texts"
+   }
+  },
+  {
+   "kind": "planning",
+   "key": "service_provision_refusals_before_the_wait",
+   "row": {
+    "crate": "cli",
+    "folder": "asking_the_commit_service_to_save_a_commit",
+    "file": "service_provision_refusals_before_the_wait"
+   }
+  },
+  {
+   "kind": "planning",
+   "key": "service_provision_slow_manager_notice",
+   "row": {
+    "crate": "cli",
+    "folder": "asking_the_commit_service_to_save_a_commit",
+    "file": "service_provision_slow_manager_notice"
+   }
+  },
+  {
+   "kind": "planning",
+   "key": "service_provision_unit_file_ownership_and_writes",
+   "row": {
+    "crate": "cli",
+    "folder": "asking_the_commit_service_to_save_a_commit",
+    "file": "service_provision_unit_file_ownership_and_writes"
+   }
+  },
+  {
+   "kind": "planning",
+   "key": "started_by_the_service_manager",
+   "row": {
+    "crate": "cli",
+    "folder": "removing_a_clone_the_kernel_will_not_release",
+    "file": "started_by_the_service_manager"
+   }
+  }
+ ],
+ "placesTwoRowsName": []
+}

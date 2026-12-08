@@ -36,6 +36,7 @@ const FIXTURE_DATA = {
     placements: {
       placed_module: ['cli', 'target_folder', 'placed_module',],
       renamed_module: ['cli', 'target_folder', 'the_new_name',],
+      a_module_of_a_folded_crate: ['a_folded_crate', 'a_folded_folder', 'a_module_of_a_folded_crate',],
     },
     folder_placement: {
       'native/one_target_folder': [{ target: 'cli/other_target', files: 1, },],
@@ -60,9 +61,36 @@ const FIXTURE_DECIDED = {
 };
 
 /**
+ The libraries file one fixture writes: a crate that becomes a package of its own, and one that folds into the program.
+ */
+const FIXTURE_LIFTS = {
+  'lifted, in the order of the lifts': ['a_lifted_crate',],
+  'folded into the program': ['a_folded_crate',],
+};
+
+/**
+ The crate's own manifest, which gives the source root and the edition.
+
+ A manifest the reading can place sources by: `[lib]` and `[[bin]]` share `src/native`, the root the fixture's folders
+ stand under.
+ */
+const FIXTURE_MANIFEST = `[package]
+name = "fixture"
+version = "0.0.0"
+edition = "2024"
+
+[lib]
+path = "src/native/lib.rs"
+
+[[bin]]
+name = "fixture"
+path = "src/native/main.rs"
+`;
+
+/**
  One fixture crate, made under the run's scratch parent.
 
- @returns the fixture's root, its data file and its decided folder
+ @returns the fixture's root, its data file, its decided folder and its libraries file
 
  @example
  ```ts
@@ -73,6 +101,7 @@ async function makeFixture(): Promise<{
   readonly root: string;
   readonly dataPath: string;
   readonly decidedPath: string;
+  readonly liftsPath: string;
 }> {
   const root = await mkdtempDisposable(join(
     homedir(),
@@ -90,6 +119,24 @@ async function makeFixture(): Promise<{
   await writeFile(
     dataPath,
     `${JSON.stringify(FIXTURE_DATA, null, 2,)}\n`,
+  );
+  /**
+   The crate's manifest and the libraries file, which the program crate's name and the source root are read from.
+   */
+  await writeFile(
+    join(
+      root.path,
+      'Cargo.toml',
+    ),
+    FIXTURE_MANIFEST,
+  );
+  const liftsPath: string = join(
+    root.path,
+    'lifts.json',
+  );
+  await writeFile(
+    liftsPath,
+    `${JSON.stringify(FIXTURE_LIFTS, null, 2,)}\n`,
   );
   /**
    The decided rows, one file for the folder they decide.
@@ -207,6 +254,7 @@ async function makeFixture(): Promise<{
     root: root.path,
     dataPath,
     decidedPath,
+    liftsPath,
   };
 }
 
@@ -225,6 +273,8 @@ await describe({
           folder: 'native/one_target_folder',
         },);
         const answer = placeSourceFiles({
+          programCrate: 'cli',
+          sourceFolder: 'native',
           data,
           decided: new Map(),
           folder: 'native/one_target_folder',
@@ -275,6 +325,8 @@ await describe({
           folder: 'native/split_folder',
         },);
         const answer = placeSourceFiles({
+          programCrate: 'cli',
+          sourceFolder: 'native',
           data,
           decided: new Map(),
           folder: 'native/split_folder',
@@ -302,6 +354,8 @@ await describe({
           folder: 'native/one_target_folder',
         },);
         const answer = placeSourceFiles({
+          programCrate: 'cli',
+          sourceFolder: 'native',
           data,
           decided: new Map(),
           folder: 'native/one_target_folder',
@@ -333,6 +387,8 @@ await describe({
           folder: 'native/decided_folder',
         },);
         const answer = placeSourceFiles({
+          programCrate: 'cli',
+          sourceFolder: 'native',
           data,
           decided,
           folder: 'native/decided_folder',
@@ -358,6 +414,8 @@ await describe({
           folder: 'native/one_target_folder',
         },);
         const answer = placeSourceFiles({
+          programCrate: 'cli',
+          sourceFolder: 'native',
           data,
           decided: new Map(),
           folder: 'native/one_target_folder',
@@ -385,6 +443,8 @@ await describe({
           folder: 'native/one_target_folder',
         },);
         const answer = placeSourceFiles({
+          programCrate: 'cli',
+          sourceFolder: 'native',
           data,
           decided: new Map(),
           folder: 'native/one_target_folder',
@@ -432,6 +492,8 @@ await describe({
           folder: 'native/decided_folder',
         },);
         const answer = placeSourceFiles({
+          programCrate: 'cli',
+          sourceFolder: 'native',
           data,
           decided: await readDecidedRows({
             path: fixture.decidedPath,
@@ -471,6 +533,8 @@ await describe({
           folder: 'native/decided_folder',
         },);
         const answer = placeSourceFiles({
+          programCrate: 'cli',
+          sourceFolder: 'native',
           data,
           decided: new Map(),
           folder: 'native/decided_folder',
@@ -484,6 +548,49 @@ await describe({
           return entry.source.endsWith('lonely_tests.rs',);
         },);
         expect(refused?.message,).toContain('so its subject cannot be found',);
+      },
+    },),
+
+    it({
+      name: 'refuses a module the data places into a crate the libraries file names, naming the crate',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'decided_folder',
+            'a_module_of_a_folded_crate.rs',
+          ),
+          'pub fn folded() {}\n',
+        );
+        const data = await readPlacementData({ path: fixture.dataPath, },);
+        const read = await readSourceFiles({
+          crateRoot: fixture.root,
+          folder: 'native/decided_folder',
+        },);
+        /**
+         The refusal, which names the file, the crate the row places and the split that has not run.
+         */
+        let refused: unknown;
+        try {
+          placeSourceFiles({
+            programCrate: 'cli',
+            sourceFolder: 'native',
+            data,
+            decided: new Map(),
+            folder: 'native/decided_folder',
+            files: read.files,
+            declarations: read.declarations,
+          },);
+        }
+        catch (error) {
+          refused = error;
+        }
+        expect(refused,).toBeInstanceOf(PlacementDataError,);
+        expect((refused as Error).message,).toContain('places into crate \'a_folded_crate\'');
+        expect((refused as Error).message,).toContain('the crate split has not lifted \'a_folded_crate\' yet',);
       },
     },),
 
