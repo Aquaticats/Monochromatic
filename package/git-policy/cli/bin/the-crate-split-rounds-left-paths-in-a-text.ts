@@ -157,7 +157,7 @@ export type PathBeginningFound = {
  const inside = nameTouches({ text: 'mycrate::thing', at: 2 });
  ```
  */
-function nameTouches({
+export function nameTouches({
   text,
   at,
 }: {
