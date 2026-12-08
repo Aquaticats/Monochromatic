@@ -2,7 +2,8 @@
 
 UNAPPROVED AND NON-FINAL.
 The owner declares a cause final.
-This page records what a measure of issue 6345 showed on 2026-12-07,
+This page records what a measure of issue 6345 showed,
+read and mended at 2026-12-07T19:14:12-05:00 (`date --iso-8601=seconds`),
 in the branch
 `fix/git-policy-cli-issue-6345-the-slow-step-of-a-landed-removal-s-hand-over-is-made-common-and-its-cause-is-found`,
 and what the change that answers it does and does not show.
@@ -70,8 +71,20 @@ recovering=[] done=[] failed=[]
 and the service's log held the step it was held in:
 
 ```text
-monochromatic-git-policy-cli-service: test stall at worktree-removal-claimed for 65000 ms at_ms=...
+monochromatic-git-policy-cli-service: test stall at worktree-removal-before-git for 65000 ms at_ms=...
 ```
+
+The log that holds that line is
+`run1-red-the-named-control-with-the-service-held-65000ms-before-git.log`.
+That run armed the point where it then stood:
+the instant before Git's own removal of the worktree,
+which is the place the round's first commit gave it.
+The place was moved to the claimed instant by the round's second commit,
+because a live program of the account that hides its working folder can keep the worktree before that instant,
+so a machine state could decide whether a control ever reached the point.
+The 5,000 ms run above armed the point where it stands now,
+and `red-the-new-control-on-the-general-wait-observe-one-line-taken-out.log` holds its line,
+`test stall at worktree-removal-claimed for 5000 ms`.
 
 ## The cause
 
