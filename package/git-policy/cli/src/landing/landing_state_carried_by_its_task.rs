@@ -32,7 +32,8 @@
 /// which only a control asks for.
 #[cfg(test)]
 use crate::transaction::transaction_journal::state_of_no_landing;
-/// The state a landing carries, its reader and the task that carries it.
+/// The state a landing carries,
+/// its reader and the task that carries it.
 use crate::transaction::transaction_journal::{
     LANDING,
     LandingState,

@@ -9,7 +9,8 @@ use super::*;
 /// which this control hands in.
 #[cfg(target_os = "linux")]
 use crate::foundation::session_runtime_directory_and_bus_address::RUNTIME_DIRECTORY_SWITCH;
-/// The Git step, its status and its runner,
+/// The Git step,
+/// its status and its runner,
 /// which the copy's contract reads from the transaction's own types.
 use crate::invocation::forwarding::ChildStarted;
 /// The wait for a child the control started and ends itself,
