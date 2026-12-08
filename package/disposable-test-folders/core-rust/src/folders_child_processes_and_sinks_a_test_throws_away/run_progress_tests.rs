@@ -30,11 +30,9 @@ use super::watchdog::SAMPLE_INTERVAL;
 /// // import { waitWithin, A_KILLED_CHILD_IS_GIVEN } from './the_ceiling_a_control_gives_a_child_or_a_command';
 /// // import { CHILD_TEST_DEADLINE } from './child_test_process';
 /// ```
-use super::child_test_process::CHILD_TEST_DEADLINE;
-use super::the_ceiling_a_control_gives_a_child_or_a_command::{
-    A_KILLED_CHILD_IS_GIVEN,
-    wait_within,
-};
+use crate::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
+use crate::folders_child_processes_and_sinks_a_test_throws_away::the_ceiling_a_control_gives_a_child_or_a_command::A_KILLED_CHILD_IS_GIVEN;
+use crate::folders_child_processes_and_sinks_a_test_throws_away::the_ceiling_a_control_gives_a_child_or_a_command::wait_within;
 use crate::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     arm_watchdog,
     fixture,
