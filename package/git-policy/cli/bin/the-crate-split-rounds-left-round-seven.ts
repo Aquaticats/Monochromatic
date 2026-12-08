@@ -65,7 +65,10 @@ import {
   isOldIndexFile,
   isSidecar,
 } from './the-crate-split-rounds-left-source-paths.ts';
-import { sourceRootOf, } from './the-crate-split-rounds-left-sources.ts';
+import {
+  SOURCE_FOLDER,
+  sourceRootOf,
+} from './the-crate-split-rounds-left-sources.ts';
 import { THE_GROUP_OF_EACH_TARGET_FOLDER, } from './the-crate-split-rounds-left-where-each-target-folder-stands.ts';
 
 /**
@@ -413,7 +416,7 @@ export async function roundSeven({
     reason: found.read === 0
       ? `no release file stands under ${join(
         PACKAGE_FOLDER,
-        'src',
+        SOURCE_FOLDER,
       )}`
       : `${releaseFiles}; ${sidecars}; ${indexFiles}; ${groups}; ${atTheLevel}${twice}`,
   };
