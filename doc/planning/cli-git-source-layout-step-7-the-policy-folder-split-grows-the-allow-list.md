@@ -17,7 +17,7 @@ and its measurement is kept in "The measurement that asked the question".
 
 `src/native/policy/` holds no source file.
 Its 95 files moved into six target folders,
-16 of them renamed to the name a row of
+17 of them renamed to the name a row of
 [`cli-git-source-layout-target-tree-files.md`](cli-git-source-layout-target-tree-files.md) gives,
 each with its `_tests.rs` sidecar under the subject's new name.
 Two files of `dependent_version/` moved too,
