@@ -105,6 +105,17 @@ const CALL_NAME = 'zb-r1';
 const ANOTHER_CALL_NAME = 'zb-r2';
 
 /**
+ The two lowercase Latin letters the round's prefix holds, which is the word `--prefix` takes besides the hyphen.
+ */
+const THE_ROUNDS_LETTERS = 'zb';
+
+/**
+ A `--prefix` word of four characters, which bounds nothing: the destroy reads `zb-` out of the machine's own name and ends
+ every machine of it, so a call that gave this word used to end a machine of the round the caller did not name.
+ */
+const A_LONGER_PREFIX_WORD = 'zb-r';
+
+/**
  The column `mvm list` pads each name to, which is `NAME_COL_WIDTH` in `package/mvm/cli/src/cli.ts:275`.
  */
 const LISTING_NAME_COLUMN_WIDTH = 24;
@@ -1065,6 +1076,29 @@ await describe({
             // A machine that was never named a backend is never asked to go away either.
             expect(call.mvmCalls,).toEqual([],);
             expect(call.recipeCalls,).toEqual([],);
+          },
+        },),
+        it({
+          name: 'refuses a destroy whose prefix word bounds more than the round\'s two letters, reaching no provider',
+          fn: async () => {
+            // The word of four characters the gate used to accept: the destroy reads the round's prefix out of the
+            // machine's own name and ends every machine of `zb-`, whatever longer word the caller typed, so a caller who
+            // believed the longer word left another machine of the round billing.
+            const refused = await aGateCallWithNoBackendNamed({
+              words: `${BACKEND_FLAG} ${STAND_IN_BACKEND_WORD} --prefix ${A_LONGER_PREFIX_WORD} destroy ${CALL_NAME}`,
+            },);
+            expect(refused.status,).toBe(1,);
+            expect(refused.stderr,).toContain(`'${A_LONGER_PREFIX_WORD}' is not two lowercase Latin letters`,);
+            // Nothing reached a provider and no recipe step ran: neither a listing nor a destroy was asked for.
+            expect(refused.mvmCalls,).toEqual([],);
+            expect(refused.recipeCalls,).toEqual([],);
+            // The positive control: the round's own two letters are accepted, so this case shows the check reading a
+            // word and not refusing every word a caller gives.
+            const accepted = await aGateCallWithNoBackendNamed({
+              words: `${BACKEND_FLAG} ${STAND_IN_BACKEND_WORD} --prefix ${THE_ROUNDS_LETTERS} destroy ${CALL_NAME}`,
+            },);
+            expect(accepted.mvmCalls.length,).toBeGreaterThan(0,);
+            expect(accepted.mvmCalls[0]?.verb,).toBe('list',);
           },
         },),
       ],
