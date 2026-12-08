@@ -78,10 +78,6 @@ const LINT_LEVELS: &[(&str, &str)] = &[
         "#[cfg_attr(dylint_lib=\"monochromatic_lint_closure\",expect(avoidable_closure))]",
     ),
     (
-        "landing/landing_state_carried_by_its_task.rs",
-        "#[cfg_attr(dylint_lib=\"monochromatic_lint_closure\",expect(avoidable_closure))]",
-    ),
-    (
         "landing/service_land_finish_branch_questions.rs",
         "#[cfg_attr(not(test),expect(dead_code))]",
     ),
@@ -165,6 +161,10 @@ const LINT_LEVELS: &[(&str, &str)] = &[
     (
         "standards_review/standards_review_client.rs",
         "#[expect(deprecated)]",
+    ),
+    (
+        "transaction/transaction_journal.rs",
+        "#[cfg_attr(dylint_lib=\"monochromatic_lint_closure\",expect(avoidable_closure))]",
     ),
     (
         "worktree_clone_mount_handler/record_checkout_mode_record_file.rs",
