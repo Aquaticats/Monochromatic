@@ -1401,7 +1401,7 @@ fn the_settle_command_changes_nothing_when_its_condition_cannot_be_written() {
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::from(write_owned));
-        let mut child: Child = spawn_owned(&mut command).expect("the wrapper starts");
+        let child: Child = spawn_owned(&mut command).expect("the wrapper starts");
         drop(command);
         // What: the wrapper's end, reaped under this file's `PATIENCE`.
         // Why:  a command whose standard error is a closed pipe fails the wrapper; one that never ends must fail this
