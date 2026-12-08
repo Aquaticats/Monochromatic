@@ -1,7 +1,6 @@
 //! What:
 //!  The parse of a Git step's words:
-//! the subcommand and where it sits past the global options,
-//! the words after it,
+//! the words after the subcommand,
 //! and their split into the options before a `--`,
 //! the other words before it,
 //! and the words after it.
@@ -12,46 +11,12 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // subcommandOf(args): [index, name] | undefined; wordsAfter(request, index): string[]; Words.of(words)
+//! // wordsAfter(request, index): string[]; Words.of(words)
 //! ```
 
 /// The request whose words are split,
 /// and the arguments it holds.
 use super::transaction_git_request_and_reply_types::GitRequest;
-/// `OsString` is owned operating-system text,
-/// the type of a command-line argument.
-use std::ffi::OsString;
-
-/// What:
-///  The subcommand a request runs and where it sits among the arguments,
-///  past the global options (`-c <pair>`,
-/// `-C <directory>` and the `--option` forms).
-/// Why:
-///   The rerun allow-list is decided by the subcommand and,
-/// for a few,
-/// by its options.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const index = args.findIndex(...); // first token that is not a global option or its value
-/// ```
-pub(crate) fn subcommand_of(arguments: &[OsString]) -> Option<(usize, String)> {
-    let mut index: usize = 0;
-    while index < arguments.len() {
-        let text: String = arguments[index].to_string_lossy().into_owned();
-        if text == "-c" || text == "-C" {
-            index += 2;
-            continue;
-        }
-        if text.starts_with('-') {
-            index += 1;
-            continue;
-        }
-        return Some((index, text));
-    }
-    return None;
-}
-
 /// What:
 ///  The arguments after the subcommand,
 /// as text.
