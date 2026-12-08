@@ -20,6 +20,10 @@
 //! ```
 
 /// Import the shared fixtures and bounded process helpers.
+use super::child_test_process::{
+    ChildTest,
+    started,
+};
 use super::commit::wrapped_commit;
 use super::support::{
     Fixture,
@@ -61,6 +65,11 @@ use git_policy_cli::worktree::worktree_remove_hand_over_queue_and_wake::{
 use std::path::{
     Path,
     PathBuf,
+};
+use std::process::{
+    Child,
+    Command,
+    Stdio,
 };
 
 /// The branch the linked worktree has checked out.
@@ -148,10 +157,48 @@ fn the_line_the_merge_kept_it_with(said: &str) -> Option<String> {
         });
 }
 
+/// What:
+///  The line `ps` prints for the process the merge's kept line names,
+///  or nothing when the line names no process or the process had gone by then.
+/// Why:
+///   The merge's line names a process id and what the kernel calls the program,
+///  and a reader of a whole run compares that with the run's own children when the control fails;
+///  the record's parent and start are what such a comparison reads,
+///  and neither the merge's line nor this record says whose process it is.
+///  `ps` names a process that has ended by answering nonzero, which is why an empty answer is not a failure here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = theProcessTheMergeNamed(said); // '<ppid> <lstart> <command line>' | undefined
+/// ```
+fn the_process_the_merge_named(said: &str) -> Option<String> {
+    let line: String = the_line_the_merge_kept_it_with(said)?;
+    let after: &str = line.split("process ").nth(1)?;
+    let pid: &str = after.split_whitespace().next()?;
+    if pid.is_empty()
+        || !pid
+            .chars()
+            .all(|character| return character.is_ascii_digit())
+    {
+        return None;
+    }
+    let output: std::process::Output = Command::new("ps")
+        .args(["--pid", pid, "--format", "ppid=,lstart=,args="])
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let recorded: String = String::from_utf8_lossy(output.stdout.as_slice())
+        .trim()
+        .to_string();
+    return (!recorded.is_empty()).then_some(recorded);
+}
+
 /// The parts of the product's own sentences about a process this account cannot see into,
 /// which is the one reason a landed sweep keeps a worktree that nothing of the repository decided.
 /// Why:
-///   `process_working_inside_answers.rs` writes these words for a process whose working folder,
+///   `worktree_process_inside_answers.rs` writes these words for a process whose working folder,
 ///  and one whose open files,
 ///  the kernel refuses this account,
 ///  and a removal keeps the worktree then because nothing proves the process is elsewhere.
@@ -165,8 +212,9 @@ const KEPT_FOR_A_PROCESS_IT_COULD_NOT_SEE: &[&str] = &[
 /// What:
 ///  Whether the merge kept the landed worktree because a process it could not see into may be working in it.
 /// Why:
-///   That decision is the product's own and the state a whole run of 2026-12-08 met with an `sshd` another control
-///  started,
+///   That decision is the product's own, and the whole run of 2026-12-08 met it:
+///  the merge named process 1438965 (`sshd`) of this account, whose working folder the kernel refused,
+///  and the log names the process and never whose it is,
 ///  so a control that read it as its own failure was red for a state nobody in that run caused (issue 6345).
 ///  Any other line that keeps a worktree is still a failure:
 ///  an ignored file,
@@ -641,7 +689,7 @@ impl HandoverSteps {
         // return `the merge decided the worktree stays ...: ${line}`;
         // ```
         return Some(format!(
-            "the merge decided the worktree stays, so no record of a removal was ever going to be written, and the merge's own line says why: {line}"
+            "no record of a removal was ever going to be written, and the merge's own line says why: {line}"
         ));
     }
 
@@ -802,12 +850,19 @@ fn the_handed_over_removal_finishes(
     // A merge that kept the worktree wrote no record and nothing will write one later, so the first reading fails with the
     // line the merge printed rather than with an empty queue after the bound (issue 6345).
     if let Some(decided) = steps.decided_against_the_removal() {
+        // The state this reading met is printed too: the trace a reader of a whole run compares is made of these lines,
+        // and a failure that gave up at once printed none of them.
+        let records: WhereTheRecordStands = WhereTheRecordStands::of(work.as_path());
+        steps.look(&records, scene.linked.exists(), registration.exists());
+        let opening: String = format!(
+            "the merge decided the worktree stays, so no hand-over was made to wait for and the bound of {patience:?} was never spent"
+        );
         return Err(the_handover_did_not_finish(
             scene,
             said,
             &steps,
+            opening.as_str(),
             decided.as_str(),
-            patience,
         ));
     }
     let mut read_nothing: bool = false;
@@ -844,12 +899,14 @@ fn the_handed_over_removal_finishes(
             )),
         };
         if let Some(why) = settled {
+            let opening: String =
+                format!("the hand-over the merge made did not finish within {patience:?}");
             return Err(the_handover_did_not_finish(
                 scene,
                 said,
                 &steps,
+                opening.as_str(),
                 why.as_str(),
-                patience,
             ));
         }
         std::thread::sleep(HANDOVER_STEP);
@@ -857,12 +914,14 @@ fn the_handed_over_removal_finishes(
     let why: String = format!(
         "the record of the removal was still in flight when the bound of {patience:?} passed"
     );
+    let opening: String =
+        format!("the hand-over the merge made did not finish within {patience:?}");
     return Err(the_handover_did_not_finish(
         scene,
         said,
         &steps,
+        opening.as_str(),
         why.as_str(),
-        patience,
     ));
 }
 
@@ -881,14 +940,14 @@ fn the_handed_over_removal_finishes(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const said = theHandoverDidNotFinish(scene, mergeLine, steps, why); // the failure's whole sentence
+/// const said = theHandoverDidNotFinish(scene, mergeLine, steps, opening, why); // the failure's whole sentence
 /// ```
 fn the_handover_did_not_finish(
     scene: &HeldScene,
     said: &str,
     steps: &HandoverSteps,
+    opening: &str,
     why: &str,
-    patience: std::time::Duration,
 ) -> String {
     let registration: PathBuf = scene.common.join(LINKED_REGISTRATION);
     let notices: Vec<String> = match std::fs::read_dir(
@@ -915,7 +974,7 @@ fn the_handover_did_not_finish(
     // were written beside, so a failure carries them.
     let service_said: String = service_log(scene.fixture.root.as_path());
     return format!(
-        "the hand-over the merge made did not finish within {patience:?}: {why}; the worktree {} is {state}, its registration {}, and the queue says {}; what this repository recorded about keeping it is {notices:?}. {steps_said}. {service_said}. What the merge said: {said}",
+        "{opening}: {why}; the worktree {} is {state}, its registration {}, and the queue says {}; what this repository recorded about keeping it is {notices:?}. {steps_said}. {service_said}. What the merge said: {said}",
         scene.linked.display(),
         match registration.exists() {
             true => "still stands",
@@ -1336,7 +1395,7 @@ fn a_forced_removal_stops_when_no_reference_can_hold_the_held_commit() {
 #[test]
 fn a_merge_that_lands_a_branch_keeps_the_held_commit_of_the_worktree_it_removes() {
     let scene: HeldScene = a_held_commit_a_merge_lands("binary-removal-held-landed-sweep");
-    the_landing_merge_control(&scene, HANDOVER_PATIENCE);
+    let _said: String = the_landing_merge_control(&scene, HANDOVER_PATIENCE);
     remove(&scene.fixture);
 }
 
@@ -1385,12 +1444,12 @@ fn the_landing_merge(scene: &HeldScene) -> Observed {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theLandingMergeControl(scene: HeldScene, patience: Duration): void // the merge, the wait, and five readings
+/// const said = theLandingMergeControl(scene, patience); // the merge, the wait, and five readings; the merge's own words
 /// ```
 fn the_landing_merge_control(
     scene: &HeldScene,
     patience: std::time::Duration,
-) {
+) -> String {
     let branch_tip: String = git_said(
         &scene.fixture,
         &scene.repo,
@@ -1439,7 +1498,8 @@ fn the_landing_merge_control(
         the_handed_over_removal_finishes(scene, said.as_str(), command_took, patience);
     // A process this account cannot see into may be working in the worktree, and the sweep keeps it then:
     // the table of processes a whole run shares holds every other control's children, so that state is the product's own
-    // decision and never this control's subject (issue 6345, whose whole run of 2026-12-08 met it with an `sshd`).
+    // decision and never this control's subject (issue 6345, whose whole run of 2026-12-08 met it: the merge named
+    // process 1438965 of this account, and the log says what the process was and never whose it is).
     let kept: bool = match waited {
         Ok(()) => false,
         Err(why) => {
@@ -1448,15 +1508,22 @@ fn the_landing_merge_control(
             // Why:  a control that accepted a missing worktree here would pass a removal it never saw removed.
             assert!(
                 the_merge_kept_it_for_a_process_it_could_not_see_into(said.as_str()),
-                "the removal the merge handed over finished: {why}"
+                "the worktree stood and the merge kept it for a reason this control does not accept: {why}"
             );
             assert!(
                 scene.linked.exists() && scene.common.join(LINKED_REGISTRATION).exists(),
                 "a worktree the merge kept stands with its registration: {said}"
             );
             eprintln!(
-                "[handed-over-removal] the merge kept the worktree for a process it could not see into, and said so: {}",
+                "[handed-over-removal] the merge kept the worktree and named the process it could not see into: {}",
                 the_line_the_merge_kept_it_with(said.as_str()).unwrap_or_default()
+            );
+            // The process the line names, read while this control still has it: a later reader of a whole run compares
+            // this record with the line, and neither says whose the process is.
+            eprintln!(
+                "[handed-over-removal] that process: {}",
+                the_process_the_merge_named(said.as_str())
+                    .unwrap_or_else(|| String::from("it had gone when this reading asked"))
             );
             true
         }
@@ -1497,6 +1564,7 @@ fn the_landing_merge_control(
         "commit",
         "the commit is not lost with the worktree the merge removed"
     );
+    return said;
 }
 
 /// What:
@@ -1763,6 +1831,240 @@ fn a_merge_that_kept_the_landed_worktree_is_named_by_the_line_it_printed() {
     assert!(
         scene.linked.exists(),
         "a control of a failure removes nothing: the worktree the merge kept stands"
+    );
+    remove(&scene.fixture);
+}
+
+/// The variable that turns this test binary into a child that hides its working folder from this account.
+/// Why:
+///  The child must be a process this binary ran, because `PR_SET_DUMPABLE` is reset by `execve`,
+///  and `binary_killed_holder_lock_tests.rs` starts the same shape for a lock.
+///  Inert unless a control sets it.
+const A_CHILD_THAT_HIDES_ITSELF: &str = "CLI_GIT_TEST_A_CHILD_THAT_HIDES_ITSELF";
+
+/// What:
+///  The child body:
+/// become non-dumpable,
+/// record itself in its ready file,
+/// and wait to be killed.
+/// Why:
+///   The kernel then refuses this account every answer about its working folder,
+///  which is the state a landed removal keeps a worktree for
+///  (`worktree_process_inside.rs`), and the control that needs that state cannot make it any other way:
+///  a shell made non-dumpable before its own start is dumpable again after it.
+#[test]
+fn a_child_that_hides_its_working_folder_stays_alive() {
+    let Ok(ready) = std::env::var(A_CHILD_THAT_HIDES_ITSELF) else {
+        return;
+    };
+    // SAFETY: `prctl` takes integers and touches no memory of this process.
+    let refused: libc::c_int = unsafe { libc::prctl(libc::PR_SET_DUMPABLE, 0) };
+    assert_eq!(refused, 0, "the child must become non-dumpable");
+    std::fs::write(ready.as_str(), b"ready\n").expect("the ready file");
+    std::thread::park();
+}
+
+/// This test binary running the child body, owned by this test thread.
+/// Why:
+///  The child answers nothing this control reads but itself: it records that it is alive in its ready file.
+fn start_a_child_that_hides_itself(ready: &Path) -> Child {
+    let environment: [(&str, &std::ffi::OsStr); 1] =
+        [(A_CHILD_THAT_HIDES_ITSELF, ready.as_os_str())];
+    return started(ChildTest {
+        exact_test: "worktree_removal_held_commit::a_child_that_hides_its_working_folder_stays_alive",
+        environment: environment.as_slice(),
+        standard_output: Stdio::null(),
+        standard_error: Stdio::null(),
+        ..ChildTest::default()
+    });
+}
+
+/// Whether the child is there and this account cannot read its working folder.
+/// Why:
+///  The removal's rule reads a process by its start only when the kernel hides its folder,
+/// so a child whose folder this account can read proves nothing about the state a whole run met.
+fn the_child_hides_itself(
+    pid: i64,
+    ready: &Path,
+) -> bool {
+    let began: std::time::Instant = std::time::Instant::now();
+    while began.elapsed() < std::time::Duration::from_secs(10) {
+        if ready.exists() {
+            return std::fs::read_dir(format!("/proc/{pid}/cwd")).is_err();
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    return false;
+}
+
+/// What:
+///  A merge that kept the landed worktree for a process the kernel hides from this account
+///  is the state the control accepts,
+///  and its own line names that process.
+/// Why:
+///   This is the state the whole run of 2026-12-08 met, made here on purpose:
+///  a child of this test thread, started after the fixture's worktree was made,
+///  becomes non-dumpable and stands while the merge runs,
+///  so the sweep keeps the worktree for it and hands nothing over.
+///  The control then takes its accept arm,
+///  which is what a reader of a whole run could not see before:
+///  the merge's line, the process it names with its parent and start,
+///  the worktree and its registration standing,
+///  and the kept reference, the branch and the commit after maintenance.
+#[test]
+fn a_merge_that_kept_the_worktree_for_a_hidden_process_is_named_by_its_line() {
+    let scene: HeldScene =
+        a_held_commit_a_merge_lands("binary-removal-held-kept-for-a-hidden-process");
+    let ready: PathBuf = scene.fixture.root.join("a-child-that-hides-itself.ready");
+    let mut child: Child = start_a_child_that_hides_itself(ready.as_path());
+    assert!(
+        the_child_hides_itself(i64::from(child.id()), ready.as_path()),
+        "the child must be alive, and the kernel must hide its working folder from this account"
+    );
+    let said: String = the_landing_merge_control(&scene, HANDOVER_PATIENCE);
+    assert!(
+        said.contains(LEFT_IN_PLACE),
+        "the merge left the worktree in place: {said}"
+    );
+    assert!(
+        the_merge_kept_it_for_a_process_it_could_not_see_into(said.as_str()),
+        "the accept arm takes exactly the state this child makes: {said}"
+    );
+    let line: String = the_line_the_merge_kept_it_with(said.as_str())
+        .expect("the merge printed the line it kept the worktree with");
+    assert!(
+        line.contains(format!("process {}", child.id()).as_str()),
+        "the merge's line names the child that kept it: {line}"
+    );
+    let record: String = the_process_the_merge_named(said.as_str())
+        .expect("the child is alive, so `ps` answers for it");
+    let parent: &str = record.split_whitespace().next().unwrap_or("");
+    assert!(
+        !parent.is_empty()
+            && parent
+                .chars()
+                .all(|character| return character.is_ascii_digit()),
+        "the record's first field is the child's parent: {record}"
+    );
+    assert!(
+        record.contains("a_child_that_hides_its_working_folder_stays_alive"),
+        "the record is the child's own command line: {record}"
+    );
+    assert!(
+        scene.linked.exists() && scene.common.join(LINKED_REGISTRATION).exists(),
+        "the worktree the merge kept stands with its registration: {said}"
+    );
+    assert_eq!(
+        git_said(
+            &scene.fixture,
+            &scene.repo,
+            &["rev-parse", scene.kept_name().as_str()]
+        )
+        .trim(),
+        scene.held,
+        "the kept reference names the held commit: {said}"
+    );
+    assert_eq!(
+        scene.object_type_after_maintenance(),
+        "commit",
+        "the commit is not lost with the worktree the merge kept"
+    );
+    let _killed = child.kill();
+    let _waited = child.wait();
+    remove(&scene.fixture);
+}
+
+/// What:
+///  A merge that kept the landed worktree for a reason of the repository's own
+///  is not the state the control accepts.
+/// Why:
+///   The accept arm takes one state and no other:
+///  a process the kernel hides may be working in the worktree.
+///  A worktree kept because it is locked is the repository's own answer,
+///  and a control that took it would pass a removal that never ran for a person's lock.
+///  The lock is the cheapest of those reasons to stage, and the sweep names it before anything is removed.
+#[test]
+fn a_merge_that_kept_the_worktree_for_a_lock_is_not_accepted() {
+    let scene: HeldScene = a_held_commit_a_merge_lands("binary-removal-held-kept-for-a-lock");
+    let linked_text: String = scene.linked.display().to_string();
+    git(
+        &scene.fixture,
+        scene.repo.as_path(),
+        &["worktree", "lock", linked_text.as_str()],
+    );
+    let ran: Observed = the_landing_merge(&scene);
+    let said: String = stderr_of(&ran);
+    assert_eq!(ran.code, Some(0), "the merge ran: {said}");
+    assert!(
+        said.contains(LEFT_IN_PLACE),
+        "the merge left the worktree in place: {said}"
+    );
+    assert!(
+        said.contains("it is locked, and a lock is a promise to keep it"),
+        "the merge names the lock that kept it: {said}"
+    );
+    assert!(
+        !the_merge_kept_it_for_a_process_it_could_not_see_into(said.as_str()),
+        "a worktree kept for a lock is not the state the accept arm takes: {said}"
+    );
+    assert!(
+        scene.linked.exists(),
+        "the worktree the merge kept stands: {said}"
+    );
+    assert_eq!(
+        git_said(
+            &scene.fixture,
+            &scene.repo,
+            &["rev-parse", scene.kept_name().as_str()]
+        )
+        .trim(),
+        scene.held,
+        "the kept reference names the held commit whatever kept the worktree: {said}"
+    );
+    remove(&scene.fixture);
+}
+
+/// The reason this control gives a sweep that looked at no worktree.
+/// Why:
+///  The line such a sweep prints is the producer's, and its reason is the sweep's own words,
+///  so this one says what it is where it is defined.
+const A_STAND_IN_FAILURE: &str =
+    "a stand-in reason, because this control reads the sweep's line and not the words of a reason";
+
+/// What:
+///  A merge that looked at no landed worktree hands nothing over,
+///  and the trace names the line the merge printed for it.
+/// Why:
+///   A sweep that could not list the branches, the registrations or the kept commits prints one line saying so
+///  (`landed_sweep_lines` for a failed sweep),
+///  and that family is the merge's own answer in a state the wait would otherwise spend its looks on an empty queue.
+///  The search for it had no control until this one,
+///  and the line is built by the producer the merge's own line is built by.
+#[test]
+fn a_merge_that_looked_at_no_worktree_is_named_by_the_sweep_line() {
+    let scene: HeldScene = a_held_commit_a_merge_lands("binary-removal-held-no-worktree-looked-at");
+    let sweep: LandedSweep = LandedSweep {
+        landed_branch: String::from("main"),
+        failed: Some(String::from(A_STAND_IN_FAILURE)),
+        ..LandedSweep::default()
+    };
+    let said: String = landed_sweep_lines(&sweep).join("\n");
+    assert!(
+        said.contains("no landed worktree was looked at after this merge"),
+        "the line this control stages is the sweep's own: {said}"
+    );
+    let failure: String =
+        the_handed_over_removal_finishes(&scene, said.as_str(), 0, SLOW_HANDOVER_PATIENCE)
+            .expect_err("a merge that looked at no worktree hands nothing over, so the wait fails");
+    assert!(
+        failure.contains(
+            "what the sweep said it did: monochromatic-git-policy-cli: no landed worktree was looked at after this merge"
+        ),
+        "the trace names the line the merge printed instead of saying it printed none: {failure}"
+    );
+    assert!(
+        scene.linked.exists(),
+        "a control of a failure removes nothing: the worktree stands"
     );
     remove(&scene.fixture);
 }
