@@ -173,6 +173,12 @@
     "file": "fixture_repository_copy",
     "why": "Copies a fixture folder byte for byte and leaves out an entry that goes while it reads: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
   },
+  "native/testing/fixture_repository_copy_tests.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "fixture_repository_copy_tests",
+    "why": "The test file controls the one way a control copies a fixture's Git repository, which is a folder a test throws away when it ends, and that the copy keeps its modes, times and links."
+  },
   "native/testing/fixture_repository_makers.rs": {
     "crate": "cli",
     "folder": "the_real_git_and_the_stand_ins_a_control_starts",
@@ -184,6 +190,12 @@
     "folder": "folders_child_processes_and_sinks_a_test_throws_away",
     "file": "fixture_root_taking_any_name",
     "why": "Mounts a tmpfs at a fixture root whose name is not UTF-8: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+  },
+  "native/testing/fixture_root_taking_any_name_of_unit_tests.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "fixture_root_taking_any_name_of_unit_tests",
+    "why": "The test file controls whether a unit test may make a fixture whose name is not valid UTF-8 under this run's fixture root, which is the folders a test throws away when it ends."
   },
   "native/testing/fixture_support_shared_by_both_test_targets.rs": {
     "crate": "disposable-test-folders",
@@ -214,6 +226,12 @@
     "folder": "folders_child_processes_and_sinks_a_test_throws_away",
     "file": "mounting_the_proc_of_this_pid_namespace",
     "why": "Mounts the procfs of the PID namespace a control made for itself: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
+  },
+  "native/testing/no_switch_is_read_without_its_feature_tests.rs": {
+    "crate": "cli",
+    "folder": "stopping_the_program_at_a_named_step_for_tests",
+    "file": "no_switch_is_read_without_its_feature_tests",
+    "why": "The test file controls that a build shaped like the release reads none of the crate's test-only variables, which are the environment variables this folder sets to stop the program at a named step."
   },
   "native/testing/no_threads_child_test_support.rs": {
     "crate": "disposable-test-folders",
@@ -317,6 +335,12 @@
     "file": "strace_the_controls_run_under",
     "why": "Answers whether this run has `strace`, and what a control does when it has none: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
   },
+  "native/testing/strace_the_controls_run_under_tests.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "strace_the_controls_run_under_tests",
+    "why": "The test file controls the rule that a missing `strace` fails a control rather than skipping it, which is the helper processes a test runs and the guards that end them."
+  },
   "native/testing/test_alive.rs": {
     "crate": "disposable-test-folders",
     "folder": "folders_child_processes_and_sinks_a_test_throws_away",
@@ -364,6 +388,12 @@
     "folder": "proving_a_zfs_clone_may_be_removed",
     "file": "the_destruction_plan_a_control_plants",
     "why": "Plants a `DestructionPlan` through the publication `plan_publication` and the words `plan_words` write, so it goes beside the removal proof and plan."
+  },
+  "native/testing/the_destruction_plan_a_control_plants_tests.rs": {
+    "crate": "cli",
+    "folder": "proving_a_zfs_clone_may_be_removed",
+    "file": "the_destruction_plan_a_control_plants_tests",
+    "why": "The test file controls the plan a control plants by asking the add's reader and the grammar's own reader what they make of it, which is the persisted destruction plan this folder holds."
   },
   "native/testing/the_unit_files_an_earlier_release_left.rs": {
     "crate": "cli",

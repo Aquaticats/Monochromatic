@@ -11,6 +11,12 @@
     "file": "a_worktrees_cleanliness_sentence",
     "why": "It is the sentence a remove of a bound slot prints when the worktree there is not proven clean, which that command's own file reads."
   },
+  "native/worktree_copying/one_mended_command_of_each_program_tests.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "one_mended_command_of_each_program_tests",
+    "why": "The test file controls the operand part of a printed command, and its helper module `a_printed_command_and_its_words` is placed in this folder by a row of its own: the words a printed command carries, parsed as a shell reads them."
+  },
   "native/worktree_copying/the_slots_cleanliness.rs": {
     "crate": "cli",
     "folder": "is_the_worktree_clean",

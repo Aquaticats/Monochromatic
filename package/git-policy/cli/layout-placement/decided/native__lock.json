@@ -1,4 +1,10 @@
 {
+  "native/lock/git_stop_lock_tests.rs": {
+    "crate": "cli",
+    "folder": "clearing_leftover_reference_locks",
+    "file": "git_stop_lock_tests",
+    "why": "The test file controls the `<ref>.lock` files a Git child stopped at its deadline leaves behind: a real Git takes one in a disposable repository, is stopped, and the clearing that folder performs is what then removes it."
+  },
   "native/lock/index_lock_looks.rs": {
     "crate": "cli",
     "folder": "waiting_for_the_index_lock_of_git",
@@ -16,6 +22,12 @@
     "folder": "holding_the_index_lock_for_the_commit_service",
     "file": "lock_holder_records",
     "why": "The record of the processes the wrapper started in a repository carries the same birth identity the commit service's lock marker carries, which that folder holds, and both judge a dead holder by it."
+  },
+  "native/lock/lock_holder_records_tests.rs": {
+    "crate": "cli",
+    "folder": "holding_the_index_lock_for_the_commit_service",
+    "file": "lock_holder_records_tests",
+    "why": "The test file controls the record a command writes of itself and of the processes it starts, which is the record the same folder's `lock_holder_records` module is placed by, and the service's own index lock is the hold that record proves dead."
   },
   "native/lock/lock_metadata_arm.rs": {
     "crate": "cli",

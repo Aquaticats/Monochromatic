@@ -2594,13 +2594,19 @@ function placeSidecar(options: SidecarPlacement,): FilePlacement | string {
       folder,
     },);
   /**
-   Whether the subject is the index of a folder the data places into several target folders, which no one target folder
-   holds as a single file.
+   Whether the subject is the index of a folder that has no one target folder, which no target folder holds as a single
+   file, read the way `placeOne` reads an index: the folder's own `folder_placement` row, and otherwise its files' rows.
    */
   const subjectIsAnIndexOfSeveralTargets: boolean = subjectFile !== undefined
-    && isIndex({ module: subjectFile.module, },)
     && subjectOwn !== undefined
-    && subjectOwn.targets.length !== 1;
+    && isIndex({ module: subjectFile.module, },)
+    && !indexTargetOf({
+      data,
+      decided,
+      files,
+      folder: subjectOwn.folder,
+      folderTargets: subjectOwn.targets,
+    },).found;
   /**
    Whether the sidecar follows a subject that has a place of its own: a subject file of its own folder that the data
    places into one target folder. A sidecar no reading gives a subject, a sidecar whose subject is not a file of its

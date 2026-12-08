@@ -11,6 +11,24 @@
     "file": "push_address_that_cannot_be_a_remote",
     "why": "It tells a push address no later try can reach from one aimed at a host or drive that may come back, which decides whether a retry keeps going."
   },
+  "native/push/push_patience_tests.rs": {
+    "crate": "cli",
+    "folder": "running_git_push_until_it_ends_or_stalls",
+    "file": "push_patience_tests",
+    "why": "The test file controls stopping a push on no progress, with real Git pushing to a local bare remote whose hook sleeps or prints; that is the deadline and the stop on no sign of work this folder runs a push with."
+  },
+  "native/push/push_slow_server_tests.rs": {
+    "crate": "cli",
+    "folder": "running_git_push_until_it_ends_or_stalls",
+    "file": "push_slow_server_tests",
+    "why": "The test file controls a push whose server says nothing for longer than the stall window and is still not stuck, which is the stop on no sign of work this folder runs a push under."
+  },
+  "native/push/push_wait_tests.rs": {
+    "crate": "cli",
+    "folder": "how_long_the_program_waits_for_git_steps",
+    "file": "push_wait_tests",
+    "why": "The test file controls the push clock's wait on a slow remote, which is the longest waits and the push deadline setting this folder names."
+  },
   "native/push/sweeping_the_locks_a_stopped_step_left.rs": {
     "crate": "cli",
     "folder": "clearing_leftover_reference_locks",
