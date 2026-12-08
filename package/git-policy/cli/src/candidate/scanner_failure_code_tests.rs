@@ -29,10 +29,9 @@ use crate::candidate::scanner_adapter::{
     ScannerFailure,
 };
 use crate::candidate::scanner_run::ScanRunError;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::{
-    EngineFailureCode,
-    engine_failure_code_name,
-};
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::engine_failure_code_name;
+/// The code of the failure the scan reports.
+use crate::service::service_protocol_messages_and_name_checks::EngineFailureCode;
 use forbidden_strings::ScanFinding;
 
 /// Every candidate-layer cause that means "Git could not list or hand over content",

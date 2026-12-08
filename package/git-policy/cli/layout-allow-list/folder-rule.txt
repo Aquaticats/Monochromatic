@@ -79,7 +79,6 @@ missing-link src/candidate -> src/foundation
 missing-link src/candidate -> src/push
 missing-link src/candidate -> src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
 missing-link src/candidate -> src/repo_read
-missing-link src/candidate -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
 missing-link src/candidate -> src/service
 missing-link src/candidate -> src/transaction
 missing-link src/candidate -> src/worktree_copying
@@ -112,7 +111,6 @@ missing-link src/commit -> src/understanding_the_git_command_you_typed/the_words
 missing-link src/commit -> src/worktree
 missing-link src/config -> src/conflict
 missing-link src/config -> src/foundation
-missing-link src/config -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
 missing-link src/config -> src/transaction
 missing-link src/config -> src/understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper
 missing-link src/config -> src/worktree
@@ -211,7 +209,6 @@ missing-link src/lock -> src/merge
 missing-link src/lock -> src/process
 missing-link src/lock -> src/push
 missing-link src/lock -> src/repo_read
-missing-link src/lock -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
 missing-link src/lock -> src/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
 missing-link src/lock -> src/service
 missing-link src/lock -> src/subvolume
@@ -240,7 +237,6 @@ missing-link src/merge -> src/service
 missing-link src/merge -> src/transaction
 missing-link src/merge -> src/worktree
 missing-link src/merge -> src/worktree_copying
-missing-link src/process -> src/commit
 missing-link src/process -> src/foundation
 missing-link src/process -> src/lock
 missing-link src/process -> src/push
@@ -283,7 +279,6 @@ missing-link src/repo_read -> src/service
 missing-link src/repo_read -> src/transaction
 missing-link src/repo_read -> src/worktree
 missing-link src/repository_link_check -> src/foundation
-missing-link src/repository_link_check -> src/landing
 missing-link src/repository_link_check -> src/subvolume
 missing-link src/service -> src
 missing-link src/service -> src/commit
@@ -455,7 +450,6 @@ uses src/candidate -> src/invocation
 uses src/candidate -> src/push
 uses src/candidate -> src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
 uses src/candidate -> src/repo_read
-uses src/candidate -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
 uses src/candidate -> src/service
 uses src/candidate -> src/transaction
 uses src/candidate -> src/worktree_copying
@@ -494,7 +488,6 @@ uses src/commit -> src/worktree
 uses src/config -> src/conflict
 uses src/config -> src/foundation
 uses src/config -> src/invocation
-uses src/config -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
 uses src/config -> src/transaction
 uses src/config -> src/worktree
 uses src/conflict -> src/command
@@ -522,7 +515,6 @@ uses src/health -> src/config
 uses src/health -> src/conflict
 uses src/health -> src/foundation
 uses src/health -> src/invocation
-uses src/health -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
 uses src/health -> src/service
 uses src/health -> src/shadow
 uses src/health -> src/subvolume
@@ -636,7 +628,6 @@ uses src/lock -> src/merge
 uses src/lock -> src/process
 uses src/lock -> src/push
 uses src/lock -> src/repo_read
-uses src/lock -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
 uses src/lock -> src/service
 uses src/lock -> src/subvolume
 uses src/lock -> src/transaction
@@ -667,7 +658,6 @@ uses src/merge -> src/worktree_copying
 uses src/mount_namespace_scan -> src/foundation
 uses src/mount_namespace_scan -> src/subvolume
 uses src/mount_namespace_scan -> src/worktree_clone_mount
-uses src/process -> src/commit
 uses src/process -> src/foundation
 uses src/process -> src/invocation
 uses src/process -> src/lock
@@ -716,7 +706,6 @@ uses src/repo_read -> src/transaction
 uses src/repo_read -> src/worktree
 uses src/repository_link_check -> src/foundation
 uses src/repository_link_check -> src/invocation
-uses src/repository_link_check -> src/landing
 uses src/repository_link_check -> src/subvolume
 uses src/running_every_check_in_order/checking_version_bumps_in_a_commit -> src/candidate
 uses src/running_every_check_in_order/checking_version_bumps_in_a_commit -> src/dependent_version

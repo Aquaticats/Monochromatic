@@ -36,7 +36,7 @@ use crate::invocation::wrapper_invocation::{
     StrippedInvocation,
     strip_wrapper_controls,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
+use crate::service::service_protocol_messages_and_name_checks::EngineFailureCode;
 /// The event form of a pathname.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::hints_after_a_finding::CommitCorrection;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repository_path_in_an_event::EventPath;

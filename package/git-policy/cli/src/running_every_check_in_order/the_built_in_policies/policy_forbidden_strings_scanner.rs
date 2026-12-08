@@ -31,7 +31,7 @@ use crate::config::config_schema::{
 /// Import the debug diagnostics on standard error.
 use crate::foundation::diagnostic_log::debug;
 /// Import the engine-failure codes.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
+use crate::service::service_protocol_messages_and_name_checks::EngineFailureCode;
 /// Import the outcome type a load hands back on failure.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::PolicyOutcome;
 /// Import the failure outcome a load reports.

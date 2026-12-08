@@ -44,7 +44,7 @@ use crate::candidate::scanner_test_support::{
     rules_file,
     run_isolated,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
+use crate::service::service_protocol_messages_and_name_checks::EngineFailureCode;
 use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::direct_fix_install_records::InstallChange;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::PolicyOutcome;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_test_support::{

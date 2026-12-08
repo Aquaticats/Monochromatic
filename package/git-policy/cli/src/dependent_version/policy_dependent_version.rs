@@ -79,7 +79,7 @@ use crate::running_every_check_in_order::checking_version_bumps_in_a_commit::pol
     policy_finding,
 };
 /// The engine's failure codes.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
+use crate::service::service_protocol_messages_and_name_checks::EngineFailureCode;
 /// The lifecycle's candidates and the correction a fix applies.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::{
     ContentState,

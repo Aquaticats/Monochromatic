@@ -27,7 +27,7 @@ use crate::config::config_schema::PolicyConfig;
 use crate::invocation::child_environment::environment_value;
 use crate::invocation::wrapper_controls::Controls;
 /// The failure code and the event kinds the gate emits.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
+use crate::service::service_protocol_messages_and_name_checks::EngineFailureCode;
 /// The linter the Markdown policy finds on,
 /// and runs with,
 /// the invocation's environment.

@@ -41,12 +41,15 @@
 
 use super::service_pruned_tree_closures::tree_closures_missing;
 use crate::candidate::candidate_reader::OBJECT_MISSING_PREFIX;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
 use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::repo_read::repo_read_object::from_hex;
 use crate::repo_read::repo_read_odb::ObjectDatabase;
-use crate::service::service_protocol_messages_and_name_checks::{Change, CommitRequest};
+use crate::service::service_protocol_messages_and_name_checks::{
+    Change,
+    CommitRequest,
+    EngineFailureCode,
+};
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::transaction::transaction_phase::{
     Phase,

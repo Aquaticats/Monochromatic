@@ -45,7 +45,7 @@ use crate::invocation::effective_target::{
     ToolCacheDirectory,
     default_allowed_worktree_dirs,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
+use crate::service::service_protocol_messages_and_name_checks::EngineFailureCode;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::LifecycleContent;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::{
     PolicyChecks,

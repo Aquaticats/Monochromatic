@@ -56,10 +56,9 @@ use crate::merge::merge_isolation_run_types::{
     Plan,
     refused,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::{
-    EngineFailureCode,
-    render_engine_failure_with_hint,
-};
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::render_engine_failure_with_hint;
+/// The code the failure names.
+use crate::service::service_protocol_messages_and_name_checks::EngineFailureCode;
 use std::path::{
     Path,
     PathBuf,

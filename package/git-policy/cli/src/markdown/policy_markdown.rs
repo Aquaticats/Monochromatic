@@ -60,7 +60,7 @@ use crate::markdown::markdown_linter_output::{
     RemainingFinding,
 };
 /// Import the engine-failure codes.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
+use crate::service::service_protocol_messages_and_name_checks::EngineFailureCode;
 /// Import the event form of a pathname.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repository_path_in_an_event::EventPath;
 /// Import the lifecycle's candidates and the correction a fix applies.

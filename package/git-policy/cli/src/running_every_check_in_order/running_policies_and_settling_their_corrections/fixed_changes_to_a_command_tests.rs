@@ -28,7 +28,7 @@ use crate::commit::rule_commit_only_message::{
     NO_PATHSPEC_MESSAGE,
 };
 use crate::commit::rule_commit_sequencer::SequencerState;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
+use crate::service::service_protocol_messages_and_name_checks::EngineFailureCode;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_test_support::{
     ScriptedFacts,

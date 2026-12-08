@@ -79,7 +79,7 @@ use crate::invocation::wrapper_invocation::{
     command_region,
     command_word,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
+use crate::service::service_protocol_messages_and_name_checks::EngineFailureCode;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::hints_after_a_finding::manual_push_failure_hint;
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::ShippedChecks;
 /// What the command offers its content policies.

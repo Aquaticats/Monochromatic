@@ -95,6 +95,7 @@
 //!   sent in the work message.
 //! - `service_protocol_messages_and_name_checks.rs`:
 //!   the protocol messages as typed values,
+//!   the lines the wrapper itself writes about a failure or a configuration warning,
 //!   and the checks on the names they carry.
 //! - `service_protocol_decode_the_words_of_a_refused_line.rs`:
 //!   the sentence a protocol line that cannot be read is refused with.

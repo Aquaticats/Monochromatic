@@ -24,7 +24,7 @@ use crate::candidate::scanner_adapter::ScannerFailure;
 use crate::candidate::scanner_run::ScanRunError;
 /// Import the engine's failure codes;
 ///  this module only chooses among them.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
+use crate::service::service_protocol_messages_and_name_checks::EngineFailureCode;
 /// The scanner library's per-match result,
 ///  which also carries its fail-closed notices.
 use forbidden_strings::ScanFinding;

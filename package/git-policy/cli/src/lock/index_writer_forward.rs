@@ -48,14 +48,20 @@ use crate::landing::service_index_wait::wait_for_service_hold_here;
 use crate::lock::index_holder_wait::wait_for_index_release_here;
 /// The classification of index writers.
 use crate::lock::index_writer_commands::is_index_writer;
+use crate::merge::merge_isolation::run_isolated_merge;
 /// A merge the staged index would make native Git refuse,
 /// completed without disturbing the staged work.
-use crate::merge::merge_isolation_run_types::{IsolatedMerge, IsolatedMergeInput};
-use crate::merge::merge_isolation::run_isolated_merge;
+use crate::merge::merge_isolation_run_types::{
+    IsolatedMerge,
+    IsolatedMergeInput,
+};
 /// The word-level second pass for the conflicts a merge,
 /// rebase,
 /// cherry-pick or revert created.
-use crate::merge::merge_second_pass_worktree_watch::{Watch, watch_before};
+use crate::merge::merge_second_pass_worktree_watch::{
+    Watch,
+    watch_before,
+};
 /// A pull that merges,
 /// split into its fetch and its merge so the merge is completed in isolation.
 use crate::merge::pull_isolation::{
@@ -63,7 +69,7 @@ use crate::merge::pull_isolation::{
     pull_step,
 };
 /// The failure event rendered for standard error.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::{
+use crate::service::service_protocol_messages_and_name_checks::{
     EngineFailureCode,
     render_engine_failure,
 };
@@ -75,8 +81,8 @@ use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_command_facts::CopyFacts;
 /// The repository shape the invocation selects.
 use crate::worktree::worktree_identity::WorktreeIdentity;
-use crate::worktree_copying::worktree_copy_forward_outcome::ForwardedRun;
 use crate::worktree_copying::worktree_copy_forward::run_forwarded_git;
+use crate::worktree_copying::worktree_copy_forward_outcome::ForwardedRun;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
 /// Writing the merge's own output.

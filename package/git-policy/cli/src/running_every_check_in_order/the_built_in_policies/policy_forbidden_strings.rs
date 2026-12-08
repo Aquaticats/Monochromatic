@@ -49,7 +49,7 @@ use crate::candidate::scanner_selection::{
 /// Import the warning diagnostics on standard error.
 use crate::foundation::diagnostic_log::warn;
 /// Import the engine-failure codes.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
+use crate::service::service_protocol_messages_and_name_checks::EngineFailureCode;
 /// Import the lifecycle's candidates.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::{
     ContentState,

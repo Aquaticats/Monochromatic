@@ -15,7 +15,7 @@ use crate::commit::git_step_failure::FailedStep;
 /// and the platform one of them names.
 use crate::landing::service_messages_the_failures_a_person_can_meet::{ClientFailure, Platform, WhatTheBranchShows};
 /// The engine failure the wrapper reports.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
+use crate::service::service_protocol_messages_and_name_checks::EngineFailureCode;
 /// The finding a policy reports.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::FindingEvent;
 /// The registry entry and the severity a finding carries.

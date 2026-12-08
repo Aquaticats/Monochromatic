@@ -16,7 +16,8 @@
 //!   text,
 //!   plus base64 `pathBytes` when it is not UTF-8.
 //! - `messages_as_json_lines.rs`:
-//!   JSONL event rendering for wrapper-made diagnostics,
+//!   the JSON string escaping and field writing a JSONL line is built from,
+//!   the spelling of each engine-failure code,
 //!   and the hint the line of an engine failure or a configuration warning carries.
 //! - `hints_after_a_finding.rs`:
 //!   the intent-guessing hint that follows a finding,

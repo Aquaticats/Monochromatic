@@ -1,6 +1,8 @@
 //! What:
-//!  Render wrapper diagnostics as the JSONL events callers already parse,
-//!  and word the hint each event carries.
+//!  Word the hint each wrapper diagnostic carries,
+//!  and hold the spellings and the hint table of the wrapper's own event codes.
+//!  The renderers of those lines stand in `service/service_protocol_messages_and_name_checks.rs`,
+//!  with the protocol lines the wrapper and the service exchange.
 //! Why:
 //!  Agents and hooks read monochromatic-git-policy-cli's event stream line by line;
 //!  every wrapper-made
@@ -16,6 +18,8 @@
 /// The JSON string escaping a hint's text takes,
 /// which the hint field shares with every other text field.
 use crate::foundation::json_record::quote;
+/// The code a failure names, which the renderers of the service protocol's lines spell.
+use crate::service::service_protocol_messages_and_name_checks::EngineFailureCode;
 
 /// What:
 ///  The event schema version every line carries.
@@ -31,63 +35,6 @@ use crate::foundation::json_record::quote;
 /// const SCHEMA_VERSION = 1;
 /// ```
 pub const SCHEMA_VERSION: u32 = 1;
-
-/// Code of the warning for a legacy executable configuration left beside a JSONC file.
-pub const LEGACY_CONFIG_IGNORED_CODE: &str = "legacy-config-ignored";
-
-/// What:
-///  The stable causes of an engine failure this foundation and its successors report.
-///       `#[derive(...)]` generates copying,
-///  debug printing and `==`.
-/// Why:
-///   A closed set keeps the wire spelling in one place.
-///  Codes that described
-///       plugins and trust are not carried over.
-///  A shipped policy that could not finish
-///       is reported by cause:
-///  `ContentUnavailable` when something it had to read could
-///       not be read,
-///  `WhatMakesAPolicyCheckIncomplete` when its own machinery failed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type EngineFailureCode = 'config-invalid' | 'core-incomplete' | ... | 'transaction-failed';
-/// ```
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum EngineFailureCode {
-    /// Configuration could not be read or validated,
-    ///  including legacy files needing migration.
-    ConfigInvalid,
-    /// A fixed transform failed unexpectedly.
-    CoreIncomplete,
-    /// Something a policy or lifecycle had to read could not be read:
-    ///  a candidate's bytes,
-    /// a repository fact asked of Git,
-    ///  or transaction state.
-    ///  The policy itself is intact;
-    /// its input is missing.
-    ContentUnavailable,
-    /// A shipped policy's own machinery failed,
-    ///  so the policy could not finish although
-    /// its input was readable:
-    ///  its rules file could not be loaded,
-    ///  its linter could not
-    /// start,
-    ///  or it hit an internal error.
-    ///  An unreadable candidate or repository fact is
-    /// `ContentUnavailable` instead.
-    WhatMakesAPolicyCheckIncomplete,
-    /// A proposed patch was not valid.
-    PatchInvalid,
-    /// A proposed patch no longer applied.
-    PatchConflict,
-    /// Fixing revisited an earlier state.
-    FixCycle,
-    /// Fixing did not settle within the pass limit.
-    FixPassLimit,
-    /// A commit transaction could not complete.
-    TransactionFailed,
-}
 
 /// What:
 ///  The wire spelling of a failure code.
@@ -285,31 +232,6 @@ pub fn json_string(text: &str) -> String {
 }
 
 /// What:
-///  Render one engine-failure event as a line-terminated JSON object.
-///       `u64` is an unsigned 64-bit integer for the per-invocation event number.
-/// Why:
-///   Field order and spelling match the incumbent's `JSON.stringify` output,
-///  so
-///       existing consumers parse native events unchanged.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function renderEngineFailure(sequence: number, code: EngineFailureCode, message: string): string;
-/// ```
-pub fn render_engine_failure(
-    sequence: u64,
-    code: EngineFailureCode,
-    message: &str,
-) -> String {
-    return render_engine_failure_with_hint(
-        sequence,
-        code,
-        message,
-        engine_failure_hint(engine_failure_code_name(code)),
-    );
-}
-
-/// What:
 ///  Render one engine-failure event with the hint the caller chooses,
 ///  or with none.
 /// Why:
@@ -336,37 +258,6 @@ pub fn render_engine_failure_with_hint(
         json_string(message)
     );
     push_hint_field(&mut line, hint);
-    line.push_str("}\n");
-    return line;
-}
-
-/// What:
-///  Render one configuration-warning event as a line-terminated JSON object.
-/// Why:
-///   A warning about configuration itself (a legacy file left beside the JSONC
-///       file) belongs on the machine stream as an event,
-///  never as free prose there.
-///       Unlike the incumbent's per-policy `warn-unsafe` warning it has no policy or
-///       trigger,
-///  so it carries a path instead.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function renderConfigurationWarning(sequence: number, code: string, message: string, path: string): string;
-/// ```
-pub fn render_configuration_warning(
-    sequence: u64,
-    code: &str,
-    message: &str,
-    path: &str,
-) -> String {
-    let mut line: String = format!(
-        "{{\"schemaVersion\":{SCHEMA_VERSION},\"sequence\":{sequence},\"type\":\"configuration-warning\",\"code\":{},\"message\":{},\"path\":{}",
-        json_string(code),
-        json_string(message),
-        json_string(path)
-    );
-    push_hint_field(&mut line, engine_failure_hint(code));
     line.push_str("}\n");
     return line;
 }

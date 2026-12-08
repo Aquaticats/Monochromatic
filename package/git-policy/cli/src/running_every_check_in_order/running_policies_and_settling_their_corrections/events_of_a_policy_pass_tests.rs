@@ -17,7 +17,7 @@
 ///  its event types and the names it prints.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::{FindingEvent, FindingLocation, PolicyEvent, WARN_UNSAFE_CODE, event_blocks};
 use super::{render_policy_event, render_policy_events};
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
+use crate::service::service_protocol_messages_and_name_checks::EngineFailureCode;
 use crate::testing::test_support::strip_hint_fields;
 
 /// The rendering of one event without its additive `hint` field.
