@@ -46,6 +46,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { GUEST_BACKENDS, } from '../../bin/mvm-guest-backend.ts';
 import {
   createMvmStandIn,
   runAStandInDriver,
@@ -59,6 +60,22 @@ import {
  The guest both arms name, which no `mvm` is ever asked about and which no provider lists.
  */
 const THE_GUEST_NAME = 'zh-r1';
+
+/**
+ The word that selects the backend that mounts the shared folder in the guest, read from the one module that answers it,
+ so this file spells no backend of its own (`bin/mvm-guest-backend.unit.test.ts` holds that rule for `e2e/`).
+ */
+const THE_MOUNTED_BACKENDS_WORD = GUEST_BACKENDS.libvirt.mvmArgumentWords.at(-1,) ?? '';
+
+/**
+ The word that selects the backend that keeps the shared folder inside the guest, read from the same module.
+ */
+const THE_BACKEND_THAT_MAKES_THE_FOLDERS_WORD = GUEST_BACKENDS.ovh.mvmArgumentWords.at(-1,) ?? '';
+
+/**
+ The words every `mvm` of that backend carries, as a person types them.
+ */
+const THE_BACKEND_THAT_MAKES_THE_FOLDERS_WORDS = GUEST_BACKENDS.ovh.mvmArgumentWords.join(' ',);
 
 /**
  The log's name inside the guest's shared folder, which is also the name of the host's copy of it.
@@ -219,7 +236,7 @@ type ARecordedCall = {
 
  @example
  ```ts
- await theReadersOfOneArm({ backendWord: 'libvirt', home: '/a/home', logFolder: '/a/logs', programName: 'libvirt.mts' });
+ await theReadersOfOneArm({ backendWord: 'the-mounted-one', home: '/a/home', logFolder: '/a/logs', programName: 'the-mounted-one.mts' });
  ```
  */
 async function theReadersOfOneArm({
@@ -367,7 +384,7 @@ const THE_MOUNTED_BACKEND_ARM = await (async function askTheMountedBackend(): Pr
     { mode: 0o600, },
   );
   return await theReadersOfOneArm({
-    backendWord: 'libvirt',
+    backendWord: THE_MOUNTED_BACKENDS_WORD,
     home: folders.home,
     logFolder: folders.logFolder,
     programName: 'the-mounted-backend.mts',
@@ -384,7 +401,7 @@ const THE_BACKEND_THAT_MAKES_THE_FOLDER_ARM = await (async function askTheBacken
    */
   const folders = await theFoldersOfOneArm({ named: 'backend-that-makes-the-folder', },);
   return await theReadersOfOneArm({
-    backendWord: 'ovh',
+    backendWord: THE_BACKEND_THAT_MAKES_THE_FOLDERS_WORD,
     home: folders.home,
     logFolder: folders.logFolder,
     programName: 'the-backend-that-makes-the-folder.mts',
@@ -449,7 +466,7 @@ await describe({
             // The guest's `tail` prints its last line with the newline that ends it, so the answer keeps it; the waiter
             // reads the line, not the newline (`bin/mvm-guest-command-line.ts`, `endedLineHolds`).
             expect(THE_BACKEND_THAT_MAKES_THE_FOLDER_ARM.lastLine,).toBe(`${THE_ENDED_LINE}\n`,);
-            expect(THE_BACKEND_THAT_MAKES_THE_FOLDER_ARM.calls[0],).toBe(`--backend ovh exec ${THE_GUEST_NAME} -- tail --lines=1 /mnt/shared/${THE_LOG_FILE}`,);
+            expect(THE_BACKEND_THAT_MAKES_THE_FOLDER_ARM.calls[0],).toBe(`${THE_BACKEND_THAT_MAKES_THE_FOLDERS_WORDS} exec ${THE_GUEST_NAME} -- tail --lines=1 /mnt/shared/${THE_LOG_FILE}`,);
             expect(THE_BACKEND_THAT_MAKES_THE_FOLDER_ARM.calls,).toHaveLength(3,);
           },
         },),
@@ -457,15 +474,13 @@ await describe({
           name: 'pulls the log with mvm\'s own copy out of the guest, and writes the copy the run keeps',
           fn: async () => {
             expect(THE_BACKEND_THAT_MAKES_THE_FOLDER_ARM.pulled,).toBe(THE_LOG,);
-            expect(THE_BACKEND_THAT_MAKES_THE_FOLDER_ARM.calls,).toHaveLength(3,);
-            expect(THE_BACKEND_THAT_MAKES_THE_FOLDER_ARM.calls[0],).toBe(`--backend ovh exec ${THE_GUEST_NAME} -- tail --lines=1 /mnt/shared/${THE_LOG_FILE}`,);
-            expect(THE_BACKEND_THAT_MAKES_THE_FOLDER_ARM.calls[1],).toContain(`--backend ovh pull ${THE_GUEST_NAME} /mnt/shared/${THE_LOG_FILE} `,);
+            expect(THE_BACKEND_THAT_MAKES_THE_FOLDER_ARM.calls[1],).toContain(`${THE_BACKEND_THAT_MAKES_THE_FOLDERS_WORDS} pull ${THE_GUEST_NAME} /mnt/shared/${THE_LOG_FILE} `,);
           },
         },),
         it({
           name: 'takes a previous attempt\'s log away inside the guest, so no status line it left is read as this script\'s end',
           fn: async () => {
-            expect(THE_BACKEND_THAT_MAKES_THE_FOLDER_ARM.calls[2],).toBe(`--backend ovh exec ${THE_GUEST_NAME} -- sudo --non-interactive -- rm --force /mnt/shared/${THE_LOG_FILE}`,);
+            expect(THE_BACKEND_THAT_MAKES_THE_FOLDER_ARM.calls[2],).toBe(`${THE_BACKEND_THAT_MAKES_THE_FOLDERS_WORDS} exec ${THE_GUEST_NAME} -- sudo --non-interactive -- rm --force /mnt/shared/${THE_LOG_FILE}`,);
           },
         },),
       ],
