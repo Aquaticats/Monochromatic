@@ -232,7 +232,7 @@ fn let_the_service_finish(
     let mut verdicts: Vec<Verdict> = Vec::new();
     for one in &sweep.handed_over {
         verdicts.push(
-            crate::worktree::worktree_remove_hand_over::delete_subvolume_of_with(
+            crate::worktree::worktree_remove_hand_over_service_removal::delete_subvolume_of_with(
                 Some(&git_context()),
                 &one.record,
                 table.as_path(),
@@ -2699,7 +2699,7 @@ fn a_push_failure_recorded_after_the_removal_snapshot_reaches_the_person() {
         panic!("the account is clean, so its removal waits for the service: not a handed record")
     };
     assert_eq!(
-        crate::worktree::worktree_remove_hand_over::delete_subvolume_of_with(
+        crate::worktree::worktree_remove_hand_over_service_removal::delete_subvolume_of_with(
             Some(&git_context()),
             &record,
             table.as_path()

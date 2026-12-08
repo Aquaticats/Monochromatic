@@ -152,11 +152,6 @@ pub(crate) use crate::worktree::worktree_remove_hand_over_queue_and_wake::{
 };
 #[cfg(test)]
 pub(crate) use crate::worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there;
-#[cfg(test)]
-pub(crate) use crate::worktree::worktree_remove_hand_over_service_removal::{
-    delete_subvolume_of,
-    delete_subvolume_of_with,
-};
 
 /// Import the tag every log line of this subject carries.
 use crate::worktree::worktree_remove_hand_over_begun_record::TAG;

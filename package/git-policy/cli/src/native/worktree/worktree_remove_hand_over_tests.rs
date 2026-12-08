@@ -52,6 +52,8 @@ use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::remova
 use crate::worktree::worktree_remove_hand_over as test_support;
 use crate::worktree::worktree_remove_hand_over_queue_and_wake::hand_over_worktree_removal;
 use crate::worktree::worktree_remove_hand_over_queue_and_wake::requeue_removals_an_earlier_release_refused;
+use crate::worktree::worktree_remove_hand_over_service_removal::delete_subvolume_of;
+use crate::worktree::worktree_remove_hand_over_service_removal::delete_subvolume_of_with;
 use crate::worktree::worktree_remove_operations::RemoveOperations;
 use crate::worktree::worktree_remove_outcome::RemoveOutcome;
 use crate::worktree::worktree_remove_request_and_last_look::RemoveRequest;
