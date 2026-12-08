@@ -21,20 +21,20 @@ That is `origin/main` at the round's start and the first merge this round made.
 
 The guard reads the ledger as one file:
 `include_str!("test_waits_not_yet_bounded.txt")` stands at
-`package/git-policy/cli/src/native/source_guard/every_test_wait_is_bounded_tests.rs:104`,
-and its `LEDGER` constant at `package/git-policy/cli/src/native/source_guard/test_waits_not_yet_bounded.txt:100`.
+`package/git-policy/cli/src/source_guard/every_test_wait_is_bounded_tests.rs:115`,
+and its `LEDGER` constant at `package/git-policy/cli/src/source_guard/test_waits_not_yet_bounded.txt:100`.
 The ledger is not cut into one file for each source folder at this base:
 the round that cuts it has not merged,
 so this round edits the one file,
 as the coordinating session's note of 2026-12-08 directs.
 
-`grep -c -v -E '^(#|$)' package/git-policy/cli/src/native/source_guard/test_waits_not_yet_bounded.txt` answers `771`,
+`grep -c -v -E '^(#|$)' package/git-policy/cli/src/source_guard/test_waits_not_yet_bounded.txt` answers `771`,
 which is the brief's count,
 over `784` lines of file.
 
 Of those entries,
 the 74 this round pays are counted by
-`grep -c -F '<file> |' package/git-policy/cli/src/native/source_guard/test_waits_not_yet_bounded.txt`:
+`grep -c -F '<file> |' package/git-policy/cli/src/source_guard/test_waits_not_yet_bounded.txt`:
 
 - `binary/binary_zfs_add_guest_tests.rs`:
   22
@@ -59,7 +59,7 @@ then again at `92e94dcd93`),
 reads whole:
 
 ```text
-round 12 split-test-waits-<folder>: not done (read 4779 files; 771 waits are given no bound in package/git-policy/cli/src/native/source_guard/test_waits_not_yet_bounded.txt)
+round 12 split-test-waits-<folder>: not done (read 4779 files; 771 waits are given no bound in package/git-policy/cli/src/source_guard/test_waits_not_yet_bounded.txt)
 ```
 
 Where the base differs from the brief:
@@ -162,11 +162,11 @@ so no site types a number of its own:
 const COMMAND_CEILING: Duration = crate::supervisor_limits::SHARED.backstop;
 ```
 
-The value's source is `package/git-policy/cli/src/native/binary/binary_supervisor_limits.rs:28` to `:33`,
+The value's source is `package/git-policy/cli/src/binary/binary_supervisor_limits.rs:28`,
 where `SHARED_BACKSTOP_SECONDS` is `"600"`,
 its own doc reading "ten minutes,
 which only a command that is both not idle and not burning the processor ever reaches",
-and `:66`,
+and `:60`,
 where `SHARED: Limits` carries that figure as its `backstop`.
 It is the same figure `TIME_BOUND_SECONDS` and `NATIVE_GIT_BOUND_SECONDS` carry
 (`binary_support_program_names_and_time_bound.rs:69` and `:93`),
@@ -177,7 +177,7 @@ so a command that is alive and making no progress spends the whole clock before 
 which is a failure at a named ceiling and never a hang.
 
 A child one of these arms starts itself and reads after doing other work goes to
-`wait_under_bound` (`package/git-policy/cli/src/native/binary/binary_support_observation_bound.rs:158`)
+`wait_under_bound` (`package/git-policy/cli/src/binary/binary_support_observation_bound.rs:158`)
 with `LineBound { kept: COMMAND_CEILING, stated: None }` and `None` for the group.
 That is the crate's own bounded wait for a child a caller started:
 it drains both pipes on threads of its own and answers the status and both streams.
@@ -319,7 +319,7 @@ and its own comment says why.
 The three stale arms change the guest's mounts under a running handler,
 so each is the same started-child wait.
 `UNMOUNT_WAIT`,
-ten seconds at `binary_zfs_sweep_guest_tests.rs:321` before this round,
+ten seconds at `binary_zfs_sweep_guest_tests.rs:337` after this round,
 stays the smaller bound of the arm's own cleanup loop,
 which the ceiling does not replace:
 the loop tries again at once while the mount is busy.
@@ -421,11 +421,166 @@ so it takes the started-child wait and its poll reads `/proc/<pid>/stat` for the
 both are what the arm measures or watches,
 and neither is the ceiling of one command.
 
+## What the guard and the modules said once the last site was paid
+
+Every run below stands at `3514633669`,
+the tip this round's last merge of `origin/main` produced,
+in its own `systemd-run --user --scope` with the limits this machine's rules fix.
+Each log names the commit as its first line and its exit status as its last,
+and each lives in the run's `keep/` folder under the name this page gives.
+
+The check,
+`native:rented:check`,
+log `check-at-3514633669c526ad4051680b76d240afe85f0f49.log`:
+`EXIT=0`,
+its two cargo lines reading ``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 18.14s``
+and the same line in `0.13s`.
+
+The clippy,
+`native:rented:clippy`,
+log `clippy-at-3514633669c526ad4051680b76d240afe85f0f49.log`:
+`EXIT=0`,
+``Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 57.05s``,
+with no warning and no error of its own in between.
+
+The whole `source_guard` module,
+filter `source_guard::`,
+log `source-guard-module-at-3514633669c526ad4051680b76d240afe85f0f49.log`:
+
+```text
+Summary [  23.447s] 290 tests run: 290 passed, 12356 skipped
+EXIT=0
+```
+
+The guard itself is green there by name:
+
+```text
+PASS [   4.930s] ( 84/290) monochromatic-git-policy-cli source_guard::every_test_wait_is_bounded_tests::every_test_wait_is_bounded
+```
+
+Its own 17 tests all passed,
+and `test_children_owned_tests`' six are green again after the
+one child-start ledger line this round's holder-scan change owed.
+
+The executable's target,
+one filter per module this round changed,
+each log named `binary-module-<module>-at-3514633669c526ad4051680b76d240afe85f0f49.log`:
+
+- `zfs_add_guest::`:
+  `Summary [   0.014s] 10 tests run: 10 passed, 1551 skipped`,
+  `EXIT=0`;
+  the ten are the six arms of the file and the four of its `grants` child.
+- `zfs_sweep_guest::`:
+  `Summary [   0.007s] 2 tests run: 2 passed, 1559 skipped`,
+  `EXIT=0`.
+- `zfs_holder_scan_guest::`:
+  `Summary [   0.007s] 1 test run: 1 passed, 1560 skipped`,
+  `EXIT=0`.
+- `zfs_step9_m_arms::`:
+  `Summary [   0.011s] 7 tests run: 7 passed, 1554 skipped`,
+  `EXIT=0`.
+- `zfs_step_22_measurement::`:
+  `Summary [   0.008s] 1 test run: 1 passed, 1560 skipped`,
+  `EXIT=0`.
+
+A filter here is a module path and never a file's stem,
+which is why these five read `zfs_add_guest::` and not `binary_zfs_add_guest_tests`.
+The brief's `binary::` is not a module path of this target:
+the target's crate root is `binary_tests.rs`,
+so the arms stand at `zfs_add_guest::…` and its siblings,
+and a filter of `binary::` would match nothing and end green while proving nothing.
+Each of these five runs passed the number of arms its file declares
+(six and four,
+two,
+one,
+seven,
+one),
+and each arm printed its `SKIP` line and returned,
+because no guest variable is set on a rented machine.
+
+The format check,
+`mise run //package/git-policy/cli:format:rust -- --check`,
+log `format-check-at-3514633669.log`:
+`EXIT=0`,
+`cargo fmt --check` printing nothing.
+
+The split's own line for round 12 at this tip,
+printed by `mise run //package/git-policy/cli:split:left`
+(log `split-left-at-3514633669.log`),
+reads whole:
+
+```text
+round 12 split-test-waits-<folder>: not done (read 4780 files; 697 waits are given no bound in package/git-policy/cli/src/source_guard/test_waits_not_yet_bounded.txt)
+```
+
+Against the base's line it falls from `771` waits to `697`,
+which is the 74 this round pays,
+and the files read rise from `4779` to `4780`.
+The round still reads not done,
+because the other folder's waits are other rounds' and the ledger's split has not landed.
+
+## The merges of `origin/main`, and what each brought into these files
+
+The first merge is the base itself,
+`92e94dcd93`,
+the round that gave three files one row each.
+It brought nothing into this round's six files or the ledger:
+it changed the planning data,
+one decided row,
+a page and a unit test.
+
+The second merge is `4847075ddb`,
+which takes the level `native/` out of the crate's sources.
+Every file of this round's six moved from `package/git-policy/cli/src/native/binary/…`
+to `package/git-policy/cli/src/binary/…`,
+and the two ledgers moved from `src/native/source_guard/` to `src/source_guard/`.
+Git followed the rename and merged this round's lines at the new path with no conflict,
+so the content of each of the six files is byte identical across that rename
+(`git diff 4847075ddb~1:…src/native/binary/binary_zfs_add_guest_tests.rs 4847075ddb:…src/binary/binary_zfs_add_guest_tests.rs`
+prints nothing),
+and the ledger's path field now reads a path relative to `src`,
+as its header says,
+which for these six files is the same `binary/…` it read before.
+`git ls-files package/git-policy/cli/src/native` prints nothing after it.
+Nothing else of the merge touched a path this round writes.
+
+The third merge is `3514633669`,
+the round that makes the split's command read round 7's whole path from the group file.
+`git diff --stat` between this round's tip before it and after it,
+over `src/binary` and `src/source_guard`,
+prints nothing:
+it brought no line into any file this round changes.
+The runs this page quotes stand on it,
+and the round's own last check of `origin/main` is in "The tip,
+and the last look at `origin/main`".
+
+## A second ledger this round had to touch, and why
+
+The child-start ledger `package/git-policy/cli/src/source_guard/test_children_not_yet_owned.txt` is a different item's,
+and this round removed one of its lines,
+because the holder scan's `zfs` helper no longer starts the child it used to:
+it hands a `Command` to `output_of_within_bound`,
+so the four sites that ledger named for `binary/binary_zfs_holder_scan_guest_tests.rs` are three.
+That ledger's own header says moving a site means deleting its line,
+and the guard `source_guard::test_children_owned_tests::no_test_file_starts_a_child_it_does_not_own`
+fails on a line whose site the file no longer holds,
+which is exactly what it did before the line went:
+"binary/binary_zfs_holder_scan_guest_tests.rs:
+the ledger still names 4 site(s) and the file holds 3,
+so remove 1 ledger line(s)".
+No other line of that ledger changed,
+and no other site of this round's lost a child start:
+the four other spawns of the add arms,
+the five of the sweep,
+the three of the step-22 arms
+and the two of the grant split all stand,
+each now waited for under a bound.
+
 ## The `uses/` links
 
 No `uses/` link is owed.
-`package/git-policy/cli/src/native/binary/` holds no `uses/` folder at this base:
-`ls -d package/git-policy/cli/src/native/binary/uses` answers `No such file or directory`,
+`package/git-policy/cli/src/binary/` holds no `uses/` folder at this base:
+`ls -d package/git-policy/cli/src/binary/uses` answers `No such file or directory`,
 where 34 of the crate's source folders hold one.
 The folder rule reads a `uses/` folder against its code only where the folder has one,
 so this round's new imports inside `binary/` add no link.
@@ -452,12 +607,12 @@ which this search answers with no line:
 
 ```sh
 grep -n '\.output()\|\.status()\|\.wait()\|\.wait_with_output()' \
-  package/git-policy/cli/src/native/binary/binary_zfs_add_guest_tests.rs \
-  package/git-policy/cli/src/native/binary/binary_zfs_add_grants_guest_tests.rs \
-  package/git-policy/cli/src/native/binary/binary_zfs_sweep_guest_tests.rs \
-  package/git-policy/cli/src/native/binary/binary_zfs_holder_scan_guest_tests.rs \
-  package/git-policy/cli/src/native/binary/binary_zfs_step9_m_arms_tests.rs \
-  package/git-policy/cli/src/native/binary/binary_zfs_step_22_measurement_guest_tests.rs
+  package/git-policy/cli/src/binary/binary_zfs_add_guest_tests.rs \
+  package/git-policy/cli/src/binary/binary_zfs_add_grants_guest_tests.rs \
+  package/git-policy/cli/src/binary/binary_zfs_sweep_guest_tests.rs \
+  package/git-policy/cli/src/binary/binary_zfs_holder_scan_guest_tests.rs \
+  package/git-policy/cli/src/binary/binary_zfs_step9_m_arms_tests.rs \
+  package/git-policy/cli/src/binary/binary_zfs_step_22_measurement_guest_tests.rs
 ```
 
 No `BOUNDED_BY_THE_HARNESS` entry is added,
@@ -535,3 +690,50 @@ before the last merge.
 No process,
 unit,
 container or guest of this round's is left standing.
+
+## The tip, and the last look at `origin/main`
+
+This round's tip is the merge `3514633669` of `origin/main` at `891e22984d`,
+followed by the commit of this page.
+Every run this page quotes stands at `3514633669`,
+and the merge that commit made brought no line into any file this round changed,
+which `git diff --stat` over `src/binary` and `src/source_guard` between the tip before it and the tip after it shows by printing nothing.
+
+## The machine, and that nothing of this round is left
+
+One machine was rented,
+whose name begins the round's prefix `he-`.
+The listing before it was destroyed read,
+with the labels of other rounds' machines left out by the tool:
+
+```text
+he-r1                    active  (8 vCPUs, 16 GiB)  in EU-SOUTH-MIL
+other rounds' machines are not shown: their names do not begin this round's prefix (21 left out)
+```
+
+`native:rented:destroy` answered done for it:
+
+```text
+git-policy rented machine: 'he-r1' is destroyed and nothing of it is left
+```
+
+and the listing after it answers,
+whole:
+
+```text
+no VM begins this round's prefix
+```
+
+No label,
+address,
+identifier,
+project,
+account or key of a machine stands in any file this round commits:
+the listings are kept in the run's own `keep/` folder and never committed,
+and the two lines quoted here name a machine that no longer exists.
+
+No process,
+unit,
+container or guest of this round's is left:
+the runs were each one `systemd-run --user --scope` that ended,
+and no command of this round's left a unit behind.
