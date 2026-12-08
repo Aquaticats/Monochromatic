@@ -1,0 +1,15 @@
+# The top docs of the folder indexes the move replaced
+
+Unapproved and non-final: the owner declares completion.
+
+When the folder mover moves a folder whose files go to several target folders, the folder's one index becomes one index for
+each of them (`package/git-policy/cli/doc/the-mover-splits-an-index-into-one-index-for-each-target-folder-2026-12-08.md`).
+No new index carries the old one's `What:`/`Why:` paragraph, because that paragraph speaks of a folder that no longer
+stands and would be false in each target folder
+(`doc/planning/cli-git-source-layout-target-tree.md`,
+section "Round 7: what the index of a target folder opens with, and what becomes of an old index's top doc").
+
+So the move appends the paragraph here, in the same commit as the move: the old folder's path under `src/`, the commit the
+move was made on, and the paragraph's every line whole and unchanged. Nothing else edits this page.
+
+## The paragraphs

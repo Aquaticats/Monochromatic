@@ -669,6 +669,24 @@ path = "src/native/main.rs"
     SPLIT_FOLDER_INDEX,
   );
   /**
+   The page a move appends the top doc of every index it replaces to, which stands beside the crate's documents.
+   */
+  await mkdir(
+    join(
+      root,
+      'doc',
+    ),
+    { recursive: true, },
+  );
+  await writeFile(
+    join(
+      root,
+      'doc',
+      'the-top-docs-of-the-folder-indexes-the-move-replaced.md',
+    ),
+    '# The top docs of the folder indexes the move replaced\n\n## The paragraphs\n',
+  );
+  /**
    The folder whose rewrite puts two use items out of order: `the_notes` sorts after `testing`, and `notes_folder` sorts
    before it, so the file's two uses stand in the order the old name gave and in no order rustfmt keeps after the move.
    */
@@ -1727,7 +1745,22 @@ await describe({
         ),),).toBe(false,);
         expect(report.removed,).toEqual(['src/native/split_folder/mod.rs',],);
         /**
-         The one commit, whose pathspecs name both new indexes and the old one it removes.
+         The page the old index's top doc is kept on, which holds its `What:`/`Why:` paragraph and names the commit.
+         */
+        const page: string = await readFile(
+          join(
+            fixture.root,
+            'doc',
+            'the-top-docs-of-the-folder-indexes-the-move-replaced.md',
+          ),
+          'utf8',
+        );
+        expect(page,).toContain('### `native/split_folder/mod.rs`',);
+        expect(page,).toContain('The commit `refactor(cli): the fixture\'s split folder moves whole` moved this folder.',);
+        expect(page,).toContain('//!  The fixture\'s folder whose files go to two target folders.',);
+        expect(page,).toContain('//!  A folder no one target folder holds, so its index is split in two.',);
+        /**
+         The one commit, whose pathspecs name both new indexes, the old one it removes, and the page.
          */
         const calls = await gitCalls({ log: fixture.gitLog, },);
         const commits = calls.filter(function isCommit(words): boolean {
@@ -1737,6 +1770,7 @@ await describe({
         expect(commits[0],).toContain('src/native/target_one/mod.rs',);
         expect(commits[0],).toContain('src/native/target_two/mod.rs',);
         expect(commits[0],).toContain('src/native/split_folder/mod.rs',);
+        expect(commits[0],).toContain('doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md',);
       },
     },),
 

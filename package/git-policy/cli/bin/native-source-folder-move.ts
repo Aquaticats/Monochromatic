@@ -15,14 +15,23 @@
  published-name list, the planted-control tables and the paths in `mise.toml` and `e2e/`, and the two release documents.
 
  What the tool refuses, and the sentence it refuses with: a file no row and no rule places, a target path that already
- holds a file, two source files that would end at one target name, a source folder whose files go to several target
- folders while it holds an index, and an allow-list line the move would add without the file pair that proves the use
- stood before.
+ holds a file, two source files that would end at one target name, a line of a folder's index that the splitting module
+ cannot split, a target folder no record gives a sentence for, and an allow-list line the move would add without the file
+ pair that proves the use stood before.
 
  The tool writes an index's file list only where the moved list names a file the folder no longer holds, leaves a file
  out, or lists a file before a file it uses. The order it writes is then the dependency order the top-doc rule reads,
  and the block's own order is reported beside it. The block's folder job sentence is reported too; the index keeps the
  hand-written top doc that says the same job at greater length.
+
+ A folder whose files go to several target folders keeps no index of its own: the splitting module
+ (`bin/native-one-index-per-target-folder.ts`) answers one index for each target folder that receives a module of it, and
+ the move writes each one where its folder holds none, merges the carried `mod` lines, `use` items and list entries into
+ an index that already stands, and removes the old `mod.rs` in the same commit. A path that named an item through the old
+ index's re-exports takes the folder that now carries it. The old index's `What:`/`Why:` paragraph is carried into no new
+ index, and the move appends it, under the old folder's path and the commit, to
+ `doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md`, so no sentence of an old index is lost
+ (`doc/the-mover-splits-an-index-into-one-index-for-each-target-folder-2026-12-08.md`).
 
  A move is whole or undone: before its first write it refuses, naming them, the paths Git reports an uncommitted change
  in; it records every write it makes, and a stop after the first write puts exactly those paths back to the commit it
@@ -88,6 +97,11 @@ import {
 
 export type { SourceLayout, } from './native-source-layout.ts';
 import { sourceTreeFiles, } from './source-tree-files.ts';
+
+/**
+ The page that keeps the top docs of the folder indexes the move replaced, under the crate's root.
+ */
+const OLD_TOP_DOCS_PAGE = 'doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md';
 
 /**
  The two ends of one moved path, each relative to the crate's root.
@@ -310,6 +324,11 @@ export interface WritePlan {
   readonly splitIndexes: readonly SplitIndexPlacement[];
   /** Every path the move removes, which is the old index a split replaced. */
   readonly removed: readonly string[];
+  /**
+   The page the top docs of the indexes a split replaced are appended to, with its new text and what it reports, and
+   nothing when this move replaces no index.
+   */
+  readonly oldTopDocs: { readonly path: string; readonly text: string; readonly paragraphs: number; } | undefined;
 }
 
 /**
@@ -1492,6 +1511,16 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
     splitIndexes,
   },);
   for (const [path, text] of indexes.texts) texts.set(path, text,);
+  /**
+   The page the old indexes' top docs are kept on, which a move that replaces no index leaves alone.
+   */
+  const oldTopDocs: WritePlan['oldTopDocs'] = await planOldTopDocs({
+    crateRoot,
+    oldFolder: sourceFolder,
+    splitIndexes,
+    message: options.message ?? '',
+  },);
+  if (oldTopDocs !== undefined) texts.set(oldTopDocs.path, oldTopDocs.text,);
   return {
     sourceRoot,
     levelTake,
@@ -1503,6 +1532,80 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
     index: indexes.reports,
     splitIndexes,
     removed,
+    oldTopDocs,
+  };
+}
+
+/**
+ The page that keeps the top docs of the indexes a move replaced, with each old paragraph appended under its folder and the
+ commit the move is made on.
+
+ An old index's `What:`/`Why:` paragraph is carried into no new index, because it speaks of a folder that no longer stands,
+ and no sentence of it may be lost: the move appends it to
+ `doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md` in the same commit as the move
+ (`doc/planning/cli-git-source-layout-target-tree.md`, section "Round 7: what the index of a target folder opens with, and
+ what becomes of an old index's top doc").
+
+ @param options - the crate's root, the old index's folder, each index the split answered and the message the move's one
+ commit is made with
+
+ @returns the page's path and new text with the count of paragraphs appended, and nothing when no index was replaced
+
+ @example
+ ```ts
+ const page = await planOldTopDocs({ crateRoot, oldFolder: 'lock', splitIndexes, message });
+ ```
+ */
+async function planOldTopDocs({ crateRoot, oldFolder, splitIndexes, message, }: {
+  readonly crateRoot: string;
+  readonly oldFolder: string;
+  readonly splitIndexes: readonly SplitIndexPlacement[];
+  readonly message: string;
+}): Promise<{ readonly path: string; readonly text: string; readonly paragraphs: number; } | undefined> {
+  /**
+   The paragraph each replaced index gave back, which is one paragraph for this move's one old index.
+   */
+  const paragraphs: readonly string[] = [...new Set(splitIndexes.map(function paragraphOf(split): string {
+    return split.oldParagraph;
+  },),),].filter(function isParagraph(paragraph): boolean {
+    return paragraph.trim() !== '';
+  },);
+  if (paragraphs.length === 0) return undefined;
+  /**
+   The page's own path under the crate's root.
+   */
+  const path = OLD_TOP_DOCS_PAGE;
+  /**
+   The page as it stands, which a move that replaces an index always holds already.
+   */
+  const before: string | null = await textOrNothing({ path: join(
+    crateRoot,
+    path,
+  ), },);
+  if (before === null) {
+    throw new SourceFolderMoveRefusal(
+      `this move replaces the index of '${oldFolder}', whose \`What:\`/\`Why:\` paragraph no new index carries, and the page that keeps it, '${path}', is not there: the move refuses rather than lose a sentence of the old index`,
+    );
+  }
+  /**
+   Each replaced index, with its folder's path under `src/` and the commit its move is made on.
+   */
+  const appended: readonly string[] = paragraphs.map(function entry(paragraph): string {
+    return [
+      `### \`${oldFolder}/mod.rs\``,
+      '',
+      `The commit \`${message.split('\n',)[0] ?? ''}\` moved this folder.`,
+      '',
+      '````text',
+      paragraph,
+      '````',
+      '',
+    ].join('\n',);
+  },);
+  return {
+    path,
+    text: `${before.replace(/\n+$/gu, '',)}\n\n${appended.join('\n',)}`,
+    paragraphs: paragraphs.length,
   };
 }
 

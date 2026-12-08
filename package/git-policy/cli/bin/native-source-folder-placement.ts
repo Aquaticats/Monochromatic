@@ -221,6 +221,17 @@ export type SplitIndexPlacement = {
    Every name the old index re-exported into this folder, an alias where the item renamed one.
    */
   readonly reexportedNames: readonly string[];
+  /**
+   The old index's `What:`/`Why:` paragraph, every line whole and unchanged, which no new index carries.
+
+   The move appends it, under the old index's path, to the page that keeps the top docs the move replaced, so no sentence
+   of an old index is lost.
+   */
+  readonly oldParagraph: string;
+  /**
+   The rest of the old top doc that no new index carries: the note some folders write after their list.
+   */
+  readonly oldNoteAfterTheList: string;
 };
 
 /**
@@ -1920,6 +1931,8 @@ function splitIndex({ file, placements, group, }: {
       text: index.text,
       carried: carriedLinesOf({ text: index.text, },),
       reexportedNames: index.reexportedNames,
+      oldParagraph: answer.oldParagraph,
+      oldNoteAfterTheList: answer.oldNoteAfterTheList,
     },);
   }
   return {
