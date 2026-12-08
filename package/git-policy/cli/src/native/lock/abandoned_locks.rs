@@ -118,7 +118,8 @@ pub struct Outcome {
     /// Every lock file that stood when the pass ended,
     ///  which is what the records of the processes started here are swept against.
     pub standing: Vec<PathBuf>,
-    /// One line per standing lock that cannot release itself and that no record explains.
+    /// One line per standing lock that cannot release itself, that no record explains and whose PID file
+    ///  does not name a live process called like Git.
     pub unexplained: Vec<String>,
 }
 
