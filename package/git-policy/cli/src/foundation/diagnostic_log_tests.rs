@@ -122,6 +122,36 @@ fn git_words_in_a_verbose_debug_line_reach_standard_error_without_the_userinfo()
 ///  so the line it reads can be told from every other line of the run.
 const LAYER_TAG: &str = "outputLayer";
 
+/// What:
+///  The program's own field of every line,
+///  which this control states in its own process and then holds the layer to.
+/// Why:
+///  The layer takes the field from the process's words,
+///  and so would a builder called with those words:
+///  a comparison of the two could not tell a layer that dropped the field from one that kept it.
+///  Stated here and written out below,
+///  the literal is the independent value,
+///  and a layer that passed another word fails by name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_PROGRAMS_FIELD = 'monochromatic-git-policy-cli';
+/// ```
+const THE_PROGRAMS_FIELD: &str = "monochromatic-git-policy-cli";
+
+/// What:
+///  The longest a caller waits for its own line in this control,
+///  which none of its assertions is about.
+/// Why:
+///  The words a process states carry the bound as well as the field,
+///  and a bound no line here reaches keeps the queue's wait out of what this control measures.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_BOUND_NO_LINE_REACHES = 250;
+/// ```
+const A_BOUND_NO_LINE_REACHES: std::time::Duration = std::time::Duration::from_millis(250);
+
 /// A tab is a control character:
 ///  a line that kept it would let one record start a second column,
 ///  or reach a terminal as a cursor motion.
@@ -156,6 +186,19 @@ fn a_line_said_through_the_output_layer_is_the_line_the_builder_builds_with_the_
     // This thread's record, cleared so the line read below is this control's own.
     let _cleared: Vec<String> =
         crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+    // The words this process's diagnostics are said under, stated as this program's start states them.
+    crate::foundation::diagnostic_lines_off_the_calling_thread::state_the_words(
+        crate::foundation::diagnostic_lines_off_the_calling_thread::DiagnosticWords {
+            message_prefix: THE_PROGRAMS_FIELD,
+            longest_wait: A_BOUND_NO_LINE_REACHES,
+        },
+    );
+    // The field the layer will take, which this control's own process now holds, so the compare can fail on it.
+    assert_eq!(
+        prefix(),
+        THE_PROGRAMS_FIELD,
+        "this control's process states no program field, so the comparison below could not fail on it"
+    );
     // The program's one output, installed before the event, as this program's start installs it.
     install_the_output_layer();
     // A message holding a URL with a user and a password, then one control character, then words.
@@ -178,8 +221,13 @@ fn a_line_said_through_the_output_layer_is_the_line_the_builder_builds_with_the_
         // The line's own time, which the layer stamped when the event reached it, so the builder rebuilds the rest.
         let time: String =
             the_time_of_a_line(level, line).expect("a line of this layer's shape at its level");
-        let expected: String =
-            diagnostic_line(level, time.as_str(), prefix(), LAYER_TAG, message.as_str());
+        let expected: String = diagnostic_line(
+            level,
+            time.as_str(),
+            THE_PROGRAMS_FIELD,
+            LAYER_TAG,
+            message.as_str(),
+        );
         assert_eq!(
             line, expected,
             "the layer's {level} line is not the line the builder builds for the same event"

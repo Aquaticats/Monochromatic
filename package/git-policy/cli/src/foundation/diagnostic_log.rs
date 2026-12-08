@@ -51,11 +51,18 @@ use crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_
 use crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::verbose_enabled;
 /// The switch a warning answers to.
 use crate::foundation::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::warnings_suppressed;
+/// The entry the service's own log takes,
+///  which a line that asks for that route becomes.
+use crate::service::journald_native_the_words_of_one_entry::Priority;
+/// The one call that writes an entry of the service's log,
+///  with its priority,
+///  its words and the fields a reader filters the journal by.
+use crate::service::service_timing_log_entry::log_entry;
 /// The one lock that makes installing the layer happen once for a process,
 ///  whose straddling sibling `Mutex` would also serialize every read after it.
 use std::sync::OnceLock;
 /// The field of one event,
-///  whose name decides which of a line's two values it carries.
+///  whose name decides which of a line's values it carries.
 use tracing::field::{
     Field,
     Visit,
@@ -72,6 +79,47 @@ use tracing::{
     Metadata,
     Subscriber,
 };
+
+/// What:
+///  `THE_SERVICE_LOG_ROUTE` is the route a line states when it is to be an entry of the service's log rather than a
+///  diagnostic line.
+/// Why:
+///  The service's error lines are entries a person filters the journal by priority and by time,
+///  and a lifted library cannot name the macro that wrote them,
+///  so the line says which writer it wants and this file answers with the one the macro called.
+///  A library states the field and this word itself:
+///  they are the whole of the contract,
+///  and the controls of the two lines in `repair/package_repair_toolchain_copy_removal_tests.rs` fail by name when
+///  either side of it moves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_SERVICE_LOG_ROUTE = 'service-log';
+/// ```
+const THE_SERVICE_LOG_ROUTE: &str = "service-log";
+
+/// What:
+///  `priority_of(level)` is the service log's priority of one of the tracer's levels.
+/// Why:
+///  The service's log has three priorities and the tracer five levels,
+///  and the entry keeps the seriousness the line was said with:
+///  an error stays the journal's error,
+///  a warning its warning,
+///  and everything quieter is an event of the service's ordinary life.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const priorityOf = (level) => level === 'error' ? 'err' : level === 'warn' ? 'warning' : 'info';
+/// ```
+fn priority_of(level: &Level) -> Priority {
+    if *level == Level::ERROR {
+        return Priority::Error;
+    }
+    if *level == Level::WARN {
+        return Priority::Warning;
+    }
+    return Priority::Info;
+}
 
 /// What:
 ///  The program's own field of a line,
@@ -91,17 +139,19 @@ fn prefix() -> &'static str {
 }
 
 /// What:
-///  `TheFieldsOfOneLine` is the two fields a line of this program states:
+///  `TheFieldsOfOneLine` is the three values a line of this program states:
 ///  the tag that names the boundary that said it,
-///  and the message.
+///  the message,
+///  and a route when the caller asks for another writer than this file.
 /// Why:
 ///  The tracer hands a subscriber a field set and no value,
-///  so the layer visits the set once and keeps the two it knows;
-///  an event that states no tag is no line of this program and is dropped.
+///  so the layer visits the set once and keeps the values it knows;
+///  an event that states no tag is no line of this program and is dropped,
+///  and an event that states no route is a diagnostic line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TheFieldsOfOneLine = { tag: string; message: string };
+/// type TheFieldsOfOneLine = { tag: string; message: string; route: string };
 /// ```
 #[derive(Default)]
 struct TheFieldsOfOneLine {
@@ -110,6 +160,9 @@ struct TheFieldsOfOneLine {
     tag: String,
     /// The words the line says.
     message: String,
+    /// The route the line asks for,
+    ///  which is empty for a line this file builds and `THE_SERVICE_LOG_ROUTE` for one the service's log holds.
+    route: String,
 }
 
 /// What:
@@ -143,6 +196,7 @@ impl Visit for TheFieldsOfOneLine {
         match field.name() {
             "tag" => self.tag = String::from(value),
             "message" => self.message = String::from(value),
+            "route" => self.route = String::from(value),
             _ => {}
         }
     }
@@ -331,9 +385,15 @@ impl Subscriber for TheOutputLayer {
         if *level == Level::WARN && warnings_suppressed() {
             return;
         }
-        // The two values a diagnostic line carries.
+        // The values a line of this program carries.
         let mut fields: TheFieldsOfOneLine = TheFieldsOfOneLine::default();
         event.record(&mut fields);
+        // A line that asks for the service log's route is an entry of that log, as `service_error!` wrote it: the
+        //  priority is the level's, and the entry carries the time field a reader filters the journal by.
+        if fields.route == THE_SERVICE_LOG_ROUTE {
+            let _delivered = log_entry(priority_of(level), fields.message.as_str(), &[]);
+            return;
+        }
         // A line of this program states its tag as a field, so an event that states none is another crate's tracer event.
         if fields.tag.is_empty() {
             return;

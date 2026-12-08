@@ -25,6 +25,7 @@ use super::launcher_records::{
 };
 /// Import the log tag.
 use super::names_and_bounds::TAG;
+
 /// Import the two slots a control stands a concurrent writer and a kill in,
 /// which only a control build has.
 #[cfg(test)]
@@ -50,6 +51,23 @@ use std::path::{
     Path,
     PathBuf,
 };
+
+/// What:
+///  `SERVICE_LOG_ROUTE` is the route the two error lines of this file state,
+///  which makes each of them an entry of the service's log rather than a diagnostic line.
+/// Why:
+///  The two lines are the ones `service_error!` wrote before the split,
+///  and a person reads them from the journal by priority and by time;
+///  this file may name no file of the program,
+///  so it states the route `foundation/diagnostic_log.rs` answers,
+///  and the controls in `package_repair_toolchain_copy_removal_tests.rs` hold both ends to it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SERVICE_LOG_ROUTE = 'service-log';
+/// ```
+pub(super) const SERVICE_LOG_ROUTE: &str = "service-log";
+
 /// What:
 ///  Remove the launcher records,
 ///  and the launchers beside them,
@@ -425,6 +443,15 @@ fn name_what_a_killed_pass_kept(
     let Some(git_dir) =
         crate::repair::package_repair_relink_notice::git_dir_of_a_worktree(destination)
     else {
+        // What: the line as the service log holds it: the level is its priority, and the route makes it an entry of
+        //       that log rather than a diagnostic line of the program.
+        // Why:  this file may name no file of the program, and the line is one a person finds with
+        //       `journalctl --priority=err`; `foundation/diagnostic_log.rs` answers the route.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // tracing.error({ tag: TAG, message: words, route: 'service-log' });
+        // ```
         tracing::error!(
             tag = TAG,
             message = format!(
@@ -432,7 +459,8 @@ fn name_what_a_killed_pass_kept(
                 aside.display(),
                 destination.display()
             )
-            .as_str()
+            .as_str(),
+            route = SERVICE_LOG_ROUTE
         );
         return;
     };
@@ -455,7 +483,8 @@ fn name_what_a_killed_pass_kept(
                 "the record kept at {} could not be named for the person: {problem}",
                 aside.display()
             )
-            .as_str()
+            .as_str(),
+            route = SERVICE_LOG_ROUTE
         );
     }
 }
