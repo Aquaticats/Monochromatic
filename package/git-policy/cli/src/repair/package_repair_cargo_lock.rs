@@ -63,8 +63,6 @@
 //! - `package_repair_cargo_lock_never_replacing.rs`:
 //!   putting the checked-out lock back without replacing a file nobody kept.
 
-/// Import the debug log of the repair.
-use crate::foundation::diagnostic_log::debug;
 /// Import the copy that survives the clean,
 /// and the write the program handed this repair,
 /// which every copy here is made with.
@@ -240,9 +238,9 @@ fn put_the_checkout_back(
         )),
         (Restored::LeftAsFound(reason), _) => {
             // The step names what it could not do and what became of every byte, so this line adds only where to look.
-            debug(
-                TAG,
-                format!(
+            tracing::debug!(
+                tag = TAG,
+                message = format!(
                     "{} was not put back as checked out ({reason})",
                     path.display()
                 )
