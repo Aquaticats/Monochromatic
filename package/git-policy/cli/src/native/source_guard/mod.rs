@@ -394,6 +394,13 @@ pub(crate) mod no_start_at_login_tests;
 #[path = "packaged_uses_links_tests.rs"]
 mod packaged_uses_links_tests;
 
+/// No release file of `starting-and-watching-programs` names a program file for the step records the watcher
+/// reads or for the marker word a step is abandoned with:
+/// the plan's stand-alone check for this library, read over the whole library rather than its four files.
+#[cfg(test)]
+#[path = "no_library_file_names_a_program_step_record_tests.rs"]
+mod no_library_file_names_a_program_step_record_tests;
+
 /// The add route names no entry that destroys a clone,
 /// an origin snapshot or a snapshot set,
 /// which is why its grant table refuses six and warns on the three a removal
