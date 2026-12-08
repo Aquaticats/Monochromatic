@@ -25,30 +25,19 @@
 use crate::config::config_snapshot::ConfigSnapshot;
 /// Debug logging of a stream that refused the warning.
 use crate::foundation::diagnostic_log::debug;
-/// How the wrapper names its transaction directories.
-use crate::foundation::random_id::is_canonical_uuid;
 /// The line given to the stream on a thread of its own,
 /// awaited no longer than that ceiling.
 use crate::foundation::work_awaited_within_a_ceiling::write_within;
-/// The spellings of the folder the wrapper keeps inside a Git directory.
-use crate::foundation::wrapper_names_old_and_new::DATA_FOLDER;
-/// The name of the absent hooks directory the wrapper's own overrides use.
-use crate::invocation::hooks_off::NO_HOOKS_DIRECTORY;
+/// The answer whether a value of the key is one of the wrapper's own,
+/// which the listing beside the warning reads.
+use crate::health::hooks_path_values::is_wrapper_hooks_path;
 /// The warning's JSONL rendering,
 /// shared with the other configuration warnings.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::render_configuration_warning;
 /// The longest this optional line may take to reach the stream it is written to.
 use crate::service::wait_ceilings::WARNING_WRITE_CEILING;
-use crate::shadow::shadow_git::{
-    SHADOW_NO_HOOKS_NAME,
-    SHADOW_ROOT_NAME,
-};
-/// `OsStr` is operating-system text;
-/// `Path` is a borrowed filesystem path.
-use std::ffi::OsStr;
 /// A stream the warning is written to.
 use std::io::Write;
-use std::path::Path;
 
 /// Code of the configuration warning for a configured `core.hooksPath`.
 pub const TRADITIONAL_HOOKS_UNSUPPORTED_CODE: &str = "traditional-hooks-unsupported";
@@ -56,71 +45,8 @@ pub const TRADITIONAL_HOOKS_UNSUPPORTED_CODE: &str = "traditional-hooks-unsuppor
 /// Canonical (lowercase) snapshot key of the setting that triggers the warning.
 const HOOKS_PATH_KEY: &str = "core.hookspath";
 
-/// The scope of a value that reaches Git as a `-c` option or through `GIT_CONFIG_PARAMETERS`,
-/// which is
-///  the only place the wrapper's own overrides come from.
-const COMMAND_SCOPE: &str = "command";
-
 /// Module tag for diagnostics.
 const TAG: &str = "traditionalHookWarning";
-
-/// What:
-///  Whether a `core.hooksPath` value is one of the wrapper's own hooks-off values.
-/// Why:
-///   Every real Git the wrapper starts carries `core.hooksPath=/dev/null/cli-git-no-hooks`,
-/// and its shadow commands
-///  carry `<git-common-dir>/monochromatic-git-policy-cli/shadow/<transaction>/no-hooks`;
-/// a Git child that reads `GIT_CONFIG_PARAMETERS`
-///  sees them as `-c` values.
-///  A command such as `git commit` run by such a child must not warn about a path the user never chose.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// value === NO_HOOKS_DIRECTORY || /\/monochromatic-git-policy-cli\/shadow\/[0-9a-f-]{36}\/no-hooks$/.test(value)
-/// ```
-pub fn is_wrapper_hooks_path(
-    scope: &str,
-    value: &str,
-) -> bool {
-    // A value a configuration file holds is somebody's choice, whatever it spells; the wrapper writes no configuration,
-    // so only a value that reached Git as a `-c` option or through the environment is its own.
-    if scope != COMMAND_SCOPE {
-        return false;
-    }
-    if value == NO_HOOKS_DIRECTORY {
-        return true;
-    }
-    let path: &Path = Path::new(value);
-    let Some(name) = path.file_name().and_then(OsStr::to_str) else {
-        return false;
-    };
-    if name != SHADOW_NO_HOOKS_NAME {
-        return false;
-    }
-    let Some(shadow) = path.parent() else {
-        return false;
-    };
-    let Some(identifier) = shadow.file_name().and_then(OsStr::to_str) else {
-        return false;
-    };
-    if !is_canonical_uuid(identifier) {
-        return false;
-    }
-    let Some(root) = shadow.parent() else {
-        return false;
-    };
-    if root.file_name() != Some(OsStr::new(SHADOW_ROOT_NAME)) {
-        return false;
-    }
-    // The folder above `shadow` is the wrapper's own data folder inside the Git directory, whose name this build knows.
-    // A path that merely ends in `shadow/<transaction>/no-hooks` belongs to whoever made it.
-    return match root.parent().and_then(Path::file_name) {
-        Some(folder) => {
-            folder == OsStr::new(DATA_FOLDER.current) || folder == OsStr::new(DATA_FOLDER.earlier)
-        }
-        None => false,
-    };
-}
 
 /// What:
 ///  The `core.hooksPath` value the user configured,

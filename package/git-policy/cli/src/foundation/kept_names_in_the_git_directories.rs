@@ -215,12 +215,12 @@ pub fn settle_kept_names(
 /// What:
 ///  `settle_kept_names` with the surroundings and steps given.
 /// Why:
-///   The fold's look reads a process table and a state folder,
+///   The fold's look reads a process table and the folder the earlier release kept its journals in,
 /// and a control must give its own so its result does not depend on the machine's services.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// settleKeptNamesWithin(gitDir, commonDir, { procRoot: fixtureProc, stateDir: null }, steps);
+/// settleKeptNamesWithin(gitDir, commonDir, { procRoot: fixtureProc, earlierJournalsFolder: null }, steps);
 /// ```
 pub fn settle_kept_names_within(
     git_dir: &Path,
