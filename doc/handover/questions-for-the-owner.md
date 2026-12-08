@@ -859,6 +859,38 @@ under the section named.
   each time the session is woken.
   A round of round 12 that had ended at 06:48 was found unread at 08:59 by accident;
   the session's notes had lost it.
+- Recorded at 2026-12-08T09:42:58-05:00:
+  the move of every source file into its target folder is two rounds and not one.
+  The brief a round wrote for it asked one round to mend the moving tool in three places
+  and then to move 2,640 files with it.
+  The tool's mends are TypeScript with unit tests,
+  and get a round of their own that runs beside the tool's last round;
+  the move is then read as a move and nothing else.
+- Rows of the placement data are edited by hand,
+  in `doc/planning/cli-git-source-layout-groups.json`,
+  as both rounds on rows did;
+  no tool writes them.
+- Of the 77 pairs of folders that the command says a placement row can end,
+  rows end 8 and open none,
+  by a computation over the command's own uses
+  (`split:loops` on `main` at `021eaaaff7`).
+  Four briefs of that second wave are written,
+  and two of them are queued.
+  Sixty-nine pairs stay:
+  23 whose named move would send a file to a folder its own doc does not describe,
+  17 held by a file several pairs want at once,
+  26 held by a file the first round on rows declined,
+  and 8 held by a library the split lifts.
+  Three rounds that read and change nothing now design what ends each of the first three groups:
+  a cut of code,
+  another row than the command names,
+  or a draft of the decision that two folders are one.
+  The session decides each such draft and records it here before its brief is queued.
+- The brief that traces which process sends the SIGTERM that ends a round's command on its rented machine is queued,
+  and is not held for the split.
+  A round that read and changed nothing measured the first five such ends as one event of this workstation:
+  twenty-two scopes of the agents' slice ended between 07:49:51 and 07:50:00 on 2026-12-08.
+  The sender is not known.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
