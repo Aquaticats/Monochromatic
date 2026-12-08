@@ -31,9 +31,10 @@ use super::zfs_step_21_dependency_fixtures::{
     PNPM,
     PRISTINE_MODULES,
     RESOLVED,
-    VENDOR,
     the_cargo_workspace,
+    the_installation,
     the_node_project,
+    the_store,
 };
 use super::zfs_step_21_guest_fixture::{
     AddRound,
@@ -103,16 +104,10 @@ fn pnpm_in_a_control_folder(
     let control: PathBuf = fixture.control("pnpm", round);
     let _gone: std::io::Result<()> = std::fs::remove_dir_all(control.as_path());
     std::fs::create_dir_all(control.as_path()).expect("the control folder");
-    for name in ["package.json", "pnpm-lock.yaml"] {
+    for name in ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"] {
         std::fs::copy(fixture.root().join(name), control.join(name))
             .unwrap_or_else(|error| panic!("{name} could not be copied: {error}"));
     }
-    // The tarball the lockfile names lives in the project, so the control needs it as the clone does.
-    fixture.run(
-        Path::new("/usr/bin/cp"),
-        &["--archive", VENDOR, control.to_str().expect("a text path")],
-        fixture.root(),
-    );
     fixture.run(
         Path::new("/usr/bin/tar"),
         &[
@@ -131,8 +126,9 @@ fn pnpm_in_a_control_folder(
         control.as_path(),
     );
     let elapsed: u128 = started.elapsed().as_millis();
+    let installation: String = the_installation(fixture, control.as_path());
     std::fs::remove_dir_all(control.as_path()).expect("the control folder goes");
-    println!("STEP21 pnpm control round={round} ms={elapsed}");
+    println!("STEP21 pnpm control round={round} ms={elapsed} {installation}");
     return elapsed;
 }
 
@@ -173,11 +169,15 @@ fn pnpm_after_an_add(
     let answer: String = String::from_utf8_lossy(resolved.stdout.as_slice())
         .trim()
         .to_string();
+    // One global virtual store keeps every package inside the store, so the clone's link names a folder there once the
+    // repair has relinked the `node_modules` the clone carried.
+    let store: PathBuf = the_store(fixture);
     assert!(
-        answer.starts_with(slot.to_str().expect("a text path")),
-        "the clone resolves {RESOLVED} outside its own tree: {answer}"
+        answer.starts_with(store.to_str().expect("a text path")),
+        "the clone resolves {RESOLVED} outside the home store: {answer}"
     );
-    println!("STEP21 pnpm arm round={round} ms={millis} resolves={answer}");
+    let installation: String = the_installation(fixture, slot.as_path());
+    println!("STEP21 pnpm arm round={round} ms={millis} {installation} resolves={answer}");
     fixture.clear(name.as_str());
     return (millis, added.elapsed.as_millis());
 }

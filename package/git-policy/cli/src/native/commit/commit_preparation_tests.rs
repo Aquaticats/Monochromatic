@@ -501,6 +501,7 @@ fn converge_fixture(fixture: &Fixture) -> CommitConvergence {
             index: fixture.commit_index.as_path(),
             object_directory: Some(objects.as_path()),
         },
+        pack: None,
     });
 }
 

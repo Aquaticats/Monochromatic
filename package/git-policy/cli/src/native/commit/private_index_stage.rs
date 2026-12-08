@@ -286,7 +286,7 @@ fn write_blobs_through_git(
 /// ```ts
 /// await git(['update-index', '--add', '-z', '--index-info'], { input: records, indexPath });
 /// ```
-fn update_entries_through_git(
+pub(crate) fn update_entries_through_git(
     stage: &PrivateStage<'_>,
     corrections: &[Correction],
     blobs: &[String],

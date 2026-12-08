@@ -43,6 +43,7 @@ Its value is an object of four strings:
   and `cli` for the program.
 - `folder`:
   the target folder.
+  An empty text means the file stays at the root of its crate.
 - `file`:
   the new file name,
   without `.rs`.
@@ -55,6 +56,14 @@ has no row:
 it follows its subject.
 A test-only module has a row like any other,
 and its `why` says that it is test-only.
+
+## Which crate names are lifted
+
+`the-libraries-the-split-lifts.json` lists the libraries that become packages of their own,
+in the order of the lifts,
+and the crate names of the placement data that fold into the program.
+A file placed under a folded name moves to the folder its row names,
+and that name is then a folder of the program.
 
 ## What reads these files
 

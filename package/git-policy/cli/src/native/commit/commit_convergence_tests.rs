@@ -136,6 +136,7 @@ fn converge_index(
             index,
             object_directory,
         },
+        pack: None,
     });
 }
 
@@ -209,6 +210,7 @@ fn the_markdown_rewrite_lands_in_the_commit_index() {
             index: index.as_path(),
             object_directory: None,
         },
+        pack: None,
     });
     assert_eq!(
         outcome.convergence,
@@ -345,6 +347,7 @@ fn stored_states_compare_equal_exactly_when_the_corrected_bytes_match() {
             index: index.as_path(),
             object_directory: None,
         },
+        pack: None,
     });
     assert_eq!(passes.run_pass(0), ConvergencePass::Proposed);
     assert!(passes.apply(1), "the final-newline correction is written");

@@ -1,0 +1,80 @@
+{
+  "native/landing/earlier_service_process_start_arguments.rs": {
+    "crate": "cli",
+    "folder": "finishing_what_an_earlier_commit_service_left_open",
+    "file": "earlier_service_process_start_arguments",
+    "why": "It reads which earlier commit service one process command line names, and the two files that look for an earlier service read it, so it stands beside them."
+  },
+  "native/landing/push_record_waiting_for_its_programs.rs": {
+    "crate": "cli",
+    "folder": "pushing_what_the_commit_service_saved",
+    "file": "push_record_waiting_for_its_programs",
+    "why": "It is one field of the push record of a moved branch, and that record is decided and pushed from this folder."
+  },
+  "native/landing/service_index_holder_look.rs": {
+    "crate": "cli",
+    "folder": "holding_the_index_lock_for_the_commit_service",
+    "file": "service_index_holder_look",
+    "why": "It says what one look at the held index lock proves and who holds it, which is the evidence this folder gathers about the lock."
+  },
+  "native/landing/service_index_next_wake.rs": {
+    "crate": "cli",
+    "folder": "holding_the_index_lock_for_the_commit_service",
+    "file": "service_index_next_wake",
+    "why": "It picks how long one wait for the held index lock blocks before it looks again, and the wait it serves holds the lock in this folder."
+  },
+  "native/landing/service_scratch_ref_names_and_values.rs": {
+    "crate": "cli",
+    "folder": "landing_commits",
+    "file": "service_scratch_ref_names_and_values",
+    "why": "It holds the names, the one write and the value reading of a batch's own scratch reference, which the two faces of that removal use while a batch lands."
+  },
+  "native/landing/the_answer_of_one_git_step_of_a_side_reference.rs": {
+    "crate": "cli",
+    "folder": "landing_commits",
+    "file": "the_answer_of_one_git_step_of_a_side_reference",
+    "why": "It keeps what became of one Git step of a landing's side reference, and the landing's own Git steps answer with that sentence."
+  },
+  "native/landing/the_clause_a_commit_no_reference_proves.rs": {
+    "crate": "cli",
+    "folder": "landing_commits",
+    "file": "the_clause_a_commit_no_reference_proves",
+    "why": "It is the one sentence two landing files share when no reference proves the commit they built."
+  },
+  "native/landing/the_commit_a_side_reference_did_not_keep.rs": {
+    "crate": "cli",
+    "folder": "landing_commits",
+    "file": "the_commit_a_side_reference_did_not_keep",
+    "why": "It decides what a landing does with a commit whose own side reference it could not prove, which is the landing's own answer to a person."
+  },
+  "native/landing/the_memory_one_round_keeps.rs": {
+    "crate": "cli",
+    "folder": "after_commit_work_of_the_service",
+    "file": "the_memory_one_round_keeps",
+    "why": "It is the peak memory one repository's drain holds, and the two files that size a round of the after-commit work read it."
+  },
+  "native/landing/the_names_of_the_index_lock.rs": {
+    "crate": "cli",
+    "folder": "holding_the_index_lock_for_the_commit_service",
+    "file": "the_names_of_the_index_lock",
+    "why": "It names the lock's path, the repetition of a holder's line and the words a wait gives up with, which this folder's holders and waits all name."
+  },
+  "native/landing/the_record_of_an_owed_index_update.rs": {
+    "crate": "cli",
+    "folder": "landing_commits",
+    "file": "the_record_of_an_owed_index_update",
+    "why": "It is the index update one landed batch still owes, and the two files that take and repair that debt stand beside it."
+  },
+  "native/landing/the_side_references_a_commit_is_kept_on.rs": {
+    "crate": "cli",
+    "folder": "landing_commits",
+    "file": "the_side_references_a_commit_is_kept_on",
+    "why": "It names the write of each reference of the wrapper's own that a landing keeps a batch's commit on."
+  },
+  "native/landing/the_write_of_a_side_reference.rs": {
+    "crate": "cli",
+    "folder": "landing_commits",
+    "file": "the_write_of_a_side_reference",
+    "why": "It makes the one write of a landing's side reference and answers with the reference's own value."
+  }
+}
