@@ -274,10 +274,38 @@ pub enum LockBaseRead {
 /// Why:
 /// The base is resolved once,
 /// so every read names the same commit.
+/// Both Git calls it makes are bounded by the one shipped number,
+/// and `git_lock_reader_within` is the same reader with that bound named by its caller.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export function gitLockReaderAt(root: string, commit: string): (crateDir: string) => LockBaseRead
+/// ```
+pub fn git_lock_reader_at(
+    root: &Path,
+    commit: &str,
+) -> Box<dyn Fn(&str) -> LockBaseRead> {
+    // What: `Duration::from_secs(GIT_CALL_SECONDS)` is the bound of one Git call, as a length of time.
+    // Why: production keeps the one number every Git call of this tool may take.
+    let limit: Duration = Duration::from_secs(crate::git_refs::GIT_CALL_SECONDS);
+    return git_lock_reader_within(root, commit, limit);
+}
+
+/// What:
+/// `pub(crate) fn git_lock_reader_within(root, commit, limit) -> LockReader` is the reader of `git_lock_reader_at` with the bound of both of
+/// its Git calls named by its caller.
+/// Why:
+/// A read that ends at its bound answers differently in each of the two calls:
+/// the stopped `git show` answers `Absent` at the base,
+/// and a stopped `git ls-tree` behind a read that did not answer makes the whole read `Unreadable`.
+/// A control of either answer has to reach that bound,
+/// and the shipped bound is a minute no test may wait,
+/// so the bound travels as an argument while production passes the shipped number and keeps its behaviour.
+/// This is the shape `is_git_ignored` and `is_git_ignored_with` already have for the bound of a `git check-ignore`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function gitLockReaderWithin(root: string, commit: string, limit: number): (crateDir: string) => LockBaseRead
 /// ```
 #[cfg_attr(
     dylint_lib = "monochromatic_lint_closure",
@@ -286,9 +314,10 @@ pub enum LockBaseRead {
         reason = "the returned reader keeps the repository root and the commit after this function returns"
     )
 )]
-pub fn git_lock_reader_at(
+pub(crate) fn git_lock_reader_within(
     root: &Path,
     commit: &str,
+    limit: Duration,
 ) -> Box<dyn Fn(&str) -> LockBaseRead> {
     let root_path = root.to_path_buf();
     // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
@@ -317,7 +346,9 @@ pub fn git_lock_reader_at(
             // ```ts
             // // TS has one type for this: T[] / Set / Map / number
             // ```
-            limit: Duration::from_secs(crate::git_refs::GIT_CALL_SECONDS),
+            // What:     `limit,` takes the bound this reader was built with, under the field's own name.
+            // Why:      The caller's number is the one both calls of this reader are bounded by.
+            limit,
             // Macro `format!`: builds or prints text (or a list) from a template.
             what: format!(
                 "`git show {object}` (cargo-shadow reads the lockfile of the verification base)"
@@ -365,6 +396,7 @@ pub fn git_lock_reader_at(
                     &path,
                     &object,
                     &what_the_read_did,
+                    limit,
                 )
             }
             Err(error) => {
@@ -378,6 +410,7 @@ pub fn git_lock_reader_at(
                     &path,
                     &object,
                     &what_the_read_did,
+                    limit,
                 )
             }
         };
@@ -385,10 +418,14 @@ pub fn git_lock_reader_at(
 }
 
 /// What:
-/// `fn base_lock_without_an_answer(root, commit, path, object, what_the_read_did) -> LockBaseRead` decides what a `git show` that did
+/// `fn base_lock_without_an_answer(root, commit, path, object, what_the_read_did, limit) -> LockBaseRead` decides what a `git show` that did
 /// not answer means for one lockfile,
 /// by asking `git ls-tree` whether the base holds that path at all.
 /// Why:
+/// The bound of that question is the caller's,
+/// so a control can stop it without waiting out the minute the shipped bound is.
+/// A stopped question is answered here as `Unreadable`,
+/// and never as an absence.
 /// The `git show` this question stands behind names the lockfile as `<commit>:./<path>`,
 /// which Git reads from the folder the call runs in:
 /// the catalog root.
@@ -417,6 +454,7 @@ fn base_lock_without_an_answer(
     path: &str,
     object: &str,
     what_the_read_did: &str,
+    limit: Duration,
 ) -> LockBaseRead {
     // `let mut`: a binding that may change.
     // Typed binding: `command: Command`.
@@ -427,7 +465,9 @@ fn base_lock_without_an_answer(
         .current_dir(root);
     // Typed binding: `bound: Bound`.
     let bound: Bound = Bound {
-        limit: Duration::from_secs(crate::git_refs::GIT_CALL_SECONDS),
+        // What: `limit,` takes the bound this call was given, under the field's own name.
+        // Why: the reader's caller names one bound, and both calls it makes are bounded by it.
+        limit,
         // Macro `format!`: builds or prints text (or a list) from a template.
         what: format!(
             "`git ls-tree {commit} -- {path}` (cargo-shadow asks whether the verification base holds that lockfile)"
