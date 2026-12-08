@@ -17,6 +17,7 @@ import {
   mkdir,
   mkdtempDisposable,
   readFile,
+  readdir,
   readlink,
   symlink,
   writeFile,
@@ -1169,6 +1170,110 @@ async function addUseTo({ fixture, file, use, }: {
   await writeFile(
     path,
     lines.join('\n',),
+  );
+}
+
+/**
+ Two source folders whose files one target folder holds, the second's module using the first's, so the index the second
+ folder's move writes has to join the index the first folder's move left, in the dependency order the top-doc rule reads.
+
+ The fixture's own placement data is replaced, so the two folders are the only files the moves place.
+
+ @param fixture - the fixture whose data and source tree are written
+
+ @param secondIndexNamesNothingPlaced - whether the second folder's index declares a module nothing places
+
+ @returns nothing, after the data and the two folders stand
+
+ @example
+ ```ts
+ await twoFoldersSharingOneTarget({ fixture, secondIndexNamesNothingPlaced: false });
+ ```
+ */
+async function twoFoldersSharingOneTarget({ fixture, secondIndexNamesNothingPlaced = false, }: {
+  readonly fixture: Awaited<ReturnType<typeof makeFixture>>;
+  readonly secondIndexNamesNothingPlaced?: boolean | undefined;
+},): Promise<void> {
+  await writeFile(
+    fixture.dataPath,
+    `${JSON.stringify({
+      after_the_reformat: {
+        placements: {
+          first_source_module: ['cli', 'target_folder', 'first_source_module',],
+          second_source_module: ['cli', 'target_folder', 'second_source_module',],
+        },
+        folder_placement: {
+          'native/first_source': [{ target: 'cli/target_folder', files: 1, },],
+          'native/second_source': [{ target: 'cli/target_folder', files: 1, },],
+        },
+        new_target_folders: {},
+        rows_whose_file_is_gone: [],
+      },
+    }, null, 2,)}` + '\n',
+  );
+  for (const [folder, module,] of [['first_source', 'first_source_module',], ['second_source', 'second_source_module',],] as const) {
+    await mkdir(
+      join(
+        fixture.root,
+        'src',
+        'native',
+        folder,
+      ),
+      { recursive: true, },
+    );
+    await writeFile(
+      join(
+        fixture.root,
+        'src',
+        'native',
+        folder,
+        'mod.rs',
+      ),
+      [
+        '//! What:',
+        `//!  The ${folder} folder of the fixture.`,
+        '//! Why:',
+        '//!  A folder whose one file shares its target folder with another folder.',
+        '//!',
+        '//! Files in this folder,',
+        '//! each using only files listed before it:',
+        '//!',
+        `//! - \`${module}.rs\`:`,
+        `//!   the ${folder} folder's one module.`,
+        '',
+        `pub mod ${module};`,
+        '',
+        ...secondIndexNamesNothingPlaced && folder === 'second_source'
+          ? ['pub mod a_module_nothing_places;', '']
+          : [],
+      ].join('\n',),
+    );
+  }
+  await writeFile(
+    join(
+      fixture.root,
+      'src',
+      'native',
+      'first_source',
+      'first_source_module.rs',
+    ),
+    '//! The first source folder\'s one module.\npub fn first() {}\n',
+  );
+  await writeFile(
+    join(
+      fixture.root,
+      'src',
+      'native',
+      'second_source',
+      'second_source_module.rs',
+    ),
+    [
+      '//! The second source folder\'s one module, which uses the first folder\'s module.',
+      'use crate::first_source::first_source_module::first;',
+      '/// Uses the first folder\'s module, so the merged list names it before this one.',
+      'pub fn second() { first(); }',
+      '',
+    ].join('\n',),
   );
 }
 
@@ -2424,6 +2529,87 @@ await describe({
           },),
           bareFolder: true,
         },),).toBe('#[path = "../../the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_cargo_hand_over.rs"]\npub(crate) mod hand_over;\n',);
+      },
+    },),
+
+    it({
+      name: 'merges a second folder\'s index into the index an earlier move wrote, in the dependency order',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await twoFoldersSharingOneTarget({ fixture, });
+        /**
+         The first move, which writes the target folder's index, and the second, whose own index lands on it.
+         */
+        const first: MoveReport = await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/first_source',
+          message: 'refactor(cli): the fixture\'s first source folder moves',
+        },),);
+        expect(first.index.map(function path(one): string {
+          return one.path;
+        },),).toEqual(['src/native/target_folder/mod.rs',],);
+        const second: MoveReport = await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/second_source',
+          message: 'refactor(cli): the fixture\'s second source folder moves into the index that stands',
+        },),);
+        expect(second.index.map(function path(one): string {
+          return one.path;
+        },),).toEqual(['src/native/target_folder/mod.rs',],);
+        /**
+         The one index the target folder holds, which is the first move's top doc and list, the second folder's `mod`
+         line after the first, and a list in the dependency order rather than the order the two moves arrived in.
+         */
+        const index: string = await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'target_folder',
+            'mod.rs',
+          ),
+          'utf8',
+        );
+        expect(index,).toContain('//!  The first_source folder of the fixture.',);
+        expect(index,).not.toContain('The second_source folder of the fixture.',);
+        expect(index.indexOf('pub mod first_source_module;',),).toBeLessThan(index.indexOf('pub mod second_source_module;',),);
+        expect(index.indexOf('`first_source_module.rs`',),).toBeLessThan(index.indexOf('`second_source_module.rs`',),);
+        /**
+         The folder itself, which holds one index and the two modules and no second index file.
+         */
+        expect((await readdir(join(
+          fixture.root,
+          'src',
+          'native',
+          'target_folder',
+        ),)).toSorted(),).toEqual(['first_source_module.rs', 'mod.rs', 'second_source_module.rs',],);
+      },
+    },),
+
+    it({
+      name: 'refuses a line the merge into a standing index cannot place, naming the folder that brought it',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await twoFoldersSharingOneTarget({ fixture, secondIndexNamesNothingPlaced: true, });
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/first_source',
+          message: 'refactor(cli): the fixture\'s first source folder moves',
+        },),);
+        let refused: unknown;
+        try {
+          await moveSourceFolder(moveOptions({
+            fixture,
+            sourceFolder: 'native/second_source',
+            message: 'refactor(cli): the fixture\'s second source folder is refused',
+          },),);
+        }
+        catch (error) {
+          refused = error;
+        }
+        expect(refused,).toBeInstanceOf(SourceFolderMoveRefusal,);
+        expect((refused as Error).message,).toContain('The index of \'native/second_source\' holds',);
+        expect((refused as Error).message,).toContain('a_module_nothing_places');
       },
     },),
 

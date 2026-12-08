@@ -1901,7 +1901,7 @@ type IndexTargetChoice = {
  const answer = splitIndex({ file, placements, group });
  ```
  */
-function splitIndex({ file, placements, group, }: {
+export function splitIndex({ file, placements, group, }: {
   readonly file: SourceFile;
   readonly placements: readonly FilePlacement[];
   readonly group: TheGroupOfEachTargetFolder;
@@ -2089,7 +2089,7 @@ function preamblesOf({ placements, group, }: {
  carriedLinesOf({ text }); // ['pub mod alpha;']
  ```
  */
-function carriedLinesOf({ text, }: {
+export function carriedLinesOf({ text, }: {
   readonly text: string;
 },): readonly string[] {
   const carried: string[] = [];
