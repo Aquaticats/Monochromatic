@@ -59,11 +59,21 @@
 //! assert(found.length === 0, found.join('\n'));
 //! ```
 
-/// The JSON reader the planing data,
+/// The JSON reader the planning data,
 /// the decided rows and the lifted list are read with.
 use serde_json::{
     Map,
     Value,
+};
+/// The map each placement table is keyed by,
+/// sorted so a failure message reads in one order on every run.
+use std::collections::BTreeMap;
+/// The borrowed and owned file system paths this reading builds and opens.
+/// `Path` is the borrowed sibling of `PathBuf`,
+/// which owns the text it names.
+use std::path::{
+    Path,
+    PathBuf,
 };
 
 /// The two modules a lifted library may not name,
