@@ -37,7 +37,7 @@ pub(crate) fn renew_scratch(
         None => true,
     };
     if due {
-        crate::foundation::scratch_location::renew(fresh.path.as_path());
+        crate::foundation::scratch_location_renewal::renew(fresh.path.as_path());
         *last_renewed = Some(Instant::now());
     }
 }

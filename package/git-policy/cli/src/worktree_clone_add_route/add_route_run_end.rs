@@ -63,7 +63,9 @@ pub(super) fn finish_the_add(
     #[cfg(target_os = "linux")]
     {
         let environment: crate::repair::package_repair_request::RepairEnvironment =
-            crate::repair::package_repair_request::RepairEnvironment::from_process();
+            crate::repair::package_repair_request::RepairEnvironment::from_process(
+                crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW,
+            );
         // What: the person's switches, read before Git is asked for the repair's manifests.
         // Why:  a `--no-checkout` add's repair returns before it reads either fact, so this add lists no manifest for it
         //       and starts no process nothing reads an answer from.

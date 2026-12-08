@@ -84,13 +84,14 @@ pub(crate) const SHORTEST_SLEEP: Duration = Duration::from_millis(1);
 ///  So the caller states the quiet window,
 /// the notice grace,
 /// the quiet window of a connected transfer,
-/// and the name of the variable that changes the window,
+/// the name of the variable that changes the window
+/// and the words a notice of a wait begins with,
 ///  and the production entry of the program builds them from its own kinds of step;
 ///  a control states short ones and reads the notices from a buffer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type WatchTerms = { limitMs: number; cadence: Cadence; notices: Writable; connectedWindowMs: number; variable: string };
+/// type WatchTerms = { limitMs: number; cadence: Cadence; notices: Writable; connectedWindowMs: number; variable: string; messagePrefix: string };
 /// ```
 pub struct WatchTerms {
     /// The quiet window:
@@ -111,6 +112,14 @@ pub struct WatchTerms {
     /// The name of the variable that changes the quiet window,
     ///  which the sentence of a stopped wait names (the caller's own figure).
     pub window_variable: &'static str,
+    /// What a notice of this wait starts with,
+    ///  such as `monochromatic-git-policy-cli`,
+    ///  and the colon and space that follow it
+    ///  (the caller's own words).
+    /// Why the caller gives it:
+    ///  a library that names the program in its own sentences cannot stand beside another program,
+    ///  so the program says what its notices are called and this file only builds them.
+    pub message_prefix: &'static str,
 }
 
 /// What:
@@ -206,9 +215,9 @@ impl Marks {
                         self.pid,
                         Patience::Progress {
                             stall: self.window,
+                            connected: self.connected_window,
                         },
                     )
-                    .with_connected_window(self.connected_window)
                     .without_wall_fallback(),
                 );
             }

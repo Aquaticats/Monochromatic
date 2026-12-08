@@ -21,6 +21,27 @@
 //! // const records = parseTreeRecords(stdout); const head = new Map(records.map((r) => [r.path, r]));
 //! ```
 
+// What:
+// Whether one byte is NUL,
+// the record terminator.
+// Why:
+//  A named predicate for `split`,
+// because `rust/avoidable-closure` reports a closure argument that a named function could replace;
+// the syntax-only anonymous-function ban once cited here was removed on 2026-10-18
+// (`doc/decision/rust-closure-lint-dylint.md`).
+//
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
+// What:
+// Whether one byte is a space,
+// the metadata field separator.
+// Why:
+//  A named predicate for `split`.
+//
+// The answer is the shared one: `is_space_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
+
 /// Import the layer's failure type and its closed list of causes.
 use crate::candidate::candidate_error::{
     CandidateError,
@@ -91,37 +112,6 @@ fn tree_failure(
 }
 
 /// What:
-/// Whether one byte is NUL,
-/// the record terminator.
-/// Why:
-///  A named predicate for `split`,
-/// because `rust/avoidable-closure` reports a closure argument that a named function could replace;
-/// the syntax-only anonymous-function ban once cited here was removed on 2026-10-18
-/// (`doc/decision/rust-closure-lint-dylint.md`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isNul = (byte: number) => byte === 0;
-/// ```
-fn is_nul(byte: &u8) -> bool {
-    return *byte == 0;
-}
-
-/// What:
-/// Whether one byte is a space,
-/// the metadata field separator.
-/// Why:
-///  A named predicate for `split`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isSpace = (byte: number) => byte === 0x20;
-/// ```
-fn is_space(byte: &u8) -> bool {
-    return *byte == b' ';
-}
-
-/// What:
 /// Whether one byte is a tab,
 /// which ends the metadata.
 /// Why:
@@ -184,7 +174,7 @@ fn parse_tree_record(
     };
     // `&record[..tab]` borrows the bytes before the tab; `&record[tab + 1..]` those after it.
     let path: &[u8] = &record[tab + 1..];
-    let fields: Vec<&[u8]> = record[..tab].split(is_space).collect();
+    let fields: Vec<&[u8]> = record[..tab].split(is_space_byte).collect();
     if fields.len() != 3 || path.is_empty() {
         return Err(tree_failure(
             CandidateFailure::ListingMalformed,
@@ -248,8 +238,8 @@ pub fn parse_tree_records(output: &[u8]) -> Result<Vec<TreeRecord>, CandidateErr
             "is cut short: the listing does not end with a NUL byte",
         ));
     };
-    // `.split(is_nul).enumerate()` yields each record with its zero-based position.
-    for (position, record) in body.split(is_nul).enumerate() {
+    // `.split(is_nul_byte).enumerate()` yields each record with its zero-based position.
+    for (position, record) in body.split(is_nul_byte).enumerate() {
         records.push(parse_tree_record(position, record)?);
     }
     return Ok(records);

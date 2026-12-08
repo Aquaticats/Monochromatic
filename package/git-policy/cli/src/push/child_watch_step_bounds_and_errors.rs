@@ -140,9 +140,16 @@ impl std::error::Error for CeilingReached {}
 
 /// The output of a step that ended:
 /// its status and what it wrote to the captured files.
+/// What:
+///  `prefix` is what the caller calls the program that started the step,
+///  and each note the capture added is said under that word.
+/// Why the caller gives it:
+///  a library that names the program in its own sentences cannot be lifted beside another program,
+///  so the program says what its lines are called and this file only builds them.
 pub(crate) fn output_of(
     status: std::process::ExitStatus,
     captured: Option<&Capture>,
+    prefix: &str,
 ) -> Output {
     let Some(files) = captured else {
         return Output {
@@ -155,7 +162,7 @@ pub(crate) fn output_of(
         files.snapshot(crate::process::output_capture::STEP_OUTPUT_LIMIT);
     let mut stderr: Vec<u8> = shown.stderr;
     for note in &shown.notes {
-        stderr.extend_from_slice(format!("\nmonochromatic-git-policy-cli: {note}\n").as_bytes());
+        stderr.extend_from_slice(format!("\n{prefix}: {note}\n").as_bytes());
     }
     // Read once, and a descendant that keeps the files open must not keep the pages of what was read.
     files.discard();
