@@ -1174,6 +1174,20 @@ under the section named.
   Its reader measured that it ends one pair of folders and opens another,
   so the count stays the same;
   the pair goes to the rounds that end pairs by moving items.
+- Recorded at 2026-12-08T12:57:38-05:00:
+  a merge reader held the round on the copy of a `Cargo.lock` and asked the session to rule.
+  The round makes its private folder with `std::fs::DirBuilder`,
+  where the project's record on file saving gives the private folder to `tokio::fs::DirBuilder`,
+  and the round's stated reason was false.
+  The session admitted the standard-library call for this caller.
+  Tokio's own source,
+  read that hour,
+  shows that its `create` builds a `std::fs::DirBuilder` with the same `recursive` and `mode`
+  and runs it on its blocking pool;
+  the caller holds no `async fn`,
+  so nothing there could await the wrapper.
+  The record's sentence stands as it is.
+  The false sentence in the round's doc comments is corrected by the next round that changes those files.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
