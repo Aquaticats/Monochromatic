@@ -25,12 +25,14 @@
 //! ```
 
 use super::commit::{
+    packs_a_directory_holds_complete,
     remove_settled,
+    run_commit,
     wrapped_commit,
 };
 use super::fault::{
     staged_repository,
-    verify_recovery,
+    verify_recovery_with_the_packs_before,
 };
 use super::support::{
     bounded,
@@ -161,6 +163,9 @@ fn commit_with_faulty_streams(
 ) {
     let fixture: Fixture = fixture(name);
     let repo: PathBuf = staged_repository(&fixture, "repo");
+    // The packs the pack directory holds complete before the faulted command starts.
+    let packs_before: Vec<String> =
+        packs_a_directory_holds_complete(repo.join(".git/objects/pack").as_path());
     let mut command: Command = wrapped_commit(&fixture, repo.as_path(), SUMMARY_COMMIT);
     apply(&mut command, fault);
     let finished: ExitStatus = command.status().expect("the commit starts");
@@ -174,11 +179,13 @@ fn commit_with_faulty_streams(
         Some(101),
         "{fault:?}: the wrapper panicked"
     );
-    let verdict: Result<(), String> = verify_recovery(
+    let verdict: Result<(), String> = verify_recovery_with_the_packs_before(
         &fixture,
         repo.as_path(),
         name,
         format!("{finished:?}").as_str(),
+        run_commit,
+        packs_before.as_slice(),
     );
     assert_eq!(verdict, Ok(()), "{fault:?}");
     remove_settled(&fixture);

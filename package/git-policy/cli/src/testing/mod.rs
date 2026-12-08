@@ -41,6 +41,22 @@ pub(crate) mod run_progress;
 pub(crate) mod fixture_support_shared_by_both_test_targets;
 
 /// What:
+///  The two variable names this program's run states a btrfs fixture root through,
+///  and the one call a control that needs one makes.
+/// Why:
+///  The library that asks for a btrfs fixture root takes the names as a value,
+///  so the program's side of that stands in a file of its own here,
+///  beside the fixture root's name in the file above.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // the-btrfs-fixture-root-a-run-states.ts: btrfsFixture(name), BTRFS_ABSENT_ACKNOWLEDGED_VARIABLE
+/// ```
+#[cfg(test)]
+#[cfg(unix)]
+pub(crate) mod the_btrfs_fixture_root_a_run_states;
+
+/// What:
 ///  The shell condition that holds while the test that started a fixture script is still there,
 ///  and the ending of every process that works inside one fixture's folder.
 /// Why:

@@ -26,7 +26,7 @@ use crate::lock::holder_scan_evidence::{
     Holder,
     HolderEvidence,
 };
-use crate::lock::index_lock_holders::scan_platform_holders_bounded;
+use crate::lock::index_lock_evidence::the_bounded_holder_scan;
 /// The scan's reason for a process another account owns,
 ///  which a platform without leases acts through.
 #[cfg(not(target_os = "linux"))]
@@ -433,7 +433,7 @@ pub(crate) async fn may_remove_the_copy_awaiting(
     let Some(held): Option<String> = raw_bytes_of_awaiting(git, root, aside).await else {
         return CopyRemoval::Changed;
     };
-    let scanned: HolderEvidence = scan_platform_holders_bounded(aside, taken.device, taken.inode);
+    let scanned: HolderEvidence = the_bounded_holder_scan(aside, taken.device, taken.inode);
     if !scanned.holders.is_empty() {
         return CopyRemoval::HeldBy(scanned.holders);
     }
