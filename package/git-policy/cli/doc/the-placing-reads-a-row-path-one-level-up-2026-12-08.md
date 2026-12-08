@@ -109,8 +109,8 @@ Two counts differ from the base for a reason that is the level's own and not a d
 - **a file that stands at the whole path its placement names.**
   66 release files stand exactly where the data sends them,
   because the folder they stand in already stands at its whole target path:
-  a group folder the tree already holds, as `running_every_check_in_order/running_policies_and_settling_their_corrections/`
-  and five beside it,
+  a group folder the tree already holds,
+  as `running_every_check_in_order/running_policies_and_settling_their_corrections/` and five beside it,
   or the crate's own `src` for `lib.rs` and `main.rs`,
   and the file name their row gives is the name they have.
   The level's removal alone put them there.
@@ -137,9 +137,11 @@ and the branch's own move of `native/worktree_clone_move_refusal` into the group
   so it asks the doubling question of the paths it walked itself rather than through the tree the placing takes.
 - The level's name is read from the data alone.
   A tree whose manifest still names a level under `src` while the data names none is read as the tree spells it,
-  which is right, and no reading compares the two.
+  which is right,
+  and no reading compares the two.
 - The mover's own placing of these files is that round's to prove;
-  this page reads the branch's tree, not the tool.
+  this page reads the branch's tree,
+  not the tool.
 
 ## What is checked
 
