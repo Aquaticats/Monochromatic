@@ -29526,7 +29526,10 @@ and the comparison with `$GIT_COMMON_DIR/config` is `src/running_every_check_in_
 
 `mono/dependent-version-bump` reads the publish set from the generated registry configuration
 (`package/config/pnpr/config.yaml`) as the document format it is,
-never as a line of text (`dependent_version_publishable.rs`).
+never as a line of text
+(`dependent_version_publishable.rs`,
+which round 11 lifted into the library `monochromatic-dependent-version-bump-check`:
+`package/dependent-version-bump-check/core-rust/src/planning_version_bumps_of_dependents/`).
 Every `packages:` list under an `auth.oidc[]` workload is the set,
 because a package any trusted CI identity may publish is published;
 the names are read in document order without repeats,
@@ -29540,6 +29543,8 @@ so that template is the reader's whole specification:
 `dependent_version_yaml` and `dependent_version_yaml_lines` accept exactly the
 line forms it writes and refuse every other line by name and number,
 never keeping text they would have to guess at.
+Both stand in the library `monochromatic-dependent-version-bump-check` since round 11 lifted them,
+under `package/dependent-version-bump-check/core-rust/src/planning_version_bumps_of_dependents/`.
 The accepted forms are a blank line,
 a comment line beginning `#`,
 `key: value`,

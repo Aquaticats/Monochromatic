@@ -37,6 +37,9 @@ export const subjectCrate = 'git-policy/cli';
 export const pathCrates = [
   'jsonc-edit/core-rust',
   'catalog-specifier/core-rust',
+  // Round 11 lifted the dependent-version bump planner out of the subject's own crate, so the subject links it as a
+  // path crate like the others and the control below reads its manifest too.
+  'dependent-version-bump-check/core-rust',
   'forbidden-strings/cli',
   'forbidden-strings/core',
   'linter/monochromatic-lint',
@@ -86,6 +89,11 @@ const crateEntryNames = {
     'Cargo.lock',
     'src',
     'fixtures',
+  ],
+  'dependent-version-bump-check/core-rust': [
+    'Cargo.toml',
+    'Cargo.lock',
+    'src',
   ],
   'catalog-specifier/core-rust': [
     'Cargo.toml',
