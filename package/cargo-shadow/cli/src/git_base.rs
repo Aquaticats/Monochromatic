@@ -45,7 +45,11 @@ use std::path::Path;
 /// ```ts
 /// import { spawn } from 'node:child_process';
 /// ```
-use std::process::Command;
+use std::process::{
+    Command,
+    ExitStatus,
+    Output,
+};
 /// Imports the length of time a Git call may take.
 use std::time::Duration;
 
@@ -152,15 +156,54 @@ pub fn resolve_trust_base(
 }
 
 /// What:
-/// `pub fn git_lock_reader_at(root, commit) -> LockReader` reads one crate root's lockfile text at a commit
-/// (empty when the lockfile did not exist there).
+/// `enum LockBaseRead` is what a read of one crate root's lockfile at the verification base answered:
+/// the lockfile's own text,
+/// no lockfile there,
+/// or a read that did not answer.
+/// Why:
+/// `git show <commit>:<path>` ends with the same status for a path the commit does not hold and for a commit it cannot read,
+/// so a bare text cannot tell a lockfile the base does not hold from one the base could not be read for.
+/// Checked as an absent lockfile,
+/// a read that failed makes every version in the lockfile count as new since the base,
+/// which refuses a build whose own package never changed (issue 6555,
+/// `doc/troubleshooting/cargo-shadow-base-lockfile-read-times-out.md`).
+/// The siblings a reader might expect are `Option<String>`,
+/// which has a present case and an absent one and no third,
+/// and `Result<String, String>`,
+/// which has a text or a failure and no absence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type LockBaseRead = { kind: 'text'; text: string } | { kind: 'absent' } | { kind: 'unreadable' }
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum LockBaseRead {
+    /// The base holds this lockfile,
+    /// and this is its text as `git` printed it,
+    /// with the final newline the read appends.
+    Text(
+        /// The lockfile's text.
+        String,
+    ),
+    /// The base holds no lockfile for that crate root,
+    /// which is what a crate added since the base is.
+    Absent,
+    /// The read did not answer,
+    /// so whether the base holds a lockfile there is unknown;
+    /// the line beside the read says what happened to it.
+    Unreadable,
+}
+
+/// What:
+/// `pub fn git_lock_reader_at(root, commit) -> LockReader` reads one crate root's lockfile at a commit,
+/// and answers which of the three states it found (see `LockBaseRead`).
 /// Why:
 /// The base is resolved once,
 /// so every read names the same commit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function gitLockReaderAt(root: string, commit: string): (crateDir: string) => string
+/// export function gitLockReaderAt(root: string, commit: string): (crateDir: string) => LockBaseRead
 /// ```
 #[cfg_attr(
     dylint_lib = "monochromatic_lint_closure",
@@ -172,16 +215,19 @@ pub fn resolve_trust_base(
 pub fn git_lock_reader_at(
     root: &Path,
     commit: &str,
-) -> Box<dyn Fn(&str) -> String> {
+) -> Box<dyn Fn(&str) -> LockBaseRead> {
     let root_path = root.to_path_buf();
     // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
     // Typed binding: `commit_text: String`.
     let commit_text: String = commit.to_string();
     // Constructor `Box::new(`: an empty owned collection or a boxed value.
-    return Box::new(move |crate_dir: &str| -> String {
+    return Box::new(move |crate_dir: &str| -> LockBaseRead {
+        // Typed binding: `path: String`.
+        // Macro `format!`: builds or prints text (or a list) from a template.
+        let path: String = format!("{crate_dir}/{LOCKFILE_NAME}");
         // Typed binding: `object: String`.
         // Macro `format!`: builds or prints text (or a list) from a template.
-        let object: String = format!("{commit_text}:{crate_dir}/{LOCKFILE_NAME}");
+        let object: String = format!("{commit_text}:{path}");
         // `let mut`: a binding that may change.
         // Typed binding: `command: Command`.
         let mut command: Command = Command::new("git");
@@ -209,9 +255,12 @@ pub fn git_lock_reader_at(
         // Borrow `&mut command`: lends the value without copying or giving it away.
         return match output_within(&mut command, None, &bound) {
             Ok(shown) if shown.status.success() => {
-                format!("{}\n", String::from_utf8_lossy(&shown.stdout))
+                // `LockBaseRead::Text(...)`: the variant that carries the lockfile's own text.
+                LockBaseRead::Text(format!("{}\n", String::from_utf8_lossy(&shown.stdout)))
             }
-            // A lockfile that cannot be read from the base is read as absent there, which checks more, never less.
+            // The stop's own arm, unchanged: a read ended at its bound still reads as absent at the base, which checks more,
+            // never less. What a stopped read leads to is the page's own question
+            // (`doc/planning/cargo-shadow-bound-on-the-git-calls-before-a-command.md`), and this round does not move it.
             Err(
                 error @ RunError::TimedOut {
                     ..
@@ -221,12 +270,172 @@ pub fn git_lock_reader_at(
                 eprintln!(
                     "{WARNING_LEAD}{error}; the lockfile is treated as absent at the base, so every version in it is checked"
                 );
-                // Constructor `String::new()`: an empty owned collection or a boxed value.
-                String::new()
+                // `LockBaseRead::Absent`: the variant that means the base holds no lockfile for that crate root.
+                LockBaseRead::Absent
             }
-            _ => String::new(),
+            Ok(shown) => {
+                // Typed binding: `what_the_read_did: String`.
+                // Macro `format!`: builds or prints text (or a list) from a template.
+                let what_the_read_did: String = format!(
+                    "`git show {object}` (cargo-shadow reads the lockfile of the verification base) ended with {} and said `{}`",
+                    how_it_ended(&shown.status),
+                    last_line_of(&shown.stderr)
+                );
+                // Borrow `&root_path`: lends the value without copying or giving it away.
+                base_lock_without_an_answer(
+                    &root_path,
+                    &commit_text,
+                    &path,
+                    &object,
+                    &what_the_read_did,
+                )
+            }
+            Err(error) => {
+                // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
+                // Typed binding: `what_the_read_did: String`.
+                let what_the_read_did: String = error.to_string();
+                // Borrow `&root_path`: lends the value without copying or giving it away.
+                base_lock_without_an_answer(
+                    &root_path,
+                    &commit_text,
+                    &path,
+                    &object,
+                    &what_the_read_did,
+                )
+            }
         };
     });
+}
+
+/// What:
+/// `fn base_lock_without_an_answer(root, commit, path, object, what_the_read_did) -> LockBaseRead` decides what a `git show` that did
+/// not answer means for one lockfile,
+/// by asking `git ls-tree` whether the base holds that path at all.
+/// Why:
+/// `git show <commit>:<path>` ends with status 128 both for a path the commit does not hold and for a commit it cannot read,
+/// so its own ending cannot say which of the two happened (measured on this host with git 2.56.1,
+/// 2026-12-07).
+/// `git ls-tree <commit> -- <path>` can:
+/// it ends with status 0 and prints nothing when the commit is readable and holds no such path,
+/// prints one line when it holds one,
+/// and ends with status 128 when the commit cannot be read.
+/// A path the commit does not hold is an absent lockfile and leaves no line,
+/// because a crate root added since the base is not a failure;
+/// anything else is a read that did not answer,
+/// and saying so is the whole point:
+/// it must never pass for an absence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function baseLockWithoutAnAnswer(root: string, commit: string, path: string, object: string, whatTheReadDid: string): LockBaseRead
+/// ```
+fn base_lock_without_an_answer(
+    root: &Path,
+    commit: &str,
+    path: &str,
+    object: &str,
+    what_the_read_did: &str,
+) -> LockBaseRead {
+    // `let mut`: a binding that may change.
+    // Typed binding: `command: Command`.
+    let mut command: Command = Command::new("git");
+    // Borrow `&path`: lends the value without copying or giving it away.
+    command
+        .args(["ls-tree", commit, "--", path])
+        .current_dir(root);
+    // Typed binding: `bound: Bound`.
+    let bound: Bound = Bound {
+        limit: Duration::from_secs(crate::git_refs::GIT_CALL_SECONDS),
+        // Macro `format!`: builds or prints text (or a list) from a template.
+        what: format!(
+            "`git ls-tree {commit} -- {path}` (cargo-shadow asks whether the verification base holds that lockfile)"
+        ),
+        rerun: crate::bounded_run::rerun_text(),
+    };
+    // Typed binding: `asked: Result<Output, RunError>`.
+    let asked: Result<Output, RunError> = output_within(&mut command, None, &bound);
+    // Typed binding: `holds_it: String`.
+    let holds_it: String = match asked {
+        // `Ok(...)`: builds the success or the failure variant of a `Result`.
+        Ok(listed) if listed.status.success() && listed.stdout.is_empty() => {
+            // `LockBaseRead::Absent`: the commit is readable and holds no lockfile for that crate root.
+            return LockBaseRead::Absent;
+        }
+        // Borrow `&listed`: lends the value without copying or giving it away.
+        Ok(listed) if listed.status.success() => "the base holds that lockfile".to_string(),
+        Ok(listed) => {
+            // Macro `format!`: builds or prints text (or a list) from a template.
+            format!(
+                "`git ls-tree {commit} -- {path}` ended with {} and said `{}`, so whether the base holds that lockfile is unknown",
+                how_it_ended(&listed.status),
+                last_line_of(&listed.stderr)
+            )
+        }
+        Err(error) => {
+            // Macro `format!`: builds or prints text (or a list) from a template.
+            format!("{error}, so whether the base holds that lockfile is unknown")
+        }
+    };
+    // Macro `eprintln!`: builds or prints text (or a list) from a template.
+    eprintln!(
+        "{WARNING_LEAD}the lockfile of the verification base could not be read for `{object}`: {what_the_read_did}; {holds_it}; the lockfile is not treated as absent at the base, so the versions new since the base cannot be told"
+    );
+    // `LockBaseRead::Unreadable`: the variant that says the base's answer is unknown and that a line beside the read said why.
+    return LockBaseRead::Unreadable;
+}
+
+/// What:
+/// `fn how_it_ended(status) -> String` spells a child's ending as `status 128`,
+/// or as the signal that ended it when it has no status.
+/// Why:
+/// The line a person reads names the number Git ended with,
+/// and the standard library's own spelling of that is two sentences with a colon.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const howItEnded = (status: ExitStatus): string => status.code === undefined ? 'no status, because a signal ended it' : `status ${status.code}`
+/// ```
+fn how_it_ended(status: &ExitStatus) -> String {
+    // `match`: picks the arm whose pattern fits the value.
+    return match status.code() {
+        // `Some(...)`: the present variant of an `Option`, here the number a program exited with.
+        Some(number) => format!("status {number}"),
+        // `None`: the present or the absent value of an `Option`.
+        None => "no status, because a signal ended it".to_string(),
+    };
+}
+
+/// What:
+/// `fn last_line_of(bytes) -> String` is the last line of a child's standard error that is not blank,
+/// trimmed,
+/// or `nothing` when it wrote none.
+/// Why:
+/// Git prints its own reason last,
+/// and the lines before it are its own progress or advice,
+/// so the last one is what the warning must carry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const lastLineOf = (bytes: Uint8Array): string => { const lines = new TextDecoder().decode(bytes).split('\n').map((line) => line.trim()).filter((line) => line !== ''); return lines.length === 0 ? 'nothing' : lines[lines.length - 1]; }
+/// ```
+fn last_line_of(bytes: &[u8]) -> String {
+    // `.into_owned()`: turns the borrowed-or-owned text of a lossy conversion into an owned `String`.
+    let text: String = String::from_utf8_lossy(bytes).into_owned();
+    // `let mut`: a binding that may change.
+    // Typed binding: `last: Option<&str>`.
+    let mut last: Option<&str> = None;
+    for line in text.lines() {
+        // `.trim()`: drops the spaces and newlines at both ends of the line.
+        let trimmed: &str = line.trim();
+        if !trimmed.is_empty() {
+            last = Some(trimmed);
+        }
+    }
+    // `match`: picks the arm whose pattern fits the value.
+    return match last {
+        Some(found) => found.to_string(),
+        None => "nothing".to_string(),
+    };
 }
 
 /// What:

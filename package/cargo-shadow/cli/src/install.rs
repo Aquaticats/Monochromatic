@@ -208,17 +208,21 @@ use crate::lockfile::LockedVersion;
 /// ```
 use crate::registry::Registry;
 /// What:
-/// `use crate::verify::{is_verified, mark_verified, verify_added_since_base_outcome, verify_locked_entries_outcome};` imports the two
-/// verifications a frozen install runs and the remembered pass they read and write.
+/// `use crate::verify::{BaseComparisonFailure, is_verified, mark_verified, verify_added_since_base_outcome, verify_locked_entries_outcome};`
+/// imports the two verifications a frozen install runs,
+/// the remembered pass they read and write,
+/// and the two ways the comparison with the base can fail.
 /// Why:
 /// Under `trustLockfile` only the versions new since the base are checked,
-/// and otherwise every locked entry is.
+/// and otherwise every locked entry is;
+/// a base whose lockfile nobody read is reported as an operational failure and not as a registry one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { is_verified, mark_verified, verify_added_since_base_outcome, verify_locked_entries_outcome } from 'crate/verify';
 /// ```
 use crate::verify::{
+    BaseComparisonFailure,
     is_verified,
     mark_verified,
     verify_added_since_base_outcome,
@@ -427,7 +431,7 @@ pub fn install_rust_lockfiles(request: &InstallRequest) -> Result<InstallReport,
                 // `?`: returns the failure of the call before it to the caller, otherwise unwraps the value.
                 // Borrow `&pending`: lends the value without copying or giving it away.
                 // `.map_err(...)`: converts the callee's error into this function's error type.
-                // Typed binding: `found: Vec<String>`.
+                // Typed binding: `found: CheckOutcome`.
                 let found: CheckOutcome = verify_added_since_base_outcome(
                     &pending,
                     &*read_base,
@@ -435,7 +439,20 @@ pub fn install_rust_lockfiles(request: &InstallRequest) -> Result<InstallReport,
                     request.registry,
                     request.now,
                 )
-                .map_err(registry_error)?;
+                // What: this `map_err` keeps the failure of a read of the base apart from a registry failure.
+                // Why: the first is an operational failure that names the read, and the second is what `registry_error` already names.
+                .map_err(|failure| match failure {
+                    // What: `BaseComparisonFailure::Unreadable(message)` is a base whose lockfile nobody could read.
+                    // Why: the install step reports it as an operational failure and adds `--locked`, so no release is judged against a base nobody read.
+                    BaseComparisonFailure::Unreadable(message) => {
+                        return InstallError::Io {
+                            message,
+                        };
+                    }
+                    // What: `BaseComparisonFailure::Versions(message)` is a lockfile or a registry answer that could not be read.
+                    // Why: that is the registry failure this file already words.
+                    BaseComparisonFailure::Versions(message) => return registry_error(message),
+                })?;
                 // A pass with a warning is not remembered, so the warning is shown again.
                 if found.problems.is_empty() && found.warnings.is_empty() {
                     // Borrow `&pending`: lends the value without copying or giving it away.
