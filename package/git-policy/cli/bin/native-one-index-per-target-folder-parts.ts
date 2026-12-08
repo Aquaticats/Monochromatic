@@ -47,7 +47,7 @@ export const FENCE_OPENING_TYPOGRAPHIC: string = 'In TS you’d write (pseudocod
  */
 export type DeclaredModulePlacement = {
   /**
-   The target folder's name under the crate's `src/native`, as in `the_words_meant_for_this_wrapper`.
+   The target folder's name under the crate's `src`, as in `the_words_meant_for_this_wrapper`.
    */
   readonly targetFolder: string;
   /**
@@ -68,7 +68,7 @@ export type OneIndexPerTargetFolderOptions = {
    */
   readonly text: string;
   /**
-   The old index's folder, as its path under `src/`, as in `native/command`.
+   The old index's folder, as its path under `src/`, as in `command`.
    */
   readonly folder: string;
   /**
@@ -146,7 +146,7 @@ export type UnsplitLine = {
  */
 export type ReportedTargetFolder = {
   /**
-   The target folder's name under the crate's `src/native`.
+   The target folder's name under the crate's `src`.
    */
   readonly targetFolder: string;
   /**
@@ -166,7 +166,7 @@ export type ReportedTargetFolder = {
  */
 export type TargetFolderIndex = {
   /**
-   The target folder's name under the crate's `src/native`.
+   The target folder's name under the crate's `src`.
    */
   readonly targetFolder: string;
   /**

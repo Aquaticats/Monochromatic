@@ -130,15 +130,15 @@ export function testContainerfile({
         // (`bin/native-rented-gate-pid-namespace-controls.ts`), and this states that they ran there: each prints one line
         // naming the place and passes, and `--success-output=final` brings that line into the log. Only those four names
         // are covered, so a fifth control that asks is never acknowledged and runs as it would anywhere else
-        // (`src/native/testing/pid_namespace_controls_that_ran_elsewhere.rs`).
+        // (`src/testing/pid_namespace_controls_that_ran_elsewhere.rs`).
         'CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE=1',
         // The base image installs the real `git-lfs`, and this says so: a control that proves the upload against the
         // real program fails rather than skipping where `PATH` finds none, so an image built without it is red
-        // (`src/native/testing/real_git_lfs_the_run_requires.rs`).
+        // (`src/testing/real_git_lfs_the_run_requires.rs`).
         'CLI_GIT_REQUIRE_REAL_GIT_LFS=1',
         // The base image installs `strace`, so no acknowledgement of its absence is set here: a control that traces a
         // command under it fails when `PATH` finds none, and an image built without the tracer is then red instead of
-        // green with every traced control unchecked (`src/native/testing/strace_the_controls_run_under.rs`). Setting
+        // green with every traced control unchecked (`src/testing/strace_the_controls_run_under.rs`). Setting
         // `CLI_GIT_STRACE_ABSENT_ACKNOWLEDGED` would state that the absence is known, which this image must never say.
         // Adding that program must leave every control able to run: a control that cannot run in this image fails
         // instead of passing without checking (see the four end-to-end carry controls, which hand a push lists made only

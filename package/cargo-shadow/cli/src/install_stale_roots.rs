@@ -97,17 +97,23 @@ use crate::crates::{
 /// ```
 use crate::file_owner::Claim;
 /// What:
-/// `use crate::git_base::LockBaseRead;` imports what a read of the base's lockfile answered.
+/// `use crate::git_base::LockBaseRead;` imports what a read of the base's lockfile answered,
+/// and `use crate::git_base::crate_root_spelled_for_a_person;` imports the one spelling of a crate root for a line a person
+/// reads.
 /// Why:
 /// The baseline this file builds from those reads may rest on a lockfile the base holds,
 /// or on none;
-/// it may not rest on a read that did not answer.
+/// it may not rest on a read that did not answer,
+/// and the refusal names the crate root of a crate whose folder is the catalog root instead of printing it blank.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { LockBaseRead } from 'crate/git_base';
+/// import { LockBaseRead, crateRootSpelledForAPerson } from 'crate/git_base';
 /// ```
-use crate::git_base::LockBaseRead;
+use crate::git_base::{
+    LockBaseRead,
+    crate_root_spelled_for_a_person,
+};
 /// What:
 /// `use crate::install::{InstallReport, InstallRequest};` imports what an install is asked and what it answers.
 /// Why:
@@ -545,7 +551,8 @@ pub(crate) fn update_stale_roots(
                     LockBaseRead::Absent => texts.push(String::new()),
                     // `LockBaseRead::Unreadable`: the read did not answer, and the line printed beside it says why.
                     LockBaseRead::Unreadable => unreadable.push(format!(
-                        "cargo-shadow: the lockfile of the verification base could not be read for the crate root {dir}, so no version new since the base was checked against the release-age and trust policy; the warning above says what happened to that read"
+                        "cargo-shadow: the lockfile of the verification base could not be read for the crate root {}, so no version new since the base was checked against the release-age and trust policy; the warning above says what happened to that read",
+                        crate_root_spelled_for_a_person(dir)
                     )),
                 }
             }
