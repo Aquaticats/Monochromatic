@@ -39,7 +39,7 @@ use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 /// import { CHILD_TEST_DEADLINE } from '../testing/child-test-process.ts'
 /// ```
 #[cfg(target_os = "linux")]
-use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,

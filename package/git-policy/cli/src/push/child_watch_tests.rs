@@ -71,7 +71,7 @@ use crate::service::wait_ceilings::OBJECT_STEP_CEILING;
 /// ```ts
 /// import { CHILD_TEST_DEADLINE } from '../testing/child-test-process.ts'
 /// ```
-use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
 use crate::testing::test_support::fixture_notice_sinks::{
     ActionSink,
     SharedSink,
@@ -2002,7 +2002,7 @@ fn the_output_of_a_step_is_released_once_it_is_read() {
     // const status = waitWithin(child, CHILD_TEST_DEADLINE).expect('the child');
     // command = undefined;
     // ```
-    let child = crate::testing::test_process_owner::spawn_owned(&mut command).expect("the child");
+    let child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("the child");
     let status = wait_within(child, CHILD_TEST_DEADLINE).expect("the child");
     // What: `drop(command)` closes the command's own copies of the capture's write ends before the read below.
     // Why:  the bytes and the closed write end are both what the snapshot reads.
