@@ -152,7 +152,11 @@ export function blockCommentsIn({
         start: walk.at,
         end,
       },);
-      walk.at = end + BLOCK_COMMENT_END.length;
+      /**
+       Where the walk goes on, which is past the characters that close the comment, and the text's own end for one it never
+       closes.
+       */
+      walk.at = end === text.length ? text.length : end + BLOCK_COMMENT_END.length;
       continue;
     }
     walk.at += 1;
