@@ -18,9 +18,9 @@ use crate::commit::commit_convergence::{
     CommitConvergenceInput,
     converge_commit_policies,
 };
+use crate::commit::commit_index_selection::IndexSelection;
 use crate::commit::commit_index::initialize_commit_index;
 use crate::commit::commit_index_listings::write_private_tree;
-use crate::commit::commit_index_selection::IndexSelection;
 use crate::commit::private_index_request::CaptureIndexes;
 use crate::commit::private_index_stage::{
     PrivateStage,
@@ -38,7 +38,7 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repeating_a_pass_until_it_settles::Convergence;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::StageRequest;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
-use crate::repo_read::repository_facts::git_facts;
+use crate::repo_read::repository_facts_git_provider::git_facts;
 use crate::shadow::shadow_create::create_shadow_repository;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::test_support::REAL_GIT;

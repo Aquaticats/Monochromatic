@@ -27,6 +27,7 @@ use crate::invocation::hooks_off::HOOK_EVENTS;
 /// The bytes of a path,
 /// for a file that names one.
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of;
+use crate::transaction::transaction_git::run_git_checked;
 /// One required Git start,
 /// and its failure text.
 use crate::transaction::transaction_git_request_and_reply_types::{

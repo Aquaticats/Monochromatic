@@ -24,13 +24,9 @@ use crate::candidate::candidate_prediction::CandidateRequest;
 use crate::command::command_clean::UNREADABLE_CLEAN_DELETION;
 use crate::command::command_test_support::os_arguments;
 use crate::command::rule_add_explicit::StagedSelection;
+use crate::command::the_guarded_commands::GuardedCommand;
+use crate::command::rule_linked_worktree_messages::{exemption_notice, main_worktree_message, outside_worktree_message, repository_stash_message};
 use crate::command::rule_linked_worktree_dirty_refusal::dirty_worktree_message;
-use crate::command::rule_linked_worktree_messages::{
-    exemption_notice,
-    main_worktree_message,
-    outside_worktree_message,
-    repository_stash_message,
-};
 /// Whether a command writes the remote settings every worktree shares,
 ///  and the text its refusal prints.
 use crate::command::rule_shared_remote::{
@@ -45,7 +41,6 @@ use crate::command::rule_submodules_a_form_recurses_into::{
     recursion_into_submodules,
 };
 use crate::command::rule_worktree_the_marks_the_index_hides::marks_the_form_writes_over;
-use crate::command::the_guarded_commands::GuardedCommand;
 use crate::invocation::effective_target::{
     ToolCacheDirectory,
     default_allowed_worktree_dirs,

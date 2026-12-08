@@ -38,10 +38,10 @@ use crate::running_every_check_in_order::the_built_in_policies::the_answers_a_po
     fact_unavailable,
     rejected,
 };
-/// Where a command runs.
-use crate::repo_read::repository_location::RepositoryLocation;
 /// The facts interface every check asks.
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+/// Where a command runs.
+use crate::repo_read::repository_location::RepositoryLocation;
 /// The path with every link resolved as far as it exists,
 ///  for comparing two spellings of one file,
 ///  and the directory a command runs in,

@@ -29,9 +29,9 @@ use crate::candidate::candidate_prediction::{
     prepare_candidates,
 };
 use crate::command::rule_add_explicit::StagedSelection;
+use crate::command::the_guarded_commands::GuardedCommand;
 use crate::command::rule_worktree_dirty::DirtyScope;
 use crate::command::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver;
-use crate::command::the_guarded_commands::GuardedCommand;
 use crate::commit::rule_commit_index::IndexVsHead;
 use crate::commit::rule_commit_sequencer::SequencerState;
 /// Where the landing a run serves writes the step it is inside.
@@ -39,12 +39,9 @@ use crate::foundation::current_step_record::CurrentStepRecord;
 /// The record these answers read.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_test_support::ScriptedFacts;
 /// The facts interface and the shapes it answers with.
-use crate::repo_read::repository_facts::RepositoryFacts;
-use crate::repo_read::repository_facts_abort_discard::AbortDiscard;
-use crate::repo_read::repository_location::RepositoryLocation;
-use crate::repo_read::the_facts_a_repository_reads::AbortDiscard;
-/// The facts interface and the shapes it answers with.
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+use crate::repo_read::the_facts_a_repository_reads::AbortDiscard;
+use crate::repo_read::repository_location::RepositoryLocation;
 use crate::repo_read::the_facts_a_repository_reads::{
     SubmoduleWork,
     WorkNoStatusNames,

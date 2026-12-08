@@ -21,31 +21,25 @@
 //! //   => a rejection naming ['b.txt'], or undefined
 //! ```
 
-use crate::command::rule_linked_worktree::{
-    LINKED_WORKTREE_REQUIRED_CODE,
-    entry_in_the_way_message,
-    untracked_file_message,
-};
-use crate::command::rule_linked_worktree_messages::ignored_file_message;
-use crate::command::rule_linked_worktree_target_tree::TargetTree;
 /// The guarded rule core,
 /// its two texts,
 /// and the tree a form writes.
 use crate::command::the_guarded_commands::GuardedCommand;
-use crate::conflict::discard_audit::record_audit_with_facts;
-/// The named facts a record of an exemption carries.
-use crate::conflict::discard_audit_facts::AuditFact;
+use crate::command::rule_linked_worktree::{LINKED_WORKTREE_REQUIRED_CODE, entry_in_the_way_message, untracked_file_message};
+use crate::command::rule_linked_worktree_target_tree::TargetTree;
+use crate::command::rule_linked_worktree_messages::ignored_file_message;
 /// The record of every decision,
 /// and the facts a record may carry.
 use crate::conflict::discard_audit_record::AuditOutcome;
+use crate::conflict::discard_audit::record_audit_with_facts;
+/// The named facts a record of an exemption carries.
+use crate::conflict::discard_audit_facts::AuditFact;
 /// The engine's findings and outcomes and the rejection every refusal shares.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::PolicyOutcome;
 use crate::running_every_check_in_order::the_built_in_policies::the_answers_a_policy_gives;
 /// The facts interface every check asks.
-use crate::repo_read::repository_facts::RepositoryFacts;
-use crate::repo_read::repository_location::RepositoryLocation;
-/// The facts interface every check asks.
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+use crate::repo_read::repository_location::RepositoryLocation;
 use std::ffi::OsString;
 
 /// What:

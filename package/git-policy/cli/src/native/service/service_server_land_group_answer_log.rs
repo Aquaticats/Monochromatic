@@ -134,7 +134,9 @@ pub(crate) fn landing_figures_of(times: &BatchTimes) -> LandingFigures {
 /// so a name that is not text is warmed under its readable spelling,
 /// which only decides whether a rule is looked at early;
 /// the entry that is written keeps the name's bytes.
-pub(crate) fn path_of_change(change: &crate::service::service_protocol::Change) -> String {
+pub(crate) fn path_of_change(
+    change: &crate::service::service_protocol_messages_and_name_checks::Change
+) -> String {
     return crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_message_text(crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of(
         change.path.as_path(),
     ));

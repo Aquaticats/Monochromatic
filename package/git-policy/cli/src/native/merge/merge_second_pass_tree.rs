@@ -56,6 +56,19 @@ use crate::merge::merge_second_pass_objects::{
     tree_with_files,
     write_blob,
 };
+use crate::merge::merge_second_pass_report::{
+    INPUTS_HINT,
+    journal_merged,
+    report_lines,
+};
+use crate::merge::merge_second_pass_tree_attributes::AttributeProbe;
+use crate::merge::merge_second_pass_tree_attributes::merge_attribute_source;
+use crate::merge::merge_second_pass_verdicts::{
+    AttributeSource,
+    Left,
+    Merged,
+    Verdict,
+};
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_message_text;
 use std::path::Path;
 

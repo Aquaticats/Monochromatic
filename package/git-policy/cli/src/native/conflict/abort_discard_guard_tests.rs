@@ -25,15 +25,12 @@ use crate::command::rule_abort_operation::{
     AbortOperation,
     OperationEnd,
 };
-use crate::command::rule_linked_worktree::GuardedCommand;
+use crate::command::the_guarded_commands::GuardedCommand;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_test_support::{
     ScriptedFacts,
     scripted_facts,
 };
-use crate::repo_read::the_facts_a_repository_reads::{
-    AbortDiscard,
-    DiscardBaseline,
-};
+use crate::repo_read::the_facts_a_repository_reads::{AbortDiscard, DiscardBaseline};
 use std::ffi::OsString;
 
 /// A waiting abort whose restored tree is `HEAD`,

@@ -29,11 +29,8 @@
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
 /// Import the change list a converged fix installs,
 ///  and the installer.
-use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::putting_corrections_into_the_private_index::{
-    InstallChange,
-    InstallOutcome,
-    install_corrections,
-};
+use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::direct_fix_install_records::{InstallChange, InstallOutcome};
+use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::putting_corrections_into_the_private_index::install_corrections;
 /// The sweep of the journals a killed fix left.
 use crate::running_every_check_in_order::the_built_in_policies::direct_fix_install_journal_sweep::reap_interrupted_installs;
 /// Import the event form of a pathname.
@@ -59,7 +56,7 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
     pass_exit_code,
 };
 /// Import the events a fix reports.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::PolicyEvent;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
 /// Import one policy pass and its result.
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::one_complete_policy_pass::{
     PassResult,
@@ -291,7 +288,7 @@ pub fn fix_failure(
         arguments: arguments.to_vec(),
         events: vec![PolicyEvent::EngineFailure {
             code,
-            hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::EngineFailureHint::OfCode,
+            hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::OfCode,
             message: String::from(message),
             trigger: Some(Trigger::DirectFix),
             // `None`: the fix itself failed, not one policy, and no file is named.
@@ -437,7 +434,7 @@ fn with_notices(
     for notice in notices {
         events.push(PolicyEvent::EngineFailure {
             code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
-            hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::EngineFailureHint::OfCode,
+            hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::OfCode,
             message: notice,
             trigger: Some(Trigger::DirectFix),
             policy: None,

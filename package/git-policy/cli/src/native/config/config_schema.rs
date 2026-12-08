@@ -19,7 +19,7 @@
 /// ```ts
 /// import { POLICY_REGISTRY, type PolicyId, type Severity } from './policy-registry.ts';
 /// ```
-use crate::conflict::discarded_prune::Limits;
+use crate::conflict::discarded_prune_limits::Limits;
 use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
     POLICY_REGISTRY,
     PolicyDescriptor,

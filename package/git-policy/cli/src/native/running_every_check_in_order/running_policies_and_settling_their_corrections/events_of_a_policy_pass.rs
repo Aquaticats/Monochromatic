@@ -44,10 +44,6 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
     EventPath,
     base64_standard,
 };
-use crate::policy::policy_events_kinds::EngineFailureHint;
-use crate::policy::policy_events_kinds::FindingEvent;
-use crate::policy::policy_events_kinds::PolicyEvent;
-use crate::policy::policy_events_kinds::WARN_UNSAFE_CODE;
 /// The rendering of the names a policy and a severity are printed as.
 use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
     policy_descriptor,
@@ -59,21 +55,10 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
     Trigger,
     trigger_name,
 };
-
-/// The events themselves,
-///  their fields and the hints they carry,
-///  which the sibling file defines and every reader of them names.
-pub use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::{
-    EngineFailureHint,
-    FindingEvent,
-    FindingLocation,
-    LEFT_ALONE_HINT,
-    PolicyEvent,
-    STOPPED_READ_HINT,
-    UNPROVEN_RIPPLE_HINT,
-    WARN_UNSAFE_CODE,
-    event_blocks,
-};
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::FindingEvent;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::WARN_UNSAFE_CODE;
 
 /// What:
 ///  The opening every event shares:

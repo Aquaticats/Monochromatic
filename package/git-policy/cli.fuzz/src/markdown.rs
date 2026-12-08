@@ -50,17 +50,9 @@ use git_policy_cli::markdown::markdown_linter_output::{
     RemainingFinding,
     interpret_embedded_run,
 };
-/// Import the event form of a pathname and its encoder.
-use git_policy_cli::policy::event_path::{
-    EventPath,
-    base64_standard,
-};
-use git_policy_cli::policy::policy_events::render_policy_event;
 /// Import the finding event and its renderer.
-use git_policy_cli::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::{
-    FindingEvent,
-    PolicyEvent,
-};
+use git_policy_cli::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::{FindingEvent, PolicyEvent};
+use git_policy_cli::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::render_policy_event;
 /// Import the policy and lifecycle names a finding event carries.
 use git_policy_cli::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
     PolicyId,

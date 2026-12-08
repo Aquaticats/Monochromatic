@@ -22,8 +22,8 @@ use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wra
     PolicyId,
     Severity,
 };
-use crate::repo_read::repository_location::RepositoryLocation;
 use crate::repo_read::the_facts_a_repository_reads::AbortDiscard;
+use crate::repo_read::repository_location::RepositoryLocation;
 /// The shapes the answers of the hidden work take.
 use crate::repo_read::the_facts_a_repository_reads::{
     HiddenChanges,

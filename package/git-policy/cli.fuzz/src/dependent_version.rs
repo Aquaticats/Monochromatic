@@ -190,8 +190,7 @@ pub fn check_version_edit(
 ) -> Option<bool> {
     let quote = |value: &str| return json_quote_units(&value.encode_utf16().collect::<Vec<u16>>());
     let (quoted_from, quoted_to): (String, String) = (quote(from), quote(to));
-    let outcome: Result<String, WhatMakesAPolicyCheckIncomplete> =
-        replace_manifest_version(PATH, text, from, to);
+    let outcome: Result<String, WhatMakesAPolicyCheckIncomplete> = replace_manifest_version(PATH, text, from, to);
     match &outcome {
         Ok(rewritten) => {
             let replaced: bool = (0..=text.len()).any(|start| {

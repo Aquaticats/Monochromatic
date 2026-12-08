@@ -84,30 +84,19 @@ use crate::landing::service_commit_tree_ownership::the_service_never_took;
 use crate::landing::service_commit_waiting_notices::submit_saying_where_it_stands;
 use crate::landing::service_landed_aftermath::ServiceCommit;
 use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
-use crate::landing::service_prepare::{
-    PrepareInputs,
-    prepare,
-};
-use crate::landing::service_prepare_ready_shapes::{
-    NativeInputs,
-    Prepared,
-    Ready,
-};
+use crate::landing::service_prepare_ready_shapes::{NativeInputs, Prepared, Ready};
+use crate::landing::service_prepare::{PrepareInputs, prepare};
 use crate::landing::service_pruned::{
     content_was_removed,
     reach_service_phase,
 };
-use crate::landing::service_replay::{
-    Retry,
-    conflict_result,
-};
+use crate::landing::service_replay_the_captured_change::Retry;
+use crate::landing::service_replay::conflict_result;
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::ShippedChecks;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::StageRequest;
-use crate::repo_read::repository_facts::RepositoryFacts;
-use crate::service::service_client::{
-    ClientConfig,
-    Submitted,
-};
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+use crate::service::service_client_settings_and_watches::ClientConfig;
+use crate::service::service_client_what_a_request_came_to::Submitted;
 /// Provisioning the service before the first submission.
 use crate::service::service_commit_starts_the_server::{
     make_the_service_exist,

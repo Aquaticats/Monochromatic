@@ -14,20 +14,20 @@
 //! // const outcome = refuseAFormThatWouldReplaceAConflictedFile({ facts, identity, command, target, seen });
 //! ```
 
+/// The linked-worktree rule core.
+use crate::command::the_guarded_commands::GuardedCommand;
 use crate::command::rule_linked_worktree::LINKED_WORKTREE_REQUIRED_CODE;
 /// The rejection text that names every conflicted file the command would replace.
 use crate::command::rule_linked_worktree_messages::conflicted_files_message;
-/// The linked-worktree rule core.
-use crate::command::the_guarded_commands::GuardedCommand;
 /// The conflicted files a `checkout` or `restore` would replace,
 ///  read before the command is refused.
 use crate::conflict::conflict_side_guard::{
     SideVerdict,
     judge_conflict_sides,
 };
-use crate::conflict::discard_audit::record_audit;
 /// The record of every decision.
 use crate::conflict::discard_audit_record::AuditOutcome;
+use crate::conflict::discard_audit::record_audit;
 /// Which worktree a command targets,
 ///  for the rule that keeps a main checkout and a linked one apart.
 use crate::invocation::effective_target::EffectiveTarget;

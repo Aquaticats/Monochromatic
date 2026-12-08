@@ -19,6 +19,9 @@
 //! //   => a rejection naming ['f.txt'], or undefined
 //! ```
 
+/// The guarded rule core,
+///  which names the form in the sentence.
+use crate::command::the_guarded_commands::GuardedCommand;
 /// The two sentences of this refusal.
 use crate::command::rule_linked_worktree_marks_messages::{
     changes_behind_a_mark_message,
@@ -35,9 +38,6 @@ use crate::command::rule_worktree_the_marks_the_index_hides::{
     MarksTheFormWritesOver,
     marks_the_form_writes_over,
 };
-/// The guarded rule core,
-///  which names the form in the sentence.
-use crate::command::the_guarded_commands::GuardedCommand;
 /// The engine's findings and outcomes,
 ///  and the refusal every one of this policy's rejections shares.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::PolicyOutcome;
@@ -48,6 +48,7 @@ use crate::running_every_check_in_order::the_built_in_policies::the_answers_a_po
 /// The facts interface every check asks,
 ///  and the shapes the two questions answer with.
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+use crate::repo_read::repository_location::RepositoryLocation;
 /// The shape of one submodule's own changes.
 use crate::repo_read::the_facts_a_repository_reads::{
     SubmoduleWork,

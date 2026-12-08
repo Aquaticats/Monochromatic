@@ -20,8 +20,8 @@
 /// `git add` asks for what it would stage.
 use crate::candidate::candidate_prediction::CandidateRequest;
 use crate::command::rule_linked_worktree::LinkedWorktreeDecision;
-use crate::conflict::discard_audit::record_audit_with_facts;
 use crate::conflict::discard_audit_record::AuditOutcome;
+use crate::conflict::discard_audit::record_audit_with_facts;
 /// The form word an audit line carries.
 use crate::conflict::discard_audit_record::DecidedForm;
 /// Standard error as a stream whose whole lines a thread of its own writes,
@@ -67,17 +67,11 @@ use crate::push::blocked_commit_questions::{
 };
 use crate::push::manual_push_cause::ManualPushCause;
 use crate::push::manual_push_lifecycle::manual_push_scope_with_destination;
-use crate::push::push_failure_notice::{
-    orphaned_push_failures,
-    push_failures_for,
-};
-use crate::push::push_failure_notice_machine_output::is_machine_read;
-use crate::push::push_failure_notice_record_text::{
-    ORPHAN_NOTICE_DIRECTORY,
-    notice_directory,
-};
-use crate::push::push_failure_notice_shown_then_removed::Notice;
 use crate::push::push_failure_notice_worktrees::CommitNamer;
+use crate::push::push_failure_notice_shown_then_removed::Notice;
+use crate::push::push_failure_notice_record_text::{ORPHAN_NOTICE_DIRECTORY, notice_directory};
+use crate::push::push_failure_notice_machine_output::is_machine_read;
+use crate::push::push_failure_notice::{orphaned_push_failures, push_failures_for};
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_identity::{

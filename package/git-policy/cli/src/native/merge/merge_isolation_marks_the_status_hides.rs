@@ -54,7 +54,7 @@ use crate::merge::merge_isolation_changes::worktree_path;
 /// One path's exact bytes,
 /// as the system reads them.
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes;
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
 };

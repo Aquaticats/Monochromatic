@@ -31,8 +31,8 @@ use crate::command::command_push::{
     PushRegion,
     parse_push_region,
 };
-use crate::commit::commit_command::run_commit_command;
 use crate::commit::commit_command_input::CommitCommand;
+use crate::commit::commit_command::run_commit_command;
 use crate::config::config_loading::{
     ConfigLoading,
     classify_config_loading,
@@ -92,10 +92,8 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
     pass_exit_code,
     run_policy_stage,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::{
-    EngineFailureHint,
-    PolicyEvent,
-};
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::{EngineFailureHint, PolicyEvent};
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::render_policy_events;
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::one_complete_policy_pass::{
     PassResult,
     policies_of_kind,
@@ -109,8 +107,8 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
     unported_from_unavailable,
     unported_notice,
 };
-use crate::repo_read::repository_location::RepositoryLocation;
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+use crate::repo_read::repository_location::RepositoryLocation;
 use crate::repository_link_check::repository_link_answer::EXIT_GIT_FATAL;
 use crate::worktree::worktree_identity::worktree_root;
 /// What:

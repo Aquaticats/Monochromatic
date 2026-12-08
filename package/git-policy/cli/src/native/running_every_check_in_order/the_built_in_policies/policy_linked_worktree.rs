@@ -17,40 +17,25 @@
 //! // const outcome = checkLinkedWorktree({ facts, forwarded, allowedDirs, limits, notices });
 //! ```
 
-use crate::command::rule_linked_worktree::{
-    DirtyQuestion,
-    LINKED_WORKTREE_REQUIRED_CODE,
-    LinkedWorktreeDecision,
-    dirty_question,
-    resolve_linked_worktree,
-};
+use crate::command::rule_linked_worktree::{DirtyQuestion, LINKED_WORKTREE_REQUIRED_CODE, LinkedWorktreeDecision, dirty_question, resolve_linked_worktree};
+use crate::command::the_guarded_commands::GuardedCommand;
+use crate::command::rule_linked_worktree_target_tree::{TargetTree, target_tree};
+use crate::command::rule_linked_worktree_messages::{exemption_notice, repository_stash_message};
 /// The linked-worktree rule core.
 use crate::command::rule_linked_worktree_dirty_refusal::{
     DirtyWorktree,
     dirty_worktree_message,
-};
-use crate::command::rule_linked_worktree_messages::{
-    exemption_notice,
-    repository_stash_message,
-};
-use crate::command::rule_linked_worktree_target_tree::{
-    TargetTree,
-    target_tree,
 };
 /// Whether a Git directory has no index file yet.
 use crate::command::rule_worktree_dirty::{
     DirtyScope,
     index_file_is_absent,
 };
-use crate::command::the_guarded_commands::GuardedCommand;
-use crate::conflict::discard_audit::{
-    record_audit,
-    record_audit_with_facts,
-};
-/// The named facts a record of an exemption carries.
-use crate::conflict::discard_audit_facts::AuditFact;
 /// The record of every decision.
 use crate::conflict::discard_audit_record::AuditOutcome;
+use crate::conflict::discard_audit::{record_audit, record_audit_with_facts};
+/// The named facts a record of an exemption carries.
+use crate::conflict::discard_audit_facts::AuditFact;
 /// The limits of the folder of saved copies.
 use crate::conflict::discarded_prune_limits::Limits;
 /// Which worktree a command targets,
@@ -110,10 +95,10 @@ use crate::running_every_check_in_order::the_built_in_policies::the_answers_a_po
     fact_unavailable,
     rejected,
 };
-/// Where a command runs.
-use crate::repo_read::repository_location::RepositoryLocation;
 /// The facts interface every check asks.
 use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+/// Where a command runs.
+use crate::repo_read::repository_location::RepositoryLocation;
 /// `OsString` is owned operating-system text of raw bytes (sibling `String` must be UTF-8).
 use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path of raw bytes (siblings `PathBuf`,

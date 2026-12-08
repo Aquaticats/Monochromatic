@@ -61,12 +61,12 @@ use crate::commit::commit_index_entries_at_named_paths::{
 /// the directory the elements are spelled from,
 /// and the patterns the selection's pathspec mode makes literal.
 use crate::commit::commit_selection_staging::pattern_characters_are_literal;
+/// The one read of a private file.
+use crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file;
 /// The encoder of object-name bytes as hexadecimal digits.
 use crate::foundation::path_bytes_in_records::hex_of_bytes;
 /// The one read of a plain file, bounded, and never of a named pipe.
 use crate::foundation::plain_file::read_plain_file;
-/// The one read of a private file.
-use crate::foundation::private_storage::read_regular_file;
 /// The whole index file this rewrites:
 /// every entry with its stat data,
 /// and the extensions Git keeps.
@@ -96,18 +96,18 @@ use crate::index::index_stat::StatData;
 /// a sparse index,
 /// and an extension this crate does not read are each a file Git alone may rewrite.
 use crate::repo_read::repo_read_index::parse_index;
-/// The repository's object format,
-/// which decides the object-name length.
-use crate::repo_read::repo_read_layout::ObjectFormat;
 /// The object-name length the file's trailer takes.
 use crate::repo_read::repo_read_object::name_length;
+/// The repository's object format,
+/// which decides the object-name length.
+use crate::repo_read::repo_read_object_format::ObjectFormat;
+use crate::transaction::transaction_git::run_git;
 /// The transaction Git wrapper:
 /// the context a step runs in, the request it is asked with, and the start that answers it.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
-    run_git,
 };
 /// `OsString` owns one whole selection element.
 use std::ffi::OsString;

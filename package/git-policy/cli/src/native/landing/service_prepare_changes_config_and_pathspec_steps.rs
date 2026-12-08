@@ -38,16 +38,10 @@ use crate::foundation::private_storage::write_private_file;
 use crate::landing::service_land_follow::index_reset::IndexPaths;
 use crate::landing::service_land_follow::update_index;
 use crate::landing::service_prepare_ready_shapes::Prepared;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::PolicyEvent;
-use crate::service::service_protocol::{
-    ALLOWED_MODES,
-    Change,
-    MAX_CHANGES,
-    is_object_name,
-    is_plain_path,
-};
-use crate::transaction::transaction_git::run_git_checked;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
+use crate::service::service_protocol_messages_and_name_checks::{ALLOWED_MODES, Change, MAX_CHANGES, is_object_name, is_plain_path};
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git::run_git_checked;
 use crate::transaction::transaction_journal::AddedPath;
 use crate::worktree::worktree_completion::install_added_worktree_files;
 use std::ffi::OsString;

@@ -45,6 +45,7 @@ use crate::merge::merge_second_pass_tree_attributes::{
     AttributeProbe,
     attribute_tree_variables,
 };
+use crate::merge::merge_second_pass_verdicts::Merged;
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_message_text;
 /// Real Git.
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;

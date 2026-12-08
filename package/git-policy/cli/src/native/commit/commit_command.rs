@@ -57,6 +57,7 @@ use crate::foundation::standard_error_off_the_calling_thread::{
 };
 use crate::foundation::time_spent_outside_the_phases::MeasuredStandardError;
 use crate::invocation::git_version::check_git_version;
+use crate::landing::service_landed_aftermath::ServiceCommit;
 use crate::landing::service_commit::service_commit;
 use crate::landing::service_handoff::{
     ServiceHandoff,
@@ -64,7 +65,6 @@ use crate::landing::service_handoff::{
     hand_over,
     promote_the_push,
 };
-use crate::landing::service_landed_aftermath::ServiceCommit;
 use crate::landing::service_messages::render;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::{
     EngineFailureCode,
@@ -75,13 +75,11 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::ShippedChecks;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::StageRequest;
 /// The events a policy pass or the gate reports.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::{
-    PolicyEvent,
-    render_policy_events,
-};
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::render_policy_events;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
-use crate::repo_read::repository_facts::RepositoryFacts;
-use crate::transaction::transaction_git::GitContext;
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// `PathBuf` is an owned filesystem path.
 use std::path::PathBuf;
 /// `Instant` is a monotonic reading the phases are measured with.

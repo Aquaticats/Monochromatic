@@ -55,7 +55,6 @@ use git_policy_cli::invocation::wrapper_invocation::{
     StrippedInvocation,
     strip_wrapper_controls,
 };
-use git_policy_cli::policy::policy_registry::POLICY_REGISTRY;
 use std::ffi::OsString;
 use std::fs;
 use std::path::{

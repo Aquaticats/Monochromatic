@@ -15,9 +15,9 @@
 //! // const outcome = decideTheAbortCarveOut(facts, command, identity, seen);
 //! ```
 
-use crate::command::rule_linked_worktree::LINKED_WORKTREE_REQUIRED_CODE;
 /// The linked-worktree rule core.
 use crate::command::the_guarded_commands::GuardedCommand;
+use crate::command::rule_linked_worktree::LINKED_WORKTREE_REQUIRED_CODE;
 /// The verdict of the operation a form ends,
 ///  and the question that reads it.
 use crate::conflict::abort_discard_guard::{
@@ -29,9 +29,9 @@ use crate::conflict::abort_recheck::{
     AbortRecheckPlan,
     plan_the_second_look,
 };
-use crate::conflict::discard_audit::record_audit;
 /// The record of every decision.
 use crate::conflict::discard_audit_record::AuditOutcome;
+use crate::conflict::discard_audit::record_audit;
 /// The engine's findings and outcomes.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::running_policies_in_order::PolicyOutcome;
 /// Two of the three endings every check shares.

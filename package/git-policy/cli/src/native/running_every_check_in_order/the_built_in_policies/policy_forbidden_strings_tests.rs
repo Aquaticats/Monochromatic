@@ -20,12 +20,10 @@
 //! ```
 #![cfg(unix)]
 
-use super::{
-    check_forbidden_strings,
-    incomplete_scan,
-    match_finding,
-    service_reads_the_same_rules,
-};
+/// Import the module under test.
+use crate::running_every_check_in_order::the_built_in_policies::policy_forbidden_strings_scanner::{CachePublisher, ScannerSettings, ScannerState, cache_access, default_scanner_settings, unloaded_scanner};
+use crate::running_every_check_in_order::the_built_in_policies::policy_forbidden_strings_scan_outcomes::{ENGINE_ERROR_MESSAGE, FORBIDDEN_STRING_CODE, LINE_BREAK_MESSAGE};
+use super::{check_forbidden_strings, incomplete_scan, match_finding, service_reads_the_same_rules};
 use crate::candidate::candidate_prediction::CandidateRequest;
 use crate::candidate::scanner_adapter::{
     CandidateScanner,

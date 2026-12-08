@@ -12937,10 +12937,9 @@ zfs_mounted_dataset::the_designs_datasets_in_the_mount_table fn the_one_mounted_
 
 # Names a `pub use` carries out of a module the `pub mod` chain does not reach: each publishes an item of a
 # private or crate-visible module at a public path, which is what a facade is. A new one is a new published name.
-# These are the two statements left in a file that is not an index file, and every one of them re-exports the names
-# of an inline `mod other` body that only a build for another platform compiles; the check beside this list,
-# `source_guard/no_file_outside_an_index_re_exports_a_name_tests.rs`, names them by file and line and excuses only
-# these two. A name a folder's `mod.rs` publishes out of a crate-visible module takes a line below as well.
+# The two statements left in a file that is not an index file are both a platform-only `mod other` body's names,
+# and `source_guard/no_file_outside_an_index_re_exports_a_name_tests.rs` excuses them by file and line.
+command::the_guarded_commands enum GuardedCommand
 #   in conflict/discarded_store.rs: the module `other` is not reached by a `pub mod` chain,
 #   and the statement publishes 3 of its names at the public path.
 #   That module exists only where the crate is built for another platform, so these names

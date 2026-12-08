@@ -53,15 +53,15 @@ use crate::commit::commit_index_private_git::private_git;
 ///  its mode,
 ///  the paths it stages and the pathspec file they may come from.
 use crate::commit::commit_index_selection::IndexSelection;
-/// Why the private staging of the selection ended,
-/// so a pathspec the caller named and Git refused is reported as the caller's input error.
-use crate::commit::commit_selection_staging::SelectionStagingFailure;
 /// The selection's own elements,
 ///  read as the paths one command line spells them.
 use crate::commit::commit_selection_staging::{
     Selected,
     selection_items,
 };
+/// Why the private staging of the selection ended,
+/// so a pathspec the caller named and Git refused is reported as the caller's input error.
+use crate::commit::commit_selection_staging_failure::SelectionStagingFailure;
 /// The private index and object store a commit's preparation selects,
 ///  and the request builder of its Git starts.
 use crate::commit::private_index_request::{

@@ -10,6 +10,7 @@ use crate::commit::capture_invocation::{
     capture_invocation_layout,
 };
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of;
+use crate::shadow::shadow_create_private_storage::ensure_private_directory;
 use crate::shadow::shadow_git::shadow_request;
 use crate::shadow::shadow_init_attempts::{
     clear_the_planted_cut,

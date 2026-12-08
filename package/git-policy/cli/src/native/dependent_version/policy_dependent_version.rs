@@ -96,11 +96,9 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
 /// The lifecycle points.
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
 /// The facts interface that prepares candidates and locates the worktree.
-use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// The repository location the commit path names its Git reads with.
 use crate::repo_read::repository_location::RepositoryLocation;
-/// The facts interface that prepares candidates and locates the worktree.
-use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// The worktree's top level.
 use crate::worktree::worktree_identity::worktree_root;
 /// Borrowed and owned filesystem paths.
@@ -262,7 +260,7 @@ pub fn check_dependent_version<F: RepositoryFacts>(
                 notes.push(note_of(
                     finding.message.as_str(),
                     finding.path.as_deref(),
-                    Some(crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::LEFT_ALONE_HINT),
+                    Some(crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::LEFT_ALONE_HINT),
                 ));
             } else {
                 kept.push(finding);

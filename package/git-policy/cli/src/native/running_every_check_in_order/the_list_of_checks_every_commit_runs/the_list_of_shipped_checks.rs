@@ -93,12 +93,8 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
 use crate::running_every_check_in_order::the_built_in_policies::policy_final_newline::check_final_newline;
 /// The forbidden-strings check,
 ///  its settings and its scanner.
-use crate::running_every_check_in_order::the_built_in_policies::policy_forbidden_strings::{
-    ScannerSettings,
-    ScannerState,
-    default_scanner_settings,
-    unloaded_scanner,
-};
+use crate::running_every_check_in_order::the_built_in_policies::policy_forbidden_strings_scanner::{ScannerSettings, ScannerState, default_scanner_settings, unloaded_scanner};
+use crate::running_every_check_in_order::the_built_in_policies::policy_forbidden_strings::check_forbidden_strings;
 /// The name-description check,
 /// one policy of its own file.
 use crate::running_every_check_in_order::the_built_in_policies::policy_name_description::check_name_description;
@@ -115,14 +111,14 @@ use crate::running_every_check_in_order::the_built_in_policies::the_answers_a_po
     fact_unavailable,
     rejected,
 };
+/// The facts interface every check asks.
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// Where a command runs,
 ///  and the directory Git works in.
 use crate::repo_read::repository_location::{
     RepositoryLocation,
     effective_directory,
 };
-/// The facts interface every check asks.
-use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// The worktree's top level.
 use crate::worktree::worktree_identity::worktree_root;
 /// What:

@@ -27,6 +27,8 @@ use crate::command::command_clean::{
 };
 /// Which nested Git repositories that answer says the clean would delete.
 use crate::command::command_clean_nested_repositories::nested_repositories_the_clean_deletes;
+/// The linked-worktree rule core.
+use crate::command::the_guarded_commands::GuardedCommand;
 use crate::command::rule_linked_worktree::LINKED_WORKTREE_REQUIRED_CODE;
 /// The notice that names where a saved nested repository went,
 ///  and the rejection when it could not be moved there.
@@ -35,19 +37,14 @@ use crate::command::rule_linked_worktree_nested_repository_messages::{
     nested_repository_not_saved_message,
     saved_nested_repository_notice,
 };
-/// The linked-worktree rule core.
-use crate::command::the_guarded_commands::GuardedCommand;
 /// The bound on the folder of saved copies applied after a save.
 use crate::conflict::conflict_sides::{
     SavedCopy,
     prune_after_save,
 };
-use crate::conflict::discard_audit::{
-    record_audit,
-    record_audit_with_copies,
-};
 /// The record of every decision.
 use crate::conflict::discard_audit_record::AuditOutcome;
+use crate::conflict::discard_audit::{record_audit, record_audit_with_copies};
 /// The move of a nested repository the clean would delete.
 use crate::conflict::discarded_nested_repository::set_nested_repositories_aside;
 /// The limits of the folder of saved copies.
@@ -61,14 +58,14 @@ use crate::running_every_check_in_order::the_built_in_policies::the_answers_a_po
     clean,
     rejected,
 };
+/// The facts interface every check asks.
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// Where the command runs inside its worktree,
 ///  which is the directory Git prints a clean's names from.
 use crate::repo_read::repository_location::{
     RepositoryLocation,
     effective_directory,
 };
-/// The facts interface every check asks.
-use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// The Git directories of an identity,
 ///  for naming the place saved copies live and the worktree the paths are below.
 use crate::worktree::worktree_identity::{

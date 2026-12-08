@@ -45,10 +45,8 @@ use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::t
     shipped_checks,
 };
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::LifecycleContent;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::{
-    FindingEvent,
-    PolicyEvent,
-};
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::{FindingEvent, PolicyEvent};
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::render_policy_events;
 use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
     PolicyId,
     Severity,
@@ -200,7 +198,7 @@ fn not_at_root(
 fn unprepared_final_newline() -> PolicyEvent {
     return PolicyEvent::EngineFailure {
         code: EngineFailureCode::ContentUnavailable,
-        hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::EngineFailureHint::OfCode,
+        hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::OfCode,
         message: String::from("the scripted facts prepare no candidates"),
         trigger: Some(Trigger::PreForward),
         policy: Some(PolicyId::FinalNewline),
@@ -346,7 +344,7 @@ fn read_only_commands_skip_configuration_and_refusals() {
                     0,
                     &[PolicyEvent::EngineFailure {
                         code: EngineFailureCode::ContentUnavailable,
-                        hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::EngineFailureHint::OfCode,
+                        hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::OfCode,
                         message: String::from("no location answer"),
                         trigger: Some(Trigger::PreForward),
                         policy: Some(PolicyId::RequireRoot),
@@ -603,7 +601,7 @@ fn configuration_selects_the_policies_of_a_guarded_command() {
                     0,
                     &[PolicyEvent::EngineFailure {
                         code: EngineFailureCode::ContentUnavailable,
-                        hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::EngineFailureHint::OfCode,
+                        hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::OfCode,
                         message: String::from("the scripted facts prepare no candidates"),
                         trigger: Some(Trigger::PreForward),
                         policy: Some(PolicyId::MarkdownAutofix),

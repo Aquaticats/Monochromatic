@@ -45,7 +45,7 @@
 //!  Each entry's reason is on the entry.
 //!  Two statements are excused,
 //!  both re-exporting the names of an inline `mod other` body that only a build for another platform compiles:
-//!  `conflict/discarded_store.rs` line 44 and `worktree/worktree_ladder.rs` line 116.
+//!  `conflict/discarded_store.rs` line 46 and `worktree/worktree_ladder.rs` line 124.
 //!  A third statement the round expected to excuse,
 //!  the `#[cfg(test)] pub use super::{...}` of
 //!  `worktree_clone_forced_removal/the_copy_taken_out_of_a_namespace.rs`,
@@ -121,7 +121,7 @@ struct Excused {
 const EXCUSES: &[Excused] = &[
     Excused {
         file: "conflict/discarded_store.rs",
-        line: 44,
+        line: 46,
         why: "it re-exports the names of an inline `mod other` body that only a build for another platform compiles, \
               and no path can name a module inside a body the crate's own tree does not reach; removing it takes \
               moving those three names into a file the tree reaches, which changes what a non-unix build exports \
@@ -129,7 +129,7 @@ const EXCUSES: &[Excused] = &[
     },
     Excused {
         file: "worktree/worktree_ladder.rs",
-        line: 116,
+        line: 124,
         why: "it re-exports the names of an inline `mod other` body that only a build for a system without btrfs \
               subvolumes compiles, and removing it takes moving those four names into a file the tree reaches, \
               which changes what such a build exports",

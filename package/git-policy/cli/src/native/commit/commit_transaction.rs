@@ -42,13 +42,10 @@ use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::t
 };
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::LifecycleContent;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repeating_a_pass_until_it_settles::Convergence;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::PolicyEvent;
-use crate::running_every_check_in_order::the_built_in_policies::policy_forbidden_strings::default_scanner_settings;
-use crate::repo_read::repository_facts::RepositoryFacts;
-use crate::transaction::transaction_git::{
-    GitContext,
-    GitFailure,
-};
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
+use crate::running_every_check_in_order::the_built_in_policies::policy_forbidden_strings_scanner::default_scanner_settings;
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+use crate::transaction::transaction_git_request_and_reply_types::{GitContext, GitFailure};
 use crate::transaction::transaction_journal::{
     Base,
     Conclusion,
