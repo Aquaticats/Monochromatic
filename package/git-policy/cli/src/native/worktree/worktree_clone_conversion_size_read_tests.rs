@@ -799,7 +799,7 @@ fn no_process_wide_slot_holds_the_read_beside_the_check() {
     // The field is read without its blanks, so the type rustfmt puts on the next line reads as the same field.
     let ladder_code: String = ladder.split_whitespace().collect();
     assert!(
-        ladder_code.contains("pub(crate)sizes_beside:Option<crate::worktree::worktree_clone_conversion_size_read::SizeReadBesideTheCheck>"),
+        ladder_code.contains("pub(crate)sizes_beside:Option<crate::worktree::worktree_clone_conversion_size_read_answer::SizeReadBesideTheCheck>"),
         "the add owns its read"
     );
 }

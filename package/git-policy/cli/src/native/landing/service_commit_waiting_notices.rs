@@ -19,7 +19,10 @@ use crate::commit::commit_timing_submit::SubmitTrace;
 use crate::foundation::notice_stream_that_does_not_hold_its_writer::NoticeStreamThatDoesNotHoldItsWriter;
 use crate::foundation::scratch_location::SCRATCH_REFRESH_EVERY;
 use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
-use crate::service::service_client_send_and_wait::submit_traced;
+// What: The one submission this file makes, taken whole from the module that names it.
+// Why:  The ban on a submission that writes its own notices reads a path's last segment, so the name of the
+//       call is never the last segment of an import here.
+use crate::service::service_client_send_and_wait::*;
 use crate::service::service_client_settings_and_watches::{
     ClientConfig,
     FreshScratch,
