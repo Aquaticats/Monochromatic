@@ -86,23 +86,20 @@ so no placement row is added.
 
 ## What the command printed after the change
 
-The command was read once from this branch's tree and once from `main`'s,
-each after the merges that brought two later landings to the crate:
-the one that lifted the `native/` level,
-the one that took the last re-exports outside index files out,
-and the rounds that cut other loops.
-The tip prints nine loops between files and `main` ten,
-holding 93 release files in a loop at the tip and 96 on `main`,
-and the loop the tip no longer prints is the three-file one above,
-now spelled `worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs`,
-`worktree/worktree_removal_git_work_it_would_destroy.rs` and `worktree/worktree_removal_second_look.rs`.
-Every other loop is one both trees hold,
-with the same uses inside it,
-and neither tree prints a loop holding any of these three files.
+The command was read from this branch's tree and from the `main` it merged,
+each from its own checkout and each in its own transient scope.
+On the same tree but for this round's five files,
+`main` at the merge prints six loops between files holding 43 release files,
+and the tip prints five holding 40:
+the loop that is gone is the three-file one above,
+and no other loop changes its files or its uses inside.
+It is spelled `worktree/worktree_removal_a_worktree_inside_keeps_the_outer_one.rs`,
+`worktree/worktree_removal_git_work_it_would_destroy.rs` and `worktree/worktree_removal_second_look.rs`,
+and neither reading holds a loop with any of those three files.
 
-The pairs of target folders that use each other are the same 105 on both trees,
-and every direction of a pair names the same number of uses,
-2,478 uses inside pairs on both.
+The pairs of target folders that use each other are the same 105 on both readings,
+and every direction of a pair names the same uses:
+2,480 uses inside pairs on both.
 One direction names three other paths,
 and they are the three names this round moved.
 `main` keeps them under the module `crate::worktree::worktree_removal_second_look`,
@@ -110,29 +107,32 @@ as `nested_worktree_reason`,
 `nested_worktree_reason_of_every_registration`
 and `worktrees_inside`;
 the tip keeps the same three names in `crate::worktree::worktree_removal_a_worktree_inside_keeps_the_outer_one`.
-Two of the 105 pairs change the word that ends them,
+Three of the 105 pairs change the word that ends them,
 from `CODE` to `ROW`,
-and they are the two whose file loop is the one this round cut:
+and the loop this round cut is what held them:
+`cli/after_commit_work_of_the_service` with `cli/removing_a_linked_worktree`,
 `cli/making_a_worktree_quickly` with `cli/removing_a_linked_worktree`,
 and `cli/removing_a_linked_worktree` with `cli/the_snapshots_a_removal_takes_before_it_goes`.
-`main` reads 77 pairs ended by a change of code and 28 by a row,
-the tip 75 and 30;
-no pair is new and no use inside a pair is new,
+No pair is new and no use inside a pair is new,
 so nothing rises here except that word,
-which rises because the loop that held those two pairs is gone.
+which rises because the loop that held those three pairs is gone;
+the other rounds of the untangling have cut the others.
 
-The rest of both readings is the same:
-4,574 source files,
+Everything else the two readings print is equal:
+4,575 source files,
 2,575 the build compiles,
-24,473 uses followed,
+24,472 uses followed,
+29,629 paths written,
 78 files at no placed path,
 8 uses the reading cannot follow,
-1,255 uses naming a file no placement covers,
-32 naming a file only tests compile,
 one folder loop and one group loop.
 The command still exits 1,
 because the other loops between files and the folder loop and the group loop stand,
 and none of those is this round's to end.
+`main` has cut loops of its own since this branch's last merge,
+so a reading of `main` taken later prints fewer loops than the base here;
+that is another round's work,
+not this one's.
 
 ## The ledger, and the control that reads it
 
