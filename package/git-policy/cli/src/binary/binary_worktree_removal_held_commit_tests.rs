@@ -1523,7 +1523,7 @@ fn the_landing_merge_control(
             eprintln!(
                 "[handed-over-removal] that process: {}",
                 the_process_the_merge_named(said.as_str())
-                    .unwrap_or_else(|| String::from("it had gone when this reading asked"))
+                    .unwrap_or_else(|| return String::from("it had gone when this reading asked"))
             );
             true
         }
