@@ -1476,6 +1476,22 @@ await describe({
       },
     },),
 
+    it({
+      name: 'a const fn of the body is one declaration of its name, so the line that names it stays left out',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         One body whose two functions each write `const` before their own keyword, which is one declaration each.
+         */
+        const reading = oneTextRead({ text: 'mod other {\n'
+          + '    pub const fn constant() {}\n'
+          + '    pub const unsafe fn unsafely() {}\n'
+          + '}\n'
+          + 'pub use other::{constant, unsafely};\n', },);
+        expect(reading.reason,).toBe('no re-export stands outside an index file',);
+      },
+    },),
+
     //endregion An item of the body, found rather than concluded
   ],
 },);

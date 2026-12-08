@@ -23,12 +23,15 @@ import { useTreeAt, } from './the-crate-split-loops-use-declaration.ts';
    the name with no body;
  - the walk reaches the body the glob opens, and that body declares no module with no body of its own and holds no `use`
    that carries a visibility;
- - the last name of a path is declared by an item keyword written in the body the walk stands in, or by a `mod` of that
-   name with a body of its own, and no macro stands in that body.
+ - the last name of a path is declared exactly once in the body the walk stands in, by an item keyword written in it or
+   by a `mod` of that name with a body of its own, and that body holds no `use` that carries a visibility and no macro.
 
  Everything else answers "not certain": two bodies of one name, a `mod` with no body anywhere in the body walked, a
  name the body writes more than once, the last name arriving by `use` or standing nowhere, and a body holding a
  `macro_rules!` body, whose text this reading cannot know. A statement that is not certain counts.
+
+ No gate (`#[cfg]`) is read: a body declared under one gate and a statement that names it under another are read as if
+ both stood on one build.
 
  @param segments - the entry's segments, the optional `self` already dropped
 
@@ -136,30 +139,41 @@ function staysInsideAnInlineBody({
   if (last === undefined)
     return false;
   /**
-   Whether that body declares the name by an item keyword written in it, which is the only way a name is a name of this
-   file rather than another file's: an import of it, a module of it with no body, or nothing at all counts.
+   The items of that name the body writes by an item keyword, which is the only way a name is a name of this file rather
+   than another file's.
    */
-  const declaresTheItem = shape.items
-    .some(function inThisBody(item) {
+  const itemsOfTheName = shape.items
+    .filter(function inThisBody(item) {
       return (item.enclosing === walked.body) && (item.name === last);
     },);
   /**
-   Whether that body declares the name as a body of its own, which a path ending on it reaches inside the file too.
+   The `mod` declarations of that name the body writes, each with a body of its own or naming a file.
    */
-  const declaresTheBody = shape.declarations
-    .some(function inThisBody(declaration) {
-      /**
-       Whether this declaration is that name, written with a body of its own where the walk stands.
-       */
-      const here = declaration.enclosing === walked.body;
-      /**
-       Whether this declaration writes the name the path ends on.
-       */
-      const isTheName = declaration.name === last;
-      if (!(here && isTheName))
-        return false;
+  const modulesOfTheName = shape.declarations
+    .filter(function inThisBody(declaration) {
+      return (declaration.enclosing === walked.body) && (declaration.name === last);
+    },);
+  /**
+   Exactly one declaration of the name is the one arm this walk can answer for: two of them are two things a gate
+   chooses between, and one of the two can be another file's module, so a name the body writes more than once counts.
+   */
+  if ((itemsOfTheName.length + modulesOfTheName.length) !== 1)
+    return false;
+  /**
+   Whether that one declaration, when it is a `mod`, has a body of its own, which a path ending on it reaches inside the
+   file too; a `mod` with no body names another file.
+   */
+  const namesNoFile = modulesOfTheName
+    .every(function hasABody(declaration) {
       return !declaration.namesAFile;
     },);
+  /**
+   Whether that body imports nothing under a visibility of its own: such an import can write the same name under another
+   gate, and there the name is another file's. The shape keeps which bodies hold one and not which names it brings, so
+   any such import in the body makes the name count.
+   */
+  const publishesNoImport = !shape.publishedImportsHeldBy
+    .includes(walked.body,);
   /**
    Whether a macro whose text this reading cannot know stands in that body.
    */
@@ -167,7 +181,9 @@ function staysInsideAnInlineBody({
     body: walked.body,
     shape,
   },);
-  return (declaresTheItem || declaresTheBody) && holdsNoMacro;
+  return namesNoFile
+    && publishesNoImport
+    && holdsNoMacro;
 }
 
 /**

@@ -129,6 +129,58 @@ const PROGRAM_FILE_PATH = `package/git-policy/cli/src/native/${PROGRAM_FOLDER}/$
 const LIFTED_LIBRARIES_PATH = 'package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json';
 
 /**
+ The path of the file that names the shelf of every target folder, under the fixture's root.
+ */
+const GROUP_FILE_PATH = 'package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json';
+
+/**
+ The file that names the shelf of each target folder the fixture's rows name, and the libraries it lifts.
+
+ The fifth fact reads a target folder's place from this file as round 7 does, and a row whose folder it holds no row for is
+ a tree it refuses to read a path out of.
+
+ @returns the file's whole text
+
+ @example
+ ```ts
+ const text = groupFile();
+ ```
+ */
+function groupFile(): string {
+  return `${JSON.stringify(
+    {
+      target_folders: Object.fromEntries(LIFTED.map(function rowOf(library) {
+        return [
+          `${library}/${LIBRARY_TARGET_FOLDERS[library] ?? ''}`,
+          {
+            crate: library,
+            folder: LIBRARY_TARGET_FOLDERS[library] ?? '',
+            stands_under: library.split('-',)
+              .join('_',),
+            why: 'The fixture puts every folder of a lifted crate under no shelf above it.',
+            what_it_holds: 'The fixture\'s file of one folder.',
+          },
+        ];
+      },),),
+      libraries: Object.fromEntries(LIFTED.map(function entryOf(library) {
+        return [
+          library,
+          {
+            spelled_as: library.split('-',)
+              .join('_',),
+            stands: 'lifted',
+            holds_target_folders: true,
+            why: 'The fixture lifts this library.',
+          },
+        ];
+      },),),
+    },
+    undefined,
+    2,
+  )}\n`;
+}
+
+/**
  The path a library's file stands at while it is still inside the program crate, under the fixture's root.
 
  The move puts a library's files under `src/<crate>/<folder>/<file>.rs` in the program crate before the lift carries them
@@ -147,6 +199,30 @@ function libraryFilePathOf({ library, }: {
   readonly library: string;
 },): string {
   return `package/git-policy/cli/src/${library}/${LIBRARY_TARGET_FOLDERS[library] ?? ''}/${
+    LIBRARY_MODULES[library] ?? ''
+  }.rs`;
+}
+
+/**
+ The path a library's file stands at inside its own package once the lift has written it there, under the fixture's root.
+
+ A lift puts the file the move carried out of the crate at the path its placement names inside `package/<job>/core-rust`,
+ which is the state the fifth fact reads (`doc/planning/cli-git-source-layout-target-tree.md`,
+ "What the split's command reads once a library has left the crate").
+
+ @param library - the library whose file this is
+
+ @returns the file's path under the fixture's root
+
+ @example
+ ```ts
+ const path = libraryPlacedFilePathOf({ library: 'safe-file-saving' });
+ ```
+ */
+function libraryPlacedFilePathOf({ library, }: {
+  readonly library: string;
+},): string {
+  return `package/${library}/core-rust/src/${LIBRARY_TARGET_FOLDERS[library] ?? ''}/${
     LIBRARY_MODULES[library] ?? ''
   }.rs`;
 }
@@ -297,6 +373,10 @@ function fixtureFiles(): readonly FixtureFile[] {
       text: liftedLibrariesFile({ lifted: LIFTED, },),
     },
     {
+      path: GROUP_FILE_PATH,
+      text: groupFile(),
+    },
+    {
       path: PROGRAM_FILE_PATH,
       text: PROGRAM_FILE,
     },
@@ -309,6 +389,10 @@ function fixtureFiles(): readonly FixtureFile[] {
         {
           path: `package/${library}/core-rust/src/lib.rs`,
           text: LIBRARY_SOURCE,
+        },
+        {
+          path: libraryPlacedFilePathOf({ library, },),
+          text: LIBRARY_FILE,
         },
       ];
     },),

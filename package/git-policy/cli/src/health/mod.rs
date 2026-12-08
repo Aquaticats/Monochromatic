@@ -22,15 +22,16 @@
 //! - `external_hooks.rs`:
 //!   the configured external hooks,
 //!   read from the configuration snapshot.
+//! - `hooks_path_values.rs`:
+//!   pathnames as Git prints them,
+//!   the answer whether a hooks path is the wrapper's own,
+//!   and every value of `core.hooksPath` with its scope.
 //! - `traditional_hook_warning.rs`:
 //!   the non-blocking warning for a configured `core.hooksPath`,
 //!   decided from the configuration snapshot alone.
 //! - `lfs_shims.rs`:
 //!   the Git LFS shims a repository may hold,
 //!   recognized byte for byte.
-//! - `hooks_path_values.rs`:
-//!   pathnames as Git prints them,
-//!   and every value of `core.hooksPath` with its scope.
 //! - `doctor_config.rs`:
 //!   what the report reads from the configuration:
 //!   configured hooks and the retired `hooks` key.

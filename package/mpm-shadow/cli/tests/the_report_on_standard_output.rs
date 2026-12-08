@@ -787,10 +787,20 @@ fn a_toolchain_prune_dry_run_ends_on_the_fate_of_every_line() {
         "a dry run whose every line fits ends 0: {}",
         String::from_utf8_lossy(&output.stderr)
     );
+    // What: standard error, which carries this run's notices beside any word about the report.
+    // Why: this arm is about the fate of the report's lines, and a notice about this run's own work is not a word
+    //  about them: a prune that could not read a process of the account says one line here on a machine where one
+    //  hides what it runs (`tests/toolchain.rs` holds that state), and the only loss this arm is about is a report
+    //  that did not arrive.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(said).not.toContain('did not reach it whole');
+    // ```
+    let said: String = String::from_utf8_lossy(&output.stderr).to_string();
     assert!(
-        output.stderr.is_empty(),
-        "nothing is said about lines the stream took: {}",
-        String::from_utf8_lossy(&output.stderr)
+        !said.contains("did not reach it whole"),
+        "nothing is said about a report the stream took: {said}"
     );
     fcntl_setfl(&reading, OFlags::NONBLOCK).expect("read the pipe without waiting");
     let mut drained: Vec<u8> = Vec::new();

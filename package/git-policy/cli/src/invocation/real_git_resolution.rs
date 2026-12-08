@@ -24,7 +24,8 @@
 
 /// What:
 ///  `use super::...` imports the search,
-/// the inputs and the failure from the module that owns them,
+/// the inputs,
+/// the failure and the record it holds from the module that owns them,
 ///  the candidate verdicts,
 /// and the reader of the record.
 /// Why:
@@ -36,6 +37,7 @@
 /// ```
 use crate::invocation::real_git::{
     RealGitNotFound,
+    RecordedGit,
     ResolutionInputs,
     SearchedCandidate,
     search_path_for_real_git,
@@ -55,32 +57,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// What:
-///  The real Git a record names,
-///  with the verdict the `PATH` candidate checks gave it.
-/// Why:
-///   When the fallback is refused,
-///  the failure names the file the record was read from and the recorded path,
-///  so the person sees that the record was read and why it was not used.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type RecordedGit = { recordFile: string; candidate: SearchedCandidate };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct RecordedGit {
-    /// What:
-    ///  The file the path was read from:
-    ///  the record beside the worktree's socket,
-    ///  or an earlier release's unit text.
-    /// Why:
-    ///  The failure names it,
-    ///  so a person can read the record and see what it holds.
-    pub record_file: PathBuf,
-    /// The recorded path and the verdict about it.
-    pub candidate: SearchedCandidate,
-}
 
 /// What:
 ///  The real Git a resolution selected,

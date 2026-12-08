@@ -119,7 +119,7 @@ and certain means exactly three things:
   and then the first rule again one level down;
 - the last segment,
   or every entry of a brace list read entry by entry,
-  is a name the body the walk stands in DECLARES BY AN ITEM KEYWORD written in it
+  is a name the body the walk stands in declares by an item keyword written in it
   (`fn`,
   `struct`,
   `enum`,
@@ -131,6 +131,9 @@ and certain means exactly three things:
   with whatever visibility and attributes stand before the keyword),
   or a `mod` of that name with a body of its own;
   the walk finds that declaration and never concludes it from what the name is not,
+  the name is certain only when the body writes it exactly once
+  and holds no `use` that carries a visibility,
+  because a second declaration or such an import can be another file's name on another build,
   and a glob is certain only when the body it opens declares no module with no body of its own
   and holds no `use` that carries a visibility,
   because a glob publishes what the body re-exports.
@@ -152,6 +155,11 @@ whose text the reading cannot know;
 and any construct the walk has no arm for.
 The walk's fall-through answer is "counts",
 so an unknown shape cannot be excused.
+
+One thing the walk does not read is a gate:
+a body declared under one `cfg` and a statement that names it under another are read as if both stood on one build,
+so such a statement is left out when its body declares the name.
+The tree's two statements of this kind each stand under the gate their body stands under.
 
 `moduleShapeOf` (`bin/the-crate-split-rounds-left-inline-modules-in-a-text.ts`) reads what the walk stands on:
 it pairs the brackets the code opens and gives every `mod` declaration its name,
