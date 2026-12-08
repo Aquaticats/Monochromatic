@@ -415,13 +415,13 @@ async function writeFixtureFile({
 async function makeFixture({ where, }: {
   readonly where: string;
 },): Promise<string> {
-  for (const file of fixtureFiles()) {
+  await Promise.all(fixtureFiles().map(async function written(file) {
     await writeFixtureFile({
       root: where,
       path: file.path,
       text: file.text,
     },);
-  }
+  },),);
   return where;
 }
 
@@ -669,7 +669,7 @@ const commandProgram = join(
 function notDone(readings: readonly { readonly number: number; readonly done: boolean; readonly read: { readonly count: number } }[],): readonly number[] {
   return readings
     .filter(function open(reading) {
-      return !reading.done || reading.read.count === 0;
+      return (!reading.done) || (reading.read.count === 0);
     },)
     .map(function numberOf(reading) {
       return reading.number;
@@ -880,12 +880,14 @@ await describe({
           return planted9.round === 9;
         },);
         expect(fault,).toBeDefined();
+        if (fault === undefined)
+          throw new Error('the round 9 fault this case plants is not in the list',);
         /**
          What the command answered for the planted copy.
          */
         const outcome = await withPlantedTree({
           name: 'split-left-command-planted-',
-          plant: fault!.plant,
+          plant: fault.plant,
           read: runTheCommand,
         },);
         expect(outcome.status,).not.toBe(0,);

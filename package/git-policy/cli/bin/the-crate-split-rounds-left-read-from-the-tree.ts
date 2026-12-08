@@ -30,6 +30,7 @@ import {
 } from './native-gate-main.ts';
 import {
   readEveryRound,
+  ROUNDS_IN_THE_ORDER,
   type RoundReading,
 } from './the-crate-split-rounds-left-predicates.ts';
 
@@ -42,11 +43,6 @@ const repositoryOption = '--repository';
  How the command is called, which a refusal prints.
  */
 const usage = `usage: split:left [${repositoryOption} <path>]`;
-
-/**
- How many rounds the order holds, which the summary line counts against.
- */
-const ROUNDS_IN_THE_ORDER = 13;
 
 /**
  The line one round's reading prints.
@@ -70,15 +66,21 @@ export function lineOf({ reading, }: {
   /**
    Whether this line may read done: the predicate's own answer, with a reading behind it.
    */
-  const done = reading.done && reading.read.count > 0;
+  const done = reading.done && (reading.read
+    .count
+    > 0);
   /**
    What the predicate read, which every line names.
    */
-  const read = `read ${String(reading.read.count,)} ${reading.read.noun}`;
+  const read = `read ${String(reading.read
+    .count,)} ${reading.read
+      .noun}`;
   /**
    Why the line reads as it does, with a predicate that read nothing saying that first.
    */
-  const reason = reading.read.count === 0
+  const reason = reading.read
+    .count
+    === 0
     ? `nothing was read, so nothing is proved; ${reading.reason}`
     : reading.reason;
   /**
@@ -86,7 +88,10 @@ export function lineOf({ reading, }: {
    */
   const failed = reading.toolFailure === undefined ? '' : `; its tool failed: ${reading.toolFailure}`;
   return `round ${String(reading.number,)} ${reading.round}: ${done ? 'done' : 'not done'} (${
-    [read, reason,].join('; ',)
+    [
+      read,
+      reason,
+    ].join('; ',)
   }${failed})`;
 }
 
@@ -107,10 +112,13 @@ async function main(): Promise<number> {
    The command line, which only points this reading at another copy of the tree.
    */
   const options = gateOptions({
-    argv: process.argv.slice(2,),
+    argv: process.argv
+      .slice(2,),
     knownOptions: [repositoryOption,],
   },);
-  if (options.positionals.length > 0)
+  if (options.positionals
+    .length
+    > 0)
     throw new NativeGateError(`split:left takes no positional words. ${usage}`,);
   /**
    The repository whose tree is read, which is this checkout unless the caller names another.
@@ -138,14 +146,19 @@ async function main(): Promise<number> {
     );
   }
   /**
-   How many rounds read done from a reading that read something.
+   How many rounds read done from a reading that read something, printed as each line is written.
    */
-  let done = 0;
-  for (const reading of readings) {
-    printLine(lineOf({ reading, },),);
-    if (reading.done && reading.read.count > 0)
-      done += 1;
-  }
+  const done = readings
+    .map(function printed(reading) {
+      printLine(lineOf({ reading, },),);
+      return reading;
+    },)
+    .filter(function readDone(reading) {
+      return reading.done && (reading.read
+        .count
+        > 0);
+    },)
+    .length;
   printLine(
     `thirteen rounds: ${String(done,)} read done, ${String(ROUNDS_IN_THE_ORDER - done,)} not done`,
   );
