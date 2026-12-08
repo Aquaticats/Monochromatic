@@ -1845,6 +1845,7 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
     let next: string = rewriteText({
       text,
       folder: oldFolder,
+      sourceFolder: options.sourceFolder,
       placements,
       paths,
       reexports,
@@ -2715,9 +2716,10 @@ function productionTextOf({ text, path }: {
  const next = rewriteText({ text, folder: 'lock', placements, paths, bareFolder: true });
  ```
  */
-export function rewriteText({ text, folder, placements, paths, reexports = [], superRewrites = [], pathAttributes = [], includes = new Map(), bareFolder, }: {
+export function rewriteText({ text, folder, sourceFolder = folder, placements, paths, reexports = [], superRewrites = [], pathAttributes = [], includes = new Map(), bareFolder, }: {
   readonly text: string;
   readonly folder: string;
+  readonly sourceFolder?: string | undefined;
   readonly placements: readonly FilePlacement[];
   readonly paths: readonly PathRewrite[];
   readonly reexports?: readonly PathRewrite[] | undefined;
@@ -2736,9 +2738,21 @@ export function rewriteText({ text, folder, placements, paths, reexports = [], s
   }
   for (const path of [...pathAttributes, ...superRewrites, ...reexports, ...paths,]) next = next.split(path.from,).join(path.to,);
   for (const placement of placements) {
+    /**
+     The folders between the moved folder and the file, which a file of a nested folder carries in its crate path: a
+     module of `health/doctor_zfs_route` is named `health::doctor_zfs_route::<module>`, not `health::<module>`.
+     */
+    const nested: string = relative(
+      sourceFolder,
+      dirname(placement.source,),
+    );
+    const named: string = [
+      ...nested === '' ? [] : nested.split('/',),
+      placement.module,
+    ].join('::',);
     next = next.replaceAll(
       new RegExp(
-        `(?<![A-Za-z0-9_])${escapeForRegExp({ text: folder, },)}::${escapeForRegExp({ text: placement.module, },)}(?![A-Za-z0-9_])`,
+        `(?<![A-Za-z0-9_])${escapeForRegExp({ text: `${folder}::${named}`, },)}(?![A-Za-z0-9_])`,
         'gu',
       ),
       modulePathOf({ placement, },),
@@ -4847,62 +4861,59 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
   }
   if ((words[0] === 'uses' || words[0] === 'missing-link') && words[2] === '->' && words.length === 4) {
     /**
-     Each end of the line, as the line writes it: a word spelling the moved folder or a folder inside it is the end this
+     Each end of the line, as the line writes it: a word spelling the moved folder or a folder inside it is an end this
      move carries.
      */
     const left: string = words[1] ?? '';
     const right: string = words[3] ?? '';
     const leftIsInside: boolean = left.startsWith(`${oldPath}/`,);
     const rightIsInside: boolean = right.startsWith(`${oldPath}/`,);
-    if (leftIsInside !== rightIsInside) {
+    if (leftIsInside || rightIsInside) {
       /**
-       The folder inside the moved one that the line names, which this move carries with the folder that holds it.
+       One end names a folder inside the moved one, which this move carries with the folder that holds it, and the other
+       stands where it is: the line becomes one for each target folder the nested folder's files take, and the
+       reconciliation writes the final pair from the folder graph.
        */
+      const movedEnd: 'left' | 'right' = leftIsInside ? 'left' : 'right';
       const nested: string = (leftIsInside ? left : right).slice(oldPath.length + 1,);
-      /**
-       The files of that nested folder this move places, whose target folders the line becomes one of.
-       */
       const nestedPlacements: readonly FilePlacement[] = placements.filter(function isInTheNestedFolder(placement): boolean {
         return placement.source.startsWith(`${sourceFolder}/${nested}/`,);
       },);
-      if (nestedPlacements.length > 0) {
-        /**
-         Which end the move carries, and the folder at the line's other end, which the proof reads.
-         */
-        const movedEnd: 'left' | 'right' = leftIsInside ? 'left' : 'right';
-        const other: string = leftIsInside ? right : left;
-        const folder: string = other.replace(/^src\//u, '',);
-        const written: string[] = [];
-        const added: AddedAllowLine[] = [];
-        for (const target of targetsOf({ placements: nestedPlacements, },)) {
-          const named: string = `src/${folderPaths.get(target,) ?? target}`;
-          const proof: { readonly usedBy: readonly string[]; readonly stoodBefore: readonly string[]; } = useProof({
-            placements: nestedPlacements,
-            oldSourceText,
-            folder,
-            target,
-            movedEnd,
-            sourceFolder,
-            crateRoot,
-            splitIndexes,
-            sourceRoot,
-          },);
-          if (proof.usedBy.length === 0) continue;
-          const next: string = movedEnd === 'right'
-            ? `${words[0]} ${other} -> ${named}`
-            : `${words[0]} ${named} -> ${other}`;
-          if (written.length === 0) {
-            written.push(next,);
-            continue;
-          }
+      const other: string = leftIsInside ? right : left;
+      const folder: string = other.replace(/^src\//u, '',);
+      /**
+       The line each target folder the nested folder's files take needs, the first taking the old line's place and the
+       rest reported as added with the pair that proves them.
+       */
+      const written: string[] = [];
+      const added: AddedAllowLine[] = [];
+      for (const target of targetsOf({ placements: nestedPlacements, },)) {
+        const named: string = `src/${folderPaths.get(target,) ?? target}`;
+        const proof: { readonly usedBy: readonly string[]; readonly stoodBefore: readonly string[]; } = useProof({
+          placements: nestedPlacements,
+          oldSourceText,
+          folder,
+          target,
+          movedEnd,
+          sourceFolder,
+          crateRoot,
+          splitIndexes,
+          sourceRoot,
+        },);
+        if (proof.usedBy.length === 0) continue;
+        const next: string = movedEnd === 'right' ? `${words[0]} ${other} -> ${named}` : `${words[0]} ${named} -> ${other}`;
+        if (written.length === 0) {
           written.push(next,);
-          added.push({
-            line: next,
-            usedBy: proof.usedBy,
-            stoodBefore: proof.stoodBefore,
-          },);
+          continue;
         }
-        if (written.length === 0) return { lines: [], added: [], };
+        written.push(next,);
+        added.push({
+          line: next,
+          usedBy: proof.usedBy,
+          stoodBefore: proof.stoodBefore,
+        },);
+      }
+      if (written.length > 0) {
         return {
           lines: written,
           added,
@@ -5077,7 +5088,7 @@ function useProof({ placements, oldSourceText, folder, target, movedEnd, sourceF
       ...movedModules.map(function modulePath(placement): { readonly name: string; readonly stoodAt: string; } {
         return {
           name: `${modulePathOfFolder({
-            path: sourceFolder,
+            path: dirname(placement.source,),
             sourceRoot,
           },).split('/',).join('::',)}::${placement.module}`,
           stoodAt: `src/${placement.source}`,
@@ -5089,7 +5100,7 @@ function useProof({ placements, oldSourceText, folder, target, movedEnd, sourceF
         return split.reexportedNames.map(function each(name): { readonly name: string; readonly stoodAt: string; } {
           return {
             name: `${modulePathOfFolder({
-              path: sourceFolder,
+              path: dirname(split.source,),
               sourceRoot,
             },).split('/',).join('::',)}::${name}`,
             stoodAt: `src/${split.source}`,
