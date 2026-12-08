@@ -859,6 +859,31 @@ await describe({
     },),
 
     it({
+      name: 'round 3 reads done on a file-rule allow list that was read and holds no entry',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The reading of round 3 for a fixture whose file-loop allow list holds no entry at all.
+         */
+        const readings = await withPlantedTree({
+          name: 'split-left-empty-file-rule-',
+          plant: async function emptied(root) {
+            await writeFixtureFile({
+              root,
+              path: 'package/git-policy/cli/layout-allow-list/file-rule.txt',
+              text: '# The file loops the allow list tolerates.\n',
+            },);
+          },
+          read: readRounds,
+        },);
+        expect(notDone(readings,),).toEqual([],);
+        expect(readings[2]?.done,).toBe(true,);
+        expect(readings[2]?.read.count,).toBe(1,);
+        expect(readings[2]?.reason,).toContain('holds 0 entries, none of them a file loop',);
+      },
+    },),
+
+    it({
       name: 'round 2 reads the linter answering with a processing failure, which is the shape this repository has',
       timeout: CASE_TIMEOUT_MS,
       async fn() {
