@@ -47,18 +47,11 @@
 //! export const drainScratchSteps = () => facts.splice(0);
 //! ```
 
-/// Escaping of a word inside a JSON string.
-use crate::foundation::json_record::quote;
 /// The shape of what one build of the scratch commit saw,
 /// which this file keeps a list of.
-use crate::service::service_timing_records::{
-    ScratchStepFacts,
-    SeenProgram,
-};
+use crate::service::service_timing_records::ScratchStepFacts;
 /// A lock around the shared list.
 use std::sync::Mutex;
-/// Time spans and the ceiling of the step.
-use std::time::Duration;
 
 /// The facts of this process since a record last took them,
 /// in the order the builds ended.
@@ -98,83 +91,6 @@ pub fn drain_scratch_steps() -> Vec<ScratchStepFacts> {
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     return std::mem::take(&mut *kept);
-}
-
-/// One figure as the record states it:
-/// a number of milliseconds,
-/// or `null`.
-fn millis(word: Option<Duration>) -> String {
-    return match word {
-        Some(span) => span.as_millis().to_string(),
-        None => String::from("null"),
-    };
-}
-
-/// What:
-///  One program below the step as a JSON object:
-/// `{"name":"ssh-keygen","seenMs":1200}`.
-/// Why:
-///   `scratch_steps_json` joins them into the entry's list.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.stringify({ name, seenMs: seen })
-/// ```
-fn seen_json(program: &SeenProgram) -> String {
-    return format!(
-        "{{\"name\":{},\"seenMs\":{}}}",
-        quote(program.name.as_str()),
-        program.seen.as_millis()
-    );
-}
-
-/// What:
-///  One build's facts as a JSON object.
-/// Why:
-///   The client's timing record carries one entry per build under `scratchSteps`,
-/// and an entry says of every figure what it is.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.stringify({ ceilingMs, armed, stoppedAfterMs, heldAfterCeilingMs, stallCeilingMs, noticeMs, wroteMs, linesDropped, looks, looksFound, below, belowCpuMs, belowUnlisted, belowUnended, blindLooks, blockedLooks })
-/// ```
-fn facts_json(facts: &ScratchStepFacts) -> String {
-    let names: Vec<String> = facts.below.iter().map(seen_json).collect();
-    return format!(
-        "{{\"ceilingMs\":{},\"armed\":{},\"stoppedAfterMs\":{},\"heldAfterCeilingMs\":{},\"stallCeilingMs\":{},\"noticeMs\":{},\"wroteMs\":{},\"linesDropped\":{},\"looks\":{},\"looksFound\":{},\"below\":[{}],\"belowCpuMs\":{},\"belowUnlisted\":{},\"belowUnended\":{},\"blindLooks\":{},\"blockedLooks\":{}}}",
-        millis(facts.ceiling),
-        facts.armed,
-        millis(facts.stopped_after),
-        millis(facts.held_after_ceiling),
-        millis(facts.stall_ceiling),
-        facts.notice.as_millis(),
-        facts.wrote.as_millis(),
-        facts.lines_dropped,
-        facts.looks,
-        facts.looks_found,
-        names.join(","),
-        facts.below_cpu.as_millis(),
-        facts.below_unlisted,
-        facts.below_unended,
-        facts.blind_looks,
-        facts.blocked_looks,
-    );
-}
-
-/// What:
-///  The entries as a JSON array,
-/// in the order given.
-/// Why:
-///   The record carries it under `scratchSteps`,
-/// which is empty for a commit that ran no scratch `git commit`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.stringify(entries)
-/// ```
-pub fn scratch_steps_json(entries: &[ScratchStepFacts]) -> String {
-    let members: Vec<String> = entries.iter().map(facts_json).collect();
-    return format!("[{}]", members.join(","));
 }
 
 /// The ledger,
