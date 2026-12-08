@@ -635,6 +635,7 @@ name = "git-policy-cli-fuzz"
 version = "0.0.0"
 dependencies = [
  "libfuzzer-sys",
+ "monochromatic-dependent-version-bump-check",
  "monochromatic-git-policy-cli",
  "monochromatic-jsonc-edit",
  "monochromatic-lint",
@@ -1409,6 +1410,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-dependent-version-bump-check"
+version = "0.1.0"
+dependencies = [
+ "monochromatic-jsonc-edit",
+]
+
+[[package]]
 name = "monochromatic-git-policy-cli"
 version = "0.6.1-alpha.67"
 dependencies = [
@@ -1424,6 +1432,7 @@ dependencies = [
  "libc",
  "miniz_oxide",
  "monochromatic-catalog-specifier",
+ "monochromatic-dependent-version-bump-check",
  "monochromatic-jsonc-edit",
  "monochromatic-lint",
  "monochromatic-zfs-request-to-openzfs-kernel-device",
