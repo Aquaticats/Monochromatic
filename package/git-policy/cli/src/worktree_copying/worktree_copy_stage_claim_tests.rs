@@ -16,12 +16,12 @@ use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
 /// The ceiling one child of a test is given,
 /// which is the crate's own bound for the `bash` this file starts.
-use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::git_context;

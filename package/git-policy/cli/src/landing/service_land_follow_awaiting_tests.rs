@@ -14,7 +14,7 @@ use crate::landing::service_land_follow::index_reset::reset_entries;
 use crate::landing::service_land_follow::index_reset::reset_entries_awaiting;
 use crate::landing::service_land_follow_index_reset_paths::derived_names;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_output;
 use crate::testing::test_support::git_context;
 use std::path::PathBuf;
