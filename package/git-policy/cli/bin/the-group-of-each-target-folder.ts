@@ -4,10 +4,10 @@
 
  What the record holds, and why a shelf is a group or an entry of one folder, is
  `layout-placement/the-group-of-each-target-folder.json` and `layout-placement/README.md`. This module reads those two
- files and the placement data, and answers with every way they disagree:
+ files, the placement data and the rows under `layout-placement/decided/`, and answers with every way they disagree:
 
- - a target folder the placement data holds and the record has no row for,
- - a row or a child that names a folder the placement data does not hold,
+ - a target folder one of those four sources names and the record has no row for,
+ - a row or a child that names a folder none of them holds,
  - a group that holds one folder only,
  - a name that is not a Rust module name,
  - a row whose shelf is not the shelf that names it,
@@ -21,6 +21,7 @@ import {
   isAnObject,
   memberOf,
 } from './the-crate-split-rounds-left-data-shapes.ts';
+import { decidedRowsOf, } from './the-crate-split-rounds-left-decided-rows.ts';
 import { readText, } from './the-crate-split-rounds-left-sources.ts';
 
 //region Where the records stand
@@ -41,6 +42,11 @@ export const THE_LIFTED_LIBRARIES: string
  The plan's placement data, whose `after_the_reformat` rows name every target folder the record must hold.
  */
 export const THE_PLACEMENT_DATA: string = 'doc/planning/cli-git-source-layout-groups.json';
+
+/**
+ The rows the coordinating session decided, whose target folders the record must hold like any other.
+ */
+export const THE_DECIDED_ROWS: string = 'package/git-policy/cli/layout-placement/decided';
 
 //endregion Where the records stand
 
@@ -90,10 +96,10 @@ export type TheGroupOfEachTargetFolder = {
 };
 
 /**
- The three lists the placement data and the lifts file give the check.
+ The lists the placement data, the decided rows and the lifts file give the check.
  */
 export type PlacementLists = {
-  /** every target folder, written `crate/folder` */
+  /** every target folder the four row sources name, written `crate/folder` */
   readonly targets: ReadonlySet<string>;
   /** the crate names that fold into the program */
   readonly folded: ReadonlySet<string>;
@@ -182,7 +188,7 @@ export class TheGroupOfEachTargetFolderError extends Error {
    */
   constructor(findings: readonly string[],) {
     super([
-      `${THE_GROUP_FILE} does not hold what the placement data and the lifts file ask of it:`,
+      `${THE_GROUP_FILE} does not hold what the placement data, the decided rows and the lifts file ask of it:`,
       ...findings.map(function oneLine(finding) {
         return `  ${finding}`;
       },),
@@ -285,6 +291,38 @@ export function targetFoldersOf({
 }
 
 /**
+ The target folders the decided rows give, each written `crate/folder`.
+
+ A decided row places a file the placement data's rules do not reach, and the folder it names is a target folder like any
+ other. A row whose folder is empty places a file at its crate's root, which is no target folder.
+
+ @param decided - every decided row, as `decidedRowsOf` reads them
+
+ @returns the target folders those rows name
+
+ @example
+ ```ts
+ const targets = decidedTargetFoldersOf({ decided: await decidedRowsOf({ root: '/repo' }) });
+ ```
+ */
+export function decidedTargetFoldersOf({
+  decided,
+}: {
+  readonly decided: ReadonlyMap<string, { readonly crate: string; readonly folder: string }>;
+},): ReadonlySet<string> {
+  /**
+   The folders those rows send a file to.
+   */
+  const targets = new Set<string>();
+  for (const row of decided.values()) {
+    if (row.folder === '' || row.crate === '')
+      continue;
+    targets.add(`${row.crate}/${row.folder}`,);
+  }
+  return targets;
+}
+
+/**
  Read the two lists the lifts file holds.
 
  @param parsed - the lifts file as it parsed
@@ -383,11 +421,11 @@ function rowOfRecord({
 }
 
 /**
- Read the record, the placement data and the lifts file from one repository root.
+ Read the record, the placement data, the decided rows and the lifts file from one repository root.
 
- @param root - repository root both records are read from
+ @param root - repository root every one of them is read from
 
- @returns the record as a reading uses it, and the lists the placement data and the lifts file give
+ @returns the record as a reading uses it, and the lists the placement data, the decided rows and the lifts file give
 
  @throws TheGroupOfEachTargetFolderError when a file cannot be read or holds no object
 
@@ -476,6 +514,14 @@ export async function readTheGroupOfEachTargetFolder({
       value,
     },),);
   const { folded, lifted, } = librariesOf(lifts,);
+  /**
+   The target folders of the planning data's three row sources.
+   */
+  const planned = targetFoldersOf({ afterTheReformat: after, },);
+  /**
+   The target folders the decided rows add, which no rule of the placement data places.
+   */
+  const decided = decidedTargetFoldersOf({ decided: await decidedRowsOf({ root, },), },);
   return {
     theGroup: {
       shelves,
@@ -483,7 +529,7 @@ export async function readTheGroupOfEachTargetFolder({
       rows,
     },
     placement: {
-      targets: targetFoldersOf({ afterTheReformat: after, },),
+      targets: new Set([...planned, ...decided,]),
       folded,
       lifted,
     },
@@ -539,7 +585,7 @@ export function findingsOfTheGroup({
 
   for (const [key, row] of theGroup.rows) {
     if (!placement.targets.has(key,))
-      findings.push(`the row ${key} names a target folder the placement data does not hold`);
+      findings.push(`the row ${key} names a target folder no row source holds`);
     const lifted = liftedFolderOf.get(row.crate,);
     if (lifted !== undefined) {
       if (row.stands_under !== lifted)

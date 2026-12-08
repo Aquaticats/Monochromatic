@@ -1,16 +1,18 @@
 {
-  "note": "Unapproved and non-final: this file is the coordinating session's reading, written under the owner's 'Make decisions yourself until after the split.', with the owner's veto open. It changes no Rust file and moves nothing. Every target folder of the placement data stands under one shelf named here, and the path the folder has after the move is read from its shelf. A folder of a folded crate name stands under the folder named for its crate until the fold moves it into the shelf its row names, which is the `until_the_fold` of each folded library.",
+  "note": "Unapproved and non-final: this file is the coordinating session's reading, written under the owner's 'Make decisions yourself until after the split.', with the owner's veto open. It changes no Rust file and moves nothing. Every target folder the four row sources name stands under one shelf named here, and the path each folder has after the move is read from its shelf. A group's index file and its top doc are written by the tool that moves folders, from that group's `purpose` and `children` here, so each purpose is one plain sentence that can stand as that doc's first line; a group's `uses/` summary is written by the tool of round 9 that writes links. No order of the shelves is decided here: most of them reach each other, so the order the measured page prints is a measurement.",
   "decided": "doc/planning/cli-git-source-layout-target-tree.md, section \"Round 9's real size: the folder loop, and the group level the move must create\"",
   "reads": {
     "the rows": "doc/planning/cli-git-source-layout-groups.json, after_the_reformat: placements, folder_placement and new_target_folders name the target folders, and target_folder_uses names the uses between them.",
     "the map of 2026-11-07": "the same file, after_adopted_crates.program_groups: entries, groups, group_uses and order_from_bottom.",
     "the lifts": "package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json: five crate names lifted later, four folded into the program.",
-    "the names": "AGENTS.md, rules MKY and VGW."
+    "the names": "AGENTS.md, rules MKY and VGW.",
+    "the decided rows": "package/git-policy/cli/layout-placement/decided/: one file for each source folder, holding a row for each file no rule of the placement data places, and the target folder such a row gives is a target folder like any other."
   },
   "how_a_path_is_read_after_the_move": {
     "a folder of a group": "src/<the shelf's name>/<the folder's name>/",
     "an entry of one folder": "src/<the folder's name>/",
     "a folder of a library not yet lifted": "src/<the library's folder>/<the folder's name>/",
+    "a folder of a folded crate name": "src/<the shelf's name>/<the folder's name>/, like any folder of the program: `safe-file-saving`, `linux-file-and-disk-calls`, `text-time-and-log-line-formats` and `talking-to-the-systemd-user-manager` fold into the program, so no folder is named for them and each of their folders is written once, where its row sends it. The one folder standing under `src/native/safe_file_saving/` today is regrouped by the tool that moves folders.",
     "a crate name with hyphens": "spelled the way Rust spells a module: every hyphen becomes an underscore, so `linux-file-and-disk-calls` is the folder `linux_file_and_disk_calls`."
   },
   "shelves": {
@@ -272,7 +274,8 @@
       "children": [
         "checking_that_your_setup_works",
         "the_doctor_report_of_sanoid_coverage",
-        "the_doctor_report_of_the_zfs_route"
+        "the_doctor_report_of_the_zfs_route",
+        "the_facts_of_this_machine_the_zfs_route_report_reads"
       ]
     },
     "making_and_mounting_a_worktree_clone": {
@@ -299,12 +302,13 @@
         "proving_a_zfs_clone_may_be_removed",
         "removing_a_clone_the_kernel_will_not_release",
         "settling_the_records_of_a_zfs_clone",
-        "taking_snapshots_for_the_zfs_clone_route"
+        "taking_snapshots_for_the_zfs_clone_route",
+        "the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record"
       ]
     },
-    "the_root_run_handlers_and_the_scans_they_make": {
+    "the_parts_that_run_as_root_and_the_scans_they_make": {
       "kind": "group",
-      "purpose": "The modes of the one executable that run as root for the clone route, the start probe and the ZFS kernel gate that go before them, and the scans of other mount namespaces they make.",
+      "purpose": "The parts of the program that run as the machine's administrator (root) for the clone route, the start probe and the kernel gate they begin with, and the scans of this machine's mounts and other mount namespaces they make.",
       "children": [
         "finding_who_holds_a_zfs_clone_folder",
         "scanning_other_mount_namespaces",
@@ -313,9 +317,9 @@
         "the_zfs_kernel_gate"
       ]
     },
-    "the_boot_units_and_the_underlay_they_read": {
+    "the_programs_a_machine_start_runs_and_the_dataset_it_reads": {
       "kind": "group",
-      "purpose": "The boot and shutdown units that reconcile clone mounts once the checkout is ready, and the underlay entry a boot reads before it attaches a clone.",
+      "purpose": "The programs a machine's start and shutdown run to reconnect worktree clones, and the dataset the checkout sits on, read before a clone is attached.",
       "children": [
         "the_boot_units_that_reconcile_zfs_clones",
         "the_dataset_the_checkout_sits_on"
@@ -327,6 +331,20 @@
       "children": [
         "repairing_the_links_of_a_zfs_clone",
         "the_pointer_a_prune_keeps"
+      ]
+    },
+    "the_fixtures_and_controls_a_test_of_the_built_program_uses": {
+      "kind": "entry",
+      "purpose": "The test target of the built program: the hang guard, the fault injections and the harnesses a control runs the program through.",
+      "children": [
+        "the_fixtures_and_controls_a_test_of_the_built_program_uses"
+      ]
+    },
+    "the_real_git_and_the_stand_ins_a_control_starts": {
+      "kind": "entry",
+      "purpose": "The real Git a control measures against, the stand-in that records each start, and the fixtures a control builds its repository with.",
+      "children": [
+        "the_real_git_and_the_stand_ins_a_control_starts"
       ]
     }
   },
@@ -442,7 +460,7 @@
     "cli/finding_who_holds_a_zfs_clone_folder": {
       "crate": "cli",
       "folder": "finding_who_holds_a_zfs_clone_folder",
-      "stands_under": "the_root_run_handlers_and_the_scans_they_make",
+      "stands_under": "the_parts_that_run_as_root_and_the_scans_they_make",
       "why": "Holds the holder scan and its refusals, the all-namespace answer a root mode gives to who holds a clone folder, and that is a scan one of these modes makes."
     },
     "cli/finishing_a_zfs_clone_removal": {
@@ -730,7 +748,7 @@
     "cli/scanning_other_mount_namespaces": {
       "crate": "cli",
       "folder": "scanning_other_mount_namespaces",
-      "stands_under": "the_root_run_handlers_and_the_scans_they_make",
+      "stands_under": "the_parts_that_run_as_root_and_the_scans_they_make",
       "why": "Holds the live tasks by namespace and one mountinfo read per namespace, the scan of other mount namespaces the root modes share."
     },
     "cli/scanning_those_bytes_for_forbidden_strings": {
@@ -814,7 +832,7 @@
     "cli/the_boot_units_that_reconcile_zfs_clones": {
       "crate": "cli",
       "folder": "the_boot_units_that_reconcile_zfs_clones",
-      "stands_under": "the_boot_units_and_the_underlay_they_read",
+      "stands_under": "the_programs_a_machine_start_runs_and_the_dataset_it_reads",
       "why": "Holds the boot, shutdown and propagation unit texts and the gate that reconciles clone mounts, which is this shelf's boot half."
     },
     "cli/the_built_in_policies": {
@@ -832,7 +850,7 @@
     "cli/the_dataset_the_checkout_sits_on": {
       "crate": "cli",
       "folder": "the_dataset_the_checkout_sits_on",
-      "stands_under": "the_boot_units_and_the_underlay_they_read",
+      "stands_under": "the_programs_a_machine_start_runs_and_the_dataset_it_reads",
       "why": "Holds the underlay entry read and its verdict, the immutable entry a boot reads before it attaches a clone, which is this shelf's other half."
     },
     "cli/the_doctor_report_of_sanoid_coverage": {
@@ -886,13 +904,13 @@
     "cli/the_root_modes_that_attach_and_unmount_zfs_clones": {
       "crate": "cli",
       "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
-      "stands_under": "the_root_run_handlers_and_the_scans_they_make",
+      "stands_under": "the_parts_that_run_as_root_and_the_scans_they_make",
       "why": "Holds the handler modes, the sweep of standing mounts and the boot reconcile mode, the modes of the one executable that run as root, which is this shelf's first half."
     },
     "cli/the_root_start_probe": {
       "crate": "cli",
       "folder": "the_root_start_probe",
-      "stands_under": "the_root_run_handlers_and_the_scans_they_make",
+      "stands_under": "the_parts_that_run_as_root_and_the_scans_they_make",
       "why": "Holds the probe arms, their private namespace and their record under /run, the start probe that goes before the root modes."
     },
     "cli/the_service_program": {
@@ -934,7 +952,7 @@
     "cli/the_zfs_kernel_gate": {
       "crate": "cli",
       "folder": "the_zfs_kernel_gate",
-      "stands_under": "the_root_run_handlers_and_the_scans_they_make",
+      "stands_under": "the_parts_that_run_as_root_and_the_scans_they_make",
       "why": "Holds the gate paths, target and verdict and the module identity, the start-time gate the root handler runs before its first ioctl."
     },
     "cli/unmounting_a_zfs_clone_folder": {
@@ -1068,14 +1086,44 @@
       "folder": "which_programs_are_running_and_since_when",
       "stands_under": "starting_and_watching_programs",
       "why": "Holds process identity, start and tree plus the lock holder parsers, which programs are running and since when."
+    },
+    "cli/the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record": {
+      "crate": "cli",
+      "folder": "the_commands_that_cancel_a_clone_removal_and_settle_a_clone_record",
+      "stands_under": "removing_a_worktree_clone_and_settling_what_it_leaves",
+      "why": "Holds the two words this wrapper's own grammar reads, `cancel-worktree-removal` and `settle-worktree-clone-record`, with the answer each prints, the place and the pool they read and the receipt of a failed act, which are the way into the cancelling and settling folders this shelf already holds."
+    },
+    "cli/the_facts_of_this_machine_the_zfs_route_report_reads": {
+      "crate": "cli",
+      "folder": "the_facts_of_this_machine_the_zfs_route_report_reads",
+      "stands_under": "the_doctor_report_of_your_setup",
+      "why": "Holds the one gather of every machine fact the ZFS route's doctor section prints, the device, datasets, delegation, staging folders and identities it reads, and the line a failed read answers, which is a report this shelf prints."
+    },
+    "cli/the_fixtures_and_controls_a_test_of_the_built_program_uses": {
+      "crate": "cli",
+      "folder": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+      "stands_under": "the_fixtures_and_controls_a_test_of_the_built_program_uses",
+      "why": "Holds the built program's own test target: the supervisor that ends a command making no progress, the fault injections, the stand-ins for the user manager and the harnesses a control runs the built program through. The plan keeps that target's files with the program's tests and names no group for them, so the folder is an entry of one folder."
+    },
+    "cli/the_real_git_and_the_stand_ins_a_control_starts": {
+      "crate": "cli",
+      "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+      "stands_under": "the_real_git_and_the_stand_ins_a_control_starts",
+      "why": "Holds the Git half of the old `testing/` folder: the fixture hub that starts the real Git under a bound, the stand-in that logs each start, the HTTP server a push control talks to and the repositories a control builds. The plan keeps that half with the program's tests and names no group for it, so the folder is an entry of one folder."
+    },
+    "disposable-test-folders/folders_child_processes_and_sinks_a_test_throws_away": {
+      "crate": "disposable-test-folders",
+      "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+      "stands_under": "disposable_test_folders",
+      "why": "Holds the test helpers that name no Git command and no part of the program: the disposable folders, the child processes a control starts and the sinks it throws away. It stands under the folder named for the library that holds it until round 10 lifts the library, and the lift moves one folder."
     }
   },
   "libraries": {
     "disposable-test-folders": {
       "spelled_as": "disposable_test_folders",
       "stands": "lifted",
-      "holds_target_folders": false,
-      "why": "The placement data places no target folder under this crate today, so the folder of that name is what the folders round 10 lifts into it will stand under, and its lift moves one folder."
+      "holds_target_folders": true,
+      "why": "Holds the folder of the test helpers that name no Git and no part of the program today, in a decided row, and its folders stand under this folder until round 10 lifts the library, so the lift moves one folder."
     },
     "parallel-work-within-a-budget": {
       "spelled_as": "parallel_work_within_a_budget",
@@ -1105,29 +1153,25 @@
       "spelled_as": "safe_file_saving",
       "stands": "folded into the program",
       "holds_target_folders": true,
-      "why": "Folds into the program, so its crate name becomes no folder at all: its one target folder joins the shelf that holds the small things every entry uses.",
-      "until_the_fold": "safe_file_saving"
+      "why": "Folds into the program, so no folder is named for this crate: its one folder is written once under the shelf that holds the small things every entry uses."
     },
     "linux-file-and-disk-calls": {
       "spelled_as": "linux_file_and_disk_calls",
       "stands": "folded into the program",
       "holds_target_folders": true,
-      "why": "Folds into the program, and its three folders form a shelf of their own spelled linux_file_and_disk_calls, because every Linux call the program makes belongs together.",
-      "until_the_fold": "linux_file_and_disk_calls"
+      "why": "Folds into the program, and its three folders form a shelf of their own spelled linux_file_and_disk_calls, because every Linux call the program makes belongs together."
     },
     "text-time-and-log-line-formats": {
       "spelled_as": "text_time_and_log_line_formats",
       "stands": "folded into the program",
       "holds_target_folders": true,
-      "why": "Folds into the program, so its crate name becomes no folder at all: its two target folders join the shelf that already holds the program's log lines, waits and checksums.",
-      "until_the_fold": "text_time_and_log_line_formats"
+      "why": "Folds into the program, so no folder is named for this crate: its two folders are written once under the shelf that already holds the program's log lines, waits and checksums."
     },
     "talking-to-the-systemd-user-manager": {
       "spelled_as": "talking_to_the_systemd_user_manager",
       "stands": "folded into the program",
       "holds_target_folders": true,
-      "why": "Folds into the program, so its crate name becomes no folder at all: its one target folder joins the shelf that owns the helper's unit.",
-      "until_the_fold": "talking_to_the_systemd_user_manager"
+      "why": "Folds into the program, so no folder is named for this crate: its one folder is written once under the shelf that owns the helper's unit."
     }
   }
 }

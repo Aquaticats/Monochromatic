@@ -1,12 +1,12 @@
 /**
- The record of the shelf each target folder stands under, checked against the placement data it is written for.
+ The record of the shelf each target folder stands under, checked against the four row sources it is written for.
 
- One case reads this checkout's record and the plan's data, and four cases read a fixture of this test's own with one
- fault planted in a copy of the record: a target folder the record has no row for, a row naming a folder the data does
- not hold, a group holding one folder only, and a name that is no Rust module name. `AGENTS.md` rule `THR` keeps the
- fixtures out of the real files, and rule `GFP` asks for a guard shown red: a run of this file with
- `THE_GROUP_OF_EACH_TARGET_FOLDER_PLANTED` naming one of the four faults plants it in the record the first case reads,
- so that case fails by the fault's own name.
+ One case reads this checkout's record and the plan's data, and five cases read a fixture of this test's own with one
+ fault planted in a copy of the record: a target folder the record has no row for, a row naming a folder no source
+ holds, a group holding one folder only, a name that is no Rust module name, and a target folder only a decided row
+ names that the record leaves out. `AGENTS.md` rule `THR` keeps the fixtures out of the real files, and rule `GFP` asks
+ for a guard shown red: a run of this file with `THE_GROUP_OF_EACH_TARGET_FOLDER_PLANTED` naming one of the five faults
+ plants it in the record the first case reads, so that case fails by the fault's own name.
  */
 import {
   mkdir,
@@ -26,6 +26,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  THE_DECIDED_ROWS,
   THE_GROUP_FILE,
   THE_LIFTED_LIBRARIES,
   THE_PLACEMENT_DATA,
@@ -56,20 +57,21 @@ const SCRATCH_PARENT = join(
 );
 
 /**
- The four faults a run of this file may plant, each with the words the record must be refused with.
+ The five faults a run of this file may plant, each with the words the record must be refused with.
 
  The first case reads the planted record instead of this checkout's when the environment names one of these, which is how
  each refusal is shown red in a kept log rather than asserted in a green case alone.
  */
 const PLANTED_FAULTS: ReadonlyMap<string, string> = new Map([
   ['a target folder with no row', 'has no row'],
-  ['a row for a folder the data does not hold', 'names a target folder the placement data does not hold'],
+  ['a row for a folder no source holds', 'names a target folder no row source holds'],
   ['a group holding one folder only', 'holds one folder only'],
   ['a name that is no Rust module name', 'is no Rust module name'],
+  ['a target folder only a decided row names with no row', 'has no row'],
 ],);
 
 /**
- The environment name that plants one of the four faults in the record the first case reads.
+ The environment name that plants one of the five faults in the record the first case reads.
  */
 const PLANTED_FAULT_VARIABLE = 'THE_GROUP_OF_EACH_TARGET_FOLDER_PLANTED';
 
@@ -88,6 +90,11 @@ const FIXTURE_RECORD = {
       kind: 'entry',
       purpose: 'One fixture folder that does a job of its own.',
       children: ['the_entry_folder',],
+    },
+    the_decided_folder: {
+      kind: 'entry',
+      purpose: 'One fixture folder that only a decided row sends a file to.',
+      children: ['the_decided_folder',],
     },
   },
   libraries: {
@@ -123,6 +130,12 @@ const FIXTURE_RECORD = {
       stands_under: 'the_entry_folder',
       why: 'The fixture places this folder as an entry of one folder.',
     },
+    'cli/the_decided_folder': {
+      crate: 'cli',
+      folder: 'the_decided_folder',
+      stands_under: 'the_decided_folder',
+      why: 'The fixture holds this folder because a decided row sends a file to it.',
+    },
     'a-fixture-library/the_lifted_folder': {
       crate: 'a-fixture-library',
       folder: 'the_lifted_folder',
@@ -156,6 +169,18 @@ const FIXTURE_DATA = {
 };
 
 /**
+ The one decided row a fixture writes, which sends a file to a folder no rule of the fixture's placement data places.
+ */
+const FIXTURE_DECIDED = {
+  'native/a_folder_of_decided_rows/the_decided_module.rs': {
+    crate: 'cli',
+    folder: 'the_decided_folder',
+    file: 'the_decided_module',
+    why: 'The fixture places this module by a decided row alone, so its folder is named by no rule of the data.',
+  },
+};
+
+/**
  The lifts file one fixture writes.
  */
 const FIXTURE_LIFTS = {
@@ -164,7 +189,7 @@ const FIXTURE_LIFTS = {
 };
 
 /**
- One fixture tree holding a placement data file, a lifts file and a record.
+ One fixture tree holding a placement data file, a lifted-libraries file, one decided row and a record.
 
  @param record - the record to write, which a case plants its fault in
 
@@ -182,7 +207,7 @@ async function makeFixture({ record, }: {
     SCRATCH_PARENT,
     'the-group-of-each-target-folder-',
   ),);
-  for (const path of [THE_GROUP_FILE, THE_LIFTED_LIBRARIES, THE_PLACEMENT_DATA,]) {
+  for (const path of [THE_GROUP_FILE, THE_LIFTED_LIBRARIES, THE_PLACEMENT_DATA, `${THE_DECIDED_ROWS}/native.json`,]) {
     await mkdir(
       join(
         folder.path,
@@ -212,6 +237,14 @@ async function makeFixture({ record, }: {
     ),
     `${JSON.stringify(FIXTURE_DATA, null, 2,)}\n`,
   );
+  await writeFile(
+    join(
+      folder.path,
+      THE_DECIDED_ROWS,
+      'native.json',
+    ),
+    `${JSON.stringify(FIXTURE_DECIDED, null, 2,)}\n`,
+  );
   return { root: folder.path, };
 }
 
@@ -238,12 +271,12 @@ function plantedRecord({ fault, }: { readonly fault: string; },): Record<string,
     delete record.target_folders['cli/the_second_folder'];
     return record;
   }
-  if (fault === 'a row for a folder the data does not hold') {
+  if (fault === 'a row for a folder no source holds') {
     record.target_folders['cli/a_folder_the_data_does_not_hold'] = {
       crate: 'cli',
       folder: 'a_folder_the_data_does_not_hold',
       stands_under: 'a_group_of_two_folders',
-      why: 'The fixture names a folder its placement data does not hold.',
+      why: 'The fixture names a folder no row source of the fixture holds.',
     };
     return record;
   }
@@ -251,6 +284,11 @@ function plantedRecord({ fault, }: { readonly fault: string; },): Record<string,
     record.shelves.a_group_of_two_folders.children = ['the_first_folder',];
     delete record.target_folders['cli/the_second_folder'];
     delete record.target_folders['a-folded-fixture/the_folded_folder'];
+    return record;
+  }
+  if (fault === 'a target folder only a decided row names with no row') {
+    delete record.target_folders['cli/the_decided_folder'];
+    delete record.shelves.the_decided_folder;
     return record;
   }
   if (fault === 'a name that is no Rust module name') {

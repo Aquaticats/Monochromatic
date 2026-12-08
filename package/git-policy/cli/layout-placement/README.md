@@ -73,12 +73,17 @@ and its `why` says that it is test-only.
 `the-libraries-the-split-lifts.json` lists the libraries that become packages of their own,
 in the order of the lifts,
 and the crate names of the placement data that fold into the program.
-A file placed under a folded name moves to the folder its row names,
-and that name is then a folder of the program.
+A file placed under a folded name moves to the shelf its row sends it to,
+and no folder is named for the crate:
+a folded library has no interim place,
+as the plan's section "Round 7:
+where a folder of a folded library stands,
+and who writes a group's files" decides.
 
 ## The group of each target folder
 
-`the-group-of-each-target-folder.json` names the folder that each target folder the planning data's rows give
+`the-group-of-each-target-folder.json` names the folder that each target folder the planning data's rows give,
+and each target folder a row under `decided/` gives,
 stands under after the move,
 so the mover puts a folder there in one step,
 rather than sweeping the crate flat and regrouping it later.
@@ -105,23 +110,21 @@ either `group` or `entry`;
 a `purpose` of one sentence saying what the shelf is for;
 and the `children` it holds.
 A `group` holds two or more child folders and a top doc of its own.
+The tool that moves folders writes a group's index file and its top doc from that group's `purpose` and `children`,
+so a `purpose` is one plain sentence that can stand as that doc's first line;
+round 9's link tool writes a group's `uses/` summary after the move.
 An `entry` holds exactly one folder,
 whose name is the shelf's own name,
 and it needs no group folder,
 so the folder sits directly in `src/`.
 
-`libraries` holds one object for each of the nine crate names the planning data places,
+`libraries` holds one object for each of the nine crate names the four row sources place,
 keyed by its crate name,
 with `spelled_as` giving the name as a Rust folder:
 a crate name with hyphens is no folder name of a Rust module tree,
 so `linux-file-and-disk-calls` is the folder `linux_file_and_disk_calls`.
 `stands` says whether the crate is `lifted` later or `folded into the program`,
-and `holds_target_folders` says whether the planning data places a folder under it today.
-A folded crate's folders stand under the folder named for the crate until the fold,
-so its object also holds `until_the_fold`,
-which is the crate's name spelled as that folder.
-The fold moves each folder into the shelf its row names,
-and the row keeps saying where it goes.
+and `holds_target_folders` says whether a row source places a folder under it.
 
 ### How a path after the move is read
 
@@ -132,10 +135,13 @@ and the row keeps saying where it goes.
 - A folder of a library not yet lifted:
   `src/<the library's spelled folder>/<the folder's name>/`,
   so the lift of that library moves one folder.
-- A folder of a folded crate,
-  until the fold:
-  `src/<until_the_fold>/<the folder's name>/`,
-  which is where the mover of a source folder puts it today.
+- A folder of a folded crate name:
+  `src/<the shelf's name>/<the folder's name>/`,
+  like any folder of the program.
+  No folder is named for a folded crate and none of its folders has an interim place,
+  so the mover writes it once,
+  where its row sends it,
+  and a folder standing at an older reading of its place is regrouped by that tool.
 - A file:
   `src/<that path>/<the file's name>.rs`,
   with the file name the rows give it.
@@ -144,14 +150,17 @@ and the row keeps saying where it goes.
   across groups too,
   and a group's own `uses/` folder summarizes the entries its children use.
 
-Every target folder of the planning data has a row,
-and the package's check refuses the file when one has none,
-when a row or a child names a folder the data does not hold,
+Every target folder the four row sources name has a row,
+which are the planning data's `placements`,
+`.folder_placement` and `.new_target_folders`,
+and the rows under `decided/` beside this page.
+The package's check refuses the file when one of them has none,
+when a row or a child names a folder none of them holds,
 when a group holds one folder only,
 or when a name is no Rust module name.
 The check is `bin/the-group-of-each-target-folder.ts`,
 and its cases are in `bin/the-group-of-each-target-folder.unit.test.ts`,
-whose four planted faults show each refusal by name.
+whose five planted faults show each refusal by name.
 The command is:
 `mise run //package/git-policy/cli:test:unit --`
 followed by `package/git-policy/cli/bin/the-group-of-each-target-folder.unit.test.ts`.
@@ -160,7 +169,7 @@ The uses between the shelves this file makes,
 the shelves that use each other,
 and the uses that would have to go before the shelves stand in one order,
 are measured in
-`package/git-policy/cli/doc/the-shelves-of-the-target-folders-and-the-uses-between-them-measured-2026-12-08.md`.
+`package/git-policy/cli/doc/the-shelves-of-the-target-folders-and-the-uses-between-them-measured-2026-12-07.md`.
 
 ## What reads these files
 
