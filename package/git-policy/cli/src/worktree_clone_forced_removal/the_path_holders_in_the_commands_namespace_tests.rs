@@ -28,7 +28,7 @@ use super::{
     TheCommandsOwnNamespace,
     the_path_holders_the_commands_namespace_has,
 };
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use crate::worktree_clone_forced_removal::process_session_record::STARTED_FIELD;
 use crate::worktree_clone_forced_removal::the_live_process_table::TheLiveProcessTable;
 use crate::worktree_clone_forced_removal::the_path_holders_the_commands_namespace_has::AReadThatShowsAPathHolder;

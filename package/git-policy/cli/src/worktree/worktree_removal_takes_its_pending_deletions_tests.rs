@@ -17,7 +17,7 @@ use crate::subvolume::fs_btrfs_ioctl::{
     subvolume_id,
 };
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
-use crate::testing::test_support::remove;
+use crate::testing::disposable_test_folders::remove;
 use crate::worktree::worktree_removal_holds_the_worktree::{
     Held,
     hold,

@@ -17,7 +17,7 @@ use super::{
     branch_made_at,
     branch_moved_onto,
 };
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use std::path::PathBuf;
 
 /// The commit a fixture's reflog is written about,

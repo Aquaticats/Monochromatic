@@ -23,14 +23,14 @@
 //! ```
 
 use super::a_typed_removal_of_git_work_refused;
-use crate::testing::test_support::{
-    REAL_GIT,
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
-    isolated_overlay,
     remove,
-    repository,
 };
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
+use crate::testing::test_support::REAL_GIT;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::worktree::worktree_command_facts::{
     CopyFacts,
     RemovePlan,

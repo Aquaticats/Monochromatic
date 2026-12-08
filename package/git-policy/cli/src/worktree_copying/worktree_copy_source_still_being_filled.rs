@@ -54,7 +54,7 @@ use crate::worktree_copying::worktree_copy_stage_claim::{
     claim_names,
 };
 use crate::worktree_copying::worktree_copy_stage_claim_record::read_claim;
-use crate::worktree_copying::worktree_copy_unfilled_record::StandingRecord;
+use crate::worktree_copying::worktree_copy_unfilled_record_where_it_stands::StandingRecord;
 use std::path::{
     Path,
     PathBuf,
@@ -216,7 +216,7 @@ pub fn source_is_still_being_filled_around(
     // record's owner is alive, and the source was left unfilled only when every one of their owners is dead.
     // What: every record of this source that still stands. Why: the answer below is taken over all of them.
     let records: Vec<StandingRecord> =
-        crate::worktree_copying::worktree_copy_unfilled_record::standing_records_of(
+        crate::worktree_copying::worktree_copy_unfilled_record_where_it_stands::standing_records_of(
             common_dir,
             source_root,
         )?;

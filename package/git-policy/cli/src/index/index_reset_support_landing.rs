@@ -26,10 +26,8 @@ use super::git_starts::git_with;
 use super::scene_asked_for::Scene;
 /// The aging the private copy is given,
 /// and the text one Git start answers with.
-use crate::testing::test_support::{
-    age,
-    git_text,
-};
+use crate::testing::disposable_test_folders::age;
+use crate::testing::test_support::git_text;
 /// The private copy and the repository it is written to.
 use std::path::{
     Path,

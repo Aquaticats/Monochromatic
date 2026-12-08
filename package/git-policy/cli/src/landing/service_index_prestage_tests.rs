@@ -41,11 +41,11 @@ use crate::landing::service_index_placement::sync_file;
 #[cfg(test)]
 use crate::landing::service_index_prestage_the_markers_made_ahead::COMMIT_WAITING;
 use crate::landing::service_index_prestage_the_markers_made_ahead::Prestaged;
-use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
+use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
 use std::sync::atomic::{
     AtomicUsize,
     Ordering,
@@ -1069,7 +1069,7 @@ fn a_file_left_under_a_reused_process_number_is_removed_by_its_marker() {
                     crate::landing::service_index_marker::LOCK_MARKER,
                     crate::landing::service_index_marker::MARKER_VERSION,
                     "0".repeat(32),
-                    Some(crate::landing::claim_time::current_machine_id())
+                    Some(crate::process::holder_identity_parts_and_the_readers_own_facts::current_machine_id())
                         .filter(|id| {
                             return !id.is_empty();
                         })

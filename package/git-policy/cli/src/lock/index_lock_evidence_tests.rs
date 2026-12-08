@@ -21,7 +21,7 @@ use crate::lock::index_lock_evidence_words::{
     unproven_wait_line,
 };
 use crate::service::wait_ceilings::MERGE_LOCK_CEILING;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

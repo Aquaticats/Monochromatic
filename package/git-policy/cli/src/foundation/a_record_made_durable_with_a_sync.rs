@@ -195,14 +195,8 @@ pub fn sync_directory(path: &Path) -> std::io::Result<()> {
 
 #[cfg(test)]
 #[path = "private_storage_syncs_test_support.rs"]
-mod syncs_test_support;
-
+pub(crate) mod syncs_test_support;
 #[cfg(test)]
-pub(crate) use syncs_test_support::skip_the_durability_syncs_here;
+use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::record_directory_sync;
 #[cfg(test)]
-pub(crate) use syncs_test_support::{
-    record_directory_sync,
-    record_file_sync,
-    take_directory_syncs,
-    take_file_syncs,
-};
+use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::record_file_sync;

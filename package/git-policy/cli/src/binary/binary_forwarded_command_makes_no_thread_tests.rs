@@ -34,15 +34,15 @@ use super::strace::{
     strace_available_or_acknowledged,
     strace_program,
 };
-/// The fixtures and the wrapped run of every binary-level control.
-use super::support::{
-    Fixture,
-    REAL_GIT,
+use super::support::wrapped;
+use crate::support_fixture_directories::{
     fixture,
     remove,
-    repository,
-    wrapped,
 };
+/// The fixtures and the wrapped run of every binary-level control.
+use crate::support_fixture_service::Fixture;
+use crate::support_program_names_and_time_bound::REAL_GIT;
+use crate::support_running_a_command_and_reading_the_answer::repository;
 /// Paths of the fixture's files.
 use std::path::PathBuf;
 /// Building the traced command and reading what it printed.

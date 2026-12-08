@@ -104,18 +104,6 @@ use crate::worktree_clone_mount_handler::sweep_turn_context_and_outcome::IDENTIT
 use crate::worktree_clone_mount_handler::sweep_turn_context_and_outcome::INTENT_STEP;
 use crate::worktree_clone_mount_handler::sweep_turn_context_and_outcome::SweepContext;
 
-#[cfg(test)]
-pub(crate) use super::sweep_standing_mount_source::{
-    MountSourceAnswer,
-    MountSourceByNumber,
-};
-#[cfg(test)]
-pub(crate) use super::sweep_standing_mounts::{
-    LiveMountTableSource,
-    MountTableSource,
-    is_this_clones_own_mount,
-};
-
 /// What:
 ///  Read one clone,
 ///  verify it,
