@@ -46,7 +46,7 @@ pub(crate) const PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE_VARIABLE: &str =
 
 /// The four controls the suite's statement covers,
 /// as nextest names them inside this crate's own targets.
-pub(crate) const THE_FOUR_PID_NAMESPACE_CONTROLS: [&str; 4] = [
+pub(crate) const THE_FOUR_PID_NAMESPACE_CONTROLS: &[&str] = &[
     "worktree_clone_forced_removal::blocker_end::tests::a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number",
     "worktree_clone_forced_removal::blocker_end::tests::the_pin_names_the_process_and_not_its_number",
     "lock::stale_ref_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone",
@@ -81,7 +81,20 @@ pub(crate) fn the_run_states_this() {
             PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE_VARIABLE,
         )
         .ok(),
-        pid_namespace_controls: THE_FOUR_PID_NAMESPACE_CONTROLS.map(str::to_owned),
+        // What: `from_fn` builds the library's fixed four from this slice, one name per place.
+        // Why:  The library's record holds four names, and the constant is this file's list of them;
+        //       a slice that ever held fewer stops here rather than leaving a place empty.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // pidNamespaceControls: Array.from({ length: 4 }, (_, index) => THE_FOUR_PID_NAMESPACE_CONTROLS[index]);
+        // ```
+        pid_namespace_controls: std::array::from_fn(|index| {
+            return THE_FOUR_PID_NAMESPACE_CONTROLS
+                .get(index)
+                .expect("the four controls the statement covers")
+                .to_string();
+        }),
     });
 }
 

@@ -46,7 +46,7 @@ use std::collections::BTreeSet;
 /// a name holding both a space and a parenthesis,
 /// a state letter for each kind of task,
 /// and every count the kernel prints after the name.
-const LINES_A_KERNEL_PRINTS: [&str; 5] = [
+const LINES_A_KERNEL_PRINTS: &[&str] = &[
     "1234 (monochromatic) R 1 1234 1234 0 -1 4194560 100 0 0 0 7 3 0 0 20 0 1 0 900 1000000 100 18446744073709551615",
     "9 (a name (with) brackets) D 1 9 9 0 -1 4194560 0 0 0 0 18446744073709551615 1 0 0 20 0 1 0 1 2 0 0",
     "7 (kworker/0:1) S 2 7 7 0 -1 69238880 0 0 0 0 0 0 0 0 20 0 1 0 5 0 0 18446744073709551615",
@@ -77,7 +77,7 @@ fn the_copies_answer_what_this_program_answers() {
         THE_LIBRARYS_INTERVAL, THIS_PROGRAMS_INTERVAL,
         "the library's look interval is not this program's"
     );
-    for line in LINES_A_KERNEL_PRINTS {
+    for line in LINES_A_KERNEL_PRINTS.iter().copied() {
         assert_eq!(
             the_library_reads_a_line(line),
             this_program_reads_a_line(line),
