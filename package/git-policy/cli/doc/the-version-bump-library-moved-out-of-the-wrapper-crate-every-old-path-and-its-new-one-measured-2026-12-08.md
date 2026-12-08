@@ -216,13 +216,18 @@ held 128 lines whose module was one of the folder's:
 91 named a module that left and were deleted,
 and 37 name the four program modules that stay and stand as they were.
 
-`package/git-policy/cli/layout-allow-list/folder-rule.txt` held 14 lines naming the folder:
-12 stand,
-because the folder's remaining files still use the folders they name,
-and 2 were deleted because the move removed their finding:
-
-- `missing-link src/dependent_version -> src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index`;
-- `uses src/dependent_version -> src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index`.
+`package/git-policy/cli/layout-allow-list/folder-rule.txt` holds all 14 of its lines naming the folder,
+and its whole file is byte equal to `main`'s.
+An earlier commit of this round deleted 2 of them
+(`missing-link src/dependent_version -> src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index`
+and the matching `uses` line)
+because a lint run read the crate while the folder's index had dropped `dependent_version_lifecycle` by mistake,
+and that run said the two lines tolerated nothing any more.
+The finding never left:
+`dependent_version_lifecycle.rs` line 55 imports `InstallChange` from
+`reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index/direct_fix_install_records.rs`,
+which still defines it,
+so both lines stand again and the list is what it was.
 
 The ledger of test waits given no bound,
 `src/source_guard/test_waits_not_yet_bounded/`,

@@ -126,6 +126,7 @@ missing-link src/conflict -> src/subvolume
 missing-link src/conflict -> src/transaction
 missing-link src/conflict -> src/worktree
 missing-link src/dependent_version -> src/candidate
+missing-link src/dependent_version -> src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
 missing-link src/dependent_version -> src/repo_read
 missing-link src/dependent_version -> src/running_every_check_in_order/checking_version_bumps_in_a_commit
 missing-link src/dependent_version -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
@@ -507,6 +508,7 @@ uses src/conflict -> src/subvolume
 uses src/conflict -> src/transaction
 uses src/conflict -> src/worktree
 uses src/dependent_version -> src/candidate
+uses src/dependent_version -> src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
 uses src/dependent_version -> src/repo_read
 uses src/dependent_version -> src/running_every_check_in_order/checking_version_bumps_in_a_commit
 uses src/dependent_version -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
