@@ -18,8 +18,10 @@
 /// The kernel's number for the calling thread,
 /// which the look leaves out so its own reading never counts as the run's work.
 ///
-/// A sibling of this function would be a second way to ask the same thing: the number is a system
-/// call and nothing else, and the crate this one came from is a program a test library may not name.
+/// A sibling of this function would be a second way to ask the same thing:
+/// the number is a system
+/// call and nothing else,
+/// and the crate this one came from is a program a test library may not name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

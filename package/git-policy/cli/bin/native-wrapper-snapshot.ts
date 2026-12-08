@@ -30,11 +30,13 @@ export const subjectCrate = 'git-policy/cli';
 
 /**
  Path crates the subject links, as directories below `package`: the JSONC crate, the catalog specifier crate, the
- scanner with its engine, the Markdown linter library and the ZFS binding the root-run clone-mount handler makes its
- `/dev/zfs` requests through.
+ scanner with its engine, the Markdown linter library, the ZFS binding the root-run clone-mount handler makes its
+ `/dev/zfs` requests through, and the test-folders library the crate split lifted out of the subject (round 10),
+ which its tests link as a dev-dependency.
  `native-wrapper-snapshot.unit.test.ts` checks this list against the path dependencies the manifests declare.
  */
 export const pathCrates = [
+  'disposable-test-folders/core-rust',
   'jsonc-edit/core-rust',
   'catalog-specifier/core-rust',
   'forbidden-strings/cli',
@@ -67,6 +69,14 @@ export const wrapperCrates: readonly string[] = [
  profile, which no test reads and the runner around all of them does.
  */
 const crateEntryNames = {
+  // The test-folders library the crate split lifted out of the subject: the dependency layer copies its manifest and
+  // lock beside it, and one control of the subject reads the placement data of the folder it left, not its sources.
+  'disposable-test-folders/core-rust': [
+    'Cargo.toml',
+    'Cargo.lock',
+    'README.md',
+    'src',
+  ],
   'git-policy/cli': [
     '.config',
     'Cargo.toml',

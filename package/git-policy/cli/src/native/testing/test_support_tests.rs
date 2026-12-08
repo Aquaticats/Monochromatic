@@ -1372,7 +1372,7 @@ fn start_the_child_and_remember_its_number(
 /// Why:
 ///   One candidate for the measurement is that the signal the `pre_exec` asked for is cleared before the child reaches its own
 ///  `main`,
-///  and the crate's own reader of an action (`testing/signal_disposition_of_the_process.rs`) says what is in place there.
+///  and the crate's own reader of an action (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/signal_disposition_of_the_process.rs`) says what is in place there.
 ///  A child that runs this test binary is the only arm whose own code can answer that;
 ///  `sleep` and `tail` answer nothing of their own.
 fn record_what_the_child_finds(directory: &Path) {

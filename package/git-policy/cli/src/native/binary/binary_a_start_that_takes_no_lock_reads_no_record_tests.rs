@@ -37,7 +37,7 @@
 //!  a run without it fails them,
 //!  or names each one and passes only when the run states that the absence is known
 //!  (`CLI_GIT_STRACE_ABSENT_ACKNOWLEDGED`,
-//!  `src/native/testing/strace_the_controls_run_under.rs`).
+//!  `package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/strace_the_controls_run_under.rs`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -49,10 +49,10 @@ use super::pid_namespace_controls_that_ran_elsewhere::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THIS_CONTROL = 'testing::pid_namespace_controls_that_ran_elsewhere_tests::a_fifth_name_is_never_acknowledged';
+/// const THIS_CONTROL = 'folders_child_processes_and_sinks_a_test_throws_away::pid_namespace_controls_that_ran_elsewhere_tests::a_fifth_name_is_never_acknowledged';
 /// ```
 const THIS_CONTROL: &str =
-    "testing::pid_namespace_controls_that_ran_elsewhere_tests::a_fifth_name_is_never_acknowledged";
+    "folders_child_processes_and_sinks_a_test_throws_away::pid_namespace_controls_that_ran_elsewhere_tests::a_fifth_name_is_never_acknowledged";
 
 /// What:
 ///  The value a gate's suite container sets,

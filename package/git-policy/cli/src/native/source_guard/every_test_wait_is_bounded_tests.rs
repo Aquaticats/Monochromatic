@@ -193,9 +193,7 @@ const BOUNDED_BY_THE_HARNESS: &[Harness] = &[
 
 /// The files that define the bounded helpers this guard names,
 /// which must stay inside the scope for the guard to mean anything.
-const HELPERS_IN_SCOPE: &[&str] = &[
-    "testing/fixture_git_bounded_query.rs",
-];
+const HELPERS_IN_SCOPE: &[&str] = &["testing/fixture_git_bounded_query.rs"];
 
 /// What:
 ///  `fn sites_in(root, roots) -> Result<BTreeMap<String, Vec<Site>>, String>` maps each test source of the crate to the

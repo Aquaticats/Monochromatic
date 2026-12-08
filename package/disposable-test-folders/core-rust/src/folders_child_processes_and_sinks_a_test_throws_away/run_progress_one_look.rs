@@ -42,9 +42,14 @@ use std::collections::HashSet;
 ///  closing parenthesis;
 /// the state is the first of them and the two times are the twelfth and thirteenth.
 ///
-/// A look reads the kernel's own line and needs this one reading of it; the copy a program keeps is
-/// a program's own, and this crate may not name it.  Both read one kernel format, which has not moved
-/// since `/proc` first printed it: the state letter and the two tick fields are the same columns in
+/// A look reads the kernel's own line and needs this one reading of it;
+/// the copy a program keeps is
+/// a program's own,
+/// and this crate may not name it.
+///  Both read one kernel format,
+/// which has not moved
+/// since `/proc` first printed it:
+/// the state letter and the two tick fields are the same columns in
 /// every kernel this crate runs on.
 ///
 /// In TS you'd write (pseudocode):

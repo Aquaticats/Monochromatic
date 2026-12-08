@@ -40,12 +40,6 @@ pub(crate) mod a_copy_journal_a_control_writes;
 #[cfg(test)]
 pub(crate) mod an_arm_that_ends_nothing;
 
-/// The controls of the statement above;
-/// never part of the release executable.
-#[cfg(all(test, target_os = "linux"))]
-#[path = "pid_namespace_controls_that_ran_elsewhere_tests.rs"]
-pub(crate) mod pid_namespace_controls_that_ran_elsewhere_tests;
-
 /// The unit tests' own wrapper for the fixture root that takes any name;
 /// never part of the release executable,
 /// and never included by the binary controls' crate,
@@ -81,17 +75,24 @@ pub(crate) mod fixture_content_decision;
 #[cfg(test)]
 pub(crate) mod fixture_environment_naming_a_cache_place;
 
-/// The controls of the copy above:
-/// a file that goes between a listing and its read costs the copy nothing,
-/// and every mode,
-/// time and link comes through it;
-/// never part of the release executable,
-/// and kept out of the binary controls' crate,
-/// whose copies call the same function.
+/// The controls of the parser a printed command is read with,
+/// whose subject left this crate for the test-folders library in the crate split's round 10:
+/// they read every awkward value back through a real shell with the quoting this crate's repair folder
+/// holds, so they stay here and take a name that is no sidecar;
+/// never part of the release executable.
+#[cfg(test)]
+#[path = "the_words_a_printed_command_holds_tests.rs"]
+pub(crate) mod the_words_a_printed_command_holds_tests;
+
+/// The controls of the one way a control copies a fixture's Git repository,
+/// whose subject left this crate for the test-folders library in the crate split's round 10:
+/// they build their repository through this crate's own Git fixture, so they stay here and take a name
+/// that is no sidecar;
+/// never part of the release executable.
 #[cfg(test)]
 #[cfg(unix)]
-#[path = "fixture_repository_copy_tests.rs"]
-pub(crate) mod fixture_repository_copy_tests;
+#[path = "copying_a_fixture_repository_tests.rs"]
+pub(crate) mod copying_a_fixture_repository_tests;
 
 /// A Git stand-in that logs each start and runs the real Git;
 ///  never part of the release executable.
@@ -130,12 +131,6 @@ pub(crate) mod parallel_test_support;
 /// never part of the release executable.
 #[cfg(test)]
 pub(crate) mod real_git_lfs_the_run_requires;
-
-/// The controls of the rule above;
-/// never part of the release executable.
-#[cfg(test)]
-#[path = "strace_the_controls_run_under_tests.rs"]
-pub(crate) mod strace_the_controls_run_under_tests;
 
 /// The controls of the decision above;
 /// never part of the release executable.

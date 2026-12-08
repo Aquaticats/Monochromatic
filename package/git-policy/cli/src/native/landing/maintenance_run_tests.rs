@@ -457,7 +457,7 @@ fn what_maintenance_says_is_kept_in_the_journal() {
 /// and a wait that held its thread would stop the round's other
 ///  directories;
 /// the count is zero for a wait that slept the thread
-/// (`testing/ticker_beside_a_wait.rs`).
+/// (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/ticker_beside_a_wait.rs`).
 #[cfg(unix)]
 #[test]
 fn the_wait_for_maintenance_lets_other_tasks_run() {

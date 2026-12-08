@@ -605,14 +605,20 @@ mod commit_shape_tree;
 #[path = "binary_version_cache_tests.rs"]
 mod version_cache;
 
-/// `strace`,
-/// which the budget,
-/// fault,
-/// child-bound and stop-lock controls run a wrapped command under,
-/// and the rule each of them follows when this run has none;
-/// the one copy the library's unit tests share.
-#[path = "../testing/strace_the_controls_run_under.rs"]
-mod strace;
+/// What:
+///  `strace`'s rule, which the budget,
+///  fault,
+///  child-bound and stop-lock controls run a wrapped command under,
+///  and the decision each of them follows when this run has none.
+/// Why:
+///  The rule left this crate for the test-folders library in the crate split's round 10,
+///  so this target names it as another crate names it and includes no copy of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as strace from 'monochromatic-disposable-test-folders/…/strace_the_controls_run_under';
+/// ```
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::strace_the_controls_run_under as strace;
 
 /// Reads a `strace` trace of a wrapped commit into process starts and sync calls per program,
 /// for the budget controls.

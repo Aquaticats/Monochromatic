@@ -44,7 +44,17 @@ use std::path::PathBuf;
 /// Why:
 ///   A child started on any other name would run nothing and pass,
 /// and a control that proves nothing must not read as green.
-const THIS_CONTROL: &str = "testing::strace_the_controls_run_under_tests::the_absence_the_environment_states_decides_whether_a_control_fails";
+/// What:
+///  The name this file's own control has in the test binary,
+/// which the child of that control is started on.
+/// Why:
+///   A child started on any other name would run nothing and pass,
+/// and a control that proves nothing must not read as green.
+///   The name is the path libtest prints, which carries no crate name,
+/// and it moved with this file when the crate split lifted it out of the program:
+/// a copy of the old path would start a child that ran nothing,
+/// which `passed_after_being_told` and the assertions below both refuse.
+const THIS_CONTROL: &str = "folders_child_processes_and_sinks_a_test_throws_away::strace_the_controls_run_under_tests::the_absence_the_environment_states_decides_whether_a_control_fails";
 
 /// What:
 ///  Whether this process is one of the children of [`THIS_CONTROL`].

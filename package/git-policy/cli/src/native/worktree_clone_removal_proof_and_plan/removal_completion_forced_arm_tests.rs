@@ -959,7 +959,7 @@ const THE_BODY_NO_READER_MAY_LOOK_INTO: &str = "worktree_clone_removal_proof_and
 ///  so the state has to be made in a process after its last exec,
 ///  which is what the body below does;
 ///  and this binary is the one program the crate's controls may start a copy of for a body of
-///  their own (`testing/child_test_process.rs`).
+///  their own (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/child_test_process.rs`).
 ///  The body is this file's own rather than another module's:
 ///  a control that ran a body belonging to another folder would break on that folder's rename of ///  it,
 ///  and this body is four lines.

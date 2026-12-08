@@ -3312,7 +3312,7 @@ fn a_branch_switched_while_the_lock_is_awaited_stops_the_landing() {
 /// The bound only ends a run that is already broken:
 /// a landing that never says the word stopped before its wait,
 /// and a control that waited without one would be held until the test watchdog ends the process
-/// (`testing/disposable_test_folders.rs`,
+/// (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/disposable_test_folders.rs`,
 /// `QUIET_WINDOW`,
 /// two minutes with no sign of work).
 /// It is the ceiling the shipped landing gives a foreign holder

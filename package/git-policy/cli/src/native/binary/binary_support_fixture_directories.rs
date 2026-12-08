@@ -9,7 +9,7 @@
 //!  how one folder is named and removed,
 //!  and the core-dump limit
 //!  are written once for this target and the library's unit tests in
-//!  `../testing/fixture_support_shared_by_both_test_targets.rs`,
+//!  `package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/fixture_support_shared_by_both_test_targets.rs`,
 //!  which both include by `#[path]`
 //!  (`doc/debt-ledger-2026-11-25.md`,
 //!  item 11).
@@ -37,7 +37,7 @@ use std::process::Command;
 ///  named here so every `crate::support_fixture_directories::name` and `support::name` path stays the same.
 /// Why:
 ///  Both test targets now read one copy of the helpers
-///  (`../testing/fixture_support_shared_by_both_test_targets.rs`),
+///  (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/fixture_support_shared_by_both_test_targets.rs`),
 ///  and a caller that named one of them through this module goes on working.
 ///
 /// In TS you'd write (pseudocode):
@@ -265,7 +265,7 @@ pub(crate) use text_without_the_paths_a_fixture_chose::without_the_paths;
 ///  are the paths a wrapper's sentence can carry without the wrapper having written any part of
 ///  them;
 ///  a word inside one of those decided a control on 2026-11-14
-///  (`testing/text_without_the_paths_a_fixture_chose.rs`).
+///  (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/text_without_the_paths_a_fixture_chose.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

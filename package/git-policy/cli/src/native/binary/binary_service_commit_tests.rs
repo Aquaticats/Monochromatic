@@ -758,7 +758,7 @@ const NAMESPACE_SWITCHES: &[&str] = &[
 ///  which is what every gate did with this one until 2026-11-29;
 ///  the repository's other namespace controls fail unless the run acknowledges the missing capability,
 ///  and this is the same rule for the kernel's namespaces
-///  (`testing/root_namespace_test_support.rs`,
+///  (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/root_namespace_test_support.rs`,
 ///  which holds the same variable name for the same refusal).
 const NO_USER_NAMESPACES_ACKNOWLEDGED_VARIABLE: &str = "CLI_GIT_TEST_NO_USER_NAMESPACES";
 

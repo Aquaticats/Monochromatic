@@ -31,7 +31,7 @@
 //! A control whose run has no `strace` fails with both ways forward,
 //! or names itself and passes when the run states that
 //! the absence is known (`CLI_GIT_STRACE_ABSENT_ACKNOWLEDGED`,
-//! `src/native/testing/strace_the_controls_run_under.rs`),
+//! `package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/strace_the_controls_run_under.rs`),
 //! as the budget controls do.
 //!
 //! In TS you'd write (pseudocode):

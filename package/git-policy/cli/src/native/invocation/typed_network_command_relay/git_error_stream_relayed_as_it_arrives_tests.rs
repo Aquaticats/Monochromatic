@@ -55,7 +55,7 @@ const GRANDCHILD_HOLD_SECONDS: u32 = 30;
 ///  A signal is delivered at once and the kernel withdraws a killed process in its own time,
 ///  so this bound judges the kernel and not the child,
 ///  and five seconds is what the shared waits give such work
-///  (`testing/test_support_wait_bounds.rs`).
+///  (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/the_bounds_a_controls_wait_gives_up_under.rs`).
 const ENDED_WITHIN: std::time::Duration = std::time::Duration::from_secs(5);
 
 /// What:

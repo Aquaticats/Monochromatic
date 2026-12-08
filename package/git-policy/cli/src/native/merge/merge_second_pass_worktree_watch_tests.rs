@@ -13,7 +13,7 @@
 //!  (`doc/how-to-write-this-packages-code-and-tests.md`,
 //!  "Tests hold as threads of one process"),
 //!  so the measured body runs in a helper of its own
-//!  (`testing/helper_process_test_support.rs`),
+//!  (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/helper_process_test_support.rs`),
 //!  which writes the figures it measured beside its verdict,
 //!  and the control that started it prints them.
 //!

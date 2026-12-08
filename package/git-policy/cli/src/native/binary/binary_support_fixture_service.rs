@@ -70,8 +70,9 @@ pub enum ServiceEnd {
 /// Why:
 ///  Every target now reads one copy of `spawn_owned`,
 ///  `own_group` and `group_of`
-///  (`../testing/test_process_owner.rs`),
-///  which the library's tests and both other targets include by path,
+///  (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/test_process_owner.rs`),
+///  which the test-folders library holds for its own tests,
+///  while both targets of this crate name it through that library,
 ///  so a fix to either lands in all of them.
 ///
 /// In TS you'd write (pseudocode):

@@ -178,9 +178,10 @@ const THE_SWITCHES_FOR_A_PID_NAMESPACE: &[&str] = &[
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_INNER_HALF = 'testing::a_writer_a_nested_namespace_gives_its_number::tests::a_writer_of_the_number_the_control_asks_for';
+/// const THE_INNER_HALF = 'folders_child_processes_and_sinks_a_test_throws_away::a_writer_a_nested_namespace_gives_its_number::tests::a_writer_of_the_number_the_control_asks_for';
 /// ```
-pub const THE_INNER_HALF: &str = "testing::a_writer_a_nested_namespace_gives_its_number::tests::a_writer_of_the_number_the_control_asks_for";
+pub const THE_INNER_HALF: &str =
+    "folders_child_processes_and_sinks_a_test_throws_away::a_writer_a_nested_namespace_gives_its_number::tests::a_writer_of_the_number_the_control_asks_for";
 
 /// What:
 ///  The start of the line the inner half writes once the writer holds the number,

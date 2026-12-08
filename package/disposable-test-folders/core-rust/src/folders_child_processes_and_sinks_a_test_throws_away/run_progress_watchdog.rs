@@ -112,12 +112,17 @@ pub fn looks_taken_by_this_thread() -> u64 {
 
 /// How often a look at the run is taken.
 /// Why:
-///  A quieter run is read later, and a look costs a read of every task of the process,
+///  A quieter run is read later,
+/// and a look costs a read of every task of the process,
 ///  so this is the shortest interval the counters a look adds up are worth re-reading:
-///  the two counters a look reads (`rchar` plus `wchar`, and the two processor times) are
-///  kernel totals that only grow, and they were measured to move within a tenth of a second
-///  of a run that is working (2026-11-08, `doc/troubleshooting/git-policy-cli-unit-test-watchdog-judges-progress.md`).
-///  A shorter interval would read the same figures more often, and a longer one would let
+///  the two counters a look reads (`rchar` plus `wchar`,
+/// and the two processor times) are
+///  kernel totals that only grow,
+/// and they were measured to move within a tenth of a second
+///  of a run that is working (2026-11-08,
+/// `doc/troubleshooting/git-policy-cli-unit-test-watchdog-judges-progress.md`).
+///  A shorter interval would read the same figures more often,
+/// and a longer one would let
 ///  the quiet stretch this watchdog was built to tell from a stuck run grow to the window itself.
 ///  Its sibling `Duration::from_millis(500)` written at the call is the same number without a name.
 ///
