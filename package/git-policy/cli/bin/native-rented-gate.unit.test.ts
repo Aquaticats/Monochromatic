@@ -99,6 +99,35 @@ const CALL_PREFIX = 'zb-';
 const CALL_NAME = 'zb-r1';
 
 /**
+ A second machine of the call's own prefix, so a destroy case reads that the round's prefix is what a destroy ends and not
+ the one name the call was given.
+ */
+const ANOTHER_CALL_NAME = 'zb-r2';
+
+/**
+ The column `mvm list` pads each name to, which is `NAME_COL_WIDTH` in `package/mvm/cli/src/cli.ts:275`.
+ */
+const LISTING_NAME_COLUMN_WIDTH = 24;
+
+/**
+ One row of `mvm list`, built the way `mvm list` builds a row: the name padded to the column, a space, and the state
+ (`package/mvm/cli/src/cli.ts:313`). Only the first word is read by a listing, so the state this cases writes is the
+ backend's own word for a machine that is up.
+
+ @param name - the machine whose name the row carries first
+
+ @returns the row, without its newline
+
+ @example
+ ```ts
+ listingRowOf({ name: 'zb-r1' }); // 'zb-r1                    active'
+ ```
+ */
+function listingRowOf({ name }: { readonly name: string; }): string {
+  return `${name.padEnd(LISTING_NAME_COLUMN_WIDTH,)} active`;
+}
+
+/**
  The provider's own line about the instance listing, copied from
  `doc/a-provider-500-on-a-rented-machines-push-is-reported-as-a-step-that-exited-1.md`, where a round typed the same push
  by hand and the real `mvm` printed it on standard error.
@@ -152,11 +181,6 @@ const NO_BACKEND_SENTENCE
  refused before.
  */
 const MAKING_THE_MACHINE_LINE = `git-policy rented machine: making '${CALL_NAME}'`;
-
-/**
- The line a `destroy` call ends with, copied from `bin/native-rented-gate.ts`, `main`.
- */
-const DESTROYED_LINE = `git-policy rented gate: '${CALL_NAME}' is destroyed and nothing of it is left`;
 
 /**
  The variable the recipe stand-in this file writes records the words it was given in.
@@ -984,20 +1008,50 @@ await describe({
       name: 'a destroy call with the flag and no variable in its environment',
       children: [
         it({
-          name: 'takes the machine away through the recipe, whose own command line hears the flag',
+          name: 'ends every machine of the round\'s prefix through the recipe, whose own command line hears the flag',
           fn: async () => {
-            const call = await aGateCallWithNoBackendNamed({
-              words: `${BACKEND_FLAG} ${STAND_IN_BACKEND_WORD} --prefix ${CALL_PREFIX} destroy ${CALL_NAME}`,
+            await using standIn = await createMvmStandIn({
+              answers: {
+                list: [
+                  { status: 0, stdout: `${listingRowOf({ name: CALL_NAME, })}\n${listingRowOf({ name: ANOTHER_CALL_NAME, })}\n`, },
+                  { status: 0, stdout: '', },
+                ],
+              },
             },);
-            expect(call.status,).toBe(0,);
-            expect(call.stderr,).toContain(DESTROYED_LINE,);
-            // Nothing of the machine is asked of `mvm` here: the removal is the recipe's own step, whose words are what
-            // the case reads.
-            expect(call.mvmCalls,).toEqual([],);
-            const [recipeWords] = call.recipeCalls;
-            expect(recipeWords,).toBeDefined();
-            expect(recipeWords,).toContain('destroy',);
-            expect(backendWordOf({ words: recipeWords ?? [], },),).toBe(STAND_IN_BACKEND_WORD,);
+            /**
+             What the child that made the call wrote.
+             */
+            const run = await runAStandInDriver({
+              program: gateCallDriverProgram,
+              // The stand-in's own environment names a backend, which this group's cases take away so the flag is the
+              // only place the call can hear one.
+              standIn: {
+                directory: standIn.directory,
+                environment: environmentWithNoBackendNamed({ environment: standIn.environment, },),
+              },
+              variables: {
+                RENTED_GATE_URL: gateModuleUrl(),
+                CALL_WORDS: `${BACKEND_FLAG} ${STAND_IN_BACKEND_WORD} --prefix ${CALL_PREFIX} destroy ${CALL_NAME}`,
+              },
+            },);
+            expect(run.status,).toBe(0,);
+            expect(run.stderr,).toContain(
+              `nothing of the prefix '${CALL_PREFIX}' is left standing: 2 ended, and the listing read again named none`,
+            );
+            /**
+             The words the recipe's own destroy step was started with, one entry per machine of the prefix.
+             */
+            const recipeWords = await recipeCallsOf({ path: standIn.recipeCallsPath, },);
+            expect(recipeWords,).toHaveLength(2,);
+            expect(recipeWords[0],).toContain('destroy',);
+            expect(recipeWords[0],).toContain(CALL_NAME,);
+            expect(recipeWords[1],).toContain(ANOTHER_CALL_NAME,);
+            expect(backendWordOf({ words: recipeWords[0] ?? [], },),).toBe(STAND_IN_BACKEND_WORD,);
+            // The round's own question, asked with the prefix the call gave and read again after the destroys.
+            expect(await recordedCalls({ path: standIn.callsPath, },),).toEqual([
+              { verb: 'list', args: [BACKEND_FLAG, STAND_IN_BACKEND_WORD, 'list', '--prefix', CALL_PREFIX,], },
+              { verb: 'list', args: [BACKEND_FLAG, STAND_IN_BACKEND_WORD, 'list', '--prefix', CALL_PREFIX,], },
+            ],);
           },
         },),
         it({

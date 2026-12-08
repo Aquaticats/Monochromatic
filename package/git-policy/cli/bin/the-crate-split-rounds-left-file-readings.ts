@@ -28,6 +28,7 @@ import {
   type ReadingContext,
   type RoundReading,
   TEST_FOLDERS_LIBRARY,
+  UNREAD_LIFT,
 } from './the-crate-split-rounds-left-reading.ts';
 import { liftedLibrariesReadingOf, } from './the-crate-split-rounds-left-lifted-libraries.ts';
 import {
@@ -38,6 +39,23 @@ import {
   exists,
   readText,
 } from './the-crate-split-rounds-left-sources.ts';
+
+/**
+ What round 3's line says it did not read, which every run ends with: the same two lists hold `index-item` entries, a
+ different finding of the same rule, which no step of the plan names
+ (`doc/planning/cli-git-source-layout-target-tree.md`, the rescan's list of what the two allow lists tolerate, and
+ "whether its code leaves the index is a change of its own").
+ */
+export const UNREAD_LOOP_BREAKS: string = 'it does not read the index-item entries of the same lists, which no step of '
+  + 'the plan names';
+
+/**
+ What round 9's line says it did not read, which every run ends with: the folders' file lists, the `uses/` links and the
+ group summaries are read by the folder rule, which reports each missing one as a finding the allow lists tolerate, and
+ this line reads the lists.
+ */
+export const UNREAD_FOLDER_LISTS: string = 'it reads the allow lists and not the folders\' file lists, the uses/ links '
+  + 'and the group summaries themselves, which the folder rule reports';
 
 //region The list one layout rule owes for each lifted package
 
@@ -394,7 +412,7 @@ export async function roundThree({ root, }: ReadingContext,): Promise<RoundReadi
       count: 1 + read.length,
       noun: 'file',
     },
-    reason: said.join('; ',),
+    reason: `${said.join('; ',)}; ${UNREAD_LOOP_BREAKS}`,
   };
 }
 
@@ -487,7 +505,7 @@ export async function roundNine({ root, }: ReadingContext,): Promise<RoundReadin
       count: 1 + read.length,
       noun: 'file',
     },
-    reason: said.join('; ',),
+    reason: `${said.join('; ',)}; ${UNREAD_FOLDER_LISTS}`,
   };
 }
 
@@ -548,6 +566,6 @@ export async function roundTen({
       count: 1,
       noun: 'entry',
     },
-    reason: lists.problem === undefined ? said : `${said}, and no lift is known: ${lists.problem}`,
+    reason: `${lists.problem === undefined ? said : `${said}, and no lift is known: ${lists.problem}`}; ${UNREAD_LIFT}`,
   };
 }

@@ -1341,6 +1341,100 @@ under the section named.
   The wait for a child the kernel still holds after a kill is up to one grace of 5 s longer since `15ed7db42f`.
   A reader's substitution took every double colon out of the merge lanes' shared ledger;
   each merge's text also stands in its merge commit and its digest entry.
+- Recorded at 2026-12-08T15:03:51-05:00:
+  a round that changes only test files that stand alone owes the compile checks,
+  the source guards and its own modules' tests,
+  and not the two whole suites.
+  Its reader shows that nothing else uses the file,
+  that it starts no process and waits on nothing,
+  and that no release file changed.
+- The session ran the driver's install of the plugin rebuild unit after the swap cap merged (`5519f2a999`).
+  The install wrote the new file,
+  could not make the user manager let go of its older copy,
+  and left the watch that rebuilds Pi's plugins stopped.
+  The session started the watch again by hand two minutes later,
+  with the manager's older words,
+  and queued a round so that an install never ends with the watch stopped.
+  The new words take effect when the manager next reads its files;
+  the session runs no reload.
+- A scope that a round makes for a build sits beside the run's unit,
+  so the unit's swap cap does not reach it.
+  The session queued a round that makes the rounds' instructions name the swap cap for scopes too.
+  The same round corrects the incident's figures:
+  the session's brief had called the daemon's byte counts GiB,
+  and the machine's swap is 189.7 GiB.
+- The tracing round stopped merging when the mended diagnostic test landed first (`44c763b158`):
+  both rounds had appended a test at one place of one file.
+  A test file is not a list,
+  so no reader resolves it.
+  The round's third run makes the merge and the six runs,
+  and a second reader reads the rest of the round meanwhile and makes no merge.
+- The round that bounds 47 test waits was sent back once for the whole runs it had left out.
+  Its whole library run then read two reds in files it did not change:
+  the diagnostic test that `main` has since mended,
+  and a push progress test that passes alone.
+  The session ruled both no hold if the reader shows that no changed line stands on either test's path.
+- One read-only round finds the cause of every other test that was red in a whole run today,
+  and writes one brief per cause.
+  The session's count at 11:58 holds at most 65 such red logs in 459 whole runs,
+  outside the families and tests that have their own work.
+  Two of those tests have briefs already:
+  the CPU counters control and the hand-over control.
+- The follow-up of the rented machine tool gave the release gate's destroy the round's destroy,
+  beyond the cheaper option its brief offered.
+  Its reader looks up whether a gate's machine name can share a round's prefix before it merges.
+- Two things about the mended diagnostic test are stated and get no round.
+  Its 250 ms is one deadline for the whole wait,
+  and the kept runs took 0.062 to 0.084 s.
+  No deterministic control guards the write of the original two-line child.
+- Recorded at 2026-12-08T15:22:53-05:00:
+  three rounds were started beside the unmerged rounds they waited for,
+  after the session measured that the machine had room and that the waiting was the limit.
+  The next library lift (parallel work) starts on top of three unmerged branches,
+  which merge with each other and with `main` without a conflict.
+  The watchers round starts on top of the tracing branch.
+  The subvolume test fix starts without its wait,
+  which only guarded the import lines of one test file.
+  Such a round merges after its bases,
+  and is run once more for that merge when they had not merged at its end.
+- The first lift of the split merged as `50f3eba596`:
+  the dependent-version planner stands in a package of its own.
+  Round 11 reads four of five libraries not lifted,
+  where it read five of five.
+- The stricter split command merged as `107da86868`,
+  and no line turned on `main`:
+  five rounds read done.
+  Each done line now says what it does not read.
+- Round 3 keeps reading done beside the one index-item entry of the file rule's allow list.
+  The plan calls that code leaving the index "a change of its own",
+  and round 3's subject is the loops between files.
+- Round 6 keeps not counting a `pub use` inside a `mod.rs` of the program.
+  The plan's own decision counts only outside an index file,
+  and `main` holds 335 such lines in 35 index files by design.
+  A `pub use` in a library's root file is another matter:
+  the plan forbids it,
+  and the command still read it done.
+  The session queued a round that makes round 6 read it,
+  and that reads round 4's fifth call shape as the plan asks.
+- The journal priority of the two service error lines stays,
+  and its direction of use is turned round.
+  As first built,
+  a file of `foundation` used two files of `service`,
+  which added two folder pairs and doubled a loop between files.
+  The program now states the function at its start,
+  and a library's test file names no program file.
+  One sentence of the session's own note had asked for the opposite and was corrected.
+- The first round merged under the rule on test files that stand alone:
+  the two guards of the relay's index (`802d686e18`).
+  The guard stays at two indexes until the move of every folder has written the new ones;
+  one other index of the crate holds four test helper bodies today.
+- The session's script for a reader's start printed that no file differed when it had found no log to compare.
+  It now says that no log names a commit.
+  Every brief the session queues asks that a kept log name its commit first and its exit status last.
+- A corrective comment stands on `89c758b309`,
+  whose message said two allow-list lines could go;
+  they could not,
+  and a later commit of that round put them back.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
