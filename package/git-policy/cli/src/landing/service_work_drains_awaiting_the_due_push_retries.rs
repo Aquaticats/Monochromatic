@@ -20,10 +20,7 @@
 
 use crate::landing::service_work_acceptable_records_and_claims::is_acceptable;
 use crate::landing::service_work_drained_and_replanning::Replanning;
-use crate::landing::service_work_handlers_and_verdicts::{
-    Verdict,
-    WorkHandlers,
-};
+use crate::landing::service_work_handlers_and_verdicts::WorkHandlers;
 use crate::landing::service_work_planned_retry::{
     PlannedRetry,
     outcome_of,
@@ -35,6 +32,7 @@ use crate::landing::service_work_storage_awaited::{
     record_push_report_awaiting,
     record_push_skip_awaiting,
 };
+use crate::landing::work_item_kinds_and_their_names::Verdict;
 use crate::push::push_failure_notice_words::PushOutcome;
 use crate::push::push_retry_cause_line::cause_or_silence;
 use crate::push::push_retry_failure::{

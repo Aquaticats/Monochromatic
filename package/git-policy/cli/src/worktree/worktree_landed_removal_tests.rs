@@ -20,7 +20,7 @@ use crate::landing::held_commit_record::{
     Held,
     write,
 };
-use crate::landing::service_work_handlers_and_verdicts::Verdict;
+use crate::landing::work_item_kinds_and_their_names::Verdict;
 /// The wait that runs one command of a control under a ceiling of the crate's own,
 /// so a Git that never answers fails this control instead of holding the run.
 use crate::process::captured_child_run_to_its_end::output_of_within_bound;

@@ -17,7 +17,7 @@
 //! keepTheWorktree(item, target, registration, why, keptCommits): Verdict
 //! ```
 
-use crate::landing::service_work_handlers_and_verdicts::Verdict;
+use crate::landing::work_item_kinds_and_their_names::Verdict;
 use crate::landing::work_item_record::WorkItem;
 use crate::worktree::worktree_kept_notices::record_kept_worktree;
 use crate::worktree::worktree_landed_registrations::branch_of_registration;

@@ -1,6 +1,7 @@
 //! What:
 //!  The kinds of work a landed object can ask for,
-//! and the names that pick a consumer's handler.
+//! and the names that pick a consumer's handler,
+//! and what a handler of that work came to (`Verdict`).
 //! Why:
 //!  One record format carries every asynchronous job (`work_item.rs`),
 //! and the kind is the first part of an item's id and
@@ -8,11 +9,12 @@
 //! so the names are written here once and read by the queue,
 //! the claims and the service's
 //!  handlers.
-//! The type sits in a file of its own so the record's file stays short enough to read whole.
+//! The types sit in a file of their own so the record's file stays short enough to read whole.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! type WorkKind = 'review' | 'push' | 'maintenance' | 'trash' | 'prewarm' | 'relink' | 'subvolume-delete' | 'snapshot-ahead'; kind.name(); kind.fromName('push')
+//! type Verdict = { kind: 'done' } | { kind: 'delivered', commit: string, said: string } | { kind: 'failed', text: string } | { kind: 'skipped', text: string } | { kind: 'retry', text: string };
 //! ```
 
 /// What:
@@ -85,4 +87,69 @@ impl WorkKind {
         }
         return None;
     }
+}
+
+/// What a handler came to.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Verdict {
+    /// The work was done,
+    /// or there was nothing to do.
+    Done,
+    /// What:
+    ///  The push delivered the commit,
+    ///  and the words are what the server and the reconcile said about it,
+    /// which the person is told through a record.
+    /// Why:
+    ///   Only the push answers this,
+    /// and the record is written where every other record of a push is written,
+    ///  by the step that settles it,
+    /// so that a storage that refused the words leaves the item not done and says why
+    /// (`service_work_settling_a_verdict.rs`),
+    /// and so that both the round and the retry plan
+    ///  record what a landed push said.
+    ///  The commit is the one the push sent,
+    /// never the newest record the round claimed:
+    /// the record is named for it,
+    ///  and a commit that landed after the claim is what the push sends.
+    Delivered {
+        /// The commit the push sent,
+        /// which its record is named for.
+        commit: String,
+        /// What the push chose to show,
+        /// which is nothing when it said nothing.
+        said: String,
+    },
+    /// The work failed;
+    /// the text is what the person should be told.
+    Failed(String),
+    /// What:
+    ///  The push went to an address that holds no repository,
+    ///  so this release plans no later try for it.
+    /// Why:
+    ///   That failure stops the retry like a conflict does,
+    /// and the notice that says so is worded from the address,
+    /// so the proof travels with the verdict rather than being asked for again where the notice is written.
+    NoRemoteAtTheAddress {
+        /// The address the push went to,
+        /// exactly as the repository's configuration gives it.
+        address: String,
+        /// Git's own words for the refusal.
+        said: String,
+    },
+    /// Nothing was done and nothing is left to retry,
+    /// but the person should be told why;
+    /// the text is what they are told.
+    Skipped(String),
+    /// The push failed for a reason that can pass (a stall,
+    /// the network,
+    /// an LFS server error,
+    /// a held lock,
+    /// a remote that advanced again,
+    /// the server's protected-branch refusal);
+    /// the text is what the person should be told,
+    /// and the service tries the push again on its own,
+    /// with growing pauses,
+    /// for a fixed number of tries when the cause is the
+    ///  server's protected-branch refusal.
+    Retry(String),
 }

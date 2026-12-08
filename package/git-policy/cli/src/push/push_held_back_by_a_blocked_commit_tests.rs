@@ -13,13 +13,13 @@
 //!  the question or the refspec is wrong.
 
 use super::*;
-use crate::landing::service_work_acceptable_records_and_claims::work_directory;
 /// The trait the service's push handler is reached through.
 use crate::landing::service_work_handlers_and_verdicts::WorkHandlers;
 use crate::landing::work_item_holding::block;
 use crate::landing::work_item_holding::hold;
 use crate::landing::work_item_holding_the_verdicts_and_the_promotion::BlockedVerdict;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_record::work_directory;
 use crate::landing::work_item_state_directories_and_claim_names::state_directory;
 use crate::push::auto_push::{
     AutoPushOutcome,
@@ -777,10 +777,10 @@ fn a_commit_whose_own_checks_have_not_decided_is_not_published() {
 
     let handlers: crate::landing::service_work_git_handlers::GitHandlers =
         crate::landing::service_work_git_handlers::GitHandlers::new(git_context());
-    let verdict: crate::landing::service_work_handlers_and_verdicts::Verdict =
+    let verdict: crate::landing::work_item_kinds_and_their_names::Verdict =
         handlers.push(std::slice::from_ref(&item));
 
-    let crate::landing::service_work_handlers_and_verdicts::Verdict::Retry(shown) = verdict else {
+    let crate::landing::work_item_kinds_and_their_names::Verdict::Retry(shown) = verdict else {
         panic!(
             "a push waiting for a running check is tried again, and the service answered {verdict:?}"
         )
@@ -856,13 +856,13 @@ fn an_older_passed_record_does_not_publish_a_newer_undecided_commit() {
 
     let handlers: crate::landing::service_work_git_handlers::GitHandlers =
         crate::landing::service_work_git_handlers::GitHandlers::new(git_context());
-    let verdict: crate::landing::service_work_handlers_and_verdicts::Verdict =
+    let verdict: crate::landing::work_item_kinds_and_their_names::Verdict =
         handlers.push(std::slice::from_ref(&older_item));
 
     assert!(
         matches!(
             verdict,
-            crate::landing::service_work_handlers_and_verdicts::Verdict::Retry(_)
+            crate::landing::work_item_kinds_and_their_names::Verdict::Retry(_)
         ),
         "the push stops and is tried again, and the service answered {verdict:?}"
     );
@@ -975,7 +975,7 @@ fn a_commit_that_lands_after_the_verdicts_were_read_is_not_published() {
         );
     let first_item: crate::landing::work_item_record::WorkItem =
         push_item_of(&world, first.as_str());
-    let verdict: crate::landing::service_work_handlers_and_verdicts::Verdict =
+    let verdict: crate::landing::work_item_kinds_and_their_names::Verdict =
         handlers.push(std::slice::from_ref(&first_item));
 
     assert!(
@@ -988,7 +988,7 @@ fn a_commit_that_lands_after_the_verdicts_were_read_is_not_published() {
         remote_branch(&world)
     );
     assert!(
-        matches!(&verdict, crate::landing::service_work_handlers_and_verdicts::Verdict::Delivered { commit, .. } if commit == &first),
+        matches!(&verdict, crate::landing::work_item_kinds_and_their_names::Verdict::Delivered { commit, .. } if commit == &first),
         "the push ran and delivered the commit it was for: {verdict:?}"
     );
     assert_eq!(
@@ -1073,7 +1073,7 @@ fn a_refusal_whose_verdict_could_not_be_written_is_not_published_by_a_later_push
         push_item_of(&world, later.as_str());
     let handlers: crate::landing::service_work_git_handlers::GitHandlers =
         crate::landing::service_work_git_handlers::GitHandlers::new(git_context());
-    let verdict: crate::landing::service_work_handlers_and_verdicts::Verdict =
+    let verdict: crate::landing::work_item_kinds_and_their_names::Verdict =
         handlers.push(std::slice::from_ref(&later_item));
 
     println!(

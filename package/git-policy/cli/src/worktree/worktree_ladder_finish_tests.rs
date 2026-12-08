@@ -792,10 +792,8 @@ fn btrfs_a_snapshot_records_its_trash_before_the_rung_returns() {
         .expect("the snapshot left a trash for the disposal");
     let record: PathBuf =
         crate::landing::work_item_state_directories_and_claim_names::state_directory(
-            crate::landing::service_work_acceptable_records_and_claims::work_directory(
-                pending.common_dir.as_path(),
-            )
-            .as_path(),
+            crate::landing::work_item_record::work_directory(pending.common_dir.as_path())
+                .as_path(),
             crate::landing::work_item_state_directories_and_claim_names::PENDING,
         )
         .join(format!("trash-{}", pending.manifest.name));

@@ -15,17 +15,15 @@
 //! function pushAwaiting(handlers: GitHandlers, items: WorkItem[]): Promise<Verdict> { /* ... */ }
 //! ```
 
-use super::service_work_acceptable_records_and_claims::work_directory;
 use super::service_work_branch_is_gone::branch_is_gone_words_awaiting;
 use super::service_work_branch_questions::{
     branch_exists_awaiting,
     branch_tip_awaiting,
 };
 use super::service_work_git_handlers::GitHandlers;
-use super::service_work_handlers_and_verdicts::{
-    Verdict,
-    WorkHandlers,
-};
+use super::service_work_handlers_and_verdicts::WorkHandlers;
+use super::work_item_kinds_and_their_names::Verdict;
+use super::work_item_record::work_directory;
 use crate::landing::work_item_holding::blocked_verdicts;
 use crate::landing::work_item_holding_the_verdicts_and_the_promotion::BlockedVerdict;
 use crate::landing::work_item_record::WorkItem;

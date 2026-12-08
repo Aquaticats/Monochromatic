@@ -21,16 +21,16 @@
 //! removeAroundWhatIsNotThisRemovals(context, item, target, registration): Verdict
 //! ```
 
-// What:     `use crate::landing::service_work::Verdict;` imports the three answers a service call
+// What:     `use crate::landing::work_item_kinds_and_their_names::Verdict;` imports the three answers a service call
 //           gives: done, try again, or failed with words.
 // Why:      The caller of this removal is the service's own record handler, which reads
 //           exactly that answer.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import type { Verdict } from '../service_work';
+// import type { Verdict } from '../work_item_kinds_and_their_names';
 // ```
-use crate::landing::service_work_handlers_and_verdicts::Verdict;
+use crate::landing::work_item_kinds_and_their_names::Verdict;
 // What:     `use crate::transaction::transaction_git::GitContext;` imports how a removal starts real
 //           Git, which the service reads from the repository it serves.
 // Why:      The removal makes the person's own checks, and each of them starts Git.

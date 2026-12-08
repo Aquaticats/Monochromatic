@@ -102,7 +102,7 @@ use crate::landing::service_claim_watch_writing_a_note::write_down;
 
 use super::service_claim_watch_reading_the_store::scan_the_store;
 use crate::landing::service_claim_watch_whose_repository_it_is::refused_for_another_instance;
-use crate::landing::service_work_acceptable_records_and_claims::work_directory;
+use crate::landing::work_item_record::work_directory;
 use crate::landing::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,

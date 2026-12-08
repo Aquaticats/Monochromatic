@@ -37,6 +37,7 @@
 //! for (const group of coalesce(await claimAll(workDir, ['push', 'maintenance']))) settle(group, await handler(group));
 //! ```
 use crate::foundation::parallel_budget::TheHostOfABatch;
+use crate::landing::claim_time::CLAIM_LEASE;
 use crate::landing::claim_time::ClaimTime;
 use crate::landing::service_claim_renewal_running::Renewal;
 use crate::landing::service_work_drained_and_replanning::Drained;
@@ -45,43 +46,13 @@ use crate::landing::service_work_drains_awaiting::{
     drain_planned_with_awaiting,
 };
 use crate::landing::service_work_git_handlers::GitHandlers;
-use crate::landing::service_work_handlers_and_verdicts::Verdict;
 use crate::landing::service_work_handlers_and_verdicts::WorkHandlers;
 use crate::landing::service_work_kinds_and_a_wake::SERVICE_KINDS;
+use crate::landing::work_item_kinds_and_their_names::Verdict;
 use crate::landing::work_item_record::WorkItem;
 use crate::push::push_retry_waiting_branches::Retrying;
 use std::path::Path;
 use std::time::Duration;
-
-/// How long a claim goes without a renewal before another instance runs its item again;
-/// the holder renews it three times in this
-/// span while it works (`service_claim_renewal.rs`),
-/// so a holder that is slow keeps its claim and one that died loses it
-/// after this long.
-///  Measured by killing a throwaway service during a claim:
-/// the service binary in a fixture repository claimed a push held by the
-///  remote's hook,
-/// was killed with SIGKILL 1.5 s after the claim (with its process group),
-/// and a new service was started and woken;
-///  the push was made again 119.57,
-/// 119.56 and 119.55 s after the kill in three runs (2026-11-03),
-/// so the cost of a kill is the lease
-///  to within half a second.
-/// No kill of a commit service appears in the user journal of this host (19 boots),
-/// so the kills a person
-///  meets were not counted.
-/// The renewal thread is independent of the landing (`service_claim_renewal.rs`),
-/// so a landing that stalled for
-///  119.8 s (the longest `total_ms` in the service journal) does not stop renewals;
-/// a stall of the whole process longer than the
-///  80 s a renewal may be late would.
-/// Kept at 120 s as the coordinator's pick under the owner's delegation,
-/// open to the owner's veto
-///  (`doc/planning/cli-git-shipped-limits-audit.md`,
-/// "Picked for these follow-ups",
-/// batch size and claim lease,
-/// option B).
-pub const CLAIM_LEASE: Duration = Duration::from_secs(120);
 
 /// What:
 ///  Runs everything pending for one repository:

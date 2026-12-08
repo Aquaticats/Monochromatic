@@ -191,9 +191,7 @@ pub(crate) fn forget_the_pushes_of(
         return;
     };
     let work_dir: std::path::PathBuf =
-        crate::landing::service_work_acceptable_records_and_claims::work_directory(
-            intent.git_dir.as_path(),
-        );
+        crate::landing::work_item_record::work_directory(intent.git_dir.as_path());
     for commit in &intent.commits {
         let item: crate::landing::work_item_record::WorkItem = push_item_of(
             intent.repository.as_path(),
@@ -238,8 +236,7 @@ fn hold_one(
 ) {
     let item: crate::landing::work_item_record::WorkItem =
         push_item_of(repository, git_dir, reference, commit, parent, transport);
-    let work_dir: std::path::PathBuf =
-        crate::landing::service_work_acceptable_records_and_claims::work_directory(git_dir);
+    let work_dir: std::path::PathBuf = crate::landing::work_item_record::work_directory(git_dir);
     if let Err(reason) = crate::landing::work_item_holding::hold(work_dir.as_path(), &item, holder)
     {
         crate::service_error!(
@@ -294,9 +291,7 @@ pub(crate) fn hold_the_push(
             }),
         };
     let work_dir: std::path::PathBuf =
-        crate::landing::service_work_acceptable_records_and_claims::work_directory(
-            request.git_dir.as_path(),
-        );
+        crate::landing::work_item_record::work_directory(request.git_dir.as_path());
     // The record this batch already held names no command; naming this request's command here is what lets a later command
     //  tell a wait that has a command behind it from one whose command is gone (`held_push_holder_and_verdict.rs`).
     let named: bool =

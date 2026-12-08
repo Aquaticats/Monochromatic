@@ -19,10 +19,8 @@
 //! const askRelink = (handlers, item) => async () => { const t0 = now(); const v = await handlers.relink(item); if (v.done) log(t0); return v }
 //! ```
 
-use crate::landing::service_work_handlers_and_verdicts::{
-    Verdict,
-    WorkHandlers,
-};
+use crate::landing::service_work_handlers_and_verdicts::WorkHandlers;
+use crate::landing::work_item_kinds_and_their_names::Verdict;
 use crate::landing::work_item_record::WorkItem;
 use std::future::Future;
 use std::pin::Pin;

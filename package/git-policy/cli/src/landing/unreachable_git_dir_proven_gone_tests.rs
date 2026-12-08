@@ -34,8 +34,8 @@ use crate::foundation::parallel_budget::TheHostOfABatch;
 use crate::landing::claim_time::ClaimTime;
 use crate::landing::service_claim_renewal_running::Renewal;
 use crate::landing::service_work_drains_awaiting::drain_planned_with_awaiting;
-use crate::landing::service_work_handlers_and_verdicts::Verdict;
 use crate::landing::service_work_kinds_and_a_wake::SERVICE_KINDS;
+use crate::landing::work_item_kinds_and_their_names::Verdict;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_record::WorkItem;
 use crate::process::captured_child_run_to_its_end::output_of_within_bound;
@@ -356,7 +356,7 @@ fn a_deleted_repository_ends_its_plans() {
             git_dir.as_path(),
             &Quiet,
             &ClaimTime::read(),
-            crate::landing::service_work::CLAIM_LEASE,
+            crate::landing::claim_time::CLAIM_LEASE,
             Renewal::Timed,
             &retrying_for(git_dir.as_path(), worktree.as_path()),
             SERVICE_KINDS,
@@ -402,7 +402,7 @@ fn a_path_behind_an_unmounted_mount_point_keeps_its_plans() {
             git_dir.as_path(),
             &Quiet,
             &ClaimTime::read(),
-            crate::landing::service_work::CLAIM_LEASE,
+            crate::landing::claim_time::CLAIM_LEASE,
             Renewal::Timed,
             &retrying_for(git_dir.as_path(), root.join("drive/repository").as_path()),
             SERVICE_KINDS,
@@ -733,7 +733,7 @@ fn a_repository_renamed_back_before_the_change_lands_keeps_its_plans() {
             git_dir.as_path(),
             &Quiet,
             &ClaimTime::read(),
-            crate::landing::service_work::CLAIM_LEASE,
+            crate::landing::claim_time::CLAIM_LEASE,
             Renewal::Timed,
             &retrying,
             SERVICE_KINDS,

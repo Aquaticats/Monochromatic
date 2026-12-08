@@ -25,15 +25,15 @@ use crate::landing::service_round::{
     RoundDrain,
     drain_directories,
 };
-use crate::landing::service_work_acceptable_records_and_claims::work_directory;
 use crate::landing::service_work_git_handlers::GitHandlers;
-use crate::landing::service_work_handlers_and_verdicts::Verdict;
 use crate::landing::service_work_handlers_and_verdicts::WorkHandlers;
 use crate::landing::service_work_items_side_by_side::A_HOST_THAT_BOUNDS_NO_BATCH;
 use crate::landing::service_work_kinds_and_a_wake::Wake;
 use crate::landing::work_item_enqueue::enqueue;
+use crate::landing::work_item_kinds_and_their_names::Verdict;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_record::WorkItem;
+use crate::landing::work_item_record::work_directory;
 use crate::landing::work_item_state_directories_and_claim_names::{
     DONE,
     state_directory,
@@ -315,7 +315,7 @@ fn two_worktrees_trash_records_run_beside_each_other() {
             world.common.as_path(),
             &both,
             crate::landing::housekeeping_of_one_round::HOUSEKEEPING_OF_ONE_ROUND,
-            crate::landing::service_work::CLAIM_LEASE,
+            crate::landing::claim_time::CLAIM_LEASE,
             TheHostOfABatch::Stated(A_HOST_THAT_BOUNDS_NO_BATCH),
         ),
     );
@@ -377,7 +377,7 @@ fn one_worktrees_two_trash_records_run_one_after_the_other() {
             world.common.as_path(),
             &both,
             crate::landing::housekeeping_of_one_round::HOUSEKEEPING_OF_ONE_ROUND,
-            crate::landing::service_work::CLAIM_LEASE,
+            crate::landing::claim_time::CLAIM_LEASE,
             TheHostOfABatch::Stated(A_HOST_THAT_BOUNDS_NO_BATCH),
         ),
     );
@@ -726,7 +726,7 @@ fn side_by_side_measure_a_queue_of_one_repositorys_slow_work_and_the_push_behind
                             lane_dir.as_path(),
                             &handlers,
                             crate::landing::housekeeping_of_one_round::HOUSEKEEPING_OF_ONE_ROUND,
-                            crate::landing::service_work::CLAIM_LEASE,
+                            crate::landing::claim_time::CLAIM_LEASE,
                             TheHostOfABatch::TheMachinesOwn,
                         )
                         .await;
@@ -1130,7 +1130,7 @@ fn held_world(
 ///   the finding is the state the push landed in,
 ///   and a bound of the control's own over the push fails a body this host merely made slow
 ///   (issue 6438's entry 4a met a ten-second bound with a forty-second push).
-const A_SLOW_ITEM_IS_HELD_AT_MOST: Duration = crate::landing::service_work::CLAIM_LEASE;
+const A_SLOW_ITEM_IS_HELD_AT_MOST: Duration = crate::landing::claim_time::CLAIM_LEASE;
 
 /// How many slow items of this control are inside their hold at once:
 ///  one review and one trash,
@@ -1318,7 +1318,7 @@ fn a_push_goes_out_while_a_review_and_a_trash_are_held_claimed() {
             git_dir.as_path(),
             lane_handlers.as_ref(),
             crate::landing::housekeeping_of_one_round::HOUSEKEEPING_OF_ONE_ROUND,
-            crate::landing::service_work::CLAIM_LEASE,
+            crate::landing::claim_time::CLAIM_LEASE,
             TheHostOfABatch::Stated(A_HOST_THAT_BOUNDS_NO_BATCH),
         )
         .await;
@@ -1489,7 +1489,7 @@ fn the_machine_is_read_where_each_batch_is_sized() {
                     machine_read_world.common.as_path(),
                     &machine_read,
                     crate::landing::housekeeping_of_one_round::HOUSEKEEPING_OF_ONE_ROUND,
-                    crate::landing::service_work::CLAIM_LEASE,
+                    crate::landing::claim_time::CLAIM_LEASE,
                     TheHostOfABatch::TheMachinesOwn,
                 ),
             );
@@ -1522,7 +1522,7 @@ fn the_machine_is_read_where_each_batch_is_sized() {
                     stated_world.common.as_path(),
                     &stated,
                     crate::landing::housekeeping_of_one_round::HOUSEKEEPING_OF_ONE_ROUND,
-                    crate::landing::service_work::CLAIM_LEASE,
+                    crate::landing::claim_time::CLAIM_LEASE,
                     TheHostOfABatch::Stated(A_HOST_THAT_BOUNDS_NO_BATCH),
                 ),
             );

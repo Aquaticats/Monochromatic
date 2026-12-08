@@ -160,9 +160,9 @@ fn a_handed_over_removal_is_named_with_the_record_its_outcome_stands_in() {
     assert!(line.contains("is now on main"), "{line}");
     assert!(line.contains("the commit service"), "{line}");
     assert!(line.contains("The branch stays"), "{line}");
-    let work: String = crate::landing::service_work_acceptable_records_and_claims::work_directory(
-        std::path::Path::new("/the repository/.git"),
-    )
+    let work: String = crate::landing::work_item_record::work_directory(std::path::Path::new(
+        "/the repository/.git",
+    ))
     .display()
     .to_string();
     assert!(

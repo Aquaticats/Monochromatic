@@ -33,7 +33,7 @@
 
 use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::foundation::diagnostic_log::debug;
-use crate::landing::service_work_handlers_and_verdicts::Verdict;
+use crate::landing::work_item_kinds_and_their_names::Verdict;
 use crate::landing::work_item_record::WorkItem;
 use crate::subvolume::fs_btrfs_ioctl::snapshot_create_at;
 use crate::subvolume::fs_kind::FilesystemKind::Btrfs;
@@ -188,8 +188,7 @@ fn copies_that_stay(
 ) -> usize {
     let queued: std::collections::HashSet<String> =
         crate::landing::work_item_queued_ids::queued_ids(
-            crate::landing::service_work_acceptable_records_and_claims::work_directory(git_dir)
-                .as_path(),
+            crate::landing::work_item_record::work_directory(git_dir).as_path(),
         );
     let mut staying: usize = 0;
     for name in kept_in(pool, root) {

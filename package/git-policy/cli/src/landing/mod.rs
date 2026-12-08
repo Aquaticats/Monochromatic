@@ -340,7 +340,8 @@
 //!   the captured change merged onto the branch,
 //!   never prepared again from the worktree.
 //! - `claim_time.rs`:
-//!   the clocks a claim's lease is judged by.
+//!   the clocks a claim's lease is judged by,
+//!   and the lease itself.
 //! - `held_push_holder_and_verdict.rs`:
 //!   which command will decide a held commit's post-commit checks,
 //!   and the verdict that command left.
@@ -493,7 +494,8 @@
 //!   what the filesystem proves about a Git directory the service can no longer resolve.
 //! - `work_item_kinds_and_their_names.rs`:
 //!   the kinds of work a landed object can ask for,
-//!   and the names that pick a consumer's handler.
+//!   the names that pick a consumer's handler,
+//!   and what a handler of that work came to.
 //! - `work_item_ids_and_names.rs`:
 //!   the digest a push's id carries for its branch,
 //!   and what may follow the kind in an id.
@@ -505,6 +507,7 @@
 //!   the durable work-item record of asynchronous work (review,
 //!   push,
 //!   maintenance) left for a resident consumer:
+//!   the work directory it lives under,
 //!   its fields,
 //!   its one JSON line and the reader of that line.
 //! - `work_item_names_a_writer_writes.rs`:
@@ -673,10 +676,8 @@
 //!   how many times an item is tried,
 //!   and what a wake message brings.
 //! - `service_work_handlers_and_verdicts.rs`:
-//!   what a handler came to,
-//!   and one method per kind of work with its awaiting twin.
+//!   one method per kind of work with its awaiting twin.
 //! - `service_work_acceptable_records_and_claims.rs`:
-//!   the work directory,
 //!   which records are acceptable work,
 //!   and what becomes of the claims this instance holds.
 //! - `service_work_given_up_notices.rs`:

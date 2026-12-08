@@ -7,9 +7,9 @@
 //!  worktree which stays loses nothing and shows nothing.
 
 use super::*;
-use crate::landing::service_work_acceptable_records_and_claims::work_directory;
 use crate::landing::work_item_enqueue::enqueue;
 use crate::landing::work_item_record::WorkItem;
+use crate::landing::work_item_record::work_directory;
 use crate::push::push_failure_notice::{
     orphaned_push_failures,
     record_push_failure,

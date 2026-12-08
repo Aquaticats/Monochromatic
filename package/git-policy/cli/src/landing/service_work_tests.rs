@@ -12,12 +12,10 @@ use crate::landing::service_claim_renewal_running::{
     Renewal,
 };
 use crate::landing::service_work_acceptable_records_and_claims::is_acceptable;
-use crate::landing::service_work_acceptable_records_and_claims::work_directory;
 use crate::landing::service_work_common_directory::is_bare_common_directory;
 use crate::landing::service_work_drained_and_replanning::Drained;
 use crate::landing::service_work_drained_and_replanning::Replanning;
 use crate::landing::service_work_git_handlers::GitHandlers;
-use crate::landing::service_work_handlers_and_verdicts::Verdict;
 use crate::landing::service_work_handlers_and_verdicts::WorkHandlers;
 use crate::landing::service_work_items_side_by_side::{
     A_HOST_THAT_BOUNDS_NO_BATCH,
@@ -33,7 +31,9 @@ use crate::landing::service_work_run_round::run_round;
 use crate::landing::work_item_claim_taking::claim_next_of;
 use crate::landing::work_item_claim_taking::find_claim;
 use crate::landing::work_item_enqueue::enqueue;
+use crate::landing::work_item_kinds_and_their_names::Verdict;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_record::work_directory;
 use crate::landing::work_item_recovery::requeue_expired;
 use crate::landing::work_item_state_directories_and_claim_names::take_listings;
 use crate::landing::work_item_state_directories_and_claim_names::{
@@ -1644,7 +1644,7 @@ fn a_review_runs_through_the_real_handlers_in_a_service_context() {
             common.as_path(),
             &lane_handlers,
             crate::landing::housekeeping_of_one_round::HOUSEKEEPING_OF_ONE_ROUND,
-            crate::landing::service_work::CLAIM_LEASE,
+            crate::landing::claim_time::CLAIM_LEASE,
             TheHostOfABatch::TheMachinesOwn,
         ),
     );
@@ -3131,7 +3131,7 @@ fn the_awaited_drain_runs_every_kind_of_item() {
             repo.common.as_path(),
             &recorder,
             &ClaimTime::read(),
-            crate::landing::service_work::CLAIM_LEASE,
+            crate::landing::claim_time::CLAIM_LEASE,
             Renewal::Timed,
             &Retrying::none(),
             SERVICE_KINDS,
@@ -3379,7 +3379,7 @@ fn the_awaited_drain_deletes_a_removed_worktrees_subvolume() {
             repo.common.as_path(),
             &recorder,
             &ClaimTime::read(),
-            crate::landing::service_work::CLAIM_LEASE,
+            crate::landing::claim_time::CLAIM_LEASE,
             Renewal::Timed,
             &Retrying::none(),
             SERVICE_KINDS,
@@ -3448,7 +3448,7 @@ fn the_awaited_drain_makes_a_snapshot_ahead() {
             repo.common.as_path(),
             &recorder,
             &ClaimTime::read(),
-            crate::landing::service_work::CLAIM_LEASE,
+            crate::landing::claim_time::CLAIM_LEASE,
             Renewal::Timed,
             &Retrying::none(),
             SERVICE_KINDS,
@@ -3793,7 +3793,7 @@ fn a_retryable_answer_keeps_the_record_for_a_later_round() {
             repo.common.as_path(),
             &retrying,
             &ClaimTime::read(),
-            crate::landing::service_work::CLAIM_LEASE,
+            crate::landing::claim_time::CLAIM_LEASE,
             Renewal::Driven(&driver),
         );
         assert_eq!(
@@ -3817,7 +3817,7 @@ fn a_retryable_answer_keeps_the_record_for_a_later_round() {
         crate::landing::work_item_recovery::requeue_expired(
             work_directory(repo.common.as_path()).as_path(),
             &ClaimTime::read(),
-            crate::landing::service_work::CLAIM_LEASE,
+            crate::landing::claim_time::CLAIM_LEASE,
             crate::landing::service_work_kinds_and_a_wake::MAX_TRIES,
         );
         assert_eq!(
@@ -3833,9 +3833,8 @@ fn a_retryable_answer_keeps_the_record_for_a_later_round() {
         //  lease of nothing made this control pass or fail with the host's speed (release gate on `fc9f7f5f4b`, 2026-11-11).
         crate::landing::work_item_recovery::requeue_expired(
             work_directory(repo.common.as_path()).as_path(),
-            &ClaimTime::read()
-                .advanced(crate::landing::service_work::CLAIM_LEASE.saturating_mul(2)),
-            crate::landing::service_work::CLAIM_LEASE,
+            &ClaimTime::read().advanced(crate::landing::claim_time::CLAIM_LEASE.saturating_mul(2)),
+            crate::landing::claim_time::CLAIM_LEASE,
             crate::landing::service_work_kinds_and_a_wake::MAX_TRIES,
         );
         assert_eq!(

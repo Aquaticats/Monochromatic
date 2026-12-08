@@ -46,8 +46,8 @@ use git_policy_cli::landing::held_commit_record::{
     Held,
     write,
 };
-use git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory;
 use git_policy_cli::landing::work_item_record::WorkItem;
+use git_policy_cli::landing::work_item_record::work_directory;
 use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
     CLAIMED,
     DONE,

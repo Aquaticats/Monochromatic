@@ -446,9 +446,8 @@ fn a_handover_with_no_route_still_leaves_the_push_queued() {
         said.contains("was queued to be pushed"),
         "the words say what became of the push: {said}"
     );
-    let work: PathBuf = crate::landing::service_work_acceptable_records_and_claims::work_directory(
-        repo.join(".git").as_path(),
-    );
+    let work: PathBuf =
+        crate::landing::work_item_record::work_directory(repo.join(".git").as_path());
     let queued: Vec<String> = std::fs::read_dir(
         crate::landing::work_item_state_directories_and_claim_names::state_directory(
             work.as_path(),

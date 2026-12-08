@@ -206,10 +206,7 @@ fn a_trash_no_service_can_take_is_named_by_a_record_and_left_standing() {
                 "the command returns without emptying anything"
             );
             let record: PathBuf = state_directory(
-                crate::landing::service_work_acceptable_records_and_claims::work_directory(
-                    common.as_path(),
-                )
-                .as_path(),
+                crate::landing::work_item_record::work_directory(common.as_path()).as_path(),
                 PENDING,
             )
             .join(format!("trash-{name}"));
@@ -260,10 +257,7 @@ fn an_add_that_set_nothing_aside_hands_nothing_over() {
     finish_trash_and_repair(&invocation, &after, &mut stderr);
     assert_eq!(stderr, Vec::<u8>::new());
     assert!(
-        !crate::landing::service_work_acceptable_records_and_claims::work_directory(
-            common.as_path()
-        )
-        .exists(),
+        !crate::landing::work_item_record::work_directory(common.as_path()).exists(),
         "no work directory is made for nothing"
     );
     remove(root.as_path());

@@ -331,9 +331,7 @@ fn a_queue_holding_a_filling(
         transport: false,
     };
     let work: PathBuf =
-        git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory(
-            git_dir.as_path(),
-        );
+        git_policy_cli::landing::work_item_record::work_directory(git_dir.as_path());
     enqueue(work.as_path(), &item).expect("the record is queued");
     let id: String = item.id();
     if state != PENDING {

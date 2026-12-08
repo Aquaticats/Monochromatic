@@ -44,12 +44,12 @@ use crate::support_running_a_command_and_reading_the_answer::{
 };
 use crate::test_process_owner::spawn_owned;
 use git_policy_cli::foundation::iso_time::now_iso;
+use git_policy_cli::landing::claim_time::CLAIM_LEASE;
 use git_policy_cli::landing::claim_time::ClaimTime;
-use git_policy_cli::landing::service_work::CLAIM_LEASE;
-use git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory;
 use git_policy_cli::landing::work_item_enqueue::enqueue;
 use git_policy_cli::landing::work_item_kinds_and_their_names::WorkKind;
 use git_policy_cli::landing::work_item_record::WorkItem;
+use git_policy_cli::landing::work_item_record::work_directory;
 use git_policy_cli::landing::work_item_state_directories_and_claim_names::claim_file_name;
 use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::push::push_failure_notice_record_text::{

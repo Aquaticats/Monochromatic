@@ -45,8 +45,6 @@ use crate::landing::service_messages::render;
 use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 /// Import the route a session's environment names.
 use crate::landing::service_route::route_from_environment;
-/// Import the directory the queue's states live in.
-use crate::landing::service_work_acceptable_records_and_claims::work_directory;
 /// Import the queue's own names:
 /// its record,
 /// its pending state,
@@ -57,6 +55,8 @@ use crate::landing::work_item_enqueue::{
     enqueue,
 };
 use crate::landing::work_item_record::WorkItem;
+/// Import the directory the queue's states live in.
+use crate::landing::work_item_record::work_directory;
 use crate::landing::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,

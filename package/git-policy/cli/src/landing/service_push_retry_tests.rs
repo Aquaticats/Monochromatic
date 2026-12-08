@@ -27,15 +27,15 @@ use crate::landing::service_claim_watch::{
     WATCH_DIRECTORY,
 };
 use crate::landing::service_retry::RETRY_SLACK;
-use crate::landing::service_work_acceptable_records_and_claims::work_directory;
 use crate::landing::service_work_drained_and_replanning::Drained;
 use crate::landing::service_work_git_handlers::GitHandlers;
-use crate::landing::service_work_handlers_and_verdicts::Verdict;
 use crate::landing::service_work_handlers_and_verdicts::WorkHandlers;
 use crate::landing::service_work_kinds_and_a_wake::Wake;
 use crate::landing::service_work_run_round::run_planned_round;
 use crate::landing::work_item_enqueue::enqueue;
+use crate::landing::work_item_kinds_and_their_names::Verdict;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_record::work_directory;
 use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::push::push_failure_notice::push_failures;
 use crate::push::push_failure_notice_record_text::notice_directory;
@@ -2665,7 +2665,7 @@ fn a_claim_left_by_a_killed_service_is_run_by_its_successor_with_no_wake() {
     let claimed: PathBuf = claim_as_a_dead_service_did(
         &stage,
         stage.landed.as_str(),
-        crate::landing::service_work::CLAIM_LEASE - Duration::from_secs(2),
+        crate::landing::claim_time::CLAIM_LEASE - Duration::from_secs(2),
     );
     let handlers: Arc<GitHandlers> = Arc::new(GitHandlers::new(git_context()));
     let plans: PathBuf = stage.root.join("journal").join(PLAN_DIRECTORY);
@@ -2829,7 +2829,7 @@ fn a_push_plan_due_later_does_not_hide_the_startup_look() {
     let claimed: PathBuf = claim_as_a_dead_service_did(
         &stage,
         stage.landed.as_str(),
-        crate::landing::service_work::CLAIM_LEASE - Duration::from_secs(2),
+        crate::landing::claim_time::CLAIM_LEASE - Duration::from_secs(2),
     );
     let plans: PathBuf = stage.root.join("journal").join(PLAN_DIRECTORY);
     let planned: WorkItem = WorkItem {
@@ -2967,7 +2967,7 @@ fn a_store_that_could_not_be_listed_at_the_start_is_listed_again_and_its_claim_i
     let claimed: PathBuf = claim_as_a_dead_service_did(
         &stage,
         stage.landed.as_str(),
-        crate::landing::service_work::CLAIM_LEASE - Duration::from_secs(2),
+        crate::landing::claim_time::CLAIM_LEASE - Duration::from_secs(2),
     );
     let plans: PathBuf = stage.root.join("journal").join(PLAN_DIRECTORY);
     let handlers: Arc<GitHandlers> = Arc::new(GitHandlers::new(git_context()));
@@ -3237,7 +3237,7 @@ fn a_due_push_with_no_retry_plan_left_is_worded_as_one_nothing_tries_again() {
         git_dir.as_path(),
         handlers.as_ref(),
         &ClaimTime::read(),
-        crate::landing::service_work::CLAIM_LEASE,
+        crate::landing::claim_time::CLAIM_LEASE,
         Renewal::Timed,
         &round,
     );
@@ -3315,7 +3315,7 @@ fn a_due_push_with_a_kept_plan_is_worded_as_one_the_service_keeps_trying() {
         git_dir.as_path(),
         handlers.as_ref(),
         &ClaimTime::read(),
-        crate::landing::service_work::CLAIM_LEASE,
+        crate::landing::claim_time::CLAIM_LEASE,
         Renewal::Timed,
         &round,
     );
@@ -4051,7 +4051,7 @@ fn a_due_push_ending_with(
         git_dir.as_path(),
         handlers.as_ref(),
         &ClaimTime::read(),
-        crate::landing::service_work::CLAIM_LEASE,
+        crate::landing::claim_time::CLAIM_LEASE,
         Renewal::Timed,
         &round,
     );
@@ -4200,7 +4200,7 @@ fn a_due_push_whose_repository_is_gone_gives_up_the_values_it_carried() {
         git_dir.as_path(),
         handlers.as_ref(),
         &ClaimTime::read(),
-        crate::landing::service_work::CLAIM_LEASE,
+        crate::landing::claim_time::CLAIM_LEASE,
         Renewal::Timed,
         &round,
     );

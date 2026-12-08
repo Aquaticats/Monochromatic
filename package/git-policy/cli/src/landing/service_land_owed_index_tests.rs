@@ -2552,10 +2552,8 @@ fn hold_the_index(
 fn held_push_records(world: &World) -> usize {
     let directory: PathBuf =
         crate::landing::work_item_state_directories_and_claim_names::state_directory(
-            crate::landing::service_work_acceptable_records_and_claims::work_directory(
-                world.repo.join(".git").as_path(),
-            )
-            .as_path(),
+            crate::landing::work_item_record::work_directory(world.repo.join(".git").as_path())
+                .as_path(),
             crate::landing::work_item_state_directories_and_claim_names::HELD,
         );
     return std::fs::read_dir(directory.as_path())

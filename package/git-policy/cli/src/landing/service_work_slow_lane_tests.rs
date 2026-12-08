@@ -27,9 +27,7 @@ use crate::landing::service_round::{
     RoundDrain,
     drain_directories,
 };
-use crate::landing::service_work_acceptable_records_and_claims::work_directory;
 use crate::landing::service_work_git_handlers::GitHandlers;
-use crate::landing::service_work_handlers_and_verdicts::Verdict;
 use crate::landing::service_work_handlers_and_verdicts::WorkHandlers;
 use crate::landing::service_work_kinds_and_a_wake::{
     PUSH_KINDS,
@@ -37,8 +35,10 @@ use crate::landing::service_work_kinds_and_a_wake::{
 };
 use crate::landing::work_item_claim_taking::claim_next_of;
 use crate::landing::work_item_enqueue::enqueue;
+use crate::landing::work_item_kinds_and_their_names::Verdict;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_record::WorkItem;
+use crate::landing::work_item_record::work_directory;
 use crate::landing::work_item_state_directories_and_claim_names::{
     CLAIMED,
     DONE,
@@ -352,7 +352,7 @@ fn the_lane_runs_the_slow_kinds_the_round_left() {
         world.common.as_path(),
         &counted,
         HOUSEKEEPING_OF_ONE_ROUND,
-        crate::landing::service_work::CLAIM_LEASE,
+        crate::landing::claim_time::CLAIM_LEASE,
         TheHostOfABatch::TheMachinesOwn,
     ));
     assert_eq!(
@@ -769,7 +769,7 @@ fn a_look_that_ran_out_of_its_slice_is_looked_at_again() {
             &handlers,
             busy,
             A_SLICE_ONE_LOOK_SPENDS,
-            crate::landing::service_work::CLAIM_LEASE,
+            crate::landing::claim_time::CLAIM_LEASE,
         );
     });
     lane.ask((git_dir, None));
@@ -1284,7 +1284,7 @@ fn a_slow_item_that_stops_unexpectedly_ends_its_own_record_and_not_the_look() {
         world.common.as_path(),
         &StoppingOnOne,
         HOUSEKEEPING_OF_ONE_ROUND,
-        crate::landing::service_work::CLAIM_LEASE,
+        crate::landing::claim_time::CLAIM_LEASE,
         TheHostOfABatch::TheMachinesOwn,
     ));
     assert!(
@@ -1469,7 +1469,7 @@ fn a_look_whose_own_work_stopped_is_looked_at_again_and_settles_nothing() {
                 stops: true,
             },
             HOUSEKEEPING_OF_ONE_ROUND,
-            crate::landing::service_work::CLAIM_LEASE,
+            crate::landing::claim_time::CLAIM_LEASE,
             TheHostOfABatch::TheMachinesOwn,
         )),
     );

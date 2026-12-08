@@ -63,9 +63,7 @@ fn a_work_directory(label: &str) -> (Fixture, PathBuf) {
     let git_dir: PathBuf = made.root.join("repo/.git");
     std::fs::create_dir_all(git_dir.as_path()).expect("the Git directory");
     let work: PathBuf =
-        git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory(
-            git_dir.as_path(),
-        );
+        git_policy_cli::landing::work_item_record::work_directory(git_dir.as_path());
     for &state in STATES_A_LOOK_READS_IN_THE_ORDER_A_RECORD_MOVES_THROUGH {
         std::fs::create_dir_all(work.join(state)).expect("a state folder");
     }

@@ -32,10 +32,10 @@ use crate::landing::service_route::{
     Route,
     route_from_environment,
 };
-use crate::landing::service_work_acceptable_records_and_claims::work_directory;
 use crate::landing::work_item_enqueue::enqueue;
 use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::landing::work_item_record::WorkItem;
+use crate::landing::work_item_record::work_directory;
 use crate::service::service_client_listen_and_ask_to_retire::START_WAIT;
 use crate::service::service_client_settings_and_watches::{
     Activation,
