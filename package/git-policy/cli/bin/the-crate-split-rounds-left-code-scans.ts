@@ -1,14 +1,15 @@
 /**
  The scans of Rust text the round readings stand on: a type declaration, a field, a parameter, one file's text with its
- comments and literals blanked, a re-export outside an index file, the path such a line writes, and a function declared
- under one of the byte-test names.
-
- The inline module bodies those re-export lines are resolved against are read in
- `the-crate-split-rounds-left-inline-modules-in-a-text.ts`, which answers whether a path stays inside the file's own
- bodies.
+ comments and literals blanked, a re-export outside an index file, and the path such a line writes.
 
  Each is a scanner of its own and never a regular expression, because this repository asks for those to be rare and
  justified at each use instead of preferred for reading text.
+
+ Two readings of the round's lines stand in files of their own, because each answers more than one line's question:
+ the inline module bodies a re-export is resolved against are read in
+ `the-crate-split-rounds-left-inline-modules-in-a-text.ts`, and a function declared under one of the byte-test names is
+ read in `the-crate-split-rounds-left-byte-test-declarations.ts`, which reads the declaration's own body as well as its
+ name.
  */
 import { nonCodePiecesIn, } from './the-crate-split-rounds-left-comments-of-a-text.ts';
 import { wordsOf, } from './the-crate-split-rounds-left-lines.ts';
@@ -32,21 +33,6 @@ const BEFORE_A_DECLARATION: ReadonlySet<string> = new Set([
   'const',
   'unsafe',
 ]);
-
-/**
- The eight names the four one-line byte tests are copied under, which debt ledger item 12 counts a hundred definitions
- of.
- */
-export const BYTE_TEST_NAMES: readonly string[] = [
-  'is_nul_byte',
-  'is_nul',
-  'is_line_feed_byte',
-  'is_newline',
-  'is_line_feed',
-  'is_slash',
-  'is_space_byte',
-  'is_space',
-];
 
 /**
  Whether one line declares a struct or an enum under one of the names a reading asks about.
@@ -318,40 +304,4 @@ export function textOutsideItsCommentsAndLiterals({ text, }: {
   }
   read.push(text.slice(cursor.at,),);
   return read.join('',);
-}
-
-/**
- How many functions one file declares under the eight byte-test names.
-
- A declaration is read where a line spells `fn` and the name after it is one of the eight, which is how both a plain and a
- `pub fn` are written.
-
- @param text - one source file's text
-
- @returns how many declarations of a byte-test name the file holds
-
- @example
- ```ts
- const held = byteTestDeclarations({ text: 'pub fn is_space(byte: &u8) -> bool { *byte == b\\' \\' }' });
- ```
- */
-export function byteTestDeclarations({ text, }: {
-  readonly text: string;
-},): number {
-  /**
-   How many declarations stand so far.
-   */
-  const declared = { count: 0, };
-  for (const line of text.split('\n',)) {
-    /**
-     The names this line spells.
-     */
-    const words = wordsOf({ line, },);
-    for (let index = 0; index < (words.length
-      - 1); index += 1) {
-      if ((words[index] === 'fn') && BYTE_TEST_NAMES.includes(words[index + 1] ?? '',))
-        declared.count += 1;
-    }
-  }
-  return declared.count;
 }
