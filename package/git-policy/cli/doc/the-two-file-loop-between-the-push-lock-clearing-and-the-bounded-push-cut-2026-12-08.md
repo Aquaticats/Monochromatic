@@ -10,6 +10,16 @@ The loop is the tenth of the twelve,
 of two files and two uses,
 and the command's own page is [the-loops-between-files-folders-and-groups-read-by-the-command-2026-12-07.md](the-loops-between-files-folders-and-groups-read-by-the-command-2026-12-07.md).
 
+The two files stood under `src/native/` when this round cut the loop,
+and they stand one level up now:
+`src/lock/push_lock_clearing.rs` and `src/push/bounded_push.rs`.
+The command that takes that level out of the crate's sources merged as `9741d0e94d` on 2026-12-08.
+Every path this page spells with the level is the path that file had before that merge:
+the loop it records,
+the two edges and the ledger row it names were all read on that tree.
+The loop itself is unchanged by the move,
+because the reading is of files and no file changed the folder it is in.
+
 ## What the command printed at the base
 
 The base is `main`'s tip `6e6aee414c`:
@@ -46,6 +56,10 @@ Both are read out of the `--json` file the command writes:
   written once,
   at line 243 of the base file,
   inside `run_bounded_push_naming`.
+
+The paths are written as the tree had them when the loop was cut.
+Read on the merged tree they are `src/lock/push_lock_clearing.rs` and `src/push/bounded_push.rs`,
+and the uses are the same two uses.
 
 What the four names are,
 and where they stand at the base:
@@ -124,7 +138,9 @@ no value is passed in where it was not,
 no file is split,
 and no name is published or unpublished.
 The two names change the module that publishes them,
-so their two lines in `src/native/source_guard/items_nameable_from_outside_release.txt` move in the commit after the move,
+so their two lines in `src/source_guard/items_nameable_from_outside_release.txt`,
+which stood at `src/native/source_guard/items_nameable_from_outside_release.txt` until 2026-12-08,
+move in the commit after the move,
 and the control of that list is red by name between the two.
 
 ## The ways not taken, and what each costs
