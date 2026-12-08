@@ -172,7 +172,6 @@
 //! - `merge_isolation_take_asides_proof.rs`:
 //!   the evidence a take or a removal rests on:
 //!   the bytes a path holds as Git's object store reads them,
-//!   the proof that no program can write into a file whose last name is about to go,
 //!   and the last look a kept copy's removal is decided by.
 //! - `merge_isolation_take_asides_finish.rs`:
 //!   what comes of the files one take moved aside:
