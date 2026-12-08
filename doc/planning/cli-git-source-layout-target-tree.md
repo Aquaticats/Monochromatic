@@ -7609,6 +7609,51 @@ which no module can carry.
 A round makes it read the new file once that file has merged;
 until then its line for round 7 cannot read a moved tree as done.
 
+### Round 7: what the index of a target folder opens with, and what becomes of an old index's top doc
+
+Decided by the coordinating session at 2026-12-08T00:33:28-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+A dry run of the tool that moves folders over every source folder of `main` showed that it refuses the index of a folder
+whose files go to several target folders,
+which the files of 24 of the 79 old index files do.
+A module of the tool splits such an index into one index for each target folder,
+and a read-only round that measured the 79 left two questions.
+
+The first line of a new index's top doc is one plain sentence that says what the target folder holds.
+The tool reads it from the file that names each folder's group,
+`package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json`,
+so the content is data before anything moves.
+A round adds that sentence for every target folder:
+it copies the sentence the section "Inside each crate" of this page or `new_target_folders` of the planning data gives,
+and writes one for each folder neither gives,
+13 of the 125 that round counted.
+The sentences a round writes are listed for the owner's veto.
+The round ranked this first of four;
+an index with no sentence,
+the old folder's paragraph copied into every target,
+and a refusal for each such folder were the others.
+
+An old index's `What:` and `Why:` paragraph is carried into no new index,
+because it speaks of a folder that no longer stands,
+and copied into each target it would be false in each.
+The pseudocode fence every index ends its top doc with is carried,
+with the folder's name rewritten.
+No sentence of an old index is lost:
+the tool appends each paragraph it replaces,
+under the old folder's path and the commit of the move,
+to one page of the package's documents,
+`package/git-policy/cli/doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md`.
+
+Left as it is,
+and stated:
+`native/invocation/typed_network_command_relay/mod.rs` is the one old index that holds release code,
+with fourteen lines of the file allow-list for it;
+its folder's files go to one target folder,
+so it moves whole,
+and whether its code leaves the index is a change of its own.
+
 ### Round 9's real size: the folder loop, and the group level the move must create
 
 Decided by the coordinating session at 2026-12-07T22:39:43-05:00,
