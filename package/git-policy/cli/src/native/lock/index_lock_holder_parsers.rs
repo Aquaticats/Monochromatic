@@ -276,6 +276,10 @@ pub fn parse_restart_manager_output(output: &str) -> Vec<Holder> {
         // What: `.trim()` cuts the carriage return and the spaces a Restart Manager line carries.
         // Why:  the script separates a number from a name with a tab and pads a missing name with spaces,
         //       and Rust's own whitespace set covers a `\r\n` end of line.
+        // Limit: until 2026-12-08 this line cut JavaScript's whitespace set, which holds U+FEFF and lacks U+0085;
+        //       Rust's set lacks the first and holds the second, so an application name that ends in either reads
+        //       differently now. The only caller is `cfg(windows)` and this crate does not build there, so no run
+        //       has met it; the Windows port decides which set a name keeps.
         //
         // In TS you'd write (pseudocode):
         // ```ts
