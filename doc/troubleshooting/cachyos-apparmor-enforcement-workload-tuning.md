@@ -4572,3 +4572,61 @@ A boot itself has not been watched yet.
 A check that compiled the profile with `--skip-kernel-load --stdout` also rewrote the early-policy cache from the same source,
 because `/etc/apparmor/parser.conf` sets `write-cache`;
 the policy in the kernel was left as it was.
+
+## The GVfs volume monitor may read the root folder of mounts under `/var/mnt` (2026-12-08T11:11:23-05:00)
+
+Applied by a Claude Code session under the owner's rule "Always widen apparmor."
+Unapproved and non-final.
+The full diagnosis is in
+[`strata-devices-omits-a-drive-mounted-under-var-mnt-because-gvfs-hides-it.md`](strata-devices-omits-a-drive-mounted-under-var-mnt-because-gvfs-hides-it.md).
+
+### What was denied
+
+GVfs hid the 860 drive from file managers because it is mounted at `/var/mnt/encrypted`,
+and the cure is `x-gvfs-show` on its mount line.
+A probe that showed a `tmpfs` at `/var/mnt/gvfs-probe` the same way
+made the monitor's profile (enforcing) refuse reading the mount's root folder,
+in a burst of 26 lines each time the mount list changed:
+
+```text
+apparmor="DENIED" operation="open" class="file" profile="gvfs-udisks2-volume-monitor" name="/var/mnt/gvfs-probe/" pid=2525181 comm="gvfs-udisks2-vo" requested_mask="r" denied_mask="r" fsuid=1000 ouid=0
+```
+
+The profile reads `@{MOUNTS}/`,
+and `@{MOUNTS}` does not include `/var/mnt`.
+GIO still listed the mount,
+so the refusal hid nothing;
+the rule keeps the monitor from logging it for the 860 drive.
+
+### What was applied
+
+```text
+# /etc/apparmor.d/local/gvfs-udisks2-volume-monitor (new; the file did not exist)
+/var/mnt/*/ r,
+```
+
+`sudo apparmor_parser --replace /etc/apparmor.d/gvfs-udisks2-volume-monitor` exited 0
+and wrote its early-policy cache (`Wrote cache: /etc/apparmor/earlypolicy/201bfc12.0/gvfs-udisks2-volume-monitor`).
+
+### Proof
+
+Before the rule,
+each showing of the probe mount under `/var/mnt` logged a burst of the refusal
+(2026-12-08T10:29:01-05:00 and 10:39:05-05:00).
+After the rule,
+the 860 drive was remounted with `x-gvfs-show` and GIO listed its volume and mount,
+and the audit log gained no line for the profile.
+The probe mount was not repeated after the rule,
+so the two showings are of different folders:
+a root-owned `tmpfs` before,
+the user-owned Btrfs after.
+
+### What it leaves
+
+The monitor may list the names in any folder directly under `/var/mnt`;
+nothing deeper,
+and no file contents.
+The rule is on disk and in the loaded profile's source:
+`apparmor_parser --preprocess /etc/apparmor.d/gvfs-udisks2-volume-monitor` shows `/var/mnt/*/ r,`
+through the profile's `include if exists <local/gvfs-udisks2-volume-monitor>`.
+A boot has not been watched with it.
