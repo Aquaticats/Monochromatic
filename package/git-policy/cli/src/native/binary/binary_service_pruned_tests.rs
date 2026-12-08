@@ -6,8 +6,7 @@
 //!  `git gc --prune=now` deletes every unreferenced object at once,
 //! and the objects a commit prepares are unreferenced until
 //!  the branch moves (`service_pruned.rs` quotes the Git manual).
-//! The person must never meet a machine event or an internal
-//!  failure for it:
+//! The person must never meet a machine event or an internal failure for it:
 //! the commit is not prepared again,
 //! because the bytes the command captured are what is gone,
 //! and reading the worktree again would commit whatever it holds by then;
@@ -72,8 +71,7 @@ use std::time::{
 
 /// Content removed after it was staged and before the policies read it:
 /// the bytes the command captured are gone,
-/// and the
-///  worktree is not read again to replace them,
+/// and the worktree is not read again to replace them,
 /// so the commit fails plainly with nothing changed.
 #[test]
 fn content_removed_while_staged_fails_plainly_without_reading_the_worktree_again() {
@@ -91,8 +89,7 @@ fn content_removed_while_staged_fails_plainly_without_reading_the_worktree_again
 
 /// Content removed after the commit was prepared and before the service landed it:
 /// the same plain failure,
-/// not a failure of
-///  the service,
+/// not a failure of the service,
 /// and nothing is prepared again.
 #[test]
 fn content_removed_before_landing_fails_plainly_without_reading_the_worktree_again() {

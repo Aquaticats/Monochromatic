@@ -91,7 +91,8 @@ pub(super) struct Case {
     pub(super) fixture: Fixture,
     /// The repository the commit is made in.
     pub(super) repo: PathBuf,
-    /// The commit service the fixture starts, whose runtime directory the wrapper finds it by.
+    /// The commit service the fixture starts,
+    /// whose runtime directory the wrapper finds it by.
     pub(super) service: FixtureService,
     /// The name of the blob of the edited file's new content,
     /// which the commit writes and a pruning cleanup would delete.
@@ -187,11 +188,11 @@ pub(super) fn case(name: &str) -> Case {
 
 /// What:
 ///  Removes the loose file of the commit's blob,
-///  as a cleanup of one object would;
-/// a packed or absent object is left alone.
+///  as a cleanup of one object would.
 /// Why:
-///  An object a policy never wrote, and a staging Git did itself, leave the blob as a loose file,
-///  which is all such a control's loss needs to take.
+///  A blob that a policy never wrote and that a staging Git did itself wrote is a loose file,
+///  and removing that file is all such a control's loss needs;
+/// a packed or absent object is left alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -210,7 +211,8 @@ fn remove_blob(
 ///  waiting no longer than `PATIENCE`.
 /// Why:
 ///  A control's answering thread waits for the instant it stages its loss at,
-///  and the wrapper may finish before a later arrival: a commit that landed needs no further answer.
+///  and the wrapper may finish before a later arrival:
+///  a commit that landed needs no further answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -421,7 +423,8 @@ pub(super) fn commit_paused_into_a_pruning_cleanup(
 /// Why:
 ///  A control's premise is that the content the commit prepared is gone when the landing meets it,
 ///  and a removal that names only the loose file stages no loss where the preparation wrote the object into a pack:
-///  the landing then meets content that is there, and lands the commit.
+///  the landing then meets content that is there,
+///  and lands the commit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
