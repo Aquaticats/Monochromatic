@@ -454,6 +454,128 @@ struct QueueLook {
 }
 
 /// What:
+///  The name of the queue entry a path names: the path's last part,
+///  and the empty name for a path that has none.
+/// Why:
+///   The file name is what says which record an entry is:
+///   a state folder holds records and nothing else,
+///   and the name carries the record's id in front of the claim's generation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// entryNameAt('/w/claimed/relink-abc~t~s') // 'relink-abc~t~s'
+/// ```
+fn entry_name_at(path: &Path) -> String {
+    // What: `file_name` answers the last part of the path as an `OsStr`, the type a name has before it is known to
+    // be text; `let ... else` returns at once for a path whose last part names no file (`..`, `/`).
+    // Why: the record's id is read out of this name, and a path with no name has no record to count.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fileName = path.basename(p);
+    // ```
+    let Some(file_name) = path.file_name() else {
+        // What: `String::new()` is an empty owned `String` (not `&str`, which owns nothing).
+        // Why: the caller compares names, and an empty name matches no record's name.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return '';
+        // ```
+        return String::new();
+    };
+    // What: `to_string_lossy()` reads the name's bytes as text, borrowing them where they are UTF-8 and replacing the
+    // bytes that are not with a replacement character; `into_owned()` copies that text into a `String` this function
+    // can hand back (its siblings `to_str()` fails on such bytes and `to_string()` cannot be spelled on an `OsStr`).
+    // Why: the crate's `id_of_entry` reads a name as a `&str`, so the name has to be text here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return fileName.toString();
+    // ```
+    return file_name.to_string_lossy().into_owned();
+}
+
+/// What:
+///  `counted` as one entry for each record the queue holds,
+///  each the first entry the reading met of that record.
+/// Why:
+///   A record's name is not its identity:
+///   `take_entry` renames `pending/<id>` to `recovering/<id>~<generation>~<reading>`
+///   and then to the `claimed` folder's `<id>~<generation>~<reading>`,
+///   and a settlement renames that back to `<state>/<id>`.
+///   A reading that walks the folders one at a time meets one record under two or three names,
+///   and a reading that counted each name would answer one record of one worktree as two or three.
+/// What it does not do yet:
+///  it keeps every distinct name, so a record the reading met under the name a take gave it
+///  and again under the name its settlement gave it is still counted twice;
+///  `two_names_of_one_record_are_counted_once` holds the three cases.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function oneEntryForEachRecord(counted) {
+///   const records = [];
+///   for (const entry of counted) {
+///     const known = records.some(([, path]) => entryNameAt(path) === entryNameAt(entry[1]));
+///     if (!known) records.push(entry);
+///   }
+///   return records;
+/// }
+/// ```
+fn one_entry_for_each_record(
+    counted: Vec<(String, PathBuf, String)>,
+) -> Vec<(String, PathBuf, String)> {
+    // What: an empty `Vec` of the entries, one per record, in the order the reading met them (its siblings a `HashMap`,
+    // which would lose that order, and `&[...]`, which cannot grow).
+    // Why: the first entry met carries the state the reading listed the record in, and a reader of a red reads that.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const records = [];
+    // ```
+    let mut records: Vec<(String, PathBuf, String)> = Vec::new();
+    for entry in counted {
+        // What: the file name the entry was counted under.
+        // Why: it is what the comparison below reads.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const name = entryNameAt(entry[1]);
+        // ```
+        let name: String = entry_name_at(entry.1.as_path());
+        // What: `any` answers whether a closure holds for one entry of the `Vec`; the closure takes one entry apart into
+        // its state, path and line (the `_`-named two are the parts it does not read).
+        // Why: an entry already counted under this name is this record, and it is not counted again.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const known = records.some(([, path]) => entryNameAt(path) === name);
+        // ```
+        let known: bool = records
+            .iter()
+            .any(|(_state, path, _line)| entry_name_at(path.as_path()) == name);
+        if !known {
+            // What: `push` adds the entry at the end of the `Vec`.
+            // Why: the record was met for the first time here, so this is the entry that stands for it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // records.push(entry);
+            // ```
+            records.push(entry);
+        }
+    }
+    // What: the entries of the records, the first met of each. A trailing expression with no `;`, so it is the return.
+    // Why: the caller reads which records the queue held and the state each was first met in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return records;
+    // ```
+    return records;
+}
+
+/// What:
 ///  Every record of a repository's work directory whose line holds `wanted`.
 /// Why:
 ///   A control that reads what an add handed over reads the queue itself,
@@ -506,7 +628,15 @@ fn queued_records_holding(
         }
     }
     return QueueLook {
-        counted,
+        // What: the entries counted above, one for each record the reading met, in the order the reading met them.
+        // Why: the service moves a record between folders while the reading runs, so the names it was met under are
+        // not records of their own.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // counted: oneEntryForEachRecord(counted),
+        // ```
+        counted: one_entry_for_each_record(counted),
         moved,
     };
 }
@@ -617,6 +747,173 @@ fn a_record_a_claim_takes_while_the_queue_is_read_is_still_counted() {
         look.moved
     );
     remove(&fixture);
+}
+
+/// What:
+///  Two names of one record are counted once, and two names whose ids differ are two records.
+/// Why:
+///   The reading of the queue walks the state folders one at a time,
+///   and the commit service moves a record between them while the reading runs:
+///   `take_entry` renames it into `recovering` and then into `claimed`,
+///   and a settlement renames it into `done` or `failed`.
+///   So one record can be met under a claim's name and under the id its settlement gave it,
+///   and a reading that counted names would answer one record as two.
+///   This control holds the rule that decides it,
+///   without a queue, a service or a clock:
+///   what it feeds `one_entry_for_each_record` is the names a reading holds.
+/// What it proves:
+///  a record the service moves while the reading runs is counted once,
+///  so the add-record control's count is a count of records and never of names.
+#[test]
+fn two_names_of_one_record_are_counted_once() {
+    // What: a reading of the clock a claim's file name carries, as `take_entry` writes one.
+    // Why: the claim names below are made by the crate's own `claim_file_name`, so the separator and the reading are
+    // the producer's own and not a spelling this control made up.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stamp = ClaimTime.read();
+    // ```
+    let stamp: git_policy_cli::landing::claim_time::ClaimTime =
+        git_policy_cli::landing::claim_time::ClaimTime::read();
+    // What: the id of a relink record of this queue: a kind and a hexadecimal object name.
+    // Why: the three cases below are relations between ids, and this is the one the first case is about.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const id = 'relink-60e346e9436ce51757fc493aefb6538edd7976a1';
+    // ```
+    let id: &str = "relink-60e346e9436ce51757fc493aefb6538edd7976a1";
+    // What: the name the claim of that id carries in `recovering` and in `claimed`.
+    // Why: it is the first case's other name of the same record.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const claim = claimFileName(id, 'a generation', stamp);
+    // ```
+    let claim: String =
+        git_policy_cli::landing::work_item_state_directories_and_claim_names::claim_file_name(
+            id,
+            "a generation of a claim",
+            &stamp,
+        );
+    // What: one record met in `claimed` under the claim's name and then in `done` under its id.
+    // Why: the first case: the two names are one record, so the reading counts one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const oneRecord = [countedEntryIn('claimed', claim), countedEntryIn('done', id)];
+    // ```
+    let one_record: Vec<(String, PathBuf, String)> = vec![
+        counted_entry_in("claimed", claim.as_str()),
+        counted_entry_in("done", id),
+    ];
+    // What: how many records the reading answers for those two names.
+    // Why: one record, because the two names carry the same id.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const recordsOfOne = oneEntryForEachRecord(oneRecord);
+    // ```
+    let records_of_one: Vec<(String, PathBuf, String)> = one_entry_for_each_record(one_record);
+    assert_eq!(
+        records_of_one.len(),
+        1,
+        "a claim's name and the id its settlement gave the record are one record: {records_of_one:?}"
+    );
+    // What: the id of another relink record of this queue.
+    // Why: the second case is about two ids that differ, and this is the second one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const otherId = 'relink-13425d4fb3c34cf2b0bc97f78c7138462230aef9';
+    // ```
+    let other_id: &str = "relink-13425d4fb3c34cf2b0bc97f78c7138462230aef9";
+    // What: two records, each in `pending` under its own id.
+    // Why: the second case: no name of one is a name of the other, so the reading counts two.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const twoRecords = [countedEntryIn('pending', id), countedEntryIn('pending', otherId)];
+    // ```
+    let two_records: Vec<(String, PathBuf, String)> = vec![
+        counted_entry_in("pending", id),
+        counted_entry_in("pending", other_id),
+    ];
+    // What: the name of a record whose id begins with the first id's text and is not it, made up: no record of this
+    // queue has a 41st hexadecimal character, and only the shape of the name is this case's subject.
+    // Why: the third case is about a comparison that looked at a prefix instead of the whole id.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const aPrefixedId = 'relink-60e346e9436ce51757fc493aefb6538edd7976a1b';
+    // ```
+    let a_prefixed_id: &str = "relink-60e346e9436ce51757fc493aefb6538edd7976a1b";
+    // What: the name that id's claim carries.
+    // Why: it is the third case's other name, and its part before the first `~` is that longer id.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const prefixedClaim = claimFileName(aPrefixedId, 'a generation', stamp);
+    // ```
+    let prefixed_claim: String =
+        git_policy_cli::landing::work_item_state_directories_and_claim_names::claim_file_name(
+            a_prefixed_id,
+            "a generation of a claim",
+            &stamp,
+        );
+    // What: two records whose names begin alike: one under `id` and one under the longer id's claim name.
+    // Why: the third case: their ids differ although one id's text is the start of the other's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const prefixRecords = [countedEntryIn('pending', id), countedEntryIn('claimed', prefixedClaim)];
+    // ```
+    let prefix_records: Vec<(String, PathBuf, String)> = vec![
+        counted_entry_in("pending", id),
+        counted_entry_in("claimed", prefixed_claim.as_str()),
+    ];
+    assert_eq!(
+        one_entry_for_each_record(two_records).len(),
+        2,
+        "two ids that differ are two records"
+    );
+    assert_eq!(
+        one_entry_for_each_record(prefix_records).len(),
+        2,
+        "a name whose part before the first `~` is a longer id is a second record"
+    );
+}
+
+/// What:
+///  One entry of the shape `queued_records_holding` counts,
+///  filed in the state folder `state` under the file name `name`.
+/// Why:
+///  The control that holds the count of records feeds the deciding function names and nothing else,
+///  and this is the smallest entry that carries a name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// countedEntryIn('claimed', 'relink-abc~t~s') // ['claimed', Path('claimed/relink-abc~t~s'), 'the record named relink-abc~t~s']
+/// ```
+fn counted_entry_in(
+    state: &str,
+    name: &str,
+) -> (String, PathBuf, String) {
+    // What: the entry: the state folder's name, the path the reading listed the record at, and the record's line. The
+    // three are owned values (`String`, `PathBuf`, `String`) because the reading hands them on after this function ends.
+    // Why: the deciding function reads the file name out of the path and nothing else, so the line only has to say
+    // which name it stands for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [state, join(state, name), `the record named ${name}`];
+    // ```
+    return (
+        String::from(state),
+        PathBuf::from(state).join(name),
+        format!("the record named {name}"),
+    );
 }
 
 /// What:
