@@ -79,8 +79,13 @@ or of `invocation/typed_network_command_relay` was refused,
 though each of those folders' own `folder_placement` entry names one target.
 The refusal was
 `'<file>' has no placement: no row of the planning data, no module of its folder whose name it begins, no one target for its folder, and no row in layout-placement/decided/`.
-Their three indexes were refused with the sentence of the state above,
-because a folder whose files go to several target folders gives no one target at the walk's own level.
+On this branch's base their three indexes were refused by the splitting module,
+in 222 lines,
+because the walk handed it a folder whose files go to several target folders.
+On a base that does not hold the index split round,
+each of them is refused with the sentence of the state above instead,
+which is the sentence this round's brief quotes:
+`'<folder>/mod.rs' is the index of a folder the data places into <n> target folders (...), so the file that follows it goes with no one of them`.
 
 ## The mends
 
@@ -151,8 +156,18 @@ index,
 so the mend widens nothing.
 It passes on the base and after the mend.
 It fails when the one-target guard is widened to any target,
-which is the red that shows it guards something (`AGENTS.md`,
-rule `GFP`).
+which is the red that shows it guards something,
+by `AGENTS.md` rule `GFP`.
+
+### `reads no nested folder's decided row for the index of the folder above it`
+
+It holds that an index reads the decided rows of its own folder alone.
+The fixture's one decided row stands in the nested folder,
+the walk's folder has several targets and no row of its own,
+and so the walk folder's index is refused with the several-target sentence,
+where a reading that took the nested row would place it at that row's one target.
+It is the control of the filter this round added to the decided-row reading,
+and it fails when that filter is taken out.
 
 ## The numbers
 
@@ -175,8 +190,13 @@ and the two more files are that pair,
 `the_bytes_that_separate_lines_paths_and_words.rs` and its sidecar,
 which this round's mends have no part in.
 
-The 447 files placed beyond the base's 4026,
+The 447 placements added beyond the base's 4026,
 by folder.
+A dry run counts a placement for each folder's own walk,
+so a nested folder's file is counted twice:
+once in the walk of the folder above it,
+and once in its own folder's walk,
+which is how the two walks already counted the nested files that a row places.
 
 - 401 in the eight folders the queue did not visit,
   read for the first time:
@@ -226,11 +246,15 @@ by sentence.
 
 The 313 refusals of the base became those 48.
 
-- 219 of them were the unsplittable lines of the three nested folders' indexes,
+- 222 of them were the unsplittable lines of the three nested folders' indexes,
+  66,
+  12 and 144 lines,
   which the walk of the folder above them no longer asks the splitting module for,
-  because those indexes now take their own folder's one target.
-- 46 of them are the 46 files above,
-  now placed.
+  because each of those indexes now takes its own folder's one target.
+- 43 of them were files nothing placed:
+  40 modules with no row and no one target,
+  and the three sidecars that followed one of those nested folders' indexes.
+  Those 43 files and the three indexes are the 46 placements the two walks gained.
 
 The two folders still refused are `worktree_clone_binding_record` and `worktree_clone_managed_lock`.
 Both are refused before any file of theirs moves,
@@ -269,8 +293,8 @@ each printed as `UNNAMED <folder>: the order does not name this folder, and no m
 Their single-folder dry runs read what they hold.
 `safe_file_saving` reads `0 placed, 4 refused`,
 and its nested folder reads `0 placed, 3 refused`.
-The refused lines are three indexes that no row places,
-and `paths_as_exact_bytes.rs`.
+The refused lines are two indexes that no row places,
+and `paths_as_exact_bytes.rs` with the sidecar that follows it.
 That file's row in the planning data is keyed `path_bytes`,
 the module's name before the file was renamed.
 The file stands under the name its row's `file` gives,

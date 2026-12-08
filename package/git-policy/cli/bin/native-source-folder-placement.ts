@@ -1510,6 +1510,7 @@ function placeOne({ data, decided, folder, files, declarations, file, group, pro
       data,
       decided,
       files,
+      folder: own.folder,
       folderTargets: own.targets,
     },);
     if (!index.found) {
@@ -1749,6 +1750,7 @@ function placeIndexFile({
     data,
     decided,
     files,
+    folder: own.folder,
     folderTargets: own.targets,
   },);
   if (!index.found) {
@@ -1801,6 +1803,8 @@ function placeIndexFile({
 
  @param files - the folder's files
 
+ @param folder - the folder the index stands in, whose own decided rows are read
+
  @param folderTargets - the targets the data gives the folder, as its `folder_placement` row holds them
 
  @returns the one target folder when the folder has one, with the `crate/folder` rows and the data's own targets beside
@@ -1808,18 +1812,20 @@ function placeIndexFile({
 
  @example
  ```ts
- indexTargetOf({ data, decided, files, folderTargets });
+ indexTargetOf({ data, decided, files, folder, folderTargets });
  ```
  */
 function indexTargetOf({
   data,
   decided,
   files,
+  folder,
   folderTargets,
 }: {
   readonly data: PlacementData;
   readonly decided: ReadonlyMap<string, PlacementRow>;
   readonly files: readonly SourceFile[];
+  readonly folder: string;
   readonly folderTargets: readonly FolderTarget[];
 },): IndexTargetChoice {
   /**
@@ -1833,6 +1839,7 @@ function indexTargetOf({
       data,
       decided,
       files,
+      folder,
     },),
   ],),].toSorted();
   /**
@@ -2141,17 +2148,20 @@ function rowTargetsOf({ data, files, }: {
 
  @param files - the folder's own files
 
+ @param folder - the folder the index stands in, whose files alone are read
+
  @returns each target folder once, in code unit order
 
  @example
  ```ts
- decidedTargetsOf({ data, decided, files }); // ['cli/the_notes']
+ decidedTargetsOf({ data, decided, files, folder: 'lock' }); // ['cli/the_notes']
  ```
  */
-function decidedTargetsOf({ data, decided, files, }: {
+function decidedTargetsOf({ data, decided, files, folder, }: {
   readonly data: PlacementData;
   readonly decided: ReadonlyMap<string, PlacementRow>;
   readonly files: readonly SourceFile[];
+  readonly folder: string;
 },): readonly string[] {
   /**
    The level the data's path keys carry, which a decided row is looked up by.
@@ -2167,6 +2177,12 @@ function decidedTargetsOf({ data, decided, files, }: {
    */
   const targets: Set<string> = new Set();
   for (const file of files) {
+    /**
+     The folder the file stands in, which only the folder the index stands in reads a row from: a nested folder's rows
+     place that folder's own index, and never the index of the folder above it.
+     */
+    const standing: string = dirname(file.path,) === '.' ? folder : dirname(file.path,);
+    if (standing !== folder) continue;
     /**
      The row that places this file, read at the path it stands with and at that path with the level in front of it.
      */

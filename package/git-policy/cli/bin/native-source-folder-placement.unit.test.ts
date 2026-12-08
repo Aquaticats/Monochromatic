@@ -1720,6 +1720,50 @@ await describe({
       },
     },),
 
+    it({
+      name: 'reads no nested folder\'s decided row for the index of the folder above it',
+      fn: async () => {
+        const fixture = await makeNestedFolderFixture({ nestedTargets: ['cli/nested_target',], },);
+        /**
+         The fixture's data without a row of its own, so the only row the walk reads is the decided one below: a parent
+         index that read a nested folder's row would take that one target.
+         */
+        const data: PlacementData = await readPlacementData({ path: fixture.dataPath, },);
+        const read = await readSourceFiles({
+          crateRoot: fixture.root,
+          folder: 'parent_folder',
+        },);
+        const answer = placeSourceFiles({
+          programCrate: 'cli',
+          sourceFolder: '',
+          data: {
+            ...data,
+            placements: new Map(),
+          },
+          decided: new Map([[
+            'parent_folder/nested_folder/child_module.rs',
+            { crate: 'cli', folder: 'nested_target', file: 'child_module', },
+          ],],),
+          folder: 'parent_folder',
+          files: read.files,
+          declarations: read.declarations,
+          group: fixture.theGroup,
+        },);
+        /**
+         The parent's index, which reads its own folder's rows alone and is refused for a folder the data gives several
+         targets, whatever a nested folder's own row names.
+         */
+        const index = answer.placements.find(function isTheIndex(placement): boolean {
+          return placement.source === 'parent_folder/mod.rs';
+        },);
+        expect(index,).toBeUndefined();
+        const refusedIndex = answer.refused.find(function isTheIndex(refused): boolean {
+          return refused.source === 'parent_folder/mod.rs';
+        },);
+        expect(refusedIndex?.message,).toContain('several targets (cli/alpha_target, cli/beta_target)',);
+      },
+    },),
+
     //endregion The one target of the folder the file stands in
 
     //region A row keyed where the file came from, once the level has gone
