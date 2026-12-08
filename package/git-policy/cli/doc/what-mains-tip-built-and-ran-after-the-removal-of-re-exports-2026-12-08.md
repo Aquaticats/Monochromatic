@@ -30,9 +30,9 @@ While the round ran,
 `main` moved to `d48392112828dadfc8bc7a2023a64000a5b40831`
 (2026-12-08T09:12:06-05:00),
 which the round merged with plain `git merge origin/main` as `c8e4e90958`
-(its tree,
+(that merge,
 `package/git-policy/cli` and its two test targets included,
-changes 121 files with 5,765 lines added and 1,441 removed,
+changes 120 files with 5,529 lines added and 1,441 removed,
 among them the ledger of unbounded test waits moved into `src/source_guard/test_waits_not_yet_bounded/`).
 So this page holds two whole sets of the six runs,
 the one of `main`'s tip at `5507aa97e9`
@@ -44,6 +44,14 @@ and the check and the `source_guard` module again at the last tip the round hold
 Each run was made once on one rented machine of the round's prefix `iv-`,
 and each of its logs holds `git rev-parse HEAD` as its first line
 and the run's exit status as its last.
+That first line is `5507aa97e9` in the logs of the check and of the clippy run,
+and `0edda4396c` in the logs of the whole library target,
+of the whole `source_guard` module and of the executable's test target:
+`0edda4396c` is the round's first commit,
+its parent is `5507aa97e9`,
+and its diff against that parent is this page alone,
+in its first draft,
+so those three runs read `main`'s own sources with that draft beside them.
 The machine's name is left out of this page:
 the round's rule keeps a machine's label out of every file of its branch.
 
@@ -134,9 +142,10 @@ Its log is the round's kept `whole-executable-target-at-5507aa97e9.log`.
 ## The six runs of the merged tip at `c8e4e90958`
 
 Every run here is the same run as in the set above,
-repeated because the merge of `d483921128` changed 121 files of the crate
+repeated because the merge of `d483921128` changed 120 files of the crate
 and a green run counts only where its call's log names the sources the round changed.
-That call's own line holds 121 paths.
+That call's own line holds 90 paths,
+all of them among the files that merge changed.
 
 ### `cargo check`, every target
 
@@ -407,8 +416,12 @@ no line of this round changed any of them.
 
 None.
 Nothing this round wrote ran falsely:
-the check,
-the clippy and the format check were green at every tip the round ran at,
+the check was green at the three tips it ran at,
+which are `5507aa97e9`,
+`c8e4e90958` and `ccce3828759`,
+the clippy at the two it ran at,
+which are `5507aa97e9` and `c8e4e90958`,
+and the format check at every tip it ran at,
 and every failure of both red runs is `main`'s own.
 No test this round wanted to change was left red,
 because no failure it met was outside the list its task names.
@@ -422,10 +435,10 @@ which the round merged with plain `git merge origin/main` as `ccce3828759`.
 That merge changed no `.rs` file of the crate:
 `git diff --name-only c8e4e90958 ccce3828759 -- 'package/git-policy/cli/*.rs' 'package/git-policy/cli/**/*.rs'`
 prints nothing.
-It added one data file the source guards read,
+It added a 14-line entry to a data file the source guards read,
 `layout-placement/the-group-of-each-target-folder.json`,
-which names the target folder of the guards' own folder,
-and six lines of `doc/planning/cli-git-source-layout-groups.json`.
+which stood at `5507aa97e9` and now names the target folder of the guards' own folder,
+and six lines to `doc/planning/cli-git-source-layout-groups.json`.
 So the whole-target runs of `c8e4e90958` still describe this tip's code,
 and the two runs a data file can reach were made again:
 
@@ -452,7 +465,13 @@ and the two runs a data file can reach were made again:
 printed nothing but its task line,
 and exited 0.
 The commits after it add this page and change no Rust file,
-which is why the check's answer cannot differ.
+which is why the check's answer cannot differ,
+and it did not:
+the check ran again at `25acddc45b` and at `8822d7d4ae`,
+the commit this page ends at,
+and exited 0 both times,
+in the round's kept `format-check-4-after-the-last-commit-at-25acddc45b.log`
+and `format-check-5-after-the-last-commit-at-8822d7d4ae.log`.
 Its log is the round's kept `format-check-3-at-ccce3828759.log`.
 
 The clippy run of `c8e4e90958` is not repeated,
@@ -460,7 +479,11 @@ because Clippy reads the crate's Rust and that merge changed none of it,
 and neither is either whole test target,
 for the same reason.
 A run the round made and then stopped stands in `check-and-source-guard-at-ccce3828759.log`:
-it holds the check's output written twice over by the call's own two commands,
+it holds three lines,
+the commit `ccce3828759`,
+the line of the unit that started the call,
+and the task line of the rented check,
+and no output of the check,
 which is why it is not one run of this page and the two above are.
 
 ### The whole `source_guard` module at `25acddc45b`
@@ -499,7 +522,7 @@ which is two.
 - **Two whole sets of the six runs,
   and a third tip's check and `source_guard`.**
   `main` moved into the crate twice while the round ran
-  (121 files of the crate at `d483921128`,
+  (120 files of the crate at `d483921128`,
   and a data file the source guards read at `59ee32d372`),
   and a run counts only for the tree its call's log names.
   The way not taken is one set at `5507aa97e9` with the merges recorded and no run after them:
