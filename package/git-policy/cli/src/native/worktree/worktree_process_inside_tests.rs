@@ -14,7 +14,7 @@ use super::{
     process_working_inside,
     started_before,
 };
-use crate::testing::child_test_process::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::{
     ChildTest,
     started as start_the_test_binary,
 };

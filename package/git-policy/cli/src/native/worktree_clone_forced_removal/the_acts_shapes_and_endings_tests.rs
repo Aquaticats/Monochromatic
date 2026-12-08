@@ -917,7 +917,7 @@ fn a_task_the_act_could_not_weigh_is_named_when_no_holder_is_ended() {
 /// ```
 #[test]
 fn the_two_commands_the_sentence_prints_name_the_slot_as_one_word() {
-    use crate::testing::a_printed_command_and_its_words::{
+    use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::a_printed_command_and_its_words::{
         command_of,
         every_value,
         expect_words,

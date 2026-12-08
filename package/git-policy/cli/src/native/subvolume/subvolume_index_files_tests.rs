@@ -65,7 +65,7 @@ fn copy_of(
     source: &Path,
     destination: &Path,
 ) {
-    crate::testing::fixture_repository_copy::copy_a_fixture_repository(source, destination, None);
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_repository_copy::copy_a_fixture_repository(source, destination, None);
 }
 
 /// Only worktrees inside the checkout are found,

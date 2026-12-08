@@ -39,7 +39,7 @@ use super::support::{
 };
 /// The one place a test body runs in a child under a chosen mask,
 /// written once for both test targets.
-use super::umask_child_test_support::run_the_body_under_umask;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::umask_child_test_support::run_the_body_under_umask;
 use std::path::{
     Path,
     PathBuf,

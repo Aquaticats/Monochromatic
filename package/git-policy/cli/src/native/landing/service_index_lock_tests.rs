@@ -2936,14 +2936,14 @@ fn a_new_pid_namespace_over_the_old_proc_is_told_from_the_view() {
         // The inner half is this test binary in a PID namespace of its own, and its pass is this control's assertion.
         let environment: [(&str, &std::ffi::OsStr); 1] =
             [(OUTSIDE_SCOPE, std::ffi::OsStr::new(own_number))];
-        crate::testing::child_test_process::passed(crate::testing::child_test_process::ChildTest {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: "landing::service_index_lock::tests::a_new_pid_namespace_over_the_old_proc_is_told_from_the_view",
             environment: environment.as_slice(),
-            running_program: Some(crate::testing::child_test_process::ProgramRunningTheTest {
+            running_program: Some(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ProgramRunningTheTest {
                 program: "unshare",
                 arguments_before_the_test_binary: &["--user", "--map-root-user", "--pid", "--fork"],
             }),
-            ..crate::testing::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         });
         return;
     };

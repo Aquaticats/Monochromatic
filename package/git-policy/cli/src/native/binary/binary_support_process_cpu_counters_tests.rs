@@ -58,11 +58,11 @@
 //! expect(ticksOfThreads(child, listing)).toBeLessThan(summedThen);
 //! ```
 
-use super::a_child_that_reports_itself::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::a_child_that_reports_itself::{
     passed_after_being_told,
     wait_until_a_child_reports,
 };
-use super::child_test_process::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::{
     CHILD_TEST_DEADLINE,
     ChildTest,
     started,

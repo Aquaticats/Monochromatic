@@ -191,7 +191,7 @@ pub(crate) fn scene(
 /// which a fixture's own `git maintenance run --auto` makes necessary (issue 6685).
 pub(crate) fn copy_of(scene: &Scene) -> PathBuf {
     let copy: PathBuf = scene.root.join("copy");
-    crate::testing::fixture_repository_copy::copy_a_fixture_repository(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_repository_copy::copy_a_fixture_repository(
         scene.repo.as_path(),
         copy.as_path(),
         None,

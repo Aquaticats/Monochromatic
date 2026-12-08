@@ -30,11 +30,11 @@ use crate::invocation::typed_network_command_relay::the_relayed_bytes::KEPT_TAIL
 // import { ChildTest, passed } from '../../child-test-process';
 // ```
 use crate::invocation::forwarding::ChildOutcome;
-use crate::testing::child_test_process::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::{
     ChildTest,
     passed,
 };
-use crate::testing::test_process_owner::own_group_of_number;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::own_group_of_number;
 // What: `Stdio` is how one of a child's streams is connected, and `From<OwnedFd>` builds it from a terminal's slave.
 // Why:  One child gets a pseudo-terminal's slave as its standard error and the other keeps the plain pipe.
 use std::process::Stdio;

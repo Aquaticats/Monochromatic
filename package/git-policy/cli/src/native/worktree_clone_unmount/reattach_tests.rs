@@ -411,10 +411,10 @@ fn in_a_mount_namespace(
     }
     // The inner half is this test binary in a mount namespace of its own, and its pass is this control's assertion.
     let environment: [(&str, &std::ffi::OsStr); 1] = [(variable, std::ffi::OsStr::new("1"))];
-    crate::testing::child_test_process::passed(crate::testing::child_test_process::ChildTest {
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
         exact_test: test,
         environment: environment.as_slice(),
-        running_program: Some(crate::testing::child_test_process::ProgramRunningTheTest {
+        running_program: Some(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ProgramRunningTheTest {
             program: "unshare",
             arguments_before_the_test_binary: &[
                 "--user",
@@ -424,7 +424,7 @@ fn in_a_mount_namespace(
                 "private",
             ],
         }),
-        ..crate::testing::child_test_process::ChildTest::default()
+        ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
     });
     return false;
 }

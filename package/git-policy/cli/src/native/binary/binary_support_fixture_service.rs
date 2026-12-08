@@ -368,10 +368,6 @@ impl Drop for Fixture {
     }
 }
 
-/// The shell condition that holds while the test that started a fixture script is still there.
-#[path = "../testing/test_alive.rs"]
-mod test_alive;
-
 pub use test_alive::{
     end_processes_working_in,
     while_test_lives,

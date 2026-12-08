@@ -648,13 +648,13 @@ impl Watches {
                 std::ffi::OsStr::new(count_text.as_str()),
             ),
         ];
-        let mut child: std::process::Child = crate::testing::child_test_process::started(
-            crate::testing::child_test_process::ChildTest {
+        let mut child: std::process::Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::started(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
                 exact_test: HOLD_WATCHES_TEST,
                 environment: environment.as_slice(),
                 standard_input: std::process::Stdio::piped(),
                 standard_error: std::process::Stdio::null(),
-                ..crate::testing::child_test_process::ChildTest::default()
+                ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
             },
         );
         let line: String = ready_line(&mut child);

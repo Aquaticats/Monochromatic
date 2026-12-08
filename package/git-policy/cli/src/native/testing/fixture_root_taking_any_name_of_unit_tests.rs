@@ -3,7 +3,7 @@
 //!  with this run's own fixture root.
 //! Why:
 //!  The decision and the tmpfs a refusal leads to live in one place
-//!  (`super::fixture_root_taking_any_name`,
+//!  (`monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_root_taking_any_name`,
 //!  whose doc says how the re-execution works),
 //!  so this wrapper only supplies the root the unit tests use:
 //!  the directory under the build output that `CLI_GIT_TEST_ROOT` moves.
@@ -18,7 +18,7 @@
 //! if (!inAFixtureRootTakingAnyName('worktree::worktree_audit::tests::a_pointer_to_a_directory_that_is_not_text_names_it')) return;
 //! ```
 
-use super::fixture_root_taking_any_name::in_a_root_taking_any_name;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_root_taking_any_name::in_a_root_taking_any_name;
 use super::test_support::fixture_root;
 
 /// What:

@@ -147,7 +147,7 @@ pub(super) fn copy_beside(
 ) -> PathBuf {
     let copy: PathBuf = fixture.root.join(name);
     let started: Instant = Instant::now();
-    super::fixture_repository_copy::copy_a_fixture_repository(repo, copy.as_path(), None);
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_repository_copy::copy_a_fixture_repository(repo, copy.as_path(), None);
     let taken: Duration = started.elapsed();
     let bound: Duration = Duration::from_secs(
         NATIVE_GIT_BOUND_SECONDS

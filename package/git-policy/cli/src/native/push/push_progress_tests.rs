@@ -98,7 +98,7 @@ fn shell(
 
 /// End a child the control started.
 fn end(child: Child) {
-    crate::testing::child_ended_with_its_whole_group::end_with_its_group(child);
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_ended_with_its_whole_group::end_with_its_group(child);
 }
 
 /// Look at the tree until a sample shows nothing new,
@@ -647,13 +647,13 @@ pub(crate) fn disk_wait_command(
     }
     // The words are the one place's; one control writes them into a shell line and one release-code run starts them
     //  with bounds of its own, so the probe's streams stay the ones that run had before.
-    return crate::testing::child_test_process::command_of(
-        crate::testing::child_test_process::ChildTest {
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::command_of(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: PROBE_NAME,
             environment: environment.as_slice(),
             standard_output: Stdio::inherit(),
             standard_error: Stdio::inherit(),
-            ..crate::testing::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         },
     );
 }

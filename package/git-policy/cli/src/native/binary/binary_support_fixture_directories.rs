@@ -246,11 +246,6 @@ pub fn remove(fixture: &Fixture) {
     remove_the_fixture(&fixture.root);
 }
 
-/// The one writer of executable fixture files,
-/// shared with the unit tests.
-#[path = "../testing/fixture_executable.rs"]
-mod fixture_executable;
-
 /// The one shape a helper process is started with,
 /// named here so the writer of a fixture's executable beside it owns the `tee` it starts,
 /// as every other helper this crate starts is owned,
@@ -258,11 +253,6 @@ mod fixture_executable;
 pub(crate) use crate::test_process_owner::spawn_owned;
 
 pub use fixture_executable::executable;
-
-/// Cutting the paths a fixture chose out of the text a control judges,
-/// shared with the unit tests.
-#[path = "../testing/text_without_the_paths_a_fixture_chose.rs"]
-mod text_without_the_paths_a_fixture_chose;
 
 pub(crate) use text_without_the_paths_a_fixture_chose::without_the_paths;
 

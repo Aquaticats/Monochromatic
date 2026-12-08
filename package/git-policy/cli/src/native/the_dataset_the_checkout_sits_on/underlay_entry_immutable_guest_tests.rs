@@ -113,7 +113,7 @@ fn run_bounded(
                     .unwrap_or_else(|error| panic!("{program}'s output reads: {error}"));
             }
             None if began.elapsed() >= COMMAND_DEADLINE => {
-                crate::testing::child_ended_with_its_whole_group::end_with_its_group(child);
+                monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_ended_with_its_whole_group::end_with_its_group(child);
                 panic!(
                     "{program} {} did not answer within {COMMAND_DEADLINE:?}",
                     arguments.join(" ")

@@ -53,7 +53,7 @@ use crate::process::child_waited_for_within_a_ceiling::wait_within;
 /// import { REFUSED_EXIT_CODE } from '.../subvolume_command';
 /// ```
 use crate::subvolume::subvolume_command::REFUSED_EXIT_CODE;
-use crate::testing::test_process_owner::own_group_of_number;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::own_group_of_number;
 use crate::testing::test_support::spawn_owned;
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_binding_record::registration_home::{
@@ -969,14 +969,14 @@ const THE_BODY_NO_READER_MAY_LOOK_INTO: &str = "worktree_clone_removal_proof_and
 /// const hidden = started({ exactTest: THE_BODY, environment: [[A_TASK_NO_READER_LOOKS_INTO, ready]], ignored: true, stdout: 'ignore', stderr: 'ignore' });
 /// ```
 fn a_task_no_reader_may_look_into(ready: &Path) -> Child {
-    return crate::testing::child_test_process::started(
-        crate::testing::child_test_process::ChildTest {
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::started(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: THE_BODY_NO_READER_MAY_LOOK_INTO,
             environment: &[(A_TASK_NO_READER_LOOKS_INTO, ready.as_os_str())],
             ignored: true,
             standard_output: std::process::Stdio::null(),
             standard_error: std::process::Stdio::null(),
-            ..crate::testing::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         },
     );
 }

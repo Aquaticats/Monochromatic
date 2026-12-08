@@ -802,19 +802,19 @@ fn finishes<T: Send + 'static>(
     std::thread::spawn(move || {
         let _sent = sender.send(work());
     });
-    let mut judge: crate::testing::run_progress::Judge = crate::testing::run_progress::Judge::new(
+    let mut judge: monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::run_progress::Judge = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::run_progress::Judge::new(
         crate::testing::test_support::STILL_WORKING_WINDOW,
     );
     let began: std::time::Instant = std::time::Instant::now();
     // This thread's own looks are not the run's work, and neither are another reader's.
-    let _reading: Option<crate::testing::run_progress::Reading> =
-        crate::testing::run_progress::Reading::begin();
+    let _reading: Option<monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::run_progress::Reading> =
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::run_progress::Reading::begin();
     loop {
         match receiver.recv_timeout(crate::testing::test_support::WAIT_LOOK_EVERY) {
             Ok(answer) => return answer,
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
                 if let Some(ending) =
-                    judge.observe(began.elapsed(), crate::testing::run_progress::look_now())
+                    judge.observe(began.elapsed(), monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::run_progress::look_now())
                 {
                     panic!("{what} did not finish: the run {ending}");
                 }

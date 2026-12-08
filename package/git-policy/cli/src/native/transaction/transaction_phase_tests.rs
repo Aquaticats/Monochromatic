@@ -245,12 +245,12 @@ fn kill_marker_sigkills_the_process_after_writing_its_marker() {
     // The kill marker ends the child with `SIGKILL`, so this asks for the raw ending rather than for a passing test.
     let environment: [(&str, &std::ffi::OsStr); 1] =
         [(PHASE_SIGNAL_VARIABLE, std::ffi::OsStr::new(value.as_str()))];
-    let status: std::process::ExitStatus = crate::testing::child_test_process::finished(
-        crate::testing::child_test_process::ChildTest {
+    let status: std::process::ExitStatus = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::finished(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: "transaction::transaction_phase::tests::child_reaches_service_staged",
             environment: environment.as_slice(),
             ignored: true,
-            ..crate::testing::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         },
     )
     .expect("the child ends within the deadline")

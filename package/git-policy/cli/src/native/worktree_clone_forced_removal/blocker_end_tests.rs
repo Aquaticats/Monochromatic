@@ -17,12 +17,12 @@ use crate::process::member_signalled_through_its_pidfd::{
     PinnedMember,
 };
 use crate::process::process_tree::TreeMember;
-use crate::testing::a_task_of_a_number_the_control_asks_for::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::a_task_of_a_number_the_control_asks_for::{
     ATaskOfANumber,
     PAUSE_BEFORE_ANOTHER_TRY,
 };
-use crate::testing::mounting_the_proc_of_this_pid_namespace::mount_the_proc_of_this_pid_namespace;
-use crate::testing::pid_namespace_controls_that_ran_elsewhere::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::mounting_the_proc_of_this_pid_namespace::mount_the_proc_of_this_pid_namespace;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::pid_namespace_controls_that_ran_elsewhere::{
     THE_PIN_CONTROL,
     THE_SIGNAL_CONTROL,
     the_run_states_this_control_ran_elsewhere,
@@ -727,11 +727,11 @@ fn the_pin_names_the_process_and_not_its_number() {
     if the_run_states_this_control_ran_elsewhere(THE_PIN_CONTROL) {
         return;
     }
-    let output: std::process::Output = crate::testing::child_test_process::passed(
-        crate::testing::child_test_process::ChildTest {
+    let output: std::process::Output = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: "worktree_clone_forced_removal::blocker_end::tests::a_pinned_childs_number_is_taken",
             ignored: true,
-            running_program: Some(crate::testing::child_test_process::ProgramRunningTheTest {
+            running_program: Some(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ProgramRunningTheTest {
                 program: "unshare",
                 arguments_before_the_test_binary: &[
                     "--user",
@@ -743,7 +743,7 @@ fn the_pin_names_the_process_and_not_its_number() {
                     "private",
                 ],
             }),
-            ..crate::testing::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         },
     );
     let said: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
@@ -894,11 +894,11 @@ fn a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number() 
     if the_run_states_this_control_ran_elsewhere(THE_SIGNAL_CONTROL) {
         return;
     }
-    let output: std::process::Output = crate::testing::child_test_process::passed(
-        crate::testing::child_test_process::ChildTest {
+    let output: std::process::Output = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: "worktree_clone_forced_removal::blocker_end::tests::the_stage_ends_nothing_whose_number_another_task_took",
             ignored: true,
-            running_program: Some(crate::testing::child_test_process::ProgramRunningTheTest {
+            running_program: Some(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ProgramRunningTheTest {
                 program: "unshare",
                 arguments_before_the_test_binary: &[
                     "--user",
@@ -910,7 +910,7 @@ fn a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number() 
                     "private",
                 ],
             }),
-            ..crate::testing::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         },
     );
     let said: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();

@@ -130,7 +130,7 @@ fn a_filesystem_type_the_kernel_does_not_have_is_refused_at_fsopen() {
 ///  own and fails the read on purpose.
 #[test]
 fn a_mount_number_read_that_fails_after_the_move_takes_the_placed_mount_down() {
-    if !crate::testing::root_namespace_test_support::in_a_root_namespace(
+    if !monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::root_namespace_test_support::in_a_root_namespace(
         "CLI_GIT_ATTACH_TAKE_DOWN_ROOT",
         "worktree_clone_mount::attach_the_clone::tests::a_mount_number_read_that_fails_after_the_move_takes_the_placed_mount_down",
     ) {
@@ -248,7 +248,7 @@ fn the_two_flag_spellings_are_the_same_two_bits() {
 ///  mount table the kernel keeps there.
 #[test]
 fn the_attributes_a_caller_hands_reach_fsmount() {
-    if !crate::testing::root_namespace_test_support::in_a_root_namespace(
+    if !monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::root_namespace_test_support::in_a_root_namespace(
         "CLI_GIT_ATTACH_ATTRIBUTES_ROOT",
         "worktree_clone_mount::attach_the_clone::tests::the_attributes_a_caller_hands_reach_fsmount",
     ) {

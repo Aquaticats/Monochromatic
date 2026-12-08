@@ -16,7 +16,7 @@ use super::commit::{
     remove_settled,
     wrapped_commit,
 };
-use super::pid_namespace_controls_that_ran_elsewhere::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::pid_namespace_controls_that_ran_elsewhere::{
     THE_COMMIT_CONTROL,
     the_run_states_this_control_ran_elsewhere,
 };

@@ -7,7 +7,7 @@
 //! and compares its words with the values the line was given.
 
 use super::*;
-use crate::testing::a_printed_command_and_its_words::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::a_printed_command_and_its_words::{
     command_of,
     every_value,
     expect_words,

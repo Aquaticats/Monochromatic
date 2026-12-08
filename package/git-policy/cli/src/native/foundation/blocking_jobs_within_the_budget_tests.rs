@@ -330,7 +330,7 @@ fn where_no_thread_can_start_the_jobs_fail_plainly_and_give_their_places_back() 
         module_path!(),
         "where_no_thread_can_start_the_jobs_fail_plainly_and_give_their_places_back",
         || {
-            crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
                 module_path!(),
                 "where_no_thread_can_start_the_jobs_fail_plainly_and_give_their_places_back",
                 || {
@@ -399,13 +399,13 @@ fn a_job_the_pool_queued_after_a_refusal_does_not_run() {
         module_path!(),
         "a_job_the_pool_queued_after_a_refusal_does_not_run",
         || {
-            crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
                 module_path!(),
                 "a_job_the_pool_queued_after_a_refusal_does_not_run",
                 || {
                     hold_the_blocking_jobs_to(BOUND_HELD_TO);
                     // A runtime with a pool deep enough for the jobs below, built while a thread may start.
-                    crate::testing::no_threads_child_test_support::let_threads_start_again()
+                    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::let_threads_start_again()
                         .expect("the process limit rises");
                     let runtime = tokio::runtime::Builder::new_multi_thread()
                         .worker_threads(2)
@@ -414,7 +414,7 @@ fn a_job_the_pool_queued_after_a_refusal_does_not_run() {
                         .build()
                         .expect("a runtime with a deep pool");
                     // Every thread is refused: the first job is queued, and its frame is told it did not start.
-                    crate::testing::no_threads_child_test_support::refuse_threads_again()
+                    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::refuse_threads_again()
                         .expect("the process limit falls");
                     let ran: Arc<std::sync::atomic::AtomicBool> =
                         Arc::new(std::sync::atomic::AtomicBool::new(false));
@@ -435,7 +435,7 @@ fn a_job_the_pool_queued_after_a_refusal_does_not_run() {
                         "the first job had not run when the refusal was reported"
                     );
                     // A thread may start again, and the pool's first new thread runs what it queued before anything else.
-                    crate::testing::no_threads_child_test_support::let_threads_start_again()
+                    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::let_threads_start_again()
                         .expect("the process limit rises again");
                     let kicked = runtime.block_on(async {
                         return run_blocking_job_within_the_budget(|| ()).await;
@@ -648,7 +648,7 @@ fn count_the_run(state: Arc<AtomicUsize>) -> usize {
 /// The body runs in a child that is refused every thread.
 #[test]
 fn a_job_refused_a_thread_runs_in_turn() {
-    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "a_job_refused_a_thread_runs_in_turn",
         || {
@@ -717,21 +717,21 @@ fn a_fallback_that_runs_in_turn_holds_a_place_of_the_bound() {
         module_path!(),
         "a_fallback_that_runs_in_turn_holds_a_place_of_the_bound",
         || {
-            crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
                 module_path!(),
                 "a_fallback_that_runs_in_turn_holds_a_place_of_the_bound",
                 || {
                     hold_the_blocking_jobs_to(ONE_PLACE);
                     // The runtime is built while a thread may start,
                     // because the workers the control reads the bound beside are threads too.
-                    crate::testing::no_threads_child_test_support::let_threads_start_again()
+                    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::let_threads_start_again()
                         .expect("the process limit rises");
                     let runtime = tokio::runtime::Builder::new_multi_thread()
                         .worker_threads(2)
                         .enable_all()
                         .build()
                         .expect("a runtime of two workers");
-                    crate::testing::no_threads_child_test_support::refuse_threads_again()
+                    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::refuse_threads_again()
                         .expect("the process limit falls");
                     assert_eq!(
                         budget().places.available_permits(),

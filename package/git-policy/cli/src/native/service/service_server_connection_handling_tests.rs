@@ -30,7 +30,7 @@ use crate::service::service_scratch_trees_of_queued_requests::{
 };
 use crate::service::service_server_queue_types_and_send::Job;
 use crate::service::service_timing_records::Arrival;
-use crate::testing::ticker_beside_a_wait::with_a_ticker_beside;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::ticker_beside_a_wait::with_a_ticker_beside;
 use std::path::{
     Path,
     PathBuf,
@@ -115,7 +115,7 @@ fn connection() -> (OwnedReadHalf, OwnedWriteHalf, BufReader<UnixStream>) {
 /// and nothing panics.
 #[test]
 fn where_no_thread_can_start_a_message_about_a_git_directory_is_answered_unavailable() {
-    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "where_no_thread_can_start_a_message_about_a_git_directory_is_answered_unavailable",
         || {
@@ -195,7 +195,7 @@ fn with_threads_the_same_message_about_another_instance_is_rejected() {
 /// and nothing panics.
 #[test]
 fn where_no_thread_can_start_a_withdrawal_goes_to_the_landing_thread() {
-    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "where_no_thread_can_start_a_withdrawal_goes_to_the_landing_thread",
         || {
@@ -245,7 +245,7 @@ fn where_no_thread_can_start_a_withdrawal_goes_to_the_landing_thread() {
 /// and the beat itself is still written by the writer.
 #[test]
 fn where_no_thread_can_start_the_note_of_a_beat_is_left_out() {
-    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "where_no_thread_can_start_the_note_of_a_beat_is_left_out",
         || {
@@ -407,7 +407,7 @@ fn a_commit_whose_directory_check_waits_is_beaten_while_it_waits() {
 /// ```
 #[test]
 fn where_no_thread_can_start_a_commit_naming_this_worktree_still_reaches_the_landing() {
-    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "where_no_thread_can_start_a_commit_naming_this_worktree_still_reaches_the_landing",
         || {

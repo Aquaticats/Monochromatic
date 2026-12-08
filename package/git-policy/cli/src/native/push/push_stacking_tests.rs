@@ -554,10 +554,10 @@ fn a_push_whose_git_a_signal_ended_keeps_the_signal() {
     // The child ends by the signal on purpose, so this asks for its ending rather than for a passing test.
     let environment: [(&str, &std::ffi::OsStr); 1] =
         [(PUSH_SIGNAL_CHILD_VARIABLE, std::ffi::OsStr::new("1"))];
-    let output: std::process::Output = crate::testing::child_test_process::finished(crate::testing::child_test_process::ChildTest {
+    let output: std::process::Output = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::finished(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
         exact_test: "push::the_stacking_of_a_failed_push::tests::a_push_whose_git_a_signal_ended_keeps_the_signal",
         environment: environment.as_slice(),
-        ..crate::testing::child_test_process::ChildTest::default()
+        ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
     })
     .expect("the child push ends within the deadline");
     assert_eq!(

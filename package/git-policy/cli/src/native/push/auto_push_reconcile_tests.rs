@@ -3258,7 +3258,7 @@ fn the_awaited_questions_of_the_reconcile_answer_what_the_synchronous_ones_answe
     ] {
         let synchronous = is_ancestor(&context, ancestor, descendant);
         let (awaited, _ticks): (Result<Option<bool>, SingleFlightError>, u32) =
-            crate::testing::ticker_beside_a_wait::with_a_ticker_beside(is_ancestor_awaiting(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::ticker_beside_a_wait::with_a_ticker_beside(is_ancestor_awaiting(
                 &context, ancestor, descendant,
             ));
         assert_eq!(
@@ -3268,7 +3268,7 @@ fn the_awaited_questions_of_the_reconcile_answer_what_the_synchronous_ones_answe
         );
         let common = common_dir_of(&context);
         let (awaited_common, _common_ticks): (Result<PathBuf, SingleFlightError>, u32) =
-            crate::testing::ticker_beside_a_wait::with_a_ticker_beside(common_dir_of_awaiting(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::ticker_beside_a_wait::with_a_ticker_beside(common_dir_of_awaiting(
                 &context,
             ));
         assert_eq!(format!("{awaited_common:?}"), format!("{common:?}"));
@@ -3278,7 +3278,7 @@ fn the_awaited_questions_of_the_reconcile_answer_what_the_synchronous_ones_answe
         git(&scenario.local, &["config", "commit.gpgsign", value]);
         let synchronous = signs_commits(&context);
         let (awaited, _ticks): (Result<bool, SingleFlightError>, u32) =
-            crate::testing::ticker_beside_a_wait::with_a_ticker_beside(signs_commits_awaiting(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::ticker_beside_a_wait::with_a_ticker_beside(signs_commits_awaiting(
                 &context,
             ));
         assert_eq!(
@@ -3290,7 +3290,7 @@ fn the_awaited_questions_of_the_reconcile_answer_what_the_synchronous_ones_answe
     // The same remote tip is fetched by both faces, and each leaves no private ref behind.
     let synchronous = fetch_remote_tip(&context, &destination);
     let (awaited, _ticks): (Result<Result<String, PushAttempt>, SingleFlightError>, u32) =
-        crate::testing::ticker_beside_a_wait::with_a_ticker_beside(fetch_remote_tip_awaiting(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::ticker_beside_a_wait::with_a_ticker_beside(fetch_remote_tip_awaiting(
             &context,
             &destination,
         ));

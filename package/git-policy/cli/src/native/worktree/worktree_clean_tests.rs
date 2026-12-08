@@ -16,7 +16,7 @@
 use super::*;
 use crate::subvolume::fs_beneath_directory_chain::MOST_DIRECTORIES_HELD;
 use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
-use crate::testing::descriptor_limit_child_test_support::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::descriptor_limit_child_test_support::{
     child_directory,
     started_this_test_in_a_child,
 };
@@ -910,22 +910,22 @@ fn the_tracked_files_are_proven_as_a_job_of_the_processs_blocking_pool() {
 /// The body runs in a child process that is refused every thread it asks for.
 #[test]
 fn a_worktree_that_is_not_clean_is_still_refused_where_no_thread_can_start() {
-    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "a_worktree_that_is_not_clean_is_still_refused_where_no_thread_can_start",
         || {
             // The fixture's Git runs are processes of their own, so the limit is lifted while the repository is made and put back
             //  for the part this control measures.
-            crate::testing::no_threads_child_test_support::let_threads_start_again()
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::let_threads_start_again()
                 .expect("the process limit rises");
             let root: PathBuf = fixture("clean-no-thread");
             let repo: PathBuf = aged_repository(root.as_path());
             std::fs::write(repo.join("a.txt"), b"edited\n").expect("edit");
             git(repo.as_path(), &["add", "a.txt"]);
-            crate::testing::no_threads_child_test_support::refuse_threads_again()
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::refuse_threads_again()
                 .expect("the process limit falls");
             let refused: Result<CleanSource, CleanRefusal> = check(repo.as_path());
-            crate::testing::no_threads_child_test_support::let_threads_start_again()
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::let_threads_start_again()
                 .expect("the process limit rises again");
             let why: CleanRefusal = refused.expect_err("a staged change is not clean");
             assert!(

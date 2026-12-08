@@ -762,18 +762,18 @@ fn a_stalled_log_blocks_later_reviews_without_piling_threads_and_the_item_is_rev
 /// ```
 #[test]
 fn where_no_thread_can_start_the_review_names_the_limit() {
-    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "where_no_thread_can_start_the_review_names_the_limit",
         || {
             static OWN: crate::standards_review::standards_review_run_containment::Containment =
                 crate::standards_review::standards_review_run_containment::Containment::new();
             // The fixture is made of Git processes, which the refusal refuses as well, so it is made while a process may start.
-            crate::testing::no_threads_child_test_support::let_threads_start_again()
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::let_threads_start_again()
                 .expect("the process limit rises");
             let fixture: Fixture = fixture_with_log("review-no-thread");
             let item: WorkItem = commit(&fixture, &[("src/a.rs", "fn a() {}\n")], "feat(a): add a");
-            crate::testing::no_threads_child_test_support::refuse_threads_again()
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::refuse_threads_again()
                 .expect("the process limit falls");
             let verdict: Verdict = review_item_in(
                 &OWN,
@@ -782,7 +782,7 @@ fn where_no_thread_can_start_the_review_names_the_limit() {
                 options(&item, "http://127.0.0.1:1/unused"),
                 Duration::from_secs(60),
             );
-            crate::testing::no_threads_child_test_support::let_threads_start_again()
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::let_threads_start_again()
                 .expect("the process limit rises again");
             remove(fixture.parent.as_path());
             let Verdict::Failed(said) = verdict else {

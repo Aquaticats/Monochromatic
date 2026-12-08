@@ -1432,7 +1432,7 @@ fn plan_in_awaiting(
         asked: 0,
     };
     let (planned, _ticks): (Result<Option<UploadPlan>, PlanError>, u32) =
-        crate::testing::ticker_beside_a_wait::with_a_ticker_beside(plan_upload_awaiting(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::ticker_beside_a_wait::with_a_ticker_beside(plan_upload_awaiting(
             words(global_prefix).as_slice(),
             words(region).as_slice(),
             environment,

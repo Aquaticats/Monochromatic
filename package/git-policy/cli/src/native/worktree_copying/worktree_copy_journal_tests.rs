@@ -822,7 +822,7 @@ fn the_longest_names_fit_a_file_name() {
 /// every thread.
 #[test]
 fn a_split_removal_where_no_thread_can_start_removes_the_whole_tree() {
-    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "a_split_removal_where_no_thread_can_start_removes_the_whole_tree",
         || {

@@ -43,7 +43,7 @@ use crate::merge::merge_second_pass_worktree_watch_index::{
 };
 use crate::repo_read::repo_read_index::parse_index;
 use crate::repo_read::repo_read_object_format::ObjectFormat;
-use crate::testing::helper_process_test_support::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::{
     helper_directory,
     in_a_helper_then,
     verdict_in_a_helper,

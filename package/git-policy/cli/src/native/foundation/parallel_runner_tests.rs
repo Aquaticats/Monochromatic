@@ -318,7 +318,7 @@ fn an_empty_run_reports_nothing() {
 /// The body runs in a child that is refused every thread.
 #[test]
 fn an_ordered_run_where_no_thread_can_start_reports_every_item_in_order() {
-    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "an_ordered_run_where_no_thread_can_start_reports_every_item_in_order",
         || {

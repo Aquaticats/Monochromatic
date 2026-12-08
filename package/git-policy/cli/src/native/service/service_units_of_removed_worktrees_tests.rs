@@ -1083,7 +1083,7 @@ fn the_stand_in_service_binds_its_address_and_says_nothing() {
 /// and the address is what says whether it ended.
 #[test]
 fn the_sweep_ends_a_service_that_takes_connections_and_greets_nothing() {
-    use crate::testing::child_test_process::{
+    use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::{
         ChildTest,
         started,
     };

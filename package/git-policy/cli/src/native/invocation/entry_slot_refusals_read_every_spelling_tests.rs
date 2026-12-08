@@ -79,7 +79,7 @@ use crate::testing::test_support::{
     repository,
 };
 /// The control that runs one body in a child started under a chosen file creation mask.
-use crate::testing::umask_child_test_support::run_the_body_under_umask;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::umask_child_test_support::run_the_body_under_umask;
 use crate::worktree::worktree_command_facts::CopyFacts;
 use crate::worktree_clone_binding_record::binding_words::Phase;
 /// The record's own name for a slot,

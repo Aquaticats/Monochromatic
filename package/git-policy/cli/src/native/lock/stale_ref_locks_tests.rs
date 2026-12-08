@@ -38,11 +38,11 @@ use crate::lock::stale_ref_lock_stage::{
     GONE_REF,
     Stage,
 };
-use crate::testing::a_writer_a_nested_namespace_gives_its_number::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::a_writer_a_nested_namespace_gives_its_number::{
     AWriterInANamespaceOfItsOwn,
     THE_NUMBER_THE_WRITER_IS_GIVEN,
 };
-use crate::testing::pid_namespace_controls_that_ran_elsewhere::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::pid_namespace_controls_that_ran_elsewhere::{
     THE_WRITER_CONTROL,
     the_run_states_this_control_ran_elsewhere,
 };

@@ -40,7 +40,7 @@ use crate::push::push_limit_held_for_an_ordering::{
 use crate::push::push_progress::Patience;
 use crate::push::stop_cause_and_words::STOPPED_EXIT_CODE;
 use crate::service::wait_ceilings::OBJECT_STEP_CEILING;
-use crate::testing::strace_the_controls_run_under::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::strace_the_controls_run_under::{
     strace_available_or_acknowledged,
     strace_program,
 };

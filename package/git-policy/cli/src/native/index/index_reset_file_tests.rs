@@ -1016,7 +1016,7 @@ fn check_shared_modes(
 /// under a mask of 077 that narrows what the value widens.
 #[test]
 fn the_file_mode_with_a_shared_repository_under_a_narrow_mask_equals_git() {
-    crate::testing::umask_child_test_support::run_the_body_under_umask(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::umask_child_test_support::run_the_body_under_umask(
         module_path!(),
         "the_file_mode_with_a_shared_repository_under_a_narrow_mask_equals_git",
         0o077,
@@ -1041,7 +1041,7 @@ fn the_file_mode_with_a_shared_repository_under_a_narrow_mask_equals_git() {
 /// and the bytes are never written before its mode is set.
 #[test]
 fn the_file_mode_with_a_shared_repository_under_the_usual_mask_equals_git() {
-    crate::testing::umask_child_test_support::run_the_body_under_umask(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::umask_child_test_support::run_the_body_under_umask(
         module_path!(),
         "the_file_mode_with_a_shared_repository_under_the_usual_mask_equals_git",
         0o022,
@@ -1218,7 +1218,7 @@ fn set_default_acl(directory: &Path) -> std::io::Result<()> {
 /// (a mask-only calculation would give 0664 and let the world read it).
 #[test]
 fn the_file_mode_under_a_default_acl_equals_git() {
-    crate::testing::umask_child_test_support::run_the_body_under_umask(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::umask_child_test_support::run_the_body_under_umask(
         module_path!(),
         "the_file_mode_under_a_default_acl_equals_git",
         0o022,

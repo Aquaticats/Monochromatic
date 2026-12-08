@@ -1377,7 +1377,7 @@ fn a_foreign_lock_at_the_old_copy_name_does_not_stop_a_landing_without_an_index(
 /// whatever the process mask is.
 #[test]
 fn the_private_copy_is_owner_only_and_a_no_change_keeps_the_live_mode() {
-    crate::testing::umask_child_test_support::run_the_body_under_umask(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::umask_child_test_support::run_the_body_under_umask(
         module_path!(),
         "the_private_copy_is_owner_only_and_a_no_change_keeps_the_live_mode",
         0o000,

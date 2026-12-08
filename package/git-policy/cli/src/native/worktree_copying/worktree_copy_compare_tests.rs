@@ -522,7 +522,7 @@ fn a_replaced_source_file_fails_the_final_check() {
 /// a child that is refused every thread.
 #[test]
 fn the_final_check_where_no_thread_can_start_walks_in_turn() {
-    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "the_final_check_where_no_thread_can_start_walks_in_turn",
         || {

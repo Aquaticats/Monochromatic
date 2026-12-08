@@ -882,7 +882,7 @@ fn the_wait_for_a_running_tool_lets_other_tasks_run() {
         set: Vec::new(),
     };
     let (run, ticks): (ToolRun, u32) =
-        crate::testing::ticker_beside_a_wait::with_a_ticker_beside(run_tool_reaping(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::ticker_beside_a_wait::with_a_ticker_beside(run_tool_reaping(
             program.as_path(),
             &command,
             ToolLimits {
@@ -909,7 +909,7 @@ fn the_reaping_of_a_leader_that_does_not_end_lets_other_tasks_run() {
     command.arg("30");
     let child: Child = crate::testing::test_support::spawn_owned(&mut command).expect("the leader");
     let pid: i32 = i32::try_from(child.id()).expect("a process number");
-    let (reaped, ticks): (bool, u32) = crate::testing::ticker_beside_a_wait::with_a_ticker_beside(
+    let (reaped, ticks): (bool, u32) = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::ticker_beside_a_wait::with_a_ticker_beside(
         reap_within(child, Duration::from_millis(300)),
     );
     assert!(!reaped, "the leader had not ended");

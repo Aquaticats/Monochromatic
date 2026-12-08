@@ -76,7 +76,7 @@ fn helper_entry() {
     if let Some(failures) = moved_body(helper_mode.as_str()) {
         // The exit status says the same as the file, so a parent that read only one of them still learns the answer.
         std::process::exit(
-            crate::testing::helper_process_test_support::verdict_in_a_helper(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::verdict_in_a_helper(
                 directory.as_path(),
                 failures,
             ),
@@ -323,7 +323,7 @@ fn failures_of_the_moved_body(mode: &str) -> Vec<String> {
     let root: PathBuf = fixture(format!("signal-{mode}").as_str());
     let helper: Child = spawn_helper(mode, root.as_path());
     let failures: Vec<String> =
-        crate::testing::helper_process_test_support::settle_after_a_helper(helper, root.as_path());
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::settle_after_a_helper(helper, root.as_path());
     remove(root.as_path());
     return failures;
 }
@@ -423,13 +423,13 @@ fn spawn_helper(
         (MODE_VAR, std::ffi::OsStr::new(mode)),
         (DIR_VAR, directory.as_os_str()),
     ];
-    return crate::testing::child_test_process::started(
-        crate::testing::child_test_process::ChildTest {
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::started(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: "process::signal_relay::tests::helper_entry",
             environment: environment.as_slice(),
             standard_output: std::process::Stdio::null(),
             standard_error: std::process::Stdio::null(),
-            ..crate::testing::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         },
     );
 }
@@ -801,8 +801,8 @@ fn spawn_terminal_helper(directory: &Path) -> (std::fs::File, Child) {
         (MODE_VAR, std::ffi::OsStr::new("terminal")),
         (DIR_VAR, directory.as_os_str()),
     ];
-    let helper: Child = crate::testing::child_test_process::started(
-        crate::testing::child_test_process::ChildTest {
+    let helper: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::started(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: "process::signal_relay::tests::helper_entry",
             environment: environment.as_slice(),
             standard_input: std::process::Stdio::from(
@@ -821,7 +821,7 @@ fn spawn_terminal_helper(directory: &Path) -> (std::fs::File, Child) {
                 }
                 return Ok(());
             })),
-            ..crate::testing::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         },
     );
     return (master_file, helper);

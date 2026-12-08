@@ -17,7 +17,7 @@ use crate::repository_link_check::repository_link_probe::{
     EntryKind,
     RealLinkProbe,
 };
-use crate::testing::child_test_process::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::{
     ChildTest,
     finished,
 };

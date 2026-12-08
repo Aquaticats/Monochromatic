@@ -36,7 +36,7 @@ pub(crate) const REAL_GIT: &str = "/usr/bin/git";
 /// ```ts
 /// export * from './disposable_test_folders';
 /// ```
-pub(crate) use super::disposable_test_folders::{
+pub(crate) use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     A_HIDDEN_PROGRAMS_UNLISTED_NAME,
     QUIET_WINDOW,
     age,
@@ -65,11 +65,11 @@ pub(crate) use super::disposable_test_folders::{
 /// ```ts
 /// // shared/fixture-support.ts
 /// ```
-pub(crate) use super::fixture_support_shared_by_both_test_targets;
+pub(crate) use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets;
 
 /// The shared helpers,
 /// named here so every `crate::testing::test_support::name` path stays the same.
-pub(crate) use super::fixture_support_shared_by_both_test_targets::{
+pub(crate) use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::{
     FIXTURE_ROOT_VARIABLE,
     fixture_root,
     forbid_core_dumps,
@@ -91,7 +91,7 @@ pub(crate) use super::fixture_support_shared_by_both_test_targets::{
 /// export { whileTestLives } from './test_alive';
 /// ```
 #[cfg(unix)]
-pub(crate) use super::test_alive::while_test_lives;
+pub(crate) use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_alive::while_test_lives;
 
 /// What:
 ///  The owner of every helper process a control starts,
@@ -111,7 +111,7 @@ pub(crate) use super::test_alive::while_test_lives;
 /// ```ts
 /// export { spawnOwned } from './test_process_owner';
 /// ```
-pub(crate) use super::test_process_owner::spawn_owned;
+pub(crate) use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 
 /// The folder chooser and the runtime directory built to a length inside it,
 /// named here so every `crate::testing::test_support::name` path stays the same.
@@ -180,21 +180,11 @@ pub(crate) use fixture_git_commands::{
     real_git_within,
 };
 
-#[path = "fixture_executable.rs"]
-mod fixture_executable;
+#[cfg(unix)]
+pub(crate) use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 
 #[cfg(unix)]
-pub(crate) use fixture_executable::executable;
-
-/// The writer of a fixture file under a new inode,
-/// and the reading of whether two names reach one object,
-/// shared with the binary-level controls.
-#[cfg(unix)]
-#[path = "fixture_inode.rs"]
-mod fixture_inode;
-
-#[cfg(unix)]
-pub(crate) use fixture_inode::{
+pub(crate) use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_inode::{
     renew_inode,
     the_same_object,
 };
@@ -211,12 +201,7 @@ pub(crate) use self::fixture_notice_sinks::{
     standard_error_whose_writer_refuses_every_line,
 };
 
-/// The bounds a control's wait and its timed step give up under,
-/// in a file of their own.
-#[path = "test_support_wait_bounds.rs"]
-mod test_support_wait_bounds;
-
-pub(crate) use test_support_wait_bounds::{
+pub(crate) use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::{
     STILL_WORKING_WINDOW,
     WAIT_LOOK_EVERY,
     WaitingFor,
@@ -342,7 +327,7 @@ pub(crate) fn open_descriptors() -> usize {
 /// refuseOutsideTheChild(); const before = getrlimit('nofile'); setrlimit('nofile', { soft }); return before;
 /// ```
 pub(crate) fn set_soft_limit(soft: u64) -> rustix::process::Rlimit {
-    crate::testing::descriptor_limit_child_test_support::refuse_outside_the_child();
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::descriptor_limit_child_test_support::refuse_outside_the_child();
     let before: rustix::process::Rlimit =
         rustix::process::getrlimit(rustix::process::Resource::Nofile);
     let lowered: rustix::process::Rlimit = rustix::process::Rlimit {

@@ -159,12 +159,14 @@ struct Harness {
 }
 
 /// The sites `doc/planning/cli-git-no-unbounded-waits.md` item 35 leaves to the harness.
-/// Why four entries and three files:
+/// Why three entries and three files:
 ///  item 35 names four helpers and the line each sat on in the survey of 2026-11-03.
 ///  `umask_child_test_support.rs` hands its child to `child_test_process::finished`,
 ///  which is a bound the scan accepts,
 ///  so it holds no site now,
 ///  and two of the other three hold one more site beside the one the survey counted.
+///  The fourth helper, `fixture_executable.rs`, left this crate for the test-folders library in the crate split's
+///  round 10, so its entry went with it.
 const BOUNDED_BY_THE_HARNESS: &[Harness] = &[
     Harness {
         file: "command/command_test_support.rs",
@@ -187,20 +189,12 @@ const BOUNDED_BY_THE_HARNESS: &[Harness] = &[
         why: "the index folder's fixture Git run, which item 35's survey named at line 58 of `index_reset_support.rs` \
               before that file split, and left to the harness's five minutes",
     },
-    Harness {
-        file: "testing/fixture_executable.rs",
-        item: "executable",
-        call: ".wait(",
-        why: "the writer of a fixture executable, which item 35's survey named at line 50 and left to the harness's five \
-              minutes",
-    },
 ];
 
 /// The files that define the bounded helpers this guard names,
 /// which must stay inside the scope for the guard to mean anything.
 const HELPERS_IN_SCOPE: &[&str] = &[
     "testing/fixture_git_bounded_query.rs",
-    "testing/test_support_wait_bounds.rs",
 ];
 
 /// What:

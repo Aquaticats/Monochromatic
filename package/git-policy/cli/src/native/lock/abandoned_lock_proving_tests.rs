@@ -827,13 +827,13 @@ fn a_lock_a_non_dumpable_writer_of_this_account_holds_open_is_kept() {
 fn start_non_dumpable_holder(lock: &Path) -> Child {
     // The holder answers nothing the parent reads: it records itself through the lock file and its ready marker.
     let environment: [(&str, &std::ffi::OsStr); 1] = [(HOLD_NON_DUMPABLY, lock.as_os_str())];
-    return crate::testing::child_test_process::started(
-        crate::testing::child_test_process::ChildTest {
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::started(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: "lock::abandoned_lock_proving_tests::a_non_dumpable_writer_holds_the_lock_for_the_control",
             environment: environment.as_slice(),
             standard_output: Stdio::null(),
             standard_error: Stdio::null(),
-            ..crate::testing::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         },
     );
 }

@@ -126,12 +126,12 @@ fn a_process_a_test_starts_may_not_write_a_core_dump() {
 ///  looks this thread took.
 #[test]
 fn a_wait_whose_event_has_happened_returns_at_once() {
-    let before: u64 = crate::testing::run_progress::looks_taken_by_this_thread();
+    let before: u64 = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::run_progress::looks_taken_by_this_thread();
     assert!(wait_until(&|| {
         return true;
     }));
     assert_eq!(
-        crate::testing::run_progress::looks_taken_by_this_thread(),
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::run_progress::looks_taken_by_this_thread(),
         before,
         "the wait looked at the run although its event had already happened"
     );
@@ -747,13 +747,13 @@ fn spawn_a_waiting_process(
 ) -> Child {
     // The waiting process answers nothing the parent reads: it records its own child through the fixture directory.
     let environment: [(&str, &std::ffi::OsStr); 1] = [(variable, root.as_os_str())];
-    return crate::testing::child_test_process::started(
-        crate::testing::child_test_process::ChildTest {
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::started(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: "testing::test_support::tests::a_child_dies_with_the_test_process_that_started_it",
             environment: environment.as_slice(),
             standard_output: std::process::Stdio::null(),
             standard_error: std::process::Stdio::null(),
-            ..crate::testing::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         },
     );
 }
@@ -798,7 +798,7 @@ fn running(pid: i32) -> bool {
 /// ```
 #[test]
 fn a_child_dies_with_the_test_process_that_started_it() {
-    if crate::testing::helper_process_test_support::helper_directory(PARENT_DEATH_GRANDCHILD)
+    if monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::helper_directory(PARENT_DEATH_GRANDCHILD)
         .is_some()
     {
         // The child whose death is the assertion: it waits, and nothing but the kernel may end it.
@@ -806,7 +806,7 @@ fn a_child_dies_with_the_test_process_that_started_it() {
         return;
     }
     if let Some(directory) =
-        crate::testing::helper_process_test_support::helper_directory(PARENT_DEATH_CHILD)
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::helper_directory(PARENT_DEATH_CHILD)
     {
         let environment: [(&str, &std::ffi::OsStr); 1] =
             [(PARENT_DEATH_GRANDCHILD, directory.as_os_str())];
@@ -815,13 +815,13 @@ fn a_child_dies_with_the_test_process_that_started_it() {
             clippy::zombie_processes,
             reason = "the control ends the middle with SIGKILL, so its child is never reaped by it"
         )]
-        let child: Child = crate::testing::child_test_process::started(
-            crate::testing::child_test_process::ChildTest {
+        let child: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::started(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
                 exact_test: "testing::test_support::tests::a_child_dies_with_the_test_process_that_started_it",
                 environment: environment.as_slice(),
                 standard_output: std::process::Stdio::null(),
                 standard_error: std::process::Stdio::null(),
-                ..crate::testing::child_test_process::ChildTest::default()
+                ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
             },
         );
         std::fs::write(directory.join("child"), child.id().to_string())
@@ -934,7 +934,7 @@ fn the_report_of_a_fixture_names_every_entry_with_what_it_is() {
         std::fs::write(root.join(format!("many-{number}")), "").expect("file");
     }
     let report: String =
-        super::fixture_support_shared_by_both_test_targets::what_the_fixture_still_holds(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::what_the_fixture_still_holds(
             root.as_path(),
         );
     assert!(report.contains("a-file (file)"), "{report}");
@@ -1280,8 +1280,8 @@ fn be_the_middle(
     // ```ts
     // const inherited = theWordFor(theDispositionOf(SIGKILL));
     // ```
-    let inherited: &str = crate::testing::signal_disposition_of_the_process::the_word_for(
-        &crate::testing::signal_disposition_of_the_process::the_disposition_of(libc::SIGKILL),
+    let inherited: &str = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::signal_disposition_of_the_process::the_word_for(
+        &monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::signal_disposition_of_the_process::the_disposition_of(libc::SIGKILL),
     );
     std::fs::write(
         directory.join(format!("{arm_name}-middle-facts")),
@@ -1384,8 +1384,8 @@ fn record_what_the_child_finds(directory: &Path) {
     // ```ts
     // const disposition = theWordFor(theDispositionOf(SIGKILL));
     // ```
-    let disposition: &str = crate::testing::signal_disposition_of_the_process::the_word_for(
-        &crate::testing::signal_disposition_of_the_process::the_disposition_of(libc::SIGKILL),
+    let disposition: &str = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::signal_disposition_of_the_process::the_word_for(
+        &monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::signal_disposition_of_the_process::the_disposition_of(libc::SIGKILL),
     );
     let facts: String = format!(
         "disposition-of-SIGKILL-after-the-exec={disposition}\nprofile-after-the-exec={}\n",
@@ -1570,14 +1570,14 @@ fn take_one_pdeath_arm(
         (PDEATH_PROBE_ARM, OsStr::new(arm_name)),
         (PDEATH_PROBE_DIRECTORY, root.as_os_str()),
     ];
-    let mut middle: Child = crate::testing::child_test_process::started(
-        crate::testing::child_test_process::ChildTest {
+    let mut middle: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::started(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: PDEATH_PROBE_TEST,
             ignored: true,
             environment: environment.as_slice(),
             standard_output: std::process::Stdio::null(),
             standard_error: std::process::Stdio::inherit(),
-            ..crate::testing::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         },
     );
     let middle_number: u32 = middle.id();
@@ -1638,8 +1638,8 @@ fn take_one_pdeath_arm(
         let state_now: String = what_the_kernel_says_about(number, "State");
         // The number is the group leader the arm's child made with `process_group(0)`, and `own_group_of_number`
         //  refuses a number that names no group, so nothing is signalled that this run did not start.
-        crate::testing::test_process_owner::own_group_of_number(number);
-        crate::testing::test_process_owner::end_owned_groups();
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::own_group_of_number(number);
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::end_owned_groups();
         let ended: Instant = Instant::now();
         while running(i32::try_from(number).expect("a child's number fits"))
             && ended.elapsed() < PARENT_DEATH_PATIENCE
@@ -1693,7 +1693,7 @@ fn measure_which_child_keeps_the_parent_death_signal() {
     // The variable that carries the fixture folder is the one that says this process is a helper of a probe,
     //  which is the shape `helper_directory` reads (`PARENT_DEATH_CHILD` above is the same).
     if let Some(directory) =
-        crate::testing::helper_process_test_support::helper_directory(PDEATH_PROBE_DIRECTORY)
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::helper_process_test_support::helper_directory(PDEATH_PROBE_DIRECTORY)
     {
         let role: String =
             std::env::var(PDEATH_PROBE_ROLE).expect("the role this process was started as");

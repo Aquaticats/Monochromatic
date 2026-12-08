@@ -15,7 +15,7 @@ use crate::testing::test_support::{
     remove,
     repository,
 };
-use crate::testing::ticker_beside_a_wait::with_a_ticker_beside;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::ticker_beside_a_wait::with_a_ticker_beside;
 use std::path::PathBuf;
 
 /// Stand-in Git behavior for one test.

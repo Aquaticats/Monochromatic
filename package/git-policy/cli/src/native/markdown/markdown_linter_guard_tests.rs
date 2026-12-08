@@ -445,7 +445,7 @@ fn a_job_that_keeps_working_is_abandoned_at_its_ceiling() {
 /// ```
 #[test]
 fn where_no_thread_can_start_the_guard_names_the_limit() {
-    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "where_no_thread_can_start_the_guard_names_the_limit",
         || {

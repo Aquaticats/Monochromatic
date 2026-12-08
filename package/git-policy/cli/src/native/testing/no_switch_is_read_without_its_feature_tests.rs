@@ -391,9 +391,9 @@ fn a_build_without_the_feature_reads_no_test_only_switch() {
     }
     // The child runs this same test name and gets every switch armed; `passed` fails this control, with both of the child's
     // streams, when the child did not end cleanly or ran no single passing test.
-    crate::testing::child_test_process::passed(crate::testing::child_test_process::ChildTest {
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
         exact_test: THE_TEST,
         environment: environment.as_slice(),
-        ..crate::testing::child_test_process::ChildTest::default()
+        ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
     });
 }

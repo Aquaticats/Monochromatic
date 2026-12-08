@@ -618,7 +618,7 @@ fn a_question_whose_input_write_is_cut_short_is_not_an_answer_and_leaves_nothing
     let repo: PathBuf = a_declined_repository(root.as_path(), "files");
     // The repository is made here, before the child's file-size limit exists, and the child asks the question in it.
     let status: std::process::ExitStatus =
-        crate::testing::file_size_limit_child_test_support::run_child_under_file_size_limit(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::file_size_limit_child_test_support::run_child_under_file_size_limit(
             "landing::service_object_questions_left_to_git::tests::child_asks_the_objects_question_under_a_file_size_limit",
             A_CUT_WRITE_LIMIT,
             root.as_path(),
@@ -659,7 +659,7 @@ fn a_question_whose_input_write_is_cut_short_is_not_an_answer_and_leaves_nothing
 fn child_asks_the_objects_question_under_a_file_size_limit() {
     let root: PathBuf = PathBuf::from(
         std::env::var_os(
-            crate::testing::file_size_limit_child_test_support::LIMITED_DIRECTORY_VARIABLE,
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::file_size_limit_child_test_support::LIMITED_DIRECTORY_VARIABLE,
         )
         .expect("directory"),
     );

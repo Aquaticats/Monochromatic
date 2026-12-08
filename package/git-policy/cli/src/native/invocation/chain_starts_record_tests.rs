@@ -249,9 +249,9 @@ fn a_record_never_takes_the_descriptor_a_child_reads_as_standard_input() {
     // The child's pass is this control's assertion: a record that took the descriptor a child reads makes the child fail.
     let environment: [(&str, &std::ffi::OsStr); 1] =
         [(DESCRIPTOR_CHILD_VARIABLE, std::ffi::OsStr::new("1"))];
-    crate::testing::child_test_process::passed(crate::testing::child_test_process::ChildTest {
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
         exact_test: "invocation::chain_starts_record::tests::a_record_never_takes_the_descriptor_a_child_reads_as_standard_input",
         environment: environment.as_slice(),
-        ..crate::testing::child_test_process::ChildTest::default()
+        ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
     });
 }

@@ -10,7 +10,7 @@ use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::
 use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::remove_tree;
 use crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal;
 use crate::foundation::a_record_read_with_the_reason_it_was_refused::read_regular_file;
-use crate::testing::file_size_limit_child_test_support::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::file_size_limit_child_test_support::{
     LIMITED_DIRECTORY_VARIABLE,
     run_child_under_file_size_limit,
 };

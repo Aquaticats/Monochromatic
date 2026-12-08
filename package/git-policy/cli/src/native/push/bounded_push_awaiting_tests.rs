@@ -7,7 +7,7 @@ use crate::push::stop_cause_and_words::PUSH_QUEUED_LINE;
 use crate::push::stop_cause_and_words::STOPPED_EXIT_CODE;
 use crate::push::stop_of_a_push_and_sweep_of_its_locks::stop_push;
 use crate::testing::test_support::scratch_environment;
-use crate::testing::ticker_beside_a_wait::with_a_ticker_beside;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::ticker_beside_a_wait::with_a_ticker_beside;
 
 /// A shell command running `script`.
 #[cfg(unix)]

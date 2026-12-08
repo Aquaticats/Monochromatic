@@ -1,4 +1,7 @@
 # The child waits of this crate's test sources that are given no bound yet.
+# The ledger covers this crate's test sources only. A library the crate split has lifted keeps its own test
+# waits under no ledger and no guard, so a site that left this crate takes its line with it and the round that
+# widens this reading to the lifted packages adds it back with the package's own path.
 #
 # One line per site, four fields cut at the `|`: the file's path relative to `src/native`, the function the
 # wait stands in, the call that waits as `WAIT_CALLS` spells it, and why the site is not moved onto the
@@ -677,18 +680,10 @@ subvolume/fs_beneath_walk_chain_tests.rs | the_last_hop_crosses_a_real_mount_in_
 subvolume/subvolume_command_ownership_tests.rs | a_migration_is_refused_while_a_worktree_is_being_converted | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
 subvolume/subvolume_migrate_tests.rs | a_process_inside_the_checkout_is_named_in_the_warning | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
 subvolume/subvolume_sha_tests.rs | reference_sha1 | .wait_with_output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
-testing/a_child_that_reports_itself.rs | passed_after_being_told | .wait( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
-testing/a_printed_command_and_its_words_tests.rs | from_bash | .output( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
-testing/a_writer_a_nested_namespace_gives_its_number.rs | drop | .wait( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
-testing/child_ended_with_its_whole_group.rs | end_with_its_group | .wait( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
-testing/child_test_process.rs | finished | .wait( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
+testing/the_words_a_printed_command_holds_tests.rs | from_bash | .output( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
 testing/fixture_git_commands_with_no_account_setting.rs | git_output | .output( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
 testing/fixture_root_taking_any_name_of_unit_tests_tests.rs | capabilities_of_a_started_program | .output( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
-testing/root_namespace_test_support.rs | this_host_makes_user_namespaces | .output( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
-testing/run_progress_tests.rs | the_started_process_verdict | .wait( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
-testing/run_progress_tests.rs | child_that_leaves_a_pipe_holder | .status( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
 testing/smart_http_support.rs | serve | .wait_with_output( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
-testing/strace_the_controls_run_under.rs | runnable_strace | .output( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
 testing/test_support_dead_copy_owner.rs | dead_copy_owner | .wait( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
 testing/test_support_tests.rs | a_process_a_test_starts_may_not_write_a_core_dump | .output( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
 testing/test_support_tests.rs | a_child_dies_with_the_test_process_that_started_it | .wait( | a fixture builder of this folder waits on its child with no bound of its own; a later round moves the site onto `real_git_within`
