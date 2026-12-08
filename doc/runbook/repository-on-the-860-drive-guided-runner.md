@@ -222,11 +222,19 @@ in order:
     and wrote nothing.
     `MOVE_DRIVE` (`package/repository-move/cli/src/guided-config.ts`) defaults to `/mnt/encrypted` since that day,
     because the holder scan matches resolved paths against it.
-    The cutover stage `c18-guard` still assumes Bazzite's layout:
-    it binds `/var` and looks for the folder hidden under the mount there,
-    but on CachyOS `/var/mnt/encrypted` is the link,
-    so by reading the code it would count the drive's own entries and stop before changing anything;
-    it has not been run here.
+    The cutover stage `c18-guard` bound `/var` until 2026-12-08,
+    which found the folder hidden under the 860 only on Bazzite;
+    it now resolves the drive path,
+    binds the filesystem that holds its parent folder
+    and compares filesystems by device number,
+    since a ZFS dataset reports no UUID.
+    Its read-only half,
+    run as root in a private namespace on 2026-12-08T12:43-05:00,
+    found `/mnt/encrypted` under `/` empty,
+    root-owned and mode 755,
+    for the real path and for the link;
+    its `chown`,
+    `chmod` and `chattr` steps have not been run here.
     No unprivileged route exists for a remount or a file under `/etc/systemd/system`.
 10. `p4b-print`:
     the copy tool prints every step of the first pass to `first-pass-print.txt`.

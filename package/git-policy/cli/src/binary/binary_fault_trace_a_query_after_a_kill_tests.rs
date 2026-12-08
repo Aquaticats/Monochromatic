@@ -32,6 +32,8 @@ use crate::support_program_names_and_time_bound::{
     RECOVERY_QUERY_BOUND_SECONDS,
 };
 use crate::support_running_a_command_and_reading_the_answer::repository;
+/// The crate's command wait that keeps a ceiling.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::OsStr;
 use std::panic::{
     AssertUnwindSafe,
@@ -68,10 +70,23 @@ fn a_recovery_query_held_by_a_pipe_fails_inside_the_bound_it_carries() {
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
     let pipe: PathBuf = repo.join(".git/info/grafts");
     std::fs::create_dir_all(repo.join(".git/info")).expect("the info folder Git reads");
-    let planted: std::process::ExitStatus = Command::new("/usr/bin/mkfifo")
-        .arg(pipe.as_path())
-        .status()
-        .expect("mkfifo starts");
+    let mut mkfifo: Command = Command::new("/usr/bin/mkfifo");
+    mkfifo.arg(pipe.as_path());
+    // What: `output_of_within_bound` waits for `mkfifo` and ends it at the crate's ceiling for one quick command.
+    // Why:  `.status()` waits with no end, and this control plants a pipe precisely because a wait on one can hang;
+    //  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick Git step
+    //  (`git_policy_cli::service::wait_ceilings`, twelve times the slowest read step measured), and a plant is quicker.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const planted = outputOfWithinBound(mkfifoCommand, PLUMBING_STEP_CEILING).status;
+    // ```
+    let planted: std::process::ExitStatus = output_of_within_bound(
+        &mut mkfifo,
+        git_policy_cli::service::wait_ceilings::PLUMBING_STEP_CEILING,
+    )
+    .expect("mkfifo answers within the crate's ceiling for one command")
+    .status;
     assert!(
         planted.success(),
         "the control plants a pipe at {}, which a Git query opens and no writer ever fills, so the query cannot answer",

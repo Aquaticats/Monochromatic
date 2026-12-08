@@ -45,9 +45,9 @@ The diagnostic queue takes its ceiling as an argument,
 the program states `DiagnosticWords` once at the start of `main`,
 and `foundation/diagnostic_lines_off_the_calling_thread.rs` keeps no figure and spells no name.
 On `main` at `f4c7555bcd` that file names `service/wait_ceilings.rs` not at all,
-and `WARNING_WRITE_CEILING` still stands in `service/wait_ceilings.rs` at line 1252 for the four other line writers.
+and `WARNING_WRITE_CEILING` still stands in `service/wait_ceilings.rs` at line 1252 for the other line writers.
 `WAIT_BEFORE_AN_EXIT` is published from `service::service_log_lines_off_the_calling_thread` now,
-at line 7360 of the published-name list,
+in the published-name list,
 instead of from the diagnostic lines' module.
 
 The command,
@@ -77,7 +77,7 @@ because `main`'s design in that same file is now the opposite one:
 the diagnostic lines hold no figure,
 and the program states the ceiling once for the whole process.
 Keeping the move would put a shared constant into a library file that has just been emptied of figures,
-and would make four line writers import a policy module for a value the program owns.
+and would make the other line writers import a policy module for a value the program owns.
 Every file the round changed takes `main`'s side in that merge,
 the page that had recorded the cut is replaced by this one,
 and the round's five commits stay in the branch's history with that merge as the record of why
@@ -99,16 +99,19 @@ compared by a script:
   `foundation/a_private_scratch_folder_and_the_stale_entries_a_sweep_removes.rs`,
   `foundation/scratch_location.rs`,
   `foundation/wrapper_names_old_and_new.rs` and `landing/service_scratch_abandonment.rs`.
-  It comes from the same commit that ended this loop,
-  which also made the rights word travel in;
+  Its closing use,
+  from `foundation/wrapper_names_old_and_new.rs` to `foundation/scratch_location.rs`,
+  came with `de83efbf4d`,
+  an earlier commit of the chain that ended this loop;
 - pairs of target folders that use each other:
   105 on the base and 96 on `main`,
   with `cli/how_long_the_program_waits_for_git_steps` and
   `text-time-and-log-line-formats/lines_printed_for_the_person` leaving the set,
   and `cli/how_long_the_program_waits_for_git_steps` with
   `cli/messages_between_the_wrapper_and_the_commit_service` moving from `CODE` to `ROW`;
-- uses followed at the file that defines the item:
-  23182 on the base and 23315 on `main`.
+- uses in the command's data:
+  23182 on the base and 23315 on `main`;
+  the command's own line of uses followed reads 24469 on the base and 24602 on `main`.
 
 ## What stands open
 

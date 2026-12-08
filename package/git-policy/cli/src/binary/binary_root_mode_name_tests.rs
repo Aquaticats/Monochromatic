@@ -29,6 +29,8 @@ use crate::support_installed_name::{
     installed_name,
     root_mode_words,
 };
+/// The crate's command wait that keeps a ceiling.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::path::{
     Path,
     PathBuf,
@@ -37,10 +39,29 @@ use std::process::{
     Command,
     Output,
 };
+/// A span of time,
+/// which is what bounds this file's own waits.
+use std::time::Duration;
 
 /// The marker every start that reached the wrapper's own entry writes,
 /// relative to the repository it stands in.
 const LOCK_HOLDERS: &str = ".git/cli-git-lock-holders";
+
+/// How long one start this file runs may take before the control ends it.
+/// Why this value:
+///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick command the wrapper runs for a person
+///  (`git_policy_cli::service::wait_ceilings`),
+///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
+///  and each start below is one such command:
+/// `git init`,
+/// one bare word the wrapper refuses,
+/// and one `--version`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_START_CEILING = PLUMBING_STEP_CEILING;
+/// ```
+const A_START_CEILING: Duration = git_policy_cli::service::wait_ceilings::PLUMBING_STEP_CEILING;
 
 /// The line every refusal opens with,
 /// which carries the words and the colon.
@@ -62,12 +83,17 @@ fn throwaway_repository(
 ) -> PathBuf {
     let repository: PathBuf = link.parent().expect("the link's folder").join(name);
     std::fs::create_dir_all(repository.as_path()).expect("the throwaway repository's folder");
-    let initialized: Output = Command::new("git")
-        .arg("init")
-        .arg("--quiet")
-        .arg(repository.as_path())
-        .output()
-        .expect("git runs");
+    let mut command: Command = Command::new("git");
+    command.arg("init").arg("--quiet").arg(repository.as_path());
+    // What: `output_of_within_bound` waits for `git init` and ends it at `A_START_CEILING`.
+    // Why:  `Command::output` waits with no end, and a Git that never answers would hold this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const initialized = outputOfWithinBound(command, A_START_CEILING);
+    // ```
+    let initialized: Output = output_of_within_bound(&mut command, A_START_CEILING)
+        .expect("git init runs and ends within the bound of one command");
     assert!(
         initialized.status.success(),
         "the throwaway repository is made: {}",
@@ -82,11 +108,18 @@ fn started(
     arguments: &[&str],
     in_repository: &Path,
 ) -> (Option<i32>, String) {
-    let output: Output = Command::new(program)
-        .args(arguments)
-        .current_dir(in_repository)
-        .output()
-        .expect("the start runs");
+    let mut command: Command = Command::new(program);
+    command.args(arguments).current_dir(in_repository);
+    // What: `output_of_within_bound` waits for the start and ends it at `A_START_CEILING`.
+    // Why:  the control reads the status and both streams, and a start that never answers must fail here
+    //  rather than hold the run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = outputOfWithinBound(command, A_START_CEILING);
+    // ```
+    let output: Output = output_of_within_bound(&mut command, A_START_CEILING)
+        .expect("the start runs and ends within the bound of one command");
     return (
         output.status.code(),
         format!(
