@@ -980,6 +980,8 @@ fn every_branch_a_file_is_placed_by_answers_with_its_library() {
     let files: Vec<String> = vec![
         String::from("reading/a_placed_module.rs"),
         String::from("running/a_file_the_move_renamed.rs"),
+        // The module the split rule joins, which must stand in the folder for its name to be one of that folder's.
+        String::from("reading/a_parent_the_split_rule_joins.rs"),
         String::from("reading/a_parent_the_split_rule_joins_the_child.rs"),
         String::from("a_folder_with_one_target/anything.rs"),
         String::from("reading/a_file_no_rule_places.rs"),

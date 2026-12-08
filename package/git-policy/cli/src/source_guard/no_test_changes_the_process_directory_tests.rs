@@ -381,11 +381,22 @@ fn the_reading_finds_a_planted_use_in_a_library_file() {
     ];
     let plan: ThePlan = ThePlan::of(planning, lifted, crate_folder.as_path(), files.as_slice())
         .expect("the planted documents");
-    let planted: &str = "use crate::service::wait_ceilings::REPAIR_TOOL_CEILING;\n// a comment naming \
-                         crate::foundation::start_directory is no use of it\n";
+    let planted: &str = "use crate::service::wait_ceilings::REPAIR_TOOL_CEILING;\n";
+    // What: the fourth file's own text, which is one comment line naming a path and no code at all.
+    // Why:  the scan skips a line that starts with `//`, so a file of comments alone is a file of no finding.
+    let a_comment_only: &str =
+        "// a comment naming crate::foundation::start_directory is no use of it\n";
     let sources: Vec<(String, String)> = files
         .iter()
-        .map(|relative| return (relative.clone(), String::from(planted)))
+        .map(|relative| {
+            // What: the planted text this file holds, which is the comment for the file the fixture names so.
+            // Why:  one file per branch the reading has, so a finding's owner is only ever one of them.
+            let text: &str = match relative.as_str() {
+                "somewhere/a_comment_is_no_use.rs" => a_comment_only,
+                _other_file => planted,
+            };
+            return (relative.clone(), String::from(text));
+        })
         .collect();
     let findings: Findings = findings_of(&plan, sources.as_slice());
     assert_eq!(
