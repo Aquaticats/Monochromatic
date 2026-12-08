@@ -585,7 +585,7 @@ path = "src/native/main.rs"
       'const log = process.env.FIXTURE_GIT_LOG;',
       'fs.appendFileSync(log, JSON.stringify({ args: process.argv.slice(2) }) + \'\\n\');',
       'if (process.argv[2] === \'rev-parse\') process.stdout.write(\'0123456789abcdef0123456789abcdef01234567\\n\');',
-      'if (process.argv[2] === \'status\' && process.env.FIXTURE_GIT_STATUS) process.stdout.write(process.env.FIXTURE_GIT_STATUS);',
+      'if (process.argv[2] === \'status\') { const words = process.argv.slice(2).join(\' \'); const variable = words.includes(\'layout-allow-list/file-rule.txt\') ? \'FIXTURE_GIT_TREE_STATUS\' : \'FIXTURE_GIT_STATUS\'; if (process.env[variable]) process.stdout.write(process.env[variable]); }',
       'if (process.argv[2] === \'ls-tree\') process.stdout.write(process.env.FIXTURE_GIT_LS_TREE ?? \'\');',
       'process.exit(0);',
       '',
@@ -1374,7 +1374,8 @@ await describe({
           'utf8',
         ),).toBe('// A person\'s own uncommitted change, in a path no move writes.\n',);
         /**
-         The status call, which named only the paths the move writes: the person's own file is outside every pathspec.
+         The two status calls: the tree's own, which names the source root and the two allow lists, and the move's, which
+         names only the paths it writes. The person's own file is outside both.
          */
         const status: readonly (readonly string[])[] = (await gitCalls({ log: fixture.gitLog, },)).filter(function isStatus(
           words,

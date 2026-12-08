@@ -356,6 +356,86 @@ async function readPlacementWith({ crateRoot, sourceFolder, dataPath, decidedPat
 }
 
 /**
+ Refuses a move from a tree whose source root or allow lists hold a path that differs from `HEAD` or stands untracked.
+
+ A process killed at any instruction is ordinary here, and nothing runs after a kill: a move killed between its renames and
+ its commit leaves a tree a later run would read as a finished move and pass over. So a move reads its tree only when the
+ tree holds nothing of its own, and a refusal names the paths (the first few, and the count) and prints the commands that
+ put them back.
+
+ The paths read are the crate's own source root and its two allow lists: `layout-allow-list/folder-rule.txt` and
+ `layout-allow-list/file-rule.txt`.
+
+ @param options - the move's options and the source root's path under `src/`
+
+ @throws SourceFolderMoveRefusal when Git reports a path of that tree, naming the paths and how to put them back
+
+ @example
+ ```ts
+ await refuseDirtyTree({ options, sourceRoot: 'native' });
+ ```
+ */
+export async function refuseDirtyTree({ options, sourceRoot, }: {
+  readonly options: MoveOptions;
+  readonly sourceRoot: string;
+},): Promise<void> {
+  /**
+   The pathspecs a move reads its tree through.
+   */
+  const tree: readonly string[] = [
+    join(
+      options.crateRoot,
+      'src',
+      sourceRoot,
+    ),
+    join(
+      options.crateRoot,
+      'layout-allow-list',
+      'folder-rule.txt',
+    ),
+    join(
+      options.crateRoot,
+      'layout-allow-list',
+      'file-rule.txt',
+    ),
+  ].map(function underTheRepository(path): string {
+    return relative(
+      options.repositoryRoot,
+      path,
+    );
+  },);
+  const status: string = await git({
+    options,
+    args: ['status', '--porcelain', '--untracked-files=all', '--', ...tree,],
+  },);
+  if (status === '') return;
+  /**
+   The paths Git reported, each as the path Git names it.
+   */
+  const paths: readonly string[] = status.split('\n',).filter(function isLine(line): boolean {
+    return line !== '';
+  },).map(function pathOf(line): string {
+    /**
+     The path a porcelain line names, which follows the two status columns and the space after them. A rename names both
+     of its ends, and the path a reader needs is the one the file stands at now.
+     */
+    const named: string = line.slice(2,).trimStart();
+    const arrow: number = named.indexOf(' -> ',);
+    return arrow < 0 ? named.replace(/^"|"$/gu, '',) : named.slice(arrow + 4,).replace(/^"|"$/gu, '',);
+  },);
+  /**
+   The paths a reader is shown, which is the first few and no more.
+   */
+  const shown: readonly string[] = paths.slice(
+    0,
+    5,
+  );
+  throw new SourceFolderMoveRefusal(
+    `the tree holds ${String(paths.length,)} paths with changes against HEAD, or files Git does not track, under '${tree.join('', '',)}', and a move read from it may pass over a folder a kill left half moved: ${shown.join(', ')}${paths.length > shown.length ? `, and ${String(paths.length - shown.length,)} more` : ''}. Put the tree back to HEAD before a move: git restore --source=HEAD --staged --worktree -- ${tree.join(' ',)}, and delete what Git does not track: git clean --force -- ${tree.join(' ',)}. git status --porcelain -- ${tree.join(' ',)} lists every path`,
+  );
+}
+
+/**
  Reads the program crate's name, the crate's source root and its edition, from the data, the libraries file and the
  crate's own manifest.
 

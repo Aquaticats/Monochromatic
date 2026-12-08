@@ -299,6 +299,7 @@ async function makeFixture({ root: givenRoot, refuseTheIndex = false, }: {
       'const log = process.env.FIXTURE_GIT_LOG;',
       'fs.appendFileSync(log, JSON.stringify({ args: process.argv.slice(2) }) + \'\\n\');',
       'if (process.argv[2] === \'rev-parse\') process.stdout.write(\'0123456789abcdef0123456789abcdef01234567\\n\');',
+      'if (process.argv[2] === \'status\' && process.env.FIXTURE_GIT_TREE_STATUS) process.stdout.write(process.env.FIXTURE_GIT_TREE_STATUS);',
       ...refuseTheIndex
         ? ['if (process.argv[2] === \'add\' || process.argv[2] === \'commit\') { process.stderr.write(\'fatal: the fixture refuses its index\\n\'); process.exit(128); }',]
         : [],
@@ -488,7 +489,7 @@ await describe({
         expect(result.output,).toContain('second_target/second_module.rs <- native/second_folder/second_module.rs',);
         expect(result.output,).toContain('dry run of every folder the data places',);
         expect(result.output,).toContain('already at its target: native/kept_folder (1 files)',);
-        expect(result.output,).toContain('folders: 2 read, 0 refused, 1 already at their target, 0 not in this crate, 0 left',);
+        expect(result.output,).toContain('folders: 2 read, 0 refused, 1 already at their target, 0 not in this crate, 0 left, 0 unnamed',);
         expect([...await treeOf({ root: fixture.root, },),],).toEqual([...before,],);
       },
     },),
@@ -519,7 +520,7 @@ await describe({
         expect(result.status,).toBe(1,);
         expect(result.output,).toContain('stopped at \'native/first_folder\'',);
         expect(result.output,).toContain('put back',);
-        expect(result.output,).toContain('folders: 0 moved, 0 refused, 0 already at their target, 0 not in this crate, 3 left (native/first_folder, native/kept_folder, native/second_folder)',);
+        expect(result.output,).toContain('folders: 0 moved, 0 refused, 0 already at their target, 0 not in this crate, 3 left (native/first_folder, native/kept_folder, native/second_folder), 0 unnamed',);
         expect([...await treeOf({ root: fixture.root, },),],).toEqual([...before,],);
         for (const [path, text] of bytes) {
           expect(await readFile(
@@ -538,6 +539,103 @@ await describe({
           'utf8',
         );
         expect(calls.includes('[\"commit\"',),).toBe(false,);
+      },
+    },),
+
+    it({
+      name: 'refuses a tree a kill left half moved, names how to put it back, and moves nothing',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The tree as a kill between a move's renames and its commit would leave it: a path of the source root that differs
+         from HEAD, and the target folder the move had written.
+         */
+        const dirty: string = ' M src/native/first_folder/first_module.rs\n?? src/native/first_target/first_module.rs\n';
+        const before: ReadonlyMap<string, string | undefined> = await treeOf({ root: fixture.root, },);
+        const result = await runCommand({
+          fixture,
+          words: [],
+          environment: {
+            FIXTURE_GIT_TREE_STATUS: dirty,
+          },
+        },);
+        /**
+         The refusal, which names the paths and the commands that put the tree back.
+         */
+        expect(result.status,).toBe(1,);
+        expect(result.output,).toContain('the tree holds 2 paths with changes against HEAD',);
+        expect(result.output,).toContain('src/native/first_folder/first_module.rs',);
+        expect(result.output,).toContain('git restore --source=HEAD --staged --worktree --',);
+        expect(result.output,).toContain('git clean --force --',);
+        /**
+         Nothing moved and nothing committed, and the tree as it stood.
+         */
+        const calls: string = await readFile(
+          fixture.gitLog,
+          'utf8',
+        );
+        expect(calls,).not.toContain('[\"commit\"',);
+        expect(calls,).not.toContain('native/first_target',);
+        expect([...await treeOf({ root: fixture.root, },),],).toEqual([...before,],);
+      },
+    },),
+
+    it({
+      name: 'lists every folder standing that the order does not name, and ends with a status that is not 0',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         A folder the data does not name, which holds a Rust file of its own: no move visits it, and a sweep that ended
+         with nothing left would never say so.
+         */
+        await mkdir(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'a_folder_no_round_named',
+          ),
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'a_folder_no_round_named',
+            'a_module.rs',
+          ),
+          '//! A module in a folder the placement data does not name.\n/// The module.\npub fn unplaced() {}\n',
+        );
+        /**
+         The dry run, which lists it, and the real run, which visits none of it.
+         */
+        const dry: { readonly output: string; readonly status: number; } = await runCommand({
+          fixture,
+          words: ['--dry-run',],
+        },);
+        expect(dry.output,).toContain('UNNAMED native/a_folder_no_round_named: the order does not name this folder, and no move visits it',);
+        expect(dry.output,).toContain('1 unnamed',);
+        expect(dry.status,).toBe(1,);
+        const real: { readonly output: string; readonly status: number; } = await runCommand({
+          fixture,
+          words: [],
+        },);
+        expect(real.output,).toContain('UNNAMED native/a_folder_no_round_named',);
+        expect(real.status,).toBe(1,);
+        /**
+         The folder, which no move touched.
+         */
+        expect(await readFile(
+          join(
+            fixture.root,
+            'src',
+            'native',
+            'a_folder_no_round_named',
+            'a_module.rs',
+          ),
+          'utf8',
+        ),).toContain('pub fn unplaced() {}',);
       },
     },),
 
@@ -659,7 +757,7 @@ await describe({
         },);
         expect(result.output,).toContain('moved native/first_folder:',);
         expect(result.output,).toContain('stopped at \'native/second_folder\':',);
-        expect(result.output,).toContain('folders: 1 moved, 0 refused, 1 already at their target, 0 not in this crate, 1 left (native/second_folder)',);
+        expect(result.output,).toContain('folders: 1 moved, 0 refused, 1 already at their target, 0 not in this crate, 1 left (native/second_folder), 0 unnamed',);
         expect(result.status,).toBe(1,);
         /**
          The commit the first folder made, which the sweep leaves standing, and the second folder's own tree, which no
@@ -700,7 +798,7 @@ await describe({
           words: [],
         },);
         expect(first.status,).toBe(0,);
-        expect(first.output,).toContain('folders: 2 moved, 0 refused, 1 already at their target, 0 not in this crate, 0 left',);
+        expect(first.output,).toContain('folders: 2 moved, 0 refused, 1 already at their target, 0 not in this crate, 0 left, 0 unnamed',);
         /**
          The second sweep, which meets neither folder the first one moved and moves nothing, and leaves the folder the
          data places at its own name where it stands.
@@ -712,7 +810,7 @@ await describe({
         expect(second.status,).toBe(0,);
         expect(second.output,).toContain('not in this crate: \'native/first_folder\'',);
         expect(second.output,).toContain('already at its target: native/kept_folder (1 files)',);
-        expect(second.output,).toContain('folders: 0 moved, 0 refused, 1 already at their target, 2 not in this crate, 0 left',);
+        expect(second.output,).toContain('folders: 0 moved, 0 refused, 1 already at their target, 2 not in this crate, 0 left, 0 unnamed',);
         const calls = await readFile(
           fixture.gitLog,
           'utf8',
@@ -742,9 +840,10 @@ await describe({
  const result = await runCommand({ fixture, words: ['--dry-run'] });
  ```
  */
-async function runCommand({ fixture, words, }: {
+async function runCommand({ fixture, words, environment = {}, }: {
   readonly fixture: Awaited<ReturnType<typeof makeFixture>>;
   readonly words: readonly string[];
+  readonly environment?: Readonly<Record<string, string>>;
 },): Promise<{ readonly output: string; readonly status: number; }> {
   const { spawn, } = await import('node:child_process',);
   const { once, } = await import('node:events',);
@@ -772,6 +871,7 @@ async function runCommand({ fixture, words, }: {
         'stand-in',
       )}:/usr/bin:/bin`,
       FIXTURE_GIT_LOG: fixture.gitLog,
+      ...environment,
     },
   },);
   /**

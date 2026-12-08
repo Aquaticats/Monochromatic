@@ -44,6 +44,8 @@ import {
   type MoveReport,
   SourceFolderMoveRefusal,
   moveSourceFolder,
+  readLayout,
+  refuseDirtyTree,
 } from './native-source-folder-move.ts';
 import { PlacementDataError, } from './native-source-folder-placement.ts';
 
@@ -131,6 +133,30 @@ try {
       options.values['message-file'],
       'utf8',
     )).trim();
+  /**
+   The tree this move reads, which holds nothing of its own: a move killed between its renames and its commit leaves a
+   folder a later run would read as finished, so this command refuses before it reads one.
+   */
+  await refuseDirtyTree({
+    options: {
+      crateRoot: options.values['crate-root'],
+      repositoryRoot: options.values['repository-root'],
+      sourceFolder,
+      dataPath: options.values.data,
+      decidedPath: options.values.decided,
+      targetTreeFilesPath: options.values['target-tree-files'],
+      liftsPath: options.values.lifts,
+      dryRun: options.values['dry-run'],
+      checkCommand: options.values['check-command'],
+      message,
+      besideTheCrate: options.values['beside-the-crate'],
+    },
+    sourceRoot: (await readLayout({
+      crateRoot: options.values['crate-root'],
+      dataPath: options.values.data,
+      liftsPath: options.values.lifts,
+    },)).sourceFolder,
+  },);
   const report: MoveReport = await moveSourceFolder({
     crateRoot: options.values['crate-root'],
     repositoryRoot: options.values['repository-root'],
