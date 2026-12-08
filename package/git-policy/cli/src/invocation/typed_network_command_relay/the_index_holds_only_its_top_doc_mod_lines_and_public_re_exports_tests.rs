@@ -1,5 +1,6 @@
 //! What:
-//!  The guard that an index file holds only its top doc, `mod` lines and public re-exports,
+//!  The guard that an index file holds only its top doc,
+//!  `mod` lines and public re-exports,
 //!  the controls that make it catch the two shapes the two old indexes held
 //!  (a private `use` line and an inline `mod ... { ... }` body),
 //!  and the check that the layout allow list tolerates no index item in either index.
@@ -23,8 +24,12 @@
 
 use crate::source_guard::source_scan_tests::source_text;
 
-/// What: The three words a public re-export opens with.
-/// Why:  An index may hold `pub use`, `pub(crate) use` and `pub(super) use`, and no other `use`.
+/// What:
+/// The three words a public re-export opens with.
+/// Why:
+///  An index may hold `pub use`,
+/// `pub(crate) use` and `pub(super) use`,
+/// and no other `use`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -32,8 +37,11 @@ use crate::source_guard::source_scan_tests::source_text;
 /// ```
 const PUBLIC_RE_EXPORT_OPENINGS: &[&str] = &["pub use ", "pub(crate) use ", "pub(super) use "];
 
-/// What: The four words a `mod` declaration may open with.
-/// Why:  An index's `mod` line declares a file or a folder, and every other line is an item.
+/// What:
+/// The four words a `mod` declaration may open with.
+/// Why:
+///  An index's `mod` line declares a file or a folder,
+/// and every other line is an item.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -47,8 +55,13 @@ const MOD_DECLARATION_OPENINGS: &[&str] = &[
     "pub(in ",
 ];
 
-/// What: The words a documentation or attribute line opens with, which stand above the line they belong to.
-/// Why:  A top doc, a doc comment and a `#[path]` attribute are the item's own lines, not items.
+/// What:
+/// The words a documentation or attribute line opens with,
+/// which stand above the line they belong to.
+/// Why:
+///  A top doc,
+/// a doc comment and a `#[path]` attribute are the item's own lines,
+/// not items.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -56,17 +69,24 @@ const MOD_DECLARATION_OPENINGS: &[&str] = &[
 /// ```
 const COMMENT_OR_ATTRIBUTE_OPENINGS: &[&str] = &["//", "#[", "#!["];
 
-/// What: The mark an item's line may end with and still open a brace group.
+/// What:
+/// The mark an item's line may end with and still open a brace group.
 const A_BODY_OPENS_HERE: char = '{';
 
-/// What: The mark a `use` item ends with.
+/// What:
+/// The mark a `use` item ends with.
 const AN_ITEM_ENDS_HERE: char = ';';
 
-/// What: The line a fixture's private `use` stands on, which its control expects the finding to name.
+/// What:
+/// The line a fixture's private `use` stands on,
+/// which its control expects the finding to name.
 const THE_FIXTURE_PRIVATE_USE: &str = "use std::path::Path;";
 
-/// What: A fixture index that holds only what an index may hold.
-/// Why:  its own control shows the guard answers nothing for a legal index, so a green run of the two real
+/// What:
+/// A fixture index that holds only what an index may hold.
+/// Why:
+///  its own control shows the guard answers nothing for a legal index,
+/// so a green run of the two real
 ///       indexes says the reading reached them.
 ///
 /// In TS you'd write (pseudocode):
@@ -94,8 +114,12 @@ pub use b_file::{
 pub(crate) use b_file::Three;
 ";
 
-/// What: A fixture index that holds a private `use` line, which an index may not hold.
-/// Why:  the tool refuses such a line with its number, and this control proves the guard names that number too.
+/// What:
+/// A fixture index that holds a private `use` line,
+/// which an index may not hold.
+/// Why:
+///  the tool refuses such a line with its number,
+/// and this control proves the guard names that number too.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -114,8 +138,12 @@ pub mod a_file;
 use std::path::Path;
 ";
 
-/// What: A fixture index that holds an inline module body, which an index may not hold.
-/// Why:  the tool refuses such a line by its number and its text, and this control proves the guard names the module.
+/// What:
+/// A fixture index that holds an inline module body,
+/// which an index may not hold.
+/// Why:
+///  the tool refuses such a line by its number and its text,
+/// and this control proves the guard names the module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -131,7 +159,8 @@ pub(crate) mod the_destruction_plans_writer {
 ";
 
 /// What:
-///  One finding for every line of an index that is not its top doc, a `mod` line or a public re-export,
+///  One finding for every line of an index that is not its top doc,
+///  a `mod` line or a public re-export,
 ///  each naming the line's number and what it holds.
 /// Why:
 ///  A reader of a red run opens the line the finding names,
@@ -205,9 +234,11 @@ fn items_an_index_may_not_hold(text: &str) -> Vec<String> {
 }
 
 /// What:
-///  The module name a line opens a body for, or nothing when the line opens no body.
+///  The module name a line opens a body for,
+///  or nothing when the line opens no body.
 /// Why:
-///  An inline `mod name { ... }` is one item, and the finding names the module.
+///  An inline `mod name { ... }` is one item,
+///  and the finding names the module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -224,9 +255,11 @@ fn the_inline_module_a_line_opens(line: &str) -> Option<&str> {
 }
 
 /// What:
-///  Whether a line declares a file or a folder, which an index may hold.
+///  Whether a line declares a file or a folder,
+///  which an index may hold.
 /// Why:
-///  A `mod` line's kind is its first words, and the line ends with a `;`.
+///  A `mod` line's kind is its first words,
+///  and the line ends with a `;`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -244,7 +277,8 @@ fn is_a_mod_line(line: &str) -> bool {
 /// What:
 ///  The number of the first line of `text` whose trimmed text is `wanted`.
 /// Why:
-///  A control derives the number it expects from the fixture it wrote, never from a typed number.
+///  A control derives the number it expects from the fixture it wrote,
+///  never from a typed number.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -263,9 +297,11 @@ fn line_number_of(
 }
 
 /// What:
-///  A control's one finding, which names the line and the item.
+///  A control's one finding,
+///  which names the line and the item.
 /// Why:
-///  A fixture's answer is compared once, so the control reads one line and not an empty list.
+///  A fixture's answer is compared once,
+///  so the control reads one line and not an empty list.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -281,7 +317,8 @@ fn the_one_finding_of(text: &str) -> String {
     return findings.into_iter().next().expect("one finding");
 }
 
-/// An index that holds only its top doc, `mod` lines and public re-exports is accepted.
+/// An index that holds only its top doc,
+/// `mod` lines and public re-exports is accepted.
 #[test]
 fn an_index_that_is_only_its_door_holds_no_item_the_guard_names() {
     assert!(

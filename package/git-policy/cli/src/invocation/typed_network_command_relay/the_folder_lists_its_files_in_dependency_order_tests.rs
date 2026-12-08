@@ -20,8 +20,12 @@
 
 use crate::source_guard::source_scan_tests::source_text;
 
-/// What: The folder whose top doc is read, as a path under `src`.
-/// Why:  the index and every file it lists are read by this one name, so a moved folder changes one constant.
+/// What:
+/// The folder whose top doc is read,
+/// as a path under `src`.
+/// Why:
+///  the index and every file it lists are read by this one name,
+/// so a moved folder changes one constant.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -29,8 +33,11 @@ use crate::source_guard::source_scan_tests::source_text;
 /// ```
 const THIS_FOLDER: &str = "invocation/typed_network_command_relay";
 
-/// What: The file the relay's own lines moved into.
-/// Why:  the control is red until the top doc lists it, which is the arrangement this round builds.
+/// What:
+/// The file the relay's own lines moved into.
+/// Why:
+///  the control is red until the top doc lists it,
+/// which is the arrangement this round builds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -38,25 +45,33 @@ const THIS_FOLDER: &str = "invocation/typed_network_command_relay";
 /// ```
 const THE_RELAY_FILE: &str = "the_relay_for_a_typed_network_command.rs";
 
-/// What: The package that a listed file's name ends with.
+/// What:
+/// The package that a listed file's name ends with.
 const RUST_FILE_ENDING: &str = ".rs";
 
-/// What: The two characters a top doc's list entry writes its file's name between.
+/// What:
+/// The two characters a top doc's list entry writes its file's name between.
 const A_BACKTICK: char = '`';
 
-/// What: The two characters a top doc's list entry opens with.
+/// What:
+/// The two characters a top doc's list entry opens with.
 const A_LIST_ENTRY_OPENS: &str = "//! - ";
 
-/// What: The two characters a comment line opens with, which no use of a sibling is read from.
+/// What:
+/// The two characters a comment line opens with,
+/// which no use of a sibling is read from.
 const A_COMMENT_OPENS: &str = "//";
 
-/// What: The two characters a module path separates its segments with.
+/// What:
+/// The two characters a module path separates its segments with.
 const A_MODULE_SEPARATOR: &str = "::";
 
 /// What:
-///  Every file the top doc of this folder's index lists, in the order the list gives them.
+///  Every file the top doc of this folder's index lists,
+///  in the order the list gives them.
 /// Why:
-///  The list is the folder's own statement of its order, so the answer is read from it and nowhere else.
+///  The list is the folder's own statement of its order,
+///  so the answer is read from it and nowhere else.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -88,10 +103,13 @@ fn listed_files(index: &str) -> Vec<String> {
 }
 
 /// What:
-///  Every sibling module a file's own code names, found by `<sibling>::` on a code line.
+///  Every sibling module a file's own code names,
+///  found by `<sibling>::` on a code line.
 /// Why:
-///  A file may use only files the list names before it, and the sibling's name is how its use is written,
-///  in a `use` line, in a `super::` path or in a full path inside a body.
+///  A file may use only files the list names before it,
+///  and the sibling's name is how its use is written,
+///  in a `use` line,
+///  in a `super::` path or in a full path inside a body.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -121,7 +139,9 @@ fn siblings_named_in(
 /// What:
 ///  One finding for each file that uses a sibling the top doc lists after it.
 /// Why:
-///  A finding names the file the use stands in, the sibling, and the list's own answer,
+///  A finding names the file the use stands in,
+///  the sibling,
+///  and the list's own answer,
 ///  so a reader moves the entry or changes the use without opening the list.
 ///
 /// In TS you'd write (pseudocode):
@@ -174,7 +194,8 @@ fn this_folder_s_top_doc_lists_its_files_in_dependency_order() {
     );
 }
 
-/// The top doc names the file the relay moved into, after the files that file uses.
+/// The top doc names the file the relay moved into,
+/// after the files that file uses.
 #[test]
 fn the_top_doc_lists_the_relay_s_own_file() {
     let index: String = source_text(format!("{THIS_FOLDER}/mod.rs").as_str());

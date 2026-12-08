@@ -26,8 +26,11 @@ use crate::source_guard::source_scan_tests::source_text;
 use std::ffi::OsString;
 use std::path::Path;
 
-/// What: The command word no typed network command covers.
-/// Why:  a command the wrapper forwards unchanged asks for no relay, which is the arm this control reads.
+/// What:
+/// The command word no typed network command covers.
+/// Why:
+///  a command the wrapper forwards unchanged asks for no relay,
+/// which is the arm this control reads.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -35,8 +38,12 @@ use std::path::Path;
 /// ```
 const A_COMMAND_THAT_IS_NOT_A_NETWORK_ONE: &str = "status";
 
-/// What: The code this control hands the ending, standing for a code Git exited with.
-/// Why:  a code passes through unchanged, and any code says that.
+/// What:
+/// The code this control hands the ending,
+/// standing for a code Git exited with.
+/// Why:
+///  a code passes through unchanged,
+/// and any code says that.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -44,10 +51,12 @@ const A_COMMAND_THAT_IS_NOT_A_NETWORK_ONE: &str = "status";
 /// ```
 const THE_CODE_GIT_EXITED_WITH: i32 = 3;
 
-/// The declaration of the relay, which the index may hold only if the code never left it.
+/// The declaration of the relay,
+/// which the index may hold only if the code never left it.
 const THE_RELAY_S_DECLARATION: &str = "pub fn relay_when_ssh_carries(";
 
-/// The declaration of the ending, which the index may hold only if the code never left it.
+/// The declaration of the ending,
+/// which the index may hold only if the code never left it.
 const THE_ENDING_S_DECLARATION: &str = "pub enum TypedNetworkCommandEnding {";
 
 /// A command that is not one of the four typed network commands starts no relay.
@@ -77,7 +86,8 @@ fn a_code_passes_through_the_endings_exit() {
     assert_eq!(ending.exit_code(), THE_CODE_GIT_EXITED_WITH);
 }
 
-/// The folder's index holds neither the relay's declaration nor the ending's, and the relay's own file holds both.
+/// The folder's index holds neither the relay's declaration nor the ending's,
+/// and the relay's own file holds both.
 #[test]
 fn the_index_holds_no_declaration_of_the_relay_and_the_relay_s_file_does() {
     // What: `index` is the folder's door, which may hold only its top doc, `mod` lines and public re-exports.
