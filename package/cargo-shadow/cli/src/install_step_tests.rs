@@ -407,7 +407,7 @@ fn outside_every_catalog_repository() -> tempfile::TempDir {
         !made
             .path()
             .ancestors()
-            .any(|directory| directory.join(CATALOG_MARKER).is_file()),
+            .any(|directory| return directory.join(CATALOG_MARKER).is_file()),
         "{} has a catalog repository above it, so it is not outside every catalog repository",
         made.path().display()
     );
@@ -460,8 +460,12 @@ fn a_skip_that_is_not_a_crate_at_the_catalog_root_carries_no_line() {
         let bare: tempfile::TempDir = outside_every_catalog_repository();
         fs::write(bare.path().join(CATALOG_MARKER), CATALOG).expect("catalog");
         fs::create_dir_all(bare.path().join("below")).expect("the folder below the catalog root");
-        let outcome: StepOutcome = step(&bare.path().join("below"), false, &runner, &registry());
-        assert_a_quiet_skip(&outcome, "a working directory with no Cargo.toml above it");
+        let below_outcome: StepOutcome =
+            step(&bare.path().join("below"), false, &runner, &registry());
+        assert_a_quiet_skip(
+            &below_outcome,
+            "a working directory with no Cargo.toml above it",
+        );
 
         // A catalog repository whose nearest workspace stands above it:
         // the skip a crate at the catalog root took until this round, for the state that sentence is true of.
@@ -474,14 +478,14 @@ fn a_skip_that_is_not_a_crate_at_the_catalog_root_carries_no_line() {
             CATALOG,
         )
         .expect("catalog");
-        let outcome: StepOutcome = step(
+        let above_outcome: StepOutcome = step(
             &above.path().join("work/catalog"),
             false,
             &runner,
             &registry(),
         );
         assert_a_quiet_skip(
-            &outcome,
+            &above_outcome,
             "a catalog repository whose workspace is not below it",
         );
 
@@ -538,7 +542,7 @@ fn a_crate_at_the_catalog_root_is_not_skipped_without_a_line() {
     assert!(
         heard
             .lines()
-            .any(|said| said == format!("{WARNING_LEAD}{line}")),
+            .any(|said| return said == format!("{WARNING_LEAD}{line}")),
         "the shim printed no line for a crate at the catalog root: {heard:?}"
     );
     // The words the state demands of that line, each of them a fact about this layout and not a copy of the sentence.
