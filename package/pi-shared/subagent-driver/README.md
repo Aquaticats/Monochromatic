@@ -2413,7 +2413,7 @@ because Pi names its own session file:
 inside its `sessions/` folder for the working folder,
 with an identifier it draws itself
 (`@earendil-works/pi-coding-agent` 1.8.0,
-`dist/core/session-manager.js:1282` and `:291`).
+`dist/core/session-manager.js:735` and `:291`).
 Deriving it would mean copying Pi's naming rule,
 or forcing `--session` on a fresh run,
 which would turn "Pi makes a session" into "Pi resumes a file that is not there".

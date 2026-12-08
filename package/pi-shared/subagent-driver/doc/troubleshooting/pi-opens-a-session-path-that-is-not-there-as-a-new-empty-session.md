@@ -38,7 +38,7 @@ It then builds the manager with `resolvedPath` as its session file either way
 ```
 
 With nothing to load, the constructor takes the branch a fresh session takes and then puts the explicit path back
-(`:705-711`):
+(`:708-710`):
 
 ```js
             const explicitPath = this.sessionFile;
@@ -49,7 +49,7 @@ With nothing to load, the constructor takes the branch a fresh session takes and
 `newSession` makes a session identifier of its own (`:713-737`),
 so the manager holds a new session whose file is the missing path,
 and `_persist` writes nothing until a user or assistant message exists
-(`:820-837`):
+(`:820-830`):
 
 ```js
     _hasConversation() {
