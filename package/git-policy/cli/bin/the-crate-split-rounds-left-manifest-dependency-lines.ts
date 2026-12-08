@@ -17,13 +17,26 @@
  A crate is one entry per table however many of those lines write it, so a table of the crate's own and a deeper table
  below it (`[dependencies.sysinfo.features]`) name it once.
 
- Six things are left out by design, and each for a reason a reader can check:
+ Every entry answers two names of the crate it writes, and a round reads the one its own question is about:
 
- - a table that is no dependency of this package, `[workspace.dependencies]` and a `[package.metadata]` table among them,
-   names no dependency of the program: a workspace's shared version is not a crate the program builds against, and a
-   manifest that holds one is no manifest that needs the crate.
- - the key is the crate a file of the crate writes, never the package a key renames: `sys = { package = "sysinfo" }` is
-   `sys`, because a Rust file writes `sys::`, and a manifest that named `sysinfo` there would hold a line no file needs.
+ - the key, which is the crate a file of the crate writes: `sys = { package = "sysinfo" }` is `sys`, because a Rust file
+   writes `sys::`, and a manifest that answered `sysinfo` there would name a crate no file needs.
+ - the package, which is the crate the manifest depends on: that same entry's package is `sysinfo`, because that is the
+   crate cargo resolves and builds. The package is the entry's own `package` key when it writes one, and its key
+   otherwise. Round 5 reads this name, because no spelling of a crate a file writes can hide a dependency the manifest
+   holds.
+
+ An entry written `workspace = true` takes its package from the entry of the same key in the manifest's own
+ `[workspace.dependencies]` table, which every crate of this repository is its own workspace root for:
+ `program = { workspace = true }` with `program = { package = "monochromatic-git-policy-cli" }` in that table depends on
+ `monochromatic-git-policy-cli`, and a reading of the one line alone would answer only `program`.
+
+ Five things are left out by design, and each for a reason a reader can check:
+
+ - a table that is no dependency of this package, `[package.metadata]` among them, names no dependency of the program: a
+   manifest that holds one is no manifest that needs the crate. The keys of `[workspace.dependencies]` are no dependency
+   of the package for the same reason, which is why `dependencyLinesIn` walks that table only to answer the package of an
+   entry written `workspace = true`.
  - a comment names nothing, whether it spells a whole line or stands after a line's value.
  - a dependency table reached by a key path with no header of its own is left out of scope, because no manifest of this
    repository writes one and no run has met one: `dependencies.sysinfo = "0.30"` or
@@ -34,363 +47,77 @@
    plan's step 11 has the manifest lose "the dependencies the libraries took", and a patch or a replacement says where a
    crate comes from rather than that the program depends on it.
 
+ The three readings this file stands on are the names and the fields a manifest writes
+ (`the-crate-split-rounds-left-manifest-names.ts`), the tables a header opens
+ (`the-crate-split-rounds-left-manifest-tables.ts`), and the lines themselves, which are here. They are three files because
+ one file of this package stays under its code-line budget, and they are one reading of a manifest: no other file of this
+ package reads a manifest's dependency tables.
+
  A line is read here in two ways, and one reader answers both: `crateOfDependencyLine` names the crate any entry of a
  dependency table is written under, and `dependencyOn` answers which of the libraries the plan lifts that crate is, which is
  the answer rounds 10 and 11 read. `dependencyOn` reads one line and no section, so a bare key written under
  `[workspace.dependencies]` is answered as a dependency line by it; `dependencyLinesIn` reads the sections, which is why it
  is the reader that knows a workspace table's keys are no dependency of the program.
  */
+import { linesOf, } from './the-crate-split-rounds-left-lines.ts';
 import {
-  isNameCharacter,
-  linesOf,
-} from './the-crate-split-rounds-left-lines.ts';
+  fieldsOfValue,
+  isQuoted,
+  type ManifestField,
+  nameLengthOf,
+  namesOfPath,
+  unquoted,
+} from './the-crate-split-rounds-left-manifest-names.ts';
+import {
+  type DependencyTable,
+  dependencyTableOf,
+  sectionOf,
+} from './the-crate-split-rounds-left-manifest-tables.ts';
 import { PACKAGE_NAME_PREFIX, } from './the-crate-split-rounds-left-reading.ts';
 
-//region The names a manifest writes a table and a key with
+
+//region One line of a manifest
 
 /**
- The characters that open and close a quoted name in a table's path or a key, which `Cargo.toml` writes around a name that
- holds a character a bare name may not.
+ What one entry line of a manifest writes: the name its key begins with, the field below that name when the key is
+ dotted, and the value as the line writes it.
+
+ `sysinfo = { workspace = true }` writes the key `sysinfo` and the value that holds the field, `sysinfo.workspace = true`
+ writes the key `sysinfo` and the field `workspace`, and inside a crate's own table `package = "other"` writes the field
+ `package`.
+
+ A key that is no bare or quoted name, and a line that writes no `=`, are no entry of any table.
  */
-const QUOTES: ReadonlySet<string> = new Set([
-  '"',
-  '\'',
-]);
+type WrittenLine = {
+  /**
+   The first name of the line's key, with its quotes taken off.
+   */
+  readonly key: string;
+  /**
+   The second name of a dotted key, with its quotes taken off, and nothing for a key of one name.
+   */
+  readonly field?: string;
+  /**
+   The value the line writes, with the spaces around it taken off.
+   */
+  readonly value: string;
+};
 
 /**
- The separator between the names of a table's path and between the fields of a dotted key.
- */
-const SEGMENT_SEPARATOR = '.';
-
-/**
- Whether the character at one place in a line may stand in a crate's name.
-
- A crate's name is a Rust identifier with hyphens in it (`monochromatic-safe-file-saving`), which is why `isNameCharacter`
- alone drops every line of this repository's own packages.
-
- @param line - the line to read a character of
-
- @param index - the character's place in the line
-
- @returns true when a crate's name may hold that character
-
- @example
- ```ts
- const part = isKeyCharacter({ line: 'monochromatic-safe-file-saving = "=0.1.0"', index: 13 });
- ```
- */
-function isKeyCharacter({
-  line,
-  index,
-}: {
-  readonly line: string;
-  readonly index: number;
-},): boolean {
-  return (line.at(index,) === '-') || isNameCharacter({
-    line,
-    index,
-  },);
-}
-
-/**
- Where the name at the start of a line ends: the first character that may not stand in a crate's name.
-
- @param line - the line to read, with its indentation already taken off
-
- @returns how many characters of the line the name holds
-
- @example
- ```ts
- const length = nameLengthOf({ line: 'monochromatic-safe-file-saving = "=0.1.0"' });
- ```
- */
-function nameLengthOf({ line, }: {
-  readonly line: string;
-},): number {
-  /**
-   Where the name ends so far.
-   */
-  let end = 0;
-  while ((end < line.length) && isKeyCharacter({
-    line,
-    index: end,
-  },))
-    end += 1;
-  return end;
-}
-
-/**
- The names one path is written with, split where a `.` stands outside a quoted name.
-
- `target.'cfg(unix)'.dependencies` is the three names `target`, `'cfg(unix)'` and `dependencies`, and a name that holds a
- `.` inside its quotes stays one name.
-
- @param name - the path a table header or a key writes
-
- @returns its names, in the order the text writes them, each still quoted where it was quoted
-
- @example
- ```ts
- const names = namesOfPath({ name: "target.'cfg(unix)'.dependencies" });
- ```
- */
-function namesOfPath({ name, }: {
-  readonly name: string;
-},): readonly string[] {
-  /**
-   The names found so far.
-   */
-  const names: string[] = [];
-  /**
-   Where the name being read begins.
-   */
-  let start = 0;
-  /**
-   The quote the walk is inside, and the empty text outside one.
-   */
-  let quote = '';
-  for (let index = 0; index < name.length; index += 1) {
-    /**
-     The character at this place in the path.
-     */
-    const at = name.charAt(index,);
-    if (quote !== '') {
-      if (at === quote)
-        quote = '';
-      continue;
-    }
-    if (QUOTES.has(at,)) {
-      quote = at;
-      continue;
-    }
-    if (at !== SEGMENT_SEPARATOR)
-      continue;
-    names.push(name.slice(
-      start,
-      index,
-    ),);
-    start = index + 1;
-  }
-  names.push(name.slice(start,),);
-  return names;
-}
-
-/**
- Whether one name of a path is written with quotes around it.
-
- @param name - the name to ask about, as the text writes it
-
- @returns true when a quote opens and the same quote closes it
-
- @example
- ```ts
- const quoted = isQuoted({ name: "'cfg(unix)'" });
- ```
- */
-function isQuoted({ name, }: {
-  readonly name: string;
-},): boolean {
-  /**
-   The name without the spaces around it.
-   */
-  const trimmed = name.trim();
-  /**
-   The quote it opens with, and the one it closes with.
-   */
-  const first = trimmed.charAt(0,);
-  return (trimmed.length >= 2) && QUOTES.has(first,)
-    && (trimmed.at(-1,) === first);
-}
-
-/**
- The name one quoted path name or key is written with, with its quotes taken off.
-
- @param name - the name to read, as the text writes it
-
- @returns the name without its quotes, and the name itself when it is not quoted
-
- @example
- ```ts
- const crate = unquoted({ name: '"sysinfo"' });
- ```
- */
-function unquoted({ name, }: {
-  readonly name: string;
-},): string {
-  /**
-   The name without the spaces around it.
-   */
-  const trimmed = name.trim();
-  return isQuoted({ name: trimmed, },) ? trimmed.slice(
-    1,
-    -1,
-  ) : trimmed;
-}
-
-//endregion The names a manifest writes a table and a key with
-
-//region The table a line of a manifest belongs to
-
-/**
- What the last section header of a manifest opened: one of the four tables a dependency stands in, a crate's own table
- under one of them, or no dependency table at all.
- */
-type DependencyTable =
-  | { readonly kind: 'none' }
-    | {
-    /**
-     The table's own path, which a crate's own table and a deeper table below it share: `dependencies`, or
-     `target.cfg(unix).dependencies`.
-     */
-      readonly kind: 'table';
-      readonly path: string
-    }
-    | {
-      readonly kind: 'crate';
-      readonly path: string;
-    /**
-     The crate whose own table the header opens.
-     */
-      readonly crate: string
-    };
-
-/**
- How many names a target's dependency table is written with: `target`, the target's own name, and the table's name.
- */
-const NAMES_IN_A_TARGET_TABLE = 3;
-
-/**
- The three names a crate's dependency table is written under, at the top level of the manifest and under each target:
- `dependencies`, `dev-dependencies` and `build-dependencies`.
- */
-const DEPENDENCY_TABLE_NAMES: ReadonlySet<string> = new Set([
-  'dependencies',
-  'dev-dependencies',
-  'build-dependencies',
-],);
-
-/**
- Whether one name of a table's path names a dependency table.
-
- @param name - one name of the path, with its quotes taken off
-
- @returns true when a crate's dependencies are written in a table of that name
-
- @example
- ```ts
- const holds = isDependencyTableName({ name: 'dev-dependencies' });
- ```
- */
-function isDependencyTableName({ name, }: {
-  readonly name: string;
-},): boolean {
-  return DEPENDENCY_TABLE_NAMES.has(name,);
-}
-
-/**
- The table one section header opens, when it opens one of the dependency tables or a crate's own table under one.
-
- A crate's dependencies stand in `[dependencies]`, `[dev-dependencies]` and `[build-dependencies]`, at the top level of
- its manifest and under each target (`[target.<target>.dev-dependencies]` among them), and a header that extends one of
- those by one or more names is the own table of the crate the first of those names is: `[dependencies.sysinfo]` and
- `[dependencies.sysinfo.features]` both name `sysinfo`, and so do `[target.'cfg(unix)'.dev-dependencies.sysinfo]` and its
- deeper tables. A header of another shape is no dependency table, which is how `[workspace.dependencies]`,
- `[package.metadata.a_reader.dependencies.sysinfo]` and `[lints.clippy]` name nothing.
-
- @param name - the section's own name, from `sectionOf`
-
- @returns the table, and the crate whose own table it is when the header names one
-
- @example
- ```ts
- const table = dependencyTableOf({ name: "target.'cfg(unix)'.dependencies.sysinfo" });
- ```
- */
-function dependencyTableOf({ name, }: {
-  readonly name: string;
-},): { readonly table?: DependencyTable } {
-  /**
-   The names the header is written with.
-   */
-  const names = namesOfPath({ name, },)
-    .map(function unquotedName(one) {
-      return unquoted({ name: one, },);
-    },);
-  /**
-   The first name, which says whether this header opens a dependency table at all.
-   */
-  const first = names.at(0,)
-    ?? '';
-  /**
-   Whether the header is long enough to be a target's table, which is written with three names.
-   */
-  const longEnoughForATarget = names.length >= NAMES_IN_A_TARGET_TABLE;
-  /**
-   Whether the header opens a table under a target, whose third name is one of the three a crate's dependencies stand in.
-   */
-  const underATarget = (first === 'target') && longEnoughForATarget
-    && isDependencyTableName({ name: names.at(2,)
-      ?? '', },);
-  /**
-   Whether the header opens one of the three tables a crate writes directly under its own.
-   */
-  const ofTheCratesOwn = isDependencyTableName({ name: first, },);
-  if ((!underATarget) && (!ofTheCratesOwn))
-    return {};
-  /**
-   How many names the table's own path holds: three for a target's, one for the other three.
-   */
-  const tableNames = underATarget ? NAMES_IN_A_TARGET_TABLE : 1;
-  /**
-   The table's own path, which a crate's own table and a deeper table below it share.
-   */
-  const path = names.slice(
-    0,
-    tableNames,
-  )
-    .join(SEGMENT_SEPARATOR,);
-  if (names.length === tableNames)
-    return { table: {
-      kind: 'table',
-      path,
-    }, };
-  /**
-   The crate whose own table this header opens.
-   */
-  const crate = names.at(tableNames,)
-    ?? '';
-  return crate === '' ? {} : {
-    table: {
-      kind: 'crate',
-      path,
-      crate,
-    },
-  };
-}
-
-//endregion The table a line of a manifest belongs to
-
-//region One dependency line
-
-/**
- The crate name one line of a manifest is written under: the first name of the key before its `=`, with the spaces and
- tabs around it taken off and its quotes removed.
-
- The key is read whether it is bare, dotted (`sysinfo.workspace`), or quoted (`"sysinfo"`), which is every way an entry of a
- dependency table writes a crate.
+ The entry line one line of a manifest writes, and nothing when the line is a comment, a blank line or no entry.
 
  @param line - the line to read
 
- @returns the crate the line is written under, and nothing when the line is no table entry
+ @returns the line's key, its dotted field when it writes one, and its value
 
  @example
  ```ts
- const read = crateOfDependencyLine({ line: 'sysinfo.workspace = true' });
+ const written = entryLineOf({ line: 'sysinfo.workspace = true' });
  ```
  */
-export function crateOfDependencyLine({ line, }: {
+function entryLineOf({ line, }: {
   readonly line: string;
-},): { readonly crate?: string } {
+},): { readonly written?: WrittenLine } {
   /**
    The line without its leading indentation.
    */
@@ -415,7 +142,7 @@ export function crateOfDependencyLine({ line, }: {
           quote = '';
         continue;
       }
-      if (QUOTES.has(at,)) {
+      if ((at === '"') || (at === '\'')) {
         quote = at;
         continue;
       }
@@ -427,32 +154,162 @@ export function crateOfDependencyLine({ line, }: {
   if (ends < 1)
     return {};
   /**
-   The key, which is the text before the `=`.
+   The names of the key, which is the text before the `=`.
    */
-  const key = trimmed.slice(
+  const names = namesOfPath({ name: trimmed.slice(
     0,
     ends,
   )
-    .trim();
+    .trim(), },);
   /**
-   The key's first name, which is the crate.
+   The first name of the key, with its quotes taken off.
    */
-  const first = namesOfPath({ name: key, },)
-    .at(0,)
-    ?? '';
-  /**
-   The crate, with its quotes taken off.
-   */
-  const crate = unquoted({ name: first, },);
-  if (crate === '')
+  const key = unquoted({ name: names.at(0,)
+    ?? '', },);
+  if (key === '')
     return {};
   /**
-   Whether the name was written with quotes, which is what lets it hold a character a bare name may not.
+   Whether the first name was written with quotes, which is what lets it hold a character a bare name may not.
    */
-  const bare = !isQuoted({ name: first, },);
-  if (bare && (nameLengthOf({ line: crate, },) !== crate.length))
+  const bare = !isQuoted({ name: names.at(0,)
+    ?? '', },);
+  if (bare && (nameLengthOf({ line: key, },) !== key.length))
     return {};
-  return { crate, };
+  /**
+   The second name of a dotted key, when the key is written with one.
+   */
+  const field = names.length > 1
+    ? unquoted({ name: names.at(1,)
+      ?? '', },)
+    : undefined;
+  return {
+    written: {
+      key,
+      ...(field === undefined ? {} : { field, }),
+      value: trimmed.slice(ends + 1,)
+        .trim(),
+    },
+  };
+}
+
+/**
+ The fields one entry line writes of the crate it names.
+
+ A dotted key's second name is the field and its value the field's text, and a key of one name hands its value to the
+ reading of an inline table, which is where `{ package = "…", workspace = true }` stands.
+
+ @param written - the line, from `entryLineOf`
+
+ @param ownTable - whether the line stands in a crate's own table, where every key is a field of that crate
+
+ @returns each field the line writes
+
+ @example
+ ```ts
+ const fields = fieldsOfLine({ written: { key: 'sysinfo', value: '{ workspace = true }' }, ownTable: false });
+ ```
+ */
+function fieldsOfLine({
+  written,
+  ownTable,
+}: {
+  readonly written: WrittenLine;
+  readonly ownTable: boolean;
+},): readonly ManifestField[] {
+  if (ownTable)
+    return [{
+      field: written.key,
+      text: written.value,
+    },];
+  if (written.field !== undefined)
+    return [{
+      field: written.field,
+      text: written.value,
+    },];
+  return fieldsOfValue({ value: written.value, },);
+}
+
+/**
+ Whether a value opens an inline table that it does not close on its own line, which is how a manifest spreads one entry
+ over several lines.
+ The fields of such an entry stand on the lines below its key, where this reading takes each for an entry of its own.
+ So the package the entry depends on cannot be read from the entry's line. A brace inside a quoted text or after a `#`
+ is no brace of the table.
+
+ @param value - the value an entry line writes after its `=`
+
+ @returns true when the value begins an inline table and the line ends before the table does
+
+ @example
+ ```ts
+ const spans = opensATableItDoesNotClose({ value: '{' });
+ ```
+ */
+function opensATableItDoesNotClose({ value, }: {
+  readonly value: string;
+},): boolean {
+  if (!value.startsWith('{',))
+    return false;
+  /**
+   The quote the walk is inside, and the empty text outside one.
+   */
+  let quote = '';
+  /**
+   How many inline tables the walk has seen open and not yet close.
+   */
+  let open = 0;
+  for (let index = 0; index < value.length; index += 1) {
+    /**
+     The character at this place in the value.
+     */
+    const at = value.charAt(index,);
+    if (quote !== '') {
+      if (at === quote)
+        quote = '';
+      continue;
+    }
+    if ((at === '"') || (at === '\'')) {
+      quote = at;
+      continue;
+    }
+    if (at === '#')
+      break;
+    if (at === '{')
+      open += 1;
+    if (at === '}')
+      open -= 1;
+  }
+  return open > 0;
+}
+
+//endregion One line of a manifest
+
+//region One dependency line
+
+/**
+ The crate name one line of a manifest is written under: the first name of the key before its `=`, with the spaces and
+ tabs around it taken off and its quotes removed.
+
+ The key is read whether it is bare, dotted (`sysinfo.workspace`), or quoted (`"sysinfo"`), which is every way an entry of a
+ dependency table writes a crate.
+
+ @param line - the line to read
+
+ @returns the crate the line is written under, and nothing when the line is no table entry
+
+ @example
+ ```ts
+ const read = crateOfDependencyLine({ line: 'sysinfo.workspace = true' });
+ ```
+ */
+export function crateOfDependencyLine({ line, }: {
+  readonly line: string;
+},): { readonly crate?: string } {
+  /**
+   The entry line this line writes, when it writes one.
+   */
+  const { written, } = entryLineOf({ line, },);
+  return written === undefined ? {} : { crate: written.key, };
 }
 
 /**
@@ -476,43 +333,6 @@ function crateOwnedByHeaderOf({ name, }: {
    */
   const { table, } = dependencyTableOf({ name, },);
   return table?.kind === 'crate' ? { crate: table.crate, } : {};
-}
-
-/**
- Whether one line of a manifest is a section header, and the section's own name when it is.
-
- @param line - the line to read
-
- @returns the name between the brackets, and nothing when the line is no header
-
- @example
- ```ts
- const named = sectionOf({ line: "[target.'cfg(unix)'.dependencies]" });
- ```
- */
-function sectionOf({ line, }: {
-  readonly line: string;
-},): { readonly name?: string } {
-  /**
-   The line without its leading indentation.
-   */
-  const trimmed = line.trim();
-  if (!trimmed.startsWith('[',))
-    return {};
-  /**
-   Where the section's name ends: the first bracket after the one the header opens with, so `[[bin]]` is read as the name
-   `[bin`, which names no table a reading of dependencies takes.
-   */
-  const close = trimmed.indexOf(
-    ']',
-    1,
-  );
-  if (close === (-1))
-    return {};
-  return { name: trimmed.slice(
-    1,
-    close,
-  ), };
 }
 
 /**
@@ -565,31 +385,250 @@ export function dependencyOn({
 }
 
 /**
- One crate one dependency table of a manifest names, and the line that named it.
+ One line of a dependency table, as the walk of a manifest finds it: the table it stands in, the crate whose entry it is,
+ the first line that wrote that entry, and the fields every line of it writes.
+
+ A table of a crate's own writes its fields on the lines after the header, so the walk hands the header as the line and
+ each line below it as a field of that crate.
  */
-type DependencyEntry = {
-  /**
-   The line's own text, with its leading indentation taken off: an entry's, or the header of a crate's own table.
-   */
-  readonly line: string;
-  /**
-   The crate the line names.
-   */
+type WalkedLine = {
+  readonly table: string;
   readonly crate: string;
+  readonly line: string;
+  readonly fields: readonly ManifestField[];
+  /**
+   Whether the entry's own line opens an inline table it does not close, so that its fields stand on lines this walk
+   reads as other entries.
+   */
+  readonly spansLines: boolean;
 };
+
+/**
+ Every entry of every dependency table a manifest writes, or of the manifest's own table of shared versions, handed to one
+ visitor in the order the file writes them.
+
+ The walk is one reading of the sections and the lines, and the two tables are read by it in turns: a header opens a
+ dependency table, a crate's own table under one, or the shared table, and every line below a header belongs to what that
+ header opened until the next one. A crate's own table is visited once, by its header, and its lines are visited as that
+ crate's fields.
+
+ @param lines - the manifest's lines
+
+ @param shared - whether to walk the shared table or the package's own dependency tables
+
+ @param visit - what to do with each entry the walk finds
+
+ @example
+ ```ts
+ entriesWalked({ lines: ['[dependencies]', 'sysinfo.workspace = true'], shared: false, visit: record });
+ ```
+ */
+function entriesWalked({
+  lines,
+  shared,
+  visit,
+}: {
+  readonly lines: readonly string[];
+  readonly shared: boolean;
+  readonly visit: (entry: WalkedLine) => void;
+},): void {
+  /**
+   The table the lines being read belong to, which is no dependency table until a header opens one.
+   */
+  const opened: { table: DependencyTable } = { table: { kind: 'none', }, };
+  for (const line of lines) {
+    /**
+     The section this line opens, when it opens one.
+     */
+    const { name, } = sectionOf({ line, },);
+    if (name !== undefined) {
+      opened.table = dependencyTableOf({ name, },)
+        .table
+        ?? { kind: 'none', };
+      /**
+       The table this header opened, which the header itself visits when it opens a crate's own table.
+       */
+      const { table, } = opened;
+      if ((table.kind === 'crate') && (table.shared === shared)) {
+        visit({
+          table: table.path,
+          crate: table.crate,
+          line: line.trim(),
+          fields: [],
+          spansLines: false,
+        },);
+      }
+      continue;
+    }
+    /**
+     The table being read, and nothing when the last header opened no dependency table or a crate's own.
+     */
+    const { table, } = opened;
+    if (table.kind === 'none')
+      continue;
+    if (table.shared !== shared)
+      continue;
+    /**
+     The entry this line writes, when it writes one.
+     */
+    const { written, } = entryLineOf({ line, },);
+    if (written === undefined)
+      continue;
+    if (table.kind === 'table') {
+      visit({
+        table: table.path,
+        crate: written.key,
+        line: line.trim(),
+        fields: fieldsOfLine({
+          written,
+          ownTable: false,
+        },),
+        spansLines: (written.field === undefined)
+          && opensATableItDoesNotClose({ value: written.value, },),
+      },);
+      continue;
+    }
+    visit({
+      table: table.path,
+      crate: table.crate,
+      line: line.trim(),
+      fields: fieldsOfLine({
+        written,
+        ownTable: true,
+      },),
+      spansLines: false,
+    },);
+  }
+}
+
+/**
+ The package one entry of the shared table names: its own `package` key when it writes one, and its key otherwise.
+
+ @param entry - one entry of the shared table
+
+ @returns the package the entry depends on
+
+ @example
+ ```ts
+ const packageName = packageOf({ entry: { table: 'workspace.dependencies', crate: 'program', line: '...', fields } });
+ ```
+ */
+function packageOf({ entry, }: {
+  readonly entry: WalkedLine;
+},): string {
+  /**
+   The field that renames the crate, when the entry writes one.
+   */
+  const renaming = entry.fields
+    .find(function names(field) {
+      return field.field === 'package';
+    },);
+  return renaming === undefined ? entry.crate : unquoted({ name: renaming.text, },);
+}
+
+/**
+ One entry of the package's own dependency tables, as the walk collects it before its package is answered.
+ */
+type CollectedEntry = {
+  readonly line: string;
+  readonly table: string;
+  readonly crate: string;
+  /**
+   The `package` key the entry writes, absent when it renames nothing.
+   */
+  readonly package?: string;
+  /**
+   Whether the entry hands its version and its path to the shared table.
+   */
+  readonly workspace: boolean;
+  /**
+   Whether a line of the entry opens an inline table it does not close on that line.
+   */
+  readonly spansLines: boolean;
+};
+
+/**
+ One dependency entry of a manifest: the line that wrote it, the table it stands in, the crate it is written under, and
+ the package the manifest depends on.
+
+ `table` is the table's own path as the manifest writes it, so a line about an entry names the table a reader can search
+ the file for: `dependencies`, `dev-dependencies`, `build-dependencies`, or `target.'cfg(unix)'.dependencies` among them.
+ */
+export type DependencyEntry = {
+  readonly line: string;
+  readonly table: string;
+  readonly crate: string;
+  readonly package: string;
+  /**
+   Present when the entry, or the shared entry a `workspace = true` key points at, opens an inline table it does not
+   close on its own line: the package this reading answers for it is then the entry's key, and may not be the package
+   the manifest depends on.
+   */
+  readonly spansLines?: true;
+};
+
+/**
+ One entry, with the fields one more line of it writes folded in.
+
+ The first `package` key the entry writes is kept, and any line of it that says `workspace = true` marks it shared.
+
+ @param held - the entry as the lines before this one wrote it
+
+ @param fields - the fields this line writes
+
+ @returns the entry, with the fields folded in
+
+ @example
+ ```ts
+ const folded = withFields({ held, fields: [{ field: 'package', text: '"monochromatic-safe-file-saving"' }] });
+ ```
+ */
+function withFields({
+  held,
+  fields,
+}: {
+  readonly held: CollectedEntry;
+  readonly fields: readonly ManifestField[];
+},): CollectedEntry {
+  /**
+   The field that renames the crate, which the first `package` key of the entry already wrote when it stands.
+   */
+  const renaming = held.package === undefined
+    ? fields
+      .find(function names(field) {
+        return field.field === 'package';
+      },)
+    : undefined;
+  /**
+   Whether any line of the entry hands its version and its path to the shared table.
+   */
+  const workspace = held.workspace
+    || fields
+      .some(function says(field) {
+        return (field.field === 'workspace') && (unquoted({ name: field.text, },) === 'true');
+      },);
+  return {
+    ...held,
+    ...(renaming === undefined ? {} : { package: unquoted({ name: renaming.text, },) }),
+    workspace,
+  };
+}
 
 /**
  Every crate the manifest's dependency tables name, one entry per crate per table, in the order the file writes them.
 
- The tables are `[dependencies]`, `[dev-dependencies]`, `[build-dependencies]` and `[target.<target>.dependencies]`, and a
+ The tables are `[dependencies]`, `[dev-dependencies]`, `[build-dependencies]` and their `[target.<target>.…]` forms, and a
  crate's own table under any of them. The section is read because a key of another section is no dependency: `[package]`
  writes `name = "..."`, `[lints.rust]` writes a level, and `[workspace.dependencies]` shares a version with every package of
  the workspace, so a reading that took every `name = value` line of the file would call the package's own name a crate the
  program depends on.
 
+ The shared table is walked for one answer and no entry: the package of an entry written `workspace = true` stands in the
+ entry of the same key there, and the keys of that table are no dependency of this package.
+
  @param text - the manifest's whole text
 
- @returns each entry's own line and the crate it names, in the order the file writes them
+ @returns each entry's own line, its table, the crate it is written under, and the package it depends on
 
  @example
  ```ts
@@ -600,88 +639,80 @@ export function dependencyLinesIn({ text, }: {
   readonly text: string;
 },): readonly DependencyEntry[] {
   /**
-   The entries found so far.
+   The manifest's lines, which both walks read.
    */
-  const entries: DependencyEntry[] = [];
+  const lines = linesOf({ text, },);
   /**
-   The table and crate each entry was found under, so a crate is one entry per table however many of its lines write it.
+   The package of each key of the manifest's own shared table, which an entry written `workspace = true` takes its package
+   from.
    */
-  const seen = new Set<string>();
+  const shared = new Map<string, string>();
   /**
-   The table the lines being read belong to, which is no dependency table until a header opens one.
+   The keys of the shared table whose entry opens an inline table it does not close on its line, whose package this
+   reading therefore cannot read.
    */
-  const held: { table: DependencyTable } = { table: { kind: 'none', }, };
+  const sharedSpanning = new Set<string>();
+  entriesWalked({
+    lines,
+    shared: true,
+    visit(entry) {
+      if (entry.spansLines)
+        sharedSpanning.add(entry.crate,);
+      if (!shared.has(entry.crate,))
+        shared.set(
+          entry.crate,
+          packageOf({ entry, },),
+        );
+    },
+  },);
   /**
-   Record one crate the table being read names, once for that table.
-
-   @param crate - the crate the line names
-
-   @param line - the line's own text
+   The entries of the package's own dependency tables, one per crate per table.
    */
-  function record({
-    crate,
-    line,
-  }: {
-    readonly crate: string;
-    readonly line: string;
-  },): void {
-    /**
-     The table this entry belongs to.
-     */
-    const path = held.table
-      .kind
-      === 'none' ? '' : held.table
-        .path;
-    /**
-     This crate under this table, which one entry is kept for.
-     */
-    const key = `${path}\u0000${crate}`;
-    if (seen.has(key,))
-      return;
-    seen.add(key,);
-    entries.push({
-      line,
-      crate,
-    },);
-  }
-  for (const line of linesOf({ text, },)) {
-    /**
-     The section this line opens, when it opens one.
-     */
-    const { name, } = sectionOf({ line, },);
-    if (name !== undefined) {
-      held.table = dependencyTableOf({ name, },)
-        .table
-        ?? { kind: 'none', };
+  const found = new Map<string, CollectedEntry>();
+  entriesWalked({
+    lines,
+    shared: false,
+    visit(entry) {
       /**
-       The crate whose own table this header opens, which the header itself names.
+       This crate under this table, which one entry is kept for.
        */
-      const {table} = held;
-      if (table.kind === 'crate')
-        record({
-          crate: table.crate,
-          line: line.trim(),
-        },);
-      continue;
-    }
-    /**
-     The table being read, and nothing when the last header opened no dependency table or a crate's own.
-     */
-    const {table} = held;
-    if (table.kind !== 'table')
-      continue;
-    /**
-     The crate this line is written under, when it is an entry rather than a comment or a blank line.
-     */
-    const { crate, } = crateOfDependencyLine({ line, },);
-    if (crate === undefined)
-      continue;
-    record({
-      crate,
-      line: line.trim(),
+      const key = `${entry.table}\u0000${entry.crate}`;
+      /**
+       The entry as the lines before this one wrote it, and a new one at the first line of it.
+       */
+      const held = found.get(key,)
+        ?? {
+          line: entry.line,
+          table: entry.table,
+          crate: entry.crate,
+          workspace: false,
+          spansLines: false,
+        };
+      found.set(
+        key,
+        withFields({
+          held: {
+            ...held,
+            spansLines: held.spansLines || entry.spansLines,
+          },
+          fields: entry.fields,
+        },),
+      );
+    },
+  },);
+  return [...found.values(),]
+    .map(function answered(one) {
+      return {
+        line: one.line,
+        table: one.table,
+        crate: one.crate,
+        package: one.package
+          ?? (one.workspace ? shared.get(one.crate,) ?? one.crate : one.crate),
+        ...((one.spansLines || (one.workspace && sharedSpanning.has(one.crate,)))
+          ? { spansLines: true as const, }
+          : {}),
+      };
     },);
-  }
-  return entries;
 }
 
 //endregion One dependency line

@@ -89,6 +89,34 @@ export function writtenNameOf({ crate, }: {
 }
 
 /**
+ The crate name of one package of this repository, which is the name the plan's data gives it.
+
+ A manifest writes a dependency by its package's name, and every other reading of the split works from the crate name the
+ plan's data gives: `monochromatic-safe-file-saving` is the crate `safe-file-saving`, and the program's own package is the
+ crate `cli`. A package the plan does not name is answered as its own name, which no crate of the split is, so an order
+ asked about it holds no place for it.
+
+ @param packageName - the package a manifest depends on, as the manifest writes it
+
+ @returns the crate name the plan's data gives that package, and the package's own name when the plan names no crate of
+ it
+
+ @example
+ ```ts
+ const crate = crateOfPackage({ packageName: 'monochromatic-safe-file-saving' });
+ ```
+ */
+export function crateOfPackage({ packageName, }: {
+  readonly packageName: string;
+},): string {
+  if (packageName === PROGRAM_PACKAGE)
+    return PROGRAM_CRATE;
+  if (!packageName.startsWith(PACKAGE_NAME_PREFIX,))
+    return packageName;
+  return packageName.slice(PACKAGE_NAME_PREFIX.length,);
+}
+
+/**
  Whether a crate name is the program's own, which a use of it counts as a use of the program.
 
  A crate the plan folds into the program is the program's by the plan's decision, so a file placed under that name is a

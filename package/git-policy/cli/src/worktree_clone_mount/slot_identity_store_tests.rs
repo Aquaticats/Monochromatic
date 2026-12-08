@@ -18,14 +18,16 @@ use crate::testing::file_size_limit_child_test_support::{
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::worktree_clone_mount::clone_folder_identity::CloneFolderIdentity;
 use crate::worktree_clone_mount::slot_identity_store_publication::{
+    publish_parent_identity,
+    publish_slot_identity,
+    replace_parent_identity,
+};
+use crate::worktree_clone_mount::slot_identity_store_publication_hooks::{
     BETWEEN_THE_BYTES_AND_THE_LINK,
     BETWEEN_THE_PARENT_BYTES_AND_THE_RENAME,
     THE_LINK_IS_ANSWERED_WITH,
     THE_RENAME_IS_ANSWERED_WITH,
     THE_REPLACING_RENAME_IS_ANSWERED_WITH,
-    publish_parent_identity,
-    publish_slot_identity,
-    replace_parent_identity,
 };
 use crate::worktree_clone_mount::*;
 use std::ffi::OsString;
