@@ -165,8 +165,11 @@ struct Harness {
 ///  which is a bound the scan accepts,
 ///  so it holds no site now,
 ///  and two of the other three hold one more site beside the one the survey counted.
-///  The fourth helper, `fixture_executable.rs`, left this crate for the test-folders library in the crate split's
-///  round 10, so its entry went with it.
+///  The fourth helper,
+/// `fixture_executable.rs`,
+/// left this crate for the test-folders library in the crate split's
+///  round 10,
+/// so its entry went with it.
 const BOUNDED_BY_THE_HARNESS: &[Harness] = &[
     Harness {
         file: "command/command_test_support.rs",

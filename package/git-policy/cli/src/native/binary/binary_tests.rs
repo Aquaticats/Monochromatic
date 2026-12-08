@@ -606,7 +606,8 @@ mod commit_shape_tree;
 mod version_cache;
 
 /// What:
-///  `strace`'s rule, which the budget,
+///  `strace`'s rule,
+///  which the budget,
 ///  fault,
 ///  child-bound and stop-lock controls run a wrapped command under,
 ///  and the decision each of them follows when this run has none.
@@ -1589,10 +1590,12 @@ mod zfs_removal_force_guest_lock_and_changes;
 mod zfs_removal_force_guest_holders;
 
 /// What:
-///  The files this crate names by their old place under `src/native/testing`, which the crate split's
+///  The files this crate names by their old place under `src/native/testing`,
+///  which the crate split's
 ///  round 10 lifted into the test-folders library.
 /// Why:
-///  This target reaches each of them as another crate does, so it holds no copy of its own.
+///  This target reaches each of them as another crate does,
+///  so it holds no copy of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

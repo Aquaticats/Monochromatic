@@ -28,7 +28,8 @@ use std::process::Child;
 ///  The one file this crate names by its old place under `src/native/testing`,
 ///  which the crate split's round 10 lifted into the test-folders library.
 /// Why:
-///  This target reaches it as another crate does, so it holds no copy of its own.
+///  This target reaches it as another crate does,
+///  so it holds no copy of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -260,7 +260,8 @@ pub(crate) use text_without_the_paths_a_fixture_chose::without_the_paths;
 ///  The two files this crate names by their old place under `src/native/testing`,
 ///  which the crate split's round 10 lifted into the test-folders library.
 /// Why:
-///  This target reaches each of them as another crate does, so it holds no copy of its own.
+///  This target reaches each of them as another crate does,
+///  so it holds no copy of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

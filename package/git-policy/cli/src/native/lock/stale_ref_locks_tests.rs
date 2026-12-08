@@ -1492,7 +1492,9 @@ const THE_CONTROL: &str = THE_WRITER_CONTROL;
 ///  `AWriterInANamespaceOfItsOwn::start` runs the calling crate's own test binary on the name it is handed,
 ///  so the half must be a test of this crate and never one of the library's,
 ///  whose binary this crate never starts.
-///  The body is the library's, so the namespace, the number and the held writer are written once.
+///  The body is the library's,
+///  so the namespace,
+///  the number and the held writer are written once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

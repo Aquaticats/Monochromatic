@@ -78,7 +78,8 @@ pub(crate) mod fixture_environment_naming_a_cache_place;
 /// The controls of the parser a printed command is read with,
 /// whose subject left this crate for the test-folders library in the crate split's round 10:
 /// they read every awkward value back through a real shell with the quoting this crate's repair folder
-/// holds, so they stay here and take a name that is no sidecar;
+/// holds,
+/// so they stay here and take a name that is no sidecar;
 /// never part of the release executable.
 #[cfg(test)]
 #[path = "the_words_a_printed_command_holds_tests.rs"]
@@ -86,7 +87,8 @@ pub(crate) mod the_words_a_printed_command_holds_tests;
 
 /// The controls of the one way a control copies a fixture's Git repository,
 /// whose subject left this crate for the test-folders library in the crate split's round 10:
-/// they build their repository through this crate's own Git fixture, so they stay here and take a name
+/// they build their repository through this crate's own Git fixture,
+/// so they stay here and take a name
 /// that is no sidecar;
 /// never part of the release executable.
 #[cfg(test)]
