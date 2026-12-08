@@ -40,6 +40,7 @@ use super::support::{
     fixture,
     git,
     repository,
+    spawn_owned,
     wrapper_first_path,
 };
 /// The crate's one way to wait for a child within a ceiling of its own.
@@ -221,9 +222,9 @@ fn commit_with_faulty_streams(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const child = command.spawn();
+    // const child = spawnOwned(command);
     // ```
-    let child: Child = command.spawn().expect("the commit starts");
+    let child: Child = spawn_owned(&mut command).expect("the commit starts");
     // What: `wait_within` reaps the child and answers its status, or fails once the ceiling is spent.
     // Why:  a commit that never answers must fail this control by name instead of holding the run,
     //  and the ceiling is the bound the command line itself already carries.
@@ -293,9 +294,10 @@ fn a_commit_with_faulty_streams_ends_as_git_does() {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const wrappedChild = throughWrapper.spawn();
+        // const wrappedChild = spawnOwned(throughWrapper);
         // ```
-        let wrapped_child: Child = through_wrapper.spawn().expect("the wrapped commit starts");
+        let wrapped_child: Child =
+            spawn_owned(&mut through_wrapper).expect("the wrapped commit starts");
         let wrapped: ExitStatus = wait_within(wrapped_child, a_commit_ceiling())
             .expect("the wrapped commit ends within the bound its own command line carries");
         let direct_repo: PathBuf = staged_repository(&fixture, &format!("direct-{fault:?}"));
@@ -311,9 +313,9 @@ fn a_commit_with_faulty_streams_ends_as_git_does() {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const directChild = straight.spawn();
+        // const directChild = spawnOwned(straight);
         // ```
-        let direct_child: Child = straight.spawn().expect("the direct commit starts");
+        let direct_child: Child = spawn_owned(&mut straight).expect("the direct commit starts");
         let oracle: ExitStatus = wait_within(direct_child, A_COMMAND_CEILING)
             .expect("the direct commit ends within the crate's ceiling for one command");
         assert_eq!(
@@ -375,10 +377,10 @@ fn show_both_ways(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // waitWithin(throughWrapper.spawn(), A_COMMAND_CEILING)
+        // waitWithin(spawnOwned(throughWrapper), A_COMMAND_CEILING)
         // ```
         wait_within(
-            through_wrapper.spawn().expect("the wrapped command starts"),
+            spawn_owned(&mut through_wrapper).expect("the wrapped command starts"),
             A_COMMAND_CEILING,
         )
         .expect("the wrapped command ends within the crate's ceiling for one command"),
@@ -387,10 +389,10 @@ fn show_both_ways(
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // waitWithin(straight.spawn(), A_COMMAND_CEILING)
+        // waitWithin(spawnOwned(straight), A_COMMAND_CEILING)
         // ```
         wait_within(
-            straight.spawn().expect("the direct command starts"),
+            spawn_owned(&mut straight).expect("the direct command starts"),
             A_COMMAND_CEILING,
         )
         .expect("the direct command ends within the crate's ceiling for one command"),
