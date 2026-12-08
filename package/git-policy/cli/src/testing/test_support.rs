@@ -289,3 +289,53 @@ pub(crate) fn fixture_root() -> std::path::PathBuf {
     crate::testing::the_statements_of_the_run::the_run_states_this();
     return the_librarys_fixture_root();
 }
+
+/// What:
+///  One empty fixture folder for this test,
+///  made after this run's statements are handed to the library.
+/// Why:
+///  Every test of this crate makes its fixtures through this file,
+///  and the library names no part of this program,
+///  so this is where the run states what it was given
+///  (`crate::testing::the_statements_of_the_run`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function fixture(name: string): string { theRunStatesThis(); return theLibrary.fixture(name); }
+/// ```
+pub(crate) fn fixture(name: &str) -> std::path::PathBuf {
+    crate::testing::the_statements_of_the_run::the_run_states_this();
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(name);
+}
+
+/// What:
+///  One empty fixture folder under a prefix of the caller's,
+///  made after this run's statements are handed to the library.
+/// Why:
+///  Same reason as `fixture` above.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function fixtureWithPrefix(prefix: string, name: string): string { theRunStatesThis(); return theLibrary.fixtureWithPrefix(prefix, name); }
+/// ```
+pub(crate) fn fixture_with_prefix(
+    prefix: &str,
+    name: &str,
+) -> std::path::PathBuf {
+    crate::testing::the_statements_of_the_run::the_run_states_this();
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture_with_prefix(prefix, name);
+}
+
+/// What:
+///  Remove one fixture folder this test made.
+/// Why:
+///  A control that keeps its own folder removes it through this file,
+///  which names the library's one remover.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function remove(root: string): void { theLibrary.remove(root); }
+/// ```
+pub(crate) fn remove(root: &std::path::Path) {
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root);
+}
