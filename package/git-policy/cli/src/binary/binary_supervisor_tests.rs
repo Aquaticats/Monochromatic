@@ -25,7 +25,7 @@
 ///  The kill registry those questions read is one value the whole process shares,
 ///  so the controls that ask about all of it run their body where nothing else planted a record,
 ///  and this crate starts such a child in one place only.
-use super::child_test_process::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::{
     ChildTest,
     passed,
 };
@@ -90,14 +90,14 @@ use crate::supervisor_what_the_monitor_saw::{
     is_watching,
     looks_of,
 };
-use crate::support_fixture_directories::fixture_executable::executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::support_fixture_directories::{
     fixture,
     remove,
 };
 use crate::support_fixture_service::Fixture;
 use crate::support_observation::supervised_wait;
-use crate::test_process_owner::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::{
     own_group,
     spawn_owned,
 };
@@ -1492,10 +1492,10 @@ fn an_unclaimed_kill_fails_the_process_at_its_exit() {
     // The probe's test passes while its process must fail, so this asks for the raw ending and judges the status itself.
     let environment: [(&str, &std::ffi::OsStr); 1] = [(PROBE_VARIABLE, std::ffi::OsStr::new("1"))];
     let output: std::process::Output =
-        super::child_test_process::finished(super::child_test_process::ChildTest {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::finished(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: "supervisor_guard::unclaimed_exit_probe",
             environment: environment.as_slice(),
-            ..super::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         })
         .expect("the probe ends within the deadline");
     let text: String = String::from_utf8_lossy(&output.stderr).into_owned()

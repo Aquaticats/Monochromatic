@@ -73,7 +73,7 @@ fn a_request_round_trips_and_the_empty_argument_is_detached_only() {
 /// The identity of a real folder names its own inode and no device.
 #[test]
 fn a_folders_identity_names_its_inode_and_no_device() {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("identity");
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("identity");
     std::fs::create_dir(root.join("slot")).expect("the slot folder is made");
     let identity: FolderIdentity = FolderIdentity::of_folder(root.join("slot").as_path())
         .expect("the folder's identity reads");
@@ -84,7 +84,7 @@ fn a_folders_identity_names_its_inode_and_no_device() {
         2,
         "the encoding is `inode:seconds:nanoseconds`"
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// A guid's canonical spelling is its decimal form,

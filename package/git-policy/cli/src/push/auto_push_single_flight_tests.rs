@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::push::one_push_attempt_and_its_failure::SingleFlightError;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -158,7 +158,7 @@ fn the_awaited_query_answers_what_the_synchronous_query_answers() {
         let asked: Vec<OsString> = argv(arguments.as_slice());
         let synchronous = git_output(&git, &asked);
         let (awaited, _ticks): (Result<String, SingleFlightError>, u32) =
-            crate::testing::ticker_beside_a_wait::with_a_ticker_beside(git_output_awaiting(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::ticker_beside_a_wait::with_a_ticker_beside(git_output_awaiting(
                 &git, &asked,
             ));
         assert_eq!(
@@ -179,7 +179,7 @@ fn the_awaited_query_answers_what_the_synchronous_query_answers() {
 fn a_failed_awaited_query_names_its_arguments() {
     let root = repository("sf-query-awaiting-failure");
     let (failure, _ticks): (Result<String, SingleFlightError>, u32) =
-        crate::testing::ticker_beside_a_wait::with_a_ticker_beside(git_output_awaiting(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::ticker_beside_a_wait::with_a_ticker_beside(git_output_awaiting(
             &push_git(&root),
             &argv(&["rev-parse", "--verify", "no-such-ref^{commit}"]),
         ));
@@ -219,7 +219,7 @@ fn a_stalled_awaited_query_is_reported_and_lets_other_tasks_run() {
         OsString::from("1"),
     ));
     let (failure, ticks): (Result<String, SingleFlightError>, u32) =
-        crate::testing::ticker_beside_a_wait::with_a_ticker_beside(git_output_awaiting(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::ticker_beside_a_wait::with_a_ticker_beside(git_output_awaiting(
             &git,
             &argv(&["rev-parse", "HEAD"]),
         ));

@@ -16,7 +16,7 @@ use super::commit::{
 };
 use super::support::decline_in_process_lfs_scan;
 use crate::support_fixture_directories::fixture;
-use crate::support_fixture_directories::fixture_executable::executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::support_fixture_service::Fixture;
 use crate::support_observation::{
     Observed,

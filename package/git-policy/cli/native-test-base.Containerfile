@@ -46,7 +46,7 @@ ARG RUST_TOOLCHAIN
 # rustdoc and the standard library. `base-devel` carries the compiler and linker that build the
 # crates. `strace` injects the faults, delays and counts of the traced controls: losing it fails every one of them
 # instead of passing them unchecked, because the test image acknowledges no absence of the tracer
-# (`src/testing/strace_the_controls_run_under.rs`). `nodejs` and `pnpm`
+# (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/strace_the_controls_run_under.rs`). `nodejs` and `pnpm`
 # serve the controls that run a real pnpm. `man-db` renders the packaged githooks(5) page, which the hook-event guard
 # test reads when no AsciiDoc source is installed (the Git package ships the page, not the source). The step that
 # reinstalls Git when that page is absent repairs the base image's slimmed copy of the package. The remaining packages

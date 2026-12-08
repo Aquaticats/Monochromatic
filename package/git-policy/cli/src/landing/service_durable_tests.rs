@@ -9,7 +9,7 @@ use crate::landing::service_durable_the_background_sync_thread::BACKGROUND_SYNCE
 use crate::landing::service_durable_the_background_sync_thread::Pending;
 use crate::landing::service_durable_the_background_sync_thread::drain;
 use crate::landing::service_durable_the_background_sync_thread::sync_batch;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -298,15 +298,15 @@ fn a_landing_whose_syncs_cannot_start_a_thread_makes_them_where_it_is_and_does_n
     // The probe is a process of the same program that tries to start one thread under the limit and says what happened.
     let environment: [(&str, &std::ffi::OsStr); 1] =
         [(HELPER_DIRECTORY, std::ffi::OsStr::new("probe"))];
-    let probe: std::process::Output = crate::testing::child_test_process::finished(
-        crate::testing::child_test_process::ChildTest {
+    let probe: std::process::Output = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::finished(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: "landing::service_durable::tests::thread_probe",
             environment: environment.as_slice(),
             standard_error: std::process::Stdio::null(),
             before_the_exec: Some(Box::new(move || {
                 return apply_limit();
             })),
-            ..crate::testing::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         },
     )
     .expect("the probe ends within the deadline");
@@ -318,13 +318,13 @@ fn a_landing_whose_syncs_cannot_start_a_thread_makes_them_where_it_is_and_does_n
     let helper_environment: [(&str, &std::ffi::OsStr); 1] = [(HELPER_DIRECTORY, root.as_os_str())];
     // The helper's pass is this control's assertion: it fails when a sync panics or cannot start its thread.
     let output: std::process::Output =
-        crate::testing::child_test_process::passed(crate::testing::child_test_process::ChildTest {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: "landing::service_durable::tests::durable_helper",
             environment: helper_environment.as_slice(),
             before_the_exec: Some(Box::new(move || {
                 return apply_limit();
             })),
-            ..crate::testing::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         });
     let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert!(

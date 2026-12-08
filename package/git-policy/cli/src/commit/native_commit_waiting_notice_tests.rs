@@ -147,7 +147,7 @@ fn a_commit_that_opens_an_editor_prints_nothing() {
 /// which stands for the `git commit` of the step,
 /// started by `test_support::spawn_owned` so the test thread's fixtures end it however the test ends.
 fn sleeping_step() -> std::process::Child {
-    return crate::testing::test_process_owner::spawn_owned(
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         std::process::Command::new("sleep").arg("120"),
     )
     .expect("a long-running child");
@@ -565,8 +565,8 @@ fn a_program_seen_once_is_kept_with_a_zero_lower_bound() {
 /// and no other test of the run opens under it.
 #[test]
 fn a_look_that_could_not_be_made_keeps_the_ceiling_armed() {
-    if !crate::testing::descriptor_limit_child_test_support::this_process_is_the_child() {
-        crate::testing::descriptor_limit_child_test_support::started_this_test_in_a_child(
+    if !monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::descriptor_limit_child_test_support::this_process_is_the_child() {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::descriptor_limit_child_test_support::started_this_test_in_a_child(
             module_path!(),
             "a_look_that_could_not_be_made_keeps_the_ceiling_armed",
             None,
@@ -645,8 +645,8 @@ const A_CEILING_ALREADY_COME: Duration = Duration::from_millis(1);
 #[cfg(all(test, target_os = "linux"))]
 #[test]
 fn a_step_is_still_stopped_after_a_look_that_could_not_be_made() {
-    if !crate::testing::descriptor_limit_child_test_support::this_process_is_the_child() {
-        crate::testing::descriptor_limit_child_test_support::started_this_test_in_a_child(
+    if !monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::descriptor_limit_child_test_support::this_process_is_the_child() {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::descriptor_limit_child_test_support::started_this_test_in_a_child(
             module_path!(),
             "a_step_is_still_stopped_after_a_look_that_could_not_be_made",
             None,
@@ -737,7 +737,7 @@ const STILL_RUNNING_BOUND: Duration = Duration::from_millis(500);
 /// A child of this process that is nobody's step,
 /// started by `test_support::spawn_owned` so the test thread's fixtures end it however the test ends.
 fn a_process_beside_the_step() -> std::process::Child {
-    return crate::testing::test_process_owner::spawn_owned(
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         std::process::Command::new("sleep")
             .arg("600")
             .stdin(std::process::Stdio::null()),

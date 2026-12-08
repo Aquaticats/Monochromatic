@@ -3,7 +3,7 @@
 //! and the transaction that creation must be later than.
 
 use super::*;
-use crate::testing::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::worktree_copying::worktree_copy_atomic_write::write_atomic;
 use crate::worktree_copying::worktree_copy_journal::journal_root;
 use std::path::PathBuf;
@@ -137,7 +137,7 @@ fn a_plain_directory_is_not_proved() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_source_that_is_no_subvolume_names_no_origin() {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("origin-no-subvolume");
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("origin-no-subvolume");
     let source: PathBuf = root.join("source");
     std::fs::create_dir_all(source.join(".git").as_path()).expect("a plain checkout");
     assert_eq!(

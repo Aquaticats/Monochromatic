@@ -19,7 +19,7 @@ const STILL_RUNNING_BOUND: Duration = Duration::from_millis(500);
 
 /// A child of this test process that stands for the `git commit` of the step.
 fn a_step() -> Child {
-    return crate::testing::test_process_owner::spawn_owned(
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         Command::new("sleep").arg("600").stdin(Stdio::null()),
     )
     .expect("a long-running child");
@@ -64,7 +64,7 @@ fn a_program_the_ceiling_could_not_end_is_recorded_in_the_stop() {
         .arg("sleep 600 & echo $!; wait")
         .stdout(Stdio::piped())
         .stdin(Stdio::null());
-    let mut step: Child = crate::testing::test_process_owner::spawn_owned(&mut command)
+    let mut step: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command)
         .expect("a step with a helper");
     let helper: i32 = a_number_below(&mut step);
     let pid: i32 = i32::try_from(step.id()).expect("a process number");

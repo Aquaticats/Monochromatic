@@ -9,7 +9,7 @@
 //!  how one folder is named and removed,
 //!  and the core-dump limit
 //!  are written once for this target and the library's unit tests in
-//!  `../testing/fixture_support_shared_by_both_test_targets.rs`,
+//!  `package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/fixture_support_shared_by_both_test_targets.rs`,
 //!  which both include by `#[path]`
 //!  (`doc/debt-ledger-2026-11-25.md`,
 //!  item 11).
@@ -23,11 +23,9 @@
 //! const fixture = await mkdtemp(...); await symlink(wrapper, join(fixture, "bin/git"));
 //! ```
 
-use crate::fixture_support_shared_by_both_test_targets::fixture_root;
-use crate::fixture_support_shared_by_both_test_targets::forbid_core_dumps;
-use crate::fixture_support_shared_by_both_test_targets::made_fixture_folder;
-use crate::fixture_support_shared_by_both_test_targets::remove_the_fixture;
-use crate::fixture_support_shared_by_both_test_targets::run_fixture_root;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::forbid_core_dumps;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::made_fixture_folder;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::remove_the_fixture;
 use crate::support_fixture_service::Fixture;
 use crate::support_program_names_and_time_bound::WRAPPER;
 use crate::support_resource_limits::ServiceLaunch;
@@ -36,6 +34,18 @@ use std::path::{
     PathBuf,
 };
 use std::process::Command;
+
+/// What:
+///  The shared fixture helpers this file used to define,
+///  named here so every `crate::support_fixture_directories::name` and `support::name` path stays the same.
+/// Why:
+///  Both test targets now read one copy of the helpers
+///  (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/fixture_support_shared_by_both_test_targets.rs`),
+///  and a caller that named one of them through this module goes on working.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from '../shared/fixture-support.ts';
 
 /// What:
 ///  Read the fixture's wrapper once per test process,
@@ -140,7 +150,7 @@ pub fn fixture(name: &str) -> Fixture {
 /// if (!inAFixtureRootTakingAnyName('event_path::events_carry_the_exact_bytes_of_a_name_that_is_not_utf8')) return;
 /// ```
 pub fn in_a_fixture_root_taking_any_name(test: &str) -> bool {
-    return crate::fixture_root_taking_any_name::in_a_root_taking_any_name(
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_root_taking_any_name::in_a_root_taking_any_name(
         fixture_root().as_path(),
         test,
     );
@@ -163,7 +173,7 @@ pub fn in_a_fixture_root_taking_any_name_within(
     test: &str,
     deadline: std::time::Duration,
 ) -> bool {
-    return crate::fixture_root_taking_any_name::in_a_root_taking_any_name_within(
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_root_taking_any_name::in_a_root_taking_any_name_within(
         fixture_root().as_path(),
         test,
         deadline,
@@ -226,19 +236,22 @@ pub fn remove(fixture: &Fixture) {
     remove_the_fixture(&fixture.root);
 }
 
-/// The owner helper the shared writer starts its child through: a private `use`, not a re-export,
-/// so the file both crates compile reaches it as `super::spawn_owned`.
-use crate::test_process_owner::spawn_owned;
+/// The one shape a helper process is started with,
+/// named here so the writer of a fixture's executable beside it owns the `tee` it starts,
+/// as every other helper this crate starts is owned,
 
-/// The one writer of executable fixture files,
-/// shared with the unit tests.
-#[path = "../testing/fixture_executable.rs"]
-pub(crate) mod fixture_executable;
-
-/// Cutting the paths a fixture chose out of the text a control judges,
-/// shared with the unit tests.
-#[path = "../testing/text_without_the_paths_a_fixture_chose.rs"]
-pub(crate) mod text_without_the_paths_a_fixture_chose;
+/// What:
+///  The two files this crate names by their old place under `src/native/testing`,
+///  which the crate split's round 10 lifted into the test-folders library.
+/// Why:
+///  This target reaches each of them as another crate does,
+///  so it holds no copy of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as fixtureExecutable from 'monochromatic-disposable-test-folders/…/fixture_executable';
+/// import * as textWithoutThePaths from 'monochromatic-disposable-test-folders/…/text_without_the_paths_a_fixture_chose';
+/// ```
 
 /// What:
 ///  The paths one fixture chose,
@@ -249,7 +262,7 @@ pub(crate) mod text_without_the_paths_a_fixture_chose;
 ///  are the paths a wrapper's sentence can carry without the wrapper having written any part of
 ///  them;
 ///  a word inside one of those decided a control on 2026-11-14
-///  (`testing/text_without_the_paths_a_fixture_chose.rs`).
+///  (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/text_without_the_paths_a_fixture_chose.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -308,4 +321,46 @@ pub fn copy_executable(
         .expect("start fixture copy")
         .success();
     assert!(copied, "fixture copy failed: {from:?} to {to:?}");
+}
+
+/// The statements this program's test runs make about themselves,
+/// read from this program's own environment and handed to the test-folders library;
+/// the same file the unit tests use,
+/// which this crate includes because it holds no `testing` module of its own.
+#[path = "../testing/the_statements_of_the_run.rs"]
+pub(crate) mod the_statements_of_the_run;
+
+/// What:
+///  This run's shared fixture root,
+///  with this run's statements handed to the library first.
+/// Why:
+///  The library names no part of this program,
+///  so the six names of this program's statements are read by the file above
+///  and handed in here,
+///  once,
+///  before the library is asked anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function runFixtureRoot(): string { theRunStatesThis(); return theLibrary.runFixtureRoot(); }
+/// ```
+pub fn run_fixture_root() -> std::path::PathBuf {
+    the_statements_of_the_run::the_run_states_this();
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::run_fixture_root();
+}
+
+/// What:
+///  This run's own fixture root,
+///  the per-process folder every control's fixtures stand in,
+///  with this run's statements handed to the library first.
+/// Why:
+///  Same reason as `run_fixture_root` above.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function fixtureRoot(): string { theRunStatesThis(); return theLibrary.fixtureRoot(); }
+/// ```
+pub fn fixture_root() -> std::path::PathBuf {
+    the_statements_of_the_run::the_run_states_this();
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::fixture_root();
 }

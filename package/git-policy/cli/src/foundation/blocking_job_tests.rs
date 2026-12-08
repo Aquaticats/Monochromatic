@@ -39,7 +39,7 @@ fn a_job_that_panics_is_an_error_and_the_next_job_still_runs() {
 /// and nothing panics.
 #[test]
 fn where_no_thread_can_start_the_job_fails_plainly_and_gives_no_value() {
-    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "where_no_thread_can_start_the_job_fails_plainly_and_gives_no_value",
         || {

@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::subvolume::fs_beneath_identity::ObjectId;
-use crate::testing::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::worktree::worktree_convert_journal_text::JOURNAL_NAME;
 
 /// A journal at the phase that creates the stage,
@@ -29,7 +29,7 @@ fn creating_journal() -> Journal {
 /// A directory a conversion would name,
 /// with the converting name free.
 fn worktree(name: &str) -> PathBuf {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture(name);
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(name);
     return root;
 }
 

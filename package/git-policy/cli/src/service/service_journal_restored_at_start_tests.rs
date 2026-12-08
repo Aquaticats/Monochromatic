@@ -61,7 +61,7 @@ fn started_within(
 ) -> Option<(PushRetries, ClaimWatch)> {
     let (plan_of_the_read, watch_of_the_read): (std::path::PathBuf, std::path::PathBuf) =
         (plan.to_path_buf(), watch.to_path_buf());
-    return crate::testing::test_support::test_support_wait_bounds::finished_within_at(
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within_at(
         PATIENCE,
         move || {
             return restored_within(ceiling, plan_of_the_read, watch_of_the_read, instance);
@@ -81,7 +81,7 @@ fn started_within(
 /// const reached = await reachedWithin(PATIENCE, reachedWait);
 /// ```
 fn the_read_was_reached(reached: tokio::sync::oneshot::Receiver<()>) -> Option<bool> {
-    return crate::testing::test_support::test_support_wait_bounds::finished_within_at(
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within_at(
         PATIENCE,
         move || {
             return reached.blocking_recv().is_ok();
@@ -110,7 +110,7 @@ fn the_read_was_reached(reached: tokio::sync::oneshot::Receiver<()>) -> Option<b
 #[test]
 fn a_read_that_gives_no_answer_within_its_ceiling_leaves_both_directories_and_reads_them_again() {
     let root: std::path::PathBuf =
-        crate::testing::disposable_test_folders::fixture("journal-restore-held");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("journal-restore-held");
     let plan: std::path::PathBuf = root.join("push-retries");
     let watch: std::path::PathBuf = root.join("watched");
     std::fs::create_dir_all(plan.as_path()).expect("the plan's directory");
@@ -208,7 +208,7 @@ fn a_read_that_gives_no_answer_within_its_ceiling_leaves_both_directories_and_re
         !notes.needs_retry(),
         "the notes were read again and hold no note, so nothing of them is owed"
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:
@@ -231,7 +231,7 @@ fn a_read_that_gives_no_answer_within_its_ceiling_leaves_both_directories_and_re
 #[test]
 fn a_journal_a_service_could_not_list_at_its_start_is_read_again_and_tried() {
     let root: std::path::PathBuf =
-        crate::testing::disposable_test_folders::fixture("journal-restore-read-again");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("journal-restore-read-again");
     let plan: std::path::PathBuf = root.join("push-retries");
     let watch: std::path::PathBuf = root.join("watched");
     std::fs::create_dir_all(plan.as_path()).expect("the plan's directory");
@@ -305,7 +305,7 @@ fn a_journal_a_service_could_not_list_at_its_start_is_read_again_and_tried() {
         vec![here],
         "the loop has the repository to drain for it"
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:
@@ -335,7 +335,7 @@ fn a_journal_a_service_could_not_list_at_its_start_is_read_again_and_tried() {
 #[test]
 fn a_pipe_at_a_plans_name_is_answered_at_once_and_left_alone() {
     let root: std::path::PathBuf =
-        crate::testing::disposable_test_folders::fixture("journal-restored-at-start");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("journal-restored-at-start");
     let plan: std::path::PathBuf = root.join("push-retries");
     let watch: std::path::PathBuf = root.join("watched");
     std::fs::create_dir_all(plan.as_path()).expect("the plan's directory");
@@ -389,5 +389,5 @@ fn a_pipe_at_a_plans_name_is_answered_at_once_and_left_alone() {
         "the notes were listed, so nothing of them is owed again"
     );
     std::fs::remove_file(stalled.as_path()).expect("removing the pipe");
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }

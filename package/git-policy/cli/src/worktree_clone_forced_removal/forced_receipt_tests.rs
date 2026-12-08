@@ -29,8 +29,7 @@ use super::{
     write_the_lines,
 };
 use crate::foundation::the_holders_a_forced_removal_hands_over::TheForcedActsTrace;
-use crate::testing::disposable_test_folders::fixture;
-use crate::testing::file_size_limit_child_test_support::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::file_size_limit_child_test_support::{
     LIMITED_DIRECTORY_VARIABLE,
     run_child_under_file_size_limit,
 };
@@ -258,7 +257,7 @@ fn a_word_the_field_would_cut_is_refused_rather_than_written() {
 ///  and the earlier answer is gone with it.
 ///  The child is this test binary under a file-size limit,
 ///  which is the privilege-free way to stop a write half way
-///  (`src/testing/file_size_limit_child_test_support.rs`):
+///  (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/file_size_limit_child_test_support.rs`):
 ///  it files the same two texts the parent filed,
 ///  so its own bytes are the room the earlier files filled and one byte short of it.
 #[cfg(unix)]
@@ -379,3 +378,4 @@ fn the_boot_and_the_time_are_the_callers_and_not_read_again() {
     assert_eq!(receipt.time, "2026-11-25T00:00:00.000-05:00");
     assert_eq!(receipt.outcome, ReceiptOutcome::Failed);
 }
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;

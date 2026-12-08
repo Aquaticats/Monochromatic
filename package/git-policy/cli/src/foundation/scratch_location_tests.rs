@@ -12,7 +12,7 @@ use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::
     protect_path,
 };
 use crate::foundation::time_spent_outside_the_phases::outside_the_phases;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -685,7 +685,7 @@ fn a_write_to_a_scratch_file_after_it_was_emptied_lands_at_the_start_and_leaves_
     let script: String = format!(
         "echo first >&2; while [ ! -e '{}' ] && {}; do sleep 0.01; done; echo second >&2",
         go.display(),
-        crate::testing::test_alive::while_test_lives(root.as_path())
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_alive::while_test_lives(root.as_path())
     );
     let mut command: std::process::Command = std::process::Command::new("sh");
     command
@@ -693,7 +693,7 @@ fn a_write_to_a_scratch_file_after_it_was_emptied_lands_at_the_start_and_leaves_
         .current_dir(root.as_path())
         .stderr(for_child);
     let mut child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("the child");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("the child");
     // The child writes to its standard error, which is the file; wait until its first line is there.
     let began: std::time::Instant = std::time::Instant::now();
     while file.metadata().expect("metadata").len() == 0 {
@@ -1223,7 +1223,7 @@ fn renewing_a_scratch_entry_that_is_a_named_pipe_answers_at_once() {
         .expect("a named pipe where a scratch entry goes");
     let waitee: PathBuf = entry.clone();
     let asked =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
             renew(waitee.as_path());
             return std::fs::symlink_metadata(waitee.as_path())
                 .expect("the pipe is still there")

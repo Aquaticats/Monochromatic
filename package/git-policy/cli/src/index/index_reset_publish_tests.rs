@@ -4,7 +4,7 @@
 //! to fail or run short.
 
 use super::*;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -92,7 +92,7 @@ fn shared_modes_follow_calc_shared_perm() {
 /// and the file is empty when its mode is set.
 #[test]
 fn the_mode_is_set_before_any_byte_is_written() {
-    crate::testing::umask_child_test_support::run_the_body_under_umask(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::umask_child_test_support::run_the_body_under_umask(
         module_path!(),
         "the_mode_is_set_before_any_byte_is_written",
         0o022,
@@ -498,7 +498,7 @@ fn a_read_inside_each_step_of_a_publication_sees_one_whole_payload() {
 /// the widened one for `group` and the replaced one for a file mode value.
 #[test]
 fn the_published_mode_under_a_real_umask_is_gits() {
-    crate::testing::umask_child_test_support::run_the_body_under_umask(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::umask_child_test_support::run_the_body_under_umask(
         module_path!(),
         "the_published_mode_under_a_real_umask_is_gits",
         0o077,

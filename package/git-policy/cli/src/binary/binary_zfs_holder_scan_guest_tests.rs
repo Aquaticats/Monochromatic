@@ -569,7 +569,7 @@ fn start_task(
     words.extend(["--mount", "sh", "-c", written.as_str()]);
     // What:
     //  `let mut launcher_command: Command = Command::new("unshare")` builds the command that starts one task, and
-    //  `crate::test_process_owner::spawn_owned` starts it as a child of the test thread that owns it.
+    //  `monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned` starts it as a child of the test thread that owns it.
     // Why:
     //  The arm ends its own task with `end` on the path it keeps, and a run that dies inside the arm ends nothing:
     //  on 2026-11-27 a panic orphaned a holder (`sleep 900` in its own mount namespace), the clone's dataset stayed
@@ -619,7 +619,7 @@ fn start_task(
     // ```ts
     // const launcher = spawnOwned(launcherCommand) ?? throw new Error("the task's unshare could not start");
     // ```
-    let launcher: Child = crate::test_process_owner::spawn_owned(&mut launcher_command)
+    let launcher: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut launcher_command)
         .unwrap_or_else(|error| panic!("the task's unshare could not start: {error}"));
     let mut task: Task = Task {
         launcher,

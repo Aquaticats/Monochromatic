@@ -161,15 +161,15 @@ fn spawn_named_child(subcommand: &str) -> Child {
         (MODE_VARIABLE, std::ffi::OsStr::new("idle")),
     ];
     let arguments: [&str; 1] = [subcommand];
-    return crate::testing::child_test_process::started(
-        crate::testing::child_test_process::ChildTest {
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::started(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: PROBE_NAME,
             environment: environment.as_slice(),
             arguments_before_the_test_name: arguments.as_slice(),
             program_name: Some("git"),
             standard_output: Stdio::null(),
             standard_error: Stdio::null(),
-            ..crate::testing::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         },
     );
 }
@@ -191,13 +191,13 @@ fn start_probe(
         environment.push((CHILD_VARIABLE, std::ffi::OsStr::new(subcommand)));
     }
     // The probe connects and holds; nothing it prints is read, so its streams answer nothing.
-    return Owned(crate::testing::child_test_process::started(
-        crate::testing::child_test_process::ChildTest {
+    return Owned(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::started(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: PROBE_NAME,
             environment: environment.as_slice(),
             standard_output: Stdio::null(),
             standard_error: Stdio::null(),
-            ..crate::testing::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         },
     ));
 }
@@ -408,7 +408,7 @@ fn a_connected_push_is_not_stopped_for_time_however_long_it_waits() {
 #[test]
 fn a_tree_with_no_connection_is_a_stall() {
     let owned: Owned = Owned(
-        crate::testing::test_process_owner::spawn_owned(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
             Command::new("sleep").arg("600").stdin(Stdio::null()),
         )
         .expect("sleep"),

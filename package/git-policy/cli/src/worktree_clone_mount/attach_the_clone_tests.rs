@@ -49,7 +49,7 @@ impl Fixture {
     /// named so two controls of one process never share it.
     fn new(name: &str) -> Self {
         return Fixture {
-            path: crate::testing::disposable_test_folders::fixture(
+            path: monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(
                 format!("attach-the-clone-{name}").as_str(),
             ),
         };
@@ -130,14 +130,14 @@ fn a_filesystem_type_the_kernel_does_not_have_is_refused_at_fsopen() {
 ///  own and fails the read on purpose.
 #[test]
 fn a_mount_number_read_that_fails_after_the_move_takes_the_placed_mount_down() {
-    if !crate::testing::root_namespace_test_support::in_a_root_namespace(
+    if !monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::root_namespace_test_support::in_a_root_namespace(
         "CLI_GIT_ATTACH_TAKE_DOWN_ROOT",
         "worktree_clone_mount::attach_the_clone::tests::a_mount_number_read_that_fails_after_the_move_takes_the_placed_mount_down",
     ) {
         return;
     }
     let root: std::path::PathBuf =
-        crate::testing::disposable_test_folders::fixture("attach-take-down");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("attach-take-down");
     let target_path: std::path::PathBuf = root.join("target");
     std::fs::create_dir_all(target_path.as_path()).expect("the target folder is made");
     let target: std::fs::File =
@@ -249,7 +249,7 @@ fn the_two_flag_spellings_are_the_same_two_bits() {
 ///  mount table the kernel keeps there.
 #[test]
 fn the_attributes_a_caller_hands_reach_fsmount() {
-    if !crate::testing::root_namespace_test_support::in_a_root_namespace(
+    if !monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::root_namespace_test_support::in_a_root_namespace(
         "CLI_GIT_ATTACH_ATTRIBUTES_ROOT",
         "worktree_clone_mount::attach_the_clone::tests::the_attributes_a_caller_hands_reach_fsmount",
     ) {
@@ -261,7 +261,7 @@ fn the_attributes_a_caller_hands_reach_fsmount() {
         "the control's pair is not the clone's, so a build that ignores the parameter answers other options"
     );
     let root: std::path::PathBuf =
-        crate::testing::disposable_test_folders::fixture("attach-attributes");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("attach-attributes");
     let target_path: std::path::PathBuf = root.join("target");
     std::fs::create_dir_all(target_path.as_path()).expect("the target folder is made");
     let target: std::fs::File =

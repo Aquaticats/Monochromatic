@@ -1,7 +1,7 @@
 //! Controls for reading only plain files.
 
 use super::*;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -63,7 +63,7 @@ fn anything_that_is_not_a_plain_file_is_refused_at_once() {
     let pipe: PathBuf = parent.join("pipe");
     crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(pipe.as_path(), 0o600)
         .expect("named pipe");
-    let read = crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+    let read = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
         return read_plain_file(pipe.as_path(), SMALL_FILE_LIMIT).map_err(|error| {
             return error.to_string();
         });
@@ -134,7 +134,7 @@ fn a_plain_file_is_written_and_anything_else_is_refused() {
     crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(pipe.as_path(), 0o600)
         .expect("named pipe");
     let written =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
             return write_plain_file(pipe.as_path(), b"into a pipe")
                 .map_err(|error| return error.to_string());
         });
@@ -182,7 +182,7 @@ fn the_non_blocking_open_answers_a_pipe_and_a_directory_at_once() {
     let directory: PathBuf = parent.join("directory");
     std::fs::create_dir(directory.as_path()).expect("directory");
     let opened =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
             let on_a_pipe: bool = open_without_blocking(pipe.as_path()).is_ok();
             let on_a_directory: bool = open_without_blocking(directory.as_path()).is_ok();
             return (on_a_pipe, on_a_directory);

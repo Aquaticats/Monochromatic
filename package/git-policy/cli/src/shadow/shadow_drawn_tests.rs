@@ -32,7 +32,7 @@ use crate::shadow::shadow_pool::{
     pool_root,
 };
 use crate::shadow::shadow_pool_member::refusal;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -756,7 +756,7 @@ fn a_stand_in_a_drawn_tree(
         .join(format!("drawn{}", std::process::id()))
         .join(name);
     std::fs::create_dir_all(folder.as_path()).expect("the short folder");
-    crate::testing::disposable_test_folders::track_for_this_thread(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::track_for_this_thread(
         folder
             .parent()
             .expect("the folder's parent")
@@ -847,7 +847,7 @@ fn a_tree_the_service_took_is_left_to_the_service_and_one_it_did_not_is_removed(
     std::fs::create_dir(removed.as_path()).expect("a tree the command releases");
     drop(HandedShadow::hold(removed.clone()));
     assert!(
-        crate::testing::test_support::test_support_wait_bounds::wait_until(&|| {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until(&|| {
             return std::fs::symlink_metadata(removed.as_path()).is_err();
         }),
         "a tree the service did not take is removed beside the command"
@@ -952,7 +952,7 @@ fn a_drawn_tree_this_invocation_refuses_is_released_and_the_pool_serves_the_comm
     );
     assert!(!member.exists(), "and it is no longer a member");
     assert!(
-        crate::testing::test_support::test_support_wait_bounds::wait_until(&|| {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until(&|| {
             return std::fs::symlink_metadata(refused.as_path()).is_err();
         }),
         "the tree this invocation refused is released beside the command"

@@ -12,7 +12,7 @@ use crate::subvolume::subvolume_test_support_fixtures::{
     run_command,
 };
 use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
-use crate::testing::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 
 /// The exit status of a finished migration.
 const DONE: i32 = 0;
@@ -120,7 +120,7 @@ fn a_migration_is_refused_while_a_worktree_is_being_converted() {
     // preflight reaches it, and a stand-in that has ended by then makes the claim stale, so the migration does not refuse.
     // Five minutes is six times the longest run seen on a loaded host (53.7 s on 2026-11-09), and the process group is ended
     // with the test thread anyway.
-    let mut conversion: std::process::Child = crate::testing::test_process_owner::spawn_owned(
+    let mut conversion: std::process::Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         std::process::Command::new("sleep").arg("300"),
     )
     .expect("sleep");

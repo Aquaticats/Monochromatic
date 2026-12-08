@@ -38,7 +38,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
 };
-use crate::test_process_owner::spawn_owned;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use git_policy_cli::landing::service_messages_of_a_wait_for_the_service::{
     STARTING_NOTICE,
     UPDATING_NOTICE,
@@ -693,10 +693,10 @@ fn a_service_a_control_starts_is_never_handed_the_manager_of_its_parent() {
             ),
             ("XDG_RUNTIME_DIR", runtime.as_os_str()),
         ];
-        super::child_test_process::passed(super::child_test_process::ChildTest {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: "service::a_service_a_control_starts_is_never_handed_the_manager_of_its_parent",
             environment: environment.as_slice(),
-            ..super::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         });
         let _removed = std::fs::remove_file(stand_in.as_path());
         return;

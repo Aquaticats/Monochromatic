@@ -15,7 +15,7 @@ use crate::push::push_retry_store_loaded::load_reporting;
 #[cfg(test)]
 use crate::push::push_retry_store_loaded::read_the_plans;
 use crate::push::push_retry_store_plan_record::StoredPlan;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove as remove_fixture,
 };
@@ -425,7 +425,7 @@ fn end_the_read_of(path: &Path) {
 /// ```
 #[test]
 fn a_plan_file_that_is_a_pipe_is_never_waited_for() {
-    use crate::testing::test_support::test_support_wait_bounds::finished_within_at;
+    use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within_at;
     let root: PathBuf = fixture("retry-store-plan-pipe");
     let waiting: StoredPlan = plan("refs/heads/main", FIRST_OID, 1);
     save(root.as_path(), &waiting).expect("saved");

@@ -6,7 +6,7 @@ use crate::process::holder_identity_parts_and_the_readers_own_facts::{
     current_boot_id,
 };
 use crate::process::pid_namespace::current_pid_namespace;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };

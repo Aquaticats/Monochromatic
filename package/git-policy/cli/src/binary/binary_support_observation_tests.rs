@@ -24,7 +24,7 @@
 
 /// The shared wait these controls are of.
 use super::observe;
-use crate::support_fixture_directories::fixture_executable::executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::support_fixture_directories::{
     fixture,
     remove,
@@ -46,7 +46,7 @@ use crate::support_observation_bound_what_the_wait_answers_with::{
     LineBound,
     UNSTATED_BOUND,
 };
-use crate::test_process_owner::spawn_owned;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 /// The five folders a record of the after-commit queue stands in,
 /// which the wait's control moves one record through.
 use git_policy_cli::landing::work_item_state_directories_and_claim_names::{

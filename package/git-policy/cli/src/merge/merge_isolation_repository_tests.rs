@@ -28,7 +28,7 @@ use crate::merge::merge_second_pass::tests::{
     corpus,
     tracked,
 };
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -201,7 +201,7 @@ fn unmerge(
         .args(["update-index", "--index-info"])
         .stdin(std::process::Stdio::piped());
     let mut child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("git starts");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("git starts");
     std::io::Write::write_all(
         &mut child.stdin.take().expect("piped input"),
         lines.as_bytes(),
@@ -800,7 +800,7 @@ fn the_editor_decision_follows_no_edit_then_the_environment() {
             diverged_with_staged_work(format!("merge-attempt-edit-{name}").as_str());
         let head: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
         let editor: PathBuf = parent.join("editor");
-        crate::testing::test_support::fixture_executable::executable(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
             editor.as_path(),
             b"#!/bin/sh\nprintf 'written in the editor\\n' >> \"$1\"\n",
         );
@@ -855,7 +855,7 @@ fn a_ref_update_that_loses_the_race_inside_gits_fast_forward_is_made_again_on_th
         repo = repo.display(),
         real = REAL_GIT
     );
-    crate::testing::test_support::fixture_executable::executable(shim.as_path(), script.as_bytes());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(shim.as_path(), script.as_bytes());
     let outcome: IsolatedMerge = attempted_with(
         shim.as_path(),
         repo.as_path(),
@@ -1652,7 +1652,7 @@ fn git_that_locks_the_first_capture_deletion(parent: &Path) -> PathBuf {
         log = log.display(),
         real = REAL_GIT
     );
-    crate::testing::test_support::fixture_executable::executable(shim.as_path(), script.as_bytes());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(shim.as_path(), script.as_bytes());
     return shim;
 }
 
@@ -1866,7 +1866,7 @@ fn hold_the_index_open_until_the_scan_sees_it(lock: &Path) -> Helper {
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null());
     let holder: Helper = Helper(
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("a holder starts"),
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("a holder starts"),
     );
     let began: std::time::Instant = std::time::Instant::now();
     while !the_scan_sees(lock, holder.pid()) {

@@ -54,7 +54,7 @@ use crate::process::member_signalled_through_its_pidfd::{
     refuse_the_next_signal_with,
     state_the_task_has_not_ended,
 };
-use crate::testing::disposable_test_folders::spawn_owned_quiet;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::spawn_owned_quiet;
 use crate::worktree_clone_forced_removal::caller_chain_walk::CallerChain;
 use crate::worktree_clone_forced_removal::caller_property::CallerIdentity;
 use crate::worktree_clone_forced_removal::forced_arm_numbers::TimeoutWindow;

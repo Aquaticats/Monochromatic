@@ -3,11 +3,7 @@
 //! and what that closure may do is what these controls pin.
 
 use super::remove_tree_split;
-use crate::testing::disposable_test_folders::{
-    fixture,
-    remove,
-};
-use crate::testing::no_threads_child_test_support::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::{
     let_threads_start_again,
     refuse_threads_again,
     run_the_body_where_no_thread_can_start,
@@ -64,3 +60,5 @@ fn a_walk_queued_before_its_start_was_refused_never_deletes_data_written_after_t
         },
     );
 }
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;

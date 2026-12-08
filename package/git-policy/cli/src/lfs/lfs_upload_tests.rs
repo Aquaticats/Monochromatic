@@ -6,11 +6,11 @@ use crate::push::stop_cause_and_words::{
     StopReport,
     StopWindow,
 };
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
-use crate::testing::test_support::fixture_executable::executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use std::path::{
     Path,
     PathBuf,
@@ -633,13 +633,13 @@ fn spawn_upload_helper(
         (HELPER_MODE_VARIABLE, std::ffi::OsStr::new(mode)),
         (HELPER_ROOT_VARIABLE, root.as_os_str()),
     ];
-    return crate::testing::child_test_process::started(
-        crate::testing::child_test_process::ChildTest {
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::started(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: HELPER_FILTER,
             environment: environment.as_slice(),
             standard_output: Stdio::null(),
             standard_error: Stdio::null(),
-            ..crate::testing::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         },
     );
 }
@@ -1041,7 +1041,7 @@ fn the_awaited_upload_answers_what_the_synchronous_upload_answers() {
         let context: PushGit = push_git_through(bin.as_path(), root.as_path());
         let answer = run_upload_bounded(&context, &plan());
         let (awaited, ticks): (Result<Option<PushAttempt>, SingleFlightError>, u32) =
-            crate::testing::ticker_beside_a_wait::with_a_ticker_beside(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::ticker_beside_a_wait::with_a_ticker_beside(
                 run_upload_bounded_awaiting(&context, &plan()),
             );
         assert_eq!(format!("{awaited:?}"), format!("{answer:?}"), "{status}");

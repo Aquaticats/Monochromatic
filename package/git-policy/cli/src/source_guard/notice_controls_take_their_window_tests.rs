@@ -22,7 +22,7 @@
 //!  binary,
 //!  whose windows nothing else planted in,
 //!  and one that starts `started_this_test_in_a_child` does the same for the descriptor limit
-//!  (`testing/descriptor_limit_child_test_support.rs`).
+//!  (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/descriptor_limit_child_test_support.rs`).
 //!  The scan that splits a source into its controls is
 //!  `source_guard/process_wide_fact_readers_tests.rs`,
 //!  which this ban shares with the other bans of its shape.

@@ -12,12 +12,12 @@ use crate::foundation::current_step_record::CurrentStepRecord;
 use crate::invocation::alias_value::lookup_alias;
 use crate::invocation::alias_value::split_alias_command;
 use crate::invocation::forwarded_command_without_autocorrection::without_autocorrection;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
 use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
-use crate::testing::test_support::fixture_executable::executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,

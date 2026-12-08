@@ -30,7 +30,7 @@ use crate::service::service_protocol_messages_and_name_checks::{
     LandingSync,
 };
 use crate::service::service_review_key::ReviewKey;
-use crate::testing::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use std::path::PathBuf;
 
 const BLOB: &str = "0123456789abcdef0123456789abcdef01234567";

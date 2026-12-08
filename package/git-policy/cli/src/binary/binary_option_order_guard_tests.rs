@@ -33,7 +33,7 @@ use super::service_commit::{
 use super::service_sequencer::State;
 use super::support::bounded_for;
 use crate::support_fixture_directories::fixture;
-use crate::support_fixture_directories::fixture_executable::executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::support_fixture_service::Fixture;
 use git_policy_cli::invocation::global_arguments::global_layout;
 use std::ffi::OsString;

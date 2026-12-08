@@ -1252,7 +1252,7 @@
       "spelled_as": "disposable_test_folders",
       "stands": "lifted",
       "holds_target_folders": true,
-      "why": "Holds the folder of the test helpers that name no Git and no part of the program today, in a decided row, and its folders stand under this folder until round 10 lifts the library, so the lift moves one folder."
+      "why": "Holds the folder of the test helpers that name no Git and no part of the program, in a decided row. Round 10 of the crate split moved the folder into package/disposable-test-folders/core-rust on 2026-12-08, and the rows that place it stay as the record of the move they name."
     },
     "parallel-work-within-a-budget": {
       "spelled_as": "parallel_work_within_a_budget",

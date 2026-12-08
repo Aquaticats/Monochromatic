@@ -10,7 +10,7 @@ use crate::repo_read::repo_read_layout_environment_rules::env_config_avoids;
 use crate::repo_read::repo_read_layout_environment_rules::environment_is_plain;
 use crate::repo_read::repo_read_object_format::ObjectFormat;
 use crate::repo_read::repo_read_odb::ObjectDatabase;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -298,7 +298,7 @@ fn a_commondir_ending_in_crlf_names_the_directory_without_the_carriage_return() 
     for target in [&common, &decoy] {
         // The Git directory copied the way every fixture repository is: an entry that goes while the copy reads it, such as
         // the lock a maintenance run holds for one moment, costs the copy nothing (issue 6685).
-        crate::testing::fixture_repository_copy::copy_a_fixture_repository(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_repository_copy::copy_a_fixture_repository(
             repo.join(".git").as_path(),
             target.as_path(),
             None,

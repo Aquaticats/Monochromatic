@@ -15,7 +15,7 @@
 //!  so each shape is followed from the repository to the sentence a person reads.
 
 use super::*;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -532,7 +532,7 @@ fn every_kind_is_named_by_its_own_words() {
 /// and `git worktree remove --force` takes the same one word.
 #[test]
 fn every_command_the_cleanliness_sentence_prints_names_the_slot_as_one_word() {
-    use crate::testing::a_printed_command_and_its_words::{
+    use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::a_printed_command_and_its_words::{
         every_value,
         the_words,
     };
@@ -573,7 +573,7 @@ fn every_command_the_cleanliness_sentence_prints_names_the_slot_as_one_word() {
         for (kind, reason) in states {
             let refusal: CleanRefusal = CleanRefusal::new(kind, reason);
             let sentence: String = a_worktrees_cleanliness_sentence(slot.as_str(), &refusal);
-            for command in crate::testing::a_printed_command_and_its_words::commands_a_line_prints(
+            for command in monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::a_printed_command_and_its_words::commands_a_line_prints(
                 sentence.as_str(),
             ) {
                 // What: a command that names the slot must print it as exactly one word; one that names no slot

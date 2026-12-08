@@ -436,7 +436,7 @@ fn run_openssl(
         .stderr(std::process::Stdio::null());
     // Owned, so a tool that never ends is ended with the test thread instead of at the runner's stop.
     let mut child: std::process::Child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("start openssl");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("start openssl");
     let began: Instant = Instant::now();
     loop {
         match child.try_wait().expect("ask how openssl ended") {
@@ -621,7 +621,7 @@ fn serve_tls(
 #[test]
 fn a_tls_server_is_reached_only_through_a_trusted_authority() {
     let root: std::path::PathBuf =
-        crate::testing::disposable_test_folders::fixture("standards-review-tls");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("standards-review-tls");
     let (authority, certificate, key) = throwaway_authority_and_leaf(root.as_path());
     let (port, served) = serve_tls(certificate, key, TLS_CALLS);
     let url: String = format!("https://127.0.0.1:{port}/v1/decisions");
@@ -650,7 +650,7 @@ fn a_tls_server_is_reached_only_through_a_trusted_authority() {
         accepted, TLS_CALLS,
         "the call the embedded roots refuse never reached the server within {CONNECTION_DEADLINE:?}"
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:

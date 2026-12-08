@@ -26,7 +26,7 @@ use crate::repair::package_repair_relink_work_item::{
     item_of,
     object_name_of,
 };
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -583,7 +583,7 @@ fn a_notice_that_is_a_named_pipe_is_answered_at_once() {
     .expect("a named pipe where a notice goes");
     let inside: PathBuf = root.clone();
     let answered =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
             return take_notices(inside.as_path()).len();
         });
     let Some(count) = answered else {

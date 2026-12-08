@@ -39,7 +39,7 @@ use crate::push::push_held_back_by_a_blocked_commit::{
     UNRECORDED_REASON,
     named_reason,
 };
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -672,7 +672,7 @@ fn push_item_of(
 ///  A recorded pass is released only once the command that wrote it is proven gone,
 ///  and a child this control starts and waits for is the one such proof it can make without a race.
 fn a_command_that_has_ended() -> String {
-    let mut child: std::process::Child = crate::testing::test_process_owner::spawn_owned(
+    let mut child: std::process::Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         std::process::Command::new("sleep").arg("30"),
     )
     .expect("a child starts");
@@ -891,7 +891,7 @@ fn a_commit_that_lands_after_the_verdicts_were_read_is_not_published() {
         held = held.display(),
     );
     let stand_in: PathBuf = world.root.join("git-stand-in");
-    crate::testing::test_support::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         stand_in.as_path(),
         script.as_bytes(),
     );

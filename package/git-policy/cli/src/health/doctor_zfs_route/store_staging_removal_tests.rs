@@ -37,7 +37,7 @@ use std::path::{
 /// both staging forms and one dot name nobody accounts for.
 fn planted_store(name: &str) -> (PathBuf, Vec<u8>, Vec<u8>) {
     use std::io::Write as _;
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture(name);
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(name);
     let store_path: PathBuf = root.join("store");
     std::fs::create_dir(&store_path).expect("store folder");
     let identity: CloneFolderIdentity = CloneFolderIdentity {
@@ -153,7 +153,7 @@ fn the_parent_record_and_every_slot_record_keep_their_bytes() {
 #[test]
 fn a_store_without_staging_forms_loses_nothing() {
     let root: PathBuf =
-        crate::testing::disposable_test_folders::fixture("doctor-staging-removal-none");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("doctor-staging-removal-none");
     let store_path: PathBuf = root.join("store");
     std::fs::create_dir(&store_path).expect("store folder");
     let identity: CloneFolderIdentity = CloneFolderIdentity {

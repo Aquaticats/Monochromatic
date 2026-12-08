@@ -18,7 +18,7 @@ use crate::landing::service_index_reclaim::remove_stale;
 use crate::landing::the_names_of_the_index_lock::Announce;
 use crate::landing::the_names_of_the_index_lock::lock_path_of;
 use crate::service::service_fault::hooks;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -27,7 +27,7 @@ use crate::testing::disposable_test_folders::{
 /// a marker whose holder is not any running process.
 fn stale_lock_text(seq: u64) -> String {
     let mut child =
-        crate::testing::test_process_owner::spawn_owned(&mut std::process::Command::new("true"))
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut std::process::Command::new("true"))
             .expect("a short process");
     let pid: i64 = i64::from(child.id());
     child.wait().expect("reaped");

@@ -14,13 +14,13 @@ use super::{
     common_directory_of,
     is_bare_common_directory,
 };
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
 /// Fixture folders,
 /// their removal and a bound on the wait.
-use crate::testing::test_support::test_support_wait_bounds::finished_within;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within;
 use std::path::PathBuf;
 
 /// A `commondir` that climbs out of the file system root names no directory,

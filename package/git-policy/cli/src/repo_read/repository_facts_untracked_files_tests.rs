@@ -23,7 +23,7 @@ use crate::repo_read::repository_facts_git_provider::{
     GitFacts,
     git_facts,
 };
-use crate::testing::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 /// A disposable repository,
 /// its real Git and its removal.
 use crate::testing::test_support::REAL_GIT;

@@ -21,7 +21,7 @@ use crate::repo_read::ref_files::tests::{
     Probe,
     probe,
 };
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -456,7 +456,7 @@ fn logging_stand_in(root: &Path) -> (GitContext, PathBuf) {
         "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\nexit 99\n",
         log.display()
     );
-    crate::testing::test_support::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         path.as_path(),
         content.as_bytes(),
     );

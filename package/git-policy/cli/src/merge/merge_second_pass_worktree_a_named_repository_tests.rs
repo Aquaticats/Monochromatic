@@ -37,7 +37,7 @@ use crate::merge::merge_second_pass::tests::{
 use crate::merge::merge_second_pass_worktree_resolution::Resolution;
 use crate::merge::merge_second_pass_worktree_watch::Watch;
 use crate::merge::merge_second_pass_worktree_watch::watch_before;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };

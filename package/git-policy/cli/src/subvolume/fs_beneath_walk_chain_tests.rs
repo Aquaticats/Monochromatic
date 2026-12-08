@@ -10,7 +10,7 @@ use crate::subvolume::fs_beneath_identity::{
 };
 use crate::subvolume::fs_beneath_mount_facts::mount_id_of;
 use crate::subvolume::fs_beneath_open::open_root;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -230,10 +230,10 @@ fn the_last_hop_crosses_a_real_mount_in_a_namespace_of_its_own() {
         // The inner half is this test binary in a mount namespace of its own, and its pass is this control's assertion.
         let environment: [(&str, &std::ffi::OsStr); 1] =
             [(MOUNT_SIDE_VARIABLE, std::ffi::OsStr::new("1"))];
-        crate::testing::child_test_process::passed(crate::testing::child_test_process::ChildTest {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: "subvolume::fs_beneath_walk_chain::tests::the_last_hop_crosses_a_real_mount_in_a_namespace_of_its_own",
             environment: environment.as_slice(),
-            running_program: Some(crate::testing::child_test_process::ProgramRunningTheTest {
+            running_program: Some(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ProgramRunningTheTest {
                 program: "unshare",
                 arguments_before_the_test_binary: &[
                     "--user",
@@ -243,7 +243,7 @@ fn the_last_hop_crosses_a_real_mount_in_a_namespace_of_its_own() {
                     "private",
                 ],
             }),
-            ..crate::testing::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         });
         return;
     }

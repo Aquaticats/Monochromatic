@@ -386,7 +386,7 @@ fn a_process_refused_the_writer_thread_says_which_limit_it_was_and_says_its_line
         module_path!(),
         "a_process_refused_the_writer_thread_says_which_limit_it_was_and_says_its_lines",
         || {
-            crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
                 module_path!(),
                 "a_process_refused_the_writer_thread_says_which_limit_it_was_and_says_its_lines",
                 || {
@@ -472,7 +472,7 @@ fn a_line_longer_than_the_stream_s_room_is_settled_at_once() {
         module_path!(),
         "a_line_longer_than_the_stream_s_room_is_settled_at_once",
         || {
-            crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
                 module_path!(),
                 "a_line_longer_than_the_stream_s_room_is_settled_at_once",
                 || {

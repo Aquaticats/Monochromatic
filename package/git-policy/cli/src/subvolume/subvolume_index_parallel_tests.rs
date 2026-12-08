@@ -24,7 +24,7 @@ use crate::subvolume::subvolume_index_refresh_of_every_worktree::{
     refresh_all_indexes_with,
 };
 use crate::subvolume::subvolume_test_support_fixtures::make_checkout;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -551,18 +551,18 @@ fn an_index_whose_rewrite_ended_without_a_result_is_not_promised_to_be_as_it_was
 fn a_report_that_says_an_index_could_not_be_started_leaves_no_job_that_can_rewrite_it() {
     // The body refuses every thread of the process it runs in, so it belongs to the child alone (issue 6496),
     // which this helper starts and never runs in this process.
-    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "a_report_that_says_an_index_could_not_be_started_leaves_no_job_that_can_rewrite_it",
         || {
             // A runtime with workers of its own, and a fixture made by a Git that is allowed to start.
-            crate::testing::no_threads_child_test_support::let_threads_start_again()
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::let_threads_start_again()
                 .expect("the process limit rises");
             crate::foundation::lazy_runtime::run_on_runtime(async {}).expect("the runtime");
             let (parent, root) = checkout_with_linked("index-could-not-be-started");
             // Every thread this process starts is refused now, so the run's first job, the preparation, is queued and
             //  cannot start, and no rewrite is ever asked for.
-            crate::testing::no_threads_child_test_support::refuse_threads_again()
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::refuse_threads_again()
                 .expect("the process limit falls");
             let ran: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
             let counter: Arc<AtomicUsize> = Arc::clone(&ran);
@@ -620,7 +620,7 @@ fn a_report_that_says_an_index_could_not_be_started_leaves_no_job_that_can_rewri
             // ```ts
             // const afterTheQueue = await runOnRuntime(() => runBlockingJobWithinTheBudget(() => {}));
             // ```
-            crate::testing::no_threads_child_test_support::let_threads_start_again()
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::let_threads_start_again()
                 .expect("the process limit rises again");
             let after_the_queue: Result<
                 Result<(), crate::foundation::blocking_job::BlockingJobError>,

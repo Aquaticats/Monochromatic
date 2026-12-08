@@ -495,7 +495,7 @@ fn the_places_and_the_excuse_name_sources_this_crate_builds() {
 #[test]
 fn the_scan_finds_a_planted_sentence() {
     let root: PathBuf =
-        crate::testing::disposable_test_folders::fixture("source-guard-marker-compiled-in");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("source-guard-marker-compiled-in");
     write_tree(
         root.as_path(),
         &[
@@ -515,5 +515,5 @@ fn the_scan_finds_a_planted_sentence() {
         vec![String::from("markers.rs:2")],
         "the planted sentence was not found on its own line, or the file the scan excuses was read"
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }

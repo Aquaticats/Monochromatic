@@ -573,7 +573,7 @@ fn a_stream_writer_on_a_file_writes_the_line() {
         std::fs::read_to_string(&path).expect("file"),
         "<6>monochromatic-git-policy-cli-service: ready at_ms=1\n"
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// One field of a native entry as journald reads it:

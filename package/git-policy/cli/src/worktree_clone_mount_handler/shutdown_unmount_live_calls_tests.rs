@@ -47,7 +47,7 @@ use std::sync::OnceLock;
 #[test]
 fn a_store_that_is_not_there_answers_the_same_refusal_twice() {
     let folder: std::path::PathBuf =
-        crate::testing::disposable_test_folders::fixture("late-store-absent")
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("late-store-absent")
             .join("store")
             .join("not-made");
     let store: StoreOpenedWhenRead = StoreOpenedWhenRead::at(folder.as_path());

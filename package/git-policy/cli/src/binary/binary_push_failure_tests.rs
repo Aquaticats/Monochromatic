@@ -40,7 +40,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     run_direct,
     run_wrapped,
 };
-use crate::test_process_owner::spawn_owned;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use git_policy_cli::foundation::iso_time::now_iso;
 use git_policy_cli::landing::claim_time::ClaimTime;
 use git_policy_cli::landing::service_work::CLAIM_LEASE;
@@ -817,7 +817,7 @@ fn a_deadline_notice_names_a_remedy_that_reaches_the_service() {
         &[("CLI_GIT_PUSH_DEADLINE_SECONDS", "1")],
     );
     let slow: PathBuf = setup.fixture.root.join("slow-receive-pack");
-    crate::support_fixture_directories::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         slow.as_path(),
         b"#!/bin/sh\nsleep 30\nexec git-receive-pack \"$@\"\n",
     );

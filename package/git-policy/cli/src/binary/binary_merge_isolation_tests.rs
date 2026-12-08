@@ -25,7 +25,7 @@ use super::commit::{
     wrapped_commit,
 };
 use crate::support_fixture_directories::fixture;
-use crate::support_fixture_directories::fixture_executable::executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::support_fixture_service::Fixture;
 use crate::support_native_git_command::direct;
 use crate::support_observation::{
@@ -44,7 +44,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
 };
-use crate::test_process_owner::spawn_owned;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use git_policy_cli::merge::merge_isolation_journal::{
     MergeIntent,
     write_merge_intent,
@@ -153,7 +153,7 @@ pub(super) fn copy_of(
     name: &str,
 ) -> PathBuf {
     let to: PathBuf = fixture.root.join(name);
-    crate::fixture_repository_copy::copy_a_fixture_repository(from, to.as_path(), None);
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_repository_copy::copy_a_fixture_repository(from, to.as_path(), None);
     return to;
 }
 

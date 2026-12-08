@@ -11,7 +11,7 @@ use super::*;
 use crate::merge::merge_isolation_a_merge_that_is_open::OTHER_OPERATIONS;
 /// The sentence that names the merge another command left open.
 use crate::merge::merge_isolation_open_merge_words::the_merge_that_is_open;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };

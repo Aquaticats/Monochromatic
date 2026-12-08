@@ -37,7 +37,7 @@ use crate::merge::merge_isolation_recovery_record::MergeRecoveryAction;
 use crate::merge::merge_isolation_recovery_records::recover_interrupted_merges;
 use crate::merge::merge_isolation_take_asides_finish::TakenOnDisk;
 use crate::merge::merge_isolation_the_merges_paths_judged::Judged;
-use crate::testing::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::{
     git_context,
@@ -571,7 +571,7 @@ fn a_ref_lookup_that_cannot_start_reports_the_install_already_found() {
     );
     // A Git that removes itself while the last judged file is read: the ref lookup that follows cannot start.
     let shim: PathBuf = world.parent.join("vanishing-git");
-    crate::testing::test_support::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         shim.as_path(),
         format!(
             "#!/bin/sh\nfor argument in \"$@\"; do\n  case \"$argument\" in\n    --path=gone.txt) rm --force -- '{shim}' ;;\n  esac\ndone\nexec {real} \"$@\"\n",

@@ -14,17 +14,17 @@ use super::{
     process_working_inside,
     started_before,
 };
-use crate::testing::child_test_process::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::{
     ChildTest,
     started as start_the_test_binary,
 };
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     A_HIDDEN_PROGRAMS_UNLISTED_NAME,
     fixture,
     saying_its_program_is,
 };
-use crate::testing::test_process_owner::spawn_owned;
-use crate::testing::test_support::test_support_wait_bounds::wait_until;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until;
 use crate::worktree::worktree_process_inside_answers::{
     WorkingFolder,
     WorkingProcess,
