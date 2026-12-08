@@ -1564,6 +1564,162 @@ under the section named.
   the rule of `AGENTS.md` on a command's own scope names four properties and no swap cap.
   The driver round that merged as `1086f2c2f5` wrote a rule of 21 words for it
   and changed neither file.
+- Recorded at 2026-12-08T17:00:21-05:00:
+  a ruling for every merge owner of a round of Rust.
+  `main` moves every few minutes,
+  and a round that merged it after its whole test run was sent back to run again.
+  For a round that changed test files of one test target only,
+  a whole run on an older commit of its own branch is now read and not made again,
+  under four conditions the merge owner shows:
+  the diff is those test files alone;
+  the round's own files differ from the run's commit in comments only;
+  check and clippy stand on the tip;
+  and the filtered run of the changed tests stands on the tip.
+  The first use merged the queued-push controls as `5792a15c72`.
+  What no run covers is said in that merge message.
+- The round that continues a run whose unit was killed was read and held.
+  Its refusal of a run that still runs does not fire for a round named `pi-` once the launcher is gone.
+  Nobody has met it;
+  met,
+  a second agent starts in the same worktree.
+  So it gets the cheapest safe change and one control,
+  and the round runs again for that.
+- The second tool round of the move was started on top of the first,
+  which was at its merge read,
+  and not after it.
+- Nobody has built a tree the mover made.
+  A round was queued that makes the whole move once on a clone,
+  builds it once on a rented machine,
+  and sorts the compiler's errors by their cause in the tool.
+  It commits nothing.
+- The round that built `main`'s tip ended.
+  By its logs `main` as of `644f3ac218` builds for every target
+  and passes both test targets whole;
+  a merge owner is reading it.
+- Three rounds that moved items to end pairs of folders have ended,
+  and none ended a pair:
+  eight pairs briefed,
+  none gone.
+  The count of 30 pairs that rounds in flight end rests on the same unmeasured reasoning
+  and is withdrawn.
+  The second read-only round measures every move on an export before it briefs one.
+- The round of two placement rows reports the command reading two pairs fewer.
+  Its merge owner measures that on two exports before the session says so.
+- The rented machine tool's last round merged as `0ea7c09efc`.
+  Two states its merge owner named get a stated sentence and no round.
+  When a step fails and the listing cannot be read,
+  the tool says to run the same call again and names no destroy command;
+  that call ends every machine of the prefix.
+  On a call that ends 1 the closing sentence is followed by stack frames;
+  a round reads the whole error output.
+- The driver round on the plugin rebuild's sentences was held for an account name in a code example.
+  The value is the generic placeholder word,
+  so the session ruled it no private name and the round merges.
+- A question waits for the owner,
+  because it needs `sudo`:
+  one line in the local file of the `git` AppArmor profile,
+  `owner @{PROC}/@{pid}/cmdline r,`,
+  and a reload.
+  A Git hook under that profile cannot read another process's command line today.
+  The merged control reads `stat` and does not need the line.
+- One unit test of the wrapper's tools has been red on `main` since the first lift.
+  It looks for the lifted library's files inside the crate.
+  A round was queued that makes it read them where the lift put them.
+- Recorded at 2026-12-08T17:29:19-05:00:
+  round 9 is sized by measurement before more of it is briefed.
+  A read-only round applied every cut it could verify and measured what is left:
+  44 pairs of folders,
+  one loop of 93 target folders,
+  and 168 rings of three or more folders that hold no pair.
+  Ending every pair therefore does not end the loop.
+  A second read-only round computes the smallest set of uses whose end leaves no loop,
+  applies it on an export until the command reads none,
+  and reports the size.
+  The session gives no forecast for round 9 before that.
+- That round's six briefs are queued,
+  each with a patch measured on an export.
+  One of them found its pair already gone and stopped without a change.
+- The round of four items into two service files is closed without a merge.
+  Its one move raised a pair's uses from 2 to 5 and ended none;
+  a second run could only take the move back.
+  Its measured refusals went to the sizing round.
+- The round of two placement rows merged as `870e83180c`.
+  The command prints 70 pairs on `main` after it.
+- One of those 70 is not in the code.
+  Since `99c6d34038` the command's reader places 23 files in another folder than the mover does,
+  and one misplaced index file makes a pair.
+  The session first told the owner that pair was real,
+  from a merge owner's first reading,
+  and corrected it when that owner did.
+  A round was queued that makes the reader call the mover's placing
+  and widens the control to every source file.
+- The conversion candidate's file is placed with the conversion of the main checkout.
+  Its merge owner calls that row arguable by the two folders' sentences alone;
+  it follows the session's reading of 04:34 for the inspection file.
+  A veto puts the row back,
+  and the pair returns.
+- The fix of the branch scan's listing rule was read and sent back.
+  It let through a listing row quoted at the end of a sentence
+  and a row cut short inside its size or place,
+  both of which the rule on `main` refuses.
+  Nobody has met either;
+  for a privacy guard each gets its small mend and one control.
+- Three limits of the rule on `main` itself were named and get a round after that merge:
+  it reads only from a line's first character,
+  it passes a row with neither size nor place,
+  and it does not read the rows a second tool prints.
+- The fold of the commit command's folder into the landing's was measured and not made:
+  it ends six pairs and opens three.
+  The session decides it from the sizing round's result.
+- The trial move that is built once was told to use the second tool round's mends,
+  so that its build counts no error that is already mended.
+- Recorded at 2026-12-08T17:47:51-05:00:
+  round 9 ends only when no loop between target folders is left,
+  of any length.
+  The linter's folder rule reports folders that use each other directly or through others,
+  and 328 of the 514 tolerated `uses` lines have no line in the other direction.
+  The plan's sentence of 02:06 that let a loop of three or more folders stay was the session's own and wrong;
+  it is corrected in place by `b26b71f679`.
+- The count of pairs was never round 9's measure,
+  and the session reported it as if it were.
+  The pairs on `main` went from 73 to 69 today;
+  the loop held 109 of 125 target folders throughout.
+  From now a round of round 9 is graded on the count of folders in the loop.
+- A question only the owner can answer,
+  kept here and not asked while the split is unfinished:
+  whether a loop of three or more folders in which no two are a pair may stay.
+  A yes loosens the linter's folder rule or changes round 9's measure.
+  The session did not adopt it.
+- The sizing round computed that 93 uses between folders must end before no loop is left,
+  or 121 with the plan's order of groups kept.
+  It measured none of them to the end.
+  The session gives no forecast for round 9.
+- Its two briefs are not queued.
+  One waits for a round that ended with no commit and can never merge,
+  and both wait for the placement the next round computes.
+- Whether the plan's order of groups is kept is not decided.
+  The sizing round's two sentences on it contradict each other,
+  and the next round measures both in files.
+- The command reads 7 of 2,562 release files in a loop between files,
+  so the loop between folders comes from how files are put into folders.
+  A read-only round was started that computes the fewest files to place anew
+  and measures that placement to the end with the command on an export.
+- The every-folder dry run is no evidence that the move can be made.
+  A trial made the real move on a clone:
+  the sweep stops three times,
+  7 of 70 folders moved,
+  and the moved part does not compile.
+  The session had told the owner the dry run refused nothing but three test files,
+  as if that were the move's state.
+- The move's gate is now a real sweep on a clone that ends without a stop
+  and passes the check for every target.
+  One round owns that loop,
+  started on top of the second tool round's branch.
+- The round that would move the refused thread's sentence found its pair already gone
+  and changed nothing.
+- The session's records tool left a refused edit in the file once,
+  because the wrapper refuses `git checkout` with paths in the main checkout.
+  The tool now puts the file back from the text it read before its edit.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
