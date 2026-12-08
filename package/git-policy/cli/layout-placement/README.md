@@ -176,3 +176,11 @@ are measured in
 The tool that moves the files reads the planning data,
 the rules and these rows,
 and refuses a file that none of them places.
+It reads `the-group-of-each-target-folder.json` for the shelf a target folder stands under,
+and `the-libraries-the-split-lifts.json` for the crate names it may place a file under,
+and it writes the path each file takes from those two files:
+a folder of a group stands under its shelf,
+an entry of one folder stands in `src/` itself,
+a lifted library's folders stand under the folder its name is spelled as,
+and a folded library's folders stand under the shelf its own row gives,
+so a folded name has no interim folder and no folder is named for it.
