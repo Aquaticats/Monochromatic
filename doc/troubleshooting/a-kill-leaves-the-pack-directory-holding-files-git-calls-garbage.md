@@ -65,12 +65,20 @@ and the source read is the `v2.56.1` tag of `git/git`.
   name.
 - `pack-<checksum>.mtimes` is a finished mtimes file whose pack the same read no longer sees.
   It is counted
-  because `odb/source-packed.c`'s `report_pack_garbage` groups names by their stem
-  (`odb/source-packed.c:730` to `odb/source-packed.c:760`),
-  and a group of one is reported.
+  because `odb/source-packed.c`'s `report_pack_garbage` (`odb/source-packed.c:714`)
+  groups names by their stem,
+  cut at the last dot (`odb/source-packed.c:737`),
+  and a group that holds neither a `.pack` nor an `.idx` is reported.
 - `multi-pack-index.d` is the folder an incremental chain stands in,
   exempted by name at
-  `odb/source-packed.c:776`.
+  `odb/source-packed.c:771` to `odb/source-packed.c:772`,
+  and the names ending in `.idx`,
+  `.rev`,
+  `.pack`,
+  `.bitmap`,
+  `.keep`,
+  `.promisor` and `.mtimes` are the ones collected for that grouping
+  (`odb/source-packed.c:776` to `odb/source-packed.c:784`).
 
 ## The files Git counts, measured
 
