@@ -31,6 +31,7 @@ import { readSecretValuesOfThisMachine, } from './secret-values-of-this-machine.
 import { secretValuesOrNoRun, } from './secret-values-or-no-run.ts';
 import { maskingExtensionArguments, } from './secret-values-handed-to-pi.ts';
 import { noteSocketProblemOfTheTemporaryFolder, } from './temporary-folder-of-a-run.ts';
+import { droppedTextOf, } from './the-tail-of-a-session-a-run-resumes.ts';
 import type { TemporaryFolderOfARun, } from './what-a-run-settles-before-it-starts-pi.ts';
 
 /**
@@ -122,10 +123,17 @@ async function maskTheSessionThisRunWasGiven(
       cause: resumed.problem,
     },);
   }
+  /**
+   What the cut left behind, when the file ended mid-turn.
+   */
+  const dropped = ('path' in resumed) ? resumed.dropped : undefined;
   record.note({
     kind: 'session_resumed',
     copy: ('path' in resumed) ? resumed.path : null,
     masked: ('path' in resumed) ? 'into-a-copy' : 'no-session-file',
+    // The run's own log says what the continuation leaves behind, so a reader of a run that started without the turn the killed
+    // run never finished can see that it did, and which shape the file ended with.
+    ...((dropped === undefined) ? {} : { dropped: droppedTextOf({ dropped, },) }),
   },);
   return ('path' in resumed) ? resumed : { absent: true, };
 }

@@ -1673,6 +1673,53 @@ under the section named.
   The session decides it from the sizing round's result.
 - The trial move that is built once was told to use the second tool round's mends,
   so that its build counts no error that is already mended.
+- Recorded at 2026-12-08T17:47:51-05:00:
+  round 9 ends only when no loop between target folders is left,
+  of any length.
+  The linter's folder rule reports folders that use each other directly or through others,
+  and 328 of the 514 tolerated `uses` lines have no line in the other direction.
+  The plan's sentence of 02:06 that let a loop of three or more folders stay was the session's own and wrong;
+  it is corrected in place by `b26b71f679`.
+- The count of pairs was never round 9's measure,
+  and the session reported it as if it were.
+  The pairs on `main` went from 73 to 69 today;
+  the loop held 109 of 125 target folders throughout.
+  From now a round of round 9 is graded on the count of folders in the loop.
+- A question only the owner can answer,
+  kept here and not asked while the split is unfinished:
+  whether a loop of three or more folders in which no two are a pair may stay.
+  A yes loosens the linter's folder rule or changes round 9's measure.
+  The session did not adopt it.
+- The sizing round computed that 93 uses between folders must end before no loop is left,
+  or 121 with the plan's order of groups kept.
+  It measured none of them to the end.
+  The session gives no forecast for round 9.
+- Its two briefs are not queued.
+  One waits for a round that ended with no commit and can never merge,
+  and both wait for the placement the next round computes.
+- Whether the plan's order of groups is kept is not decided.
+  The sizing round's two sentences on it contradict each other,
+  and the next round measures both in files.
+- The command reads 7 of 2,562 release files in a loop between files,
+  so the loop between folders comes from how files are put into folders.
+  A read-only round was started that computes the fewest files to place anew
+  and measures that placement to the end with the command on an export.
+- The every-folder dry run is no evidence that the move can be made.
+  A trial made the real move on a clone:
+  the sweep stops three times,
+  7 of 70 folders moved,
+  and the moved part does not compile.
+  The session had told the owner the dry run refused nothing but three test files,
+  as if that were the move's state.
+- The move's gate is now a real sweep on a clone that ends without a stop
+  and passes the check for every target.
+  One round owns that loop,
+  started on top of the second tool round's branch.
+- The round that would move the refused thread's sentence found its pair already gone
+  and changed nothing.
+- The session's records tool left a refused edit in the file once,
+  because the wrapper refuses `git checkout` with paths in the main checkout.
+  The tool now puts the file back from the text it read before its edit.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
