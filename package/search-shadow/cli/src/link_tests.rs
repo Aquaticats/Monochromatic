@@ -476,9 +476,12 @@ fn a_programs_own_path_is_named_when_no_current_link_leads_to_it() {
 ///     so a link that names it resolves to the next tool on PATH instead,
 ///     unshadowed,
 ///     with none of this shadow's refusals (issue 6772).
-///     The check reads what `link_shadows` wrote rather than what `surviving_target` answered,
-///     so a writer that hands the link function the program's own path fails it,
-///     even while the path choice inside `surviving_target` is right.
+///     The check hands `link_shadows` what `surviving_target` answered and reads the link that was written,
+///     so it holds those two functions together.
+///     It does not see which path `cli.rs` hands the writer:
+///     the fixture control in `tests/shim.rs`,
+///     `every_link_of_two_installs_resolves_after_the_older_folder_goes`,
+///     holds that.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
