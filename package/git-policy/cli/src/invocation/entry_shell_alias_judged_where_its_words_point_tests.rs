@@ -38,7 +38,6 @@ use crate::invocation::action::Action;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
-
 };
 /// The child a control runs its body in when the control needs an environment of its own.
 use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;

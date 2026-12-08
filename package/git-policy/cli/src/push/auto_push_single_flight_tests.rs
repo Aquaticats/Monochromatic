@@ -5,7 +5,6 @@ use crate::push::one_push_attempt_and_its_failure::SingleFlightError;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
-
 };
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use std::path::Path;

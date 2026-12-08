@@ -58,7 +58,6 @@ use crate::service::service_units_of_removed_worktrees::stop_units_of_gone_workt
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
-
 };
 use crate::testing::test_support::git_context;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;

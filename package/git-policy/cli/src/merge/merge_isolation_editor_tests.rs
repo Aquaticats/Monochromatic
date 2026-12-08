@@ -19,7 +19,6 @@ use crate::merge::merge_isolation_editor_words::editor_words;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
-
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;

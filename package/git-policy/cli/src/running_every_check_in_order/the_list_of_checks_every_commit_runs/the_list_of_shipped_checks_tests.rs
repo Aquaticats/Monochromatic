@@ -87,7 +87,6 @@ use crate::command::rule_shared_remote_messages::shared_remote_settings_message;
 use crate::testing::test_support::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
-
 };
 use crate::worktree::worktree_identity::WorktreeIdentity;
 use std::ffi::OsString;
