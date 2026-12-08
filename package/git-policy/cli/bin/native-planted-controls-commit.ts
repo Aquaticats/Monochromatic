@@ -13,24 +13,24 @@ import type { PlantedControl } from './native-planted-controls.ts';
 export const plantedCommitControls: readonly PlantedControl[] = [
   {
     name: 'strict reverse check line match guard',
-    file: 'src/shadow/replay_reverse_apply.rs',
+    file: 'src/a_hidden_copy_of_git_data_for_preparing_commits/replaying_changes_onto_new_commits/replay_reverse_apply.rs',
     from: 'if !incomplete_last || match_end {',
     to: 'if true {',
-    failing: 'shadow::replay_reverse_apply::tests::an_incomplete_preimage_line_matches_past_whitespace_when_not_anchored',
+    failing: 'a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_reverse_apply::tests::an_incomplete_preimage_line_matches_past_whitespace_when_not_anchored',
   },
   {
     name: 'patch hunk count for removals',
-    file: 'src/shadow/replay_patch.rs',
+    file: 'src/a_hidden_copy_of_git_data_for_preparing_commits/replaying_changes_onto_new_commits/replay_patch.rs',
     from: 'if marker != b\'+\' {',
     to: 'if true {',
-    failing: 'shadow::replay_patch::tests::a_removal_after_an_addition_still_counts_the_old_side',
+    failing: 'a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_patch::tests::a_removal_after_an_addition_still_counts_the_old_side',
   },
   {
     name: 'subsumption text verdict per path',
-    file: 'src/shadow/replay_subsumption.rs',
+    file: 'src/a_hidden_copy_of_git_data_for_preparing_commits/replaying_changes_onto_new_commits/replay_subsumption.rs',
     from: 'text.contains(&entry.path)',
     to: 'false',
-    failing: 'shadow::replay_subsumption::tests::the_scenario_settles_each_path_by_its_rule',
+    failing: 'a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_subsumption::tests::the_scenario_settles_each_path_by_its_rule',
   },
   {
     name: "the all flag is removed from the commit region",
@@ -56,19 +56,19 @@ export const plantedCommitControls: readonly PlantedControl[] = [
     name: "a branch base is written to the shadow branch",
     // The write moved to `shadow_ref_write.rs` when the ref snapshot's reading and writing became two files
     // (`7592e20235`), and the reference name is read as bytes since `9a06be8d0e`.
-    file: "src/shadow/shadow_ref_write.rs",
+    file: "src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/shadow_ref_write.rs",
     from: "            if let Base::Commit(oid) = base {\n                let target: Vec<u8> = end_of_symbolic_chain(refs, reference.bytes())?;",
     to: "            if let Base::Commit(oid) = &Base::Unborn {\n                let target: Vec<u8> = end_of_symbolic_chain(refs, reference.bytes())?;",
-    failing: "shadow::shadow_ref_write::tests::files_shadow_snapshots_refs_and_points_head_at_the_branch",
+    failing: "a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_ref_write::tests::files_shadow_snapshots_refs_and_points_head_at_the_branch",
   },
   {
     name: "a linked worktree keeps its info directory private",
-    file: "src/shadow/shadow_links.rs",
+    file: "src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/shadow_links.rs",
     from: "if !mixed_info {",
     to: "if false {",
     // `shared_entries_link_and_private_entries_stay_absent` became `only_the_named_shared_entries_link` when the
     // shadow came to link a named list of entries (`664f516ab1`); it still links the real `info` and fails here.
-    failing: "shadow::shadow_links::tests::only_the_named_shared_entries_link",
+    failing: "a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_links::tests::only_the_named_shared_entries_link",
   },
   {
     name: "the sequencer is copied into the shadow",
@@ -79,10 +79,10 @@ export const plantedCommitControls: readonly PlantedControl[] = [
   },
   {
     name: "the repository extensions are copied into the shadow config",
-    file: "src/shadow/shadow_config.rs",
+    file: "src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/shadow_config.rs",
     from: "if !format.extensions.is_empty() {",
     to: "if false {",
-    failing: "shadow::shadow_config::tests::config_copies_extensions_before_the_include",
+    failing: "a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_config::tests::config_copies_extensions_before_the_include",
   },
   {
     name: "amend wins over the conclusion markers",
@@ -102,10 +102,10 @@ export const plantedCommitControls: readonly PlantedControl[] = [
   },
   {
     name: "a missing shared info directory is tolerated",
-    file: "src/shadow/shadow_links.rs",
+    file: "src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/shadow_links.rs",
     from: "        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}",
     to: "        Err(error) if false => {}",
-    failing: "shadow::shadow_links::tests::linked_worktree_without_a_shared_info_directory_still_links",
+    failing: "a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_links::tests::linked_worktree_without_a_shared_info_directory_still_links",
   },
   {
     name: 'signal relay sender check',

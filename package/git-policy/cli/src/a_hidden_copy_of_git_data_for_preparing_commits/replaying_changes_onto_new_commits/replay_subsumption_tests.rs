@@ -8,7 +8,7 @@
 //! and capture-ordered paths.
 
 use super::*;
-use crate::shadow::replay_shared_paths::list_shared_paths;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_shared_paths::list_shared_paths;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,

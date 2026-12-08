@@ -86,10 +86,10 @@ export const plantedEntryControls: readonly PlantedControl[] = [
   },
   {
     name: 'the shadow config leaves a hook event on',
-    file: 'src/shadow/shadow_config.rs',
+    file: 'src/a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/shadow_config.rs',
     from: String.raw`        config.extend_from_slice(format!("[hook \"{event}\"]\n\tenabled = false\n").as_bytes());`,
     to: String.raw`        config.extend_from_slice(format!("[hook \"{event}\"]\n\tenabled = true\n").as_bytes());`,
-    failing: 'shadow::shadow_config::tests::the_shadow_config_switches_every_hook_event_off_after_the_include',
+    failing: 'a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_config::tests::the_shadow_config_switches_every_hook_event_off_after_the_include',
   },
   {
     name: 'the native commit names a hooks directory that can exist',

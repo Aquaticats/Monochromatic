@@ -19,7 +19,7 @@ use crate::commit::capture_invocation::InvocationLayout;
 /// for a file that names one.
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of;
 /// Format copy and the config bytes.
-use crate::shadow::shadow_config::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_config::{
     RepositoryFormat,
     format_shadow_config,
     read_repository_format,

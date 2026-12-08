@@ -42,13 +42,13 @@ use crate::health::hooks_path_values::without_the_terminator;
 /// What a commit request names,
 /// and the facts a shadow is made from.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::CommitRequest;
-use crate::shadow::shadow_config::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_config::{
     RepositoryFormat,
     read_repository_format,
 };
-use crate::shadow::shadow_create_template::ShadowTemplate;
-use crate::shadow::shadow_git::REPOSITORY_REDIRECT_VARIABLES;
-use crate::shadow::shadow_pool::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_template::ShadowTemplate;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_git::REPOSITORY_REDIRECT_VARIABLES;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool::{
     POOL_LIMIT,
     fill,
     members,

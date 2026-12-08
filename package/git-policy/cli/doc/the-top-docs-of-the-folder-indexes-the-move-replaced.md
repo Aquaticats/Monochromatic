@@ -207,3 +207,15 @@ The commit `refactor(cli): the source folder service moves into the folders the 
 //! the two sockets a service stops,
 //! over `systemd_dbus_the_calls_a_stop_asks.rs`.
 ````
+
+### `shadow/mod.rs`
+
+The commit `refactor(cli): the source folder shadow moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  The shadow repository and the replay of captured changes onto it.
+//! Why:
+//!  Commit preparation works on a shadow,
+//!  so its helpers stay together.
+````

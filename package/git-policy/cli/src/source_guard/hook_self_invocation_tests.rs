@@ -167,14 +167,14 @@ const MAIN_CODE: &[&str] = &[
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const COMMIT_PATH_SCOPE = ['commit/', 'landing/', 'health/external_hooks.rs', 'invocation/hooks_off.rs', 'shadow/shadow_config.rs'];
+/// const COMMIT_PATH_SCOPE = ['commit/', 'landing/', 'health/external_hooks.rs', 'invocation/hooks_off.rs', 'a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/shadow_config.rs'];
 /// ```
 const COMMIT_PATH_SCOPE: &[&str] = &[
     "commit/",
     "landing/",
     "health/external_hooks.rs",
     "invocation/hooks_off.rs",
-    "shadow/shadow_config.rs",
+    "a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/shadow_config.rs",
 ];
 
 /// What:
@@ -185,12 +185,12 @@ const COMMIT_PATH_SCOPE: &[&str] = &[
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const COMMIT_PATH_FILES_OUTSIDE_THE_FOLDERS = ['health/external_hooks.rs', 'invocation/hooks_off.rs', 'shadow/shadow_config.rs'];
+/// const COMMIT_PATH_FILES_OUTSIDE_THE_FOLDERS = ['health/external_hooks.rs', 'invocation/hooks_off.rs', 'a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/shadow_config.rs'];
 /// ```
 const COMMIT_PATH_FILES_OUTSIDE_THE_FOLDERS: &[&str] = &[
     "health/external_hooks.rs",
     "invocation/hooks_off.rs",
-    "shadow/shadow_config.rs",
+    "a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/shadow_config.rs",
 ];
 
 /// What:

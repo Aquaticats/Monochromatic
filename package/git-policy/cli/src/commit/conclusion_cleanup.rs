@@ -21,7 +21,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 /// Debug diagnostics.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Shadow commands.
-use crate::shadow::shadow_git::shadow_request;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_git::shadow_request;
 /// The fail-closed recovery failure.
 use crate::transaction::recovery_error::{
     RecoveryError,

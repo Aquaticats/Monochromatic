@@ -40,7 +40,7 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
 use crate::starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 use crate::repo_read::repository_facts_git_provider::git_facts;
-use crate::shadow::shadow_create::create_shadow_repository;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create::create_shadow_repository;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::test_support::REAL_GIT;
 use crate::testing::disposable_test_folders::{fixture, remove};

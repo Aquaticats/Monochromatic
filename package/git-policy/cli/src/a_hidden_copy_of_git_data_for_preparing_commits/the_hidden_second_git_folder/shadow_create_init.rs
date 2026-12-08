@@ -16,13 +16,13 @@
 //! ```
 
 /// The facts a start of `init` makes the shadow from.
-use crate::shadow::shadow_create_template::ShadowTemplate;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_template::ShadowTemplate;
 /// The variables the real repository's redirects name,
 /// removed so the shadow's `init` cannot be sent elsewhere.
-use crate::shadow::shadow_git::REPOSITORY_REDIRECT_VARIABLES;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_git::REPOSITORY_REDIRECT_VARIABLES;
 /// The attempt one start of `init` is,
 /// counted for the controls and read by a control's Git stand-in.
-use crate::shadow::shadow_init_attempts::note_init_attempt;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_init_attempts::note_init_attempt;
 use crate::transaction::transaction_git::{
     checked_from,
     run_git,

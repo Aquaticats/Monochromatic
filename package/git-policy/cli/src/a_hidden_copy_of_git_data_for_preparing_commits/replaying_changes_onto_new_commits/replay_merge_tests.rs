@@ -162,7 +162,7 @@ fn overlapping_hunks_conflict_and_name_their_paths() {
 #[test]
 fn a_conflict_over_a_name_that_is_not_utf8_reports_its_exact_bytes() {
     if !in_a_fixture_root_taking_any_name(
-        "shadow::replay_merge::tests::a_conflict_over_a_name_that_is_not_utf8_reports_its_exact_bytes",
+        "a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_merge::tests::a_conflict_over_a_name_that_is_not_utf8_reports_its_exact_bytes",
     ) {
         return;
     }
@@ -193,7 +193,7 @@ fn a_conflict_over_a_name_that_is_not_utf8_reports_its_exact_bytes() {
 #[test]
 fn conflicting_names_are_sorted_by_their_bytes() {
     if !in_a_fixture_root_taking_any_name(
-        "shadow::replay_merge::tests::conflicting_names_are_sorted_by_their_bytes",
+        "a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_merge::tests::conflicting_names_are_sorted_by_their_bytes",
     ) {
         return;
     }

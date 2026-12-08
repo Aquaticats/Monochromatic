@@ -52,7 +52,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
     warn,
 };
 use crate::the_background_commit_helper::the_service_program::service_unit_folders_and_the_worktree_of_an_instance::worktree_is_gone;
-use crate::shadow::shadow_pool::pool_root_for;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool::pool_root_for;
 use std::path::{
     Path,
     PathBuf,
@@ -160,7 +160,7 @@ pub(crate) fn clear_the_pool_of_a_removed_worktree_with(
     // The path is the wrapper's own or the removal takes nothing:
     // the tree this finds is renamed out of its name and deleted,
     // so a link there would delete whatever tree it names.
-    if !crate::shadow::shadow_pool_sweeps::the_pool_path_is_the_wrappers_own(pool.as_path()) {
+    if !crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool_sweeps::the_pool_path_is_the_wrappers_own(pool.as_path()) {
         debug(
             TAG,
             format!(
@@ -194,7 +194,7 @@ pub(crate) fn clear_the_pool_of_a_removed_worktree_with(
     // The drawn folder of the same worktree is swept entry by entry and never taken out of its name: a tree a commit is
     //  running in is used where it stands, and the removal of the worktree must leave it for that commit's own Git.
     //  Nothing renews a tree whose command stopped, so the age rule is what collects those.
-    let drawn: Vec<PathBuf> = crate::shadow::shadow_drawn::sweep_drawn_of(
+    let drawn: Vec<PathBuf> = crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn::sweep_drawn_of(
         common_dir,
         git_dir,
         std::time::SystemTime::now(),

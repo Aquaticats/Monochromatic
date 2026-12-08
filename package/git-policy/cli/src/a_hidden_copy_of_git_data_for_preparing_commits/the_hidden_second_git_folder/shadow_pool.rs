@@ -56,16 +56,16 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 /// beside the repository scratch directory.
 use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_and_the_one_before::wrapper_names_old_and_new::SHADOW_POOL_FOLDER;
 /// The facts a creation is made from.
-use crate::shadow::shadow_create_template::ShadowTemplate;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_template::ShadowTemplate;
 /// The creation without a commit's own parts.
-use crate::shadow::shadow_create_the_commit_free_parts::create_shadow_template;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_the_commit_free_parts::create_shadow_template;
 /// Whether a worktree's shadows can be taken from a pool at all.
-use crate::shadow::shadow_links::keeps_its_own_info;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_links::keeps_its_own_info;
 /// What a member must be for this invocation.
-use crate::shadow::shadow_pool_member::refusal;
-use crate::shadow::shadow_pool_sweeps::pool_key;
-use crate::shadow::shadow_pool_sweeps::the_pool_path_is_the_wrappers_own;
-use crate::shadow::shadow_pool_sweeps::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool_member::refusal;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool_sweeps::pool_key;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool_sweeps::the_pool_path_is_the_wrappers_own;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool_sweeps::{
     FILLING_PREFIX,
     sweep_abandoned,
 };

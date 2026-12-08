@@ -268,7 +268,11 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         1,
         "own-record",
     ),
-    ("shadow/shadow_pool_member.rs", 1, "person-path"),
+    (
+        "a_hidden_copy_of_git_data_for_preparing_commits/the_hidden_second_git_folder/shadow_pool_member.rs",
+        1,
+        "person-path",
+    ),
     (
         "standards_review/standards_review_append.rs",
         2,

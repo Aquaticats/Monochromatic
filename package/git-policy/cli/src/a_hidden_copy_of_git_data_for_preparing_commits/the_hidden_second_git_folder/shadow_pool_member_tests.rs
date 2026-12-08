@@ -4,8 +4,8 @@
 
 use super::*;
 use crate::commit::commit_build_part_durations::BuildPartClock;
-use crate::shadow::shadow_create_template::ShadowTemplate;
-use crate::shadow::shadow_create_the_commit_free_parts::create_shadow_template;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_template::ShadowTemplate;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_the_commit_free_parts::create_shadow_template;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -270,7 +270,7 @@ fn a_claim_asks_one_link_question_of_each_shared_entry() {
     let root: PathBuf = fixture("shadow-pool-member-questions");
     let repo: PathBuf = repository_of(root.as_path());
     let template: ShadowTemplate = template_of(repo.as_path());
-    let (shared, _) = crate::shadow::shadow_links::shared_entries_of(
+    let (shared, _) = crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_links::shared_entries_of(
         template.common_dir.as_path(),
         template.git_dir.as_path(),
     )

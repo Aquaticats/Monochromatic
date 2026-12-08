@@ -27,7 +27,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::names_this_release_an
 /// The absent hooks directory the wrapper's own overrides use.
 use crate::invocation::hooks_off::NO_HOOKS_DIRECTORY;
 /// The two names the wrapper's shadow hooks-off path spells.
-use crate::shadow::shadow_git::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_git::{
     SHADOW_NO_HOOKS_NAME,
     SHADOW_ROOT_NAME,
 };

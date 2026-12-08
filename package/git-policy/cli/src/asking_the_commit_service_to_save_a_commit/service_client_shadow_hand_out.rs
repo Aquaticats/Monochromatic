@@ -39,9 +39,9 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_be
 /// Where the service listens.
 use crate::the_background_commit_helper::the_service_program::service_server_socket_binding::Bind;
 /// The facts a creation is made from.
-use crate::shadow::shadow_create_template::ShadowTemplate;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_template::ShadowTemplate;
 /// Whether an answer names a tree of this worktree's drawn folder.
-use crate::shadow::shadow_drawn::is_a_drawn_tree;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn::is_a_drawn_tree;
 /// The connection and the reader over it.
 use std::io::BufReader;
 /// The bytes of one line.

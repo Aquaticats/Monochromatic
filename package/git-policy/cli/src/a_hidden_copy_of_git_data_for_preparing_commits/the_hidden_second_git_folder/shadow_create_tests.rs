@@ -11,12 +11,12 @@ use crate::commit::capture_invocation::{
 };
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of;
 #[cfg(test)]
-use crate::shadow::shadow_create_init::SHADOW_CREATION_ATTEMPTS;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_init::SHADOW_CREATION_ATTEMPTS;
 #[cfg(test)]
-use crate::shadow::shadow_create_init::start_was_cut_or_refused;
-use crate::shadow::shadow_create_private_storage::ensure_private_directory;
-use crate::shadow::shadow_git::shadow_request;
-use crate::shadow::shadow_init_attempts::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_init::start_was_cut_or_refused;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_private_storage::ensure_private_directory;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_git::shadow_request;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_init_attempts::{
     clear_the_planted_cut,
     cut_the_first_init_attempt_at,
     init_attempts,
@@ -223,7 +223,7 @@ fn shadow_links_shared_entries_and_keeps_private_ones_out() {
 #[test]
 fn the_alternates_keep_a_path_that_is_not_text() {
     if !in_a_fixture_root_taking_any_name(
-        "shadow::shadow_create::tests::the_alternates_keep_a_path_that_is_not_text",
+        "a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create::tests::the_alternates_keep_a_path_that_is_not_text",
     ) {
         return;
     }
@@ -454,7 +454,7 @@ fn sha256_and_reftable_repositories_get_matching_shadows() {
 #[test]
 fn a_reftable_shadow_is_made_at_a_path_that_is_not_text() {
     if !in_a_fixture_root_taking_any_name(
-        "shadow::shadow_create::tests::a_reftable_shadow_is_made_at_a_path_that_is_not_text",
+        "a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create::tests::a_reftable_shadow_is_made_at_a_path_that_is_not_text",
     ) {
         return;
     }
@@ -795,7 +795,7 @@ fn reftable_with_hanging_init(
         shim.as_path(),
         format!(
             "#!/bin/sh\nfor argument in \"$@\"; do last=\"$argument\"; if [ \"$argument\" = init ]; then is_init=1; fi; done\nif [ -n \"$is_init\" ]; then\n  if [ \"${variable}\" -le {hang} ]; then mkdir -p \"$last\"; : > \"$last/PARTIAL\"; exec sleep 600; fi\n  if [ \"${variable}\" -gt {hang} ]; then sleep {second_start_seconds}; fi\nfi\nexec /usr/bin/git \"$@\"\n",
-            variable = crate::shadow::shadow_init_attempts::INIT_ATTEMPT_VARIABLE,
+            variable = crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_init_attempts::INIT_ATTEMPT_VARIABLE,
             second_start_seconds = THE_START_MADE_AGAIN_TAKES.as_secs_f64(),
         )
         .as_bytes(),
@@ -907,7 +907,7 @@ fn a_shadow_whose_init_is_cut_every_time_fails_after_the_attempts_and_leaves_not
         "an attempt ended before its ceiling, which a cut of this control's plant cannot do: {waited:?}"
     );
     assert!(waited < std::time::Duration::from_secs(60), "{waited:?}");
-    let shadow: PathBuf = crate::shadow::shadow_git::shadow_repository_path(
+    let shadow: PathBuf = crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_git::shadow_repository_path(
         reftable.join(".git").as_path(),
         TRANSACTION,
     );
@@ -975,7 +975,7 @@ fn only_a_cut_or_refused_start_of_init_is_retried() {
 #[test]
 fn a_ref_name_that_is_not_text_does_not_stop_the_shadow() {
     if !in_a_fixture_root_taking_any_name(
-        "shadow::shadow_create::tests::a_ref_name_that_is_not_text_does_not_stop_the_shadow",
+        "a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create::tests::a_ref_name_that_is_not_text_does_not_stop_the_shadow",
     ) {
         return;
     }

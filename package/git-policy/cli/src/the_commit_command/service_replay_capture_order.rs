@@ -30,8 +30,8 @@ use crate::commit::commit_transaction::{
     failed,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::messages_between_the_wrapper_and_the_commit_service::service_protocol_messages_and_name_checks::LandedCapture;
-use crate::shadow::replay_capture_order::CaptureOrderDecision;
-use crate::shadow::replay_shared_paths::SharedPath;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_capture_order::CaptureOrderDecision;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_shared_paths::SharedPath;
 use crate::the_commit_command::service_replay_the_captured_change::{
     Captured,
     MergeSite,

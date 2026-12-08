@@ -28,7 +28,7 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_f
     PENDING,
     state_directory,
 };
-use crate::shadow::shadow_pool::pool_root_for;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool::pool_root_for;
 use crate::subvolume::fs_beneath_open::open_root;
 use crate::subvolume::fs_btrfs_ioctl::{
     subvolume_create_at,

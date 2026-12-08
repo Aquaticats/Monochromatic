@@ -82,8 +82,8 @@ pub mod standards_review;
 ///  conclusion and timing.
 pub mod commit;
 
-/// The shadow repository and the replay of captured changes onto it.
-pub mod shadow;
+/// Prepares a commit in a hidden second Git folder, re-applies prepared changes onto commits that landed meanwhile, and keeps the references that hold a commit reachable until it lands.
+pub mod a_hidden_copy_of_git_data_for_preparing_commits;
 
 /// Durable transaction state:
 ///  owner records,

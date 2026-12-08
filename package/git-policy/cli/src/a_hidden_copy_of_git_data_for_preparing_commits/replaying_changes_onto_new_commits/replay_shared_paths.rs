@@ -19,7 +19,7 @@
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
 
 /// Shadow runs for the two listings.
-use crate::shadow::replay_shadow::run_shadow_checked;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_shadow::run_shadow_checked;
 /// The shadow runner's context and failure.
 use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,

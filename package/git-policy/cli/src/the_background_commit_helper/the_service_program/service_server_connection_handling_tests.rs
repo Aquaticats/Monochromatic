@@ -848,7 +848,7 @@ fn a_question_for_a_drawn_shadow_is_answered_while_the_landing_thread_holds_a_ba
         crate::testing::disposable_test_folders::fixture("connection-shadow-answer");
     let git_dir: PathBuf = root.join("gitdir");
     let drawn: PathBuf =
-        crate::shadow::shadow_drawn::drawn_root_for(root.as_path(), git_dir.as_path())
+        crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn::drawn_root_for(root.as_path(), git_dir.as_path())
             .join("drawn-00000000000000000000000000000003");
     std::fs::create_dir_all(drawn.as_path()).expect("a drawn tree");
     // The instance is named for the Git directory the question names, so the answer is this service's to give without

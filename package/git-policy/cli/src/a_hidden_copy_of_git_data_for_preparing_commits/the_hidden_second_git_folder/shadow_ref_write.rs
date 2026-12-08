@@ -29,10 +29,10 @@ use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_
 /// One shadow Git start,
 /// one real Git start,
 /// and their failure text.
-use crate::shadow::shadow_git::shadow_request;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_git::shadow_request;
 /// The refs the store is written from,
 /// and how a symbolic ref's chain ends.
-use crate::shadow::shadow_refs::{
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_refs::{
     RefSnapshotEntry,
     SYMBOLIC_REF_CHAIN_LIMIT,
     SnapshotSources,

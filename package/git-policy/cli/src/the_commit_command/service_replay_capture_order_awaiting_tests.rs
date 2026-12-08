@@ -14,8 +14,8 @@ use super::tests::{
 };
 use super::*;
 use crate::commit::commit_transaction::TransactionStop;
-use crate::shadow::replay_capture_order::CaptureOrderDecision;
-use crate::shadow::replay_shared_paths::SharedPath;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_capture_order::CaptureOrderDecision;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_onto_new_commits::replay_shared_paths::SharedPath;
 use crate::testing::disposable_test_folders::remove;
 use crate::testing::test_support::{
     git_context,

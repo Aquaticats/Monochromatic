@@ -1,26 +1,10 @@
-//! What:
-//!  The shadow repository and the replay of captured changes onto it.
-//! Why:
-//!  Commit preparation works on a shadow,
-//!  so its helpers stay together.
+//! Creates the hidden second Git folder and copies merge state into it.
 //!
 //! Files in this folder,
 //! each using only files listed before it:
 //!
 //! - `empty_tree.rs`:
 //!   the empty tree's object name under each known object format.
-//! - `replay_capture_order.rs`:
-//!   replay:
-//!   capture order over the landed first-parent history and the per-path decision (`replay_capture_order`).
-//! - `replay_patch.rs`:
-//!   replay:
-//!   the unified-diff parser of subsumption (`replay_patch`).
-//! - `replay_containment.rs`:
-//!   replay:
-//!   the one-sided extension of subsumption over zero-context hunks (`replay_containment`).
-//! - `replay_reverse_apply.rs`:
-//!   replay:
-//!   the exact strict reverse check of subsumption (`replay_reverse_apply`).
 //! - `shadow_config.rs`:
 //!   the shadow repository `config` file and the copied repository format.
 //! - `shadow_create_private_storage.rs`:
@@ -31,24 +15,6 @@
 //!   and the bytes of its `config` and alternates.
 //! - `shadow_git.rs`:
 //!   git commands run against a transaction's shadow repository.
-//! - `replay_merge.rs`:
-//!   replay:
-//!   the merge tree,
-//!   the first conflicting landed commit,
-//!   and the replayed commit rebuild (`replay_merge`).
-//! - `replay_shadow.rs`:
-//!   replay:
-//!   the shadow-repository Git runner that every replay step uses (`replay_shadow`).
-//! - `replay_shared_paths.rs`:
-//!   replay:
-//!   shared paths of the landed history and the prepared commit,
-//!   with their three entries (`replay_shared_paths`).
-//! - `replay_subsumption_text.rs`:
-//!   replay:
-//!   the text half of subsumption over index-named blobs and hunks (`replay_subsumption_text`).
-//! - `replay_subsumption.rs`:
-//!   replay:
-//!   subsumption rules and the synthetic merge base (`replay_subsumption`).
 //! - `shadow_init_attempts.rs`:
 //!   how many times one thread's shadow creations started `init`,
 //!   counted for the controls.
@@ -97,50 +63,10 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // shadow/index.ts: one `export * from './file'` per module below.
+//! // the_hidden_second_git_folder/index.ts: one `export * from './file'` per module below.
 //! ```
-
 /// Git commands run against a transaction's shadow repository.
 pub mod shadow_git;
-
-/// Replay:
-/// the unified-diff parser of subsumption (`replay_patch`).
-pub mod replay_patch;
-
-/// Replay:
-/// the exact strict reverse check of subsumption (`replay_reverse_apply`).
-pub mod replay_reverse_apply;
-
-/// Replay:
-/// the one-sided extension of subsumption over zero-context hunks (`replay_containment`).
-pub mod replay_containment;
-
-/// Replay:
-/// capture order over the landed first-parent history and the per-path decision (`replay_capture_order`).
-pub mod replay_capture_order;
-
-/// Replay:
-/// the shadow-repository Git runner that every replay step uses (`replay_shadow`).
-pub mod replay_shadow;
-
-/// Replay:
-/// shared paths of the landed history and the prepared commit,
-/// with their three entries (`replay_shared_paths`).
-pub mod replay_shared_paths;
-
-/// Replay:
-/// the text half of subsumption over index-named blobs and hunks (`replay_subsumption_text`).
-pub mod replay_subsumption_text;
-
-/// Replay:
-/// subsumption rules and the synthetic merge base (`replay_subsumption`).
-pub mod replay_subsumption;
-
-/// Replay:
-/// the merge tree,
-/// the first conflicting landed commit,
-/// and the replayed commit rebuild (`replay_merge`).
-pub mod replay_merge;
 
 /// The empty tree's object name under each known object format.
 pub mod empty_tree;
