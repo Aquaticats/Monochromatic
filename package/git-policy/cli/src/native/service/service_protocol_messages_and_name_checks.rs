@@ -743,7 +743,7 @@ fn is_a_separator(byte: &u8) -> bool {
 ///  The bytes are checked rather than their text,
 /// so a name that is not text is a name like any other and no name is judged by a spelling of it.
 pub fn is_plain_path(path: &Path) -> bool {
-    let bytes: &[u8] = path_bytes::path_bytes_of(path);
+    let bytes: &[u8] = paths_as_exact_bytes::path_bytes_of(path);
     return !bytes.is_empty()
         && !bytes.starts_with(b"/")
         && !bytes.contains(&b'\0')
