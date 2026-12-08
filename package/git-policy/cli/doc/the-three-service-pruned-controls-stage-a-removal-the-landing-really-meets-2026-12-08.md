@@ -1,4 +1,4 @@
-This tip holds `main`'s `7fe9e39d00`,
+This tip holds `main`'s `b3d0c7f517`,
 which carries `9741d0e94d` (the level `native/` leaves the crate's sources) and `c1d16c93bf` (the re-exports outside index files leave) with the rounds after them.
 `main` built at this merge:
 `cargo check` for every target was green here.
@@ -757,57 +757,66 @@ still goes through a removed re-export.
 `clippy` with warnings denied then named four imports this round's controls file no longer reads (they moved to the sibling),
 and `1391c89d1d` drops them.
 
-### The runs at `5c4732ba38`, the tip the round ends on
+### The runs at `49cca76838`, the tip the round ends on
 
 Each line is the log's own,
 and every log is in the round's `keep/` folder with `git rev-parse HEAD` first and the exit status last.
 
 - `cargo check` for every target,
   `native:rented:check`:
-  the log is `keep/resume4-01-check-all-targets-5c4732ba38120ac9be7fdf5665eb7017194ff99a.log`,
-  it ends `Finished dev profile [unoptimized + partial debuginfo] target(s) in 50.26s` after checking the fuzz sidecar,
+  the log is `keep/resume5-01-check-all-targets-49cca768387c15006a39e148c616b73e79922d30.log`,
+  it ends `Finished dev profile [unoptimized + partial debuginfo] target(s) in 50.03s` after checking the fuzz sidecar,
   holds no rustc warning (its `warning` lines are the preparation's own Git and OpenSSH builds),
   exit 0.
 - `clippy` for every target with warnings denied,
   `native:rented:clippy`:
-  `keep/resume4-03-clippy-all-targets-5c4732ba38120ac9be7fdf5665eb7017194ff99a.log`,
-  ends `Finished dev profile [unoptimized + partial debuginfo] target(s) in 1m 32s`,
+  `keep/resume5-03-clippy-all-targets-49cca768387c15006a39e148c616b73e79922d30.log`,
+  ends `Finished dev profile [unoptimized + partial debuginfo] target(s) in 1m 34s`,
   not one `warning` line,
   exit 0.
 - the format check,
   `format:rust -- --check`:
-  `keep/resume4-02-format-check-5c4732ba38120ac9be7fdf5665eb7017194ff99a.log`,
+  `keep/resume5-02-format-check-49cca768387c15006a39e148c616b73e79922d30.log`,
   `cargo fmt --check` printed nothing,
   exit 0.
 - the whole library target,
   `native:rented:test` with no filter:
-  `keep/resume4-04-whole-library-target-5c4732ba38120ac9be7fdf5665eb7017194ff99a.log`,
-  `Summary [ 264.899s] 12591 tests run: 12591 passed (1 slow), 61 skipped`,
-  no FAIL line,
-  exit 0.
+  `keep/resume5-04-whole-library-target-49cca768387c15006a39e148c616b73e79922d30.log`,
+  `Summary [ 263.505s] 12591 tests run: 12590 passed (1 slow), 1 failed, 61 skipped`,
+  exit 100.
+  Its one FAIL line is `push::push_progress::tests::a_write_of_a_process_the_root_started_is_progress`,
+  panicking at `src/push/push_progress_tests.rs:194:5` on `assertion failed: meter.moved() > idle`;
+  that control,
+  run alone on the same machine and the same tree,
+  passed (`1 test run: 1 passed, 12651 skipped`,
+  `keep/resume5-04b-push-progress-control-alone-passes-49cca768387c15006a39e148c616b73e79922d30.log`),
+  so it alternates under a suite of this size and its file is not this round's.
 - the whole `source_guard` module,
   `native:rented:test -- '<the round's label>' 'source_guard::'`:
-  `keep/resume4-05-source-guard-module-5c4732ba38120ac9be7fdf5665eb7017194ff99a.log`,
-  `Summary [ 23.244s] 293 tests run: 293 passed, 12359 skipped`,
+  `keep/resume5-05-source-guard-module-49cca768387c15006a39e148c616b73e79922d30.log`,
+  `Summary [ 23.043s] 293 tests run: 293 passed, 12359 skipped`,
   293 PASS lines,
   exit 0.
 - the executable's test target,
   whole,
   `native:rented:test:binary` with no filter:
-  `keep/resume4-06-whole-binary-target-5c4732ba38120ac9be7fdf5665eb7017194ff99a.log`,
-  `Summary [ 321.267s] 1557 tests run: 1555 passed (5 slow), 2 failed, 4 skipped`,
+  `keep/resume5-06-whole-binary-target-49cca768387c15006a39e148c616b73e79922d30.log`,
+  `Summary [ 324.156s] 1557 tests run: 1554 passed (5 slow), 3 failed, 4 skipped`,
   exit 100.
-  Its two FAIL lines by name,
-  both of the families the note classes as `main`'s own:
-  - `fault_limits::a_memory_limit_close_to_exhaustion_on_the_service_leaves_a_recoverable_repository`,
+  Its three FAIL lines by name,
+  each of a family the notes list as `main`'s own:
+  - `fault_trace::a_service_killed_at_each_openat_leaves_a_recoverable_repository`,
     its verdict a `garbage: 3` count with `size-garbage: 1` over Git's own temporary pack files;
-  - `fault_trace::a_service_killed_at_each_renameat2_leaves_a_recoverable_repository`,
-    the same verdict (`garbage: 2`,
-    `size-garbage: 1`).
+  - `fault_trace::a_service_killed_at_each_unlinkat_leaves_a_recoverable_repository`,
+    the same verdict;
+  - `worktree_removal_held_commit::a_merge_that_lands_a_branch_keeps_the_held_commit_of_the_worktree_it_removes`,
+    the fourth control of the task,
+    named in the brief as the round that owns it.
     Which member of the `fault_trace` family is red moves from run to run:
     `rename`,
     `unlink`,
-    `openat` and `renameat2` took their turns across this round's runs,
+    `renameat2`,
+    `unlinkat` and `openat` took their turns across this round's runs,
     and each passed in the runs where another was red.
 
   The six `service_pruned::` PASS lines by name:
@@ -826,8 +835,8 @@ and every log is in the round's `keep/` folder with `git rev-parse HEAD` first a
 
 ### `split:left` and `split:loops`, once on each arm, each alone in its own capped scope
 
-The tip is `5c4732ba38`;
-the other arm is `origin/main`'s `7fe9e39d00` read in a worktree of its own at `.claude/worktrees/pi-three-service-pruned-main-arm-891e22984d`,
+The tip is `49cca76838`;
+the other arm is `origin/main`'s `b3d0c7f517` read in a worktree of its own at `.claude/worktrees/pi-three-service-pruned-main-arm-891e22984d`,
 each command run in its own checkout so that both print their paths the same way.
 Each command also ran once more against each earlier `origin/main` this round merged (`7c71cbd5b0`,
 `8f97f65042` and `c1d16c93bf`) and the tips that held them,
@@ -874,11 +883,11 @@ no re-export outside an index file (that count was 319 in 138 files before `main
 11 in 4 after it,
 and none now,
 on both arms alike),
-2642 of 2702 release files,
+2640 of 2703 release files,
 771 unbounded waits,
 5 and 6 entries read,
 4 read done and 9 not done.
-The whole outputs are `split-left-tip-5c4732ba38.out` and `split-left-main-arm-7fe9e39d00.out` in the round's scratch folder,
+The whole outputs are `split-left-tip-49cca76838.out` and `split-left-main-arm-b3d0c7f517.out` in the round's scratch folder,
 with the earlier readings beside them.
 
 `split:loops` exits 1 on both arms and its two outputs are 2826 lines each,
@@ -899,7 +908,7 @@ one group loop of 34 groups,
 29881 paths and 24723 followed uses,
 and the same 8 uses it cannot follow.
 The round's file adds itself and no use.
-The whole outputs are `split-loops-tip-5c4732ba38.out` and `split-loops-main-arm-7fe9e39d00.out`,
+The whole outputs are `split-loops-tip-49cca76838.out` and `split-loops-main-arm-b3d0c7f517.out`,
 with the earlier readings beside them.
 
 ### What this resume did not verify
