@@ -451,5 +451,5 @@ pub fn scan_proc_fd_holders_stopping_with(
 /// ```
 #[cfg(unix)]
 fn trimmed(text: String) -> String {
-    return String::from(crate::foundation::js_text::trim_javascript(text.as_str()));
+    return String::from(text.trim());
 }
