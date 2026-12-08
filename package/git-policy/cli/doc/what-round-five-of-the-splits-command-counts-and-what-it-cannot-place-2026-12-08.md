@@ -207,10 +207,14 @@ where the line counts 55:
     The round of 2026-12-08 reads such a file as a module of the file that declares it,
     which `the-crate-split-rounds-left-a-path-declared-child-module.unit.test.ts` holds,
     and the line then counts those 46 by the crate of the module they name:
-    37 name the file's own crate,
+    38 name the file's own crate,
     2 name the program,
-    6 name a library the order puts above their own,
-    and 1 names a library the order puts below its own.
+    and 6 name a library the order puts above their own.
+    Two paths the line could place before this round name another crate now:
+    `super::one_look::look` written in `native/testing/run_progress_tests.rs` names a library the order puts below its
+    own,
+    and `self::hand_over::hand_the_filling_over` written in `native/repair/package_repair_cargo.rs` names the program,
+    because `hand_over` is a `#[path]` child whose row puts it in the program crate.
     What still cannot be placed on that tree is the 6 `crate::` paths and the 3 comment lines.
 
 One other shape is counted apart,
