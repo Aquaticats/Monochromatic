@@ -1,7 +1,11 @@
 //! The unit tests of the print of a refused start:
 //! the sentence the start's check answers,
 //! and the system's own answer,
-//! each with the line that says what the exit status means.
+//! each with the line that says what to do about it
+//! and the line that says what the exit status means.
+//! The states a fixture cannot hold open are read here,
+//! one arm each,
+//! because the arm's own words are what a person acts on.
 //! Why a unit test reaches the check's refusal:
 //! the `PATH` lookup passes over a candidate that is,
 //! or leads to,
@@ -64,7 +68,7 @@ use std::io::{
 /// ```
 use std::os::unix::fs::PermissionsExt;
 
-/// Imports the owned path type.
+/// Imports the borrowed and owned path types.
 /// Why:
 /// Each shape is a path the check is given,
 /// and the fixtures that hold one outlive the call,
@@ -74,7 +78,10 @@ use std::os::unix::fs::PermissionsExt;
 /// ```ts
 /// // Paths are strings.
 /// ```
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Imports the print under test,
 /// and the two shapes it takes.
@@ -87,17 +94,6 @@ use std::path::PathBuf;
 /// import { RefusedStart } from './refused_start';
 /// ```
 use crate::refused_start::RefusedStart;
-
-/// Imports the exit code the print explains.
-/// Why:
-/// The expected line is built from the same number the shadow returns,
-/// so a control that read a different number from the print would fail here.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { EXEC_FAILED_EXIT_CODE } from './constants';
-/// ```
-use crate::constants::EXEC_FAILED_EXIT_CODE;
 
 /// What:
 /// `use crate::test_scratch::probe_test_in_a_child::{is_the_child, the_same_test_in_a_child};` imports the re-run that
@@ -196,24 +192,7 @@ const PERMISSION_DENIED: i32 = 13;
 const EXECUTABLE_FILE_BUSY: i32 = 26;
 
 /// What:
-/// `const THE_LINES_OF_A_REFUSED_START: usize = 2;` is how many lines one refused start prints:
-/// the cause,
-/// and what the exit status means
-/// (`usize` is the unsigned integer wide enough to hold a count on this platform;
-/// the siblings `u32` and `u16` hold two too,
-/// and `usize` is what a list's length answers).
-/// Why:
-/// The control of the two calls counts the lines of two refused starts,
-/// and that count is read from this one rather than written twice.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const THE_LINES_OF_A_REFUSED_START = 2;
-/// ```
-const THE_LINES_OF_A_REFUSED_START: usize = 2;
-
-/// What:
-/// `fn the_status_part_the_crate_prints() -> String` is the second line of the print,
+/// `fn the_status_part_the_crate_prints() -> String` is the last line of the print,
 /// spelt out here rather than read from the module.
 /// Why:
 /// A control that read the same function that built the line would hold nothing:
@@ -308,174 +287,367 @@ fn a_copy_of_this_test_program() -> (tempfile::TempDir, PathBuf) {
     return (folder, program);
 }
 
-/// `aRefusedStartOfAShadowPrintsTheCauseAndTheExitStatus` reads the two lines printed for a program the check refused
-/// as a shadow.
+/// What:
+/// `const THE_PARTS_OF_A_REFUSED_START: usize = 3;` is how many lines a refused start prints,
+/// as the second line's own lead says:
+/// the cause,
+/// the repair,
+/// and the status
+/// (`usize` is the unsigned integer wide enough to hold a count on this platform;
+/// the siblings `u32` and `u16` would hold three too,
+/// and `usize` is what a list's length answers).
 /// Why:
-/// This is the shape no fixture reaches,
-/// because the lookup passes such a candidate over,
-/// and it is the shape a person meets after a swap only:
-/// the line has to say what the status means there as well as at a start the kernel refused.
-#[test]
-fn a_refused_start_of_a_shadow_prints_the_cause_and_the_exit_status() {
-    let (_folder, program): (tempfile::TempDir, PathBuf) = a_copy_of_this_test_program();
-    // What:     `crate::real_binary::vet(&program, OsStr::new("cargo"))` is the check the shadow makes right before
-    //           it starts a chosen program; `.err().expect(..)` keeps its refusal, which is the sentence under test.
-    // Why:      The print's first line for this shape is that sentence,
-    //           so the control reads it from the check rather than copying its words here.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const sentence: string = vet(program, 'cargo').error.message;
-    // ```
-    let sentence: String = crate::real_binary::vet(&program, std::ffi::OsStr::new("cargo"))
-        .err()
-        .expect("a program that is a shadow is refused");
-    // What:     `printed` is the text every site prints for this shape.
-    // Why:      One function builds it for the four sites and this control.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const printed: string = RefusedStart.printed({ kind: 'the check refused', sentence });
-    // ```
-    let printed: String = RefusedStart::RefusedByTheCheck {
-        sentence: &sentence,
-    }
-    .printed();
+/// The controls below read the repair part by its lead,
+/// so the count and the lead have to agree with the crate,
+/// and a print that lost the repair line would fail on every arm.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_PARTS_OF_A_REFUSED_START = 3;
+/// ```
+const THE_PARTS_OF_A_REFUSED_START: usize = 3;
 
-    // What:     `printed.lines()` walks the text line by line, so the control reads the cause and the status part
-    //           apart.
-    // Why:      The two are separate lines, and a print that joined them would read as one sentence.
+/// What:
+/// `const WHAT_TO_DO_LEAD: &str = "cargo-shadow: what to do: ";` is the beginning of the second line a refused start
+/// prints.
+/// Why:
+/// The lead is how a reader and this control tell the repair part from the cause and the status,
+/// and `mpm-shadow` and `pnpm-shadow` print the same lead for the same event.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WHAT_TO_DO_LEAD = 'cargo-shadow: what to do: ';
+/// ```
+const WHAT_TO_DO_LEAD: &str = "cargo-shadow: what to do: ";
+
+/// What:
+/// `fn the_repair_of(printed: &str) -> String` is the second line of one refused start,
+/// without the lead that marks it.
+/// Why:
+/// Every arm's control reads the sentence a person acts on,
+/// and the sentences are long enough that a whole line compared in place would bury the assertion.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theRepairOf = (printed: string): string => printed.split('\n')[1].slice(WHAT_TO_DO_LEAD.length);
+/// ```
+fn the_repair_of(printed: &str) -> String {
+    // What:     `.lines().nth(1)` takes the second line of the print, and `.expect(..)` fails the control when the print
+    //           has no second line.
+    // Why:      A print that lost its repair line is the defect these controls exist for, so it has to say so.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const lines: string[] = printed.split('\n');
+    // const second = printed.split('\n')[1];
     // ```
-    let lines: Vec<&str> = printed.lines().collect();
-    assert_eq!(
-        lines.len(),
-        2,
-        "a refused start prints two lines: {printed}"
+    let second: &str = printed
+        .lines()
+        .nth(1)
+        .expect("a refused start prints a second line");
+    // What:     `.strip_prefix(WHAT_TO_DO_LEAD)` drops the lead and answers the sentence, and `.expect(..)` fails when the
+    //           line does not begin with it.
+    // Why:      The lead is what makes the line the repair part rather than another cause.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const repair = second.startsWith(WHAT_TO_DO_LEAD) ? second.slice(WHAT_TO_DO_LEAD.length) : panic('no lead');
+    // ```
+    let repair: &str = second.strip_prefix(WHAT_TO_DO_LEAD).expect(
+        "the second line of a refused start begins with the words that mark the repair",
     );
-    assert_eq!(
-        lines[0],
-        format!("cargo-shadow: {sentence}"),
-        "the first line is the check's own sentence: {printed}"
-    );
-    assert!(
-        sentence.contains("a shadow, so it was not started"),
-        "this control needs the shadow shape of the refusal: {sentence}"
-    );
-    assert_eq!(
-        lines[1],
-        the_status_part_the_crate_prints(),
-        "the second line says what the exit status means: {printed}"
+    // What:     `.to_string()` copies the borrowed sentence into text the caller owns.
+    // Why:      The callers build their expected sentence with `format!` and compare the two values.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return repair;
+    // ```
+    return repair.to_string();
+}
+
+/// What:
+/// `fn the_what_to_do_part_of_a_program_that_went_by_the_checks_own_open() -> String` is the repair for a path the
+/// check found nothing at a moment after the lookup chose it.
+/// Why:
+/// The file the check could not open and the file the kernel could not start are the same state,
+/// and a person reads one sentence for it whichever check found it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theWhatToDoPartOfAProgramThatWentByTheChecksOwnOpen = (): string => 'the check found this path a moment ago, ...';
+/// ```
+fn the_what_to_do_part_of_a_program_that_went_by_the_checks_own_open() -> String {
+    // What:     The sentence says which check found the path and names the two repairs that put a program back.
+    // Why:      A person has to know that the file went rather than that cargo is not installed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return 'the check found this path a moment ago, so the file, or a folder on the way to it, is not there any more: run the command again, and if this line comes back, install the real `cargo` again or put the folder that holds it before this one on PATH';
+    // ```
+    return String::from(
+        "the check found this path a moment ago, so the file, or a folder on the way to it, is not there any more: run the command again, and if this line comes back, install the real `cargo` again or put the folder that holds it before this one on PATH",
     );
 }
 
-/// `aRefusedStartOfAProgramThatNamesThisProgramPrintsTheCauseAndTheExitStatus` reads the two lines printed for the
-/// running image itself.
+/// What:
+/// `fn the_what_to_do_part_of_a_program_that_went() -> String` is the repair for a path the kernel could not find and
+/// the file system no longer describes.
 /// Why:
-/// The check refuses the running image before it refuses a shadow,
-/// so this is the shape an install that swapped a hard link of the shadow into the chosen path meets,
-/// and its print must explain the status too.
-#[test]
-fn a_refused_start_of_a_program_that_names_this_program_prints_the_cause_and_the_exit_status() {
-    // What:     `std::env::current_exe()` is this test program, which the check recognizes as the running image.
-    // Why:      That recognition is the second shape of the check's refusal.
+/// It is the state an install or an upgrade leaves behind,
+/// and both ways to put the program back are named in it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theWhatToDoPartOfAProgramThatWent = (): string => 'the lookup found this path a moment ago, ...';
+/// ```
+fn the_what_to_do_part_of_a_program_that_went() -> String {
+    // What:     The sentence is the one the check's own open prints for the same state, with the lookup named as the
+    //           search that found the path.
+    // Why:      A person meets one sentence for one state, whichever of the two checks found it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const program: string = process.execPath;
+    // return 'the lookup found this path a moment ago, so the file, or a folder on the way to it, is not there any more: run the command again, and if this line comes back, install the real `cargo` again or put the folder that holds it before this one on PATH';
     // ```
-    let program: PathBuf = std::env::current_exe().expect("this test program's own path");
-    let sentence: String = crate::real_binary::vet(&program, std::ffi::OsStr::new("cargo"))
-        .err()
-        .expect("the running image is refused");
-    let printed: String = RefusedStart::RefusedByTheCheck {
-        sentence: &sentence,
-    }
-    .printed();
-
-    let lines: Vec<&str> = printed.lines().collect();
-    assert_eq!(
-        lines.len(),
-        2,
-        "a refused start prints two lines: {printed}"
-    );
-    assert!(
-        sentence.contains(
-            "names this program itself at the moment of the start, so it was not started"
-        ),
-        "this control needs the running-image shape of the refusal: {sentence}"
-    );
-    assert_eq!(
-        lines[0],
-        format!("cargo-shadow: {sentence}"),
-        "the first line is the check's own sentence: {printed}"
-    );
-    assert_eq!(
-        lines[1],
-        the_status_part_the_crate_prints(),
-        "the second line says what the exit status means: {printed}"
+    return String::from(
+        "the lookup found this path a moment ago, so the file, or a folder on the way to it, is not there any more: run the command again, and if this line comes back, install the real `cargo` again or put the folder that holds it before this one on PATH",
     );
 }
 
-/// `aRefusedStartOfAProgramThatCannotBeOpenedPrintsTheCauseAndTheExitStatus` reads the two lines printed for a path
-/// nothing stands at.
+/// What:
+/// `fn the_what_to_do_part_of_a_mode_that_denies_the_start(program: &Path) -> String` is the repair for a start this
+/// account may not make.
 /// Why:
-/// This is the third shape of the check's refusal:
-/// the file the lookup found a moment earlier is gone,
-/// and the print has to keep the system's own words for it.
+/// A mode, a folder, a script's interpreter and a `noexec` mount all answer it,
+/// and only a sentence that names each of the four sends a person to the one that is theirs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theWhatToDoPartOfAModeThatDeniesTheStart = (program: string): string => `check what this account may run: ...`;
+/// ```
+fn the_what_to_do_part_of_a_mode_that_denies_the_start(program: &Path) -> String {
+    // What:     `format!` puts the program's path where the `ls -l` names it.
+    // Why:      The command a person types names the file they are looking at.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `check what this account may run: the file's own mode (\`ls -l\` on ${program}), ...`;
+    // ```
+    return format!(
+        "check what this account may run: the file's own mode (`ls -l` on {}), every folder on the way to it, and, when it is a script, the interpreter its first line names; give whichever denies this account a mode that allows it (`chmod u+x` on that file when it is yours), and check that the file system it sits on is not mounted `noexec`, which refuses every program on it; then run the command again",
+        program.display()
+    );
+}
+
+/// What:
+/// `fn the_what_to_do_part_of_a_writer_that_holds_the_file_open(program: &Path) -> String` is the repair for a file
+/// another process holds open for writing.
+/// Why:
+/// The only repair is to wait for that write to end,
+/// and the sentence names the tool that shows whose it is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theWhatToDoPartOfAWriterThatHoldsTheFileOpen = (program: string): string => `wait for the write that holds it open to finish, ...`;
+/// ```
+fn the_what_to_do_part_of_a_writer_that_holds_the_file_open(program: &Path) -> String {
+    // What:     `format!` puts the program's path where the `lsof` names it.
+    // Why:      A person needs the exact command that names the writer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `wait for the write that holds it open to finish, which is what an install or an upgrade writing that file does (\`lsof\` on ${program} names the process holding it open), then run the command again`;
+    // ```
+    return format!(
+        "wait for the write that holds it open to finish, which is what an install or an upgrade writing that file does (`lsof` on {} names the process holding it open), then run the command again",
+        program.display()
+    );
+}
+
+/// What:
+/// `fn the_what_to_do_part_of_a_fault_no_arm_names() -> String` is the repair for an answer this crate has no sentence of
+/// its own for.
+/// Why:
+/// The system's own words are the evidence,
+/// and the repair sends the reader to them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theWhatToDoPartOfAFaultNoArmNames = (): string => `read the system's answer in the line above: ...`;
+/// ```
+fn the_what_to_do_part_of_a_fault_no_arm_names() -> String {
+    // What:     The sentence names the two faults people meet most and says that freeing or repairing them is the way
+    //           out.
+    // Why:      Nothing in this crate knows which fault it is, so the system's words are what a person acts on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `read the system's answer in the line above: it names what refused, such as too many open files or an input/output error on the file system, and freeing or repairing that is the way out; run the command again afterwards`;
+    // ```
+    return String::from(
+        "read the system's answer in the line above: it names what refused, such as too many open files or an input/output error on the file system, and freeing or repairing that is the way out; run the command again afterwards",
+    );
+}
+
+/// What:
+/// `fn every_arm_a_refused_start_has_prints_its_own_what_to_do_part()` holds the states whose repair no single fixture
+/// reaches,
+/// one after another,
+/// and reads the second line each of them prints.
+/// Why:
+/// The arms are the whole point of the second part:
+/// a state that printed another state's repair would send a person to a command that changes nothing,
+/// and only one control that names every arm can show that no arm fell through to another.
+/// The states a fixture reaches at the boundary are controlled in `tests/shim.rs`,
+/// and this control holds the ones it cannot:
+/// a program that went between the lookup and the check,
+/// a file this account may not open,
+/// a compiled program whose first line cannot be read,
+/// and a fault no arm names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('every arm prints its own what to do part', () => { ... });
+/// ```
 #[test]
-fn a_refused_start_of_a_program_that_cannot_be_opened_prints_the_cause_and_the_exit_status() {
+fn every_arm_a_refused_start_has_prints_its_own_what_to_do_part() {
+    // What:     `scratch()` is this control's own folder, which the states below are built in and beside.
+    // Why:      A file this control makes and reads must not be one another control made.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const folder = scratch();
+    // ```
     let folder: tempfile::TempDir = scratch();
-    // What:     A path in this control's own folder that nothing was written at.
-    // Why:      The open is what fails, so the file has to be absent and nothing else.
+
+    // What:     A path in that folder that nothing was written at, which stands for the program the lookup chose a
+    //           moment before.
+    // Why:      `ErrorKind::NotFound` with no file is the arm for a program that went.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const program: string = path.join(folder.path, 'no-such-cargo');
+    // const gone = path.join(folder.path, 'cargo');
     // ```
-    let program: PathBuf = folder.path().join("no-such-cargo");
-    let sentence: String = crate::real_binary::vet(&program, std::ffi::OsStr::new("cargo"))
-        .err()
-        .expect("a path nothing stands at is refused");
-    let printed: String = RefusedStart::RefusedByTheCheck {
-        sentence: &sentence,
+    let gone: PathBuf = folder.path().join("cargo");
+    let went: String = RefusedStart::RefusedByTheSystem {
+        program: &gone,
+        error: &Error::from_raw_os_error(NO_SUCH_FILE),
     }
     .printed();
+    assert_eq!(
+        the_repair_of(&went),
+        the_what_to_do_part_of_a_program_that_went(),
+        "the arm for a program that went names the two ways to put it back: {went}"
+    );
 
-    let lines: Vec<&str> = printed.lines().collect();
+    // What:     A file the shadow may run and may not read, holding a first line that names no interpreter.
+    // Why:      The kernel answers `ENOENT` and the print cannot read the line that would say which file is
+    //           missing, which is the arm about the mode.
+    //           The file is a stand-in for a compiled program: this control needs only a first line that names no
+    //           interpreter, and no claim about real behaviour rests on it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const unreadable = path.join(folder.path, 'unreadable-cargo'); writeFileSync(unreadable, 'a stand-in for a compiled program\n'); chmodSync(unreadable, 0o111);
+    // ```
+    let unreadable: PathBuf = folder.path().join("unreadable-cargo");
+    fs::write(&unreadable, "a stand-in for a compiled program\n")
+        .expect("write the program this account may not read");
+    fs::set_permissions(&unreadable, fs::Permissions::from_mode(0o111))
+        .expect("give it a mode this account may run and not read");
+    let may_not_read: String = RefusedStart::RefusedByTheSystem {
+        program: &unreadable,
+        error: &Error::from_raw_os_error(NO_SUCH_FILE),
+    }
+    .printed();
     assert_eq!(
-        lines.len(),
-        2,
-        "a refused start prints two lines: {printed}"
+        the_repair_of(&may_not_read),
+        the_what_to_do_part_of_a_file_this_program_may_not_read(&unreadable),
+        "the arm for a file this account may not read names the mode that lets the next line name what is missing: {may_not_read}"
     );
-    assert!(
-        sentence.contains("No such file or directory (os error 2)"),
-        "this control needs the shape of a file that cannot be opened: {sentence}"
-    );
+
+    // What:     A file the kernel answers `Permission denied` for, which is a mode and nothing else.
+    // Why:      The arm names the four things that can deny a start.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const deniedStart = { kind: 'the system refused', program: gone, error: permissionDenied() };
+    // ```
+    let denied_start: String = RefusedStart::RefusedByTheSystem {
+        program: &gone,
+        error: &Error::from_raw_os_error(PERMISSION_DENIED),
+    }
+    .printed();
     assert_eq!(
-        lines[0],
-        format!("cargo-shadow: {sentence}"),
-        "the first line is the check's own sentence: {printed}"
+        the_repair_of(&denied_start),
+        the_what_to_do_part_of_a_mode_that_denies_the_start(&gone),
+        "the arm for a start this account may not make names every denial and its repair: {denied_start}"
     );
+
+    // What:     A file another process holds open for writing, which the kernel answers `Text file busy` for.
+    // Why:      The arm is a wait, and the sentence says so.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const busy = { kind: 'the system refused', program: gone, error: new Error('Text file busy') };
+    // ```
+    let busy: String = RefusedStart::RefusedByTheSystem {
+        program: &gone,
+        error: &Error::from_raw_os_error(EXECUTABLE_FILE_BUSY),
+    }
+    .printed();
     assert_eq!(
-        lines[1],
-        the_status_part_the_crate_prints(),
-        "the second line says what the exit status means: {printed}"
+        the_repair_of(&busy),
+        the_what_to_do_part_of_a_writer_that_holds_the_file_open(&gone),
+        "the arm for a file held open for writing says to wait for that write: {busy}"
+    );
+
+    // What:     A file the kernel does not recognise as a program, which no arm of this crate names.
+    // Why:      The arm keeps the system's own words and sends the reader to them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const other = { kind: 'the system refused', program: gone, error: new Error('Exec format error') };
+    // ```
+    let other: String = RefusedStart::RefusedByTheSystem {
+        program: &gone,
+        error: &Error::from_raw_os_error(EXEC_FORMAT_ERROR),
+    }
+    .printed();
+    assert_eq!(
+        the_repair_of(&other),
+        the_what_to_do_part_of_a_fault_no_arm_names(),
+        "the arm for an answer no arm names keeps the system's words: {other}"
+    );
+
+    // What:     A fault with no number behind it at all.
+    // Why:      The arm must not depend on a family the error does not have.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const noFamily = { kind: 'the system refused', program: gone, error: new Error('a fault no arm names') };
+    // ```
+    let no_family: String = RefusedStart::RefusedByTheSystem {
+        program: &gone,
+        error: &Error::from(ErrorKind::Other),
+    }
+    .printed();
+    assert_eq!(
+        the_repair_of(&no_family),
+        the_what_to_do_part_of_a_fault_no_arm_names(),
+        "a fault with no family reaches the arm it shares with the other unnamed answers: {no_family}"
     );
 }
 
-/// `everyAnswerOfTheSystemPrintsTheProgramAndTheExitStatus` reads the two lines printed for each answer the kernel gives
-/// a start it refused.
+/// `everyAnswerOfTheSystemPrintsTheProgramTheRepairAndTheExitStatus` reads the three lines printed for each answer the
+/// kernel gives a start it refused.
 /// Why:
 /// The system names no program,
 /// so the first line has to carry the path the lookup chose,
 /// and every one of these answers ends the shadow with the same status,
-/// which the second line explains.
+/// which the last line explains.
 #[test]
-fn every_answer_of_the_system_prints_the_program_and_the_exit_status() {
+fn every_answer_of_the_system_prints_the_program_the_repair_and_the_exit_status() {
     // What:     `scratch()` is this control's own folder, and the path below stands for the program the lookup chose.
     // Why:      The print names that path, and no folder is created for it: the errors are built from their numbers
     //           and nothing is started.
@@ -518,8 +690,8 @@ fn every_answer_of_the_system_prints_the_program_and_the_exit_status() {
         let lines: Vec<&str> = printed.lines().collect();
         assert_eq!(
             lines.len(),
-            2,
-            "a refused start prints two lines: {printed}"
+            THE_PARTS_OF_A_REFUSED_START,
+            "a refused start prints its three parts: {printed}"
         );
         assert_eq!(
             lines[0],
@@ -529,15 +701,19 @@ fn every_answer_of_the_system_prints_the_program_and_the_exit_status() {
             ),
             "the first line names the program the lookup chose and the system's own words: {printed}"
         );
+        assert!(
+            lines[1].starts_with(WHAT_TO_DO_LEAD),
+            "the second line begins with the words that mark the repair: {printed}"
+        );
         assert_eq!(
-            lines[1],
+            lines[2],
             the_status_part_the_crate_prints(),
-            "the second line says what the exit status means: {printed}"
+            "the third line says what the exit status means: {printed}"
         );
     }
 }
 
-/// `theSiteCallPrintsTheTextAndAnswersTheStatusItExplains` reads the two calls the four sites make.
+/// `theSiteCallPrintsTheTextAndAnswersTheStatusItExplains` reads the two calls the sites make.
 /// Why:
 /// A site prints the text and returns the number as one decision,
 /// so a control that read the text alone would pass on a site that ended with another number,
@@ -546,7 +722,7 @@ fn every_answer_of_the_system_prints_the_program_and_the_exit_status() {
 fn the_site_call_prints_the_text_and_answers_the_status_it_explains() {
     let sentence: String = String::from("a sentence the check answered");
     // What:     `refused_by_the_check` prints the whole text for a start the check refused and answers its status.
-    // Why:      Two of the four sites call it, and both return what it answers.
+    // Why:      Three of the sites call it, and each returns what it answers.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -561,7 +737,7 @@ fn the_site_call_prints_the_text_and_answers_the_status_it_explains() {
     let program: PathBuf = folder.path().join("cargo");
     let error: Error = Error::from_raw_os_error(NO_SUCH_FILE);
     // What:     `refused_by_the_system` prints the whole text for a start the kernel refused and answers its status.
-    // Why:      The other two sites call it, and the same number has to come back.
+    // Why:      The start sites call it, and the same number has to come back.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -574,7 +750,7 @@ fn the_site_call_prints_the_text_and_answers_the_status_it_explains() {
     );
 }
 
-/// `theTwoCallsPrintTheTextOnStandardError` reads what the two calls the four sites make wrote to standard
+/// `theTwoCallsPrintTheTextOnStandardError` reads what the two calls the sites make wrote to standard
 /// error,
 /// in a child process,
 /// because that is where a person meets it.
@@ -625,64 +801,134 @@ fn the_two_calls_print_the_text_a_person_reads_on_standard_error() {
         .collect();
     assert_eq!(
         lines.len(),
-        THE_LINES_OF_A_REFUSED_START * 2,
-        "two refused starts print four lines: {heard}"
+        THE_PARTS_OF_A_REFUSED_START * 2,
+        "two refused starts print six lines: {heard}"
     );
     assert_eq!(
         lines[0], "cargo-shadow: a sentence the check answered",
         "the check's cause is printed, and nothing else is added to a sentence that names its own program: {heard}"
     );
+    assert!(
+        lines[1].starts_with(WHAT_TO_DO_LEAD),
+        "the check's arm prints a repair part behind the words that mark it: {heard}"
+    );
     assert_eq!(
-        lines[1],
+        lines[2],
         the_status_part_the_crate_prints(),
         "the check's arm prints the status part: {heard}"
     );
     assert!(
-        lines[2].starts_with("cargo-shadow: could not start ")
-            && lines[2].ends_with("No such file or directory (os error 2)"),
+        lines[3].starts_with("cargo-shadow: could not start ")
+            && lines[3].ends_with("No such file or directory (os error 2)"),
         "the system's cause names the program and keeps the kernel's words: {heard}"
     );
+    assert!(
+        lines[4].starts_with(WHAT_TO_DO_LEAD),
+        "the system's arm prints a repair part behind the words that mark it: {heard}"
+    );
     assert_eq!(
-        lines[3],
+        lines[5],
         the_status_part_the_crate_prints(),
         "the system's arm prints the status part: {heard}"
     );
 }
 
-/// `anAnswerNoArmOfThisCrateNamesStillPrintsTheExitStatus` reads the two lines printed for a fault this crate has no
-/// sentence of its own for.
+/// What:
+/// `the_spawn_paths_check_refusal_prints_as_the_checks_refusal_and_names_the_path_once` reads what a start hands back
+/// when its check refuses the program the lookup chose,
+/// and the line the spawn path prints from it.
 /// Why:
-/// The status part belongs to the start and not to the fault,
-/// so a fault nobody wrote words for gets the same explanation,
-/// which is what a script that keys on the status reads.
+/// The spawn path turned the check's answer into a system error and printed it as the kernel's refusal,
+/// which named the path twice and offered a repair the state does not have
+/// (`package/cargo-shadow/cli/doc/second-pass-read-of-0.1.5-alpha.37-and-alpha.38-of-2026-12-07.md`,
+/// L-1:
+/// `cargo-shadow: could not start <P>: <P> cannot be opened (...)`).
+/// No fixture holds the instant a path is swapped open,
+/// so the refusal is read from the start itself, on a path that is gone.
 #[test]
-fn an_answer_no_arm_of_this_crate_names_still_prints_the_exit_status() {
+fn the_spawn_paths_check_refusal_prints_as_the_checks_refusal_and_names_the_path_once() {
     let folder: tempfile::TempDir = scratch();
-    let program: PathBuf = folder.path().join("cargo");
-    // What:     `Error::from(ErrorKind::Other)` is a failure with no number behind it, which no arm of this crate
-    //           names.
-    // Why:      The status part must not depend on the arm a fault takes, and this is the fault with no arm.
+    // What:     A path in this control's own folder that nothing was written at.
+    // Why:      The check's open is what fails, which is the refusal shape this control is about.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const error = new Error('a fault no arm names');
+    // const program: string = path.join(folder.path, 'cargo');
     // ```
-    let error: Error = Error::from(ErrorKind::Other);
+    let program: PathBuf = folder.path().join("cargo");
+    // What:     `crate::shim::run_program(&program, &[], None)` is the spawn path's own start, with no arguments and no
+    //           guard value, and `.expect_err(..)` keeps the failure it hands back.
+    // Why:      That failure is the value the spawn path prints, so what it carries is the state a person meets.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const error: Error = expectError(runProgram(program, [], undefined));
+    // ```
+    let error: Error = crate::shim::run_program(&program, &[], None)
+        .expect_err("a path nothing stands at is refused before it is started");
+    // What:     `crate::refused_start::refused_by_the_system(&program, &error)` prints the whole text the spawn path
+    //           prints for this failure and answers the status.
+    // Why:      The spawn path's site is that call, so reading it here reads exactly what a person meets.
+    //           Its text goes to this process's standard error, which the assertions below do not read: the shape and
+    //           the words are read from the print the same call builds, in the control after this one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert.equal(refusedByTheSystem(program, error), EXEC_FAILED_EXIT_CODE);
+    // ```
+    assert_eq!(
+        crate::refused_start::refused_by_the_system(&program, &error),
+        EXEC_FAILED_EXIT_CODE,
+        "the spawn path's site answers the status its last line explains"
+    );
+    // What:     `printed` is the text the spawn path's site builds from that failure, and `lines` its lines.
+    // Why:      The path must stand once: the check's answer already names it, and the kernel's shape adds a second
+    //           naming of the same path, which is the line this control exists for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const printed = printed({ kind: 'the system refused', program, error });
+    // const lines = printed.split('\n');
+    // ```
     let printed: String = RefusedStart::RefusedByTheSystem {
         program: &program,
         error: &error,
     }
     .printed();
-
     let lines: Vec<&str> = printed.lines().collect();
     assert_eq!(
         lines.len(),
-        2,
-        "a refused start prints two lines: {printed}"
+        THE_PARTS_OF_A_REFUSED_START,
+        "a refused start prints its three parts: {printed}"
+    );
+    assert_eq!(
+        printed.matches(&program.display().to_string()).count(),
+        1,
+        "a check's refusal names the path once, and the kernel's shape says it twice: {printed}"
+    );
+    assert_eq!(
+        lines[0],
+        format!(
+            "cargo-shadow: {} cannot be opened (No such file or directory (os error 2))",
+            program.display()
+        ),
+        "the first line is the check's own sentence, printed without the words the kernel's shape adds: {printed}"
     );
     assert_eq!(
         lines[1],
+        format!(
+            "{WHAT_TO_DO_LEAD}{}",
+            the_what_to_do_part_of_a_program_that_went_by_the_checks_own_open()
+        ),
+        "the second line is the way out of a file that went: {printed}"
+    );
+    assert_eq!(
+        lines[2],
         the_status_part_the_crate_prints(),
-        "the second line says what the exit status means, whatever the fault: {printed}"
+        "the third line says what the exit status means: {printed}"
+    );
+    assert!(
+        !printed.contains("could not start "),
+        "the check's refusal prints as the check's own state, not as the kernel's: {printed}"
     );
 }

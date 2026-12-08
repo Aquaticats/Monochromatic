@@ -63,20 +63,22 @@ const FAKE_MARKER: &str = "fake-cargo-ran";
 const DISTINCT_EXIT_CODE: i32 = 9;
 
 /// What:
-/// `const THE_LINES_OF_A_REFUSED_START: usize = 2;` is how many lines a refused start prints:
+/// `const THE_LINES_OF_A_REFUSED_START: usize = 3;` is how many lines a refused start prints:
 /// the cause,
+/// what to do about it,
 /// and what the exit status means
 /// (`usize` is the unsigned integer wide enough to hold a count on this platform;
-/// the siblings `u32` and `u16` hold two too,
+/// the siblings `u32` and `u16` hold three too,
 /// and `usize` is what a list's length answers).
 /// Why:
-/// A control that counted one line would pass on the state this crate printed a line short of.
+/// A control that counted two lines would pass on the state this crate printed a line short of,
+/// which is what a person met before the repair was printed at all.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_LINES_OF_A_REFUSED_START = 2;
+/// const THE_LINES_OF_A_REFUSED_START = 3;
 /// ```
-const THE_LINES_OF_A_REFUSED_START: usize = 2;
+const THE_LINES_OF_A_REFUSED_START: usize = 3;
 
 /// The crate root inside the catalog repository.
 const CRATE_DIR: &str = "package/x/y";
@@ -421,22 +423,45 @@ fn a_missing_real_cargo_is_reported_with_the_not_found_code() {
     assert_eq!(output.status.code(), Some(127));
 }
 
-/// What a `cargo` on `PATH` holds when the kernel will not start it:
-/// a first line naming an interpreter nothing answers on,
-/// so `execve` answers `No such file or directory` for the interpreter and not for this file.
+/// What:
+/// `const THE_INTERPRETER_THAT_IS_NOT_THERE: &str = "/nonexistent-interpreter-for-the-control";` is the path the
+/// fixture `cargo` names as its interpreter,
+/// and the word the repair part of the print has to name.
 /// Why:
-/// The state under test is a start that does not happen,
-/// so the file has to be one the kernel refuses and the shadow's own check accepts.
-/// It is made up for this control,
-/// and copies no program's output:
+/// One constant is what the fixture's first line holds and what the control expects to read,
+/// so a change of either is a change of both.
+/// It is made up for this control and names no program this machine has:
 /// it is a fixture,
 /// not a stand-in for another program's words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const UNSTARTABLE_CARGO = '#!/nonexistent-interpreter-for-the-control\n';
+/// const THE_INTERPRETER_THAT_IS_NOT_THERE = '/nonexistent-interpreter-for-the-control';
 /// ```
-const UNSTARTABLE_CARGO: &str = "#!/nonexistent-interpreter-for-the-control\n";
+const THE_INTERPRETER_THAT_IS_NOT_THERE: &str = "/nonexistent-interpreter-for-the-control";
+
+/// What:
+/// `fn a_cargo_naming_an_interpreter_that_is_not_there() -> String` is the whole file such a `cargo` on `PATH` holds:
+/// a first line naming an interpreter nothing answers on,
+/// so `execve` answers `No such file or directory` for the interpreter and not for this file.
+/// Why:
+/// The state under test is a start that does not happen,
+/// so the file has to be one the kernel refuses and the shadow's own check accepts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const aCargoNamingAnInterpreterThatIsNotThere = (): string => `#!${THE_INTERPRETER_THAT_IS_NOT_THERE}\n`;
+/// ```
+fn a_cargo_naming_an_interpreter_that_is_not_there() -> String {
+    // What:     `format!` builds the first line from the one constant, and its newline ends that line.
+    // Why:      The kernel reads the first line as the interpreter's path, and the control reads the same constant.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `#!${THE_INTERPRETER_THAT_IS_NOT_THERE}\n`;
+    // ```
+    return format!("#!{THE_INTERPRETER_THAT_IS_NOT_THERE}\n");
+}
 
 /// What:
 /// `fn write_a_cargo_the_kernel_will_not_start(world: &World)` puts that file where the search looks,
@@ -450,7 +475,7 @@ const UNSTARTABLE_CARGO: &str = "#!/nonexistent-interpreter-for-the-control\n";
 /// ```ts
 /// function writeACargoTheKernelWillNotStart(world: World): void {
 ///   const fake = path.join(world.fakeDirectory, 'cargo');
-///   fs.writeFileSync(fake, UNSTARTABLE_CARGO);
+///   fs.writeFileSync(fake, aCargoNamingAnInterpreterThatIsNotThere());
 ///   fs.chmodSync(fake, 0o755);
 /// }
 /// ```
@@ -464,13 +489,217 @@ fn write_a_cargo_the_kernel_will_not_start(world: &World) {
     // const fake: string = path.join(world.fakeDirectory, 'cargo');
     // ```
     let fake: PathBuf = world.fake_directory.join("cargo");
-    std::fs::write(&fake, UNSTARTABLE_CARGO).expect("write the cargo the kernel will not start");
+    std::fs::write(&fake, a_cargo_naming_an_interpreter_that_is_not_there())
+        .expect("write the cargo the kernel will not start");
     std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755))
         .expect("make it executable");
 }
 
 /// What:
-/// `fn the_exit_status_part() -> String` is the second line a refused start prints,
+/// `const THE_LOADER_PATH_OF_THIS_MACHINES_TRUE: &[u8] = b"/lib64/ld-linux-x86-64.so.2\x00";` is the loader path this
+/// machine's `/bin/true` is built to need,
+/// with the closing zero the binary keeps it with.
+/// Why:
+/// A compiled program whose loader is not there is one of the states `README.md` lists under "A start that did not
+/// happen",
+/// and replacing that path inside a copy of `/bin/true` is how a control reaches it without root.
+/// The bytes are a copy of what this machine's `/bin/true` holds
+/// (measured 2026-12-07T19:0x:
+/// `readelf --program-headers /bin/true` answered
+/// `[Requesting program interpreter: /lib64/ld-linux-x86-64.so.2]`),
+/// and the writer below fails loudly on a machine whose `/bin/true` names another path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_LOADER_PATH_OF_THIS_MACHINES_TRUE = Buffer.from('/lib64/ld-linux-x86-64.so.2\0', 'latin1');
+/// ```
+const THE_LOADER_PATH_OF_THIS_MACHINES_TRUE: &[u8] = b"/lib64/ld-linux-x86-64.so.2\x00";
+
+/// What:
+/// `const A_LOADER_PATH_NOTHING_ANSWERS_ON: &[u8] = b"/lib64/ld-linux-x86-64.so.3\x00";` is that same path with its last
+/// digit changed,
+/// so it is exactly as long as the run it replaces and stands in no file system.
+/// Why:
+/// The copy has to stay a valid program of the same shape, and only the loader path inside it may change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_LOADER_PATH_NOTHING_ANSWERS_ON = Buffer.from('/lib64/ld-linux-x86-64.so.3\0', 'latin1');
+/// ```
+const A_LOADER_PATH_NOTHING_ANSWERS_ON: &[u8] = b"/lib64/ld-linux-x86-64.so.3\x00";
+
+/// What:
+/// `fn write_a_cargo_whose_loader_is_not_there(world: &World, mode: u32)` puts a copy of this machine's `/bin/true` where
+/// the search looks,
+/// with the loader path inside it replaced by one nothing answers on,
+/// and gives it `mode`.
+/// Why:
+/// The kernel refuses that start with `No such file or directory` for the loader and not for this file,
+/// which is the state whose repair has to say the loader;
+/// the mode decides whether the print may read the file to find that out.
+/// A program this account may not read is the other state that needs the mode,
+/// because the print cannot name the loader and has to say so.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeACargoWhoseLoaderIsNotThere(world: World, mode: number): void {
+///   const bytes = readFileSync('/bin/true');
+///   const at = bytes.indexOf(THE_LOADER_PATH_OF_THIS_MACHINES_TRUE);
+///   bytes.set(A_LOADER_PATH_NOTHING_ANSWERS_ON, at);
+///   writeFileSync(path.join(world.fakeDirectory, 'cargo'), bytes);
+///   chmodSync(path.join(world.fakeDirectory, 'cargo'), mode);
+/// }
+/// ```
+fn write_a_cargo_whose_loader_is_not_there(
+    world: &World,
+    mode: u32,
+) {
+    // What:     `std::fs::read("/bin/true")` is a compiled program of this machine as bytes, and `mut` says the run of
+    //           bytes below is changed in place.
+    // Why:      The loader path inside a compiled program is bytes, and patching it is what makes the kernel find
+    //           nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let bytes: Buffer = readFileSync('/bin/true');
+    // ```
+    let mut bytes: Vec<u8> = std::fs::read("/bin/true").expect("read a compiled program of this machine");
+    // What:     `bytes.windows(len)` walks every run of that many bytes; `.position(...)` answers the index of the first
+    //           run equal to the loader path, or `None` when no run matches.
+    // Why:      The loader path may start anywhere in the program, and this is where the patch lands.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const at: number | undefined = bytes.indexOf(THE_LOADER_PATH_OF_THIS_MACHINES_TRUE);
+    // ```
+    let at: Option<usize> = bytes
+        .windows(THE_LOADER_PATH_OF_THIS_MACHINES_TRUE.len())
+        .position(|run| {
+            return run == THE_LOADER_PATH_OF_THIS_MACHINES_TRUE;
+        });
+    // What:     `.expect(...)` takes the index out of the present case and fails the control with that sentence in the
+    //           absent case.
+    // Why:      Every assertion below rests on the program holding the loader path, so a machine that differs has to say
+    //           so rather than let the control pass for the wrong reason.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const start: number = expectFound(at, '/bin/true is built for another loader path on this machine');
+    // ```
+    let start: usize = at.expect(
+        "/bin/true is built for another loader path on this machine, so this control cannot reach its case",
+    );
+    // What:     `start + A_LOADER_PATH_NOTHING_ANSWERS_ON.len()` is the index just past that run, and the two constants are
+    //           the same length, so the ranges line up.
+    // Why:      Only the same number of bytes may be written in place of the run, or the program would move.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const end: number = start + A_LOADER_PATH_NOTHING_ANSWERS_ON.length;
+    // ```
+    let end: usize = start + A_LOADER_PATH_NOTHING_ANSWERS_ON.len();
+    // What:     `bytes[start..end].copy_from_slice(...)` overwrites that run with the path nothing answers on.
+    // Why:      The copy stays a valid program of the same shape, and only the loader it needs changes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // bytes.set(A_LOADER_PATH_NOTHING_ANSWERS_ON, start);
+    // ```
+    bytes[start..end].copy_from_slice(A_LOADER_PATH_NOTHING_ANSWERS_ON);
+    // What:     The file the lookup finds, beside the shadow on `PATH`, which is where the fake cargo stands.
+    // Why:      A compiled program whose loader is gone has to be the `cargo` the search chooses.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fake: string = path.join(world.fakeDirectory, 'cargo');
+    // ```
+    let fake: PathBuf = world.fake_directory.join("cargo");
+    std::fs::write(&fake, bytes).expect("write the cargo whose loader is not there");
+    std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(mode))
+        .expect("give it the mode this control meets the start with");
+}
+
+/// What:
+/// `fn the_what_to_do_part_of_a_script_whose_interpreter_is_not_there() -> String` is the second line the shadow prints
+/// for the fixture `cargo` whose first line names an interpreter nothing answers on,
+/// spelt out here as a person meets it.
+/// Why:
+/// The control compares the whole line the built program wrote,
+/// so a word that changed in the crate shows up here rather than passing on a fragment,
+/// and the sentence has to name the interpreter,
+/// because that is the file a person has to put there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theWhatToDoPartOfAScriptWhoseInterpreterIsNotThere = (): string => `cargo-shadow: what to do: the file exists and is executable, and the first line it holds names the interpreter ${THE_INTERPRETER_THAT_IS_NOT_THERE}, ...`;
+/// ```
+fn the_what_to_do_part_of_a_script_whose_interpreter_is_not_there() -> String {
+    // What:     `format!` builds the line from the interpreter's own constant and the words the crate prints.
+    // Why:      A literal copy of the path would pass on a crate that named another file than the fixture names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `cargo-shadow: what to do: the file exists and is executable, and the first line it holds names the interpreter ${THE_INTERPRETER_THAT_IS_NOT_THERE}, which is not there: name an interpreter that is there on that line, or replace the file with a program this machine can run, then run the command again`;
+    // ```
+    return format!(
+        "cargo-shadow: what to do: the file exists and is executable, and the first line it holds names the interpreter {THE_INTERPRETER_THAT_IS_NOT_THERE}, which is not there: name an interpreter that is there on that line, or replace the file with a program this machine can run, then run the command again"
+    );
+}
+
+/// What:
+/// `fn the_what_to_do_part_of_a_compiled_program_whose_loader_is_not_there() -> String` is the second line the shadow
+/// prints for a compiled `cargo` the kernel cannot find the loader of,
+/// spelt out here as a person meets it.
+/// Why:
+/// A missing loader and a missing interpreter answer the kernel with the same words,
+/// so the sentence about the loader is the only part that tells a person which of the two files is missing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theWhatToDoPartOfACompiledProgramWhoseLoaderIsNotThere = (): string => 'cargo-shadow: what to do: the file exists and is executable and is a compiled program, ...';
+/// ```
+fn the_what_to_do_part_of_a_compiled_program_whose_loader_is_not_there() -> String {
+    // What:     The line is one constant sentence, because it names no path: the cause line above it names the program.
+    // Why:      A person repairs it with a build for this machine or with the loader the program was built against.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return 'cargo-shadow: what to do: the file exists and is executable and is a compiled program, so the loader it was built to need is not there: use a build of the program made for this machine, or install the loader it was built against, then run the command again';
+    // ```
+    return String::from(
+        "cargo-shadow: what to do: the file exists and is executable and is a compiled program, so the loader it was built to need is not there: use a build of the program made for this machine, or install the loader it was built against, then run the command again",
+    );
+}
+
+/// What:
+/// `fn the_what_to_do_part_of_a_program_this_program_may_not_read(program: &Path) -> String` is the second line the
+/// shadow prints for a compiled `cargo` whose first line it cannot read,
+/// spelt out here as a person meets it.
+/// Why:
+/// The state is a mode,
+/// so the line has to name the file whose mode it is and the command that changes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theWhatToDoPartOfAProgramThisProgramMayNotRead = (program: string): string => `cargo-shadow: what to do: give the file a mode this account can read (\`chmod u+r\` on ${program}), ...`;
+/// ```
+fn the_what_to_do_part_of_a_program_this_program_may_not_read(program: &Path) -> String {
+    // What:     `format!` puts the program's own path into the repair, because the `chmod` that repairs the state names
+    //           it.
+    // Why:      A person has one command to type, and the line gives it whole.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `cargo-shadow: what to do: give the file a mode this account can read (\`chmod u+r\` on ${program}), then run the command again so that the line can name the interpreter or loader that is missing, or install the real \`cargo\` again, which writes a whole new copy of the program into place`;
+    // ```
+    return format!(
+        "cargo-shadow: what to do: give the file a mode this account can read (`chmod u+r` on {}), then run the command again so that the line can name the interpreter or loader that is missing, or install the real `cargo` again, which writes a whole new copy of the program into place",
+        program.display()
+    );
+}
+
+/// What:
+/// `fn the_exit_status_part() -> String` is the third line a refused start prints,
 /// spelt out here as a person meets it.
 /// Why:
 /// The control compares the whole line the built program wrote,
@@ -496,12 +725,14 @@ fn the_exit_status_part() -> String {
 
 /// The state this control holds:
 /// the lookup chooses a `cargo` the kernel will not start,
-/// so no cargo ran and the shadow reports that with its own status.
+/// so no cargo ran and the shadow reports that in its three parts and with its own status.
 /// Why it is worth a control:
-/// the line is the only text a person sees for a start that did not happen,
-/// and a status a reader cannot tell apart from cargo's own is what a script acts on.
+/// the lines are the only text a person sees for a start that did not happen,
+/// a status a reader cannot tell apart from cargo's own is what a script acts on,
+/// and the kernel answers this state with the same words it answers a missing loader with,
+/// so the part that names the interpreter is what makes the repair usable.
 #[test]
-fn a_start_the_kernel_refuses_prints_the_cause_and_the_exit_status_on_both_paths() {
+fn a_start_the_kernel_refuses_prints_the_cause_what_to_do_and_the_exit_status_on_both_paths() {
     let world = make_world();
     write_a_cargo_the_kernel_will_not_start(&world);
 
@@ -521,7 +752,7 @@ fn a_start_the_kernel_refuses_prints_the_cause_and_the_exit_status_on_both_paths
         "the status of a refused start: {line}"
     );
     // What:     `line.lines()` splits what the shadow wrote into the lines a person reads.
-    // Why:      The cause and the part about the status are two lines, and neither may be missing.
+    // Why:      The cause, the repair and the part about the status are three lines, and none may be missing.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -531,7 +762,7 @@ fn a_start_the_kernel_refuses_prints_the_cause_and_the_exit_status_on_both_paths
     assert_eq!(
         printed.len(),
         THE_LINES_OF_A_REFUSED_START,
-        "a refused start prints the cause and what its status means: {line}"
+        "a refused start prints the cause, what to do and what its status means: {line}"
     );
     assert_eq!(
         printed[0],
@@ -543,8 +774,13 @@ fn a_start_the_kernel_refuses_prints_the_cause_and_the_exit_status_on_both_paths
     );
     assert_eq!(
         printed[1],
+        the_what_to_do_part_of_a_script_whose_interpreter_is_not_there(),
+        "the second line names the interpreter the first line of the file names, because the file itself is there: {line}"
+    );
+    assert_eq!(
+        printed[2],
         the_exit_status_part(),
-        "the second line says what the exit status means: {line}"
+        "the third line says what the exit status means: {line}"
     );
     assert!(
         exec_mode.stdout.is_empty(),
@@ -570,6 +806,271 @@ fn a_start_the_kernel_refuses_prints_the_cause_and_the_exit_status_on_both_paths
         String::from_utf8_lossy(&spawn_mode.stderr),
         line,
         "the exec path and the spawn path must print one text for one fault"
+    );
+}
+
+/// The state this control holds:
+/// the lookup chooses a compiled `cargo` whose loader the kernel cannot find,
+/// which answers the same words an interpreter that is not there answers.
+/// Why it is worth a control:
+/// `README.md` lists a missing loader as a state of its own,
+/// and the whole point of the repair part is that a person is told which of the two files is missing,
+/// so this state must say the loader and not the interpreter.
+#[test]
+fn a_start_whose_loader_is_not_there_says_the_loader_on_both_paths() {
+    let world = make_world();
+    write_a_cargo_whose_loader_is_not_there(&world, 0o755);
+
+    // What:     The exec path, which replaces the shadow's process with the program it found.
+    // Why:      This is the path a person's own command takes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const execMode = runShadow(world, ['fmt', '--check'], '', 0);
+    // ```
+    let exec_mode = run_shadow(&world, &["fmt", "--check"], "", 0);
+    let line: String = String::from_utf8_lossy(&exec_mode.stderr).to_string();
+
+    assert_eq!(
+        exec_mode.status.code(),
+        Some(EXEC_FAILED_EXIT_CODE),
+        "the status of a refused start: {line}"
+    );
+    let printed: Vec<&str> = line.lines().collect();
+    assert_eq!(
+        printed.len(),
+        THE_LINES_OF_A_REFUSED_START,
+        "a refused start prints the cause, what to do and what its status means: {line}"
+    );
+    assert_eq!(
+        printed[0],
+        format!(
+            "cargo-shadow: could not start {}: No such file or directory (os error 2)",
+            world.fake_directory.join("cargo").display()
+        ),
+        "the kernel names the program and the words it answers with, which are the same words a missing interpreter answers: {line}"
+    );
+    assert_eq!(
+        printed[1],
+        the_what_to_do_part_of_a_compiled_program_whose_loader_is_not_there(),
+        "the second line says the loader is what is missing, not the program and not an interpreter: {line}"
+    );
+    assert_eq!(
+        printed[2],
+        the_exit_status_part(),
+        "the third line says what the exit status means: {line}"
+    );
+    assert!(
+        exec_mode.stdout.is_empty(),
+        "no cargo ran, so nothing is on standard output: {}",
+        String::from_utf8_lossy(&exec_mode.stdout)
+    );
+
+    let spawn_mode = run_shadow(&world, &["--version"], "", 0);
+    assert_eq!(
+        spawn_mode.status.code(),
+        Some(EXEC_FAILED_EXIT_CODE),
+        ": {line}"
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&spawn_mode.stderr),
+        line,
+        "the exec path and the spawn path must print one text for one fault"
+    );
+}
+
+/// What:
+/// `const RUNNABLE_BUT_UNREADABLE_MODE: u32 = 0o111;` is a mode this account may run a program with and may not read it
+/// with
+/// (`u32` is the mode's own width;
+/// the siblings `u16` and `usize` would hold the value,
+/// and `from_mode` takes `u32`).
+/// Why:
+/// The print reads the program's first line to name what is missing,
+/// and a mode that denies the read is the state whose repair is that mode.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RUNNABLE_BUT_UNREADABLE_MODE = 0o111;
+/// ```
+const RUNNABLE_BUT_UNREADABLE_MODE: u32 = 0o111;
+
+/// The state this control holds:
+/// the lookup chooses a compiled `cargo` whose loader is not there and whose file this account may not read,
+/// so the print cannot name the loader and says which mode lets the next line name it.
+/// Why it is worth a control:
+/// a `chmod u+r` is the one repair that makes the next print name the missing loader,
+/// and this control carries that repair out and reads what the shadow says next.
+#[test]
+fn a_start_of_a_program_this_program_may_not_read_says_which_mode_to_change() {
+    let world = make_world();
+    write_a_cargo_whose_loader_is_not_there(&world, RUNNABLE_BUT_UNREADABLE_MODE);
+    let fake: PathBuf = world.fake_directory.join("cargo");
+
+    // What:     The exec path, which replaces the shadow's process with the program it found.
+    // Why:      A program of mode `0o111` is one the lookup accepts and the start cannot make.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const execMode = runShadow(world, ['fmt', '--check'], '', 0);
+    // ```
+    let exec_mode = run_shadow(&world, &["fmt", "--check"], "", 0);
+    let line: String = String::from_utf8_lossy(&exec_mode.stderr).to_string();
+
+    assert_eq!(
+        exec_mode.status.code(),
+        Some(EXEC_FAILED_EXIT_CODE),
+        "the status of a refused start: {line}"
+    );
+    let printed: Vec<&str> = line.lines().collect();
+    assert_eq!(
+        printed.len(),
+        THE_LINES_OF_A_REFUSED_START,
+        "a refused start prints the cause, what to do and what its status means: {line}"
+    );
+    assert_eq!(
+        printed[1],
+        the_what_to_do_part_of_a_program_this_program_may_not_read(&fake),
+        "the second line names the mode that lets the next print name what is missing: {line}"
+    );
+    assert_eq!(
+        printed[2],
+        the_exit_status_part(),
+        "the third line says what the exit status means: {line}"
+    );
+
+    // What:     The repair the second line names is carried out here: the file becomes readable to this account.
+    // Why:      A repair a person is told to type has to make the next run say something truer,
+    //           or the line is advice nobody can follow.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // chmodSync(fake, 0o755);
+    // ```
+    std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o755))
+        .expect("make the file readable");
+    let repaired = run_shadow(&world, &["fmt", "--check"], "", 0);
+    let repaired_line: String = String::from_utf8_lossy(&repaired.stderr).to_string();
+    let repaired_parts: Vec<&str> = repaired_line.lines().collect();
+    assert_eq!(
+        repaired_parts.get(1).copied(),
+        Some(the_what_to_do_part_of_a_compiled_program_whose_loader_is_not_there().as_str()),
+        "after the mode is changed the same state names the loader that is missing: {repaired_line}"
+    );
+}
+
+/// What:
+/// `fn the_what_to_do_part_of_a_program_another_process_holds_open_for_writing(program: &Path) -> String` is the second
+/// line the shadow prints for a `cargo` this test holds open for writing,
+/// spelt out here as a person meets it.
+/// Why:
+/// The kernel answers `Text file busy` for a write that has not ended,
+/// and the repair is to wait for it rather than to change anything on disk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theWhatToDoPartOfAProgramAnotherProcessHoldsOpenForWriting = (program: string): string => `cargo-shadow: what to do: wait for the write that holds it open to finish, ...`;
+/// ```
+fn the_what_to_do_part_of_a_program_another_process_holds_open_for_writing(program: &Path) -> String {
+    // What:     `format!` puts the program's path where the `lsof` command names it, because that is how a person finds
+    //           the writer.
+    // Why:      The line gives the command whole, so a person needs no second thought about which process to look for.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `cargo-shadow: what to do: wait for the write that holds it open to finish, which is what an install or an upgrade writing that file does (\`lsof\` on ${program} names the process holding it open), then run the command again`;
+    // ```
+    return format!(
+        "cargo-shadow: what to do: wait for the write that holds it open to finish, which is what an install or an upgrade writing that file does (`lsof` on {} names the process holding it open), then run the command again",
+        program.display()
+    );
+}
+
+/// The state this control holds:
+/// the lookup chooses a `cargo` this test holds open for writing,
+/// so the kernel refuses the start with `Text file busy`.
+/// Why it is worth a control:
+/// an install or an upgrade writing the real cargo is the state a person meets by accident,
+/// and the only repair is to wait for that write to end.
+#[test]
+fn a_start_of_a_program_held_open_for_writing_says_to_let_the_write_end() {
+    let world = make_world();
+    write_lock(&world, SATISFIED);
+    let fake: PathBuf = world.fake_directory.join("cargo");
+
+    // What:     `std::fs::OpenOptions::new().write(true).open(&fake)` opens the file for writing without cutting it short,
+    //           and the binding keeps it open for as long as it lives: that open file is the write the kernel sees.
+    // Why:      `execve` refuses a file any process holds open for writing, which is the state under test.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const writer = openSync(fake, 'r+');
+    // ```
+    let writer: std::fs::File = std::fs::OpenOptions::new()
+        .write(true)
+        .open(&fake)
+        .expect("hold the fake cargo open for writing");
+
+    // What:     The exec path, run while the file is open for writing.
+    // Why:      A program a person starts after an upgrade began writing it meets this refusal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const execMode = runShadow(world, ['fmt', '--check'], '', 0);
+    // ```
+    let exec_mode = run_shadow(&world, &["fmt", "--check"], "", 0);
+    let line: String = String::from_utf8_lossy(&exec_mode.stderr).to_string();
+
+    assert_eq!(
+        exec_mode.status.code(),
+        Some(EXEC_FAILED_EXIT_CODE),
+        "the status of a refused start: {line}"
+    );
+    let printed: Vec<&str> = line.lines().collect();
+    assert_eq!(
+        printed.len(),
+        THE_LINES_OF_A_REFUSED_START,
+        "a refused start prints the cause, what to do and what its status means: {line}"
+    );
+    assert_eq!(
+        printed[0],
+        format!(
+            "cargo-shadow: could not start {}: Text file busy (os error 26)",
+            fake.display()
+        ),
+        "the first line names the program the search chose and what the kernel found: {line}"
+    );
+    assert_eq!(
+        printed[1],
+        the_what_to_do_part_of_a_program_another_process_holds_open_for_writing(&fake),
+        "the second line says to wait for the write that holds the file open: {line}"
+    );
+    assert_eq!(
+        printed[2],
+        the_exit_status_part(),
+        "the third line says what the exit status means: {line}"
+    );
+
+    // What:     `drop(writer)` closes the open file this test held for writing, which is the repair the second line names;
+    //           `drop` is the call that ends a value's life.
+    // Why:      The control then runs the same command again and reads what the repair made happen.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // closeSync(writer);
+    // ```
+    drop(writer);
+    let repaired = run_shadow(&world, &["fmt", "--check"], "", DISTINCT_EXIT_CODE);
+    assert_eq!(
+        String::from_utf8_lossy(&repaired.stdout).trim_end(),
+        format!("{FAKE_MARKER} fmt --check"),
+        "after the write ended the same command ran the program the search chose: {}",
+        String::from_utf8_lossy(&repaired.stderr)
+    );
+    assert_eq!(
+        repaired.status.code(),
+        Some(DISTINCT_EXIT_CODE),
+        "the program the search chose answers its own status once it runs"
     );
 }
 
