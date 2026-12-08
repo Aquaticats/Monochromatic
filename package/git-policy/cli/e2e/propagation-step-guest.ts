@@ -11,7 +11,7 @@
  with OpenZFS 2.4.4 and the Rust toolchain, then builds this crate's library and its tests inside it, runs the arm, and
  destroys the guest.
 
- The arm itself is `src/native/checkout_propagation/propagation_guest_arms_tests.rs`, and it calls the step directly
+ The arm itself is `src/checkout_propagation/propagation_guest_arms_tests.rs`, and it calls the step directly
  because no root mode reaches it in this release: its call at the head of `boot-reconcile` and of the default sweep is
  plan step 19's wiring, which is not built. The gate the trigger asks to reload is a stand-in for the same reason, and
  its `ExecReload=` appends one line, which is how the arm counts the reloads.
