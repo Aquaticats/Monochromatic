@@ -575,7 +575,7 @@ await describe({
       name: repositoryRootEntries.name,
       children: [
         it({
-          name: 'copies the settings file the crate\'s configuration controls read, and the root clippy.toml',
+          name: 'copies the settings file the crate\'s configuration controls read, the root clippy.toml, and the planning data the placement control reads',
           fn: async () => {
             /**
              The root the entries are named below, which is this worktree.
@@ -596,6 +596,7 @@ await describe({
             },);
             expect(names,).toEqual([
               'clippy.toml',
+              'doc/planning/cli-git-source-layout-groups.json',
               'monochromatic-git-policy-cli.config.jsonc',
             ],);
           },
