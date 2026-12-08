@@ -1379,6 +1379,57 @@ await describe({
           },
         }),
         it({
+          name: 'names both machines that still stand, each with its own command, when two survive their destroys',
+          fn: async () => {
+            await using standIn = await createMvmStandIn({
+              answers: {
+                list: [
+                  {
+                    status: 0,
+                    stdout: listingOf({
+                      rows: [
+                        listingRowOf({ name: LISTED_MACHINE, }),
+                        listingRowOf({ name: ANOTHER_MACHINE, }),
+                      ],
+                    }),
+                  },
+                  {
+                    status: 0,
+                    stdout: listingOf({
+                      rows: [
+                        listingRowOf({ name: LISTED_MACHINE, }),
+                        listingRowOf({ name: ANOTHER_MACHINE, }),
+                      ],
+                    }),
+                  },
+                ],
+              },
+              // Both destroy steps fail, so the line a person reads has to name two machines and give each its own
+              // command: `mvm destroy` ends one name and reaches no other.
+              recipeFailures: {
+                [`destroy ${LISTED_MACHINE}`]: 1,
+                [`destroy ${ANOTHER_MACHINE}`]: 1,
+              },
+            });
+            /**
+             What the case read of one whole destroy call that ended neither of two machines.
+             */
+            const run = await runAStandInDriver({
+              program: rentedCallDriverProgram,
+              standIn,
+              variables: {
+                RENTED_MODULE_URL: rentedMachineModuleUrl(),
+                CALL_WORDS: `destroy --backend ovh ${LISTED_MACHINE}`,
+              },
+            });
+            expect(run.status,).toBe(1,);
+            expect(run.stderr,).toContain('still holds 2 machines after 0 ended',);
+            expect(run.stderr,).toContain(
+              `end them with: mvm --backend ovh destroy ${LISTED_MACHINE}, mvm --backend ovh destroy ${ANOTHER_MACHINE}`,
+            );
+          },
+        }),
+        it({
           name: 'goes on to the names after a destroy step that failed, and ends nonzero naming the machine that failed',
           fn: async () => {
             await using standIn = await createMvmStandIn({
