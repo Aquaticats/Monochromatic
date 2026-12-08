@@ -74,7 +74,7 @@ fn main() {
     // ```ts
     // stateThePause(thePauseAControlStates());
     // ```
-    git_policy_cli::foundation::lazy_runtime::state_the_pause(
+    git_policy_cli::foundation::the_build_of_the_process_runtime::state_the_pause(
         git_policy_cli::invocation::entry::the_pause_a_control_states(),
     );
     // The one argument-vector read the owner's answer needs; `clippy.toml` bans the call in every

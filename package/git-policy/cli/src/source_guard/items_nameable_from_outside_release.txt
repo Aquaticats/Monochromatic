@@ -2333,7 +2333,6 @@ foundation::common_directory_of_a_git_directory fn bytes_named
 foundation::common_directory_of_a_git_directory fn common_directory_named_by
 foundation::common_directory_of_a_git_directory fn common_directory_of
 foundation::diagnostic_lines_off_the_calling_thread const QUEUED_LINES
-foundation::diagnostic_lines_off_the_calling_thread const WAIT_BEFORE_AN_EXIT
 foundation::diagnostic_lines_off_the_calling_thread fn write
 foundation::diagnostic_lines_off_the_calling_thread fn write_bytes
 foundation::diagnostic_log fn debug
@@ -2617,7 +2616,6 @@ foundation::test_only_switches fn text
 foundation::test_only_switches fn value
 foundation::test_only_switches fn value_in
 foundation::the_build_of_the_process_runtime const BUILD_DEADLINE
-foundation::the_build_of_the_process_runtime const SLOW_BUILD_VARIABLE
 foundation::the_build_of_the_process_runtime fn build_with_deadline
 foundation::the_claim_a_job_takes_before_running_it fn TheClaimOnAJobsWork::new
 foundation::the_claim_a_job_takes_before_running_it fn TheClaimOnAJobsWork::the_job_takes_it
@@ -6721,7 +6719,6 @@ repair::package_repair_prewarm fn hand_over_with
 repair::package_repair_prewarm fn item_of
 repair::package_repair_prewarm fn object_name_of
 repair::package_repair_prewarm struct PrewarmEntry
-repair::package_repair_prewarm_job fn prewarm_awaiting
 repair::package_repair_relink field NotTaken::queued
 repair::package_repair_relink field NotTaken::reason
 repair::package_repair_relink field WrittenRecord::id
@@ -6735,7 +6732,6 @@ repair::package_repair_relink_failure const FAILURE_DIRECTORY
 repair::package_repair_relink_failure fn forget
 repair::package_repair_relink_failure fn recall
 repair::package_repair_relink_failure fn remember
-repair::package_repair_relink_job fn relink_awaiting
 repair::package_repair_relink_notice const NOTICE_DIRECTORY
 repair::package_repair_relink_notice fn git_dir_of_a_worktree
 repair::package_repair_relink_notice fn notice_for_given_up
@@ -13703,3 +13699,30 @@ foundation::wrapper_names_old_and_new const SCRATCH_PLACES
 push::child_watch_clock_marks_and_stopping field WatchTerms::message_prefix
 push::push_deadline_and_patience_settings fn push_patience
 push::wait_progress field ChildWaitFacts::prefix
+
+# What changed on 2026-12-08, in the resumed run of the round that hands the program's ceilings and its names to its
+#       libraries' callers: thirteen names joined the list and four left it. `DiagnosticWords`, its two fields and
+#       `state_the_words` are the words and the bound the program states once for its diagnostics, and
+#       `the_build_of_the_process_runtime::state_the_pause` with `invocation::entry`'s `RUNTIME_BUILD_PAUSE_VARIABLE`
+#       and `the_pause_a_control_states` are the pause a control arms, read by the program because the switch is the
+#       program's. `RepairEnvironment::connected_window` and `ToolLimits::connected_window` carry the window a repair
+#       tool whose connection is open is judged at, which the program fills with its own figure. In the lock's Windows
+#       route, `RESTART_MANAGER_TARGET_VARIABLE`, `THE_TARGET_PLACEHOLDER`, `the_holder_scan` and
+#       `the_bounded_holder_scan` are the variable's name, the script's placeholder and the one function value the
+#       program hands in, and they are published because a control or another crate's target reads them.
+#       `WAIT_BEFORE_AN_EXIT` of the diagnostics, `SLOW_BUILD_VARIABLE`, `prewarm_awaiting` and `relink_awaiting` left:
+#       the first with the queue's words, the second into the program, and the last two with the environment a
+#       library may no longer read.
+foundation::diagnostic_lines_off_the_calling_thread fn state_the_words
+foundation::diagnostic_lines_off_the_calling_thread struct DiagnosticWords
+foundation::diagnostic_lines_off_the_calling_thread field DiagnosticWords::longest_wait
+foundation::diagnostic_lines_off_the_calling_thread field DiagnosticWords::message_prefix
+foundation::the_build_of_the_process_runtime fn state_the_pause
+invocation::entry const RUNTIME_BUILD_PAUSE_VARIABLE
+invocation::entry fn the_pause_a_control_states
+lock::index_lock_evidence const RESTART_MANAGER_TARGET_VARIABLE
+lock::index_lock_evidence fn the_bounded_holder_scan
+lock::index_lock_evidence fn the_holder_scan
+lock::index_lock_holders const THE_TARGET_PLACEHOLDER
+repair::package_repair_command_answers field ToolLimits::connected_window
+repair::package_repair_request field RepairEnvironment::connected_window

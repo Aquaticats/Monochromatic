@@ -237,24 +237,16 @@ struct Excused {
 ///  `EXCUSED` is every use of one of the nine program files by a release file the placement data puts in one of the
 ///  five libraries that stays, each with the decision that keeps it.
 /// Why:
-///  One use stands in a placed file:
-///  `environment_value` moves into the scratch places as a round of its own after the mover
-///  (`doc/planning/cli-git-source-layout-target-tree.md`,
-///  section "How round 7 runs: one placement table and one mover").
-///  The uses a reader found in files the data does not place are named in the round's report and in its page,
+///  No use stands: every release file the placement data puts in the five libraries names no program file for the
+///  nine things this program now hands in.
+///  The uses that stand in files the data does not place are named in the round's report and in its page,
 ///  and this control's scope is the placed files, so no entry here would cover them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const EXCUSED: readonly Excused[] = [{ file: 'foundation/scratch_location.rs', number: 61, word: 'child_environment', why: '...' }];
+/// const EXCUSED: readonly Excused[] = [];
 /// ```
-const EXCUSED: &[Excused] = &[Excused {
-    file: "foundation/scratch_location.rs",
-    number: 61,
-    word: "child_environment",
-    why: "doc/planning/cli-git-source-layout-target-tree.md, section \"How round 7 runs: one placement table and one mover\": \
-          environment_value moves into the scratch places with the change of its signature, as a round of its own after the mover",
-}];
+const EXCUSED: &[Excused] = &[];
 
 /// What:
 ///  `Finding` is one code line of a library file that names one of `THE_NINE_PROGRAM_FILES`:

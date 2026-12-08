@@ -748,6 +748,14 @@ fn the_notice_about_a_reader_that_stopped_is_said_once_at_its_bound() {
         &[("MONOCHROMATIC_VERBOSE", std::ffi::OsStr::new("true"))],
         &["MONOCHROMATIC_WARN"],
         || {
+            // What: the words and the bound this body's queue is said under, which a command states at its start.
+            // Why:  the body runs in a child of its own, so the statement reaches that child and no other control.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // stateTheProgramsWords();
+            // ```
+            state_the_programs_words();
             // What: every word of the notice after the time it carries, which is the one part of a line this control
             //       cannot know.
             // Why:  a debug line is stamped when it is said, so the words the control is about are the rest of it.

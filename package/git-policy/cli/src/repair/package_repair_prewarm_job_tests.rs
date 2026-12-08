@@ -727,7 +727,7 @@ fn the_filling_publishes_a_clean_copy_and_leaves_the_source_alone() {
         )
         .expect("the record");
         let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(
-            super::prewarm_awaiting_with(&item, &an_environment_with_no_programs()),
+            super::prewarm_awaiting_with(&item, &an_environment_of_this_process()),
         )
         .expect("the filling runs");
         assert_eq!(
@@ -881,7 +881,7 @@ fn the_filling_puts_the_lock_back_as_checked_out() {
         register_the_worktree(root.as_path(), entry.root.as_path(), "the-lock");
         let item: WorkItem = item_for(root.as_path(), entry.root.as_path(), &entry);
         let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(
-            super::prewarm_awaiting_with(&item, &an_environment_with_no_programs()),
+            super::prewarm_awaiting_with(&item, &an_environment_of_this_process()),
         )
         .expect("the filling runs");
         assert_eq!(
@@ -1352,6 +1352,22 @@ fn a_build_directory_below_directories_that_do_not_exist_yet_is_filled() {
 /// An environment with nothing on its search path,
 /// as the service's own may have,
 /// and short bounds so a control never waits.
+/// What:
+///  The environment this control's own process has,
+///  with the window a tool whose connection is open is judged at.
+/// Why:
+///  These two controls fill a copy with the real Cargo the process finds,
+///  and the repair library reads no environment itself since this round,
+///  so the environment is built here from the process and the window is stated with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const anEnvironmentOfThisProcess = () => RepairEnvironment.fromProcess(CONNECTED_WINDOW);
+/// ```
+fn an_environment_of_this_process() -> RepairEnvironment {
+    return RepairEnvironment::from_process(std::time::Duration::from_millis(150_000));
+}
+
 fn an_environment_with_no_programs() -> RepairEnvironment {
     return RepairEnvironment {
         search_path: None,

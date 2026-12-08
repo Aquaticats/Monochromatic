@@ -108,14 +108,25 @@ fn terms(
 #[test]
 fn a_notice_begins_with_the_word_the_caller_stated() {
     let sink: SharedSink = SharedSink::default();
-    let mut child: Child =
-        crate::testing::test_support::spawn_owned(Command::new("sleep").arg("30"))
-            .expect("sleeper");
+    let child: Child = crate::testing::test_support::spawn_owned(Command::new("sleep").arg("30"))
+        .expect("sleeper");
     let mut stated: WatchTerms = terms(Duration::from_millis(450), &sink);
     statement::set_message_prefix(&mut stated, "another-program");
     let watch: ChildWatch = ChildWatch::start("the sleeper", child.id(), stated);
     watch.begin();
-    let _status = child.wait().expect("the stopped child is collected");
+    // What: the child's own end, waited for under this control's bound.
+    // Why:  a wait without a bound is what the guard over this crate's tests refuses, and the watch stops the child anyway.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const status = waitWithin(child, A_BOUND_OF_THIS_CONTROL);
+    // ```
+    let _status: std::process::ExitStatus =
+        crate::process::child_waited_for_within_a_ceiling::wait_within(
+            child,
+            A_BOUND_OF_THIS_CONTROL,
+        )
+        .expect("the stopped child is collected");
     watch.end();
     let text: String = sink.text();
     assert!(!text.is_empty(), "{text}");
@@ -126,6 +137,9 @@ fn a_notice_begins_with_the_word_the_caller_stated() {
         );
     }
 }
+
+/// The bound this control gives the child it stops, which only keeps a hang from holding the run.
+const A_BOUND_OF_THIS_CONTROL: Duration = Duration::from_secs(30);
 
 /// What a control changes of another's terms: the word the notices begin with.
 /// Why:

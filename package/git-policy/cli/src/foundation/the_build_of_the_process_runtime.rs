@@ -90,8 +90,12 @@ fn current_thread() -> std::io::Result<Runtime> {
 ///  process its threads,
 ///  and a control arms a pause instead.
 ///  The variable the pause arrives through is the program's, and so is the read of it:
-///  the program states the pause once at its start
-///  (`state_the_pause`), because this library names no program setting and reads no environment.
+///  the call that waits stands in the release executable and the read of the variable does not,
+///  because the program reads the switch at its start and states the pause here
+///  (`state_the_pause`),
+///  and `foundation/test_only_switches.rs` answers nothing for it in a build without the `test-only-switches` feature
+///  (`doc/decision/cli-git-test-only-switches-compiled-out-of-release.md`),
+///  so a release build takes a pause of zero and starts its workers at once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
