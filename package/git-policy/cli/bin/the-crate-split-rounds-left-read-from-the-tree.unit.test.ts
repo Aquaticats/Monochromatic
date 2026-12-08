@@ -1147,7 +1147,7 @@ const CLOSED_GAPS: readonly PlantedFault[] = [
   {
     round: 10,
     breaks: 'the list of lifted libraries names no lifted library',
-    red: [5, 10, 11, 13,],
+    red: [3, 5, 9, 10, 11, 13,],
     async plant(root) {
       await writeFixtureFile({
         root,
@@ -1166,7 +1166,7 @@ const CLOSED_GAPS: readonly PlantedFault[] = [
   {
     round: 11,
     breaks: 'the list of lifted libraries is not JSON',
-    red: [5, 10, 11, 13,],
+    red: [3, 5, 9, 10, 11, 13,],
     async plant(root) {
       await writeFixtureFile({
         root,
@@ -1178,7 +1178,7 @@ const CLOSED_GAPS: readonly PlantedFault[] = [
   {
     round: 13,
     breaks: 'the list of lifted libraries is missing',
-    red: [5, 10, 11, 13,],
+    red: [3, 5, 9, 10, 11, 13,],
     async plant(root) {
       await rm(join(
         root,

@@ -15,9 +15,14 @@
  `the-crate-split-rounds-left-sources.ts`: a folder of Rust files that no manifest declares is no crate a lift has left
  behind.
 
- A decision that cannot be read answers no package and no refusal of its own here. The rounds that read the same list,
- 5, 10, 11 and 13, keep the whole command red while it cannot be read, so a line of this file that names no package
- counts nothing it could not see, and the split is still held by those lines.
+ A decision that cannot be read answers no package AND the refusal it was given, and a line that reads the packages says
+ that refusal and is not done. Each line of the command says what it could read: a line that could not learn which
+ packages to read has not read them, so it cannot read done, whether or not a package stands in the tree it was pointed
+ at.
+
+ Two limits of what the lines built on this answer say, which a reader of one of them needs. Round 9 gives one count for
+ every list it read and does not say which package's list holds a finding, though it names every list's path. And a
+ library the plan's list names twice has its package read twice, so its lists' entries count twice in that count.
  */
 import { join, } from 'node:path';
 
@@ -76,6 +81,22 @@ export type StandingLiftedPackage = {
 };
 
 /**
+ What the packages of the lifted libraries answer: the ones that stand, and why no library is known when the plan's list
+ cannot be used.
+ */
+export type StandingLiftedPackagesReading = {
+  /**
+   One reading per standing package, in the order the plan lifts the libraries, and no package when the decision cannot
+   be used.
+   */
+  readonly packages: readonly StandingLiftedPackage[];
+  /**
+   Why no lifted library is known, which is the decision's own refusal, absent when the decision was read.
+   */
+  readonly problem?: string;
+};
+
+/**
  One library the plan lifts, with the folder its crate would stand in and whether a manifest that declares a package is
  there.
  */
@@ -95,14 +116,16 @@ type AskedPackage = {
 };
 
 /**
- Every library the plan lifts whose package stands, with the two layout allow lists each owes.
+ Every library the plan lifts whose package stands, with the two layout allow lists each owes, and why no library is known
+ when the decision it is read from cannot be used.
 
  A library the plan lifts whose package folder holds no manifest that declares a package is left out: no lift has put a
  crate there, so no rule of the project is owed an allow list for it yet.
 
  @param context - repository root the decision and the package folders are read from
 
- @returns one reading per standing package, in the order the plan lifts the libraries
+ @returns one reading per standing package in the order the plan lifts the libraries, and the refusal when the decision
+ cannot be used
 
  @example
  ```ts
@@ -111,11 +134,11 @@ type AskedPackage = {
  */
 export async function standingLiftedPackagesOf(
   context: ReadingContext,
-): Promise<readonly StandingLiftedPackage[]> {
+): Promise<StandingLiftedPackagesReading> {
   /**
-   The libraries the plan lifts, in the order it lifts them, and no library when the decision cannot be read.
+   The libraries the plan lifts, in the order it lifts them, and why no library is known when that list cannot be used.
    */
-  const { lifted, } = await liftedLibrariesReadingOf(context,);
+  const { lifted, problem, } = await liftedLibrariesReadingOf(context,);
   /**
    Each library with the folder its crate would stand in, and whether a manifest that declares a package stands there.
    */
@@ -138,7 +161,10 @@ export async function standingLiftedPackagesOf(
       ), },),
     };
   },),);
-  return asked
+  /**
+   The standing packages, in the order the plan lifts them.
+   */
+  const packages = asked
     .filter(function stands(one) {
       return one.stands;
     },)
@@ -157,6 +183,10 @@ export async function standingLiftedPackagesOf(
         ),
       };
     },);
+  return problem === undefined ? { packages, } : {
+    packages,
+    problem,
+  };
 }
 
 //endregion Every lifted package that stands

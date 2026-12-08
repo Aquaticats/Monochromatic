@@ -64,13 +64,29 @@ type PackageListReading = {
 };
 
 /**
+ What one rule's lists answer: the lists of the packages that stand, and why no lifted package is known when the plan's
+ list cannot be used.
+ */
+type PackageListsReading = {
+  /**
+   One list per standing package, in the order the plan lifts the packages.
+   */
+  readonly lists: readonly PackageListReading[];
+  /**
+   Why no lifted package is known, which is the plan's own refusal, absent when the plan's list was read.
+   */
+  readonly problem?: string;
+};
+
+/**
  Read the list one layout rule owes for each lifted package whose manifest stands.
 
  @param root - repository root the packages are read from
 
  @param listOf - which of a standing package's two lists this rule reads
 
- @returns each standing package's list, in the order the plan lifts the packages
+ @returns each standing package's list in the order the plan lifts the packages, and the refusal when the plan's list
+ cannot be used
 
  @example
  ```ts
@@ -82,12 +98,16 @@ async function packageListsOf({
   listOf,
 }: ReadingContext & {
   readonly listOf: (one: StandingLiftedPackage,) => string;
-},): Promise<readonly PackageListReading[]> {
+},): Promise<PackageListsReading> {
   /**
-   The packages the plan lifts whose manifest stands, which is every package this rule owes a list for.
+   The packages the plan lifts whose manifest stands, which is every package this rule owes a list for, and why no
+   package is known when the plan's list cannot be used.
    */
-  const packages = await standingLiftedPackagesOf({ root, },);
-  return await Promise.all(packages.map(async function readingOf(one) {
+  const { packages, problem, } = await standingLiftedPackagesOf({ root, },);
+  /**
+   One reading per package, of the list this rule owes for it.
+   */
+  const lists = await Promise.all(packages.map(async function readingOf(one) {
     /**
      The absolute path of the list this rule owes for the package.
      */
@@ -112,6 +132,10 @@ async function packageListsOf({
       },),
     };
   },),);
+  return problem === undefined ? { lists, } : {
+    lists,
+    problem,
+  };
 }
 
 /**
@@ -267,8 +291,9 @@ function folderRuleListOf(one: StandingLiftedPackage,): string {
  The lists are read, not inspected: a list that holds no entry at all reads done with its count of 0, because the round's
  work is the removal of the last `file-uses` entry and the round that removes it deletes the line it stood on. A list a
  standing package owes and does not have is a finding of this line, named with the package and the path, and the line
- reads not done. A file that cannot be read is a different answer, and the command reads it as this predicate's own
- refusal.
+ reads not done. A plan's list that cannot be used is the same: the line says so and is not done, because it cannot learn
+ which packages to read and so has not read them. A file that cannot be read is a different answer, and the command reads
+ it as this predicate's own refusal.
 
  @param root - repository root the allow lists are read from
 
@@ -294,7 +319,8 @@ export async function roundThree({ root, }: ReadingContext,): Promise<RoundReadi
    */
   const loops = fileLoopsOf({ entries, },);
   /**
-   The file-loop lists the lifted packages owe, read beside the program's one.
+   The file-loop lists the lifted packages owe, read beside the program's one, and why no lifted package is known when the
+   plan's list cannot be used.
    */
   const packageLists = await packageListsOf({
     root,
@@ -303,11 +329,11 @@ export async function roundThree({ root, }: ReadingContext,): Promise<RoundReadi
   /**
    The package lists that stand and were read.
    */
-  const read = listsThatStand({ lists: packageLists, },);
+  const read = listsThatStand({ lists: packageLists.lists, },);
   /**
    The packages whose list the rule owes and no file stands at.
    */
-  const missing = listsThatAreMissing({ lists: packageLists, },);
+  const missing = listsThatAreMissing({ lists: packageLists.lists, },);
   /**
    Every entry the read package lists hold.
    */
@@ -353,10 +379,12 @@ export async function roundThree({ root, }: ReadingContext,): Promise<RoundReadi
       missing,
       rule: 'file-loop allow list',
     },),);
+  if (packageLists.problem !== undefined)
+    said.push(`no lift is known: ${packageLists.problem}`);
   return {
     number: 3,
     round: 'split-loop-breaks',
-    done: (everyLoop === 0) && (missing.length === 0),
+    done: (everyLoop === 0) && (missing.length === 0) && (packageLists.problem === undefined),
     read: {
       count: 1 + read.length,
       noun: 'file',
@@ -375,7 +403,7 @@ export async function roundThree({ root, }: ReadingContext,): Promise<RoundReadi
  crate").
 
  A list a standing package owes and does not have is a finding of this line, named with the package and the path, and the
- line reads not done.
+ line reads not done; a plan's list that cannot be used keeps it not done in the same way.
 
  @param root - repository root the allow lists are read from
 
@@ -397,7 +425,8 @@ export async function roundNine({ root, }: ReadingContext,): Promise<RoundReadin
     ), },),
   },);
   /**
-   The folder-rule lists the lifted packages owe, read beside the program's one.
+   The folder-rule lists the lifted packages owe, read beside the program's one, and why no lifted package is known when
+   the plan's list cannot be used.
    */
   const packageLists = await packageListsOf({
     root,
@@ -406,11 +435,11 @@ export async function roundNine({ root, }: ReadingContext,): Promise<RoundReadin
   /**
    The package lists that stand and were read.
    */
-  const read = listsThatStand({ lists: packageLists, },);
+  const read = listsThatStand({ lists: packageLists.lists, },);
   /**
    The packages whose list the rule owes and no file stands at.
    */
-  const missing = listsThatAreMissing({ lists: packageLists, },);
+  const missing = listsThatAreMissing({ lists: packageLists.lists, },);
   /**
    Every entry the read package lists hold, each of which this rule counts as one finding.
    */
@@ -441,10 +470,12 @@ export async function roundNine({ root, }: ReadingContext,): Promise<RoundReadin
       missing,
       rule: 'folder-rule allow list',
     },),);
+  if (packageLists.problem !== undefined)
+    said.push(`no lift is known: ${packageLists.problem}`);
   return {
     number: 9,
     round: 'split-folder-lists-and-links',
-    done: (everyFinding === 0) && (missing.length === 0),
+    done: (everyFinding === 0) && (missing.length === 0) && (packageLists.problem === undefined),
     read: {
       count: 1 + read.length,
       noun: 'file',
