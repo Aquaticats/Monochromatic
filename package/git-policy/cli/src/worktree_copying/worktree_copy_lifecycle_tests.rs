@@ -14,7 +14,7 @@ use crate::foundation::session_runtime_directory_and_bus_address::RUNTIME_DIRECT
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
 /// The ceiling one child of a test is given,
 /// which is the crate's own bound for the `sleep` this file starts.
-use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,

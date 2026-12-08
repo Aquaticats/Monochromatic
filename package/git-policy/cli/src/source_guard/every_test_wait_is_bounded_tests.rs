@@ -1893,7 +1893,7 @@ const A_PROGRAM_TEST_SOURCE_WITH_NO_WAIT: &str = "fn nothing_here() -> u8 {\n   
 /// function aTreeWithALiftedPackage(name: string): [string, SourceTree[]]  // throws Error
 /// ```
 fn a_tree_with_a_lifted_package(name: &str) -> (PathBuf, Vec<SourceTree>) {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture(name);
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(name);
     let wait: String = A_WAIT_IN_A_LIFTED_PACKAGE.join("\n");
     // What: the decision file's own text, which names the two libraries in the order the real one names its five.
     // Why:  the guard reads that list at run time, so the fixture hands it the same shape of document.
@@ -1990,7 +1990,7 @@ fn a_wait_of_a_lifted_packages_test_source_is_read_and_a_package_that_does_not_s
         test_source_paths_in(trees.as_slice()).expect("the fixture sources");
     let ledger: Vec<(String, String)> = ledger_texts(root.join("crate").join("src").as_path())
         .expect("the fixture's ledger folder");
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
     assert_eq!(
         identities,
         vec![
@@ -2068,7 +2068,7 @@ fn a_ledger_line_of_a_lifted_packages_test_source_names_it_where_it_stands() {
     let stale: Vec<String> =
         findings_in(trees.as_slice(), one_ledger(line.as_str()).as_slice(), &[])
             .expect("the fixture sources");
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
     assert!(
         named.is_empty(),
         "a line naming a lifted file where it stands is no finding, and a guard that read only the crate reports it \

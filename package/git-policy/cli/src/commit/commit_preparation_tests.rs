@@ -1031,7 +1031,7 @@ fn a_trailer_subsection_holding_an_equals_sign_keeps_its_configuration() {
 fn a_configuration_value_longer_than_one_argument_does_not_stop_the_native_commit() {
     let root: PathBuf = fixture("commit-preparation-long-value");
     let repo: PathBuf = prepared_repository(root.as_path());
-    let value: String = "x".repeat(crate::testing::argument_limit::one_argument_limit() * 2);
+    let value: String = "x".repeat(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::argument_limit::one_argument_limit() * 2);
     append_to(
         repo.join(".git").join("config").as_path(),
         format!("[trailer \"unused\"]\n\tkey = {value}\n").as_bytes(),

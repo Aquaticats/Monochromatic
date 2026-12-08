@@ -1043,7 +1043,7 @@ fn every_branch_a_file_is_placed_by_answers_with_its_library() {
 fn a_decided_row_places_a_file_by_the_place_it_sends_it_to_as_well_as_by_its_path() {
     // A fixture crate folder, whose one decided row file this reading opens.
     let crate_folder: PathBuf =
-        crate::testing::disposable_test_folders::fixture("source-guard-decided-rows");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("source-guard-decided-rows");
     let row_folder: PathBuf = crate_folder.join(THE_DECIDED_ROWS);
     std::fs::create_dir_all(row_folder.as_path()).expect("the fixture's decided rows folder");
     // One row, whose path and whose destination are two different places.
@@ -1089,5 +1089,5 @@ fn a_decided_row_places_a_file_by_the_place_it_sends_it_to_as_well_as_by_its_pat
         Some("safe-file-saving"),
         "the decided row whose file stands where this one stands"
     );
-    crate::testing::disposable_test_folders::remove(crate_folder.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(crate_folder.as_path());
 }

@@ -22,7 +22,7 @@ use crate::subvolume::subvolume_test_support_fixtures::{
 use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
 /// The ceiling one child of a test is given,
 /// which is the crate's own bound for the `sleep` this file starts.
-use crate::testing::child_test_process::CHILD_TEST_DEADLINE;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
