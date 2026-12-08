@@ -12,11 +12,14 @@ A fault control that kills the commit service,
 or breaks one of its writes,
 reports a repository as
 unrecovered,
-and the whole of what it names is a `git count-objects -v` line above zero:
+and the whole of what it names is a `git count-objects -v` line above zero.
+The block here is a stand-in,
+assembled from the words a red prints and the two names the census measured,
+not copied from one log:
 
 ```text
-1 of 5 kills left the repository unrecovered (pwrite64 count 5):
-service-kill-pwrite64-1: count: 8
+1 of N calls left the repository unrecovered (<call> count N):
+<label>-<call>-<position>: count: 8
 ...
 garbage: 2
 size-garbage: 1
