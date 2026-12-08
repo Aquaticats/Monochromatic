@@ -17,7 +17,13 @@
 //! ```
 
 use super::*;
+use crate::commit::commit_index_named_worktree_entries_plain_files::{
+    PLAIN_FILE_MODE,
+    entry_for,
+    plain_file_at,
+};
 use crate::index::index_full::FullIndex;
+use crate::index::index_stat::StatData;
 use crate::testing::test_support::{
     fixture,
     remove,
