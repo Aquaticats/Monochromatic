@@ -5560,3 +5560,14 @@ and naming an answer there would take away this crate's only proof
 that the walk reads `/proc/<pid>/cwd`,
 `/proc/<pid>/fd`
 and a store the account reaches through a link.
+
+The controls that run the built binary read a table of their own rather than an answer:
+the prune runs as another program, so `read_the_table_as` cannot reach it,
+and `tests/toolchain.rs` names a directory in its fixture through `MPM_SHADOW_TEST_PROCESS_TABLE` instead
+(`src/toolchain/the_process_table_this_run_reads.rs`).
+That variable is compiled out of a release build behind the crate's `test-seams` feature, which the `test` tasks build
+with, the shape `doc/decision/cli-git-test-only-switches-compiled-out-of-release.md` chose for the git wrapper's
+switches.
+`the_prune_names_the_tool_folders_no_known_lock_names_before_it_deletes` reads such a table for both of its runs,
+and `the_prune_keeps_every_copy_when_a_process_that_hides_what_it_runs_has_no_start_this_run_can_read` holds one
+entry of it in the state the pass keeps every copy for: it hides what it runs, and its start cannot be read.
