@@ -512,7 +512,7 @@ fn a_forwarded_removal_takes_the_removed_worktrees_shadow_pool_with_it() {
 #[test]
 fn btrfs_a_ladder_step_that_waits_on_a_filter_ends_at_its_ceiling() {
     use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
-    use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
+    use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
     use crate::worktree::ladder_step_ceilings::CEILING_FOR_THIS_THREAD;
     use crate::worktree::worktree_ladder_test_support::{
         commit_all,
@@ -782,7 +782,7 @@ fn a_stopped_step_is_named_as_the_shell_reads_it() {
 #[test]
 fn btrfs_a_snapshot_leaves_nothing_left_out_in_the_new_worktree() {
     use crate::subvolume::fs_btrfs_ioctl::subvolume_create_at;
-    use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
+    use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
     use crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX;
     let Some(root) = btrfs_fixture("forward-trash-not-carried") else {
         return;

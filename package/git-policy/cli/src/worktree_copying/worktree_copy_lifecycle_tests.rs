@@ -2032,7 +2032,8 @@ fn add_without_checkout(
 /// a line written to the process's standard error beside it is one that caller never sees.
 #[test]
 fn btrfs_a_main_checkout_snapshot_notes_on_the_stream_the_caller_handed_in() {
-    let Some(root) = crate::subvolume::fs_btrfs_test_support::btrfs_fixture("lifecycle-main-note")
+    let Some(root) =
+        crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture("lifecycle-main-note")
     else {
         return;
     };
@@ -2071,9 +2072,9 @@ fn btrfs_a_main_checkout_snapshot_notes_on_the_stream_the_caller_handed_in() {
 /// and the record of the add is settled because it is whole.
 #[test]
 fn btrfs_a_snapshot_add_that_carried_its_ignored_state_reports_no_missing_copy() {
-    let Some(root) =
-        crate::subvolume::fs_btrfs_test_support::btrfs_fixture("lifecycle-snapshot-carried")
-    else {
+    let Some(root) = crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture(
+        "lifecycle-snapshot-carried",
+    ) else {
         return;
     };
     let main: PathBuf =

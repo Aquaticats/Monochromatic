@@ -18,6 +18,10 @@
 //! const [mode, object, stage] = frontFields(record); const entries = await indexEntries(index, names);
 //! ```
 
+// Whether a byte is the space between one entry's words.
+// The answer is the shared one: `is_space_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_space_byte;
+
 use crate::service::service_protocol_messages_and_name_checks::{
     FailureCode,
     is_zero_object,
@@ -72,11 +76,6 @@ pub(crate) fn is_zero_byte(byte: &u8) -> bool {
 /// Whether a byte is the tab that separates an entry's words from its path.
 fn is_tab_byte(byte: &u8) -> bool {
     return *byte == b'\t';
-}
-
-/// Whether a byte is the space between one entry's words.
-fn is_space_byte(byte: &u8) -> bool {
-    return *byte == b' ';
 }
 
 /// Whether an index entry's stage column names a conflict.

@@ -20,6 +20,18 @@
 //! // const replacement = normalizeFinalNewline(bytes); if (replacement.kind === 'changed') findings.push(...);
 //! ```
 
+// What:
+//  Whether one byte is `/`,
+//  the separator of Git pathnames.
+// Why:
+//   A named predicate for `split`,
+//  because `rust/avoidable-closure` reports a closure argument that a named function could replace;
+//  the syntax-only anonymous-function ban once cited here was removed on 2026-10-18
+//  (`doc/decision/rust-closure-lint-dylint.md`).
+//
+// The answer is the shared one: `is_slash`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_slash;
+
 /// Import the candidate's mode.
 use crate::candidate::candidate_object::CandidateMode;
 /// Import the request a lifecycle makes for candidates,
@@ -65,23 +77,6 @@ pub const FINAL_NEWLINE_CODE: &str = "noncanonical-final-newline";
 /// The message of a final-newline finding,
 ///  as the installed wrapper words it.
 pub const FINAL_NEWLINE_MESSAGE: &str = "Non-empty text file must end with exactly one LF byte.";
-
-/// What:
-///  Whether one byte is `/`,
-///  the separator of Git pathnames.
-/// Why:
-///   A named predicate for `split`,
-///  because `rust/avoidable-closure` reports a closure argument that a named function could replace;
-///  the syntax-only anonymous-function ban once cited here was removed on 2026-10-18
-///  (`doc/decision/rust-closure-lint-dylint.md`).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isSlash = (byte: number) => byte === 0x2f;
-/// ```
-fn is_slash(byte: &u8) -> bool {
-    return *byte == b'/';
-}
 
 /// What:
 ///  Whether the policy preserves the bytes of the file at `path`.

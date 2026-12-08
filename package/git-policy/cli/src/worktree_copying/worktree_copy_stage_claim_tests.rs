@@ -3119,7 +3119,7 @@ fn a_stage_name_no_claim_reserves_gets_no_record() {
 /// const { root, repo, claim } = await killedSnapshotAdd('claim-add-snapshot'); expect(isSubvolume(claim.container)).toBe(true);
 /// ```
 fn killed_snapshot_add(name: &str) -> Option<(PathBuf, PathBuf, PathBuf)> {
-    let root: PathBuf = crate::subvolume::fs_btrfs_test_support::btrfs_fixture(name)?;
+    let root: PathBuf = crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture(name)?;
     let repo: PathBuf =
         crate::worktree::worktree_ladder_test_support::subvolume_repository(root.as_path());
     let common: PathBuf = repo.join(".git");
@@ -3883,7 +3883,7 @@ fn a_record_with_a_repeated_or_unknown_line_proves_nothing() {
 fn killed_snapshot_add_before_its_record(
     name: &str
 ) -> Option<(PathBuf, PathBuf, PathBuf, PathBuf)> {
-    let root: PathBuf = crate::subvolume::fs_btrfs_test_support::btrfs_fixture(name)?;
+    let root: PathBuf = crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture(name)?;
     let repo: PathBuf =
         crate::worktree::worktree_ladder_test_support::subvolume_repository(root.as_path());
     let common: PathBuf = repo.join(".git");
@@ -4057,9 +4057,9 @@ fn a_snapshot_holding_a_newer_entry_is_kept() {
 ///  a reaping that takes the shape for the identity deletes the person's snapshot and the only copy of a file in it.
 #[test]
 fn a_different_snapshot_at_the_stage_name_is_not_taken_for_the_one_a_kill_left() {
-    let Some(root) =
-        crate::subvolume::fs_btrfs_test_support::btrfs_fixture("claim-add-window-replacement")
-    else {
+    let Some(root) = crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture(
+        "claim-add-window-replacement",
+    ) else {
         return;
     };
     let repo: PathBuf =

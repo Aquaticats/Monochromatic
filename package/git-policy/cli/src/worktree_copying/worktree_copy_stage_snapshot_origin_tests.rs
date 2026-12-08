@@ -13,7 +13,7 @@ use std::path::PathBuf;
 /// as the binding record of an add does before this rung.
 #[cfg(target_os = "linux")]
 fn source_and_a_written_journal(label: &str) -> Option<(PathBuf, PathBuf)> {
-    let root: PathBuf = crate::subvolume::fs_btrfs_test_support::btrfs_fixture(label)?;
+    let root: PathBuf = crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture(label)?;
     let source: PathBuf = root.join("source");
     crate::subvolume::fs_btrfs_ioctl::subvolume_create_at(source.as_path())
         .expect("the source subvolume");

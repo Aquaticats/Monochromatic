@@ -13,6 +13,15 @@
 //! const carried = listedIgnored({ context, target, stage }); // throws the reason
 //! ```
 
+// What:
+//  Whether a byte is the NUL that ends each name in Git's `-z` output.
+// Why:
+//   The untracked and the ignored names are split on it,
+// and a path may hold any other byte.
+//
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
 use crate::transaction::transaction_git::run_git;
 use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
@@ -24,20 +33,6 @@ use crate::worktree::worktree_ladder_target::{
 };
 use std::ffi::OsString;
 use std::path::Path;
-
-/// What:
-///  Whether a byte is the NUL that ends each name in Git's `-z` output.
-/// Why:
-///   The untracked and the ignored names are split on it,
-/// and a path may hold any other byte.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// byte === 0
-/// ```
-pub(super) fn is_nul_byte(byte: &u8) -> bool {
-    return *byte == 0;
-}
 
 /// What:
 ///  The words of the query that lists the stage's ignored paths under the stage's own rules,
