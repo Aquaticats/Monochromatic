@@ -4,7 +4,19 @@
 //! and that it never blocks.
 
 use super::*;
+/// The answer whether a value of the key is the wrapper's own,
+/// which its own controls ask directly.
+use crate::health::hooks_path_values::is_wrapper_hooks_path;
+/// The absent hooks directory the wrapper's own overrides use.
+use crate::invocation::hooks_off::NO_HOOKS_DIRECTORY;
+/// The two names the wrapper's shadow hooks-off path spells.
+use crate::shadow::shadow_git::{
+    SHADOW_NO_HOOKS_NAME,
+    SHADOW_ROOT_NAME,
+};
 use crate::testing::test_support::fixture_notice_sinks::SharedSink;
+/// `Path` is a borrowed filesystem path a control probes.
+use std::path::Path;
 
 /// A transaction identifier in the registry's spelling.
 const TRANSACTION: &str = "0b6c2c1e-6f5b-4d0e-9a55-3f5d8e2f6a10";

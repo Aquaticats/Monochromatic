@@ -48,20 +48,19 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicU64;
 use std::time::Duration;
 
-// What:     the names the progress file's controls reach through this module,
-//           whose grammar and reads now live in siblings; a test build only,
-//           because no code here reads them.
+// What:     the two names of the file's five lines that the progress file's
+//           controls reach through this module, whose grammar now lives in a
+//           sibling; a test build only, because no code here reads them.
 // Why:      the control file is named for this module and reaches them with
 //           `super::`, so the module must still answer to those names in the
 //           run that checks them.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { parseProgress, progressText, ProgressReading } from './removalProgressFile.js';   // re-exported for the tests
+// import { parseProgress, progressText } from './removalProgressFile.js';   // re-exported for the tests
 // ```
 #[cfg(test)]
 use super::{
-    ProgressReading,
     parse_progress,
     progress_text,
 };
