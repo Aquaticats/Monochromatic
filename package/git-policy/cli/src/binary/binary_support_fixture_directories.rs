@@ -297,9 +297,9 @@ pub fn paths_the_fixture_chose(fixture: &Fixture) -> Vec<PathBuf> {
 ///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms)
 ///  (`service/wait_ceilings.rs`),
 ///  and a data copy of the wrapper's bytes is one such plumbing step.
-///  It is far above the copy this control makes on any host,
-///  and far below the five minutes the test runner takes to end a test,
-///  so a `cp` that never returns fails this control by name first.
+///  It is below the five minutes the test runner takes to end a test,
+///  so a `cp` that never returns fails this control by name before the runner ends the control,
+///  and it is above the 9,663 ms the slowest read step of the service's landings took.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
