@@ -427,14 +427,14 @@ fn a_path_with_conflict_stages_is_left_alone() {
         .args(["update-index", "--index-info"])
         .stdin(std::process::Stdio::piped());
     let mut child = crate::testing::test_support::spawn_owned(&mut command).expect("git starts");
-    {
-        child
-            .stdin
-            .as_mut()
-            .expect("stdin")
-            .write_all(listing.as_bytes())
-            .expect("the stages are fed");
-    }
+    // The handle is taken and dropped, so the query reads the end of its input: `Child::wait` closed it, and
+    //  `wait_within` does not.
+    child
+        .stdin
+        .take()
+        .expect("stdin")
+        .write_all(listing.as_bytes())
+        .expect("the stages are fed");
     // What: the child is this control's own, so it is waited for by `wait_within` under a ceiling, while the queries of
     //       `index_text` and `index_run` above build a `Command` each and are handed whole to `output_of_within_bound`.
     // Why: a child waited on with no end would hold the control.
@@ -1392,14 +1392,14 @@ fn a_check_that_cannot_be_made_still_leaves_the_moved_paths_out() {
         .args(["update-index", "--index-info"])
         .stdin(std::process::Stdio::piped());
     let mut child = crate::testing::test_support::spawn_owned(&mut command).expect("git starts");
-    {
-        child
-            .stdin
-            .as_mut()
-            .expect("stdin")
-            .write_all(listing.as_bytes())
-            .expect("the stages are fed");
-    }
+    // The handle is taken and dropped, so the query reads the end of its input: `Child::wait` closed it, and
+    //  `wait_within` does not.
+    child
+        .stdin
+        .take()
+        .expect("stdin")
+        .write_all(listing.as_bytes())
+        .expect("the stages are fed");
     assert!(
         wait_within(child, FIXTURE_GIT_BOUND)
             .expect("git ends")
