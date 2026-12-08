@@ -18,11 +18,14 @@
 //! const { ended, relayed } = await runWithCapturedStderr(command);
 //! ```
 
-/// The process's runtime,
-/// which this synchronous face enters.
 use crate::foundation::lazy_runtime::run_on_runtime;
 /// The anonymous file the captured standard error goes to.
 use crate::foundation::scratch_location::scratch_file;
+/// The process's runtime,
+/// which this synchronous face enters.
+/// The names the scratch places are made under,
+///  which this program states and the library spells none of.
+use crate::foundation::wrapper_names_old_and_new::SCRATCH_PLACES;
 /// The invocation's environment values.
 use crate::invocation::child_environment::environment_value;
 /// How a child ended,
@@ -69,8 +72,8 @@ use crate::push::bounded_push::command_label;
 /// and the line that says how a longer one is allowed.
 use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use crate::push::push_deadline_and_patience_settings::connected_window;
+use crate::push::push_deadline_and_patience_settings::push_patience;
 use crate::push::push_minimum_rate::push_minimum_rate_bytes;
-use crate::push::push_progress::push_patience;
 use crate::push::push_wait_until_done::wait_until_done_noting;
 use crate::push::stop_cause_and_words::StopCause;
 /// The end of a stopped child.
@@ -231,7 +234,7 @@ pub(crate) fn run_with_captured_stderr(
     command: &mut Command,
     environment: &[(OsString, OsString)],
 ) -> Result<(UploadEnd, Vec<u8>), CaptureError> {
-    let mut captured: std::fs::File = match scratch_file(environment) {
+    let mut captured: std::fs::File = match scratch_file(environment, SCRATCH_PLACES) {
         Ok(file) => file,
         Err(error) => return Err(CaptureError::Scratch(error.to_string())),
     };

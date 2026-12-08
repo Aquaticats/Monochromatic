@@ -243,7 +243,7 @@ pub fn workers_for(available: usize) -> usize {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RepairEnvironment = { searchPath?: string; quietWindow: number; ceiling: number; noticeAfter: number; startCeiling: number; noticeWriteCeiling: number; workers: number; startDirectory: string | Error };
+/// type RepairEnvironment = { searchPath?: string; quietWindow: number; connectedWindow: number; ceiling: number; noticeAfter: number; startCeiling: number; noticeWriteCeiling: number; workers: number; startDirectory: string | Error };
 /// ```
 #[derive(Clone, Debug)]
 pub struct RepairEnvironment {
@@ -252,6 +252,10 @@ pub struct RepairEnvironment {
     pub search_path: Option<OsString>,
     /// How long one tool may show no sign of work before it is stopped.
     pub quiet_window: Duration,
+    /// How long one tool whose connection to a remote is open may show no sign of work before it is stopped,
+    ///  which is the program's figure and arrives from it:
+    ///  a library that read the program's own ceiling could not stand beside another program.
+    pub connected_window: Duration,
     /// The longest one tool runs,
     /// whatever it shows (`REPAIR_TOOL_CEILING`).
     pub ceiling: Duration,
@@ -279,7 +283,7 @@ pub struct RepairEnvironment {
 impl RepairEnvironment {
     /// What:
     ///  The bounds one tool of this repair runs under,
-    ///  which are the five durations this environment carries.
+    ///  which are the six durations this environment carries.
     /// Why:
     ///   One tool is run by one call,
     ///  and that call takes every bound it reads as one value,
@@ -287,11 +291,12 @@ impl RepairEnvironment {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const limits = (environment) => ({ window: environment.quietWindow, ceiling: environment.ceiling, noticeAfter: environment.noticeAfter, start: environment.startCeiling, noticeWriteCeiling: environment.noticeWriteCeiling });
+    /// const limits = (environment) => ({ window: environment.quietWindow, connectedWindow: environment.connectedWindow, ceiling: environment.ceiling, noticeAfter: environment.noticeAfter, start: environment.startCeiling, noticeWriteCeiling: environment.noticeWriteCeiling });
     /// ```
     pub fn limits(&self) -> ToolLimits {
         return ToolLimits {
             window: self.quiet_window,
+            connected_window: self.connected_window,
             ceiling: self.ceiling,
             notice_after: self.notice_after,
             start: self.start_ceiling,

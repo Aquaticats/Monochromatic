@@ -224,6 +224,8 @@ fn scene(name: &str) -> Scene {
     let environment: RepairEnvironment = RepairEnvironment {
         search_path: Some(bin.clone().into_os_string()),
         quiet_window: A_START_NO_CONTROL_REACHES,
+        // The program's own window for a tool whose connection is open, which a control must state.
+        connected_window: std::time::Duration::from_millis(150_000),
         ceiling: Duration::from_secs(600),
         notice_after: NO_NOTICE_INSIDE_A_CONTROL,
         start_ceiling: A_START_NO_CONTROL_REACHES,

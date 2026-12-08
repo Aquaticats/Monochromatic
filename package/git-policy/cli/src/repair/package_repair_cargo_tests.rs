@@ -429,6 +429,8 @@ fn a_worktree_with_no_build_directory_of_its_own_runs_no_clean() {
         program: cargo,
         limits: ToolLimits {
             window: A_START_NO_CONTROL_REACHES,
+            // The program's own window for a tool whose connection is open.
+            connected_window: std::time::Duration::from_millis(150_000),
             ceiling: A_START_NO_CONTROL_REACHES,
             notice_after: NO_NOTICE_INSIDE_A_CONTROL,
             start: A_START_NO_CONTROL_REACHES,
@@ -515,6 +517,8 @@ fn a_build_directory_the_copy_carried_is_moved_aside_before_the_add_answers() {
         program: cargo,
         limits: ToolLimits {
             window: A_START_NO_CONTROL_REACHES,
+            // The program's own window for a tool whose connection is open.
+            connected_window: std::time::Duration::from_millis(150_000),
             ceiling: A_START_NO_CONTROL_REACHES,
             notice_after: NO_NOTICE_INSIDE_A_CONTROL,
             start: A_START_NO_CONTROL_REACHES,
@@ -664,6 +668,8 @@ fn metadata_that_was_cut_is_not_parsed() {
     );
     let limits: ToolLimits = ToolLimits {
         window: A_START_NO_CONTROL_REACHES,
+        // The program's own window for a tool whose connection is open.
+        connected_window: std::time::Duration::from_millis(150_000),
         ceiling: A_START_NO_CONTROL_REACHES,
         notice_after: NO_NOTICE_INSIDE_A_CONTROL,
         start: A_START_NO_CONTROL_REACHES,

@@ -85,9 +85,10 @@ use crate::repair::package_repair_request::{
     TOOL_QUIET_WINDOW,
     workers_for,
 };
-/// Import the five bounds a tool of a repair runs under;
-/// this module reads three of them from here.
+/// Import the six bounds a tool of a repair runs under;
+/// this module reads four of them from here, the window a silent open connection is stopped at among them.
 use crate::service::wait_ceilings::{
+    CONNECTED_PUSH_QUIET_WINDOW,
     REPAIR_NOTICE_WRITE_CEILING,
     REPAIR_TOOL_NOTICE_AFTER,
     REPAIR_TOOL_START_CEILING,
@@ -162,7 +163,8 @@ fn refusal_of_a_worktree_this_repository_does_not_register(item: &WorkItem) -> O
 
 /// What:
 ///  Fill every build directory one prewarm record names,
-/// awaited by the service's round.
+/// awaited by the service's round,
+/// with the bounds and the search path the program hands in.
 /// Why:
 ///   The add no longer does this work (`package_repair_prewarm.rs`);
 /// the record says which workspaces,
@@ -176,14 +178,11 @@ fn refusal_of_a_worktree_this_repository_does_not_register(item: &WorkItem) -> O
 /// ```ts
 /// async function prewarmAwaiting(item): Promise<Verdict>;
 /// ```
-pub async fn prewarm_awaiting(item: &WorkItem) -> Verdict {
-    return prewarm_awaiting_with(item, &the_environment_of_this_process()).await;
-}
 
 /// What:
 ///  The environment this process hands every repair it starts:
 ///  the person's search path,
-///  the five bounds a tool of a repair runs under,
+///  the six bounds a tool of a repair runs under,
 ///  the most threads the repairs use together,
 ///  and the directory this process was started in.
 /// Why:
@@ -199,6 +198,7 @@ pub async fn prewarm_awaiting(item: &WorkItem) -> Verdict {
 ///  the uses no change of the plan names,
 ///  decided").
 ///  The ceilings the program owns come from `wait_ceilings.rs`,
+///  the window a silent open connection is stopped at among them,
 ///  and the two the repair owns come from its own request file,
 ///  so each number keeps one owner.
 ///  The directory arrives as the two outcomes `PathBuf` and `String` carry
@@ -210,6 +210,7 @@ pub async fn prewarm_awaiting(item: &WorkItem) -> Verdict {
 /// const theEnvironmentOfThisProcess = () => ({
 ///   searchPath: process.env.PATH,
 ///   quietWindow: TOOL_QUIET_WINDOW,
+///   connectedWindow: CONNECTED_PUSH_QUIET_WINDOW,
 ///   ceiling: REPAIR_TOOL_CEILING,
 ///   noticeAfter: REPAIR_TOOL_NOTICE_AFTER,
 ///   startCeiling: REPAIR_TOOL_START_CEILING,
@@ -231,6 +232,7 @@ pub(crate) fn the_environment_of_this_process() -> RepairEnvironment {
     return RepairEnvironment {
         search_path: std::env::var_os(PATH_VARIABLE),
         quiet_window: TOOL_QUIET_WINDOW,
+        connected_window: CONNECTED_PUSH_QUIET_WINDOW,
         ceiling: REPAIR_TOOL_CEILING,
         notice_after: REPAIR_TOOL_NOTICE_AFTER,
         start_ceiling: REPAIR_TOOL_START_CEILING,
@@ -241,9 +243,10 @@ pub(crate) fn the_environment_of_this_process() -> RepairEnvironment {
 }
 
 /// What:
-///  `prewarm_awaiting` with the environment handed over instead of read from the process.
+///  `prewarm_awaiting` with the environment handed over instead of read from the process,
+///  which is the only entry: the program builds the value and hands it in.
 /// Why:
-///   The program lookup and the two bounds come from the process,
+///   The program lookup and the bounds come from the process,
 /// which a control cannot change,
 /// so a control that proves where the worktree's own Cargo is found hands its own environment in.
 ///
@@ -251,7 +254,7 @@ pub(crate) fn the_environment_of_this_process() -> RepairEnvironment {
 /// ```ts
 /// prewarmAwaitingWith(item, environment);
 /// ```
-async fn prewarm_awaiting_with(
+pub(crate) async fn prewarm_awaiting_with(
     item: &WorkItem,
     environment: &RepairEnvironment,
 ) -> Verdict {

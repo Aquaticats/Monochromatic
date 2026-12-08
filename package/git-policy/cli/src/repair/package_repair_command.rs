@@ -320,6 +320,8 @@ pub async fn run_tool_reaping<Reap: AsyncFn(Child, &Capture) -> bool>(
         child.id(),
         Patience::Progress {
             stall: limits.window,
+            // A repair tool that holds a connection open and shows no sign of work is bound by the window the program hands in.
+            connected: limits.connected_window,
         },
     )
     .without_wall_fallback();
