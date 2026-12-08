@@ -1260,6 +1260,34 @@ under the section named.
 - The session removed one stale `uses/` link by hand (`78d52cfc05`),
   which the round of eleven items had left,
   after the linter read one finding fewer on that folder.
+- Recorded at 2026-12-08T13:51:15-05:00:
+  at 13:39 the machine's out-of-memory daemon killed two running rounds whole.
+  Each held about 80 GiB of swap,
+  and the machine's swap was 97 percent full.
+  A round's unit caps its memory and not its swap.
+  Three minutes later the session found a third round with one script holding 10 GiB,
+  and ended that one process by its number;
+  the round went on.
+- The session started both killed rounds again and deleted the rented machine one of them had left.
+  A killed run cannot be continued in its conversation today,
+  because the driver finds a run's conversation through the summary the run writes when it ends.
+  One round therefore began again in a new conversation,
+  and what its two hours had read is lost.
+- Two briefs for the driver follow from it.
+  The first gives a run's unit a swap cap and lets the run outlive the kill of one child;
+  the session suggested a cap equal to the unit's own memory value,
+  so that no new number is typed.
+  The second lets a run whose unit was killed be continued.
+- Until the first of them merges,
+  a background watch of the session ends when a round's unit holds more swap than its memory cap,
+  and the session then ends the one runaway process.
+- The session started one read-only round on what the mover still gets wrong after a real move,
+  with the fourteen moved folders as its evidence.
+  The mends it briefs come before the move of every folder.
+- Ten placement rows merged as `b49d01c4ea` and ended seven pairs.
+  One pair more would end with rows for two timing files of the commit folder,
+  but each file's own doc names the record that stands where the files stand.
+  The session writes no row against a file's own doc.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
