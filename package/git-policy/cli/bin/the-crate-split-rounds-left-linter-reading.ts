@@ -2,7 +2,12 @@
  Round 2 of the crate split, read from the repository linter alone: the files over the line budget debt ledger item 15
  counts.
 
- The count is the linter's own `rust/max-lines` findings over the crate's sources, taken with the repository's own
+ The line reads the program crate's sources and the sources of every library the plan lifts whose package stands at
+ `package/<job>/core-rust`, found from the plan's own decision, and it hands the linter all of them in one invocation. So
+ a file over the budget is counted wherever it stands, and the count does not fall by the files that leave the crate for a
+ package. A package with no manifest is read as not there and adds no path.
+
+ The count is the linter's own `rust/max-lines` findings over those folders, taken with the repository's own
  configuration, so the exemptions that keep test files out of the budget are the project's and not this file's. A
  hand-written count of code lines is not a substitute, which the measuring round of 2026-12-07 said in as many words.
 
@@ -12,16 +17,28 @@
  */
 import { join, } from 'node:path';
 
-import { firstFew, } from './the-crate-split-rounds-left-lines.ts';
+import { liftedLibrariesIn, } from './the-crate-split-rounds-left-lifted-libraries.ts';
+import {
+  firstFew,
+  nameInTree,
+} from './the-crate-split-rounds-left-lines.ts';
 import {
   type CrateSources,
   LINT_CONFIGURATION,
-  PACKAGE_FOLDER,
   type ReadingContext,
   type RoundReading,
 } from './the-crate-split-rounds-left-reading.ts';
-import { exists, } from './the-crate-split-rounds-left-sources.ts';
+import {
+  exists,
+  manifestStands,
+  sourceRootOf,
+} from './the-crate-split-rounds-left-sources.ts';
+import {
+  libraryManifestPathOf,
+  libraryPackageFolderOf,
+} from './the-crate-split-rounds-left-whether-a-library-has-left.ts';
 import { runCommand, } from './native-verification-process.ts';
+import { sourceTreeFiles, } from './source-tree-files.ts';
 
 /**
  The rule whose findings round 2 counts: the linter's own reading of a file's code lines.
@@ -33,6 +50,11 @@ const MAX_LINES_RULE = 'rust/max-lines';
  reading is incomplete rather than a finding about the tree.
  */
 const PROCESSING_FAILURE = 'core/processing-failure';
+
+/**
+ The ending every Rust source of the folders the linter is handed carries.
+ */
+const RUST_SOURCE_ENDING = '.rs';
 
 /**
  Minutes the linter may read this package before its deadline ends it.
@@ -161,7 +183,119 @@ function findingsIn({ written, }: {
 }
 
 /**
+ One lifted library's package folder, with how many Rust sources stand under it.
+ */
+type StandingPackage = {
+  /**
+   The folder the library's crate sits in, which is the path the linter is handed.
+   */
+  readonly folder: string;
+  /**
+   How many Rust sources stand under that folder.
+   */
+  readonly sources: number;
+};
+
+/**
+ The folders round 2 hands the linter: the program crate's sources, and the crate folder of every library the plan lifts
+ whose package stands.
+
+ The plan's decision is `layout-placement/the-libraries-the-split-lifts.json`, read as an answer rather than as a throw. A
+ decision that cannot be read leaves the crate as the only folder, and rounds 5, 10, 11 and 13 are red while that list
+ cannot be read, so a command that exits 0 has read it.
+
+ A library's package stands when a manifest at `package/<job>/core-rust/Cargo.toml` declares a package, which is the test
+ every round of this command asks. A package that is not there adds no path, so a tree no lift has reached hands the
+ linter the one folder it was handed before and nothing more.
+
+ @param context - repository root whose crate and lifted packages are read
+
+ @returns the folders to hand the linter in one invocation, and how many Rust sources stand under the lifted packages
+ among them
+
+ @throws Error when a folder of a standing package cannot be walked
+
+ @example
+ ```ts
+ const handed = await foldersHandedToTheLinter({ root: '/repo' });
+ ```
+ */
+export async function foldersHandedToTheLinter(context: ReadingContext,): Promise<{
+  readonly folders: readonly string[];
+  readonly liftedSources: number;
+}> {
+  /**
+   The libraries the plan lifts, which a decision that cannot be read answers as none.
+   */
+  const { lifted, } = await liftedLibrariesIn(context,);
+  /**
+   The package of each lifted library that stands, and nothing for the libraries no lift has reached.
+   */
+  const standing = await Promise.all(lifted.map(async function packageOf(library): Promise<readonly StandingPackage[]> {
+    /**
+     The manifest this library's package publishes itself with.
+     */
+    const manifest = libraryManifestPathOf({
+      root: context.root,
+      library,
+    },);
+    if (!await manifestStands({ path: manifest, },))
+      return [];
+    /**
+     The folder the library's crate sits in, which the linter reads whole.
+     */
+    const folder = libraryPackageFolderOf({
+      root: context.root,
+      library,
+    },);
+    /**
+     The files the folder holds, of which the Rust sources are the ones the linter reads.
+     */
+    const files = await sourceTreeFiles({ root: folder, },);
+    /**
+     The Rust sources among them.
+     */
+    const sources = files.filter(function isRust(file) {
+      return file.endsWith(RUST_SOURCE_ENDING,);
+    },);
+    return [{
+      folder,
+      sources: sources.length,
+    },];
+  },),);
+  /**
+   The packages that stand, in the order the plan lifts them.
+   */
+  const packages = standing.flat();
+  /**
+   How many Rust sources the packages that stand hold together.
+   */
+  const liftedSources = packages
+    .reduce(
+    function added(
+      total,
+      one
+    ) {
+      return total + one.sources;
+    },
+    0,
+    );
+  return {
+    folders: [
+      sourceRootOf(context,),
+      ...packages.map(function folderOf(one) {
+        return one.folder;
+      },),
+    ],
+    liftedSources,
+  };
+}
+
+/**
  Round 2, `refactor/git-policy-cli-split-oversized-files`: debt ledger item 15, the files over the line budget.
+
+ A file over the budget is counted wherever it stands: in the program crate's sources before its library is lifted, and in
+ `package/<job>/core-rust` after it, which is why one linter run is handed every folder that stands.
 
  @param root - repository root whose crate is read
 
@@ -195,6 +329,27 @@ export async function roundTwo({
    */
   const configured = await exists({ path: configuration, },);
   /**
+   The folders the linter is handed, and how many Rust sources the lifted packages among them hold.
+   */
+  const handed = await foldersHandedToTheLinter({ root, },);
+  /**
+   Every Rust source the linter walked, which is the crate's own and the ones standing in a lifted package.
+   */
+  const readSources = sources.sources
+    .length
+    + handed.liftedSources;
+  /**
+   The folders as a reader opens them from the repository's top level, so a refusal says what was not read.
+   */
+  const readFolders = handed.folders
+    .map(function under(folder) {
+      return nameInTree({
+        root,
+        path: folder,
+      },);
+    },)
+    .join(', ',);
+  /**
    What the linter answered.
    */
   const outcome = await runCommand({
@@ -204,11 +359,7 @@ export async function roundTwo({
         '--config',
         configuration,
       ] : [],
-      join(
-        root,
-        PACKAGE_FOLDER,
-        'src',
-      ),
+      ...handed.folders,
     ],
     capture: true,
     allowFailure: true,
@@ -277,10 +428,8 @@ export async function roundTwo({
         ? `${lintProgram} wrote a line that is not a finding: ${read.refused}`
         : thisRuleFailed
           ? `${lintProgram} could not run ${MAX_LINES_RULE}, so the count is unknown`
-          : sources.sources
-            .length
-            === 0
-            ? 'no Rust source stands under the package, so nothing was read'
+          : readSources === 0
+            ? 'no Rust source stands under the crate or a lifted package, so nothing was read'
             : '';
   /**
    What the line says about the linter's answer: its count of the files over the budget, or that its own failure leaves
@@ -288,7 +437,7 @@ export async function roundTwo({
    */
   const reason = toolFailure === ''
     ? overBudget.length === 0
-      ? `${lintProgram} reports no file over the budget, and it exited ${String(status,)} with `
+      ? `${lintProgram} reports no file over the budget in ${readFolders}, and it exited ${String(status,)} with `
         + `${String(read.findings
           .length,)} ${read.findings
             .length
@@ -302,14 +451,14 @@ export async function roundTwo({
           return finding.filename;
         },),)
       }`
-    : `${lintProgram} could not answer this reading, so no count of the files over the code-line budget is known`;
+    : `${lintProgram} could not answer this reading, so no count of the files over the code-line budget is `
+      + `known in ${readFolders}`;
   return {
     number: 2,
     round: 'split-oversized-files',
     done: (toolFailure === '') && (overBudget.length === 0),
     read: {
-      count: sources.sources
-        .length,
+      count: readSources,
       noun: 'source files',
     },
     reason,
