@@ -117,6 +117,75 @@ fn git_said(
 ///  for a queue that never filled (issue 6345).
 const LEFT_IN_PLACE: &str = "left the worktree";
 
+/// The words every line this program prints begins with, which tells the merge's own line from a stand-in a control
+/// writes.
+/// Why:
+///   A control that stages a hand-over writes a sentence of its own where the merge's words stand,
+///  and one of them says it "left the worktree" without being a sweep's line at all,
+///  so the line the wait reads has to be one this program printed.
+const PROGRAM_PREFIX: &str = "monochromatic-git-policy-cli: ";
+
+/// What:
+///  The first line the merge printed about a worktree it left where it stood,
+///  and nothing when it printed none.
+/// Why:
+///   That line is the merge's whole answer about a worktree it did not hand over,
+///  and only this program's own lines count as one,
+///  because a control's stand-in sentence may hold the same words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const keptLine = (said: string): string | undefined => said.split('\n').find((line) => line.startsWith(PROGRAM_PREFIX) && line.includes(LEFT_IN_PLACE));
+/// ```
+fn the_line_the_merge_kept_it_with(said: &str) -> Option<String> {
+    return said
+        .lines()
+        .find(|line| {
+            return line.starts_with(PROGRAM_PREFIX) && line.contains(LEFT_IN_PLACE);
+        })
+        .map(|line| {
+            return line.trim().to_string();
+        });
+}
+
+/// The parts of the product's own sentences about a process this account cannot see into,
+/// which is the one reason a landed sweep keeps a worktree that nothing of the repository decided.
+/// Why:
+///   `process_working_inside_answers.rs` writes these words for a process whose working folder,
+///  and one whose open files,
+///  the kernel refuses this account,
+///  and a removal keeps the worktree then because nothing proves the process is elsewhere.
+///  The table of processes a whole run shares holds every other control's children,
+///  so this control accepts exactly that decision and no other reason to keep a worktree.
+const KEPT_FOR_A_PROCESS_IT_COULD_NOT_SEE: [&str; 2] = [
+    "belongs to this account, and hides its working folder",
+    "belongs to this account and its working folder is elsewhere, but the kernel refuses this account the files it holds open",
+];
+
+/// What:
+///  Whether the merge kept the landed worktree because a process it could not see into may be working in it.
+/// Why:
+///   That decision is the product's own and the state a whole run of 2026-12-08 met with an `sshd` another control
+///  started,
+///  so a control that read it as its own failure was red for a state nobody in that run caused (issue 6345).
+///  Any other line that keeps a worktree is still a failure: an ignored file,
+///  a process really working there,
+///  and a removal Git refused are the repository's own answers and this control's subject.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const keptByAnUnseenProcess = (said: string): boolean => said.split('\n').some((line) => line.includes(LEFT_IN_PLACE) && KEPT_FOR_A_PROCESS_IT_COULD_NOT_SEE.some((part) => line.includes(part)));
+/// ```
+fn the_merge_kept_it_for_a_process_it_could_not_see_into(said: &str) -> bool {
+    let line: String = match the_line_the_merge_kept_it_with(said) {
+        Some(found) => found,
+        None => return false,
+    };
+    return KEPT_FOR_A_PROCESS_IT_COULD_NOT_SEE
+        .iter()
+        .any(|part| return line.contains(part));
+}
+
 /// What one fixture holds:
 ///  the repository the commands run in,
 /// and the linked worktree whose commit is held.
@@ -473,6 +542,9 @@ struct HandoverSteps {
     /// The line the merge printed when its wake failed,
     /// if it printed one.
     wake_failed: Option<String>,
+    /// What the sweep said it did with the worktree,
+    /// which is the merge's own answer and the only word that says whether a record will ever exist.
+    route: Option<String>,
 }
 
 impl HandoverSteps {
@@ -497,12 +569,14 @@ impl HandoverSteps {
             });
         // What the sweep did with the candidate, which is the line that says whether there is a record to wait for at all,
         // and every line the merge printed about looking at no worktree, because those words say why no record exists.
+        // The three families are the ones `landed_sweep_lines` writes about a worktree it removed, left or handed over:
+        // a search for words the sweep never prints found nothing and told a reader the merge had said nothing (issue 6345).
         let route: Option<String> = said
             .lines()
             .find(|line| {
                 return line.contains("handed the removal of the worktree")
                     || line.contains("removed the worktree")
-                    || line.contains("kept the worktree");
+                    || (line.starts_with(PROGRAM_PREFIX) && line.contains(LEFT_IN_PLACE));
             })
             .or_else(|| {
                 return said.lines().find(|line| {
@@ -534,7 +608,40 @@ impl HandoverSteps {
             worktree_gone: None,
             registration_gone: None,
             wake_failed,
+            route,
         };
+    }
+
+    /// What:
+    ///  The reason a hand-over that will never happen is named by,
+    ///  when the merge's own line says it kept the worktree,
+    ///  and nothing when the merge left it to a removal.
+    /// Why:
+    ///   A merge that decided the worktree stays wrote no record and no later command will write one,
+    ///  so a wait that spends its bound on that queue reports an empty queue
+    ///  when the merge had already said what kept the worktree and why (issue 6345,
+    ///  whose whole run of 2026-12-08 met exactly that).
+    ///  Naming the merge's own line at the first reading turns that red into what the person has to act on.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const decided = steps.decidedAgainstTheRemoval(); // 'the merge decided the worktree stays ...: <its line>' | undefined
+    /// ```
+    fn decided_against_the_removal(&self) -> Option<String> {
+        let line: &String = self.route.as_ref()?;
+        if !line.contains(LEFT_IN_PLACE) {
+            return None;
+        }
+        // What: `Some(format!(...))` wraps the sentence naming the merge's own line in the present variant of `Option`.
+        // Why:  the caller fails with this sentence, so the queue's emptiness is never the only word a reader gets.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return `the merge decided the worktree stays ...: ${line}`;
+        // ```
+        return Some(format!(
+            "the merge decided the worktree stays, so no record of a removal was ever going to be written, and the merge's own line says why: {line}"
+        ));
     }
 
     /// What:
@@ -594,7 +701,7 @@ impl HandoverSteps {
     ///  never the whole.
     fn finished(&self) -> String {
         return format!(
-            "[handed-over-removal] the hand-over {} after {} ms and {} looks: record left pending at {}, settled at {}, worktree gone at {}, registration gone at {}, and the wake {}",
+            "[handed-over-removal] the hand-over {} after {} ms and {} looks: record left pending at {}, settled at {}, worktree gone at {}, registration gone at {}, the wake {}, and what the sweep said it did: {}",
             match self.worktree_gone.is_some() && self.registration_gone.is_some() {
                 true => "finished",
                 false => "did not finish",
@@ -608,8 +715,27 @@ impl HandoverSteps {
             match self.wake_failed.as_ref() {
                 Some(line) => format!("failed and the merge said so ({line})"),
                 None => String::from("landed, as the merge printed no warning"),
-            }
+            },
+            self.route_said()
         );
+    }
+
+    /// What:
+    ///  The merge's own line about the worktree, or the words that it printed none, for the trace's last line.
+    /// Why:
+    ///   A reader of a failing whole run needs the line the merge printed in the failure itself,
+    ///  and not only in the error stream around it,
+    ///  because the trace this file's failure carries is what a person reads first (issue 6345).
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const route = steps.route ?? '(no line about a worktree)';
+    /// ```
+    fn route_said(&self) -> String {
+        return match self.route.as_ref() {
+            Some(line) => line.clone(),
+            None => String::from("(no line about a worktree)"),
+        };
     }
 }
 
@@ -670,6 +796,17 @@ fn the_handed_over_removal_finishes(
     let registration: PathBuf = scene.common.join(LINKED_REGISTRATION);
     let work: PathBuf = work_directory(scene.common.as_path());
     let mut steps: HandoverSteps = HandoverSteps::beginning_at_the_merge(said, command_took);
+    // A merge that kept the worktree wrote no record and nothing will write one later, so the first reading fails with the
+    // line the merge printed rather than with an empty queue after the bound (issue 6345).
+    if let Some(decided) = steps.decided_against_the_removal() {
+        return Err(the_handover_did_not_finish(
+            scene,
+            said,
+            &steps,
+            decided.as_str(),
+            patience,
+        ));
+    }
     let mut read_nothing: bool = false;
     while steps.began.elapsed() < patience {
         if !scene.linked.exists() && !registration.exists() {
@@ -1295,16 +1432,43 @@ fn the_landing_merge_control(
     // The merge records the removal for the commit service and returns, so the worktree stands until that service has
     // run Git there: the control waits for the outcome the merge named instead of reading the state the merge may
     // leave (issue 6345), and a worktree that stays is the product's own answer, with its words below.
-    the_handed_over_removal_finishes(scene, said.as_str(), command_took, patience)
-        .expect("the removal the merge handed over finished");
-    assert!(
-        !scene.linked.exists(),
-        "the sweep removed the worktree whose branch landed: {said}"
-    );
-    assert!(
-        !scene.common.join(LINKED_REGISTRATION).exists(),
-        "the removal took the worktree's registration: {said}"
-    );
+    let waited: Result<(), String> =
+        the_handed_over_removal_finishes(scene, said.as_str(), command_took, patience);
+    // A process this account cannot see into may be working in the worktree, and the sweep keeps it then:
+    // the table of processes a whole run shares holds every other control's children, so that state is the product's own
+    // decision and never this control's subject (issue 6345, whose whole run of 2026-12-08 met it with an `sshd`).
+    let kept: bool = match waited {
+        Ok(()) => false,
+        Err(why) => {
+            // What: the same two checks `if kept` makes below, run before the state is accepted: the merge kept the
+            //       worktree, and it is still there with its registration.
+            // Why:  a control that accepted a missing worktree here would pass a removal it never saw removed.
+            assert!(
+                the_merge_kept_it_for_a_process_it_could_not_see_into(said.as_str()),
+                "the removal the merge handed over finished: {why}"
+            );
+            assert!(
+                scene.linked.exists() && scene.common.join(LINKED_REGISTRATION).exists(),
+                "a worktree the merge kept stands with its registration: {said}"
+            );
+            eprintln!(
+                "[handed-over-removal] the merge kept the worktree for a process it could not see into, and said so: {}",
+                the_line_the_merge_kept_it_with(said.as_str()).unwrap_or_default()
+            );
+            true
+        }
+    };
+    // A worktree the merge kept was proved above to stand with its registration, so these two are a handed-over removal's.
+    if !kept {
+        assert!(
+            !scene.linked.exists(),
+            "the sweep removed the worktree whose branch landed: {said}"
+        );
+        assert!(
+            !scene.common.join(LINKED_REGISTRATION).exists(),
+            "the removal took the worktree's registration: {said}"
+        );
+    }
     assert_eq!(
         git_said(
             &scene.fixture,
@@ -1581,7 +1745,8 @@ fn a_merge_that_kept_the_landed_worktree_is_named_by_the_line_it_printed() {
         "the failure carries the line the merge printed: {failure}"
     );
     assert!(
-        failure.contains("what the sweep said it did: ") && !failure.contains("(no line about a worktree)"),
+        failure.contains("what the sweep said it did: ")
+            && !failure.contains("(no line about a worktree)"),
         "the trace names the line the merge printed instead of saying it printed none: {failure}"
     );
     assert!(
