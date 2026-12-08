@@ -51,13 +51,13 @@ fn tell_one_abandoned_relink(
     text: &str,
 ) -> bool {
     let target: Option<PathBuf> =
-        crate::repair::package_repair_relink_notice::notice_target_of_a_worktree(
+        crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_notice::notice_target_of_a_worktree(
             drain_git_dir,
             item.repository.as_path(),
             item.created.as_str(),
         );
     if let Some(worktree_git_dir) = target.as_ref() {
-        match crate::repair::package_repair_relink_notice::record_notice(
+        match crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_notice::record_notice(
             worktree_git_dir.as_path(),
             item.id().as_str(),
             text,
@@ -73,7 +73,7 @@ fn tell_one_abandoned_relink(
             ),
         }
     }
-    match crate::repair::package_repair_relink_notice::record_notice(
+    match crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_notice::record_notice(
         drain_git_dir,
         item.id().as_str(),
         text,
@@ -130,7 +130,7 @@ pub(crate) fn tell_about_given_up(
         //  the words name what the last try failed with and the command that finishes the job, and the notice waits in that
         //  worktree's own Git directory for the next command there.
         if item.kind == WorkKind::Relink {
-            match crate::repair::package_repair_relink_notice::notice_for_given_up(item, MAX_TRIES)
+            match crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_notice::notice_for_given_up(item, MAX_TRIES)
             {
                 Some(text) => {
                     // The words replace any an earlier telling of this record left: a pass killed between them and the move
@@ -227,7 +227,7 @@ impl crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_
         given_up: &WorkItem,
     ) {
         if given_up.kind == WorkKind::Relink {
-            crate::repair::package_repair_relink_failure::forget(
+            crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_failure::forget(
                 given_up.git_dir.as_path(),
                 given_up.id().as_str(),
             );

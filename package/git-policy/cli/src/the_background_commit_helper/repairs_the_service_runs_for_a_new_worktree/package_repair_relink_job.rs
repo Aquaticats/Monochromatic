@@ -1,0 +1,214 @@
+//! What:
+//!  Relink the copied package state of a new worktree inside the commit service,
+//! after the add that queued it has returned.
+//! Why:
+//!  The add writes what the worktree needs and returns
+//! (`package_repair_relink.rs`),
+//! so the two tools that rewrite link layouts in place are the service's work:
+//! pnpm's own `install --offline --frozen-lockfile` for the new depth,
+//! and mpm-shadow's `install --frozen-lockfile` for the new checkout.
+//! Both runs keep every guarantee the add gave them:
+//! each tool's own command,
+//! the same quiet window and the same ceiling,
+//! and a run that fails names the tool and the tool's own words.
+//! A failure is answered with a retry rather than given up on after one try:
+//! two installers can meet in one worktree's `node_modules`,
+//! and pnpm answers that with a failure that passes when it runs alone.
+//! The record's own count of tries bounds the retries,
+//! the reason the last try gave is kept beside the record,
+//! and the last try leaves a notice in the worktree naming what failed and the commands the record asked for.
+//! A tool the service cannot find is a failure that says so,
+//! as a missing tool was a line of the add and never its failure.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! await relinkAwaiting(item); // for each tool of the record: run its own frozen install in the worktree
+//! ```
+
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_handlers_and_verdicts::Verdict;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::work_left_for_the_service_to_finish_later::work_item_record::WorkItem;
+use crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_pnpm::repair_pnpm_awaiting;
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_job_worktree_proof::{
+    HeldWorktree,
+    refusal_of_a_replaced_or_unregistered_worktree,
+    verdict_for_a_refusal,
+};
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::{
+    RelinkEntry,
+    RelinkTool,
+    SearchPathOfTheAdd,
+    decode,
+};
+use crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_report::{
+    Finding,
+    Outcome,
+};
+use crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairEnvironment;
+use crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::install::repair_toolchain_awaiting;
+
+/// Tag used for diagnostics from this module.
+const TAG: &str = "packageRepairRelinkJob";
+
+/// What:
+///  Run one tool's repair in the worktree,
+/// awaited by the service's round.
+/// Why:
+///   The two tools are one call each,
+/// and which one runs is the record's choice,
+/// so the match stands where the record is read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const run = (tool, root, environment) => tool === 'pnpm' ? repairPnpmAwaiting(root, environment) : repairToolchainAwaiting(root, environment);
+/// ```
+async fn relink_one(
+    tool: RelinkTool,
+    root: &std::path::Path,
+    environment: &RepairEnvironment,
+) -> Option<Finding> {
+    return match tool {
+        RelinkTool::Pnpm => repair_pnpm_awaiting(root, environment).await,
+        RelinkTool::Toolchain => repair_toolchain_awaiting(root, environment).await,
+    };
+}
+
+/// What:
+///  Relink every tool one record names,
+/// awaited by the service's round,
+/// with the bounds and the search path the program hands in,
+/// and the add's own search path taken from the record.
+/// Why:
+///   The add no longer does this work;
+/// the record says which worktree and which tools,
+/// so no decision of the add is repeated here.
+/// One tool that fails does not stop the next,
+/// and the verdict names every tool that failed.
+/// The environment arrives as a value,
+/// because a library that read the process for the program's own bounds could not stand beside another program.
+/// The tools' programs and bounds come from the process a service runs in,
+/// which a control cannot choose for the test binary;
+/// the search path is the add's when it recorded one,
+/// because that is the path the owner decided the repair resolves on,
+/// and the service's own path need hold no pnpm or another one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function relinkWith(item, environment): Promise<Verdict>;
+/// ```
+pub(crate) async fn relink_with(
+    item: &WorkItem,
+    environment: &RepairEnvironment,
+) -> Verdict {
+    let entry: RelinkEntry = match decode(item.parent.as_str()) {
+        Ok(decoded) => decoded,
+        Err(reason) => return Verdict::Failed(reason),
+    };
+    if entry.root != item.repository {
+        return Verdict::Skipped(format!(
+            "the record names {} as its worktree and {} in its payload, so neither was touched",
+            item.repository.display(),
+            entry.root.display()
+        ));
+    }
+    let held: HeldWorktree = match HeldWorktree::open(entry.root.as_path()) {
+        Ok(opened) => opened,
+        Err(refusal) => return verdict_for_a_refusal(refusal),
+    };
+    let as_the_add_left_it: RepairEnvironment = environment_as_the_add_left_it(&entry, environment);
+    let mut failures: Vec<String> = Vec::new();
+    let mut repaired: usize = 0;
+    for tool in &entry.tools {
+        // The tool before this one can take a minute, so the directory the record names is proved again here: a worktree
+        //  removed and replaced meanwhile is another directory, whatever its pointer says.
+        if let Some(verdict) = refusal_of_a_replaced_or_unregistered_worktree(item, &entry, &held) {
+            return verdict;
+        }
+        match relink_one(*tool, held.path(), &as_the_add_left_it).await {
+            // The worktree no longer needs this tool, which a person's own command may have seen to.
+            None => debug(
+                TAG,
+                format!(
+                    "{}: {} had nothing to relink",
+                    entry.root.display(),
+                    tool.name()
+                )
+                .as_str(),
+            ),
+            Some(Finding {
+                outcome: Outcome::Repaired {
+                    ..
+                },
+                ..
+            }) => repaired += 1,
+            Some(Finding {
+                outcome:
+                    Outcome::Failed {
+                        reason,
+                        ..
+                    },
+                ..
+            }) => failures.push(format!("{}: {reason}", tool.name())),
+        }
+    }
+    debug(
+        TAG,
+        format!(
+            "{}: {repaired} relinked, {} failed",
+            entry.root.display(),
+            failures.len()
+        )
+        .as_str(),
+    );
+    return match failures.first() {
+        None => Verdict::Done,
+        // A tool that failed under the conditions this machine calls ordinary is not given up on after one try: another
+        //  installer can hold the worktree's `node_modules` at this instant, and pnpm answers that with `File exists` rather
+        //  than by waiting. The record keeps its claim, and its own count of tries bounds the retries (`MAX_TRIES`).
+        //  The words are the tool's own and name no command: the notice a given-up record leaves quotes them beside the
+        //  commands the record asked for (`package_repair_relink_notice.rs`), and a sentence spliced from here would be the
+        //  wrapper's own remedy in the middle of the tool's answer.
+        Some(first_failure) => Verdict::Retry(first_failure.clone()),
+    };
+}
+
+/// What:
+///  The environment the tools run in:
+/// the service's own bounds and workers,
+/// with the search path the add recorded when it recorded one.
+/// Why:
+///   The bounds are the service's own and are not the add's to set,
+/// while the search path is the person's:
+/// it decides which pnpm and mpm-shadow run,
+/// and their own children read it too.
+/// The three answers a record can carry stay three here:
+/// a record written before this release carried one keeps the service's path,
+/// an add that held no path searches nowhere rather than searching the service's,
+/// and the path the add resolved on is restored whole.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const environmentAsTheAddLeftIt = (entry, environment) => entry.searchPath.kind === 'not-recorded' ? environment : { ...environment, searchPath: entry.searchPath.path ?? undefined };
+/// ```
+fn environment_as_the_add_left_it(
+    entry: &RelinkEntry,
+    environment: &RepairEnvironment,
+) -> RepairEnvironment {
+    return match entry.search_path {
+        SearchPathOfTheAdd::NotRecorded => environment.clone(),
+        // No path at all, so `find_program` finds nothing and a tool with its own link in the worktree uses that one.
+        SearchPathOfTheAdd::Unset => RepairEnvironment {
+            search_path: None,
+            ..environment.clone()
+        },
+        SearchPathOfTheAdd::Set(ref search_path) => RepairEnvironment {
+            search_path: Some(search_path.clone()),
+            ..environment.clone()
+        },
+    };
+}
+
+/// The job's controls stay out of the release executable.
+#[cfg(test)]
+#[path = "package_repair_relink_job_tests.rs"]
+mod tests;

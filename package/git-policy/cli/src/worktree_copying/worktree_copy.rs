@@ -21,7 +21,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
 use crate::invocation::forwarding::ChildStarted;
 #[cfg(target_os = "linux")]
 #[cfg(target_os = "linux")]
-use crate::repair::package_repair_request::RepairSwitch;
+use crate::fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::RepairSwitch;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::worktree_command_facts::AddPlan;
 use crate::running_the_real_git_program::what_the_wrapper_asks_git_about_a_repository::asking_git_which_worktree_this_is::WorktreeIdentity;

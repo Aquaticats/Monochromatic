@@ -365,7 +365,7 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
     }
     // A relink the commit service gave up on is read here next: its record reached `failed`, which nothing scans, and the
     //  worktree's links still name the checkout the copy came from. The line names the commands that finish it by hand.
-    for line in crate::repair::package_repair_relink_notice::take_notices(git_dir.as_path()) {
+    for line in crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_notice::take_notices(git_dir.as_path()) {
         // A closed terminal is not a reason to stop the command the person asked for.
         let _written = writeln!(notes, "{line}");
     }

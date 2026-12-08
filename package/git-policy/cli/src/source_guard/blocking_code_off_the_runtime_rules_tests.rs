@@ -494,7 +494,7 @@ pub(super) const ALLOWED: &[Allowed] = &[
         why: "the one pause the plan keeps: the start retry of the forwarded command, which builds no runtime",
     },
     Allowed {
-        file: "repair/package_repair_start.rs",
+        file: "fix_packages_after_copying_a_folder/repairing_installed_packages/package_repair_start.rs",
         rule: "blocking-sleep",
         why: "the hold a control sets between a child that has reported itself and the job that started it, which is the interval \
               the audit of 0.6.1-alpha.12 forced. Release code never takes it (`HOLD_AFTER_THE_START` holds no value outside a \

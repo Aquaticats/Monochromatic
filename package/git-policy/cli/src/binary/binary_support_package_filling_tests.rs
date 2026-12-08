@@ -120,7 +120,7 @@ fn run_cargo(
         .env("HOME", fixture.root.join("home"));
     if let Some(staging) = build_directory {
         command.env(
-            git_policy_cli::repair::package_repair_prewarm::BUILD_DIRECTORY_VARIABLE,
+            git_policy_cli::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm::BUILD_DIRECTORY_VARIABLE,
             staging,
         );
     }
@@ -184,7 +184,7 @@ fn a_fillings_clean_ends_with_the_signal_and_every_other_run_reaches_the_real_pr
     // The filling's clean is the one that ends by the signal, which is the ending the runner words `stopped by signal 9`.
     let staging: PathBuf = fixture.root.join("deeper/stale").join(format!(
         "target{}",
-        git_policy_cli::repair::package_repair_prewarm::STAGING_SUFFIX
+        git_policy_cli::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm::STAGING_SUFFIX
     ));
     let killed: std::process::Output = run_cargo(
         &fixture,
@@ -295,7 +295,7 @@ fn a_queue_holding_a_filling(
         kind: WorkKind::Prewarm,
         repository: worktree.clone(),
         git_dir: git_dir.clone(),
-        branch_ref: String::from(git_policy_cli::repair::package_repair_prewarm::PREWARM_REFERENCE),
+        branch_ref: String::from(git_policy_cli::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm::PREWARM_REFERENCE),
         oid: String::from("0123456789abcdef0123456789abcdef01234567"),
         parent: String::from("[]"),
         created: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),

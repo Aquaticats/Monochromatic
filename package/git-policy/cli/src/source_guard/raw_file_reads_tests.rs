@@ -221,18 +221,26 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         "system",
     ),
     ("push/push_progress_meter.rs", 3, "system"),
-    ("repair/package_repair_cargo_lock.rs", 2, "person-path"),
     (
-        "repair/package_repair_cargo_lock_never_replacing.rs",
+        "fix_packages_after_copying_a_folder/repairing_installed_packages/package_repair_cargo_lock.rs",
+        2,
+        "person-path",
+    ),
+    (
+        "fix_packages_after_copying_a_folder/repairing_installed_packages/package_repair_cargo_lock_never_replacing.rs",
         3,
         "person-path",
     ),
     (
-        "repair/package_repair_prewarm_job_staged_state.rs",
+        "the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_prewarm_job_staged_state.rs",
         1,
         "git-directory",
     ),
-    ("repair/package_repair_start.rs", 1, "test-stand-in"),
+    (
+        "fix_packages_after_copying_a_folder/repairing_installed_packages/package_repair_start.rs",
+        1,
+        "test-stand-in",
+    ),
     ("repo_read/repo_read_odb.rs", 1, "git-directory"),
     ("repo_read/sequencer_marker.rs", 1, "git-directory"),
     (

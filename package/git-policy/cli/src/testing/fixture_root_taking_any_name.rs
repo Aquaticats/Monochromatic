@@ -27,7 +27,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! if (!inARootTakingAnyName(fixtureRoot(), 'repair::package_repair_prewarm::tests::a_test')) return; // only where the run acknowledged that this host has no user namespaces
+//! if (!inARootTakingAnyName(fixtureRoot(), 'the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_prewarm::tests::a_test')) return; // only where the run acknowledged that this host has no user namespaces
 //! ```
 
 use super::child_test_process::CHILD_TEST_DEADLINE;

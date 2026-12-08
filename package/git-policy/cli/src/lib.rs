@@ -624,9 +624,6 @@ pub mod subvolume;
 /// and the gate that asks it before a command touches the repository.
 pub mod repository_link_check;
 
-/// Package-manager and toolchain repair after a worktree is created.
-pub mod repair;
-
 /// The `doctor` report and the checks of hooks and configuration it runs.
 pub mod health;
 
