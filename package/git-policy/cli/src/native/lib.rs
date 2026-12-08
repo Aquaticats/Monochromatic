@@ -35,12 +35,25 @@ pub mod config;
 ///  refuse or hint at a command.
 pub mod command;
 
-/// The policy engine:
-///  the registry,
-///  triggers,
-///  events,
-///  the passes over candidates and direct fixes.
-pub mod policy;
+/// The engine that runs the shipped policies,
+///  the built-in checks it runs,
+///  the version-bump check,
+///  and the list of checks every commit runs.
+pub mod running_every_check_in_order;
+
+/// What a commit would save,
+///  read, scanned,
+///  and corrected into the private index.
+pub mod reading_what_a_commit_would_save;
+
+/// The words typed after `git`,
+///  read the way Git reads them,
+///  and the words meant only for this wrapper.
+pub mod understanding_the_git_command_you_typed;
+
+/// Exact repository path bytes,
+///  the library `safe-file-saving`’s first folder while it still lives here.
+pub mod safe_file_saving;
 
 /// The `markdown/autofix` policy and its in-process linter.
 pub mod markdown;

@@ -13,14 +13,14 @@
 use super::selection_error;
 use crate::config::config_error::ConfigError;
 use crate::config::config_schema::PolicyConfig;
-use crate::policy::policy_registry::{
+use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
     POLICY_REGISTRY,
     PolicyId,
     Severity,
     policy_descriptor,
 };
-use crate::policy::policy_test_support::with_severity;
-use crate::policy::policy_trigger::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_test_support::with_severity;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::{
     Trigger,
     policy_runs_on,
 };

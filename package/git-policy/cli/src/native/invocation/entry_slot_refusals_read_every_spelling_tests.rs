@@ -53,18 +53,18 @@ use crate::invocation::forwarded_command::{
 };
 use crate::invocation::real_git::ResolutionInputs;
 /// The rule's own finding and the renderer that prints the engine's events.
-use crate::policy::policy_events::{
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::{
     FindingEvent,
     PolicyEvent,
     render_policy_events,
 };
 /// The identities and severity of the policy a control turns down.
-use crate::policy::policy_registry::{
+use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wrapper::names_of_the_built_in_policies::{
     PolicyId,
     Severity,
 };
 /// The lifecycle point a forwarded command's policies run at.
-use crate::policy::policy_trigger::Trigger;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
 use crate::testing::fixture_zfs_binding_record::{
     CLONE_DATASET,
     RegisteredSlot,

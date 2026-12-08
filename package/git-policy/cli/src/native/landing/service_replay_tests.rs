@@ -10,7 +10,7 @@ use super::*;
 use crate::commit::commit_transaction::TransactionStop;
 use crate::landing::service_messages::DENYLIST;
 use crate::landing::service_replay_the_word_pass::toplevel_of;
-use crate::policy::policy_events::PolicyEvent;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::PolicyEvent;
 use crate::service::service_protocol::LandedCapture;
 use crate::testing::test_support::{
     fixture,
@@ -1116,7 +1116,7 @@ fn the_word_pass_reads_the_repository_the_command_line_named() {
             let named: Vec<String> = paths
                 .iter()
                 .map(|conflicted| {
-                    return crate::policy::path_bytes::path_message_text(conflicted.as_slice());
+                    return crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_message_text(conflicted.as_slice());
                 })
                 .collect();
             panic!(

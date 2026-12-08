@@ -30,10 +30,10 @@
     "why": "It is a test-only module: the arm a control moves one term of the abandoned lock's proof with, beside the proof it changes."
   },
   "native/lock/proc_fd_holder_scan.rs": {
-    "crate": "cli",
-    "folder": "finding_who_holds_a_lock_file",
+    "crate": "starting-and-watching-programs",
+    "folder": "which_programs_are_running_and_since_when",
     "file": "proc_fd_holder_scan",
-    "why": "The scan of every process of a proc root for an open descriptor on one file is how that folder finds who holds a lock."
+    "why": "The scan of every process's open files is a fact about running programs, like the evidence it produces, whose row stands in this folder; the library's file on programs holding a file open calls it, and the program uses it from the library."
   },
   "native/lock/single_owner_claim.rs": {
     "crate": "cli",

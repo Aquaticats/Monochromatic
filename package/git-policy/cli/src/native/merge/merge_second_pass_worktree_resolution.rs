@@ -27,11 +27,11 @@ use crate::merge::merge_second_pass_worktree_words::{
     ending_command,
     unfinished_words,
 };
-/// The bytes of a path as text a message may name.
-use crate::policy::path_bytes::path_message_text;
 /// The repository layout,
 /// whose index is read again once a finish answered.
 use crate::repo_read::repo_read_layout::RepoLayout;
+/// The bytes of a path as text a message may name.
+use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_message_text;
 use std::io::Write;
 
 /// What:

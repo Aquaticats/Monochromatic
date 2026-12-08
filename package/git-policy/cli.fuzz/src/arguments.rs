@@ -33,7 +33,7 @@ use git_policy_cli::invocation::global_arguments::{
 };
 /// The production conversion of raw bytes to an argument,
 /// so the generators feed the code under test the same way.
-use git_policy_cli::policy::path_bytes::os_from_path_bytes as argument;
+use git_policy_cli::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::os_from_path_bytes as argument;
 /// What:
 ///  `OsString` is owned operating-system text of raw OS bytes (sibling `String`
 ///       must be UTF-8).
