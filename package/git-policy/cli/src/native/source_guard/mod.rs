@@ -545,7 +545,9 @@ pub(crate) mod the_policy_folder_stands_no_more_tests;
 pub(crate) mod no_lifted_library_file_names_a_program_text_helper_tests;
 
 /// The ban on a release file the placement data puts in a lifted library naming the program's file-saving helpers,
-/// `plain_file`, `rename_that_never_replaces` and `private_storage`,
+/// `plain_file`,
+/// `rename_that_never_replaces`,
+/// `private_storage`,
 /// which the verdict for `safe-file-saving` folds into the program and the lift cannot carry;
 /// never in the release build.
 #[cfg(test)]
