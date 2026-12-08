@@ -50,6 +50,8 @@ fn fill_of_nowhere() -> Fill {
         cargo: PathBuf::from(NO_CARGO),
         limits: ToolLimits {
             window: std::time::Duration::from_millis(200),
+            // The program's own window for a tool whose connection is open.
+            connected_window: std::time::Duration::from_millis(150_000),
             ceiling: std::time::Duration::from_secs(5),
         },
         kept_in: None,
@@ -352,6 +354,8 @@ fn a_staged_state_the_add_moved_aside_is_cleaned_and_published() {
         cargo,
         limits: ToolLimits {
             window: std::time::Duration::from_millis(500),
+            // The program's own window for a tool whose connection is open.
+            connected_window: std::time::Duration::from_millis(150_000),
             ceiling: std::time::Duration::from_secs(5),
         },
         kept_in: None,
@@ -632,7 +636,8 @@ fn publishing_a_staging_copy_never_replaces_a_directory() {
 /// The Cargo this control builds its fixture with,
 /// which the gate image provides.
 fn cargo_on_the_search_path() -> PathBuf {
-    let environment: RepairEnvironment = RepairEnvironment::from_process();
+    let environment: RepairEnvironment =
+        RepairEnvironment::from_process(crate::service::wait_ceilings::CONNECTED_PUSH_QUIET_WINDOW);
     return super::cargo_for(Path::new("/nonexistent"), &environment)
         .expect("this control needs cargo on the search path");
 }
@@ -779,9 +784,10 @@ fn the_filling_publishes_a_clean_copy_and_leaves_the_source_alone() {
             std::slice::from_ref(&entry),
         )
         .expect("the record");
-        let verdict: Verdict =
-            crate::foundation::lazy_runtime::run_on_runtime(super::prewarm_awaiting(&item))
-                .expect("the filling runs");
+        let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(
+            super::prewarm_awaiting_with(&item, &an_environment_of_this_process()),
+        )
+        .expect("the filling runs");
         assert_eq!(
             verdict,
             Verdict::Done,
@@ -936,9 +942,10 @@ fn the_filling_puts_the_lock_back_as_checked_out() {
         // The record names a worktree this repository registers, as the add's own record does.
         register_the_worktree(root.as_path(), entry.root.as_path(), "the-lock");
         let item: WorkItem = item_for(root.as_path(), entry.root.as_path(), &entry);
-        let verdict: Verdict =
-            crate::foundation::lazy_runtime::run_on_runtime(super::prewarm_awaiting(&item))
-                .expect("the filling runs");
+        let verdict: Verdict = crate::foundation::lazy_runtime::run_on_runtime(
+            super::prewarm_awaiting_with(&item, &an_environment_of_this_process()),
+        )
+        .expect("the filling runs");
         assert_eq!(
             verdict,
             Verdict::Done,
@@ -1064,6 +1071,8 @@ fn a_lock_the_person_writes_while_a_clean_runs_is_left_exactly_as_they_wrote_it(
             cargo: program,
             limits: ToolLimits {
                 window: std::time::Duration::from_secs(5),
+                // The program's own window for a tool whose connection is open.
+                connected_window: std::time::Duration::from_millis(150_000),
                 ceiling: std::time::Duration::from_secs(5),
             },
             kept_in: Some(root.join("git-dir")),
@@ -1148,6 +1157,8 @@ fn a_lock_that_is_current_costs_no_resolution_and_is_never_written() {
         cargo: program,
         limits: ToolLimits {
             window: std::time::Duration::from_secs(5),
+            // The program's own window for a tool whose connection is open.
+            connected_window: std::time::Duration::from_millis(150_000),
             ceiling: std::time::Duration::from_secs(5),
         },
         kept_in: Some(root.join("git-dir")),
@@ -1235,6 +1246,8 @@ fn a_directory_at_the_staging_name_that_this_job_did_not_make_is_never_removed()
             cargo: cargo_that_succeeds(root.as_path()),
             limits: ToolLimits {
                 window: std::time::Duration::from_secs(5),
+                // The program's own window for a tool whose connection is open.
+                connected_window: std::time::Duration::from_millis(150_000),
                 ceiling: std::time::Duration::from_secs(5),
             },
             kept_in: None,
@@ -1303,6 +1316,8 @@ fn a_published_filling_leaves_no_target_directory_of_its_own() {
         cargo: program,
         limits: ToolLimits {
             window: std::time::Duration::from_secs(5),
+            // The program's own window for a tool whose connection is open.
+            connected_window: std::time::Duration::from_millis(150_000),
             ceiling: std::time::Duration::from_secs(5),
         },
         kept_in: None,
@@ -1382,6 +1397,8 @@ fn a_build_directory_below_directories_that_do_not_exist_yet_is_filled() {
         cargo: cargo_that_succeeds(root.as_path()),
         limits: ToolLimits {
             window: std::time::Duration::from_secs(5),
+            // The program's own window for a tool whose connection is open.
+            connected_window: std::time::Duration::from_millis(150_000),
             ceiling: std::time::Duration::from_secs(5),
         },
         kept_in: None,
@@ -1407,10 +1424,28 @@ fn a_build_directory_below_directories_that_do_not_exist_yet_is_filled() {
 /// An environment with nothing on its search path,
 /// as the service's own may have,
 /// and short bounds so a control never waits.
+/// What:
+///  The environment this control's own process has,
+///  with the window a tool whose connection is open is judged at.
+/// Why:
+///  These two controls fill a copy with the real Cargo the process finds,
+///  and the repair library reads no environment itself since this round,
+///  so the environment is built here from the process and the window is stated with it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const anEnvironmentOfThisProcess = () => RepairEnvironment.fromProcess(CONNECTED_WINDOW);
+/// ```
+fn an_environment_of_this_process() -> RepairEnvironment {
+    return RepairEnvironment::from_process(std::time::Duration::from_millis(150_000));
+}
+
 fn an_environment_with_no_programs() -> RepairEnvironment {
     return RepairEnvironment {
         search_path: None,
         quiet_window: std::time::Duration::from_millis(200),
+        // The program's own window for a tool whose connection is open, which a control must state.
+        connected_window: std::time::Duration::from_millis(150_000),
         ceiling: std::time::Duration::from_secs(5),
         workers: 1,
         start_directory: crate::foundation::start_directory::StartDirectory::at(
@@ -1552,6 +1587,8 @@ fn a_named_pipe_at_the_marker_name_never_holds_the_filling() {
                     cargo: cargo_that_succeeds(root.as_path()),
                     limits: ToolLimits {
                         window: std::time::Duration::from_secs(5),
+                        // The program's own window for a tool whose connection is open.
+                        connected_window: std::time::Duration::from_millis(150_000),
                         ceiling: FILLING_DEADLINE,
                     },
                     kept_in: None,
@@ -1607,6 +1644,8 @@ fn a_file_that_wins_the_race_to_the_marker_name_is_never_removed() {
         cargo: cargo_that_succeeds(root.as_path()),
         limits: ToolLimits {
             window: std::time::Duration::from_secs(5),
+            // The program's own window for a tool whose connection is open.
+            connected_window: std::time::Duration::from_millis(150_000),
             ceiling: FILLING_DEADLINE,
         },
         kept_in: None,
@@ -1789,6 +1828,8 @@ fn the_services_environment(root: &Path) -> RepairEnvironment {
     return RepairEnvironment {
         search_path: Some(root.join("bin").into_os_string()),
         quiet_window: std::time::Duration::from_millis(200),
+        // The program's own window for a tool whose connection is open, which a control must state.
+        connected_window: std::time::Duration::from_millis(150_000),
         ceiling: std::time::Duration::from_secs(5),
         workers: 1,
         start_directory: crate::foundation::start_directory::StartDirectory::at(root),

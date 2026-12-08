@@ -16,12 +16,12 @@ use crate::subvolume::fs_btrfs_ioctl::{
     snapshot_create_at,
     subvolume_create_at,
 };
-use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
 use crate::testing::test_support::git_context;
+use crate::testing::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
 use crate::worktree::worktree_command_facts::AddPlan;
 use crate::worktree::worktree_ladder_test_support::{
     commit_all,

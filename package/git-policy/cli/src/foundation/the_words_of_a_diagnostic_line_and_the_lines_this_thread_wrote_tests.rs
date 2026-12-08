@@ -36,13 +36,20 @@ fn a_diagnostic_is_one_line() {
         diagnostic_line(
             "debug",
             "2026-10-06T21:40:39.524Z",
+            "monochromatic-git-policy-cli",
             "recovery",
             "owner 7 alive"
         ),
         "[debug] [2026-10-06T21:40:39.524Z] [monochromatic-git-policy-cli] [recovery] owner 7 alive\n"
     );
     assert_eq!(
-        diagnostic_line("warn", "t", "capture", "a\nb\r\nc\u{1b}[31m"),
+        diagnostic_line(
+            "warn",
+            "t",
+            "monochromatic-git-policy-cli",
+            "capture",
+            "a\nb\r\nc\u{1b}[31m"
+        ),
         "[warn] [t] [monochromatic-git-policy-cli] [capture] a b  c [31m\n"
     );
 }
@@ -62,8 +69,13 @@ fn the_switches_need_exact_values() {
 #[test]
 fn a_diagnostic_line_hides_the_userinfo_of_a_url_in_its_message() {
     for level in ["debug", "warn"] {
-        let line: String =
-            diagnostic_line(level, "t", "fetch", git_words_naming_a_remote().as_str());
+        let line: String = diagnostic_line(
+            level,
+            "t",
+            "monochromatic-git-policy-cli",
+            "fetch",
+            git_words_naming_a_remote().as_str(),
+        );
         assert!(!line.contains(FAKE_USER), "{line}");
         assert!(!line.contains(FAKE_PASSWORD), "{line}");
         assert!(
@@ -85,6 +97,7 @@ fn a_diagnostic_line_hides_userinfo_that_holds_a_control_character() {
     let line: String = diagnostic_line(
         "debug",
         "t",
+        "monochromatic-git-policy-cli",
         "fetch",
         format!("https://{FAKE_USER}\u{85}{FAKE_PASSWORD}@example.invalid/").as_str(),
     );
