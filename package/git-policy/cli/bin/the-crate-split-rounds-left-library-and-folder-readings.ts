@@ -13,6 +13,7 @@ import {
   type CrateSources,
   type ReadingContext,
   type RoundReading,
+  UNREAD_LIFT,
 } from './the-crate-split-rounds-left-reading.ts';
 import { nameInTree, } from './the-crate-split-rounds-left-lines.ts';
 import { liftedLibrariesReadingOf, } from './the-crate-split-rounds-left-lifted-libraries.ts';
@@ -24,15 +25,21 @@ import { everyLibrarySentenceOf, } from './the-crate-split-rounds-left-the-sente
 /**
  Round 11, `refactor/git-policy-cli-split-lift-<library>`: step 10's lifts.
 
- Each library the plan lifts has left the program crate when four things hold, which
- `the-crate-split-rounds-left-whether-a-library-has-left.ts` reads together: a manifest stands at
- `package/<job>/core-rust/Cargo.toml` and declares a package, the package holds source of its own, no file the placing
- gives the library still stands under the program crate's `src` folder, and the program's manifest names the library
- wherever a file of the program names its crate. A manifest alone is not a lift: it can be written while every file the
- plan gives the library still stands in the program crate, which is the state both this line and round 10 must not read
- done. The names and the count come from the plan's data, so the line does not go stale as a library is added to the
- order, and the line prints how many rows of the plan's data name each library beside how many of the files the placing
- gives it still stand.
+ Each library the plan lifts has left the program crate when every fact the plan's step 10 and its stand-alone test give can
+ be read from the tree can hold, which `the-crate-split-rounds-left-whether-a-library-has-left.ts` reads together: a
+ manifest stands at `package/<job>/core-rust/Cargo.toml` and declares a package, with a `README.md` and a `mise.toml`
+ beside it; the package holds source of its own; no file the placing gives the library still stands under the program
+ crate's `src` folder; every file the placing gives it stands at the path its placement names; its files write no crate of
+ the program; its manifest names a path dependency pinned to one version for every library crate its files name and names
+ no crate of the program; and the program's manifest names the library wherever a file of the program names its crate. A
+ manifest alone is not a lift: it can be written while every file the plan gives the library still stands in the program
+ crate, which is the state both this line and round 10 must not read done. The names and the count come from the plan's
+ data, so the line does not go stale as a library is added to the order, and the line prints how many rows of the plan's
+ data name each library beside how many of the files the placing gives it still stand.
+
+ What no reading of files proves is that the package builds, lints and passes its tests from its own manifest, which the
+ plan's stand-alone test asks and the plan's "How standing alone will be shown" shows by running them. The line says so on
+ every run.
 
  @param root - repository root the data and the package folders are read from
 
@@ -94,8 +101,8 @@ export async function roundEleven({
       noun: 'entries',
     },
     reason: readings.length === 0
-      ? 'the plan lifts no library, so nothing proves a lift'
-      : everyLibrarySentenceOf({ readings, },),
+      ? `the plan lifts no library, so nothing proves a lift; ${UNREAD_LIFT}`
+      : `${everyLibrarySentenceOf({ readings, },)}; ${UNREAD_LIFT}`,
   };
 }
 

@@ -37,6 +37,8 @@ import {
 import {
   roundNine,
   roundThree,
+  UNREAD_FOLDER_LISTS,
+  UNREAD_LOOP_BREAKS,
 } from './the-crate-split-rounds-left-file-readings.ts';
 
 /**
@@ -709,12 +711,16 @@ await describe({
         expect(three.done,).toBe(true,);
         expect(three.read.count,).toBe(1,);
         expect(three.reason,).toBe(
-          `${PROGRAM_FILE_RULE} was read and holds ${String(PROGRAM_FILE_RULE_ENTRIES,)} entries, none of them a file loop`,
+          `${PROGRAM_FILE_RULE} was read and holds ${
+            String(PROGRAM_FILE_RULE_ENTRIES,)
+          } entries, none of them a file loop; ${UNREAD_LOOP_BREAKS}`,
         );
         expect(nine.done,).toBe(false,);
         expect(nine.read.count,).toBe(1,);
         expect(nine.reason,).toBe(
-          `${String(PROGRAM_FOLDER_RULE_ENTRIES,)} findings are still tolerated in ${PROGRAM_FOLDER_RULE}`,
+          `${String(PROGRAM_FOLDER_RULE_ENTRIES,)} findings are still tolerated in ${PROGRAM_FOLDER_RULE}; ${
+            UNREAD_FOLDER_LISTS
+          }`,
         );
       },
     },),
