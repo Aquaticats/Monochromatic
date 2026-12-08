@@ -127,6 +127,7 @@ export {
   startingHeldBatchLineOf,
   withdrewEmptyHeldFileLineOf,
 } from './a-pass-of-held-batches.ts';
+export * from './index-of-the-resume-loop-of-cut-rounds.ts';
 export {
   STARTED_BY_VARIABLE,
   StartedByItselfError,

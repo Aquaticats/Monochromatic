@@ -236,3 +236,7 @@ run = "node src/list-the-notes-a-run-was-sent-and-whether-pi-took-each.ts"
 [tasks."resume-every-round-a-provider-error-ended"]
 description = "Name every round whose newest run ended on one of a model provider's five errors inside six hours, write one resume prompt for each, and write the batch list that starts them all: one line per round beginning `resumes:`, `left for a person`, `no batch entry` or `no worktree`, then `BATCH <name>`, or `nothing to resume` for a pass that names none"
 run = "node src/resume-every-round-a-provider-error-ended.ts"
+
+[tasks."resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes"]
+description = "One pass of the loop that resumes the rounds a provider cut, at the pace the pool's own answers allow, and names each running round whose feed has been silent for 45 minutes in the caller's own file: every command it starts is named by an option, and a launcher that failed leaves its own line and one of this command's in the log"
+run = "node src/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes.ts"

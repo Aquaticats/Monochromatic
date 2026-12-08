@@ -43,6 +43,7 @@ Its value is an object of four strings:
   and `cli` for the program.
 - `folder`:
   the target folder.
+  An empty text means the file stays at the root of its crate.
 - `file`:
   the new file name,
   without `.rs`.
