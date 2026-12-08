@@ -7252,6 +7252,35 @@ it is created at its placement path.
 The round's brief was written by a read-only round that followed the plan's order and waited for the move;
 the session changed its waits to this decision before queueing it.
 
+A fifth decision,
+taken by the coordinating session at 2026-12-08T04:34:11-05:00 under the same words of the owner,
+with the owner's veto open,
+after the first read of the round that rewrote the sites:
+
+- The tree holds three published names among the eight,
+  not two:
+  `is_nul_byte` of `merge/merge_second_pass_conflicts.rs` is in the list of published names beside the two `is_slash`.
+  It stays published the same way,
+  as one line that calls the shared test,
+  for the same reason.
+- One site stands in a file the placement gives a library the plan lifts,
+  `process/holder_identity_parts_and_the_readers_own_facts.rs`.
+  The round had made it call the shared file,
+  and the split command's round 5 then read one more path that names the program.
+  It keeps its own line,
+  as the second decision of this section says,
+  and the round was resumed to put it back.
+- The split command's line for round 8 read done only when exactly one file declared any of the eight names.
+  At the end state this section decides,
+  that can never hold:
+  on the round's tip the command read seven declarations in four files.
+  The line now reads done when every declaration is in the one shared file,
+  or is a published name's one line that calls the shared test,
+  or stands in a file the placement gives a lifted library;
+  any other copy still counts,
+  and the line names each one it excuses.
+  The brief `git-policy-cli-the-splits-round-8-reads-done-with-a-published-names-one-line-and-a-lifted-librarys-own-copy` builds that.
+
 ### Round 5's rest: the uses no change of the plan names, decided
 
 Decided by the coordinating session at 2026-12-07T21:21:56-05:00,
@@ -7787,6 +7816,46 @@ so whichever merges second merges `main` first.
 The item of "Next" that has each library shown to stand alone before the next is lifted still holds for a library that uses another;
 this one uses none.
 
+### The repair is handed the program's copy of one file, so the clone is kept
+
+Decided by the coordinating session at 2026-12-08T05:01:25-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+The library `fix-packages-after-copying-a-folder` places a cloned tree file by file,
+and for each file it calls the program's `copy_file_exclusive`
+(`worktree_copying/worktree_copy_stage_file_copying.rs`),
+which makes the destination exclusively and clones the file where the file system allows.
+A lifted library cannot call a function of the program.
+This plan's record of that function's move says it stopped,
+names the library's own form of the copy,
+a create-new open,
+a copy and a sync,
+and leaves open which file owns the clone-and-settle path.
+A read-only round wrote the lift's brief by that record and said what it gives up:
+the clone.
+
+The session decided otherwise.
+The program hands the repair the copy of one file on its request,
+as it already hands the start directory and the three ceilings:
+a function that takes the source and the destination and answers the operating system's own error.
+The program passes its own `copy_file_exclusive`,
+and the tree placing calls what it was handed.
+
+Why:
+
+- a lift is a move of code and should change nothing the program does;
+- the clone is what lets a copied tree share its bytes on a file system that can,
+  and nobody has measured what the repair costs without it;
+- the library then names no function of the program,
+  which is what the lift needs;
+- the clone-and-settle path stays the program's,
+  which answers the open point without moving that code.
+
+The library's own controls hand in a plain copy of their own,
+and one control shows that the tree placing calls the function it was handed and no other.
+The lift's brief (`git-policy-cli-split-lift-fix-packages-after-copying-a-folder`) carries this in place of the older step.
+
 ### The `native` level leaves the tree with the tool's third round, and its merge waits for the commands to read that
 
 Decided by the coordinating session at 2026-12-08T02:24:16-05:00,
@@ -8009,6 +8078,40 @@ so each merges `main` before its last runs and some merge it twice;
 the lifts and the move rewrite more lines;
 and if a round of the fourteen is still open at the move,
 its ledger file keeps the name of a folder that no longer stands until its last line is paid.
+
+#### The eight rounds that wait only for the ledger's cut start before the cut has merged
+
+Decided by the coordinating session at 2026-12-08T04:52:33-05:00,
+on the owner's standing question "Can we parallelize better?",
+with the owner's veto open.
+
+The round that cuts the ledger into one file for each source folder ended its work at 2026-12-08T04:38:49-05:00.
+It changes the guard,
+which is Rust,
+so it cannot merge before the commit that takes the `native` level out of the tree,
+and after that it runs once more and is read.
+The eight rounds that pay the waits of the program's folders waited for that merge,
+and the session measured what stood idle meanwhile:
+21 rounds running under a ceiling of 40,
+no run cut by the writer pool in twenty minutes,
+and 19 GiB of memory available.
+
+The wait had one recorded reason:
+fourteen rounds deleting lines from one ledger file meet in that file.
+The reason is answered without the wait.
+Each of the eight does its own work first,
+which is to give each wait of its folders a bound,
+against the ledger as it stands at its base.
+Before its last checks it merges `main`.
+When the cut has merged by then,
+it deletes its entries from its own folders' files and from no other.
+When the cut has not,
+it ends saying so and is run once more for that merge alone.
+Each round got this as a note at its start.
+
+The six rounds that share the file of the executable's test folder still wait,
+for the cut and for the round on that folder's test-support files,
+as before.
 
 ### What the split's command reads once a library has left the crate
 
