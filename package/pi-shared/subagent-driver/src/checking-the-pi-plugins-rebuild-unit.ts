@@ -24,6 +24,10 @@ import {
   PATH_UNIT_NAME,
   SERVICE_UNIT_NAME,
 } from './the-pi-plugins-rebuild-unit.ts';
+import {
+  theLingeringAnswerOf,
+  whenTheManagerNextReadsItsUnitFiles,
+} from './when-the-manager-next-reads-its-unit-files.ts';
 
 //region What the check is given
 
@@ -517,9 +521,9 @@ export async function checkTheUnits({
         PATH_UNIT_NAME,
       ],
       good: 'enabled',
-      what: `${PATH_UNIT_NAME} is not enabled, so a login starts nothing`,
-      mend: `run ${INSTALL_COMMAND} from the main checkout, which enables it, starts the watch, and makes the manager read the`
-        + ' files this checkout renders without asking it to reload',
+      what: `${PATH_UNIT_NAME} is not enabled, so no login and no boot starts the watch`,
+      mend: `run ${INSTALL_COMMAND} from the main checkout, which enables it and starts the watch: whether the manager then runs`
+        + " these files' words or older ones is what this check says on its next run",
     },
     {
       words: [
@@ -528,8 +532,8 @@ export async function checkTheUnits({
       ],
       good: 'active',
       what: `${PATH_UNIT_NAME} is not active, so no move of main starts the rebuild`,
-      mend: `run ${INSTALL_COMMAND} from the main checkout, which starts the watch and makes the manager read the files this`
-        + ' checkout renders without asking it to reload',
+      mend: `run ${INSTALL_COMMAND} from the main checkout, which starts the watch: whether the manager then runs these files'`
+        + ' words or older ones is what this check says on its next run',
     },
     {
       words: [
@@ -650,12 +654,17 @@ export async function checkTheUnits({
   }
   if (theWatchRuns) {
     if (wordsThatDiffer.length > 0) {
+      /**
+       Whether the account lingers, which is what decides whether a login reads the files again or only a boot does.
+       */
+      const lingering = await theLingeringAnswerOf({ run, },);
       problems.push(
         `${PATH_UNIT_NAME} runs with OLDER words than the files in ${unitDirectory} hold now: ${wordsThatDiffer.join('; ',)}. A manager`
           + ' reads a unit file when it first loads that unit, and reads it again on no step but a reload, so the watch keeps the words'
-          + ' it read until the manager next reads its unit files, which is your next login or a boot, or after a reload you run with'
-          + ` \`systemctl --user daemon-reload\` (${READS_THE_FILE_RECORD_PATH}). No step of ${INSTALL_COMMAND} makes that manager read`
-          + ' a file it already holds: an install there gives you the watch back on the older words and says so',
+          + ` it read until the manager next reads its unit files, which is ${whenTheManagerNextReadsItsUnitFiles({ lingering, },)}, or`
+          + ` after a reload you run with \`systemctl --user daemon-reload\` (${READS_THE_FILE_RECORD_PATH}). No step of`
+          + ` ${INSTALL_COMMAND} makes that manager read a file it already holds: an install there gives you the watch back on the`
+          + ' older words and says so',
       );
     }
   }

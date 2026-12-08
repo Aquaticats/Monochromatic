@@ -77,14 +77,17 @@ import {
   type FilePlacement,
   type FolderTarget,
   type PlacementAnswer,
+  type PlacementData,
   type PlacementRow,
   type RefusedFile,
   type SourceFile,
   type SplitIndexPlacement,
   placeSourceFiles,
+  carriedLinesOf,
   readEveryDecidedRow,
   readPlacementData,
   readSourceFiles,
+  splitIndex,
 } from './native-source-folder-placement.ts';
 import {
   type SourceLayout,
@@ -98,6 +101,70 @@ import {
 
 export type { SourceLayout, } from './native-source-layout.ts';
 import { sourceTreeFiles, } from './source-tree-files.ts';
+
+/**
+ Every item and field a move widens, and the counts the dry run prints for them.
+
+ @param options - the crate's root and the files the move places
+
+ @returns the items widened, the fields widened and the three counts
+
+ @example
+ ```ts
+ const widening = await wideningOfTheMove({ crateRoot, placements });
+ ```
+ */
+async function wideningOfTheMove({ crateRoot, placements, }: {
+  readonly crateRoot: string;
+  readonly placements: readonly FilePlacement[];
+},): Promise<{
+  readonly widened: readonly Widened[];
+  readonly widenedFields: readonly WidenedField[];
+  readonly widening: { readonly lines: number; readonly outsideTests: number; readonly fields: number; };
+}> {
+  const answer: { readonly widened: readonly Widened[]; readonly fields: readonly WidenedField[]; } = await wideningsOf({
+    crateRoot,
+    placements,
+  },);
+  return {
+    widened: answer.widened,
+    widenedFields: answer.fields,
+    widening: wideningSummaryOf({
+      widened: answer.widened,
+      widenedFields: answer.fields,
+    },),
+  };
+}
+
+/**
+ What a move's widening adds, counted: its lines, how many stand in files only tests compile, and its fields.
+
+ A file only tests compile is read by the crate's own names for one: a file whose name ends in `_tests.rs` or `_test.rs`,
+ or one standing in a folder named `tests`.
+
+ @param options - the items and fields widened
+
+ @returns the three counts the run prints
+
+ @example
+ ```ts
+ const summary = wideningSummaryOf({ widened, widenedFields });
+ ```
+ */
+function wideningSummaryOf({ widened, widenedFields, }: {
+  readonly widened: readonly Widened[];
+  readonly widenedFields: readonly WidenedField[];
+},): { readonly lines: number; readonly outsideTests: number; readonly fields: number; } {
+  return {
+    lines: widened.length,
+    outsideTests: widened.filter(function outsideTests(one): boolean {
+      const at: readonly string[] = one.file.split('/',);
+      const name: string = at.at(-1,) ?? '';
+      return !(name.endsWith('_tests.rs',) || name.endsWith('_test.rs',) || at.includes('tests',));
+    },).length,
+    fields: widenedFields.length,
+  };
+}
 
 /**
  The page that keeps the top docs of the folder indexes the move replaced, under the crate's root.
@@ -159,6 +226,35 @@ export interface AllowListReport {
    is reported under `renamed` instead.
    */
   readonly added: readonly AddedAllowLine[];
+}
+
+/**
+ One item a move widens from `pub(super)` or `pub(in ...)` to `pub(crate)`, with the user that reaches it from another
+ target folder after the move.
+ */
+/**
+ One field a move widens, with the type whose visibility it takes.
+ */
+export interface WidenedField {
+  /** The declaring file's path under the crate's root before the move. */
+  readonly file: string;
+  /** The one-based line the field stands on. */
+  readonly line: number;
+  /** The type the field belongs to. */
+  readonly type: string;
+}
+
+export interface Widened {
+  /** The declaring file's path under the crate's root before the move. */
+  readonly file: string;
+  /** The one-based line the declaration stands on. */
+  readonly line: number;
+  /** The item's name. */
+  readonly item: string;
+  /** The user's path under the crate's root, as the proof read it. */
+  readonly usedBy: string;
+  /** The folder the user stands in after the move. */
+  readonly folder: string;
 }
 
 /**
@@ -224,6 +320,18 @@ export interface MoveReport {
   readonly removed: readonly string[];
   /** Every Rust file the move formatted after rewriting it and before the check command, in code unit order. */
   readonly formatted: readonly string[];
+  /** Every item the move widened, each with the proof that a user reaches it from another target folder. */
+  readonly widened: readonly Widened[];
+  /**
+   Every field the move widened, each with the type whose visibility it takes: an upper bound, because a field's users
+   are reached through the value of its type and no path names a field.
+   */
+  readonly widenedFields: readonly WidenedField[];
+  /**
+   What the widening adds: the lines it writes, how many of them stand in files only tests compile, and the fields it
+   widens, which is an upper bound.
+   */
+  readonly widening: { readonly lines: number; readonly outsideTests: number; readonly fields: number; };
   /** The commit the move started from, which every path it writes is put back to when it stops. */
   readonly startCommit: string | undefined;
   /** The check the move ran after writing and before committing, and its exit status. */
@@ -346,6 +454,18 @@ export interface WritePlan {
   readonly splitIndexes: readonly SplitIndexPlacement[];
   /** Every path the move removes, which is the old index a split replaced. */
   readonly removed: readonly string[];
+  /** Every item the move widened, each with the proof that a user reaches it from another target folder. */
+  readonly widened: readonly Widened[];
+  /**
+   Every field the move widened, each with the type whose visibility it takes: an upper bound, because a field's users
+   are reached through the value of its type and no path names a field.
+   */
+  readonly widenedFields: readonly WidenedField[];
+  /**
+   What the widening adds: the lines it writes, how many of them stand in files only tests compile, and the fields it
+   widens, which is an upper bound.
+   */
+  readonly widening: { readonly lines: number; readonly outsideTests: number; readonly fields: number; };
   /**
    The page the top docs of the indexes a split replaced are appended to, with its new text and what it reports, and
    nothing when this move replaces no index.
@@ -446,6 +566,11 @@ async function readPlacementWith({ crateRoot, sourceFolder, dataPath, decidedPat
     crateRoot,
     folder: sourceFolder,
   },);
+  await refuseRowsThatPlaceNothing({
+    crateRoot,
+    data,
+    sourceRoot: layout.sourceFolder,
+  },);
   const answer: PlacementAnswer = placeSourceFiles({
     data,
     decided,
@@ -461,6 +586,136 @@ async function readPlacementWith({ crateRoot, sourceFolder, dataPath, decidedPat
     answer,
   },);
   return answer;
+}
+
+/**
+ Every source file of one crate under `src/`, as a path under the crate's root, read once for a run.
+
+ @param options - the crate's root
+
+ @returns each `.rs` file's path under the crate's root, in code unit order
+
+ @example
+ ```ts
+ const files = await sourceFilesOf({ crateRoot: '/repo/package/git-policy/cli' });
+ ```
+ */
+const SOURCE_FILES: Map<string, readonly string[]> = new Map();
+async function sourceFilesOf({ crateRoot, }: {
+  readonly crateRoot: string;
+},): Promise<readonly string[]> {
+  /**
+   The tree already read for this crate's root.
+   */
+  const held: readonly string[] | undefined = SOURCE_FILES.get(crateRoot,);
+  if (held !== undefined) return held;
+  /**
+   Each source file's path under the crate's root.
+   */
+  const files: string[] = [];
+  for (const path of await sourceTreeFiles({ root: join(
+    crateRoot,
+    'src',
+  ), },)) {
+    if (!path.endsWith('.rs',)) continue;
+    files.push(`src/${relative(
+      join(
+        crateRoot,
+        'src',
+      ),
+      path,
+    )}`,);
+  }
+  SOURCE_FILES.set(
+    crateRoot,
+    files,
+  );
+  return files;
+}
+
+/**
+ Refuses a row of the planning data that names one item of a module the crate no longer declares it in.
+
+ A row keyed `<module>::<item>` places one item of a file rather than a file, and a round that moves the item into a file
+ of its own leaves the row naming a module that declares nothing of that name. Such a row places nothing, and a tool that
+ read it silently would report a folder moved while one item's row said nothing about where it went.
+
+ @param options - the crate's root, the data and the source root's path under `src/`
+
+ @throws SourceFolderMoveRefusal when a single-item row names an item no file of its module declares, naming each row and
+ the file it looked in
+
+ @example
+ ```ts
+ await refuseRowsThatPlaceNothing({ crateRoot: '/repo/package/git-policy/cli', data, sourceRoot: 'native' });
+ ```
+ */
+async function refuseRowsThatPlaceNothing({ crateRoot, data, sourceRoot, }: {
+  readonly crateRoot: string;
+  readonly data: PlacementData;
+  readonly sourceRoot: string;
+}): Promise<void> {
+  /**
+   Every source file of the crate, which a single-item row's module is looked for among.
+   */
+  const files: readonly string[] = await sourceFilesOf({ crateRoot, },);
+  /**
+   Each row that places nothing, in the data's own key order.
+   */
+  const findings: string[] = [];
+  for (const [key,] of data.itemPlacements) {
+    /**
+     Where the key names one item of a module, and the item it names.
+     */
+    const singleItem: RegExpExecArray | null = /^(?<module>[^:]+)::(?<item>[A-Za-z_][A-Za-z0-9_]*)$/u.exec(key,);
+    if (singleItem === null) continue;
+    /**
+     The module the key names, and the item.
+     */
+    const module: string = singleItem.groups?.['module'] ?? '';
+    const item: string = singleItem.groups?.['item'] ?? '';
+    /**
+     The files the module could stand in: its own file and its own index, wherever they stand under the source root.
+     */
+    const candidates: readonly string[] = files.filter(function isThatModule(path): boolean {
+      return path.endsWith(`/${module}.rs`,) || path.endsWith(`/${module}/mod.rs`,)
+        || path === `src/${sourceRoot === '' ? '' : `${sourceRoot}/`}${module}.rs`;
+    },);
+    if (candidates.length === 0) {
+      findings.push(`'${key}' names the module '${module}', and this crate holds no file of that module: the row places nothing`,);
+      continue;
+    }
+    /**
+     The declaration, as one of the item kinds a row can name.
+     */
+    const declaresItem: RegExp = new RegExp(
+      `\\b(?:fn|struct|enum|trait|type|const|static|union|mod)\\s+${item}\\b`,
+      'u',
+    );
+    /**
+     The file the row was looked for in, and whether it declares the item.
+     */
+    let found = false;
+    let looked = '';
+    for (const path of candidates) {
+      looked = path;
+      if (declaresItem.test(await readFile(
+        join(
+          crateRoot,
+          path,
+        ),
+        'utf8',
+      ),)) {
+        found = true;
+        break;
+      }
+    }
+    if (!found) {
+      findings.push(`'${key}' names '${item}' in the module '${module}', and '${looked}' declares no such item: the row places nothing`,);
+    }
+  }
+  if (findings.length === 0) return;
+  throw new SourceFolderMoveRefusal(findings.join('\n',),);
 }
 
 /**
@@ -690,17 +945,28 @@ function refuseCollisions({ crateRoot, answer, }: {
     atOneTarget.set(placement.target, sources,);
   }
   for (const [target, sources] of atOneTarget) {
-    if (sources.length > 1) {
-      throw new SourceFolderMoveRefusal(
-        `'${sources.join('\' and \'',)}' would both end at '${target}': the data places two source files at one target name`,
-      );
-    }
+    if (sources.length <= 1) continue;
+    /**
+     Two indexes ending at one target index are no collision either: the folder holds one index, which carries both
+     folders' `mod` lines and lists both folders' files.
+     */
+    if (sources.every(function isAnIndex(source): boolean {
+      return source.endsWith('/mod.rs',);
+    },)) continue;
+    throw new SourceFolderMoveRefusal(
+      `'${sources.join('\' and \'',)}' would both end at '${target}': the data places two source files at one target name`,
+    );
   }
   for (const placement of answer.placements) {
     /**
      A file the data places at the name it already holds is no collision: the file standing there is itself.
      */
     if (placement.source === placement.target) continue;
+    /**
+     One index landing on an index that stands is no collision either: the move merges the carried `mod` lines, `use`
+     items and list entries into the standing index, and the folder holds one index file rather than two.
+     */
+    if (placement.source.endsWith('/mod.rs',) && placement.target.endsWith('/mod.rs',)) continue;
     if (existsSync(join(
       crateRoot,
       'src',
@@ -791,6 +1057,10 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
         return `src/${path}`;
       },),
       formatted: [],
+      ...(await wideningOfTheMove({
+        crateRoot,
+        placements: answer.placements,
+      },)),
       startCommit: undefined,
       check: undefined,
       commit: undefined,
@@ -833,6 +1103,13 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
       splitIndexes: [],
       removed: [],
       formatted: [],
+      widened: [],
+      widenedFields: [],
+      widening: {
+        lines: 0,
+        outsideTests: 0,
+        fields: 0,
+      },
       startCommit: undefined,
       check: undefined,
       commit: undefined,
@@ -933,6 +1210,9 @@ export async function moveSourceFolder(options: MoveOptions,): Promise<MoveRepor
       splitIndexes: reportedIndexes({ splitIndexes: plan.splitIndexes, },),
       removed: plan.removed,
       formatted,
+      widened: plan.widened,
+      widenedFields: plan.widenedFields,
+      widening: plan.widening,
       startCommit,
       check,
       commit: {
@@ -1292,6 +1572,13 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
     return [placement.targetFolder, placement.modulePath,];
   },),);
   /**
+   The target folder of each placed file, keyed by its path under the crate's root, which the widening reads a user's
+   folder from.
+   */
+  const folderOf: ReadonlyMap<string, string> = new Map(placements.map(function pair(placement): [string, string] {
+    return [`src/${placement.source}`, placement.targetFolder,];
+  },),);
+  /**
    The old path of each moved file, so its rewritten text is written at its new path.
    */
   const newPathOf: ReadonlyMap<string, string> = new Map(placementMoved.map(function byOldPath(path): [string, string] {
@@ -1313,6 +1600,12 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
    Every file outside the moved folder whose text changed, with the lines that changed.
    */
   const rewritten: RewrittenFile[] = [];
+  /**
+   Every item this move widens, with the proof that a user reaches it from another target folder, and every field it
+   widens with the type whose visibility it takes.
+   */
+  const widened: Widened[] = [];
+  const widenedFields: WidenedField[] = [];
   /**
    The old and new text of every source file, keyed by the path under the crate's root before the move.
    */
@@ -1336,7 +1629,23 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
       path,
     );
     if (pathUnderCrate.startsWith('src/',)) oldSourceText.set(pathUnderCrate, text,);
-    if (!levelTake && !text.includes(oldFolder,)) {
+    /**
+     The placement of this file, when this move places it, which a moved file is widened by.
+     */
+    const placedHere: FilePlacement | undefined = placements.find(function isThis(placement): boolean {
+      return `src/${placement.source}` === pathUnderCrate;
+    },);
+    /**
+     Whether this move can change the file's text at all: a level take changes every path, a file naming the moved folder
+     has its paths rewritten, a file holding a `#[path]` attribute or a `super::` path can change without naming the
+     folder, because its sibling lands in another target folder, and a file this move places can be widened.
+     */
+    const mayChange: boolean = levelTake
+      || text.includes(oldFolder,)
+      || text.includes('#[path =',)
+      || text.includes('super::',)
+      || placedHere !== undefined;
+    if (!mayChange) {
       if (pathUnderCrate.startsWith('src/',)) newSourceText.set(pathUnderCrate, text,);
       continue;
     }
@@ -1359,6 +1668,22 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
         placements,
       },),
     },);
+    /**
+     The narrowing this move widens: an item a user reaches from another target folder after the move, which the move
+     writes `pub(crate)` and prints.
+     */
+    if (placedHere !== undefined && path.endsWith('.rs',)) {
+      const widening: { readonly text: string; readonly widened: readonly Widened[]; readonly fields: readonly WidenedField[]; } = widenedTextOf({
+        text: next,
+        source: pathUnderCrate,
+        placement: placedHere,
+        folderOf,
+        oldSourceText,
+      },);
+      next = widening.text;
+      widened.push(...widening.widened,);
+      widenedFields.push(...widening.fields,);
+    }
     if (levelTake) {
       next = dropOneParent({
         text: next,
@@ -1531,21 +1856,30 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
   /**
    Each target folder's index, with the list the move wrote and the text it wrote there.
    */
-  const indexes: { readonly reports: readonly IndexReport[]; readonly texts: ReadonlyMap<string, string>; } = await planIndexes({
+  const indexes: {
+    readonly reports: readonly IndexReport[];
+    readonly texts: ReadonlyMap<string, string>;
+    readonly merged: readonly SplitIndexPlacement[];
+  } = await planIndexes({
     crateRoot,
     placements,
     blocks,
     newSourceText,
     splitIndexes,
+    group,
   },);
   for (const [path, text] of indexes.texts) texts.set(path, text,);
+  /**
+   Every index this move replaced: the ones a split answered, and the one-folder indexes it merged into an index that stood.
+   */
+  const replacedIndexes: readonly SplitIndexPlacement[] = [...splitIndexes, ...indexes.merged,];
   /**
    The page the old indexes' top docs are kept on, which a move that replaces no index leaves alone.
    */
   const oldTopDocs: WritePlan['oldTopDocs'] = await planOldTopDocs({
     crateRoot,
     oldFolder: sourceFolder,
-    splitIndexes,
+    splitIndexes: replacedIndexes,
     message: options.message ?? '',
   },);
   if (oldTopDocs !== undefined) texts.set(oldTopDocs.path, oldTopDocs.text,);
@@ -1558,8 +1892,14 @@ async function planMove({ options, answer, blocks, layout, group, levelTake, }: 
     allowList,
     itemList,
     index: indexes.reports,
-    splitIndexes,
+    splitIndexes: replacedIndexes,
     removed,
+    widened,
+    widenedFields,
+    widening: wideningSummaryOf({
+      widened,
+      widenedFields,
+    },),
     oldTopDocs,
   };
 }
@@ -2079,6 +2419,409 @@ export function rewriteText({ text, folder, placements, paths, reexports = [], s
     );
   }
   return next;
+}
+
+/**
+ Every Rust source of one crate, keyed by its path under the crate's root, read once for a run.
+
+ A dry run answers every folder's widenings and a real run answers one folder's, and both need every source file's text
+ because a user of an item can stand in any folder. The reading is kept per crate's root, so a sweep of every folder reads
+ the tree once.
+
+ @param options - the crate's root
+
+ @returns each source file's text, keyed by its path under the crate's root
+
+ @example
+ ```ts
+ const sources = await sourceTextsOf({ crateRoot: '/repo/package/git-policy/cli' });
+ ```
+ */
+const SOURCE_TEXTS: Map<string, ReadonlyMap<string, string>> = new Map();
+async function sourceTextsOf({ crateRoot, }: {
+  readonly crateRoot: string;
+},): Promise<ReadonlyMap<string, string>> {
+  /**
+   The tree already read for this crate's root, which a sweep of every folder reads once.
+   */
+  const held: ReadonlyMap<string, string> | undefined = SOURCE_TEXTS.get(crateRoot,);
+  if (held !== undefined) return held;
+  /**
+   Every source file's text, keyed by its path under the crate's root.
+   */
+  const texts: Map<string, string> = new Map();
+  for (const path of await sourceTreeFiles({ root: join(
+    crateRoot,
+    'src',
+  ), },)) {
+    if (!path.endsWith('.rs',)) continue;
+    texts.set(
+      `src/${relative(
+        join(
+          crateRoot,
+          'src',
+        ),
+        path,
+      )}`,
+      await readFile(
+        path,
+        'utf8',
+      ),
+    );
+  }
+  SOURCE_TEXTS.set(
+    crateRoot,
+    texts,
+  );
+  return texts;
+}
+
+/**
+ Every item one move widens, read from the tree without writing anything.
+
+ @param options - the crate's root, the files the move places and the source root's path under `src/`
+
+ @returns every item the move widens, each with the proof that a user reaches it from another target folder
+
+ @example
+ ```ts
+ const widened = await wideningsOf({ crateRoot, placements, sourceRoot: 'native' });
+ ```
+ */
+export async function wideningsOf({ crateRoot, placements, }: {
+  readonly crateRoot: string;
+  readonly placements: readonly FilePlacement[];
+}): Promise<{ readonly widened: readonly Widened[]; readonly fields: readonly WidenedField[]; }> {
+  /**
+   Every Rust source of the crate, which a user of an item can stand in.
+   */
+  const sources: ReadonlyMap<string, string> = await sourceTextsOf({ crateRoot, },);
+  /**
+   The target folder of each placed file, keyed by its path under the crate's root.
+   */
+  const folderOf: ReadonlyMap<string, string> = new Map(placements.map(function pair(placement): [string, string] {
+    return [`src/${placement.source}`, placement.targetFolder,];
+  },),);
+  const widened: Widened[] = [];
+  const fields: WidenedField[] = [];
+  for (const placement of placements) {
+    if (!placement.source.endsWith('.rs',)) continue;
+    /**
+     The file's own text, and nothing when the reading holds none.
+     */
+    const text: string | undefined = sources.get(`src/${placement.source}`,);
+    if (text === undefined) continue;
+    const one = widenedTextOf({
+      text,
+      source: `src/${placement.source}`,
+      placement,
+      folderOf,
+      oldSourceText: sources,
+    },);
+    widened.push(...one.widened,);
+    fields.push(...one.fields,);
+  }
+  return {
+    widened,
+    fields,
+  };
+}
+
+/**
+ One item a file declares `pub(super)` or `pub(in <path>)`, with the line it stands on.
+
+ Only an item whose name a path can reach is read: a function, a constant, a static, a type, a struct, an enum, a trait, a
+ union, a module or a `macro_rules!` body. A `use` item declares no item of its own and is left out.
+
+ @param options - the file's text, as the tree holds it before the move
+
+ @returns each narrow item, in the order the text declares them
+
+ @example
+ ```ts
+ narrowItemsOf({ text: 'pub(super) fn read_text() {}' }); // [{ line: 1, item: 'read_text' }]
+ ```
+ */
+function narrowItemsOf({ text, }: {
+  readonly text: string;
+},): readonly { readonly line: number; readonly item: string; }[] {
+  /**
+   The words a declaration writes between its visibility and the name it declares.
+   */
+  const between: RegExp = /^(?:(?:async|unsafe|const|extern(?:\s+"[^"]*")?)\s+)*(?:fn|const|static|type|struct|enum|trait|union|mod)\s+(?<name>[A-Za-z_][A-Za-z0-9_]*)/u;
+  /**
+   The shape a `macro_rules!` body declares its name with.
+   */
+  const macro: RegExp = /^macro_rules!\s+(?<name>[A-Za-z_][A-Za-z0-9_]*)/u;
+  /**
+   The visibility a widened item must not carry any more.
+   */
+  const narrow: RegExp = /^pub\(\s*(?:super|crate|in\s+[^)]*)\)\s+/u;
+  /**
+   Each narrow item, in the text's line order.
+   */
+  const items: { readonly line: number; readonly item: string; }[] = [];
+  for (const [at, line,] of text.split('\n',).entries()) {
+    /**
+     The line's own text, which an indented declaration writes with spaces in front of it.
+     */
+    const trimmed: string = line.trimStart();
+    if (!trimmed.startsWith('pub(',)) continue;
+    /**
+     The declaration without its visibility, and nothing when the line carries no narrow visibility.
+     */
+    const rest: string = trimmed.replace(narrow, '',);
+    if (rest === trimmed) continue;
+    /**
+     The name the declaration writes, and nothing when the line declares no named item.
+     */
+    const name: string | undefined = between.exec(rest,)?.groups?.['name'] ?? macro.exec(rest,)?.groups?.['name'];
+    if (name === undefined) continue;
+    items.push({
+      line: at + 1,
+      item: name,
+    },);
+  }
+  return items;
+}
+
+/**
+ The module path a file's own name gives it under the source root, as a `crate::` path writes it.
+
+ @param options - the file's path under `src/`
+
+ @returns the segments, with `mod` dropped from a folder's index and the `.rs` extension taken off a file's own name
+
+ @example
+ ```ts
+ modulePathOfFile({ path: 'lock/mod.rs' }); // ['lock']
+ ```
+ */
+function modulePathOfFile({ path, }: {
+  readonly path: string;
+},): readonly string[] {
+  /**
+   The path's segments, the first of which is the source root's own name.
+   */
+  const segments: string[] = path.split('/',);
+  /**
+   The file's own name, which the last segment carries.
+   */
+  const last: string = segments.at(-1,) ?? '';
+  if (last === 'mod.rs') segments.pop();
+  else segments[segments.length - 1] = last.replace(/\.rs$/u, '',);
+  return segments;
+}
+
+/**
+ The first file of another target folder that names one item, with the folder it stands in.
+
+ The reading is the move's own proof, and it is a word match: a file names an item when its text holds the item's name as a
+ whole word, with no letter, digit or underscore touching it. That reading is an upper bound a compiler would narrow: it
+ counts a file that names another module's item of the same name. The move prints the user it took, so a reader checks the
+ one line, and an item widened where no user needed it is one a later round narrows again.
+
+ @param options - the item's name, the path of the file that declares it, the target folder each placed file goes to, the
+ declaring file's own target folder, and every source file's text
+
+ @returns the user's path under the crate's root and its folder after the move, and nothing when no file of another folder
+ names the item
+
+ @example
+ ```ts
+ const user = userInAnotherFolderOf({ item: 'read_text', declaring: 'src/a/b.rs', folderOf: new Map(), here: 'the_lock', oldSourceText: new Map() });
+ ```
+ */
+function userInAnotherFolderOf({ item, declaring, folderOf, here, oldSourceText, }: {
+  readonly item: string;
+  readonly declaring: string;
+  readonly folderOf: ReadonlyMap<string, string>;
+  readonly here: string;
+  readonly oldSourceText: ReadonlyMap<string, string>;
+}): { readonly usedBy: string; readonly folder: string; } | undefined {
+  /**
+   The item's own name as a whole word, with no letter, digit or underscore touching it.
+   */
+  const word: RegExp = new RegExp(`(?<![A-Za-z0-9_])${item}(?![A-Za-z0-9_])`, 'u',);
+  /**
+   Every source file, in path order, so two runs name one user.
+   */
+  const paths: readonly string[] = [...oldSourceText.keys(),].toSorted();
+  for (const path of paths) {
+    if (!path.endsWith('.rs',) || path === declaring) continue;
+    /**
+     The file's own text, which the item's name is read from.
+     */
+    const text: string | undefined = oldSourceText.get(path,);
+    if (text === undefined || !word.test(text,)) continue;
+    /**
+     The file's path under `src/`.
+     */
+    const underSource: string = path.replace(/^src\//u, '',);
+    /**
+     The folder the user stands in after the move: the target folder this move gives it, and otherwise the folder it
+     stands in now.
+     */
+    const folder: string = folderOf.get(path,) ?? (dirname(underSource,) === '.' ? '' : dirname(underSource,));
+    if (folder === here) continue;
+    return { usedBy: path, folder, };
+  }
+  return undefined;
+}
+
+/**
+ A moved file's text with every item a user reaches from another target folder widened to `pub(crate)`.
+
+ An item declared `pub(super)` or `pub(in <path>)` reaches only the subtree of the module that holds it, and a move that
+ lands a user of it in another target folder puts that user outside the subtree: the compiler then refuses the item as
+ private (thirteen `E0624` errors when the folder `index` was really moved). The move widens such an item and prints the
+ proof, and a later round narrows it again.
+
+ @param options - the file's text after its paths were rewritten, the file's path under the crate's root before the move,
+ the placement of the file, the folder each placed file goes to, and the old text of every source file
+
+ @returns the text with each proved item widened, and every item widened with its proof
+
+ @example
+ ```ts
+ const { text, widened } = widenedTextOf({ text, source: 'src/lock/index_lock.rs', placement, folderOf, oldSourceText });
+ ```
+ */
+export function widenedTextOf({ text, source, placement, folderOf, oldSourceText, }: {
+  readonly text: string;
+  readonly source: string;
+  readonly placement: FilePlacement;
+  readonly folderOf: ReadonlyMap<string, string>;
+  readonly oldSourceText: ReadonlyMap<string, string>;
+}): { readonly text: string; readonly widened: readonly Widened[]; readonly fields: readonly WidenedField[]; } {
+  /**
+   The file's own text before the rewrite, which the declarations and their users are read from.
+   */
+  const before: string = oldSourceText.get(source,) ?? text;
+  /**
+   The items this file declares narrowly.
+   */
+  const narrow: readonly { readonly line: number; readonly item: string; }[] = narrowItemsOf({ text: before, },);
+  if (narrow.length === 0) return { text, widened: [], fields: [], };
+  /**
+   The text's own lines, which a widened declaration is written on the line it stood on.
+   */
+  const lines: string[] = text.split('\n',);
+  const widened: Widened[] = [];
+  for (const item of narrow) {
+    /**
+     The user that reaches the item from another target folder after the move, and nothing when every user lands beside
+     it.
+     */
+    const user = userInAnotherFolderOf({
+      item: item.item,
+      declaring: source,
+      folderOf,
+      here: placement.targetFolder,
+      oldSourceText,
+    },);
+    if (user === undefined) continue;
+    /**
+     The line the declaration stands on, which the rewrite leaves at the same number.
+     */
+    const at: number = item.line - 1;
+    /**
+     The rewritten line, with the narrow visibility widened and the item's own name left as it stands.
+     */
+    const line: string | undefined = lines[at];
+    if (line === undefined) continue;
+    lines[at] = line.replace(/pub\(\s*(?:super|crate|in\s+[^)]*)\)/u, 'pub(crate)',);
+    if (lines[at] === line) continue;
+    widened.push({
+      file: source,
+      line: item.line,
+      item: item.item,
+      usedBy: user.usedBy,
+      folder: user.folder,
+    },);
+  }
+  /**
+   Every restricted field of a type this file writes `pub(crate)`, which takes that visibility too: a field is reached
+   through the value of its type and no path names it, and after a move `super` is another module, so a user landing in
+   another target folder would lose the field. A type that keeps a narrower visibility keeps its fields.
+   */
+  const fields: WidenedField[] = [];
+  const widenedNames: ReadonlySet<string> = new Set(widened.map(function nameOf(one): string {
+    return one.item;
+  },),);
+  for (const field of restrictedFieldsOf({ text: before, },)) {
+    /**
+     Whether the type the field belongs to is `pub(crate)` or wider: the one this rule widened, and the one the file
+     already writes so. A type that keeps a narrower visibility keeps its fields.
+     */
+    const typeIsWide: boolean = widenedNames.has(field.type,)
+      || field.typeVisibility === 'pub(crate)'
+      || field.typeVisibility === 'pub';
+    if (!typeIsWide) continue;
+    const at: number = field.line - 1;
+    const line: string | undefined = lines[at];
+    if (line === undefined) continue;
+    lines[at] = line.replace(/pub\(\s*(?:super|crate|in\s+[^)]*)\)/u, 'pub(crate)',);
+    if (lines[at] === line) continue;
+    fields.push({
+      file: source,
+      line: field.line,
+      type: field.type,
+    },);
+  }
+  if (widened.length === 0 && fields.length === 0) return { text, widened: [], fields: [], };
+  return {
+    text: lines.join('\n',),
+    widened,
+    fields,
+  };
+}
+
+/**
+ Every restricted field of one text, with the type it belongs to.
+
+ @param options - the file's text
+
+ @returns each field a `pub(super)`, `pub(crate)` or `pub(in ...)` restricts, with its type
+
+ @example
+ ```ts
+ restrictedFieldsOf({ text: 'pub(crate) struct Kept {\n    pub(super) field: u8,\n}' });
+ ```
+ */
+function restrictedFieldsOf({ text, }: {
+  readonly text: string;
+},): readonly { readonly line: number; readonly field: string; readonly type: string; readonly typeVisibility: string; }[] {
+  /**
+   A type a field can belong to, with the visibility the line gives it.
+   */
+  const aType: RegExp = /^(?<visibility>pub(?:\([^)]*\))?\s+)?(?:struct|enum|union)\s+(?<type>[A-Za-z_][A-Za-z0-9_]*)/u;
+  /**
+   A field, with the visibility that restricts it.
+   */
+  const aField: RegExp = /^\s+pub\(\s*(?:super|crate|in\s+[^)]*)\)\s+(?<field>[A-Za-z_][A-Za-z0-9_]*)\s*:/u;
+  const fields: { readonly line: number; readonly field: string; readonly type: string; readonly typeVisibility: string; }[] = [];
+  /**
+   The type the walk stands in, and the visibility that type is written with.
+   */
+  let type = '';
+  let typeVisibility = '';
+  for (const [at, line,] of text.split('\n',).entries()) {
+    const typeHere = aType.exec(line,);
+    if (typeHere !== null) {
+      type = typeHere.groups?.['type'] ?? '';
+      typeVisibility = (typeHere.groups?.['visibility'] ?? '').trim();
+    }
+    const fieldHere = aField.exec(line,);
+    if (fieldHere === null || type === '') continue;
+    fields.push({
+      line: at + 1,
+      field: fieldHere.groups?.['field'] ?? '',
+      type,
+      typeVisibility,
+    },);
+  }
+  return fields;
 }
 
 /**
@@ -2921,11 +3664,30 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
         return link.to === `${other}/uses/${target}`;
       },);
     },);
+    /**
+     The line each target folder's own finding is written as.
+     */
+    const lines: readonly string[] = open.map(function one(target): string {
+      return `missing-link ${other} -> src/${folderPaths.get(target,) ?? target}`;
+    },);
     return {
-      lines: open.map(function one(target): string {
-        return `missing-link ${other} -> src/${folderPaths.get(target,) ?? target}`;
+      lines,
+      added: addedBeyondTheFirst({
+        lines,
+        proofs: open.map(function proofOf(target: string) {
+          return useProof({
+            placements,
+            oldSourceText,
+            folder,
+            target,
+            movedEnd: 'right',
+            sourceFolder,
+            crateRoot,
+            splitIndexes,
+            sourceRoot,
+          },);
+        },),
       },),
-      added: [],
     };
   }
   if (words[0] === 'missing-link' && words[2] === '->' && words[1] === oldPath) {
@@ -2958,7 +3720,24 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
       lines: open.map(function one(target): string {
         return `missing-link src/${folderPaths.get(target,) ?? target} -> ${other}`;
       },),
-      added: [],
+      added: addedBeyondTheFirst({
+        lines: open.map(function one(target): string {
+          return `missing-link src/${folderPaths.get(target,) ?? target} -> ${other}`;
+        },),
+        proofs: open.map(function proofOf(target: string) {
+          return useProof({
+            placements,
+            oldSourceText,
+            folder,
+            target,
+            movedEnd: 'left',
+            sourceFolder,
+            crateRoot,
+            splitIndexes,
+            sourceRoot,
+          },);
+        },),
+      },),
     };
   }
   if (words[0] === 'missing-link' && words[2] === oldPath) {
@@ -2981,7 +3760,24 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
       lines: open.map(function one(target): string {
         return `missing-link ${words[1]} -> src/${folderPaths.get(target,) ?? target}`;
       },),
-      added: [],
+      added: addedBeyondTheFirst({
+        lines: open.map(function one(target): string {
+          return `missing-link ${words[1]} -> src/${folderPaths.get(target,) ?? target}`;
+        },),
+        proofs: open.map(function proofOf(target: string) {
+          return useProof({
+            placements,
+            oldSourceText,
+            folder,
+            target,
+            movedEnd: 'left',
+            sourceFolder,
+            crateRoot,
+            splitIndexes,
+            sourceRoot,
+          },);
+        },),
+      },),
     };
   }
   const second: string = words.length > 1 ? wordOf({ words, position: 1, },) : '';
@@ -2998,17 +3794,64 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
       lines: targets.map(function one(target): string {
         return [`link`, `src/${folderPaths.get(target,) ?? target}/uses/${entry}`, ...words.slice(2,),].join(' ',);
       },),
-      added: [],
+      added: addedBeyondTheFirst({
+        lines: targets.map(function one(target): string {
+          return [`link`, `src/${folderPaths.get(target,) ?? target}/uses/${entry}`, ...words.slice(2,),].join(' ',);
+        },),
+        proofs: targets.map(function proofOf(target: string) {
+          return useProof({
+            placements,
+            oldSourceText,
+            folder: entry,
+            target,
+            movedEnd: 'left',
+            sourceFolder,
+            crateRoot,
+            splitIndexes,
+            sourceRoot,
+          },);
+        },),
+      },),
     };
   }
   if (words[0] === 'link' && second.endsWith(`/uses/${oldFolder}`,)) {
-    return {
-      lines: links.filter(function fromThatFolder(link): boolean {
+    /**
+     Each link the move renames, with the target folder it lands in.
+     */
+    const renamed: readonly { readonly line: string; readonly target: string; }[] = links
+      .filter(function fromThatFolder(link): boolean {
         return link.from === second;
-      },).map(function one(link): string {
-        return [`link`, link.to, ...words.slice(2,),].join(' ',);
+      },)
+      .map(function one(link): { readonly line: string; readonly target: string; } {
+        return {
+          line: [`link`, link.to, ...words.slice(2,),].join(' ',),
+          target: eachTarget.find(function landsThere(target): boolean {
+            return link.to === `src/${folderPaths.get(target,) ?? target}/uses/${oldFolder}`;
+          },) ?? '',
+        };
+      },);
+    return {
+      lines: renamed.map(function one(link): string {
+        return link.line;
       },),
-      added: [],
+      added: addedBeyondTheFirst({
+        lines: renamed.map(function one(link): string {
+          return link.line;
+        },),
+        proofs: renamed.map(function proofOf(link: { readonly line: string; readonly target: string; }) {
+          return useProof({
+            placements,
+            oldSourceText,
+            folder: second.slice(0, -`/uses/${oldFolder}`.length,),
+            target: link.target,
+            movedEnd: 'right',
+            sourceFolder,
+            crateRoot,
+            splitIndexes,
+            sourceRoot,
+          },);
+        },),
+      },),
     };
   }
   if (words[0] === 'uses' && words.length === 4
@@ -3149,6 +3992,42 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
   throw new SourceFolderMoveRefusal(
     `'layout-allow-list/folder-rule.txt' holds the line '${line}', which names '${oldPath}' in a shape this tool does not rewrite`,
   );
+}
+
+/**
+ The added lines a fan-out writes beyond the first, each with the file pair that proves the use it records.
+
+The first line of a fan-out takes the old line's place and is reported under `renamed`, so this reading gives it no
+`added` entry, exactly as `splitUseLine` does for a `uses` line. Every line after it is a line the move adds, and the plan
+refuses a line it adds with no pair, so a line no reading proves is reported with an empty pair rather than dropped.
+
+ @param options - the lines the fan-out writes, and the proof of each of them, in the same order
+
+ @returns one `added` entry for each line after the first, with its own proof
+
+ @example
+ ```ts
+ addedBeyondTheFirst({ lines: ['missing-link a -> b', 'missing-link c -> d'], proofs });
+ ```
+ */
+function addedBeyondTheFirst({ lines, proofs, }: {
+  readonly lines: readonly string[];
+  readonly proofs: readonly { readonly usedBy: readonly string[]; readonly stoodBefore: readonly string[]; }[];
+},): readonly AddedAllowLine[] {
+  return lines.slice(1,).map(function entry(line, position): AddedAllowLine {
+    /**
+     The proof of this line, and an empty pair for a line no reading proved.
+     */
+    const proof = proofs[position + 1] ?? {
+      usedBy: [],
+      stoodBefore: [],
+    };
+    return {
+      line,
+      usedBy: proof.usedBy,
+      stoodBefore: proof.stoodBefore,
+    };
+  },);
 }
 
 /**
@@ -3816,23 +4695,57 @@ async function planIndexes({
   blocks,
   newSourceText,
   splitIndexes,
+  group,
 }: {
   readonly crateRoot: string;
   readonly placements: readonly FilePlacement[];
   readonly blocks: ReadonlyMap<string, TargetBlock>;
   readonly newSourceText: ReadonlyMap<string, string>;
   readonly splitIndexes: readonly SplitIndexPlacement[];
-},): Promise<{ readonly reports: readonly IndexReport[]; readonly texts: ReadonlyMap<string, string>; }> {
+  readonly group: TheGroupOfEachTargetFolder;
+},): Promise<{
+  readonly reports: readonly IndexReport[];
+  readonly texts: ReadonlyMap<string, string>;
+  readonly merged: readonly SplitIndexPlacement[];
+}> {
   /**
    Each target folder's report, and the text the move writes for its index.
    */
   const reports: IndexReport[] = [];
   const texts: Map<string, string> = new Map();
+  /**
+   Each one-folder index this move merged into an index that already stood, which the page of replaced top docs keeps the
+   paragraph of.
+   */
+  const merged: SplitIndexPlacement[] = [];
   for (const target of targetsOf({ placements, },)) {
-    const indexMoved: FilePlacement | undefined = placements.find(function isIndex(placement): boolean {
+    /**
+     Every index this move lands in the target folder, which is one index for a folder of one target and can be two when
+     the move's walk reads a folder inside the moved one, as a parent folder and its child folder are.
+     */
+    const indexesHere: readonly FilePlacement[] = placements.filter(function isIndex(placement): boolean {
       return placement.targetFolder === target && placement.target.endsWith('/mod.rs',);
     },);
-    if (indexMoved === undefined) continue;
+    if (indexesHere.length === 0) continue;
+    /**
+     The index the folder's index is read from: the one whose source folder is the target folder's own, and otherwise the
+     shallowest, so the order the walk found them in decides nothing.
+     */
+    const indexMoved: FilePlacement = [...indexesHere,].toSorted(function baseFirst(left, right): number {
+      /**
+       Whether each index's source folder is the target folder's own name.
+       */
+      const leftIsTheFolder: boolean = lastSegment({ path: dirname(left.source,), },) === target;
+      const rightIsTheFolder: boolean = lastSegment({ path: dirname(right.source,), },) === target;
+      if (leftIsTheFolder !== rightIsTheFolder) return leftIsTheFolder ? -1 : 1;
+      return left.source.length - right.source.length;
+    },)[0] ?? indexesHere[0] as FilePlacement;
+    /**
+     Every other index the move lands here, whose `mod` lines and `use` items the folder's index carries after its own.
+     */
+    const otherIndexes: readonly FilePlacement[] = indexesHere.filter(function isAnother(placement): boolean {
+      return placement !== indexMoved;
+    },);
     /**
      The files of the target folder, each with the module it declares after the move.
      */
@@ -3841,11 +4754,141 @@ async function planIndexes({
       newSourceText,
       target,
     },);
-    const writtenOrder: readonly string[] = dependencyOrder({ files, },);
     const block: TargetBlock | undefined = blocks.get(target,);
     const blockOrder: readonly string[] = block === undefined ? [] : block.files.map(function nameOf(row): string {
       return row.name;
     },);
+    const path: string = `src/${indexMoved.target}`;
+    /**
+     The index the target folder already holds, read before anything moves: an earlier move's index, or an index the tree
+     held before any move. A file that already stands at its own target holds itself, and no merge is made of it.
+     */
+    const standing: string | null = indexMoved.source === indexMoved.target
+      ? null
+      : await textOrNothing({ path: join(
+        crateRoot,
+        path,
+      ), },);
+    if (standing !== null || otherIndexes.length > 0) {
+      /**
+       The index the folder's top doc and list are read from: the index that already stands, and otherwise the base
+       index's own text, which one move of a parent folder and a child folder writes for the first time.
+       */
+      const base: string = standing ?? await readFile(
+        join(
+          crateRoot,
+          'src',
+          indexMoved.source,
+        ),
+        'utf8',
+      );
+      /**
+       Every index this merge replaces, read as one index for the one target folder it lands in: an index that already
+       stands is replaced by the merge, and an index this move carries is replaced by the folder's one index.
+       */
+      const replacing: readonly FilePlacement[] = standing === null ? otherIndexes : [indexMoved, ...otherIndexes,];
+      const carried: SplitIndexPlacement[] = [];
+      for (const each of replacing) {
+        const split: ReturnType<typeof splitIndex> = splitIndex({
+          file: {
+            path: each.source,
+            module: each.module,
+            text: await readFile(
+              join(
+                crateRoot,
+                'src',
+                each.source,
+              ),
+              'utf8',
+            ),
+            sidecar: false,
+            testTarget: false,
+            declaredBy: [],
+          },
+          placements,
+          group,
+        },);
+        if ('refusals' in split) throw new SourceFolderMoveRefusal(split.refusals.join('\n',),);
+        /**
+         This folder's own index for the target folder, and nothing when the splitting module placed none there.
+         */
+        const one: SplitIndexPlacement | undefined = split.indexes.find(function isHere(here): boolean {
+          return here.targetFolder === target;
+        },);
+        if (one === undefined) {
+          throw new SourceFolderMoveRefusal(
+            `the index of '${dirname(each.source,)}' lands in the target folder '${target}', and the splitting module placed no index there`,
+          );
+        }
+        carried.push(one,);
+      }
+      /**
+       The names this move writes into the folder, which a list entry the base index already holds names too.
+       */
+      const writing: ReadonlySet<string> = new Set(files.map(function nameOf(file): string {
+        return file.name;
+      },),);
+      /**
+       The files the base index lists that still stand beside it, which the merged list names too.
+       */
+      const beside: readonly TargetFolderFile[] = await filesStandingBeside({
+        crateRoot,
+        folderPath: dirname(path,),
+        listed: indexListOf({ text: base, },),
+        writing,
+      },);
+      /**
+       The list the merged index holds: the dependency order of every file the folder holds after the move, whichever
+       folder's move wrote it.
+       */
+      const writtenOrder: readonly string[] = dependencyOrder({ files: [
+        ...files,
+        ...beside,
+      ], },);
+      /**
+       The entry lines the base index already carries, and the ones every index this merge replaces carries.
+       */
+      const own: ReadonlyMap<string, readonly string[]> = docEntriesOf({ text: base, },);
+      const carriedEntries: ReadonlyMap<string, readonly string[]> = new Map(carried.flatMap(function entries(one): readonly (readonly [string, readonly string[]])[] {
+        return [...docEntriesOf({ text: one.text, },),];
+      },),);
+      const entries: readonly (readonly string[])[] = writtenOrder.map(function entry(name): readonly string[] {
+        const held: readonly string[] | undefined = own.get(name,)
+          ?? carriedEntries.get(name,);
+        if (held !== undefined) return held;
+        return [entryLine({
+          name,
+          sentence: sentenceOfBlock({ block, name, },),
+        },),];
+      },);
+      /**
+       The index the move writes: the standing index's top doc and list, with this folder's `mod` lines and `use` items
+       after its own.
+       */
+      texts.set(
+        path,
+        mergedIndex({
+          standing: indexWithEntries({
+            text: base,
+            entries,
+          },),
+          carried: carried.flatMap(function lines(one): readonly string[] {
+            return carriedLinesOf({ text: one.text, },);
+          },),
+        },),
+      );
+      reports.push({
+        path,
+        blockOrder,
+        writtenOrder,
+        wroteList: true,
+        jobSentence: block?.jobSentence,
+        usesRow: block?.usesRow,
+      },);
+      merged.push(...carried,);
+      continue;
+    }
+    const writtenOrder: readonly string[] = dependencyOrder({ files, },);
     const text: string = await readFile(
       join(
         crateRoot,
@@ -3860,7 +4903,7 @@ async function planIndexes({
         return listed[position] !== name;
       },);
     const report: IndexReport = {
-      path: `src/${indexMoved.target}`,
+      path,
       blockOrder,
       writtenOrder,
       wroteList: wrong,
@@ -3870,7 +4913,7 @@ async function planIndexes({
     reports.push(report,);
     if (!wrong) continue;
     texts.set(
-      `src/${indexMoved.target}`,
+      path,
       indexWithList({
         text,
         order: writtenOrder,
@@ -3978,6 +5021,7 @@ async function planIndexes({
   return {
     reports,
     texts,
+    merged,
   };
 }
 

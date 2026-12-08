@@ -33,6 +33,11 @@ export {
 } from './the-steps-of-the-pi-plugins-rebuild-unit.ts';
 export { main as mainOfThePiPluginsRebuildUnit, } from './the-pi-plugins-rebuild-unit-command.ts';
 export {
+  type LingeringAnswer,
+  theLingeringAnswerOf,
+  whenTheManagerNextReadsItsUnitFiles,
+} from './when-the-manager-next-reads-its-unit-files.ts';
+export {
   type RebuildEnding,
   type RebuildWhileMainMoves,
   type ReadTheCommit,

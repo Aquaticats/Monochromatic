@@ -36,8 +36,6 @@ use super::object_identity::{
     ThisWorktreesLock,
     identity_of,
 };
-/// Import the one diagnostic log this crate writes.
-use crate::foundation::diagnostic_log::debug;
 /// Import the set of launcher names a lock declares.
 use std::collections::HashSet;
 /// Import native paths.
@@ -235,9 +233,10 @@ pub fn stale_launch_records(destination: &Path) -> Vec<PathBuf> {
         match own.names_another_lock(path.as_path()) {
             Some(true) => stale.push(path),
             Some(false) => {}
-            None => debug(
-                TAG,
-                format!("{} names no lock file and is left alone", path.display()).as_str(),
+            None => tracing::debug!(
+                tag = TAG,
+                message =
+                    format!("{} names no lock file and is left alone", path.display()).as_str(),
             ),
         }
     }

@@ -37,8 +37,6 @@ use super::names_and_bounds::{
     LONGEST_RECORD,
     TAG,
 };
-/// Import the one diagnostic log this crate writes.
-use crate::foundation::diagnostic_log::debug;
 /// Import native paths.
 use std::path::{
     Path,
@@ -383,9 +381,9 @@ pub(super) fn lock_named_by_record(path: &Path) -> Option<PathBuf> {
     let text: String = match read_text_at_most(path, LONGEST_RECORD) {
         Ok(text) => text,
         Err(error) => {
-            debug(
-                TAG,
-                format!(
+            tracing::debug!(
+                tag = TAG,
+                message = format!(
                     "{} is no launcher record this release reads, so it is left ({error})",
                     path.display()
                 )
