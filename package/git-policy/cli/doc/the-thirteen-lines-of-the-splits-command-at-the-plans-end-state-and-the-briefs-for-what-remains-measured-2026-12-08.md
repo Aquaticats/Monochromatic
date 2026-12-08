@@ -185,8 +185,12 @@ and no re-export outside an index file.
 ### Round 1, `split-single-item-moves`
 
 - Reads today:
-  every Rust source of the crate (`sources.texts`) for five names,
-  and counts the crate's Rust sources.
+  every Rust source of the crate's code,
+  with its comments and its literals blanked,
+  for the DECLARATION of each of step 2's five names (`the-crate-split-rounds-left-declarations-in-a-text.ts`),
+  and the copy-file change's signature for `io::Error`,
+  which is the plan's own sentence for it.
+  It counts the crate's Rust sources.
   The predicate is `roundOne` in `bin/the-crate-split-rounds-left-code-readings.ts`.
 - At the plan's end state,
   four of the five names still stand in program files:
@@ -207,9 +211,13 @@ and no re-export outside an index file.
 - Too soon:
   a name taken out of the last program file by some other round.
   No lift does it.
+  A name that stands only in a comment,
+  in a fixture's text or in a `use` line was read done until the round of 2026-12-08,
+  which reads declarations and says on every run that it does not read where a moved item stands.
 - Verdict:
   no brief.
-  `main` reads it as it should.
+  `main` reads it as it should,
+  and read it so under the stricter reading too.
 
 ### Round 2, `split-oversized-files`
 
@@ -250,6 +258,12 @@ and no re-export outside an index file.
   yes.
 - Too soon:
   an entry left for a use the move or a lift removed.
+  Its `index-item` entries are a different finding of the same rule,
+  and no step of the plan names them:
+  the plan's own sentence on the one old index that holds release code leaves it out of these rounds,
+  "whether its code leaves the index is a change of its own" (`doc/planning/cli-git-source-layout-target-tree.md`,
+  line 7689).
+  The line says on every run that it does not read those entries.
   A line that matches nothing is a finding of the same list
   (`package/git-policy/cli/layout-allow-list/file-rule.txt`,
   line 7:
@@ -266,16 +280,21 @@ and no re-export outside an index file.
   `push`).
 - Verdict:
   no brief.
-  The sentence that belongs in `roundThree`'s doc:
-  "the list is the crate's own,
-  and a lifted package's list is a question the records leave open (section "Questions the records leave open")."
+  The question the first draft of this page left open is decided:
+  the session gave each lifted package the two layout
+  rules with allow lists of its own (`doc/planning/cli-git-source-layout-target-tree.md`,
+  "What the split's command reads once a library has left the crate"),
+  so the line reads the program's list and each standing package's.
 
 ### Round 4, `split-call-changes`
 
 - Reads today:
-  every Rust source for four shapes,
-  and counts the crate's Rust sources
+  every Rust source's code for five shapes,
+  the fifth being the after-stop action a caller builds,
+  read as the trait `AfterTheStop` and the parameter `after_the_stop` the tree spells it by,
+  and it counts the crate's Rust sources
   (`roundFour` in `bin/the-crate-split-rounds-left-call-and-byte-readings.ts`).
+  It says on every run that it does not read that the watcher's signature lost its lock ledger.
 - At the plan's end state the four declarations stand in program files (`Finished`,
   `NextCommand`,
   `system_attributes`,
@@ -293,9 +312,16 @@ and no re-export outside an index file.
 
 - Reads today:
   the files the placing gives a library,
-  out of the crate's own walk of `package/git-policy/cli/src`,
+  out of the crate's own walk of `package/git-policy/cli/src` and out of each lifted package's own `src`,
   and the plan's placement data for each file's crate and for the order
   (`roundFive` in `bin/the-crate-split-rounds-left-round-five.ts`).
+  A `crate::`,
+  `super::` or `self::` path of a lifted file is resolved against its library's own crate:
+  a module chain the package holds,
+  an item its own files declare,
+  the program's crate when the first name is a module of the program's root,
+  or a path nothing can place.
+  It says on every run that it does not read whether a lifted package builds without the program.
 - At the plan's end state none of those files stands under the crate's `src` any more,
   so the count is zero
   and line 230 of that file refuses a done reading on a count of zero.
@@ -325,7 +351,14 @@ and no re-export outside an index file.
   yes,
   and its count is the crate's Rust sources.
 - Too soon:
-  a re-export that leaves with a lift's files.
+  a `pub use` inside an index file is no finding of this line,
+  and the plan says two things about a lifted library's `lib.rs`.
+  Its section "Removal of the flat re-exports" says "no library `lib.rs` re-exports anything"
+  (`doc/planning/cli-git-source-layout-target-tree.md`,
+  line 6871),
+  and the session's decision of round 6 names the defect "a re-export outside an index file",
+  so the line counts none inside one and says so on every run.
+  A re-export that leaves with a lift's files.
   That is measured and recorded for the first lift:
   `package/git-policy/cli/doc/the-one-brief-for-lifting-the-test-folders-library-from-the-tree-as-it-stands-and-every-number-behind-it-measured-2026-12-08.md`,
   lines 19 to 24:
@@ -392,6 +425,10 @@ and no re-export outside an index file.
   and its own step 6 requires this line to read done at its end.
 - Can it read done there:
   yes.
+  The fixture of the round of 2026-12-08 holds the plan's own excused declarations:
+  three published names as one-line calls of the shared file,
+  against a published-names list the fixture now carries,
+  and one site in a file the placing gives a lifted library.
   Too soon:
   a copy that stands in a lifted library's files is not counted,
   and the plan's decision on the byte tests allows a site there to keep its own line.
@@ -408,6 +445,12 @@ and no re-export outside an index file.
   one file,
   the folder-rule allow list,
   for entries (`roundNine` in `bin/the-crate-split-rounds-left-file-readings.ts`).
+  The plan's own measure for the round is that list,
+  "round 9's measure stays an empty allow list" (`doc/planning/cli-git-source-layout-target-tree.md`,
+  line 8429),
+  so the line reads the list and says on every run that it does not read the folders' file lists,
+  the `uses/` links and the group summaries themselves,
+  which the folder rule reports.
   On 2026-12-08 the list holds 967 lines with something in them (`rg -c .` over the file).
 - At the plan's end state the program's list holds no tolerated finding.
 - Can it read done there:
@@ -422,16 +465,26 @@ and no re-export outside an index file.
   No entry of the list names any of the five libraries' folders.
 - Verdict:
   no brief.
-  The sentence that belongs in `roundNine`'s doc:
-  "the list is the crate's own,
-  and each lifted package's two layout rules are a question the records leave open."
+  Each lifted package's own list is read,
+  as the session decided it would be;
+  see the round 3 verdict above.
 
 ### Round 10, `split-test-folders-library`
 
 - Reads today:
   the plan's list of lifted libraries,
-  and the four facts
-  `bin/the-crate-split-rounds-left-whether-a-library-has-left.ts` reads for `disposable-test-folders`.
+  and the facts `bin/the-crate-split-rounds-left-whether-a-library-has-left.ts` reads for `disposable-test-folders`:
+  the manifest and its package,
+  source of its own,
+  no file of the placing left in the program crate,
+  each placed file at its path,
+  the program's dependency line where a program file names the library,
+  a `README.md` and a `mise.toml` beside the manifest,
+  a path dependency pinned to one version for each library crate its files write,
+  no dependency on the program,
+  and no path of its files into the program.
+  It says on every run that it does not read whether the package builds,
+  lints and passes its tests from its own manifest.
 - At the plan's end state the library has left and its manifest,
   its source and the program's dependency line stand.
 - Can it read done there:
@@ -446,8 +499,10 @@ and no re-export outside an index file.
 ### Round 11, `split-lift-<library>`
 
 - Reads today:
-  the same list and the same four facts for each of the five,
+  the same list and the same facts for each of the five,
   and counts the entries it read.
+  Its line ends with the words round 10's ends with:
+  the build no reading of files proves.
 - At the plan's end state every library has left,
   its package holds source,
   and the program's manifest names each library a program file names.
@@ -466,9 +521,12 @@ and no re-export outside an index file.
 ### Round 12, `split-test-waits-<folder>`
 
 - Reads today:
-  the ledger `test_waits_not_yet_bounded.txt` and its guard,
-  found by name under the crate's `src`
+  the ledger folder `test_waits_not_yet_bounded/` and its guard,
+  found by name under the crate's `src`,
+  and every ledger file a lifted package holds,
+  which the plan's one ledger leaves no room for
   (`roundTwelve` in `bin/the-crate-split-rounds-left-round-twelve.ts`).
+  It says on every run that it does not read whether the guard's scan reaches the lifted packages' sources.
   On 2026-12-08 the ledger holds 784 lines,
   notes and entries together.
 - At the plan's end state the ledger is empty and its guard stands.
@@ -489,30 +547,154 @@ and no re-export outside an index file.
   and the guard fails on "a line whose site the file no longer holds" (the ledger's own header),
   so a stale line leaves the crate's tests red and cannot stand.
 - Verdict:
-  no brief.
-  The sentence that belongs in `roundTwelve`'s doc:
-  "the ledger is the crate's,
-  and a lifted package's own tests are a question the records leave open."
+  no brief for the program's ledger.
+  The session decided the wider question on 2026-12-08
+  (`doc/planning/cli-git-source-layout-target-tree.md`,
+  "What the split's command reads once a library has left the crate"):
+  "The ledger of test waits given no bound,
+  and its guard,
+  stay one,
+  in the program,
+  and the guard reads the lifted packages' sources too.
+  ... A line of the ledger follows its file when the file is lifted."
+  So the ledger is one folder and no lift writes a second one,
+  which the round of 2026-12-08 reads.
 
 ### Round 13, `split-program-leftovers`
 
 - Reads today:
   the program's manifest,
-  for three kept sections and for dependency lines naming any lifted library,
+  for four kept sections,
+  the binstall metadata among them,
+  and for dependency lines naming any lifted library,
   and the plan's list (`roundThirteen` in `bin/the-crate-split-rounds-left-round-thirteen.ts`).
 - At the plan's end state the manifest keeps the sections,
   names each lifted library a program file names,
   and holds no line for a crate the libraries took.
 - Can it read done there:
-  no,
+  no on 2026-12-08,
   because it reads a dependency line for a lifted library as a not-done reading,
   while round 11 reads the same line as a done one.
-  Exit 0 is unreachable.
+  Exit 0 is unreachable until the second brief merges.
 - Too soon:
   not this line;
   the opposite.
+  The binstall metadata was the one section of step 11 the line did not read;
+  the round of 2026-12-08 reads it,
+  and reads today's manifest as holding it.
+  It says on every run that it does not read which `[[test]]` target the built program's tests run in,
+  nor what the sections it finds hold.
 - Verdict:
   the second brief.
+
+## What the round of 2026-12-08 after the fixture changed, and what it left alone
+
+Unapproved and non-final.
+The round `git-policy-cli-no-line-of-the-splits-command-reads-done-on-a-state-short-of-the-plans-end` read the merge
+owner's probe of `4026d7e289` (its message and `make-probe.py`,
+under
+`~/temp/agent/merge-owner-digest-2026-11-29/stretch-ten-lane-b/lane-k-60007/`) and sorted each of the eight states the
+probe named into what the plan asks,
+what it does not,
+and what it leaves unclear.
+Its branch is `fix/git-policy-cli-no-line-of-the-splits-command-reads-done-on-a-state-short-of-the-plans-end`.
+It changes predicates,
+their unit test files and this page;
+it moves no Rust,
+changes no allow list and writes no placement row.
+
+The plan asks these,
+and each got a fixture case committed red before its predicate changed:
+
+- Round 1:
+  step 2's five changes are changes of the tree,
+  so a name that stands in a comment,
+  in a fixture's text or in a `use` line is no change of it.
+  The line now reads each as the declaration of an item,
+  in the code with its comments and its literals blanked,
+  and reads the copy-file change's signature for `io::Error`,
+  which the plan states as "`copy_file_exclusive` (moving to `private_storage`) returns `std::io::Error`"
+  (`doc/planning/cli-git-source-layout-target-tree.md`,
+  "The call changes,
+  as signatures").
+- Round 4:
+  step 4 lists five call changes,
+  "finished results,
+  system settings path,
+  after-stop action,
+  current step record,
+  run this next" ("Move order",
+  item 4).
+  The tree names the fifth as the trait `AfterTheStop` and the parameter `after_the_stop`,
+  and the plan's own record says "The watcher takes the after-stop action its caller builds" (same page,
+  "Where each step stands today (2026-11-26)").
+  The line reads both shapes.
+- Round 5:
+  the plan's criterion is "with no use of a program file by a library file and no loop" (same page,
+  "What this shows and what it does not"),
+  and a `crate::` path of a lifted file is a use of the library's own crate only when the
+  library holds the module it names.
+  The line now resolves each path against the package's own modules and items,
+  the program's crate root,
+  or nothing at all.
+- Rounds 10 and 11:
+  step 10 asks a lift for "new `Cargo.toml` with `path` dependencies pinned `=<version>`,
+  a README whose first paragraph is the job line,
+  a `mise.toml` like a sibling" ("Move order",
+  item 10),
+  and the stand-alone test refuses a library that depends on anything going into the program ("The stand-alone test").
+  The lines read each of those facts of the tree.
+- Round 12:
+  "The ledger of test waits given no bound,
+  and its guard,
+  stay one,
+  in the program,
+  and the guard reads the lifted packages' sources too.
+  ... A line of the ledger follows its file when the file is lifted" (same page,
+  "What the split's command reads once a library has left the crate").
+  A ledger folder a lift wrote into its own package is a second ledger,
+  and the line counts its entries.
+- Round 13:
+  "its `Cargo.toml` keeps `[[bin]]`,
+  the one `[[test]]` target for the built program,
+  the binstall metadata and the release profile" ("Move order",
+  item 11).
+  The line reads the binstall table,
+  which today's manifest holds at line 68.
+
+The plan does not ask two of the states,
+or says two things about them,
+so those lines are unchanged and name their limit:
+
+- Round 3's `index-item` entries:
+  no step of the plan names them,
+  and the plan's sentence on the one old index that holds release code leaves the question of its code open,
+  "whether its code leaves the index is a change of its own" (same page,
+  "Round 7:
+  what the index of a target folder opens with,
+  and what becomes of an old index's top doc",
+  line 7689).
+  The list holds `index-item src/main.rs function-end_after_the_log` today and the line reads done beside it.
+- Round 6's `pub use` inside an index file:
+  the plan says "no library `lib.rs` re-exports anything" (same page,
+  "Removal of the flat re-exports",
+  line 6871),
+  and the session's decision of round 6 names the defect "a re-export outside an index file" (same page,
+  "Round 6 after its first merge").
+  The line reads no re-export inside an index file and says so on every run.
+
+What that does to `main`,
+measured by `mise run //package/git-policy/cli:split:left`,
+once before the first commit and once on the branch's tip,
+each alone in a capped scope:
+five lines read done and eight read not done on both,
+so no line turns from done to not done.
+The four stricter readings that could have turned one (rounds 1,
+4,
+6 and 8) still hold on `main`'s own tree,
+and round 3's state is the one the plan leaves to a change of its own.
+So this round adds no red line to `main` today,
+and what it buys is that each line reads the state its round ends at instead of a name or a path that happens to stand.
 
 ## Which running and written rounds change the same files, so the session orders them
 

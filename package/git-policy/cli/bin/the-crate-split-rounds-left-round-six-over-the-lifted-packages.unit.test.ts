@@ -258,6 +258,13 @@ const CRATE_SOURCES = fixtureSourceCount({ folder: CRATE_SOURCE_FOLDER, },);
 const PACKAGE_SOURCES = fixtureSourceCount({ folder: LIBRARY_SOURCE_FOLDER, },);
 
 /**
+ The words round 6's line ends every reason with, about the re-export it does not read: a `pub use` inside an index file,
+ which the plan says two things about (`doc/planning/cli-git-source-layout-target-tree.md`, "no library `lib.rs` re-exports
+ anything", and the decision that names the defect "a re-export outside an index file").
+ */
+const RE_EXPORTS_UNREAD = '; it does not read a pub use inside an index file';
+
+/**
  The sentence round 6 prints when neither place holds a re-export, with both places named.
  */
 const NOTHING_FOUND_IN_TWO_PLACES = `no re-export stands outside an index file, in ${String(CRATE_SOURCES,)} files of the `
@@ -441,7 +448,7 @@ await describe({
             },);
             expect(reading.done,).toBe(true,);
             expect(reading.toolFailure,).toBeUndefined();
-            expect(reading.reason,).toBe(NOTHING_FOUND_IN_TWO_PLACES,);
+            expect(reading.reason,).toBe(`${NOTHING_FOUND_IN_TWO_PLACES}${RE_EXPORTS_UNREAD}`,);
             expect(reading.read.count,).toBe(CRATE_SOURCES + PACKAGE_SOURCES,);
           },
         },),
@@ -470,7 +477,7 @@ await describe({
               read: readTheTree,
             },);
             expect(reading.done,).toBe(true,);
-            expect(reading.reason,).toBe(NOTHING_FOUND_IN_TWO_PLACES,);
+            expect(reading.reason,).toBe(`${NOTHING_FOUND_IN_TWO_PLACES}${RE_EXPORTS_UNREAD}`,);
             expect(reading.read.count,).toBe(CRATE_SOURCES + PACKAGE_SOURCES,);
           },
         },),
@@ -507,7 +514,7 @@ await describe({
                 count: CRATE_SOURCES,
                 noun: 'source files',
               },
-              reason: NOTHING_FOUND_IN_THE_CRATE_ALONE,
+              reason: `${NOTHING_FOUND_IN_THE_CRATE_ALONE}${RE_EXPORTS_UNREAD}`,
             },);
           },
         },),
@@ -532,7 +539,7 @@ await describe({
             },);
             expect(reading.done,).toBe(true,);
             expect(reading.toolFailure,).toBeUndefined();
-            expect(reading.reason,).toBe(`${NOTHING_FOUND_IN_THE_CRATE_ALONE}; ${READ_AS_NOT_THERE}`,);
+            expect(reading.reason,).toBe(`${NOTHING_FOUND_IN_THE_CRATE_ALONE}; ${READ_AS_NOT_THERE}${RE_EXPORTS_UNREAD}`,);
             expect(reading.read.count,).toBe(CRATE_SOURCES,);
           },
         },),
