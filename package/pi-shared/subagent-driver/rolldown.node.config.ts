@@ -79,6 +79,11 @@ const config: NodeFlavorConfig = nodeConfig({
     // The hold the search for how many agents this machine carries reads its disk half with: one timed 4 KiB write-and-sync on
     // each of two datasets a minute, with a no-sync arm beside it, as `doc/the-write-and-sync-probe-of-the-search-for-how-many-agents-the-new-drive-carries-2026-12-07.md` records.
     'hold-the-write-and-sync-probe': './src/hold-the-write-and-sync-probe.ts',
+    // The loop the session's unit runs every five minutes, which was the scratch script
+    // `resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes.sh.txt` until this command took its passes
+    // (issue 6893).
+    'resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes':
+      './src/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes.ts',
   },
 },);
 
