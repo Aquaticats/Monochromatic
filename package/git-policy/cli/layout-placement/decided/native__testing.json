@@ -215,6 +215,12 @@
     "file": "mounting_the_proc_of_this_pid_namespace",
     "why": "Mounts the procfs of the PID namespace a control made for itself: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
   },
+  "native/testing/no_switch_is_read_without_its_feature_tests.rs": {
+    "crate": "cli",
+    "folder": "stopping_the_program_at_a_named_step_for_tests",
+    "file": "no_switch_is_read_without_its_feature_tests",
+    "why": "The test file controls that a build shaped like the release reads none of the crate's test-only variables, which are the environment variables this folder sets to stop the program at a named step."
+  },
   "native/testing/no_threads_child_test_support.rs": {
     "crate": "disposable-test-folders",
     "folder": "folders_child_processes_and_sinks_a_test_throws_away",
@@ -317,6 +323,12 @@
     "file": "strace_the_controls_run_under",
     "why": "Answers whether this run has `strace`, and what a control does when it has none: it names no Git command, no program module and no wrapper type, so the test-folders library holds it."
   },
+  "native/testing/strace_the_controls_run_under_tests.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "folders_child_processes_and_sinks_a_test_throws_away",
+    "file": "strace_the_controls_run_under_tests",
+    "why": "The test file controls the rule that a missing `strace` fails a control rather than skipping it, which is the helper processes a test runs and the guards that end them."
+  },
   "native/testing/test_alive.rs": {
     "crate": "disposable-test-folders",
     "folder": "folders_child_processes_and_sinks_a_test_throws_away",
@@ -364,6 +376,12 @@
     "folder": "proving_a_zfs_clone_may_be_removed",
     "file": "the_destruction_plan_a_control_plants",
     "why": "Plants a `DestructionPlan` through the publication `plan_publication` and the words `plan_words` write, so it goes beside the removal proof and plan."
+  },
+  "native/testing/the_destruction_plan_a_control_plants_tests.rs": {
+    "crate": "cli",
+    "folder": "proving_a_zfs_clone_may_be_removed",
+    "file": "the_destruction_plan_a_control_plants_tests",
+    "why": "The test file controls the plan a control plants by asking the add's reader and the grammar's own reader what they make of it, which is the persisted destruction plan this folder holds."
   },
   "native/testing/the_unit_files_an_earlier_release_left.rs": {
     "crate": "cli",

@@ -66,6 +66,28 @@ fn main() {
             longest_wait: WAIT_BEFORE_AN_EXIT,
         },
     );
+    // What: the one output layer this program installs, so every line said through a tracer reaches the person in the
+    //       shape this program has always printed.
+    // Why:  a lifted library names no file of this program, so its lines exist only after the program that runs it
+    //       installs an output, and the first such line may come before any line of the program's own.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // installTheOutputLayer();
+    // ```
+    git_policy_cli::foundation::diagnostic_log::install_the_output_layer();
+    // What: the function that says one line as an entry of the service's log, which the output layer calls for a line
+    //       that asks for that route.
+    // Why:  the layer stands in `foundation/`, which may use no file of `service/`, and a process that states none says
+    //       its plain diagnostic line instead; this is the program's answer, stated where it states its words.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // stateTheServiceLogEntry(sayItAsTheServiceLogSaysIt);
+    // ```
+    git_policy_cli::foundation::diagnostic_log::state_the_service_log_entry(
+        git_policy_cli::service::service_timing_log_entry::say_it_as_the_service_log_says_it,
+    );
     // What: the pause a control armed for the runtime's build, read here because the switch is this program's.
     // Why:  the library that builds the runtime names no program setting, so the value arrives from here
     //       (`invocation/entry.rs`, `RUNTIME_BUILD_PAUSE_VARIABLE`).
