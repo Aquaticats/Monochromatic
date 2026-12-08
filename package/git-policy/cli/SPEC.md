@@ -17515,7 +17515,7 @@ A lock is abandoned when all of these hold (`src/lock/abandoned_lock_proving.rs`
   the kernel's own read lease is taken and refused while any program has the file open for writing,
   whatever account owns it and whether or not it is dumpable
   (`the_proof_that_nothing_can_write_into`,
-  `merge_isolation_take_asides_proof.rs`,
+  `abandoned_lock_proving.rs`,
   the proof a merge's asides are removed under).
   Holding the lease keeps a later writer out until both names are gone.
   A platform without leases keeps the scan of every readable process,

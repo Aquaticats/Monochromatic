@@ -281,7 +281,6 @@ missing-link src/repo_read -> src/service
 missing-link src/repo_read -> src/transaction
 missing-link src/repo_read -> src/worktree
 missing-link src/repository_link_check -> src/foundation
-missing-link src/repository_link_check -> src/landing
 missing-link src/repository_link_check -> src/subvolume
 missing-link src/service -> src
 missing-link src/service -> src/commit
@@ -713,7 +712,6 @@ uses src/repo_read -> src/transaction
 uses src/repo_read -> src/worktree
 uses src/repository_link_check -> src/foundation
 uses src/repository_link_check -> src/invocation
-uses src/repository_link_check -> src/landing
 uses src/repository_link_check -> src/subvolume
 uses src/running_every_check_in_order/checking_version_bumps_in_a_commit -> src/candidate
 uses src/running_every_check_in_order/checking_version_bumps_in_a_commit -> src/dependent_version
