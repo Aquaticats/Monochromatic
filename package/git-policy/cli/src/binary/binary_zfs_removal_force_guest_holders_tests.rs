@@ -175,11 +175,14 @@ const THE_NAMESPACES_OWN_DEADLINE: Duration = Duration::from_secs(10);
 /// Why:
 ///  `what_became_of` asks for a child's status after killing it,
 ///  and a child the kernel had already finished answers at the first look;
-///  this is the arm's own backstop, the same shape as the arm states for a holder's own mount namespace:
+///  this is the arm's own backstop,
+///  the same shape as the arm states for a holder's own mount namespace:
 ///  a process the kernel will not let go must fail the arm by name rather than hold the run.
-///  It is far below `A_HOLDERS_OWN_END`, which is the holder's own ten-minute end and no bound for a reap,
+///  It is far below `A_HOLDERS_OWN_END`,
+///  which is the holder's own ten-minute end and no bound for a reap,
 ///  and it is the deadline the arm already states for a start that never stood,
-///  `THE_NAMESPACES_OWN_DEADLINE`, rather than a second number a reader has to compare.
+///  `THE_NAMESPACES_OWN_DEADLINE`,
+///  rather than a second number a reader has to compare.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

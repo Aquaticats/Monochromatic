@@ -84,7 +84,8 @@ use std::time::Duration;
 ///  and a start that really loops through the copies is still ended by it.
 const SELF_EXCLUSION_CPU_BUDGET: Duration = Duration::from_secs(30);
 
-/// The bound the self-executing `git` this file plants is given by its own command line, in seconds.
+/// The bound the self-executing `git` this file plants is given by its own command line,
+/// in seconds.
 /// Why one second:
 ///  the value is the relation this control proves and not a figure of the host:
 ///  the command's own `timeout` word is this constant,
@@ -96,13 +97,16 @@ const SELF_EXCLUSION_CPU_BUDGET: Duration = Duration::from_secs(30);
 /// ```
 const LOOPING_BOUND_SECONDS: &str = "1";
 
-/// How many times the command's own bound this control's wait takes, so the inner `timeout` answers first.
+/// How many times the command's own bound this control's wait takes,
+/// so the inner `timeout` answers first.
 /// Why thirty:
 ///  the rule the package states for a control's own window is that it is a multiple of the bound the code owes
-///  (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`, "Every wait has a deadline",
+///  (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`,
+/// "Every wait has a deadline",
 ///  which sizes one such window at thirty times its command's own bound),
 ///  so a host that wakes this control's thread late spends this window and never the command's promise.
-///  A wait of exactly the command's own second raced it and lost on the rented machine: it answered its own
+///  A wait of exactly the command's own second raced it and lost on the rented machine:
+/// it answered its own
 ///  `TimedOut` instead of the status the control reads.
 ///
 /// In TS you'd write (pseudocode):

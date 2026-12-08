@@ -112,7 +112,8 @@ const SERVICE_END_BOUND: std::time::Duration = std::time::Duration::from_secs(10
 ///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick command
 ///  (`git_policy_cli::service::wait_ceilings`),
 ///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
-///  and the probe is `sh -c '/bin/true && echo started'`, one such command.
+///  and the probe is `sh -c '/bin/true && echo started'`,
+/// one such command.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
