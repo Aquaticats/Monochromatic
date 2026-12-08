@@ -2639,7 +2639,8 @@ await describe({
         const endings: readonly (readonly [number, string])[] = [
           [1, 'it reads a declaration of each name and not where a moved item stands',],
           [3, 'it does not read the index-item entries of the same lists, which no step of the plan names',],
-          [4, 'it does not read that the watcher\'s signature lost its lock ledger',],
+          [4, 'it reads the after-stop action as either the trait or the parameter, and does not read that the watcher\'s '
+            + 'signature lost its lock ledger or that its caller sweeps after the stop',],
           [5, 'it does not read whether a lifted package builds without the program',],
           [6, 'it reads a pub use in a lib.rs, the crate\'s root or a lifted package\'s, and not one inside a mod.rs',],
           [9, 'it reads the allow lists and not the folders\' file lists, the uses/ links and the group summaries '
@@ -2778,6 +2779,60 @@ await describe({
     },),
 
     //endregion The places a later round closed
+
+    //region The fifth shape of round 4, read as the plan asks it
+
+    it({
+      name: 'round 4 reads done when only the trait is renamed and the parameter the action is handed by stands',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The readings of a copy whose after-stop action is handed in by the parameter alone, which is the first of the two
+         spellings the plan's one change may be written with.
+         */
+        const readings = await withPlantedTree({
+          name: 'split-left-round-4-trait-renamed-',
+          plant: async function traitRenamed(root) {
+            await writeFixtureFile({
+              root,
+              path: `package/git-policy/cli/src/${PROGRAM_GROUP}/${PLACED_PROGRAM_FOLDER}/${SHAPES_MODULE}.rs`,
+              text: FIXTURE_SHAPES_SOURCE.replaceAll('AfterTheStop', 'AfterStopX',),
+            },);
+          },
+          read: readRounds,
+        },);
+        expect(notDone(readings,),).toEqual([],);
+        expect(readings[3]?.done,).toBe(true,);
+        expect(readings[3]?.reason,).toContain('5 call shapes are declared',);
+      },
+    },),
+
+    it({
+      name: 'round 4 reads done when only the parameter is renamed and the trait the action is built as stands',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The readings of a copy whose after-stop action is handed in as the trait alone, which is the second of the two
+         spellings.
+         */
+        const readings = await withPlantedTree({
+          name: 'split-left-round-4-parameter-renamed-',
+          plant: async function parameterRenamed(root) {
+            await writeFixtureFile({
+              root,
+              path: `package/git-policy/cli/src/${PROGRAM_GROUP}/${PLACED_PROGRAM_FOLDER}/${SHAPES_MODULE}.rs`,
+              text: FIXTURE_SHAPES_SOURCE.replaceAll('after_the_stop', 'after_stop_x',),
+            },);
+          },
+          read: readRounds,
+        },);
+        expect(notDone(readings,),).toEqual([],);
+        expect(readings[3]?.done,).toBe(true,);
+        expect(readings[3]?.reason,).toContain('5 call shapes are declared',);
+      },
+    },),
+
+    //endregion The fifth shape of round 4, read as the plan asks it
 
     //region The command a person runs
 
