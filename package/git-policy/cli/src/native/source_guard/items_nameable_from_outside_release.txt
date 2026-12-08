@@ -2649,8 +2649,8 @@ foundation::what_a_fold_is_given_and_what_it_answers enum KeptKind
 foundation::what_a_fold_is_given_and_what_it_answers enum Outcome
 foundation::what_a_fold_is_given_and_what_it_answers field FoldReport::held
 foundation::what_a_fold_is_given_and_what_it_answers field FoldReport::outcomes
+foundation::what_a_fold_is_given_and_what_it_answers field FoldSurroundings::earlier_journals_folder
 foundation::what_a_fold_is_given_and_what_it_answers field FoldSurroundings::proc_root
-foundation::what_a_fold_is_given_and_what_it_answers field FoldSurroundings::state_dir
 foundation::what_a_fold_is_given_and_what_it_answers field KeptName::kind
 foundation::what_a_fold_is_given_and_what_it_answers field KeptName::name
 foundation::what_a_fold_is_given_and_what_it_answers fn FoldSurroundings::of_this_process
