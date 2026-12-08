@@ -51,6 +51,7 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,
 };
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::service::service_protocol_programs_of_a_request::{
     PushPrograms,
     of,
@@ -60,12 +61,25 @@ use crate::testing::disposable_test_folders::{
     remove,
 };
 use crate::testing::test_process_owner::spawn_owned;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use std::ffi::OsString;
 use std::path::{
     Path,
     PathBuf,
 };
 use std::time::Duration;
+
+/// How long the child this control started is waited for once it has been killed.
+/// Why:
+///  `FIXTURE_GIT_BOUND`,
+///  the bound the crate gives one child a control waits on,
+///  and the measurement that sizes it is the same one:
+///  the longest disk stall one `fsync` of a trivial command showed on this host is 4.74 s
+///  (`doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md`),
+///  so sixty seconds is more than ten times it.
+///  A `sleep` a `SIGKILL` ended is reaped at once,
+///  so only a hang reaches this bound.
+const A_CHILD_ENDS_WITHIN: Duration = FIXTURE_GIT_BOUND;
 
 /// A push record of `git_dir` for one commit of `refs/heads/main`.
 fn item(
@@ -244,12 +258,14 @@ fn a_record_whose_command_ended_is_claimed() {
         crate::process::process_identity::process_birth_identity(i64::from(child.id()))
             .expect("the table is readable")
             .expect("the child runs");
+    // The number is read before the child is reaped, because reaping it takes the handle the number comes from.
+    let gone_number: u32 = child.id();
     let _ended = child.kill();
-    let _reaped = child.wait();
+    let _waited = wait_within(child, A_CHILD_ENDS_WITHIN);
     let gone: String = format!(
         "{}/{}/{birth}",
         crate::process::holder_identity_parts_and_the_readers_own_facts::current_boot_id(),
-        child.id()
+        gone_number
     );
     let item: WorkItem = item(
         git_dir.as_path(),

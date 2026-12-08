@@ -30,13 +30,17 @@ use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
 };
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use git_policy_cli::service::service_journal_file_names::DONE_EXTENSION;
 use std::ffi::OsStr;
 use std::path::{
     Path,
     PathBuf,
 };
-use std::process::Output;
+use std::process::{
+    Command,
+    Output,
+};
 
 /// The stored fields that must agree,
 /// with the author's date (the one date a command line can set).
@@ -279,11 +283,20 @@ fn message_and_identity_options_through_the_service_equal_the_native_commit() {
         let mut native_arguments: Vec<&str> = vec!["commit", "--quiet"];
         native_arguments.extend(entry.arguments.iter().map(String::as_str));
         native_arguments.extend(["--", "a.txt"]);
-        let native: Output = direct(&fixture)
-            .current_dir(&repo)
-            .args(native_arguments.as_slice())
-            .output()
-            .expect("native");
+        // What: the oracle's own `git commit`, given the bound the shared backstop names: the `timeout` line every
+        //       `direct` command carries states it.
+        // Why:  this wait is the crate's own and not the runner's five minutes, and a `direct` command cannot be handed
+        //       to `real_git_within` from this target.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const native = outputOfWithinBound(command, SHARED.backstop);
+        // ```
+        let mut command: Command = direct(&fixture);
+        command.current_dir(&repo).args(native_arguments.as_slice());
+        let native: Output =
+            output_of_within_bound(&mut command, super::supervisor_limits::SHARED.backstop)
+                .expect("native");
         assert!(
             native.status.success(),
             "{}: {}",
@@ -300,7 +313,16 @@ fn message_and_identity_options_through_the_service_equal_the_native_commit() {
         }
     }
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: the services are ended and reaped as this value goes: `Running`'s own `Drop` kills each child and reaps it
+    //       under `PATIENCE`.
+    // Why:  a control that ends here leaves no service running, and the bound of that reap is the type's own rather than a
+    //       line of this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // drop(service);   // its Drop kills and reaps every child under PATIENCE
+    // ```
+    drop(service);
     remove_settled(&fixture);
 }
 
@@ -349,6 +371,15 @@ fn a_configuration_the_service_would_ignore_has_git_build_the_commit() {
         "the setting held"
     );
     let _killed = service.kill();
-    let _waited = service.wait();
+    // What: the services are ended and reaped as this value goes: `Running`'s own `Drop` kills each child and reaps it
+    //       under `PATIENCE`.
+    // Why:  a control that ends here leaves no service running, and the bound of that reap is the type's own rather than a
+    //       line of this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // drop(service);   // its Drop kills and reaps every child under PATIENCE
+    // ```
+    drop(service);
     remove_settled(&fixture);
 }
