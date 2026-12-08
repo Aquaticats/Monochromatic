@@ -36,45 +36,8 @@ use crate::invocation::forwarded_command::{
 };
 /// The branches the push's discovery already read from its destination.
 use crate::lfs::lfs_destination_confirms_tracking_refs::DestinationHeads;
-/// The two bounds the question is asked with:
-/// the key prefixes LFS writes and the scopes every repository shares.
-use crate::lfs::lfs_pre_push::{
-    LFS_KEY_PREFIXES,
-    MACHINE_SCOPES,
-};
-/// What:
-///  Whether a configuration entry of this repository,
-/// its worktree or the command line belongs to Git LFS.
-/// Why:
-///   `git lfs install` in an account writes `filter.lfs.*` to the global file,
-/// which every repository then sees,
-/// so a
-///  global key says nothing about this repository.
-///  The filter's first run in a repository writes `lfs.repositoryformatversion` to its local file,
-/// and a server is
-///  named by `lfs.url`;
-/// one such key in the local,
-/// worktree or command scope is the sign that pushed pointers need
-///  their objects uploaded first,
-/// without making every repository of the machine an LFS repository.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// entries.some(({ scope, key }) => !['system', 'global'].includes(scope) && (key.startsWith('filter.lfs.') || key.startsWith('lfs.')));
-/// ```
-pub fn uses_lfs(snapshot: &ConfigSnapshot) -> bool {
-    for entry in snapshot.entries() {
-        if MACHINE_SCOPES.contains(&entry.scope.as_str()) {
-            continue;
-        }
-        for prefix in LFS_KEY_PREFIXES {
-            if entry.key.starts_with(prefix) {
-                return true;
-            }
-        }
-    }
-    return false;
-}
+/// Whether this repository asks for the upload at all.
+use crate::lfs::lfs_pre_push::uses_lfs;
 use crate::lfs::lfs_upload_settings::settings_from_snapshot;
 use crate::lock::forwarded_lock_notice::{
     forwarded_lock_notice,

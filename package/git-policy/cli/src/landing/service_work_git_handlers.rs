@@ -31,7 +31,7 @@ use crate::config::config_snapshot::read_config_snapshot;
 use crate::config::config_snapshot::read_config_snapshot_awaiting;
 use crate::invocation::child_environment::environment_with_overlay;
 use crate::landing::work_item_record::WorkItem;
-use crate::invocation::entry_push_stacking_and_lfs_upload::uses_lfs;
+use crate::lfs::lfs_pre_push::uses_lfs;
 use crate::push::auto_push_single_flight::PushGit;
 use crate::service::service_review::{
     options_for,

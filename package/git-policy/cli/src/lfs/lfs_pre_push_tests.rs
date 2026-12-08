@@ -6,9 +6,6 @@
 //! the `PATH` lookup and the explanation texts.
 
 use super::*;
-/// The question this file's controls ask,
-/// which stands beside the push it decides now.
-use crate::invocation::entry_push_stacking_and_lfs_upload::uses_lfs;
 use crate::lfs::lfs_pre_push_host_key_refusal::reads_as_unknown_host_key;
 /// The list,
 /// its sources and the refusal that names them,

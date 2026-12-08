@@ -31,7 +31,7 @@ use crate::foundation::scratch_entry_removal::{
     remove_within,
 };
 use crate::foundation::scratch_location::prepare_commit_scratch;
-use crate::invocation::entry_push_stacking_and_lfs_upload::uses_lfs;
+use crate::lfs::lfs_pre_push::uses_lfs;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
 use crate::service::service_protocol_messages_and_name_checks::{Change, Cleanup};
 use crate::transaction::transaction_journal::{
