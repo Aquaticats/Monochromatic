@@ -387,6 +387,14 @@ mod relay_controls_own_the_child_s_group_tests;
 #[path = "no_start_at_login_tests.rs"]
 pub(crate) mod no_start_at_login_tests;
 
+/// The crate root holds no source folder named `zfs_compatibility_gate`
+/// and the folder rule's allow list names it on no line:
+/// step 7 renamed that folder to `the_zfs_kernel_gate`
+/// and deleted the five lines that tolerated the folders using it.
+#[cfg(test)]
+#[path = "the_zfs_compatibility_gate_folder_is_gone_tests.rs"]
+mod the_zfs_compatibility_gate_folder_is_gone_tests;
+
 /// The published package holds no copy of the tree under a `uses/` link:
 /// cargo follows each link,
 /// so `Cargo.toml`'s `include` list must negate the links' targets.
