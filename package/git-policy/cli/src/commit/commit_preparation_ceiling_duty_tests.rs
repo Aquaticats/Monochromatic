@@ -86,8 +86,18 @@ fn the_duty_hands_the_rule_s_figure_and_no_after_stop_value() {
     // ```ts
     // const theCeiling = Duration.fromSeconds(30);
     // ```
-    let the_ceiling: Duration = Duration::from_secs(30);
     let notice: NativeCommitNotice = a_notice_for_a_step();
+    // What: The ceiling the notice applies to its own step, which the duty the commit hands its wait is built from.
+    // Why:  The production door reads that figure from the notice, so the control asks the notice for it rather than
+    //       naming one of its own and calling the two equal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const applied = notice.ceilingThatApplies(); expect(applied).toBeDefined();
+    // ```
+    let applied: Duration = notice
+        .ceiling_that_applies()
+        .expect("a commit that takes a message runs under a ceiling");
     let duty: CeilingDuty<'_> = of(&notice);
     // What: The ceiling half of the duty, which a step that may open an editor does not carry.
     // Why:  The control states which of the two shapes it read, so a duty with no ceiling cannot pass for one with it.
@@ -100,17 +110,35 @@ fn the_duty_hands_the_rule_s_figure_and_no_after_stop_value() {
         .ceiling
         .expect("a commit that takes a message carries a ceiling");
     assert_eq!(
-        ceiling.ceilings.usually, the_ceiling,
+        ceiling.ceilings.usually, applied,
         "the wait is given the ceiling the notice applies"
     );
     assert_eq!(
         ceiling.ceilings.while_the_kernel_holds_it,
-        crate::service::wait_ceilings::stall_ceiling_of(the_ceiling),
+        crate::service::wait_ceilings::stall_ceiling_of(applied),
         "the wait is given the figure this package's rule makes of that ceiling"
     );
     assert!(
         duty.after_the_stop.is_none(),
         "the step commits into the scratch repository against a private index, so a stop of it leaves no reference lock to sweep"
+    );
+    // What: The same pair for a ceiling a person may have set, through the one function that takes one.
+    // Why:  The rule is asked once per ceiling, and a caller that named any other figure would move a bound nobody else
+    //       decides; this arm states that for a figure the notice does not hold.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const named = ceilingOf(notice, theCeiling); expect(named.ceilings).toEqual({ usually: theCeiling, whileTheKernelHoldsIt: stallCeilingOf(theCeiling) });
+    // ```
+    let the_ceiling: Duration = Duration::from_secs(30);
+    let named = ceiling_of(&notice, the_ceiling);
+    assert_eq!(
+        named.ceilings,
+        Ceilings::of(
+            the_ceiling,
+            crate::service::wait_ceilings::stall_ceiling_of(the_ceiling)
+        ),
+        "a ceiling named by a caller is handed with the figure this package's rule makes of it"
     );
     let _facts = notice.finish();
 }
