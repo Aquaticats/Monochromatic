@@ -22,7 +22,6 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     fixture,
     remove,
 };
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use std::path::{
     Path,
     PathBuf,

@@ -989,8 +989,7 @@ fn descriptor_is_lock(
 }
 
 /// A real child holding the lock open is found by the host scan with its command name,
-///  and the
-/// test's own open descriptor never counts as a holder.
+///  and the test's own open descriptor never counts as a holder.
 #[test]
 #[cfg(target_os = "linux")]
 fn a_real_child_holding_the_lock_is_found_on_linux() {

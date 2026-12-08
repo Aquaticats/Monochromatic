@@ -77,25 +77,6 @@ pub enum ServiceEnd {
     NotServed,
 }
 
-/// What:
-///  The process-group helpers this file used to define,
-///  named here so every `crate::support_fixture_service::name` and `support::name` path stays the same.
-/// Why:
-///  Every target now reads one copy of `spawn_owned`,
-///  `own_group` and `group_of`
-///  (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/test_process_owner.rs`),
-///  which the test-folders library holds for its own tests,
-///  while both targets of this crate name it through that library,
-///  so a fix to either lands in all of them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { spawnOwned, ownGroup, groupOf } from '../testing/test_process_owner';
-/// ```
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::{
-    spawn_owned,
-};
-
 /// The commit services of one fixture,
 /// one per worktree as in production,
 /// stopped with the fixture.

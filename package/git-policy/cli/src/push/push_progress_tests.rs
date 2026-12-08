@@ -66,8 +66,7 @@ const PROBE_ANNOUNCE_VARIABLE: &str = "CLI_GIT_DISK_WAIT_PROBE_ANNOUNCE_PATH";
 ///  The window this control's own clock gives a run whose connection to a remote is open.
 /// Why:
 ///   The window is the program's figure,
-///  so a control states one of its own
-///   rather than naming the program's constant:
+///  so a control states one of its own rather than naming the program's constant:
 ///   a control that passed the program's value could not tell a clock that reads the caller's field
 ///   from one that holds the program's number itself.
 ///

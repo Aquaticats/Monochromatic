@@ -60,10 +60,6 @@ use std::time::{
 /// shorter than every limit it uses.
 const LOOK: Duration = Duration::from_millis(50);
 
-/// How long a control waits for something that must happen,
-/// so a broken clock fails it and never holds it.
-const PATIENCE: Duration = Duration::from_secs(20);
-
 /// End a child the control started,
 /// and every process it started.
 fn end(child: Child) {
@@ -72,13 +68,11 @@ fn end(child: Child) {
 
 /// A push whose connection to the remote is open and silent is ended when the connected window passes (owner,
 /// 2026-11-03:
-/// "Bound
-/// it,
+/// "Bound it,
 /// keep retrying"):
 /// the clock stops it as a stall,
 /// long after the stall window of a push with no connection,
-/// and the
-/// service's retry plan keeps the push.
+/// and the service's retry plan keeps the push.
 #[test]
 fn a_silent_open_connection_is_ended_at_the_connected_window() {
     let listener: std::net::TcpListener =
