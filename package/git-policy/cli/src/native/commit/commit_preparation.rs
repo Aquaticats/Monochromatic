@@ -318,7 +318,7 @@ pub fn run_native_commit_within(
     // ```ts
     // const duty = ceilingDutyOf(notice);
     // ```
-    let duty: crate::process::signal_relay::CeilingDuty<'_> =
+    let duty: crate::process::signal_relay_child_published_to_the_handler::CeilingDuty<'_> =
         crate::commit::commit_preparation_ceiling_duty::of(&notice);
     let finished = run_guarded_child(&mut command, duty);
     // The decision both enforcers read, taken before the notice is ended: it can change no more than the step it watched.
@@ -429,7 +429,7 @@ pub fn run_native_commit_within(
 /// ```
 fn run_guarded_child(
     command: &mut std::process::Command,
-    duty: crate::process::signal_relay::CeilingDuty<'_>,
+    duty: crate::process::signal_relay_child_published_to_the_handler::CeilingDuty<'_>,
 ) -> Result<
     (
         crate::invocation::forwarding::ChildOutcome,

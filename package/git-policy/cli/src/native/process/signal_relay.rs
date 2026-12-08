@@ -50,12 +50,7 @@
 //!  and the publishing the handler reaches it through.
 //!  `rust/max-lines` splits the relay by role,
 //!  and the guard with its handler is the role that catches and owns the signals.
-
-pub(crate) use super::signal_relay_child_published_to_the_handler::{
-    CeilingDuty,
-    publish_child,
-    retire_child,
-};
+use crate::process::signal_relay_child_published_to_the_handler::CeilingDuty;
 use super::signal_relay_child_published_to_the_handler::{
     PENDING,
     relay_pending,

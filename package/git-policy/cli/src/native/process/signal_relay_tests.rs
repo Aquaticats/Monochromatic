@@ -7,6 +7,7 @@
 //! Outside that mode `helper_entry` returns at once.
 
 use super::*;
+use crate::process::signal_relay_child_published_to_the_handler::CeilingDuty;
 
 use crate::process::signal_relay_child_published_to_the_handler::{
     CHILD_PUBLISHED,
