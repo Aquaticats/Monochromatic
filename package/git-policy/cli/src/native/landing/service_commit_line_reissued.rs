@@ -453,11 +453,13 @@ pub(crate) fn reissued_arguments(
     }
     let mut whole: Vec<OsString> = arguments.get(..=subcommand).unwrap_or(&[]).to_vec();
     whole.extend(rebuilt);
-    return Ok(crate::landing::service_commit_args::with_fixed_message(
-        whole.as_slice(),
-        subcommand,
-        file,
-    ));
+    return Ok(
+        crate::landing::service_commit_args_fixed_message::with_fixed_message(
+            whole.as_slice(),
+            subcommand,
+            file,
+        ),
+    );
 }
 
 /// Controls for the line a moved branch rebuilds stay out of the release executable.

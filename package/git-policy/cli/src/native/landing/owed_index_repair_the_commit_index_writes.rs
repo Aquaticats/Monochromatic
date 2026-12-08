@@ -93,7 +93,7 @@ pub(super) fn set_to_head_unchecked(
         Ok(output) if output.succeeded() => {}
         _ => return Err(FailureCode::Unavailable),
     }
-    if crate::landing::service_land_follow::reset_entries(
+    if crate::landing::service_land_follow::index_reset::reset_entries(
         git,
         repository,
         Some(index),

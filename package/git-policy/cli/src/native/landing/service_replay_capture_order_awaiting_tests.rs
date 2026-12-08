@@ -14,7 +14,7 @@ use super::tests::{
 };
 use super::*;
 use crate::commit::commit_transaction::TransactionStop;
-use crate::landing::service_replay::{
+use crate::landing::service_replay_the_captured_change::{
     Captured,
     MergeSite,
 };

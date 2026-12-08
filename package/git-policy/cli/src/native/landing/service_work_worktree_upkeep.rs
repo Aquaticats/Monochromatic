@@ -27,7 +27,7 @@ use crate::landing::maintenance_run::{
     AutoMaintenanceOutcome,
     run_auto_maintenance_with_awaiting,
 };
-use crate::landing::work_item::WorkItem;
+use crate::landing::work_item_record::WorkItem;
 
 /// The thread name one removal of a whole worktree carries in a process listing,
 /// so a removal that gave no answer is recognisable.

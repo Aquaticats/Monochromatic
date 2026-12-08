@@ -97,16 +97,6 @@
 //! const watch = restored(journalDir, instance); watch.remember(gitDir); for (const dir of watch.directories()) await drain(dir);
 //! ```
 
-// The public names of the files this store was split into stay reachable here,
-// so a caller and a control still name `service_claim_watch` alone.
-pub use super::service_claim_watch_note_format::ReadFile;
-pub use super::service_claim_watch_watched_repositories::{
-    WatchedRepositories,
-    named_repositories,
-    watched_repositories,
-};
-pub use super::service_claim_watch_writing_a_note::note_for_the_next_service;
-
 // The names a control of this store writes and names notes by, and the note's own format.
 #[cfg(test)]
 pub(crate) use super::service_claim_watch_note_format::{
@@ -125,7 +115,7 @@ pub(crate) use super::service_claim_watch_writing_a_note::write_down;
 use super::service_claim_watch_reading_the_store::scan_the_store;
 use crate::landing::service_claim_watch_whose_repository_it_is::refused_for_another_instance;
 use crate::landing::service_work::work_directory;
-use crate::landing::work_item::{
+use crate::landing::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,
 };
@@ -144,7 +134,7 @@ use std::os::unix::ffi::OsStringExt;
 #[cfg(test)]
 use crate::foundation::private_storage::ReadRefusal;
 #[cfg(test)]
-use crate::landing::work_item::WORK_DIRECTORY;
+use crate::landing::work_item_record::WORK_DIRECTORY;
 
 /// Directory,
 /// under the service instance's journal,

@@ -14,10 +14,8 @@
 //! ```
 
 use super::landed_sweep_lines;
-use crate::landing::work_item::{
-    WorkItem,
-    WorkKind,
-};
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_record::WorkItem;
 use crate::worktree::worktree_landed_removal::{
     HandedOverWorktree,
     KeptWorktree,

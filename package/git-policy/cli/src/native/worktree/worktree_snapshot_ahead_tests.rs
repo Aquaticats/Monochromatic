@@ -7,7 +7,7 @@
 //! and the two names it writes.
 
 use super::*;
-use crate::landing::work_item::{
+use crate::landing::work_item_state_directories_and_claim_names::{
     FAILED,
     PENDING,
     state_directory,
@@ -282,14 +282,14 @@ fn btrfs_the_add_stops_waiting_when_the_service_gave_its_request_up() {
             )?;
             let id: String = asked.id();
             std::fs::rename(
-                crate::landing::work_item::state_directory(
+                crate::landing::work_item_state_directories_and_claim_names::state_directory(
                     work.as_path(),
-                    crate::landing::work_item::PENDING,
+                    crate::landing::work_item_state_directories_and_claim_names::PENDING,
                 )
                 .join(id.as_str()),
-                crate::landing::work_item::state_directory(
+                crate::landing::work_item_state_directories_and_claim_names::state_directory(
                     work.as_path(),
-                    crate::landing::work_item::FAILED,
+                    crate::landing::work_item_state_directories_and_claim_names::FAILED,
                 )
                 .join(id.as_str()),
             )

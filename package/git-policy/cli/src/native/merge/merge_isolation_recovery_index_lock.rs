@@ -147,7 +147,7 @@ fn the_lock_of_a_merge_that_installed_nothing_stands_in_the_way<W: Write + ?Size
             // This path clears the lock next, so its ending states that and the line does not first say the merge waits.
             let _noted = out.write_all(
                 dead_owner_diagnostic(
-                    crate::landing::service_index_lock::lock_path_of(index).as_path(),
+                    crate::landing::the_names_of_the_index_lock::lock_path_of(index).as_path(),
                     pid,
                     THE_ENDING_SAYS_IT,
                     CLEARS_A_DEAD_OWNERS_LOCK,

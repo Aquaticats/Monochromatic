@@ -442,21 +442,23 @@ fn the_queue_names_the_relink_of_a_worktree_the_removal_is_about() {
     let repo: PathBuf = repository_with_file(root.as_path(), "repo");
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
     let common_dir: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
-    let work: PathBuf = common_dir.join(crate::landing::work_item::WORK_DIRECTORY);
-    let pending: PathBuf = work.join(crate::landing::work_item::PENDING);
+    let work: PathBuf = common_dir.join(crate::landing::work_item_record::WORK_DIRECTORY);
+    let pending: PathBuf =
+        work.join(crate::landing::work_item_state_directories_and_claim_names::PENDING);
     crate::foundation::private_storage::create_private_directory_all(pending.as_path())
         .expect("the queue");
-    let item: crate::landing::work_item::WorkItem = crate::landing::work_item::WorkItem {
-        kind: crate::landing::work_item::WorkKind::Relink,
-        repository: worktree.clone(),
-        git_dir: common_dir.clone(),
-        branch_ref: String::from("relink"),
-        oid: String::from("0123456789012345678901234567890123456789"),
-        parent: String::from("{}"),
-        created: String::from("2026-11-30T00:00:00-05:00"),
-        tries: 0,
-        transport: false,
-    };
+    let item: crate::landing::work_item_record::WorkItem =
+        crate::landing::work_item_record::WorkItem {
+            kind: crate::landing::work_item_kinds_and_their_names::WorkKind::Relink,
+            repository: worktree.clone(),
+            git_dir: common_dir.clone(),
+            branch_ref: String::from("relink"),
+            oid: String::from("0123456789012345678901234567890123456789"),
+            parent: String::from("{}"),
+            created: String::from("2026-11-30T00:00:00-05:00"),
+            tries: 0,
+            transport: false,
+        };
     let record: PathBuf = pending.join(item.id());
     crate::foundation::private_storage::write_private_file_unsynced(
         record.as_path(),
@@ -559,23 +561,25 @@ fn a_record_that_names_no_name_keeps_what_it_cannot_account_for() {
     let repo: PathBuf = repository_with_file(root.as_path(), "repo");
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
     let common_dir: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
-    let work: PathBuf = common_dir.join(crate::landing::work_item::WORK_DIRECTORY);
-    let pending: PathBuf = work.join(crate::landing::work_item::PENDING);
+    let work: PathBuf = common_dir.join(crate::landing::work_item_record::WORK_DIRECTORY);
+    let pending: PathBuf =
+        work.join(crate::landing::work_item_state_directories_and_claim_names::PENDING);
     crate::foundation::private_storage::create_private_directory_all(pending.as_path())
         .expect("the queue");
     // What: the relink record the add queues for this worktree, whose payload names tools and no path.
     // Why:  the queue says a writer may run there, and nothing in it says which names that writer writes.
-    let item: crate::landing::work_item::WorkItem = crate::landing::work_item::WorkItem {
-        kind: crate::landing::work_item::WorkKind::Relink,
-        repository: worktree.clone(),
-        git_dir: common_dir.clone(),
-        branch_ref: String::from("refs/monochromatic/relink"),
-        oid: String::from("0123456789012345678901234567890123456789"),
-        parent: String::from("{}"),
-        created: String::from("2026-11-30T00:00:00-05:00"),
-        tries: 0,
-        transport: false,
-    };
+    let item: crate::landing::work_item_record::WorkItem =
+        crate::landing::work_item_record::WorkItem {
+            kind: crate::landing::work_item_kinds_and_their_names::WorkKind::Relink,
+            repository: worktree.clone(),
+            git_dir: common_dir.clone(),
+            branch_ref: String::from("refs/monochromatic/relink"),
+            oid: String::from("0123456789012345678901234567890123456789"),
+            parent: String::from("{}"),
+            created: String::from("2026-11-30T00:00:00-05:00"),
+            tries: 0,
+            transport: false,
+        };
     crate::foundation::private_storage::write_private_file_unsynced(
         pending.join(item.id()).as_path(),
         item.encode().as_bytes(),

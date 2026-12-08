@@ -37,11 +37,9 @@
 use super::index_reset_file_reset::reset_file_guarded;
 /// The line this update leaves for a person reading the wrapper's diagnostics.
 use crate::foundation::diagnostic_log::debug;
-use crate::landing::service_index_lock::IndexLock;
-use crate::landing::service_land_follow::{
-    IndexPaths,
-    PrivateCopy,
-};
+use crate::landing::service_index_hold::IndexLock;
+use crate::landing::service_land_copy::PrivateCopy;
+use crate::landing::service_land_follow::index_reset::IndexPaths;
 /// The hook the update is guarded by,
 /// and the copy and lock it works on.
 use crate::repo_read::repo_read_hook::guarded;

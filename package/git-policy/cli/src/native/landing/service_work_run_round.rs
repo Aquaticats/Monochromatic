@@ -36,7 +36,7 @@ use crate::landing::service_round::{
     drain_directories,
     drain_directories_awaiting,
 };
-use crate::landing::service_work::GitHandlers;
+use crate::landing::service_work_git_handlers::GitHandlers;
 use crate::landing::service_work_handlers_replanning_and_acceptance::*;
 use crate::push::push_retry::{
     PushRetries,

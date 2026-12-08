@@ -27,7 +27,7 @@ use crate::invocation::real_git::{
     process_resolution_inputs,
     resolve_real_git,
 };
-use crate::landing::work_item::WorkItem;
+use crate::landing::work_item_record::WorkItem;
 use crate::transaction::transaction_git::GitContext;
 use std::ffi::OsString;
 use std::path::{

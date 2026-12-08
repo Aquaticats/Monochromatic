@@ -13,7 +13,7 @@ use super::*;
 use crate::commit::git_step_failure::FailedStep;
 /// The failures a command decides its own stop from,
 /// and the platform one of them names.
-use crate::landing::service_messages::{
+use crate::landing::service_messages_the_failures_a_person_can_meet::{
     ClientFailure,
     Platform,
     WhatTheBranchShows,
@@ -333,7 +333,8 @@ fn every_failure_a_command_decides_names_itself() {
             None,
         );
         assert_eq!(reason.kind, KIND_CLIENT_FAILURE, "{failure:?}");
-        let word: &'static str = crate::landing::service_messages::failure_code(failure);
+        let word: &'static str =
+            crate::landing::service_messages_of_a_failure::failure_code(failure);
         assert!(
             !word.is_empty()
                 && word.chars().all(|character| {
@@ -353,7 +354,7 @@ fn every_failure_a_command_decides_names_itself() {
     let named: String = failures
         .iter()
         .map(|failure| {
-            return crate::landing::service_messages::failure_code(failure);
+            return crate::landing::service_messages_of_a_failure::failure_code(failure);
         })
         .collect::<Vec<&str>>()
         .join(" ");

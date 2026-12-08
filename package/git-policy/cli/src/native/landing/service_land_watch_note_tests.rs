@@ -53,7 +53,7 @@ use crate::landing::service_handoff::{
     hand_over,
     promote_the_push,
 };
-use crate::landing::service_messages::ClientFailure;
+use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::service::service_client::Submitted;
 use crate::service::service_fault::hooks::{
     HoldOnAnyThread,

@@ -319,13 +319,13 @@ fn wait_for_pnpm_runs(
 ///  a reader that reads a folder before it lists the next one counts a record a claim takes
 ///  while the reader reads (`queued_records_holding`).
 const WORK_STATES: &[&str] = &[
-    git_policy_cli::landing::work_item::PENDING,
-    git_policy_cli::landing::work_item::RECOVERING,
-    git_policy_cli::landing::work_item::CLAIMED,
-    git_policy_cli::landing::work_item::HELD,
+    git_policy_cli::landing::work_item_state_directories_and_claim_names::PENDING,
+    git_policy_cli::landing::work_item_state_directories_and_claim_names::RECOVERING,
+    git_policy_cli::landing::work_item_state_directories_and_claim_names::CLAIMED,
+    git_policy_cli::landing::work_item_state_directories_and_claim_names::HELD,
     git_policy_cli::landing::work_item_holding_the_verdicts_and_the_promotion::BLOCKED,
-    git_policy_cli::landing::work_item::DONE,
-    git_policy_cli::landing::work_item::FAILED,
+    git_policy_cli::landing::work_item_state_directories_and_claim_names::DONE,
+    git_policy_cli::landing::work_item_state_directories_and_claim_names::FAILED,
 ];
 
 /// What:
@@ -475,7 +475,7 @@ fn the_add_writes_the_record_it_hands_over_before_it_returns() {
     let record: PathBuf = fake_pnpm(&fixture, 0);
     let work: PathBuf = repo
         .join(".git")
-        .join(git_policy_cli::landing::work_item::WORK_DIRECTORY);
+        .join(git_policy_cli::landing::work_item_record::WORK_DIRECTORY);
     add_without_waiting_for_the_after_commit_work(&fixture, repo.as_path(), &[], "one", "../one");
     let one: PathBuf = fixture.root.join("one");
     // No wait of any kind stands between the add's answer and this reading.
@@ -516,14 +516,14 @@ fn a_record_a_claim_takes_while_the_queue_is_read_is_still_counted() {
     let common: PathBuf = fixture.root.join("repo/.git");
     std::fs::create_dir_all(common.as_path()).expect("the repository's Git directory");
     let one: PathBuf = fixture.root.join("one");
-    let work: PathBuf = common.join(git_policy_cli::landing::work_item::WORK_DIRECTORY);
+    let work: PathBuf = common.join(git_policy_cli::landing::work_item_record::WORK_DIRECTORY);
     let entry: git_policy_cli::repair::package_repair_relink::RelinkEntry =
         git_policy_cli::repair::package_repair_relink::RelinkEntry {
             root: one.clone(),
             search_path: git_policy_cli::repair::package_repair_relink::SearchPathOfTheAdd::Unset,
             tools: vec![git_policy_cli::repair::package_repair_relink::RelinkTool::Pnpm],
         };
-    let item: git_policy_cli::landing::work_item::WorkItem =
+    let item: git_policy_cli::landing::work_item_record::WorkItem =
         git_policy_cli::repair::package_repair_relink::item_of(
             common.as_path(),
             one.as_path(),
@@ -532,8 +532,8 @@ fn a_record_a_claim_takes_while_the_queue_is_read_is_still_counted() {
         )
         .expect("the record an add of this worktree writes");
     assert_eq!(
-        git_policy_cli::landing::work_item::enqueue(work.as_path(), &item),
-        Ok(git_policy_cli::landing::work_item::Enqueued::Added)
+        git_policy_cli::landing::work_item_enqueue::enqueue(work.as_path(), &item),
+        Ok(git_policy_cli::landing::work_item_enqueue::Enqueued::Added)
     );
     run_before_each_record_is_read(Some(claim_the_record_the_queue_listed));
     let look: QueueLook = queued_records_holding(work.as_path(), one.to_str().expect("utf8"));
@@ -565,8 +565,8 @@ fn claim_the_record_the_queue_listed(record: &Path) {
     let Some(work) = state_folder.parent() else {
         return;
     };
-    let taken: Result<Option<git_policy_cli::landing::work_item::Claimed>, String> =
-        git_policy_cli::landing::work_item::claim_next(
+    let taken: Result<Option<git_policy_cli::landing::work_item_record::Claimed>, String> =
+        git_policy_cli::landing::work_item_claim_taking::claim_next(
             work,
             &git_policy_cli::landing::claim_time::ClaimTime::read(),
         );

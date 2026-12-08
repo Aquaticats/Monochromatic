@@ -11,10 +11,8 @@
 //! const byKind = claimsByKind(acceptable); // { pushes, trashes, prewarms, relinks, deletions, reviews, ahead, upkeep }
 //! ```
 
-use crate::landing::work_item::{
-    Claimed,
-    WorkKind,
-};
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_record::Claimed;
 
 /// The claimed items of one batch,
 /// one list per kind of work,

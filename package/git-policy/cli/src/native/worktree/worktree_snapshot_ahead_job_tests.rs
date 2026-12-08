@@ -353,7 +353,7 @@ fn a_worktree_whose_git_is_a_named_pipe_is_refused_at_once() {
     crate::subvolume::subvolume_sync_attrs::make_fifo(repository.join(".git").as_path(), 0o600)
         .expect("a named pipe where a worktree's .git goes");
     let item: WorkItem = WorkItem {
-        kind: crate::landing::work_item::WorkKind::SnapshotAhead,
+        kind: crate::landing::work_item_kinds_and_their_names::WorkKind::SnapshotAhead,
         repository: repository.clone(),
         git_dir: repository.join(".git"),
         branch_ref: String::new(),

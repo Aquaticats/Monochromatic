@@ -9,25 +9,25 @@ use crate::landing::service_work::{
     SERVICE_KINDS,
     Verdict,
 };
+use crate::landing::service_work_acceptable_records_and_claims::work_directory;
 use crate::landing::service_work_drain_pending_claims::drain_pending_awaiting;
+use crate::landing::service_work_handlers_and_verdicts::WorkHandlers;
 use crate::landing::service_work_handlers_replanning_and_acceptance::{
-    MAX_TRIES,
     Replanning,
-    WorkHandlers,
     tell_about_given_up,
-    work_directory,
 };
-use crate::landing::work_item::{
+use crate::landing::service_work_kinds_and_a_wake::MAX_TRIES;
+use crate::landing::work_item_enqueue::enqueue;
+use crate::landing::work_item_record::WorkItem;
+use crate::landing::work_item_recovery::requeue_expired;
+use crate::landing::work_item_state_directories_and_claim_names::{
     CLAIMED,
     DONE,
     FAILED,
     PENDING,
-    WorkItem,
-    enqueue,
     id_of_entry,
     state_directory,
 };
-use crate::landing::work_item_recovery::requeue_expired;
 use crate::testing::test_support::{
     fixture,
     remove,
@@ -569,7 +569,7 @@ fn a_push_the_recovery_gives_up_on_gives_up_the_programs_it_held() {
     std::fs::create_dir_all(root.join("worktree").as_path()).expect("worktree");
     let work: PathBuf = work_directory(common.as_path());
     let last_try: WorkItem = WorkItem {
-        kind: crate::landing::work_item::WorkKind::Push,
+        kind: crate::landing::work_item_kinds_and_their_names::WorkKind::Push,
         repository: root.join("worktree"),
         git_dir: common.clone(),
         branch_ref: String::from("refs/heads/main"),
@@ -580,9 +580,10 @@ fn a_push_the_recovery_gives_up_on_gives_up_the_programs_it_held() {
         transport: true,
     };
     enqueue(work.as_path(), &last_try).expect("the record is queued");
-    let _claimed = crate::landing::work_item::claim_next(work.as_path(), &ClaimTime::read())
-        .expect("a claim")
-        .expect("the record");
+    let _claimed =
+        crate::landing::work_item_claim_taking::claim_next(work.as_path(), &ClaimTime::read())
+            .expect("a claim")
+            .expect("the record");
     crate::service::service_push_programs_held_in_memory::remember(
         last_try.git_dir.as_path(),
         last_try.id().as_str(),

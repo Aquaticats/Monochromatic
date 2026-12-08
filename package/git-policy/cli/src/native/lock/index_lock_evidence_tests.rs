@@ -614,7 +614,7 @@ fn many_unreadable_processes_are_summarized_in_the_wait_line() {
     let evidence: Evidence = evidence_with(PidFile::Absent, Some(scan));
     let end: WaitEnd<'_> = WaitEnd {
         within: crate::service::wait_ceilings::LANDING_LOCK_CEILING,
-        ending: crate::landing::service_index_attempts::COMMIT_WITHDRAWN,
+        ending: crate::landing::service_index_holder_look::COMMIT_WITHDRAWN,
     };
     let line: String = unproven_wait_line(Path::new("/repo/index.lock"), Some(&evidence), end);
     assert!(

@@ -15,8 +15,6 @@
 //!  so no stand-in can show them.
 
 use super::{
-    Clearing,
-    Settled,
     all,
     one,
 };
@@ -29,6 +27,8 @@ use crate::landing::held_commit_record::{
     path_of,
 };
 use crate::landing::held_commit_settle_move::kept_reference;
+use crate::landing::held_commit_settle_outcomes::Settled;
+use crate::landing::held_commit_settle_what_stands_in_the_way::Clearing;
 use crate::landing::service_land_start::witness_of;
 use crate::service::service_journal::{
     Intent,

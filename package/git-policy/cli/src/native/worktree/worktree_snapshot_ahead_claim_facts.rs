@@ -21,7 +21,7 @@
 //! ```
 
 /// Import the work item states that say a request was refused for good.
-use crate::landing::work_item::{
+use crate::landing::work_item_state_directories_and_claim_names::{
     FAILED,
     state_directory,
 };

@@ -172,8 +172,8 @@ fn a_service_with_a_push_plan_pending_ends_when_its_repository_is_deleted() {
     let plan: crate::push::push_retry_store::StoredPlan =
         crate::push::push_retry_store::StoredPlan {
             git_dir: git_dir.clone(),
-            item: crate::landing::work_item::WorkItem {
-                kind: crate::landing::work_item::WorkKind::Push,
+            item: crate::landing::work_item_record::WorkItem {
+                kind: crate::landing::work_item_kinds_and_their_names::WorkKind::Push,
                 repository: repository.clone(),
                 git_dir: git_dir.clone(),
                 branch_ref: String::from("refs/heads/main"),

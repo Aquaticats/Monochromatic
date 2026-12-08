@@ -25,8 +25,8 @@
 //! for (const tool of entry.tools) { const refusal = refusalOf(held, item, entry); if (refusal) return refusal; await tool(); }
 //! ```
 
-use crate::landing::service_work_handlers_replanning_and_acceptance::Verdict;
-use crate::landing::work_item::WorkItem;
+use crate::landing::service_work_handlers_and_verdicts::Verdict;
+use crate::landing::work_item_record::WorkItem;
 use crate::worktree::worktree_registration_proof::{
     RegistrationRefusal,
     is_absent,

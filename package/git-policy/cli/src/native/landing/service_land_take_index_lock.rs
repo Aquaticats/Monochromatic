@@ -12,13 +12,11 @@
 //! const held = await takeIndexLock(...)
 //! ```
 
-use crate::landing::service_index_lock::{
-    Announcer,
-    IndexLock,
-    WaitNotes,
-    acquire_noting_wait_within,
-};
+use crate::landing::service_index_found::WaitNotes;
+use crate::landing::service_index_hold::IndexLock;
+use crate::landing::service_index_lock::acquire_noting_wait_within;
 use crate::landing::service_land_side_reference_write::keep_an_unlanded_commit;
+use crate::landing::the_names_of_the_index_lock::Announcer;
 use crate::service::journald_native::Priority;
 use crate::service::service_journal::OPEN_EXTENSION;
 use crate::service::service_protocol::{

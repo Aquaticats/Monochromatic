@@ -28,8 +28,8 @@ use crate::landing::service_work_storage_awaited::{
     record_push_skip_awaiting,
     settle_all_awaiting,
 };
-use crate::landing::work_item::{
-    Claimed,
+use crate::landing::work_item_record::Claimed;
+use crate::landing::work_item_state_directories_and_claim_names::{
     DONE,
     FAILED,
 };

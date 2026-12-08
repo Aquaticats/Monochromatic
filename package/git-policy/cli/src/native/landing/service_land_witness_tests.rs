@@ -447,7 +447,7 @@ fn a_session_that_stages_between_the_stale_lock_and_the_restart_is_kept() {
         world.repo.join(".git/index.lock"),
         format!(
             "{}{}1 {dead} gone\n",
-            crate::landing::service_index_lock::LOCK_MARKER,
+            crate::landing::service_index_marker::LOCK_MARKER,
             crate::landing::service_index_marker::MARKER_VERSION
         ),
     )

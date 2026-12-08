@@ -7,7 +7,7 @@
 //!  issue 6522).
 
 use super::*;
-use crate::landing::service_messages::ClientFailure;
+use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::service::service_client_listen_and_ask_to_retire::read_message;
 use crate::service::service_protocol::{
     ClientMessage,
@@ -400,8 +400,8 @@ fn a_request_that_was_never_sent_keeps_the_answer_that_nothing_answered() {
         failure,
         ClientFailure::DidNotStart {
             unit: None,
-            answer: crate::landing::service_messages::ManagerLastWords::Silent,
-            asked: crate::landing::service_messages::RequestedStart::Nothing
+            answer: crate::landing::service_messages_the_failures_a_person_can_meet::ManagerLastWords::Silent,
+            asked: crate::landing::service_messages_the_failures_a_person_can_meet::RequestedStart::Nothing
         },
         "nothing was sent, so nothing landed"
     );
@@ -516,7 +516,9 @@ fn a_commit_the_person_interrupts_is_withdrawn_and_never_lands() {
                 "{words}"
             );
             assert!(
-                words.contains(crate::landing::service_messages::NOTHING_CHANGED),
+                words.contains(
+                    crate::landing::service_messages_what_a_failure_gives_a_person::NOTHING_CHANGED
+                ),
                 "{words}"
             );
         },

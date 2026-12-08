@@ -250,7 +250,10 @@ fn is_excused(finding: &NamingReExport) -> bool {
 #[test]
 fn no_file_outside_an_index_re_exports_a_name_by_name() {
     let findings: Vec<NamingReExport> = the_findings();
-    let unexplained: Vec<&NamingReExport> = findings.iter().filter(|finding| return !is_excused(finding)).collect();
+    let unexplained: Vec<&NamingReExport> = findings
+        .iter()
+        .filter(|finding| return !is_excused(finding))
+        .collect();
     let Some(first) = unexplained.first() else {
         return;
     };
@@ -284,7 +287,10 @@ fn every_excuse_takes_one_statement() {
             .filter(|finding| return finding.file == entry.file && finding.line == entry.line)
             .count();
         if taken != 1 {
-            stale.push(format!("{}:{} takes {taken} statements", entry.file, entry.line));
+            stale.push(format!(
+                "{}:{} takes {taken} statements",
+                entry.file, entry.line
+            ));
         }
     }
     assert!(
@@ -297,7 +303,8 @@ fn every_excuse_takes_one_statement() {
 #[test]
 fn the_scope_reaches_the_library_roots_own_words() {
     let root: std::path::PathBuf = source_root().join(LIBRARY_ROOT);
-    let text: String = std::fs::read_to_string(root.as_path()).expect("the library root's own file");
+    let text: String =
+        std::fs::read_to_string(root.as_path()).expect("the library root's own file");
     assert!(
         text.contains(THE_ROOTS_OWN_WORDS),
         "the scope must reach the library root, whose doc says `{THE_ROOTS_OWN_WORDS}`; \
@@ -310,14 +317,12 @@ fn the_scope_reaches_the_library_roots_own_words() {
 /// and its line is the one it starts on.
 #[test]
 fn a_statement_over_several_lines_is_one_finding() {
-    let text: &str = "pub use crate::a::b::{\n    First,\n    Second,\n};\npub use crate::a::b::Third;\n";
+    let text: &str =
+        "pub use crate::a::b::{\n    First,\n    Second,\n};\npub use crate::a::b::Third;\n";
     assert_eq!(
         naming_re_exports(text),
         vec![
-            (
-                1,
-                String::from("pub use crate::a::b::{ First, Second, };")
-            ),
+            (1, String::from("pub use crate::a::b::{ First, Second, };")),
             (5, String::from("pub use crate::a::b::Third;")),
         ]
     );
@@ -341,13 +346,19 @@ fn a_facade_is_found_and_an_index_file_is_not() {
     write_tree(
         root.as_path(),
         &[
-            ("lib.rs", "pub mod folder;\npub use folder::engine::Started;\n"),
+            (
+                "lib.rs",
+                "pub mod folder;\npub use folder::engine::Started;\n",
+            ),
             (
                 "folder/mod.rs",
                 "pub mod engine;\nmod facade;\npub use engine::Started;\n",
             ),
             ("folder/engine.rs", "pub struct Started;\n"),
-            ("folder/facade.rs", "pub use crate::folder::engine::Started;\n"),
+            (
+                "folder/facade.rs",
+                "pub use crate::folder::engine::Started;\n",
+            ),
         ],
     );
     let found: Vec<NamingReExport> = findings_in(root.as_path(), &[release_root(LIBRARY_ROOT)])

@@ -43,7 +43,7 @@
 use crate::foundation::blocking_jobs_within_the_budget::run_a_slow_job_or_in_turn;
 use crate::foundation::parallel_budget::HostResources;
 use crate::landing::service_work::Verdict;
-use crate::landing::work_item::WorkItem;
+use crate::landing::work_item_record::WorkItem;
 pub use crate::worktree::the_names_and_the_manifest_of_the_trash::TRASH_REFERENCE;
 use crate::worktree::worktree_trash_entries::{
     EntryRemoval,

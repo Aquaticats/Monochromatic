@@ -18,8 +18,8 @@
 //! ```
 
 use crate::landing::claim_time::ClaimTime;
-use crate::landing::service_claim_watch::{
-    WATCH_DIRECTORY,
+use crate::landing::service_claim_watch::WATCH_DIRECTORY;
+use crate::landing::service_claim_watch_watched_repositories::{
     WatchedRepositories,
     watched_repositories,
 };

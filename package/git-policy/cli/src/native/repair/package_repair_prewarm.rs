@@ -30,17 +30,13 @@
 use crate::foundation::diagnostic_log::debug;
 use crate::foundation::iso_time::now_iso_never_the_same_twice;
 use crate::landing::service_commit_input_notes_and_embedded_commit::managed_client_config;
-use crate::landing::service_messages::{
-    ClientFailure,
-    render,
-};
+use crate::landing::service_messages::render;
+use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::landing::service_route::route_from_environment;
 use crate::landing::service_work::work_directory;
-use crate::landing::work_item::{
-    WorkItem,
-    WorkKind,
-    enqueue,
-};
+use crate::landing::work_item_enqueue::enqueue;
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_record::WorkItem;
 use crate::service::service_client::wake;
 use crate::service::wait_ceilings::HAND_OVER_GREETING_WAIT;
 use crate::worktree::worktree_trash_hand_over::Reach;

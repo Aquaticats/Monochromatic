@@ -554,8 +554,11 @@ fn a_pending_record_no_service_took_is_named_after_one_claim_lease() {
     let item: WorkItem = item_of(worktree.as_path(), git_dir.as_path(), &manifest);
     let work: PathBuf = work_directory(git_dir.as_path());
     enqueue(work.as_path(), &item).expect("record");
-    let pending: PathBuf =
-        state_directory(work.as_path(), crate::landing::work_item::PENDING).join(item.id());
+    let pending: PathBuf = state_directory(
+        work.as_path(),
+        crate::landing::work_item_state_directories_and_claim_names::PENDING,
+    )
+    .join(item.id());
     age_by(&pending, std::time::Duration::from_secs(600));
     let mut say: Vec<u8> = Vec::new();
     name_unaccounted_trash(
@@ -644,10 +647,16 @@ fn a_settled_record_makes_the_notice_name_the_trash_instead_of_promising_a_run()
     let item: WorkItem = item_of(worktree.as_path(), git_dir.as_path(), &manifest);
     let work: PathBuf = work_directory(git_dir.as_path());
     enqueue(work.as_path(), &item).expect("record");
-    let pending: PathBuf =
-        state_directory(work.as_path(), crate::landing::work_item::PENDING).join(item.id());
-    let failed: PathBuf =
-        state_directory(work.as_path(), crate::landing::work_item::FAILED).join(item.id());
+    let pending: PathBuf = state_directory(
+        work.as_path(),
+        crate::landing::work_item_state_directories_and_claim_names::PENDING,
+    )
+    .join(item.id());
+    let failed: PathBuf = state_directory(
+        work.as_path(),
+        crate::landing::work_item_state_directories_and_claim_names::FAILED,
+    )
+    .join(item.id());
     std::fs::rename(pending.as_path(), failed.as_path()).expect("the service gave up on it");
     let mut say: Vec<u8> = Vec::new();
     name_unaccounted_trash(
@@ -712,7 +721,7 @@ fn a_recovered_trash_tells_the_service() {
     );
     let pending: PathBuf = state_directory(
         work_directory(git_dir.as_path()).as_path(),
-        crate::landing::work_item::PENDING,
+        crate::landing::work_item_state_directories_and_claim_names::PENDING,
     )
     .join(item_of(worktree.as_path(), git_dir.as_path(), &manifest).id());
     assert!(pending.is_file(), "and the record it empties stands");
@@ -801,10 +810,16 @@ fn a_trash_the_service_gave_up_on_is_named_and_left_alone() {
     let item: WorkItem = item_of(worktree.as_path(), git_dir.as_path(), &manifest);
     let work: PathBuf = work_directory(git_dir.as_path());
     enqueue(work.as_path(), &item).expect("record");
-    let pending: PathBuf =
-        state_directory(work.as_path(), crate::landing::work_item::PENDING).join(item.id());
-    let failed: PathBuf =
-        state_directory(work.as_path(), crate::landing::work_item::FAILED).join(item.id());
+    let pending: PathBuf = state_directory(
+        work.as_path(),
+        crate::landing::work_item_state_directories_and_claim_names::PENDING,
+    )
+    .join(item.id());
+    let failed: PathBuf = state_directory(
+        work.as_path(),
+        crate::landing::work_item_state_directories_and_claim_names::FAILED,
+    )
+    .join(item.id());
     std::fs::rename(pending.as_path(), failed.as_path()).expect("the service gave up on it");
     let mut say: Vec<u8> = Vec::new();
     name_unaccounted_trash(
@@ -849,10 +864,16 @@ fn a_trash_the_service_gave_up_on_is_not_promised_a_new_record() {
     let item: WorkItem = item_of(worktree.as_path(), git_dir.as_path(), &manifest);
     let work: PathBuf = work_directory(git_dir.as_path());
     enqueue(work.as_path(), &item).expect("record");
-    let pending: PathBuf =
-        state_directory(work.as_path(), crate::landing::work_item::PENDING).join(item.id());
-    let failed: PathBuf =
-        state_directory(work.as_path(), crate::landing::work_item::FAILED).join(item.id());
+    let pending: PathBuf = state_directory(
+        work.as_path(),
+        crate::landing::work_item_state_directories_and_claim_names::PENDING,
+    )
+    .join(item.id());
+    let failed: PathBuf = state_directory(
+        work.as_path(),
+        crate::landing::work_item_state_directories_and_claim_names::FAILED,
+    )
+    .join(item.id());
     std::fs::rename(pending.as_path(), failed.as_path()).expect("the service gave up on it");
     for attempt in ["the first command", "the next command"] {
         let mut say: Vec<u8> = Vec::new();
@@ -902,8 +923,11 @@ fn a_trash_whose_record_already_waits_is_not_reported_as_recorded_now() {
     let item: WorkItem = item_of(worktree.as_path(), git_dir.as_path(), &manifest);
     let work: PathBuf = work_directory(git_dir.as_path());
     enqueue(work.as_path(), &item).expect("record");
-    let pending: PathBuf =
-        state_directory(work.as_path(), crate::landing::work_item::PENDING).join(item.id());
+    let pending: PathBuf = state_directory(
+        work.as_path(),
+        crate::landing::work_item_state_directories_and_claim_names::PENDING,
+    )
+    .join(item.id());
     age_by(&pending, std::time::Duration::from_secs(600));
     let mut say: Vec<u8> = Vec::new();
     name_unaccounted_trash(
@@ -945,7 +969,7 @@ fn a_named_pipe_among_the_trash_records_does_not_hold_the_command() {
         worktree_with_planted_trash("trash-pipe", "8".repeat(40).as_str(), 1);
     let failed: PathBuf = state_directory(
         work_directory(git_dir.as_path()).as_path(),
-        crate::landing::work_item::FAILED,
+        crate::landing::work_item_state_directories_and_claim_names::FAILED,
     );
     std::fs::create_dir_all(failed.as_path()).expect("the failed records' directory");
     let pipe: PathBuf = failed.join("pipe-not-a-record");

@@ -40,13 +40,13 @@ use super::support::{
 };
 use git_policy_cli::landing::service_claim_watch::LOOK_AGAIN_AFTER;
 use git_policy_cli::landing::service_work::work_directory;
-use git_policy_cli::landing::service_work_handlers_replanning_and_acceptance::SERVICE_KINDS;
-use git_policy_cli::landing::work_item::{
+use git_policy_cli::landing::service_work_kinds_and_a_wake::SERVICE_KINDS;
+use git_policy_cli::landing::work_item_enqueue::enqueue;
+use git_policy_cli::landing::work_item_record::WorkItem;
+use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
     DONE,
     FAILED,
     PENDING,
-    WorkItem,
-    enqueue,
     state_directory,
 };
 use git_policy_cli::service::service_fault::AFTER_PROMOTE;

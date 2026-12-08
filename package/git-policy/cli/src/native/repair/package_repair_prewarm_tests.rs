@@ -15,12 +15,12 @@ use super::{
 };
 use crate::landing::service_route::Route;
 use crate::landing::service_work::work_directory;
-use crate::landing::work_item::{
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_record::WorkItem;
+use crate::landing::work_item_state_directories_and_claim_names::{
     DONE,
     FAILED,
     PENDING,
-    WorkItem,
-    WorkKind,
     state_directory,
 };
 use crate::service::service_host_of_a_worktree::ServiceHost;
@@ -69,7 +69,7 @@ fn no_service(
 /// A starter that starts nothing.
 fn nothing_to_set_up(
     _host: &crate::service::service_host_of_a_worktree::ServiceHost
-) -> Result<(), crate::landing::service_messages::ClientFailure> {
+) -> Result<(), crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure> {
     return Ok(());
 }
 
@@ -244,11 +244,13 @@ fn a_hand_over_starts_the_service_itself_when_nothing_listens() {
     };
     let router = |_git: &Path, _directory: &Path| return Some(route.clone());
     let asked: RefCell<Vec<PathBuf>> = RefCell::new(Vec::new());
-    let recording =
-        |asked_host: &ServiceHost| -> Result<(), crate::landing::service_messages::ClientFailure> {
-            asked.borrow_mut().push(asked_host.service_binary.clone());
-            return Ok(());
-        };
+    let recording = |asked_host: &ServiceHost| -> Result<
+        (),
+        crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure,
+    > {
+        asked.borrow_mut().push(asked_host.service_binary.clone());
+        return Ok(());
+    };
     let entries: Vec<PrewarmEntry> =
         vec![entry("/w/package/linter/rust", "/cache/old", "/cache/new")];
     let reach: Reach<'_> = Reach {

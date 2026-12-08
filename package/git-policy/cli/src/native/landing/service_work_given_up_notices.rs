@@ -18,10 +18,8 @@
 //! ```
 
 use super::service_work_kinds_and_a_wake::MAX_TRIES;
-use crate::landing::work_item::{
-    WorkItem,
-    WorkKind,
-};
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_record::WorkItem;
 use crate::push::push_failure_notice::record_push_skip;
 use std::path::{
     Path,

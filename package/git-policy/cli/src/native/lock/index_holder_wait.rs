@@ -51,13 +51,11 @@
 //! const outcome = await waitForIndexRelease({ realIndex, command: 'merge', cadence, stderr });
 //! ```
 
-/// The place of the lock and the watch on its directory.
-use crate::landing::service_index_lock::{
-    Watch,
-    lock_path_of,
-};
 /// How long a wait without a watch sleeps between looks.
 use crate::landing::service_index_watch::POLL_PAUSE;
+/// The place of the lock and the watch on its directory.
+use crate::landing::service_index_watch::Watch;
+use crate::landing::the_names_of_the_index_lock::lock_path_of;
 /// The sentences a wait reports the evidence in,
 /// and the two ends a line names.
 use crate::lock::index_lock_evidence_words::{

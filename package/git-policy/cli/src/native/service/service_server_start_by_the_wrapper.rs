@@ -43,7 +43,7 @@
 
 use crate::foundation::plain_file::read_plain_text;
 /// `ClientFailure` is the failure a person reads for a start that sent no greeting.
-use crate::landing::service_messages::ClientFailure;
+use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::process::process_identity::{
     current_birth_identity,
     process_birth_identity,

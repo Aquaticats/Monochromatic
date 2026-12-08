@@ -809,7 +809,7 @@ fn the_look_names_a_repository_holding_a_record_and_no_other() {
         {
             let done: PathBuf = state_directory(
                 work_directory(git_dir.as_path()).as_path(),
-                crate::landing::work_item::DONE,
+                crate::landing::work_item_state_directories_and_claim_names::DONE,
             );
             std::fs::create_dir_all(done.as_path()).expect("the finished directory");
             done.join("push-a-record")
@@ -818,13 +818,13 @@ fn the_look_names_a_repository_holding_a_record_and_no_other() {
     .expect("the record is settled");
     std::fs::create_dir_all(state_directory(
         work_directory(other.as_path()).as_path(),
-        crate::landing::work_item::DONE,
+        crate::landing::work_item_state_directories_and_claim_names::DONE,
     ))
     .expect("the finished directory");
     std::fs::write(
         state_directory(
             work_directory(other.as_path()).as_path(),
-            crate::landing::work_item::DONE,
+            crate::landing::work_item_state_directories_and_claim_names::DONE,
         )
         .join("push-a-record"),
         b"{}",

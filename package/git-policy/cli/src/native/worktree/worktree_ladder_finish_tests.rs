@@ -697,7 +697,7 @@ fn a_trash_whose_record_cannot_be_written_is_emptied_before_the_rung_returns() {
     std::fs::create_dir_all(common.join("monochromatic-git-policy-cli"))
         .expect("the queue's parent");
     std::fs::write(
-        common.join(crate::landing::work_item::WORK_DIRECTORY),
+        common.join(crate::landing::work_item_record::WORK_DIRECTORY),
         b"not a directory\n",
     )
     .expect("a file where the queue's directory would be");
@@ -761,17 +761,19 @@ fn btrfs_a_snapshot_records_its_trash_before_the_rung_returns() {
     let pending: PendingTrash = result
         .trash
         .expect("the snapshot left a trash for the disposal");
-    let record: PathBuf = crate::landing::work_item::state_directory(
-        crate::landing::service_work::work_directory(pending.common_dir.as_path()).as_path(),
-        crate::landing::work_item::PENDING,
-    )
-    .join(format!("trash-{}", pending.manifest.name));
-    let item: crate::landing::work_item::WorkItem = crate::landing::work_item::WorkItem::decode(
-        std::fs::read_to_string(record.as_path())
-            .expect("the record is written before the rung returns")
-            .as_str(),
-    )
-    .expect("a work item");
+    let record: PathBuf =
+        crate::landing::work_item_state_directories_and_claim_names::state_directory(
+            crate::landing::service_work::work_directory(pending.common_dir.as_path()).as_path(),
+            crate::landing::work_item_state_directories_and_claim_names::PENDING,
+        )
+        .join(format!("trash-{}", pending.manifest.name));
+    let item: crate::landing::work_item_record::WorkItem =
+        crate::landing::work_item_record::WorkItem::decode(
+            std::fs::read_to_string(record.as_path())
+                .expect("the record is written before the rung returns")
+                .as_str(),
+        )
+        .expect("a work item");
     assert_eq!(
         item.repository, pending.destination,
         "the record names the worktree that holds the trash"

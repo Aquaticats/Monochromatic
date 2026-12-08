@@ -12,7 +12,7 @@
 //! type ClientConfig = { activation: Activation; startWait: number; keepFresh?: FreshScratch; managerWatch?: ManagerWatch; ... }
 //! ```
 
-use crate::landing::service_messages::Platform;
+use crate::landing::service_messages_the_failures_a_person_can_meet::Platform;
 use crate::service::service_server::Bind;
 use std::time::Duration;
 /// How long a start takes before the client says it is starting the service.

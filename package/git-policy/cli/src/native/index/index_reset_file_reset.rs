@@ -63,7 +63,7 @@ use crate::index::index_reset_worktree_stat_carried::{
 };
 use crate::index::index_reset_worktree_stat_source::WorktreeStat;
 /// The index paths a caller hands the landing.
-use crate::landing::service_land_follow::IndexPaths;
+use crate::landing::service_land_follow::index_reset::IndexPaths;
 /// The object hash the file is written in.
 use crate::repo_read::repo_read_layout::ObjectFormat;
 /// The length of one object name in the repository's hash.

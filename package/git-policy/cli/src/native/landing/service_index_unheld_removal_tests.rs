@@ -12,16 +12,18 @@
 use super::*;
 use crate::landing::service_index_identity::own_identity;
 use crate::landing::service_index_lock::{
-    Announce,
-    LockFailure,
     acquire_on,
     acquire_within,
-    lock_path_of,
 };
 use crate::landing::service_index_marker::marker_text;
 use crate::landing::service_index_placement::{
     Platform,
     SYSTEM,
+};
+use crate::landing::the_names_of_the_index_lock::{
+    Announce,
+    LockFailure,
+    lock_path_of,
 };
 use crate::lock::index_lock_holders::{
     Holder,

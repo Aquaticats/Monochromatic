@@ -6,7 +6,7 @@
 //! file that holds no plan is removed instead of being said at every start.
 
 use super::*;
-use crate::landing::work_item::WorkKind;
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::test_support::{
     fixture,

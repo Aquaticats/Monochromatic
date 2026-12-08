@@ -22,7 +22,7 @@
 //! ```
 
 use super::*;
-use crate::landing::work_item::WorkKind;
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::standards_review::standards_review_input::{
     TRACKED_LOG_RELATIVE,
     shared_log_path,

@@ -57,8 +57,8 @@ pub(crate) fn the_same_conclusion(
     if now == expected {
         return Ok(());
     }
-    let failure: crate::landing::service_messages::ClientFailure =
-        crate::landing::service_messages::ClientFailure::ConclusionStateChanged {
+    let failure: crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure =
+        crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure::ConclusionStateChanged {
             branch: branch.to_string(),
         };
     return Err(crate::commit::commit_transaction::client_stop(failure));

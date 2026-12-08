@@ -36,10 +36,6 @@
 //! ```ts
 //! for (const group of coalesce(await claimAll(workDir, ['push', 'maintenance']))) settle(group, await handler(group));
 //! ```
-
-/// The real handlers of the service's work,
-/// whose settings and review are `service_work_git_handlers.rs`.
-pub use super::service_work_git_handlers::GitHandlers;
 use crate::foundation::parallel_budget::TheHostOfABatch;
 use crate::landing::claim_time::ClaimTime;
 use crate::landing::service_claim_renewal_running::Renewal;
@@ -48,7 +44,7 @@ use crate::landing::service_work_drains_awaiting::{
     drain_planned_with_awaiting,
 };
 pub use crate::landing::service_work_handlers_replanning_and_acceptance::*;
-use crate::landing::work_item::WorkItem;
+use crate::landing::work_item_record::WorkItem;
 use crate::push::push_retry::Retrying;
 use std::path::Path;
 use std::time::Duration;

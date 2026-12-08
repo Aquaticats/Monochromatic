@@ -63,15 +63,6 @@ use std::path::{
     PathBuf,
 };
 
-/// What became of one held commit,
-/// and the words the service writes about it:
-/// both live beside the settlement (`held_commit_settle_outcomes.rs`).
-pub use crate::landing::held_commit_settle_outcomes::Settled;
-
-/// Whether a settlement may remove a reference lock that the judgement proves stale,
-/// which every caller names through this file.
-pub use crate::landing::held_commit_settle_what_stands_in_the_way::Clearing;
-
 /// How many times the settlement reads the branch again when another writer moved it.
 const ATTEMPTS: usize = 3;
 
@@ -207,7 +198,7 @@ fn one_for(
     };
     // The entries are installed under Git's index lock, taken before the branch moves and before the index file is recorded, so
     //  nothing can stage between that look and the installation (`index_lock_of`).
-    let mut lock: Option<crate::landing::service_index_lock::IndexLock> =
+    let mut lock: Option<crate::landing::service_index_hold::IndexLock> =
         index_lock_of(held, &intent);
     // A control settles the same record from inside this instant, which is where two commands that read the record and
     //  decide at once are (`held_commit_settle_tests.rs`).

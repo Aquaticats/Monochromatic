@@ -150,18 +150,18 @@ fn a_commit_a_later_commit_sits_on_top_of_was_made() {
 #[test]
 fn the_silence_message_states_what_the_branch_shows() {
     let made: String = crate::landing::service_messages::render(
-        &crate::landing::service_messages::ClientFailure::ServiceSilentAfterPreparing {
-            shows: crate::landing::service_messages::WhatTheBranchShows::Made,
+        &crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure::ServiceSilentAfterPreparing {
+            shows: crate::landing::service_messages_the_failures_a_person_can_meet::WhatTheBranchShows::Made,
         },
     );
     let not_made: String = crate::landing::service_messages::render(
-        &crate::landing::service_messages::ClientFailure::ServiceSilentAfterPreparing {
-            shows: crate::landing::service_messages::WhatTheBranchShows::NotMade,
+        &crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure::ServiceSilentAfterPreparing {
+            shows: crate::landing::service_messages_the_failures_a_person_can_meet::WhatTheBranchShows::NotMade,
         },
     );
     let unread: String = crate::landing::service_messages::render(
-        &crate::landing::service_messages::ClientFailure::ServiceSilentAfterPreparing {
-            shows: crate::landing::service_messages::WhatTheBranchShows::Unread,
+        &crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure::ServiceSilentAfterPreparing {
+            shows: crate::landing::service_messages_the_failures_a_person_can_meet::WhatTheBranchShows::Unread,
         },
     );
     assert!(made.contains("The commit was made"), "{made}");
@@ -203,20 +203,22 @@ fn a_silence_the_branch_shows_as_made_is_not_a_failure() {
             .to_string();
     let context: crate::transaction::transaction_git::GitContext =
         crate::testing::test_support::git_context();
-    let at_the_commit: Option<crate::landing::service_messages::ClientFailure> =
-        the_silent_service_after_a_prepare(
-            &context,
-            root.as_path(),
-            &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
-            Some(made.as_str()),
-        );
-    let elsewhere: Option<crate::landing::service_messages::ClientFailure> =
-        the_silent_service_after_a_prepare(
-            &context,
-            root.as_path(),
-            &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
-            Some("0000000000000000000000000000000000000000"),
-        );
+    let at_the_commit: Option<
+        crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure,
+    > = the_silent_service_after_a_prepare(
+        &context,
+        root.as_path(),
+        &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        Some(made.as_str()),
+    );
+    let elsewhere: Option<
+        crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure,
+    > = the_silent_service_after_a_prepare(
+        &context,
+        root.as_path(),
+        &crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+        Some("0000000000000000000000000000000000000000"),
+    );
     crate::testing::test_support::remove(root.as_path());
     assert!(
         at_the_commit.is_none(),

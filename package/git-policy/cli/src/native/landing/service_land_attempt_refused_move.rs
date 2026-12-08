@@ -22,7 +22,7 @@
 //! }
 //! ```
 
-use crate::landing::service_index_lock::IndexLock;
+use crate::landing::service_index_hold::IndexLock;
 use crate::landing::service_land_attempt_batch_built::WhatTheBatchBuilt;
 use crate::landing::service_land_attempt_index_lock::Held;
 use crate::landing::service_land_attempt_values::TheAttempt;

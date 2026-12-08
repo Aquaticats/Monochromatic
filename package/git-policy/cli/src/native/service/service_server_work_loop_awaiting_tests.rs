@@ -85,8 +85,8 @@ fn run_any<Awaited: std::future::Future>(awaited: Awaited) -> Awaited::Output {
 fn a_saved_plan() -> crate::push::push_retry_store::StoredPlan {
     return crate::push::push_retry_store::StoredPlan {
         git_dir: PathBuf::from("/srv/repo/.git"),
-        item: crate::landing::work_item::WorkItem {
-            kind: crate::landing::work_item::WorkKind::Push,
+        item: crate::landing::work_item_record::WorkItem {
+            kind: crate::landing::work_item_kinds_and_their_names::WorkKind::Push,
             repository: PathBuf::from("/srv/repo"),
             git_dir: PathBuf::from("/srv/repo/.git"),
             branch_ref: String::from("refs/heads/main"),

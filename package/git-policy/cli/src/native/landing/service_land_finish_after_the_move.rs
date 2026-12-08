@@ -17,14 +17,12 @@
 //! ```
 
 use crate::conflict::autostash_carry::carry_stages;
-use crate::landing::service_index_lock::{
+use crate::landing::service_index_hold::{
     IndexLock,
     Record,
 };
-use crate::landing::service_land_follow::{
-    IndexPaths,
-    build_index,
-};
+use crate::landing::service_land_follow::build_index;
+use crate::landing::service_land_follow::index_reset::IndexPaths;
 use crate::service::service_journal::{
     Intent,
     mark_indexed,

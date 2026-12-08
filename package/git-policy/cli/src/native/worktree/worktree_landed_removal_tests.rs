@@ -1076,10 +1076,10 @@ fn a_landed_worktree_is_handed_to_the_commit_service_instead_of_being_removed_by
         landed.worktree.exists(),
         "the worktree is still there when the merge ends"
     );
-    let item: &crate::landing::work_item::WorkItem = &handed.record;
+    let item: &crate::landing::work_item_record::WorkItem = &handed.record;
     assert_eq!(
         item.kind,
-        crate::landing::work_item::WorkKind::SubvolumeDelete
+        crate::landing::work_item_kinds_and_their_names::WorkKind::SubvolumeDelete
     );
     assert_eq!(
         item.parent,

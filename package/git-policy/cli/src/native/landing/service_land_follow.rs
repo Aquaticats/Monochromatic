@@ -38,8 +38,6 @@ use crate::commit::conclusion_cleanup::reproduce_conclusion_cleanup;
 use crate::conflict::autostash_carry::carry_stash;
 use crate::foundation::diagnostic_log::warn;
 use crate::landing::service_index_hold::IndexLock;
-pub use crate::landing::service_land_copy::PrivateCopy;
-pub use crate::landing::the_names_of_the_index_lock::storage_failure;
 use crate::lock::index_holder_wait::{
     IndexWait,
     wait_for_index_release_within,
@@ -87,17 +85,12 @@ const INDEX_PAUSE: std::time::Duration = std::time::Duration::from_millis(100);
 /// The entries a landing installs in the index and the reset that installs them,
 /// kept in a file of their own to stay under the file-size limit.
 #[path = "service_land_follow_index_reset.rs"]
-mod index_reset;
+pub mod index_reset;
 /// The awaited derived names,
 /// read by the control that compares both faces of the reset.
 #[cfg(test)]
 use self::index_reset::derived_names_awaiting;
 use self::index_reset::reset_once;
-pub use self::index_reset::{
-    IndexPaths,
-    reset_entries,
-    reset_entries_awaiting,
-};
 pub(crate) use self::index_reset::{
     classify,
     derived_names,

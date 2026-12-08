@@ -18,12 +18,14 @@
 //! export const runDuePushRetriesAwaiting = async (gitDir, handlers, candidates, replanning) => ...;
 //! ```
 
+use crate::landing::service_work_acceptable_records_and_claims::is_acceptable;
+use crate::landing::service_work_handlers_and_verdicts::{
+    Verdict,
+    WorkHandlers,
+};
 use crate::landing::service_work_handlers_replanning_and_acceptance::{
     PlannedRetry,
     Replanning,
-    Verdict,
-    WorkHandlers,
-    is_acceptable,
     outcome_of,
     planned_retry,
 };

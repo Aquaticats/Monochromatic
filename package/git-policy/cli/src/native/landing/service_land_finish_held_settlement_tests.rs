@@ -29,10 +29,8 @@ use crate::landing::held_commit_record::{
     hold,
 };
 use crate::landing::owed_index_update;
-use crate::landing::service_land::{
-    LandContext,
-    recover,
-};
+use crate::landing::service_land_context::LandContext;
+use crate::landing::service_land_finish::recover;
 use crate::landing::service_land_finish::{
     Handled,
     RecoveryReport,

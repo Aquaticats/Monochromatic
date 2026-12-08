@@ -30,7 +30,7 @@ use crate::landing::earlier_service_journal_adopted::{
     open_batch_count,
     settle_on_request,
 };
-use crate::landing::earlier_service_process_look::Hold;
+use crate::landing::earlier_service_process_look_answers::Hold;
 use crate::landing::held_commit_record::{
     Holding,
     hold,

@@ -32,9 +32,9 @@ use super::support::{
     start_fixture_service,
 };
 use git_policy_cli::landing::service_claim_watch::LOOK_AGAIN_AFTER;
-use git_policy_cli::landing::service_handoff::PUSH_QUEUED_AFTER;
+use git_policy_cli::landing::service_handoff_push_notices::PUSH_QUEUED_AFTER;
 use git_policy_cli::landing::service_work::work_directory;
-use git_policy_cli::landing::work_item::{
+use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,
 };
@@ -457,7 +457,7 @@ fn a_queued_record_whose_commit_a_person_pushed_is_settled_and_not_named() {
     );
     let done: PathBuf = state_directory(
         work_directory(git_dir(&setup).as_path()).as_path(),
-        git_policy_cli::landing::work_item::DONE,
+        git_policy_cli::landing::work_item_state_directories_and_claim_names::DONE,
     );
     assert!(
         std::fs::read_dir(done.as_path()).is_ok_and(|listing| {
@@ -531,7 +531,7 @@ fn commit_through(
 fn held_push_records(setup: &Setup) -> Vec<String> {
     let held: PathBuf = state_directory(
         work_directory(git_dir(setup).as_path()).as_path(),
-        git_policy_cli::landing::work_item::HELD,
+        git_policy_cli::landing::work_item_state_directories_and_claim_names::HELD,
     );
     let mut names: Vec<String> = std::fs::read_dir(held)
         .map(|listing| {

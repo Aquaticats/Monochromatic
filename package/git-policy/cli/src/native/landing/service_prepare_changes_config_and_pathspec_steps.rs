@@ -35,10 +35,8 @@ use crate::commit::private_index_request::{
 };
 use crate::config::config_snapshot::ConfigSnapshot;
 use crate::foundation::private_storage::write_private_file;
-use crate::landing::service_land_follow::{
-    IndexPaths,
-    update_index,
-};
+use crate::landing::service_land_follow::index_reset::IndexPaths;
+use crate::landing::service_land_follow::update_index;
 use crate::landing::service_prepare_ready_shapes::Prepared;
 use crate::policy::policy_events::PolicyEvent;
 use crate::service::service_protocol::{

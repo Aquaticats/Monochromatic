@@ -21,7 +21,7 @@
 
 use crate::landing::service_commit_input_notes_and_embedded_commit::Embedded;
 use crate::landing::service_commit_requests_and_landing_report::request_for_embedded;
-use crate::landing::service_prepare::{
+use crate::landing::service_prepare_ready_shapes::{
     NativeInputs,
     Ready,
 };

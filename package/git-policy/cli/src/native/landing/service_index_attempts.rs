@@ -31,8 +31,6 @@ use crate::landing::service_index_found::{
     WaitNotes,
     describe_lock,
 };
-/// The words a wait's ceiling line says becomes of the commit.
-pub use crate::landing::service_index_holder_look::COMMIT_WITHDRAWN;
 /// What one look at the held lock proved,
 /// the words it answered with,
 /// and the one look that reads Git's evidence about the holder.

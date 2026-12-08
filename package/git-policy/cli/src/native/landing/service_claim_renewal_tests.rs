@@ -16,17 +16,19 @@ use crate::landing::service_claim_renewal_running::{
     TaskEndings,
 };
 use crate::landing::service_work::MAX_TRIES;
-use crate::landing::work_item::{
+use crate::landing::work_item_claim_taking::{
+    claim_next_of,
+    find_claim,
+};
+use crate::landing::work_item_enqueue::enqueue;
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_record::WorkItem;
+use crate::landing::work_item_recovery::requeue_expired;
+use crate::landing::work_item_state_directories_and_claim_names::{
     CLAIMED,
     DONE,
-    WorkItem,
-    WorkKind,
-    claim_next_of,
-    enqueue,
-    find_claim,
     state_directory,
 };
-use crate::landing::work_item_recovery::requeue_expired;
 use crate::testing::test_support::{
     fixture,
     remove,

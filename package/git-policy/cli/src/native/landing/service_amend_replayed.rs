@@ -98,14 +98,6 @@ pub(crate) fn request_for_git_built(
         staging: Some(native_inputs.commit_index.clone()),
     };
 }
-
-/// The commit an amend makes on the branch as it is now,
-/// its fields,
-/// and the request that lands it,
-/// are declared beside this file
-/// (`service_amend_replayed_the_commit_made_again.rs`),
-/// because the reading of the fields it carries is at its line bound.
-pub use crate::landing::service_amend_replayed_the_commit_made_again::BuildSite;
 /// The `-S` option of a command line is read beside the commit it signs.
 pub(crate) use crate::landing::service_amend_replayed_the_commit_made_again::signing_option;
 pub(crate) use crate::landing::service_amend_replayed_the_commit_made_again::{
@@ -437,7 +429,7 @@ pub(crate) fn the_amendment_lands_as_new(
     id: &str,
     arguments: &[std::ffi::OsString],
 ) -> Result<(CommitRequest, String, String), TransactionStop> {
-    let settled: String = crate::landing::service_replay::captured_tree(
+    let settled: String = crate::landing::service_replay_the_captured_change::captured_tree(
         invocation.context,
         invocation.cwd,
         native_inputs.commit_index.as_path(),

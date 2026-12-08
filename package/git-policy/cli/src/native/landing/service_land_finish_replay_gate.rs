@@ -17,7 +17,7 @@
 //! ```
 
 use crate::landing::service_head::still_checked_out;
-use crate::landing::service_index_lock::try_acquire;
+use crate::landing::service_index_lock_without_a_wait::try_acquire;
 use crate::landing::service_land_finish_after_the_move::follow_up;
 use crate::landing::service_land_start::witness_of;
 use crate::service::service_journal::{
@@ -221,8 +221,11 @@ it owes is kept at {}, and the next commit in the worktree sets those entries to
 so `git status` shows the commit's paths against the index until then",
                 intent.seq,
                 crate::service::service_timing::in_the_repository_at(repository),
-                crate::landing::owed_index_update::path_of(intent.git_dir.as_path(), intent.seq)
-                    .display()
+                crate::landing::the_record_of_an_owed_index_update::path_of(
+                    intent.git_dir.as_path(),
+                    intent.seq
+                )
+                .display()
             );
             settled_of(crate::landing::service_land_follow::cleanup_done(
                 git, repository, intent, journal,

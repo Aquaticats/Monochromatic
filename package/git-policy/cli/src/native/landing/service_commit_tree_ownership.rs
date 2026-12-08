@@ -15,7 +15,7 @@
 //! ```
 
 /// Why a submission failed.
-use crate::landing::service_messages::ClientFailure;
+use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 /// What a submission came to.
 use crate::service::service_client::Submitted;
 

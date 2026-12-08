@@ -32,12 +32,12 @@ use crate::commit::private_index_request::indexed_request;
 use crate::landing::service_commit_input_notes_and_embedded_commit::switched_branch_name;
 /// What the branch shows,
 /// and the failure that prints it.
-use crate::landing::service_messages::{
+use crate::landing::service_messages_the_failures_a_person_can_meet::{
     ClientFailure,
     WhatTheBranchShows,
 };
 /// The prepared commit the service lands.
-use crate::landing::service_prepare::Ready;
+use crate::landing::service_prepare_ready_shapes::Ready;
 /// The context a Git read runs in.
 use crate::transaction::transaction_git::GitContext;
 /// Git,

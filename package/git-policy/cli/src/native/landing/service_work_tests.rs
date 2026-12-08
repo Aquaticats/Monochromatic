@@ -17,22 +17,22 @@ use crate::landing::service_work_items_side_by_side::{
     A_HOST_THAT_RUNS_ONE_ITEM_AT_A_TIME,
 };
 use crate::landing::service_work_run_round::run_round;
-use crate::landing::work_item::{
+use crate::landing::work_item_claim_taking::claim_next_of;
+use crate::landing::work_item_claim_taking::find_claim;
+use crate::landing::work_item_enqueue::enqueue;
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_recovery::requeue_expired;
+use crate::landing::work_item_state_directories_and_claim_names::take_listings;
+use crate::landing::work_item_state_directories_and_claim_names::{
     CLAIMED,
     PENDING,
-    enqueue,
-    find_claim,
     id_of_entry,
     state_directory,
 };
-use crate::landing::work_item::{
+use crate::landing::work_item_state_directories_and_claim_names::{
     DONE,
     FAILED,
-    WorkKind,
-    claim_next_of,
 };
-use crate::landing::work_item_recovery::requeue_expired;
-use crate::landing::work_item_state_directories_and_claim_names::take_listings;
 use crate::merge::merge_second_pass::tests::await_it;
 use crate::push::auto_push_single_flight::PushGit;
 use crate::push::push_failure_notice::{
@@ -2874,7 +2874,7 @@ fn the_after_commit_work_of_a_repository_whose_path_is_not_utf8_runs() {
         config: crate::service::service_client::ClientConfig {
             address: crate::service::service_server::Bind::Path(root.join("no-service.sock")),
             activation: crate::service::service_client::Activation::Unsupported(
-                crate::landing::service_messages::Platform::LinuxWithoutUserServices,
+                crate::landing::service_messages_the_failures_a_person_can_meet::Platform::LinuxWithoutUserServices,
             ),
             start_wait: Duration::from_millis(100),
             heartbeat_silence: Duration::from_secs(1),
@@ -3775,7 +3775,7 @@ fn a_retryable_answer_keeps_the_record_for_a_later_round() {
             work_directory(repo.common.as_path()).as_path(),
             &ClaimTime::read(),
             crate::landing::service_work::CLAIM_LEASE,
-            crate::landing::service_work_handlers_replanning_and_acceptance::MAX_TRIES,
+            crate::landing::service_work_kinds_and_a_wake::MAX_TRIES,
         );
         assert_eq!(
             claimed_ids(&repo),
@@ -3793,7 +3793,7 @@ fn a_retryable_answer_keeps_the_record_for_a_later_round() {
             &ClaimTime::read()
                 .advanced(crate::landing::service_work::CLAIM_LEASE.saturating_mul(2)),
             crate::landing::service_work::CLAIM_LEASE,
-            crate::landing::service_work_handlers_replanning_and_acceptance::MAX_TRIES,
+            crate::landing::service_work_kinds_and_a_wake::MAX_TRIES,
         );
         assert_eq!(
             names(&repo, PENDING),

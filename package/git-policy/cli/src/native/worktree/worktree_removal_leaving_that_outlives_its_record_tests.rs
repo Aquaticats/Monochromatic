@@ -5,13 +5,11 @@
 
 use super::*;
 use crate::landing::claim_time::ClaimTime;
-use crate::landing::work_item::{
-    Claimed,
-    WorkKind,
-    claim_next_of,
-    enqueue,
-    settle,
-};
+use crate::landing::work_item_claim_taking::claim_next_of;
+use crate::landing::work_item_enqueue::enqueue;
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_record::Claimed;
+use crate::landing::work_item_settling::settle;
 use crate::testing::test_support::{
     fixture,
     remove,

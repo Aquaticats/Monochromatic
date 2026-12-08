@@ -43,7 +43,7 @@ use super::support::{
     Fixture,
     fixture,
 };
-use git_policy_cli::landing::service_messages::ClientFailure;
+use git_policy_cli::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use git_policy_cli::service::service_client::{
     Activation,
     ClientConfig,

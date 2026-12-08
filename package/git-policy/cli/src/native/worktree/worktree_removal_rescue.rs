@@ -54,13 +54,13 @@ use crate::foundation::private_storage::{
     create_private_directory_all,
     write_private_file_unsynced,
 };
-use crate::landing::work_item::{
+use crate::landing::work_item_claim_taking::find_claim;
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_record::WORK_DIRECTORY;
+use crate::landing::work_item_state_directories_and_claim_names::{
     CLAIMED,
     PENDING,
     RECOVERING,
-    WORK_DIRECTORY,
-    WorkKind,
-    find_claim,
     id_of_entry,
 };
 use crate::process::process_identity::current_birth_identity;

@@ -32,7 +32,7 @@ use crate::commit::commit_transaction::{
     failed,
 };
 use crate::landing::service_commit_args::ServiceCommitArgs;
-use crate::landing::service_message::{
+use crate::landing::service_message_the_identity::{
     author_overrides,
     identity,
 };

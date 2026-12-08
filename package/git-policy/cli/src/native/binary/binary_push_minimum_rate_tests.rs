@@ -797,9 +797,9 @@ fn push_record_id(
     branch: &str,
     commit: &str,
 ) -> String {
-    let item: git_policy_cli::landing::work_item::WorkItem =
-        git_policy_cli::landing::work_item::WorkItem {
-            kind: git_policy_cli::landing::work_item::WorkKind::Push,
+    let item: git_policy_cli::landing::work_item_record::WorkItem =
+        git_policy_cli::landing::work_item_record::WorkItem {
+            kind: git_policy_cli::landing::work_item_kinds_and_their_names::WorkKind::Push,
             repository: PathBuf::new(),
             git_dir: PathBuf::new(),
             branch_ref: String::from(branch),

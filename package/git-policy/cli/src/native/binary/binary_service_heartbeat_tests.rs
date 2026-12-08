@@ -27,11 +27,11 @@ use git_policy_cli::foundation::scratch_location::{
     SCRATCH_STALE_AFTER,
     sweep_stale,
 };
-use git_policy_cli::landing::service_messages::{
-    ClientFailure,
+use git_policy_cli::landing::service_messages_of_a_wait_for_the_service::{
     position_notice,
     silent_notice,
 };
+use git_policy_cli::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use git_policy_cli::service::service_client::{
     Activation,
     ClientConfig,
@@ -1048,8 +1048,8 @@ fn a_manager_that_cannot_be_asked_leaves_the_wait_to_the_start_wait() {
         matches!(
             answered,
             Err(ClientFailure::DidNotStart {
-                answer: git_policy_cli::landing::service_messages::ManagerLastWords::Silent,
-                asked: git_policy_cli::landing::service_messages::RequestedStart::Nothing,
+                answer: git_policy_cli::landing::service_messages_the_failures_a_person_can_meet::ManagerLastWords::Silent,
+                asked: git_policy_cli::landing::service_messages_the_failures_a_person_can_meet::RequestedStart::Nothing,
                 ..
             })
         ),
@@ -1461,7 +1461,7 @@ fn proven_notice() -> ServiceMessage {
     let end: git_policy_cli::lock::index_lock_evidence_words::WaitEnd<'_> =
         git_policy_cli::lock::index_lock_evidence_words::WaitEnd {
             within: git_policy_cli::service::wait_ceilings::LANDING_LOCK_CEILING,
-            ending: git_policy_cli::landing::service_index_attempts::COMMIT_WITHDRAWN,
+            ending: git_policy_cli::landing::service_index_holder_look::COMMIT_WITHDRAWN,
         };
     return ServiceMessage::Waiting {
         text: git_policy_cli::lock::index_lock_evidence_words::proven_holder_line(
@@ -1779,7 +1779,7 @@ fn an_unproven_wait_that_a_later_notice_proves_is_recorded_as_proven() {
     let end: git_policy_cli::lock::index_lock_evidence_words::WaitEnd<'_> =
         git_policy_cli::lock::index_lock_evidence_words::WaitEnd {
             within: git_policy_cli::service::wait_ceilings::LANDING_LOCK_CEILING,
-            ending: git_policy_cli::landing::service_index_attempts::COMMIT_WITHDRAWN,
+            ending: git_policy_cli::landing::service_index_holder_look::COMMIT_WITHDRAWN,
         };
     let unproven: ServiceMessage = ServiceMessage::Waiting {
         text: git_policy_cli::lock::index_lock_evidence_words::unproven_wait_line(

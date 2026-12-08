@@ -14,8 +14,8 @@
 //! const reports = instance ? recoverInstance(context, instance) : recover(context);
 //! ```
 
-use crate::landing::service_land::{
-    LandContext,
+use crate::landing::service_land_context::LandContext;
+use crate::landing::service_land_finish::{
     recover,
     recover_instance,
 };
@@ -28,8 +28,8 @@ use crate::service::service_timing::log_entry;
 pub(crate) fn settle_open_batches(
     context: &LandContext,
     instance: Option<&str>,
-) -> Vec<crate::landing::service_land::RecoveryReport> {
-    let reports: Vec<crate::landing::service_land::RecoveryReport> = match instance {
+) -> Vec<crate::landing::service_land_finish::RecoveryReport> {
+    let reports: Vec<crate::landing::service_land_finish::RecoveryReport> = match instance {
         Some(mine) => recover_instance(context, mine),
         None => recover(context),
     };

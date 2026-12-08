@@ -34,7 +34,7 @@ use super::service_claim_watch_note_format::{
 use super::service_claim_watch_whose_repository_it_is::of_another_instance;
 use crate::foundation::kept_names_in_the_git_directories::path_for_reading;
 use crate::foundation::private_storage::ReadRefusal;
-use crate::landing::work_item::WORK_DIRECTORY;
+use crate::landing::work_item_record::WORK_DIRECTORY;
 use std::path::{
     Path,
     PathBuf,

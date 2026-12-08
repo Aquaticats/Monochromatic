@@ -464,7 +464,9 @@ fn a_program_whose_command_line_is_long_holds_nothing_back() {
     name_the_process(&world);
     let ((code, stdout, stderr), before) = run(&world.request());
     assert!(
-        !stderr.contains(crate::landing::earlier_service_process_look::Hold::CannotLook.words()),
+        !stderr.contains(
+            crate::landing::earlier_service_process_look_answers::Hold::CannotLook.words()
+        ),
         "the look proved the line whole: {stderr}"
     );
     assert!(
@@ -526,7 +528,9 @@ fn a_process_whose_command_line_cannot_be_read_is_named_with_the_answer_and_the_
         "the command refused and acted on nothing: {stderr}"
     );
     assert!(
-        stderr.contains(crate::landing::earlier_service_process_look::Hold::CannotLook.words()),
+        stderr.contains(
+            crate::landing::earlier_service_process_look_answers::Hold::CannotLook.words()
+        ),
         "the reason's words stay: {stderr}"
     );
     for wanted in [
@@ -721,7 +725,9 @@ fn a_program_with_an_unresolvable_journal_is_named_by_program_and_folder_and_sho
     let ((code, stdout, stderr), before) = run(&world.request());
     assert_eq!((code, stdout.as_str(), before.as_str()), (1, "", ""));
     assert!(
-        stderr.contains(crate::landing::earlier_service_process_look::Hold::HelperUnsure.words()),
+        stderr.contains(
+            crate::landing::earlier_service_process_look_answers::Hold::HelperUnsure.words()
+        ),
         "the reason's words stay: {stderr}"
     );
     for wanted in [

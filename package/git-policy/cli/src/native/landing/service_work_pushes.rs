@@ -26,11 +26,9 @@ use super::service_work_handlers_and_verdicts::{
     Verdict,
     WorkHandlers,
 };
-use crate::landing::work_item::WorkItem;
-use crate::landing::work_item_holding::{
-    BlockedVerdict,
-    blocked_verdicts,
-};
+use crate::landing::work_item_holding::blocked_verdicts;
+use crate::landing::work_item_holding_the_verdicts_and_the_promotion::BlockedVerdict;
+use crate::landing::work_item_record::WorkItem;
 use crate::push::auto_push::AutoPushOutcome;
 use crate::push::auto_push_awaiting::push_once_awaiting;
 use crate::push::auto_push_single_flight::PushGit;

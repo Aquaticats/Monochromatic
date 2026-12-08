@@ -125,7 +125,7 @@ pub enum TransactionStop {
     ///  a service that refused the request.
     ///  Carrying the failure rather than the words it rendered is what lets the timing record say which one it was,
     ///  where a `Message` of the wrapper's own still needs a separate answer (`commit_stop_reason.rs`).
-    Client(crate::landing::service_messages::ClientFailure),
+    Client(crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure),
     /// A transaction failure reported as an engine failure event with status 2.
     Failed {
         /// The failure's stable code.
@@ -189,7 +189,9 @@ pub fn failed(message: String) -> TransactionStop {
 /// ```ts
 /// const clientStop = (failure) => new TransactionStop(failure);
 /// ```
-pub fn client_stop(failure: crate::landing::service_messages::ClientFailure) -> TransactionStop {
+pub fn client_stop(
+    failure: crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure
+) -> TransactionStop {
     return TransactionStop::Client(failure);
 }
 

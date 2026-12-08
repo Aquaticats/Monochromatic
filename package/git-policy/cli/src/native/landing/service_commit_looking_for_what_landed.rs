@@ -24,7 +24,7 @@
 use crate::foundation::scratch_location::state_directory;
 use crate::landing::held_commit_record::Held;
 use crate::landing::service_branch_shows::what_the_branch_shows;
-use crate::landing::service_messages::WhatTheBranchShows;
+use crate::landing::service_messages_the_failures_a_person_can_meet::WhatTheBranchShows;
 use crate::service::service_journal::{
     Intent,
     OPEN_EXTENSION,

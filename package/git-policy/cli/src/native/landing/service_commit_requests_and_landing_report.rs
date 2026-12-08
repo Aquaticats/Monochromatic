@@ -45,7 +45,7 @@ use crate::landing::service_commit_input_notes_and_embedded_commit::{
     print_note,
     print_summary,
 };
-use crate::landing::service_prepare::{
+use crate::landing::service_prepare_ready_shapes::{
     NativeInputs,
     Ready,
 };

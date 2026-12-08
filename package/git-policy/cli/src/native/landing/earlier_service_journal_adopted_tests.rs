@@ -22,13 +22,13 @@ use crate::landing::earlier_service_journal_adopted::{
     settle_on_request,
 };
 use crate::landing::earlier_service_process_look::{
-    ServiceLook,
     effective_user,
     service_of_instance_may_run,
 };
+use crate::landing::earlier_service_process_look_answers::ServiceLook;
 use crate::landing::earlier_service_unsure_program::UnsureProgram;
-use crate::landing::service_index_lock::try_acquire;
-use crate::landing::service_land::Handled;
+use crate::landing::service_index_lock_without_a_wait::try_acquire;
+use crate::landing::service_land_finish::Handled;
 use crate::service::service_instance::instance_of;
 use crate::service::service_journal::{
     DONE_EXTENSION,
@@ -488,7 +488,7 @@ fn the_batch_these_controls_leave_open_is_landed_without_waiting_for_a_flush() {
         }),
         "positive control: the landing queues its records: {events:?}"
     );
-    crate::landing::service_durable::drain();
+    crate::landing::service_durable_the_background_sync_thread::drain();
     remove(world.root.as_path());
 }
 

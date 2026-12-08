@@ -18,7 +18,7 @@
 //! ```
 
 use super::service_work_drained_and_replanning::Replanning;
-use crate::landing::work_item::WorkItem;
+use crate::landing::work_item_record::WorkItem;
 use crate::push::push_failure_notice::PushOutcome;
 use crate::push::push_retry::{
     RetryChange,

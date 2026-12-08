@@ -8,10 +8,10 @@ use super::*;
 /// The switch a build made for tests takes the route's runtime directory from,
 /// which this control hands in.
 use crate::foundation::session_runtime_directory_and_bus_address::RUNTIME_DIRECTORY_SWITCH;
-use crate::landing::work_item::{
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_record::WorkItem;
+use crate::landing::work_item_state_directories_and_claim_names::{
     PENDING,
-    WorkItem,
-    WorkKind,
     state_directory,
 };
 use crate::subvolume::fs_beneath::{

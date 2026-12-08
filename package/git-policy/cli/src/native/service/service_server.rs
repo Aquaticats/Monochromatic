@@ -29,13 +29,11 @@ use crate::landing::service_claim_watch::{
     ClaimWatch,
     WATCH_DIRECTORY,
 };
-use crate::landing::service_index_lock::unsettled_locks;
+use crate::landing::service_index_ownership::unsettled_locks;
 use crate::landing::service_index_prestage::PrestageGuard;
-use crate::landing::service_land::LandContext;
-use crate::landing::service_work::{
-    GitHandlers,
-    Wake,
-};
+use crate::landing::service_land_context::LandContext;
+use crate::landing::service_work::Wake;
+use crate::landing::service_work_git_handlers::GitHandlers;
 use crate::process::stop_of_the_service_noticed_by_its_children::is_stopping;
 use crate::push::push_retry::{
     PLAN_DIRECTORY,

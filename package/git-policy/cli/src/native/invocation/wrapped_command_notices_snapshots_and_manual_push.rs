@@ -358,7 +358,7 @@ pub(crate) fn show_push_failures<F: RepositoryFacts>(
         context: &context,
         cwd: cwd.as_path(),
     };
-    for line in crate::landing::service_handoff::queued_push_notices(
+    for line in crate::landing::service_handoff_push_notices::queued_push_notices(
         git_dir.as_path(),
         std::time::SystemTime::now(),
         &record,
@@ -436,7 +436,7 @@ fn held_push_lines(
         context,
         cwd,
     };
-    return crate::landing::service_handoff::held_push_notices(
+    return crate::landing::service_handoff_push_notices::held_push_notices(
         git_dir,
         &record,
         &crate::landing::held_push_release_wakes_the_service::AskTheService {
@@ -479,7 +479,7 @@ pub(crate) fn show_held_commits<F: RepositoryFacts>(
     let (settled, damaged) = crate::landing::held_commit_settle::all(
         &context,
         git_dir.as_path(),
-        crate::landing::held_commit_settle::Clearing::Never,
+        crate::landing::held_commit_settle_what_stands_in_the_way::Clearing::Never,
     );
     if settled.is_empty() && damaged.is_empty() {
         return;
@@ -489,22 +489,22 @@ pub(crate) fn show_held_commits<F: RepositoryFacts>(
     let mut waiting: Vec<String> = Vec::new();
     for (held, outcome) in &settled {
         match outcome {
-            crate::landing::held_commit_settle::Settled::Landed {
+            crate::landing::held_commit_settle_outcomes::Settled::Landed {
                 commit,
             } => lines.push(crate::landing::held_commit_words::landed(
                 held, commit, false,
             )),
-            crate::landing::held_commit_settle::Settled::LandedTheIndexWaits {
+            crate::landing::held_commit_settle_outcomes::Settled::LandedTheIndexWaits {
                 commit,
             } => lines.push(crate::landing::held_commit_words::landed(
                 held, commit, true,
             )),
-            crate::landing::held_commit_settle::Settled::AlreadyThere {
+            crate::landing::held_commit_settle_outcomes::Settled::AlreadyThere {
                 commit,
             } => lines.push(crate::landing::held_commit_words::already_there(
                 held, commit,
             )),
-            crate::landing::held_commit_settle::Settled::WaitsForLocks(standing) => {
+            crate::landing::held_commit_settle_outcomes::Settled::WaitsForLocks(standing) => {
                 // The settlement names the locks that stand now and can refuse this batch's branch write: a line worded from the
                 //  record would name the lock that held the commit, which is often gone by the time this command prints it.
                 waiting.push(crate::landing::held_commit_words::waiting(
@@ -513,7 +513,7 @@ pub(crate) fn show_held_commits<F: RepositoryFacts>(
                     standing.as_slice(),
                 ));
             }
-            crate::landing::held_commit_settle::Settled::Conflicts {
+            crate::landing::held_commit_settle_outcomes::Settled::Conflicts {
                 commit,
                 paths,
             } => waiting.push(crate::landing::held_commit_words::conflicts(
@@ -521,7 +521,7 @@ pub(crate) fn show_held_commits<F: RepositoryFacts>(
                 commit,
                 paths.as_slice(),
             )),
-            crate::landing::held_commit_settle::Settled::Cannot {
+            crate::landing::held_commit_settle_outcomes::Settled::Cannot {
                 commit,
                 because,
             } => waiting.push(crate::landing::held_commit_words::cannot(

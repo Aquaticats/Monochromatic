@@ -14,7 +14,7 @@
 //! class AnnounceToStreams implements Announcer { announce(note) { for (const [, stream, ] of fresh) stream.send(note); } }
 //! ```
 
-use crate::landing::service_index_lock::{
+use crate::landing::the_names_of_the_index_lock::{
     Announce,
     Announcer,
 };

@@ -18,7 +18,7 @@
 use crate::commit::commit_timing::SubmitTrace;
 use crate::foundation::notice_stream_that_does_not_hold_its_writer::NoticeStreamThatDoesNotHoldItsWriter;
 use crate::foundation::scratch_location::SCRATCH_REFRESH_EVERY;
-use crate::landing::service_messages::ClientFailure;
+use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::service::service_client::{
     ClientConfig,
     FreshScratch,

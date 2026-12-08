@@ -509,7 +509,7 @@ fn names_of(listing: &[u8]) -> BTreeSet<Vec<u8>> {
 /// ```
 pub fn keep_what_an_ended_step_built(
     context: &crate::landing::service_land_context::LandContext,
-    announce: &dyn crate::landing::service_index_lock::Announcer,
+    announce: &dyn crate::landing::the_names_of_the_index_lock::Announcer,
     requests: &[CommitRequest],
     seq: u64,
 ) {
@@ -519,9 +519,11 @@ pub fn keep_what_an_ended_step_built(
     let Some(first) = requests.first() else {
         return;
     };
-    announce.announce(crate::landing::service_index_lock::Announce::Waiting(
-        format!("monochromatic-git-policy-cli: {step}, so this commit was not made.\n"),
-    ));
+    announce.announce(
+        crate::landing::the_names_of_the_index_lock::Announce::Waiting(format!(
+            "monochromatic-git-policy-cli: {step}, so this commit was not made.\n"
+        )),
+    );
     let git: GitContext = GitContext {
         common_dir: Some(first.common_dir.clone()),
         ..context.git.clone()

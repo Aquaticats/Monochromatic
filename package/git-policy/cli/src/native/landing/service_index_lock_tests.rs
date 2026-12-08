@@ -2694,7 +2694,8 @@ fn the_flush_of_the_marker_is_the_background_tasks_and_a_refusal_fails_nothing()
     let refused = crate::landing::service_durable::flush_file(&writer, LOCK_MARKER_SYNC)
         .expect_err("a pipe cannot be flushed");
     assert_eq!(refused.raw_os_error(), Some(libc::EINVAL));
-    let before: u64 = crate::landing::service_durable::BACKGROUND_SYNCED.load(Ordering::SeqCst);
+    let before: u64 = crate::landing::service_durable_the_background_sync_thread::BACKGROUND_SYNCED
+        .load(Ordering::SeqCst);
     crate::service::service_fault::hooks::take_events();
     sync_file(&writer).expect("a pipe's flush is handed over like any other file's, so the step that asked for it goes on");
     let events: Vec<String> = crate::service::service_fault::hooks::take_events();
@@ -2703,23 +2704,28 @@ fn the_flush_of_the_marker_is_the_background_tasks_and_a_refusal_fails_nothing()
         vec![format!("sync-queued:{LOCK_MARKER_SYNC}")],
         "the marker's flush is queued, and none is waited for"
     );
-    crate::landing::service_durable::drain();
+    crate::landing::service_durable_the_background_sync_thread::drain();
     assert!(
-        crate::landing::service_durable::BACKGROUND_SYNCED.load(Ordering::SeqCst) > before,
+        crate::landing::service_durable_the_background_sync_thread::BACKGROUND_SYNCED
+            .load(Ordering::SeqCst)
+            > before,
         "the background task made the flush of the pipe the step handed over"
     );
     drop((reader, writer));
     let (root, index) = index_in("index-lock-sync-file");
     let file = std::fs::File::create(index.with_file_name("a-file")).expect("a file");
     let before_the_file: u64 =
-        crate::landing::service_durable::BACKGROUND_SYNCED.load(Ordering::SeqCst);
+        crate::landing::service_durable_the_background_sync_thread::BACKGROUND_SYNCED
+            .load(Ordering::SeqCst);
     assert!(
         sync_file(&file).is_ok(),
         "a file that can be flushed is handed over the same way"
     );
-    crate::landing::service_durable::drain();
+    crate::landing::service_durable_the_background_sync_thread::drain();
     assert!(
-        crate::landing::service_durable::BACKGROUND_SYNCED.load(Ordering::SeqCst) > before_the_file,
+        crate::landing::service_durable_the_background_sync_thread::BACKGROUND_SYNCED
+            .load(Ordering::SeqCst)
+            > before_the_file,
         "the background task made the flush of a file that can be flushed"
     );
     remove(root.as_path());

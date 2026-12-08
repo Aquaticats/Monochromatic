@@ -67,16 +67,14 @@ use crate::foundation::standard_error_off_the_calling_thread::{
 };
 use crate::foundation::time_spent_outside_the_phases::MeasuredStandardError;
 use crate::invocation::git_version::check_git_version;
-use crate::landing::service_commit::{
-    ServiceCommit,
-    service_commit,
-};
+use crate::landing::service_commit::service_commit;
 use crate::landing::service_handoff::{
     ServiceHandoff,
     forget_the_push,
     hand_over,
     promote_the_push,
 };
+use crate::landing::service_landed_aftermath::ServiceCommit;
 use crate::landing::service_messages::render;
 use crate::policy::diagnostics::{
     EngineFailureCode,

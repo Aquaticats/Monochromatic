@@ -4,8 +4,8 @@
 //! and what a tool that fails leaves behind.
 
 use super::relink_with;
-use crate::landing::service_work_handlers_replanning_and_acceptance::Verdict;
-use crate::landing::work_item::WorkItem;
+use crate::landing::service_work_handlers_and_verdicts::Verdict;
+use crate::landing::work_item_record::WorkItem;
 use crate::repair::package_repair_relink::{
     RelinkEntry,
     RelinkTool,

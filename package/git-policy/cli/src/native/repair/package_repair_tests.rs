@@ -7,7 +7,7 @@
 
 use super::*;
 use crate::landing::service_work::work_directory;
-use crate::landing::work_item::{
+use crate::landing::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,
 };

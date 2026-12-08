@@ -48,7 +48,7 @@ use crate::transaction::transaction_git::GitContext;
 // ```ts
 // import type { WorkItem } from '../work_item';
 // ```
-use crate::landing::work_item::WorkItem;
+use crate::landing::work_item_record::WorkItem;
 // What:     `use crate::worktree::worktree_command_facts::RemovePlan;` imports the plan of one
 //           `git worktree remove`.
 // Why:      The person's removal is made here, so this file builds the plan the command

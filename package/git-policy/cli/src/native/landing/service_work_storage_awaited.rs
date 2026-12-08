@@ -40,10 +40,8 @@
 //! this file serves both.
 
 use crate::landing::claim_time::ClaimTime;
-use crate::landing::service_work_handlers_replanning_and_acceptance::{
-    MAX_TRIES,
-    SkipNotice,
-};
+use crate::landing::service_work_handlers_replanning_and_acceptance::SkipNotice;
+use crate::landing::service_work_kinds_and_a_wake::MAX_TRIES;
 use crate::landing::service_work_storage_step_awaited::{
     a_storage_step_awaited_no_longer_than,
     refused,

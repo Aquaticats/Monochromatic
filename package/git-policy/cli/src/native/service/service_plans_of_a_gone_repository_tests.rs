@@ -9,10 +9,8 @@
 //! so each side of both lines has a control here.
 
 use super::*;
-use crate::landing::work_item::{
-    WorkItem,
-    WorkKind,
-};
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_record::WorkItem;
 use crate::push::push_retry_store::{
     StoredPlan,
     load,

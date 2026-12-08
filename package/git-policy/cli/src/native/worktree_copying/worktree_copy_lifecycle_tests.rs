@@ -519,11 +519,12 @@ fn a_snapshot_trash_is_handed_over_within_the_add_and_still_stands_when_it_ends(
                 Vec::<u8>::new(),
                 "a quiet add says nothing, and a hand-over that fails is a warning of its own"
             );
-            let record: PathBuf = crate::landing::work_item::state_directory(
-                crate::landing::service_work::work_directory(common.as_path()).as_path(),
-                crate::landing::work_item::PENDING,
-            )
-            .join(format!("trash-{}", pending.manifest.name));
+            let record: PathBuf =
+                crate::landing::work_item_state_directories_and_claim_names::state_directory(
+                    crate::landing::service_work::work_directory(common.as_path()).as_path(),
+                    crate::landing::work_item_state_directories_and_claim_names::PENDING,
+                )
+                .join(format!("trash-{}", pending.manifest.name));
             assert!(
                 record.exists(),
                 "the record that names the trash outlives the command: {}",

@@ -83,7 +83,7 @@ use crate::foundation::private_storage::{
 /// Import the push item a plan's record holds,
 /// which the controls build their own plans from.
 #[cfg(test)]
-use crate::landing::work_item::WorkItem;
+use crate::landing::work_item_record::WorkItem;
 /// Import the hash a plan's name is built from,
 /// which the person's own notice record is named by too.
 use crate::push::auto_push_branch_key::fnv_hex;

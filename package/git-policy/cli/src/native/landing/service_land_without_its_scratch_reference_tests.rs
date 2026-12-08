@@ -26,13 +26,13 @@ use super::tests::{
     world,
 };
 use super::*;
-use crate::landing::service_index_lock::{
-    Announce,
-    Announcer,
-};
 use crate::landing::service_scratch_ref_of_a_dropped_batch::{
     kept_ref,
     scratch_ref,
+};
+use crate::landing::the_names_of_the_index_lock::{
+    Announce,
+    Announcer,
 };
 use crate::testing::test_support::{
     git,
@@ -529,7 +529,7 @@ fn a_held_commit_whose_reference_was_never_written_is_kept_on_its_kept_name() {
         git_output(world.repo.as_path(), &["cat-file", "-e", commit.as_str()]);
     let said: String = lines.join("");
     std::fs::remove_file(lock.as_path()).expect("the holder lets go");
-    crate::landing::service_durable::drain();
+    crate::landing::service_durable_the_background_sync_thread::drain();
     remove(world.root.as_path());
     assert_eq!(
         kept, commit,

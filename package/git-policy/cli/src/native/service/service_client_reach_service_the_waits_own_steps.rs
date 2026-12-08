@@ -25,11 +25,9 @@
 //! ```
 
 use crate::commit::commit_timing::ReachTrace;
-use crate::landing::service_messages::{
-    ClientFailure,
-    starting_notice,
-};
-use crate::landing::service_messages_of_a_start_the_manager_did_not_finish::{
+use crate::landing::service_messages_of_a_wait_for_the_service::starting_notice;
+use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
+use crate::landing::service_messages_the_failures_a_person_can_meet::{
     ManagerLastWords,
     RequestedStart,
 };

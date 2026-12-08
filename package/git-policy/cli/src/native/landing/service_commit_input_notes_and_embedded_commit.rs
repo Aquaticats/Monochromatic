@@ -34,9 +34,9 @@ use crate::landing::service_amend::{
 use crate::landing::service_commit_args::ServiceCommitArgs;
 /// Import the stop a commit gives when its worktree has no route to the service.
 use crate::landing::service_commit_stop_without_a_route::refusal_without_route;
-use crate::landing::service_message::{
+use crate::landing::service_message::build_message;
+use crate::landing::service_message_the_identity::{
     author_overrides,
-    build_message,
     identity,
 };
 use crate::landing::service_route::{

@@ -1116,7 +1116,7 @@ fn a_removal_the_sweep_handed_over(
     common: &Path,
     worktree: &Path,
     registration: &Path,
-) -> crate::landing::work_item::WorkItem {
+) -> crate::landing::work_item_record::WorkItem {
     let context: GitContext = GitContext {
         real_git: PathBuf::from(REAL_GIT),
         overlay: isolated_overlay(),

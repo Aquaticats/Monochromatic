@@ -47,8 +47,8 @@ use crate::landing::service_landed_aftermath::{
     ServiceCommit,
     the_landed_commit,
 };
-use crate::landing::service_messages::ClientFailure;
-use crate::landing::service_prepare::{
+use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
+use crate::landing::service_prepare_ready_shapes::{
     HandedBackTree,
     NativeInputs,
     Ready,

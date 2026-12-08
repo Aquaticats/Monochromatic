@@ -54,22 +54,11 @@ use crate::landing::service_prepare_changes_config_and_pathspec_steps::{
     changes_of,
     normalized,
 };
-pub use crate::landing::service_prepare_changes_config_and_pathspec_steps::{
-    config_needs_native,
-    config_signs,
-};
 use crate::landing::service_prepare_own_git_steps::{
     base_tree_of,
     stage_the_unmerged_files,
 };
 use crate::landing::service_prepare_ready_shapes::ReadyShape;
-pub use crate::landing::service_prepare_ready_shapes::{
-    HandedBackTree,
-    NativeInputs,
-    Prepared,
-    Ready,
-    Scratch,
-};
 use crate::landing::service_prepare_selection_refusals::staged_deletion_ending;
 use crate::landing::service_prepare_the_commit_index::{
     IndexBuilt,
@@ -82,9 +71,9 @@ use crate::landing::service_prepare_what_it_reads::{
     read_the_setup,
 };
 use crate::landing::service_pruned::reach_service_phase;
-use crate::landing::service_replay::{
+use crate::landing::service_replay::already_committed_result;
+use crate::landing::service_replay_the_captured_change::{
     Retry,
-    already_committed_result,
     capture_stamp,
 };
 use crate::policy::policy_checks::ShippedChecks;

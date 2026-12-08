@@ -69,16 +69,6 @@ use std::path::{
 };
 use std::time::Duration;
 
-/// What the status of a worktree's service answers,
-/// and the words it answers with,
-/// are declared beside this file
-/// (`service_route_what_the_status_answers.rs`),
-/// because the route that names the address is at its line bound.
-pub use crate::landing::service_route_what_the_status_answers::{
-    StatusReport,
-    service_status,
-};
-
 /// What:
 ///  The one path a release build remembers of its own executable,
 ///  whose sibling in a build made for tests is no path at all.

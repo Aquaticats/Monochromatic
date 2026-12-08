@@ -19,7 +19,7 @@
 //! await replanning.forget(gitDir, branchRef);
 //! ```
 
-use crate::landing::work_item::WorkItem;
+use crate::landing::work_item_record::WorkItem;
 use crate::push::push_retry::{
     Due,
     RetryChange,

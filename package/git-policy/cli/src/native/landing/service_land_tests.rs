@@ -7,11 +7,11 @@
 //! and the restart decisions for batches left open.
 
 use super::*;
-use crate::landing::service_index_lock::Announce;
 use crate::landing::service_land_git_steps_and_import_stream::{
     commits_from_marks,
     overlaps,
 };
+use crate::landing::the_names_of_the_index_lock::Announce;
 use crate::service::service_journal::{
     DONE_EXTENSION,
     Recovery,
@@ -3508,8 +3508,9 @@ fn a_landing_that_publishes_waits_for_no_wrapper_sync() {
     crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         let world: World = world("service-land-syncs");
         crate::service::service_fault::hooks::take_events();
-        let before: u64 = crate::landing::service_durable::BACKGROUND_SYNCED
-            .load(std::sync::atomic::Ordering::SeqCst);
+        let before: u64 =
+            crate::landing::service_durable_the_background_sync_thread::BACKGROUND_SYNCED
+                .load(std::sync::atomic::Ordering::SeqCst);
         let landed: CommitRequest = request(&world, "landed", "landed.txt", "landed\n");
         let outcome = land_batch(&world.context, 1, &[landed]).expect("landed");
         assert!(
@@ -3541,10 +3542,11 @@ fn a_landing_that_publishes_waits_for_no_wrapper_sync() {
             queued, expected,
             "the records one landing queues: {events:?}"
         );
-        crate::landing::service_durable::drain();
-        let made: u64 = crate::landing::service_durable::BACKGROUND_SYNCED
-            .load(std::sync::atomic::Ordering::SeqCst)
-            - before;
+        crate::landing::service_durable_the_background_sync_thread::drain();
+        let made: u64 =
+            crate::landing::service_durable_the_background_sync_thread::BACKGROUND_SYNCED
+                .load(std::sync::atomic::Ordering::SeqCst)
+                - before;
         assert!(
             made >= queued.len() as u64,
             "the background thread made the {} queued syncs, made {made}",
@@ -3577,7 +3579,7 @@ fn a_repository_that_names_the_index_in_core_fsync_gets_it_flushed_as_git_does()
             "only the index flush that core.fsync asks for is waited for: {events:?}"
         );
         assert!(queued.contains(&String::from("intent-file")), "{events:?}");
-        crate::landing::service_durable::drain();
+        crate::landing::service_durable_the_background_sync_thread::drain();
         remove(world.root.as_path());
     });
 }
@@ -3610,7 +3612,7 @@ fn a_withdrawal_forces_the_records_it_wrote() {
         lock_ceiling: SHORT_CEILING,
     };
     crate::service::service_fault::hooks::take_events();
-    let before: u64 = crate::landing::service_durable::BACKGROUND_SYNCED
+    let before: u64 = crate::landing::service_durable_the_background_sync_thread::BACKGROUND_SYNCED
         .load(std::sync::atomic::Ordering::SeqCst);
     let answered = crate::landing::landing_state_carried_by_its_task::in_a_landing(|| {
         return land_batch(&context, 1, &[request]);
@@ -3642,8 +3644,8 @@ fn a_withdrawal_forces_the_records_it_wrote() {
         forced, asked,
         "every record the landing queued was made before it returned: {events:?}"
     );
-    crate::landing::service_durable::drain();
-    let made: u64 = crate::landing::service_durable::BACKGROUND_SYNCED
+    crate::landing::service_durable_the_background_sync_thread::drain();
+    let made: u64 = crate::landing::service_durable_the_background_sync_thread::BACKGROUND_SYNCED
         .load(std::sync::atomic::Ordering::SeqCst)
         - before;
     assert!(

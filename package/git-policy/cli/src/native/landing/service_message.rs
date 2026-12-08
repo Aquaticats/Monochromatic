@@ -30,13 +30,6 @@
 //! ```ts
 //! const { message, author } = await buildMessage(invocation, parsed, committer);
 //! ```
-
-pub use super::service_message_the_identity::{
-    Built,
-    author_overrides,
-    identity,
-    identity_awaiting,
-};
 use super::service_message_the_text_steps::{
     strip_comment_lines,
     with_final_line_break,
@@ -59,8 +52,8 @@ use crate::foundation::blocking_jobs_within_the_budget::{
 use crate::landing::service_commit_args::{
     FixupKind,
     ServiceCommitArgs,
-    cleanup_message,
 };
+use crate::landing::service_commit_args_message::cleanup_message;
 use crate::service::wait_ceilings::PREPARATION_READ_CEILING;
 use crate::transaction::transaction_git::{
     GitContext,

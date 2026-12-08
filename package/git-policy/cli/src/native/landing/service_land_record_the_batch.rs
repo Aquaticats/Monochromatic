@@ -21,7 +21,6 @@
 
 use crate::landing::service_built_checks::commit_content;
 use crate::landing::service_land_context::LandContext;
-use crate::landing::service_land_follow::storage_failure;
 use crate::landing::service_land_git_steps_and_import_stream::{
     holders_of,
     ids_of,
@@ -33,6 +32,7 @@ use crate::landing::service_land_reflog::{
     kind,
     message,
 };
+use crate::landing::the_names_of_the_index_lock::storage_failure;
 use crate::service::service_journal::{
     Intent,
     write_intent,

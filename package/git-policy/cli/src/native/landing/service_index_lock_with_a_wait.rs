@@ -36,7 +36,7 @@ use crate::landing::service_index_placement::{
     Platform,
     log_placement_failure,
 };
-use crate::landing::service_index_prestage::Prestaged;
+use crate::landing::service_index_prestage_the_markers_made_ahead::Prestaged;
 use crate::landing::service_index_staging::{
     remove_dead_staging,
     stage_marker_synced,
@@ -105,7 +105,7 @@ pub(crate) fn acquire_placing(
                 Err(error) => {
                     log_placement_failure(&lock, &error);
                     return Err(LockFailure {
-                        code: crate::landing::service_land_follow::storage_failure(&error),
+                        code: crate::landing::the_names_of_the_index_lock::storage_failure(&error),
                     });
                 }
             };

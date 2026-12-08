@@ -475,8 +475,8 @@ fn a_manager_that_cannot_be_asked_names_itself_and_asks_for_no_start() {
                 failure,
                 ClientFailure::DidNotStart {
                     unit: Some(unit.clone()),
-                    answer: crate::landing::service_messages::ManagerLastWords::Silent,
-                    asked: crate::landing::service_messages::RequestedStart::Nothing,
+                    answer: crate::landing::service_messages_the_failures_a_person_can_meet::ManagerLastWords::Silent,
+                    asked: crate::landing::service_messages_the_failures_a_person_can_meet::RequestedStart::Nothing,
                 }
             );
             assert!(
@@ -1167,8 +1167,8 @@ fn an_address_nothing_listens_on_is_the_service_that_did_not_start() {
                 failure,
                 ClientFailure::DidNotStart {
                     unit: None,
-                    answer: crate::landing::service_messages::ManagerLastWords::Silent,
-                    asked: crate::landing::service_messages::RequestedStart::Nothing,
+                    answer: crate::landing::service_messages_the_failures_a_person_can_meet::ManagerLastWords::Silent,
+                    asked: crate::landing::service_messages_the_failures_a_person_can_meet::RequestedStart::Nothing,
                 }
             );
         },

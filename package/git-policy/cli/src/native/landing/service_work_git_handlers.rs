@@ -30,7 +30,7 @@ use super::service_work_handlers_and_verdicts::Verdict;
 use crate::config::config_snapshot::read_config_snapshot;
 use crate::config::config_snapshot::read_config_snapshot_awaiting;
 use crate::invocation::child_environment::environment_with_overlay;
-use crate::landing::work_item::WorkItem;
+use crate::landing::work_item_record::WorkItem;
 use crate::lfs::lfs_pre_push::uses_lfs;
 use crate::push::auto_push_single_flight::PushGit;
 use crate::service::service_review::{

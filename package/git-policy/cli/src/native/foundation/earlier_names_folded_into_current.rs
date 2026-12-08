@@ -75,14 +75,16 @@ use crate::foundation::wrapper_names_old_and_new::RenamedName;
 /// The journals an earlier commit service kept in the state folder,
 /// and their names.
 use crate::landing::earlier_service_journal_adopted::earlier_journals_in_state;
+use crate::landing::earlier_service_process_look::{
+    earlier_service_process_hold,
+    effective_user,
+};
 /// The look at an earlier program of this Git directory,
 /// and the ceiling on that look.
-use crate::landing::earlier_service_process_look::{
+use crate::landing::earlier_service_process_look_answers::{
     Hold,
     Holding,
     ServiceLook,
-    earlier_service_process_hold,
-    effective_user,
 };
 /// The instance a Git directory belongs to.
 use crate::service::service_instance::instance_of;

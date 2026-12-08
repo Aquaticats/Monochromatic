@@ -13,12 +13,12 @@ use crate::landing::service_work::{
     Verdict,
     work_directory,
 };
-use crate::landing::work_item::{
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_record::WorkItem;
+use crate::landing::work_item_state_directories_and_claim_names::{
     DONE,
     FAILED,
     PENDING,
-    WorkItem,
-    WorkKind,
     state_directory,
 };
 use crate::service::service_host_of_a_worktree::ServiceHost;
@@ -138,7 +138,7 @@ fn no_service(
 /// A starter that starts nothing.
 fn nothing_to_set_up(
     _host: &crate::service::service_host_of_a_worktree::ServiceHost
-) -> Result<(), crate::landing::service_messages::ClientFailure> {
+) -> Result<(), crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure> {
     return Ok(());
 }
 
@@ -181,11 +181,13 @@ fn a_hand_over_starts_the_service_itself_when_nothing_listens() {
     };
     let router = |_git: &Path, _directory: &Path| return Some(route.clone());
     let asked: RefCell<Vec<PathBuf>> = RefCell::new(Vec::new());
-    let recording =
-        |asked_host: &ServiceHost| -> Result<(), crate::landing::service_messages::ClientFailure> {
-            asked.borrow_mut().push(asked_host.service_binary.clone());
-            return Ok(());
-        };
+    let recording = |asked_host: &ServiceHost| -> Result<
+        (),
+        crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure,
+    > {
+        asked.borrow_mut().push(asked_host.service_binary.clone());
+        return Ok(());
+    };
     let pending: PendingTrash = pending_of(worktree.as_path(), common.as_path(), manifest.clone());
     let mut notices: Vec<u8> = Vec::new();
     let _reason: String = hand_over_with(
@@ -542,7 +544,7 @@ fn a_start_that_fails_keeps_the_record_and_names_its_reason() {
     let router = |_git: &Path, _directory: &Path| return Some(route.clone());
     let refusing = |_host: &crate::service::service_host_of_a_worktree::ServiceHost| {
         return Err(
-            crate::landing::service_messages::ClientFailure::CouldNotStart(String::from(
+            crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure::CouldNotStart(String::from(
                 "the service did not come up",
             )),
         );

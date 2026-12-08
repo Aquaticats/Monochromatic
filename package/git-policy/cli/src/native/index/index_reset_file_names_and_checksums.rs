@@ -23,7 +23,7 @@ use crate::index::index_reset_tree::{
     root_tree,
 };
 /// The index paths a caller hands the landing.
-use crate::landing::service_land_follow::IndexPaths;
+use crate::landing::service_land_follow::index_reset::IndexPaths;
 /// Where the repository is,
 /// and the object hash its names are spelled in.
 use crate::repo_read::repo_read_layout::{

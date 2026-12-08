@@ -93,12 +93,10 @@ use crate::landing::service_work_storage_awaited::{
     settle_all_awaiting,
     still_held_awaiting,
 };
-use crate::landing::work_item::{
-    Claimed,
-    ClaimsOfALook,
-    FAILED,
-    WorkKind,
-};
+use crate::landing::work_item::ClaimsOfALook;
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_record::Claimed;
+use crate::landing::work_item_state_directories_and_claim_names::FAILED;
 use std::path::{
     Path,
     PathBuf,

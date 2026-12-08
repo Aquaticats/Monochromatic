@@ -49,22 +49,6 @@ use std::path::{
     PathBuf,
 };
 
-/// What is written into a held record and what moves it on,
-/// and the state directory a refused commit is kept in,
-/// are declared beside this file
-/// (`work_item_holding_the_verdicts_and_the_promotion.rs`),
-/// because the holds and their read-back verdicts are at their line bound.
-pub use crate::landing::work_item_holding_the_verdicts_and_the_promotion::{
-    BLOCKED,
-    BlockedVerdict,
-    forget_held,
-    promote,
-    record_pass,
-    record_refusal,
-    record_verdict,
-    requeue_after_giving_up,
-};
-
 /// What:
 ///  Holds one item where nothing drains it,
 /// until its producer promotes it,

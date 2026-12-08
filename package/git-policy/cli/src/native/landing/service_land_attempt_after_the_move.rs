@@ -21,7 +21,7 @@ use crate::landing::service_head::follows_move;
 use crate::landing::service_land_attempt_batch_built::WhatTheBatchBuilt;
 use crate::landing::service_land_attempt_index_lock::Held;
 use crate::landing::service_land_attempt_values::TheAttempt;
-use crate::landing::service_land_finish::finish_after_move;
+use crate::landing::service_land_finish_after_the_move::finish_after_move;
 use crate::landing::service_land_outcomes::Outcome;
 use crate::service::service_fault::reach;
 use crate::service::service_protocol::FailureCode;

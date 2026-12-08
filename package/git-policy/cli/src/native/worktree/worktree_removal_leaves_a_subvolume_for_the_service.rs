@@ -35,11 +35,9 @@ use crate::foundation::diagnostic_log::debug;
 use crate::foundation::iso_time::now_iso;
 use crate::foundation::private_storage::create_private_directory_all;
 use crate::landing::service_work::work_directory;
-use crate::landing::work_item::{
-    WorkItem,
-    WorkKind,
-    enqueue,
-};
+use crate::landing::work_item_enqueue::enqueue;
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_record::WorkItem;
 use crate::subvolume::fs_btrfs_ioctl::subvolume_id;
 use crate::worktree::worktree_removal_leaving_that_outlives_its_record::{
     forget_the_leaving,

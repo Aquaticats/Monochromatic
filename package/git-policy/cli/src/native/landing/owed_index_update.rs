@@ -38,12 +38,6 @@ use crate::foundation::private_storage::{
     create_private_directory_all,
     write_private_file_unsynced,
 };
-pub use crate::landing::owed_index_repair::{
-    exclude_what_a_landed_commit_left,
-    exclude_with_note,
-    excluded_notice,
-    unreadable_notice,
-};
 use crate::transaction::transaction_git::GitContext;
 use crate::transaction::transaction_journal::TransactionMode;
 use std::path::{
@@ -52,18 +46,6 @@ use std::path::{
 };
 
 use crate::landing::the_record_of_an_owed_index_update::encode;
-pub use crate::landing::the_record_of_an_owed_index_update::{
-    OWED_EXTENSION,
-    OWED_VERSION,
-    Owed,
-    SETTLED_EXTENSION,
-    batch_number_of_path,
-    directory_of,
-    of_intent,
-    path_of,
-    records_and_unreadable,
-    records_of,
-};
 
 /// What:
 ///  Records that a batch's index update is owed,
@@ -190,7 +172,7 @@ pub fn exclude_or_stop(
     captured: &crate::landing::service_land_start::IndexWitness,
 ) -> Result<(Vec<String>, Option<String>), TransactionStop> {
     let mut note: Option<String> = None;
-    let repair: Result<Vec<String>, String> = crate::landing::owed_index_update::exclude_with_note(
+    let repair: Result<Vec<String>, String> = crate::landing::owed_index_repair::exclude_with_note(
         context,
         capture.layout.repository_root.as_path(),
         capture.layout.git_dir.as_path(),

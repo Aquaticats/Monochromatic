@@ -60,13 +60,13 @@ use crate::foundation::diagnostic_log::debug;
 use crate::foundation::hexadecimal_of_bytes::hexadecimal_of_bytes;
 use crate::foundation::iso_time::now_iso;
 use crate::landing::service_work::work_directory;
-use crate::landing::work_item::{
+use crate::landing::work_item_enqueue::{
     Enqueued,
-    WorkItem,
-    WorkKind,
     enqueue,
-    requeue_after_giving_up,
 };
+use crate::landing::work_item_holding_the_verdicts_and_the_promotion::requeue_after_giving_up;
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_record::WorkItem;
 use crate::policy::path_bytes::path_bytes_of;
 use crate::subvolume::fs_beneath::ObjectId;
 use crate::subvolume::subvolume_sha::sha256;

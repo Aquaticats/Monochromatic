@@ -22,18 +22,12 @@
 //! ```ts
 //! const outcomes = await landBatch(context, seq, requests);
 //! ```
-
-pub use crate::landing::service_land_context::LandContext;
 use crate::landing::service_land_outcomes::{
     IgnoreAnnouncements,
     any_landed,
 };
 #[cfg(test)]
 use std::path::PathBuf;
-
-/// What became of one request of a batch,
-/// named here so every caller of a landing keeps one path.
-pub use crate::landing::service_land_outcomes::Outcome;
 
 use crate::landing::service_built_checks::history_is_plain;
 #[cfg(test)]
@@ -42,17 +36,10 @@ use crate::landing::service_head::{
     still_checked_out,
 };
 #[cfg(test)]
-use crate::landing::service_index_lock::try_acquire;
+use crate::landing::service_index_lock_without_a_wait::try_acquire;
 use crate::landing::service_land_batch_body::land_batch_body;
 #[cfg(test)]
-use crate::landing::service_land_finish::follow_up;
-pub use crate::landing::service_land_finish::{
-    Handled,
-    RecoveryReport,
-    recover,
-    recover_instance,
-    recover_instance_without_drops,
-};
+use crate::landing::service_land_finish_after_the_move::follow_up;
 use crate::landing::service_land_settings::Settings;
 use crate::landing::service_scratch_ref_marker_of_a_batch::end_scratch_ref_record;
 #[cfg(test)]
@@ -70,15 +57,11 @@ use crate::transaction::transaction_git::GitContext;
 #[cfg(test)]
 use std::path::Path;
 
-/// How many times a batch is built again when the branch moved under it before the failure is reported,
-/// named here so the service client keeps one path.
-pub use crate::landing::service_land_settings::LANDING_ATTEMPTS;
-
 use crate::config::config_snapshot::{
     ConfigSnapshot,
     read_config_snapshot,
 };
-use crate::landing::service_index_lock::Announcer;
+use crate::landing::the_names_of_the_index_lock::Announcer;
 use crate::service::service_protocol::{
     CommitRequest,
     FailureCode,

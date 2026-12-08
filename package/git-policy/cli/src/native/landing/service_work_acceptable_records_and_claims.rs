@@ -21,7 +21,7 @@
 
 use crate::foundation::kept_names_in_the_git_directories::path_for_reading;
 use crate::landing::service_claim_renewal::HeldClaims;
-use crate::landing::work_item::{
+use crate::landing::work_item_record::{
     Claimed,
     WORK_DIRECTORY,
     WorkItem,

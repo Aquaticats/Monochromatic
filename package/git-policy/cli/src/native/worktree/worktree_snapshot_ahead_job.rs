@@ -34,7 +34,7 @@
 use crate::foundation::diagnostic_log::debug;
 use crate::foundation::private_storage::create_private_directory_all;
 use crate::landing::service_work::Verdict;
-use crate::landing::work_item::WorkItem;
+use crate::landing::work_item_record::WorkItem;
 use crate::subvolume::fs_btrfs_ioctl::snapshot_create_at;
 use crate::subvolume::fs_kind::FilesystemKind::Btrfs;
 use crate::subvolume::fs_kind::{
@@ -186,12 +186,13 @@ fn copies_that_stay(
     pool: &Path,
     root: &Path,
 ) -> usize {
-    let queued: std::collections::HashSet<String> = crate::landing::work_item::queued_ids(
-        crate::landing::service_work::work_directory(git_dir).as_path(),
-    );
+    let queued: std::collections::HashSet<String> =
+        crate::landing::work_item_queued_ids::queued_ids(
+            crate::landing::service_work::work_directory(git_dir).as_path(),
+        );
     let mut staying: usize = 0;
     for name in kept_in(pool, root) {
-        let leaving: crate::landing::work_item::WorkItem =
+        let leaving: crate::landing::work_item_record::WorkItem =
             crate::worktree::worktree_snapshot_ahead::deletion_item(
                 git_dir,
                 pool,

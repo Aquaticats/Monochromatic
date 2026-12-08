@@ -14,7 +14,7 @@ use super::tests::{
     world,
 };
 use super::*;
-use crate::landing::service_index_lock::{
+use crate::landing::the_names_of_the_index_lock::{
     Announce,
     Announcer,
 };
@@ -181,7 +181,11 @@ fn a_commit_whose_client_is_gone_is_not_made() {
         "no batch is left open"
     );
     assert!(
-        !crate::landing::owed_index_update::path_of(world.repo.join(".git").as_path(), 1).exists(),
+        !crate::landing::the_record_of_an_owed_index_update::path_of(
+            world.repo.join(".git").as_path(),
+            1
+        )
+        .exists(),
         "a batch that did not land owes nothing"
     );
     remove(world.root.as_path());
@@ -231,7 +235,11 @@ fn a_commit_whose_client_goes_away_while_the_index_lock_is_waited_for_is_not_mad
         "the batch the wait took is given back"
     );
     assert!(
-        !crate::landing::owed_index_update::path_of(world.repo.join(".git").as_path(), 1).exists(),
+        !crate::landing::the_record_of_an_owed_index_update::path_of(
+            world.repo.join(".git").as_path(),
+            1
+        )
+        .exists(),
         "a batch that did not land owes nothing"
     );
     let _ended = holder.wait();

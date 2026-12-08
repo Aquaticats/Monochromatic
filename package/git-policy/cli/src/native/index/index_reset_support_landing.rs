@@ -57,7 +57,7 @@ pub(crate) fn landing_reset(
     context: &crate::transaction::transaction_git::GitContext,
     repo: &Path,
     new: &str,
-    paths: crate::landing::service_land_follow::IndexPaths<'_>,
+    paths: crate::landing::service_land_follow::index_reset::IndexPaths<'_>,
 ) -> bool {
     return landing_reset_copy(context, repo, new, paths, false, None);
 }
@@ -68,7 +68,7 @@ pub(crate) fn landing_reset_carrying(
     context: &crate::transaction::transaction_git::GitContext,
     repo: &Path,
     new: &str,
-    paths: crate::landing::service_land_follow::IndexPaths<'_>,
+    paths: crate::landing::service_land_follow::index_reset::IndexPaths<'_>,
     staging: Option<&Path>,
 ) -> bool {
     return landing_reset_copy(context, repo, new, paths, false, staging);
@@ -83,17 +83,19 @@ pub(crate) fn landing_reset_copy(
     context: &crate::transaction::transaction_git::GitContext,
     repo: &Path,
     new: &str,
-    paths: crate::landing::service_land_follow::IndexPaths<'_>,
+    paths: crate::landing::service_land_follow::index_reset::IndexPaths<'_>,
     old_copy: bool,
     staging: Option<&Path>,
 ) -> bool {
     let live: PathBuf = repo.join(".git").join("index");
     let seq: u64 = NEXT_BATCH.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let Some(held) = crate::landing::service_index_lock::try_acquire(live.as_path(), seq) else {
+    let Some(held) =
+        crate::landing::service_index_lock_without_a_wait::try_acquire(live.as_path(), seq)
+    else {
         return false;
     };
-    let copy = crate::landing::service_land_follow::PrivateCopy::make(&held, seq)
-        .expect("the private copy");
+    let copy =
+        crate::landing::service_land_copy::PrivateCopy::make(&held, seq).expect("the private copy");
     let built: PathBuf = copy.path().to_path_buf();
     if old_copy && built.exists() {
         age(built.as_path());

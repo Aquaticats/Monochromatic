@@ -129,13 +129,13 @@ fn samples() -> Vec<ClientFailure> {
             took_nothing: false,
         },
         ClientFailure::ServiceSilentAfterPreparing {
-            shows: crate::landing::service_messages::WhatTheBranchShows::Made,
+            shows: crate::landing::service_messages_the_failures_a_person_can_meet::WhatTheBranchShows::Made,
         },
         ClientFailure::ServiceSilentAfterPreparing {
-            shows: crate::landing::service_messages::WhatTheBranchShows::NotMade,
+            shows: crate::landing::service_messages_the_failures_a_person_can_meet::WhatTheBranchShows::NotMade,
         },
         ClientFailure::ServiceSilentAfterPreparing {
-            shows: crate::landing::service_messages::WhatTheBranchShows::Unread,
+            shows: crate::landing::service_messages_the_failures_a_person_can_meet::WhatTheBranchShows::Unread,
         },
         ClientFailure::StepTooSlow,
         ClientFailure::StillWithService {

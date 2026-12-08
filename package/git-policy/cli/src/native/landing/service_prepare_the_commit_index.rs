@@ -42,15 +42,17 @@ use crate::landing::service_prepare_ready_shapes::{
     Prepared,
     ReplayConflict,
 };
-use crate::landing::service_replay::{
+use crate::landing::service_replay_conclusion::the_same_conclusion;
+use crate::landing::service_replay_the_captured_change::{
     MergeSite,
     Merged,
     Retry,
+};
+use crate::landing::service_replay_the_merge_onto_the_branch::{
     first_landed,
     merge_captured,
-    word_merge_notice,
 };
-use crate::landing::service_replay_conclusion::the_same_conclusion;
+use crate::landing::service_replay_the_word_pass::word_merge_notice;
 use crate::merge::merge_second_pass::Merged as MergedFile;
 use crate::policy::policy_events::PolicyEvent;
 use crate::transaction::transaction_git::GitContext;
@@ -241,7 +243,7 @@ pub(crate) fn the_commit_index(
     }
     if first
         && let Some(notice) =
-            crate::landing::owed_index_update::excluded_notice(excluded.as_slice())
+            crate::landing::owed_index_repair::excluded_notice(excluded.as_slice())
     {
         let _delivered = deliver_notice(notice);
     }

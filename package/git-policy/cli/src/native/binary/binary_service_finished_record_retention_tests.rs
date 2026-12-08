@@ -250,8 +250,10 @@ fn landed(
     request: &CommitRequest,
     what: &str,
 ) -> Submitted {
-    let answered: Result<Submitted, git_policy_cli::landing::service_messages::ClientFailure> =
-        submit(config, request, &mut std::io::sink());
+    let answered: Result<
+        Submitted,
+        git_policy_cli::landing::service_messages_the_failures_a_person_can_meet::ClientFailure,
+    > = submit(config, request, &mut std::io::sink());
     return answered
         .unwrap_or_else(|failure| panic!("{what}: the service did not answer: {failure:?}"));
 }

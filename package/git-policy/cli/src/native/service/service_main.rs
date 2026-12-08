@@ -51,10 +51,8 @@
 /// Where the landing a run serves writes the step it is inside.
 use crate::foundation::current_step_record::CurrentStepRecord;
 use crate::foundation::wrapper_names_old_and_new::COMMAND_WORD;
-use crate::landing::service_land::{
-    LandContext,
-    recover_instance,
-};
+use crate::landing::service_land_context::LandContext;
+use crate::landing::service_land_finish::recover_instance;
 use crate::service::service_journal::{
     DONE_RETAINED,
     prune_done,

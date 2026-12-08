@@ -21,7 +21,7 @@
 //! ```
 
 use crate::foundation::diagnostic_log::debug;
-use crate::landing::work_item_holding::BlockedVerdict;
+use crate::landing::work_item_holding_the_verdicts_and_the_promotion::BlockedVerdict;
 use crate::lfs::lfs_bounded_push::run_push_awaiting;
 use crate::push::auto_push::{
     AutoPushOutcome,

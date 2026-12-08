@@ -25,7 +25,7 @@
 //! carriesOwnMarker(text); isOwnUnitFile(path); removeSettled(path)
 //! ```
 
-use crate::landing::service_messages::ClientFailure;
+use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use std::path::{
     Path,
     PathBuf,

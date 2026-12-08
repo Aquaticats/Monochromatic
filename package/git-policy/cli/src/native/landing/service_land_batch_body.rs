@@ -15,7 +15,6 @@
 //! const outcomes = await landBatchBody(context, seq, requests, announce, timing, settings);
 //! ```
 
-use crate::landing::service_index_lock::Announcer;
 use crate::landing::service_land_attempt_after_the_move::finish_the_attempt;
 use crate::landing::service_land_attempt_batch_built::{
     WhatTheBatchBuilt,
@@ -40,6 +39,7 @@ use crate::landing::service_land_attempt_values::TheAttempt;
 use crate::landing::service_land_context::LandContext;
 use crate::landing::service_land_outcomes::Outcome;
 use crate::landing::service_land_settings::Settings;
+use crate::landing::the_names_of_the_index_lock::Announcer;
 use crate::service::service_protocol::{
     CommitRequest,
     FailureCode,

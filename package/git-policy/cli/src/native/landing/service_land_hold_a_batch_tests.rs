@@ -14,12 +14,12 @@ use super::{
     DropTheBatch,
     end_a_batch_the_write_never_started,
 };
-use crate::landing::service_index_lock::Announce;
 use crate::landing::service_land_context::LandContext;
 use crate::landing::service_scratch_ref_of_a_dropped_batch::{
     kept_ref,
     scratch_ref,
 };
+use crate::landing::the_names_of_the_index_lock::Announce;
 use crate::service::service_journal::{
     Intent,
     OPEN_EXTENSION,
@@ -136,7 +136,7 @@ fn end_the_batch(
     };
     let said: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
     let announce = |note: Announce| {
-        if let crate::landing::service_index_lock::Announce::Waiting(text) = note {
+        if let crate::landing::the_names_of_the_index_lock::Announce::Waiting(text) = note {
             said.lock().expect("lock").push(text);
         }
     };

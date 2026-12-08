@@ -82,24 +82,22 @@ use crate::landing::service_commit_the_answers_of_the_service::{
 /// Which end of the commit's scratch tree a submitted request leaves it to.
 use crate::landing::service_commit_tree_ownership::the_service_never_took;
 use crate::landing::service_commit_waiting_notices::submit_saying_where_it_stands;
-/// What a commit does when the service answers that the branch moved under it.
-pub use crate::landing::service_landed_aftermath::ServiceCommit;
-use crate::landing::service_messages::ClientFailure;
+use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::landing::service_prepare::{
-    NativeInputs,
     PrepareInputs,
+    prepare,
+};
+use crate::landing::service_prepare_ready_shapes::{
+    NativeInputs,
     Prepared,
     Ready,
-    prepare,
 };
 use crate::landing::service_pruned::{
     content_was_removed,
     reach_service_phase,
 };
-use crate::landing::service_replay::{
-    Retry,
-    conflict_result,
-};
+use crate::landing::service_replay::conflict_result;
+use crate::landing::service_replay_the_captured_change::Retry;
 use crate::policy::policy_checks::ShippedChecks;
 use crate::policy::policy_engine::StageRequest;
 use crate::repo_read::repository_facts::RepositoryFacts;

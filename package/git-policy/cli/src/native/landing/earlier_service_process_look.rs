@@ -124,16 +124,6 @@ use std::path::{
 };
 use std::time::Duration;
 
-/// What:
-///  The answers of the look,
-/// declared beside this file and served by it,
-/// so the paths its callers name stay the ones they named.
-pub use crate::landing::earlier_service_process_look_answers::{
-    Hold,
-    Holding,
-    ServiceLook,
-};
-
 /// The folder below the user's runtime directory that holds the sockets of the earlier units:
 /// the earlier data folder's name
 ///  (`ListenStream=%t/cli-git/%i.sock`,

@@ -16,10 +16,8 @@
 //! ```
 
 use super::*;
-use crate::landing::work_item::{
-    WorkItem,
-    WorkKind,
-};
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_record::WorkItem;
 use crate::repair::package_repair_relink::{
     RELINK_REFERENCE,
     SearchPathOfTheAdd,

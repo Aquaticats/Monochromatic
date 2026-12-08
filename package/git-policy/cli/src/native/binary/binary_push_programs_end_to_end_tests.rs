@@ -57,11 +57,11 @@ use super::support::{
     stderr_of,
 };
 use git_policy_cli::landing::service_work::work_directory;
-use git_policy_cli::landing::work_item::{
+use git_policy_cli::landing::work_item_kinds_and_their_names::WorkKind;
+use git_policy_cli::landing::work_item_record::WorkItem;
+use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
     HELD,
     PENDING,
-    WorkItem,
-    WorkKind,
     state_directory,
 };
 use git_policy_cli::service::service_fault::{
@@ -827,7 +827,10 @@ fn restart_a_push_of_a_pointer_with_no_transport_names_the_services_list_and_the
     stop_the_service(&world.fixture);
     // What the killed command would have done next: the approved record becomes runnable while no service runs to take it.
     assert!(
-        git_policy_cli::landing::work_item_holding::promote(work.as_path(), held[0].as_str()),
+        git_policy_cli::landing::work_item_holding_the_verdicts_and_the_promotion::promote(
+            work.as_path(),
+            held[0].as_str()
+        ),
         "the approved record is promoted"
     );
     assert!(
@@ -937,7 +940,10 @@ fn a7_a_value_only_the_service_holds_is_unset_for_a_push_that_carries_a_list_and
     );
     stop_the_service(&world.fixture);
     assert!(
-        git_policy_cli::landing::work_item_holding::promote(work.as_path(), held[0].as_str()),
+        git_policy_cli::landing::work_item_holding_the_verdicts_and_the_promotion::promote(
+            work.as_path(),
+            held[0].as_str()
+        ),
         "the approved record is promoted"
     );
     serve_the_service(&world.fixture, git_dir(&world).as_path());
@@ -1172,7 +1178,7 @@ fn a_merges_push_is_not_run_with_the_services_own_list_while_its_programs_travel
     //  a copy of the service's stream lags behind it, so no verdict of a control rests on one.
     let marker: WorkItem = a_marker_record(&world, head_of(&world).as_str());
     let marker_id: String = marker.id();
-    git_policy_cli::landing::work_item::enqueue(work.as_path(), &marker)
+    git_policy_cli::landing::work_item_enqueue::enqueue(work.as_path(), &marker)
         .expect("the marker record is queued");
     wait_until(
         "the service claimed the marker record of this queue",

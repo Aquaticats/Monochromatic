@@ -32,8 +32,8 @@ use crate::landing::service_landed_aftermath::{
     LandedAftermath,
     after_a_silent_or_failed_service,
 };
-use crate::landing::service_messages::ClientFailure;
-use crate::landing::service_prepare::{
+use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
+use crate::landing::service_prepare_ready_shapes::{
     NativeInputs,
     Ready,
 };

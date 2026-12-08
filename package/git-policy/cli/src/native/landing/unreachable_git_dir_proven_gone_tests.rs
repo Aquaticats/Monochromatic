@@ -38,10 +38,8 @@ use crate::landing::service_work::{
     Verdict,
 };
 use crate::landing::service_work_drains_awaiting::drain_planned_with_awaiting;
-use crate::landing::work_item::{
-    WorkItem,
-    WorkKind,
-};
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_record::WorkItem;
 use crate::push::push_retry::{
     RetryChange,
     Retrying,

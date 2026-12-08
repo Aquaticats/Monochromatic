@@ -31,7 +31,7 @@ use crate::commit::commit_transaction::{
 };
 use crate::foundation::random_id::random_uuid;
 use crate::landing::service_amend_replayed::AmendedCommit;
-use crate::landing::service_commit_args::opens_editor;
+use crate::landing::service_commit_args_editor_opening::opens_editor;
 use crate::landing::service_commit_input_notes_and_embedded_commit::{
     Embedded,
     arguments_after_subcommand,
@@ -39,7 +39,7 @@ use crate::landing::service_commit_input_notes_and_embedded_commit::{
     route_for_this_worktree,
     standard_input_for,
 };
-use crate::landing::service_replay::Captured;
+use crate::landing::service_replay_the_captured_change::Captured;
 use crate::service::service_client::ClientConfig;
 use crate::service::service_host_of_a_worktree::ServiceHost;
 use crate::service::service_server::Bind;

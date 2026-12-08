@@ -8,7 +8,7 @@
 
 use super::*;
 use crate::commit::commit_transaction::TransactionStop;
-use crate::landing::service_messages::DENYLIST;
+use crate::landing::service_messages_what_a_failure_gives_a_person::DENYLIST;
 use crate::landing::service_replay_the_word_pass::toplevel_of;
 use crate::policy::policy_events::PolicyEvent;
 use crate::service::service_protocol::LandedCapture;
@@ -1285,7 +1285,9 @@ fn a_private_index_that_is_gone_is_named_instead_of_read_as_the_empty_tree() {
         "the index is named: {text}"
     );
     assert!(
-        text.contains(crate::landing::service_messages::NOTHING_CHANGED),
+        text.contains(
+            crate::landing::service_messages_what_a_failure_gives_a_person::NOTHING_CHANGED
+        ),
         "nothing changed: {text}"
     );
     remove(world.root.as_path());

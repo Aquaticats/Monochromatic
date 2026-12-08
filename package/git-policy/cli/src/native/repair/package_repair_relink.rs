@@ -40,11 +40,9 @@
 use crate::foundation::diagnostic_log::debug;
 /// Import the client configuration every session of this wrapper reaches a service with.
 use crate::landing::service_commit_input_notes_and_embedded_commit::managed_client_config;
+use crate::landing::service_messages::render;
 /// Import the words and the rendering of a client's failure.
-use crate::landing::service_messages::{
-    ClientFailure,
-    render,
-};
+use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 /// Import the route a session's environment names.
 use crate::landing::service_route::route_from_environment;
 /// Import the directory the queue's states live in.
@@ -54,11 +52,13 @@ use crate::landing::service_work::work_directory;
 /// its pending state,
 /// the work to add,
 /// and the directory a state lives in.
-use crate::landing::work_item::{
+use crate::landing::work_item_enqueue::{
     Enqueued,
-    PENDING,
-    WorkItem,
     enqueue,
+};
+use crate::landing::work_item_record::WorkItem;
+use crate::landing::work_item_state_directories_and_claim_names::{
+    PENDING,
     state_directory,
 };
 /// Import the record's entry,

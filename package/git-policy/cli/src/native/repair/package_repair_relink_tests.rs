@@ -21,16 +21,20 @@ use crate::foundation::iso_time::now_iso;
 use crate::landing::claim_time::ClaimTime;
 use crate::landing::service_route::Route;
 use crate::landing::service_work::work_directory;
-use crate::landing::work_item::{
-    Claimed,
-    DONE,
+use crate::landing::work_item_claim_taking::claim_next_of;
+use crate::landing::work_item_enqueue::{
     Enqueued,
-    PENDING,
-    WorkItem,
-    WorkKind,
-    claim_next_of,
     enqueue,
-    settle,
+};
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_record::{
+    Claimed,
+    WorkItem,
+};
+use crate::landing::work_item_settling::settle;
+use crate::landing::work_item_state_directories_and_claim_names::{
+    DONE,
+    PENDING,
     state_directory,
 };
 use crate::repair::package_repair_relink_hand_over::handed_over;
@@ -80,7 +84,7 @@ fn no_service(
 /// A starter that starts nothing.
 fn nothing_to_set_up(
     _host: &crate::service::service_host_of_a_worktree::ServiceHost
-) -> Result<(), crate::landing::service_messages::ClientFailure> {
+) -> Result<(), crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure> {
     return Ok(());
 }
 
@@ -357,11 +361,13 @@ fn a_hand_over_starts_the_service_itself_when_nothing_listens() {
     };
     let router = |_git: &Path, _directory: &Path| return Some(route.clone());
     let asked: RefCell<Vec<PathBuf>> = RefCell::new(Vec::new());
-    let recording =
-        |asked_host: &ServiceHost| -> Result<(), crate::landing::service_messages::ClientFailure> {
-            asked.borrow_mut().push(asked_host.service_binary.clone());
-            return Ok(());
-        };
+    let recording = |asked_host: &ServiceHost| -> Result<
+        (),
+        crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure,
+    > {
+        asked.borrow_mut().push(asked_host.service_binary.clone());
+        return Ok(());
+    };
     let written: RelinkEntry = entry(destination.as_path());
     let _not_taken: NotTaken = hand_over_with(
         git_context().real_git.as_path(),

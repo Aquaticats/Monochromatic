@@ -19,7 +19,7 @@
 //! export const serviceStatus = (report: StatusReport): string => ...;
 //! ```
 
-use crate::landing::service_messages::STOP_THE_SERVICE_COMMAND;
+use crate::landing::service_messages_what_a_failure_gives_a_person::STOP_THE_SERVICE_COMMAND;
 use crate::service::service_address_of_a_worktree::socket_address_of;
 use crate::service::service_client_listen_and_ask_to_retire::Reached;
 use crate::service::service_instance::{

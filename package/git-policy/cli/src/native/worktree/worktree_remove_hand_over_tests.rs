@@ -24,10 +24,10 @@ use crate::landing::service_work::{
     Verdict,
     work_directory,
 };
-use crate::landing::work_item::{
+use crate::landing::work_item_enqueue::enqueue;
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_state_directories_and_claim_names::{
     PENDING,
-    WorkKind,
-    enqueue,
     state_directory,
 };
 use crate::shadow::shadow_pool::pool_root_for;
@@ -371,11 +371,11 @@ fn two_subvolumes_of_one_id_on_two_filesystems_are_two_records() {
     );
     assert_eq!(
         enqueue(work_directory(common.as_path()).as_path(), &first).expect("first enqueue"),
-        crate::landing::work_item::Enqueued::Added
+        crate::landing::work_item_enqueue::Enqueued::Added
     );
     assert_eq!(
         enqueue(work_directory(common.as_path()).as_path(), &second).expect("second enqueue"),
-        crate::landing::work_item::Enqueued::Added,
+        crate::landing::work_item_enqueue::Enqueued::Added,
         "a subvolume on another filesystem is its own work, whatever id it carries there"
     );
     remove(root.as_path());
@@ -415,13 +415,14 @@ fn a_claimed_record_whose_consumer_found_no_directory_is_deleted_here() {
     let item: WorkItem = removal_item(common.as_path(), parent_path.as_path(), id);
     let work: PathBuf = work_directory(common.as_path());
     enqueue(work.as_path(), &item).expect("the record");
-    let claimed: crate::landing::work_item::Claimed = crate::landing::work_item::claim_next_of(
-        work.as_path(),
-        &crate::landing::claim_time::ClaimTime::read(),
-        &[WorkKind::SubvolumeDelete],
-    )
-    .expect("claim")
-    .expect("the record is claimable");
+    let claimed: crate::landing::work_item_record::Claimed =
+        crate::landing::work_item_claim_taking::claim_next_of(
+            work.as_path(),
+            &crate::landing::claim_time::ClaimTime::read(),
+            &[WorkKind::SubvolumeDelete],
+        )
+        .expect("claim")
+        .expect("the record is claimable");
     assert_eq!(
         delete_subvolume_of(&claimed.item),
         Verdict::Done,
@@ -478,15 +479,20 @@ fn a_renamed_subvolume_whose_record_was_already_settled_is_deleted_here() {
     let item: WorkItem = removal_item(common.as_path(), parent_path.as_path(), id);
     let work: PathBuf = work_directory(common.as_path());
     enqueue(work.as_path(), &item).expect("the record");
-    let claimed: crate::landing::work_item::Claimed = crate::landing::work_item::claim_next_of(
+    let claimed: crate::landing::work_item_record::Claimed =
+        crate::landing::work_item_claim_taking::claim_next_of(
+            work.as_path(),
+            &crate::landing::claim_time::ClaimTime::read(),
+            &[WorkKind::SubvolumeDelete],
+        )
+        .expect("claim")
+        .expect("the record is claimable");
+    crate::landing::work_item_settling::settle(
         work.as_path(),
-        &crate::landing::claim_time::ClaimTime::read(),
-        &[WorkKind::SubvolumeDelete],
+        &claimed,
+        crate::landing::work_item_state_directories_and_claim_names::DONE,
     )
-    .expect("claim")
-    .expect("the record is claimable");
-    crate::landing::work_item::settle(work.as_path(), &claimed, crate::landing::work_item::DONE)
-        .expect("the service settles it before the rename");
+    .expect("the service settles it before the rename");
     hand_over_with(
         common.as_path(),
         &parent,
@@ -949,7 +955,11 @@ fn removal_records_for(
     for (name, _written) in crate::landing::work_item::entries_oldest_first(work.as_path(), PENDING)
     {
         let path: PathBuf =
-            crate::landing::work_item::state_directory(work.as_path(), PENDING).join(name.as_str());
+            crate::landing::work_item_state_directories_and_claim_names::state_directory(
+                work.as_path(),
+                PENDING,
+            )
+            .join(name.as_str());
         // What: `let ... else { continue }` is the language's early exit: the pattern is tried, and the block runs when it
         //       does not fit, so a file this control cannot read is skipped instead of ending the count.
         // Why: A queue can hold a record of another kind or one a kill cut short, and neither is this control's subject.
@@ -2032,7 +2042,7 @@ fn a_record_of_a_later_release_is_left_queued_for_it() {
     std::fs::write(by_kind.as_path(), unknown_kind.as_bytes())
         .expect("a record of a kind this build does not know");
     assert!(
-        crate::landing::work_item::claim_next(
+        crate::landing::work_item_claim_taking::claim_next(
             work.as_path(),
             &crate::landing::claim_time::ClaimTime::read()
         )
@@ -2055,7 +2065,7 @@ fn a_record_of_a_later_release_is_left_queued_for_it() {
     std::fs::write(by_kind.as_path(), newer_version.as_bytes())
         .expect("a record of a version this build does not know");
     assert!(
-        crate::landing::work_item::claim_next(
+        crate::landing::work_item_claim_taking::claim_next(
             work.as_path(),
             &crate::landing::claim_time::ClaimTime::read()
         )
@@ -2077,7 +2087,7 @@ fn a_record_of_a_later_release_is_left_queued_for_it() {
     // A record that is no record at all is still settled where nothing reads it again.
     std::fs::write(by_kind.as_path(), b"this is not a record\n").expect("a file that is no record");
     assert!(
-        crate::landing::work_item::claim_next(
+        crate::landing::work_item_claim_taking::claim_next(
             work.as_path(),
             &crate::landing::claim_time::ClaimTime::read()
         )
@@ -2222,15 +2232,20 @@ fn a_removal_whose_own_destroy_is_refused_leaves_the_delete_queued_for_a_round()
     let item: WorkItem = removal_item(common.as_path(), parent_path.as_path(), id);
     let work: PathBuf = work_directory(common.as_path());
     enqueue(work.as_path(), &item).expect("the record");
-    let claimed: crate::landing::work_item::Claimed = crate::landing::work_item::claim_next_of(
+    let claimed: crate::landing::work_item_record::Claimed =
+        crate::landing::work_item_claim_taking::claim_next_of(
+            work.as_path(),
+            &crate::landing::claim_time::ClaimTime::read(),
+            &[WorkKind::SubvolumeDelete],
+        )
+        .expect("claim")
+        .expect("the record is claimable");
+    crate::landing::work_item_settling::settle(
         work.as_path(),
-        &crate::landing::claim_time::ClaimTime::read(),
-        &[WorkKind::SubvolumeDelete],
+        &claimed,
+        crate::landing::work_item_state_directories_and_claim_names::DONE,
     )
-    .expect("claim")
-    .expect("the record is claimable");
-    crate::landing::work_item::settle(work.as_path(), &claimed, crate::landing::work_item::DONE)
-        .expect("a round looked before the rename and settled a delete it found nothing for");
+    .expect("a round looked before the rename and settled a delete it found nothing for");
     // A subvolume inside the one being removed is a reason the kernel refuses its destroy, and one that lasts while it stands.
     let nested: PathBuf = made.join("nested");
     subvolume_create_at(nested.as_path()).expect("a subvolume inside the one being removed");
@@ -2266,13 +2281,14 @@ fn a_removal_whose_own_destroy_is_refused_leaves_the_delete_queued_for_a_round()
         nested.as_path(),
     )
     .expect("the subvolume inside it is destroyed");
-    let queued: crate::landing::work_item::Claimed = crate::landing::work_item::claim_next_of(
-        work.as_path(),
-        &crate::landing::claim_time::ClaimTime::read(),
-        &[WorkKind::SubvolumeDelete],
-    )
-    .expect("claim")
-    .expect("the queued delete is claimable");
+    let queued: crate::landing::work_item_record::Claimed =
+        crate::landing::work_item_claim_taking::claim_next_of(
+            work.as_path(),
+            &crate::landing::claim_time::ClaimTime::read(),
+            &[WorkKind::SubvolumeDelete],
+        )
+        .expect("claim")
+        .expect("the queued delete is claimable");
     assert_eq!(
         delete_subvolume_of(&queued.item),
         Verdict::Done,
@@ -2290,12 +2306,12 @@ fn a_failed_record_that_is_a_named_pipe_is_answered_at_once() {
     let common: PathBuf = root.join("common");
     let failed: PathBuf = state_directory(
         work_directory(common.as_path()).as_path(),
-        crate::landing::work_item::FAILED,
+        crate::landing::work_item_state_directories_and_claim_names::FAILED,
     );
     crate::foundation::private_storage::create_private_directory_all(failed.as_path())
         .expect("the failed folder");
     let record: PathBuf = failed.join(
-        crate::landing::work_item::WorkItem {
+        crate::landing::work_item_record::WorkItem {
             kind: WorkKind::SubvolumeDelete,
             repository: PathBuf::new(),
             git_dir: PathBuf::new(),

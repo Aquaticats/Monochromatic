@@ -10,10 +10,8 @@
 //! ```
 
 use super::*;
-use crate::landing::service_land::{
-    LandContext,
-    land_batch,
-};
+use crate::landing::service_land::land_batch;
+use crate::landing::service_land_context::LandContext;
 use crate::service::service_client_listen_and_ask_to_retire::read_message;
 use crate::service::service_fault::hooks;
 use crate::service::service_journal::{

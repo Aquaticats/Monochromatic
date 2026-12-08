@@ -28,10 +28,8 @@ use crate::landing::service_claim_watch::{
 };
 use crate::landing::service_retry::RETRY_SLACK;
 use crate::landing::service_work_run_round::run_planned_round;
-use crate::landing::work_item::{
-    WorkKind,
-    enqueue,
-};
+use crate::landing::work_item_enqueue::enqueue;
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
 use crate::push::push_failure_notice::{
     notice_directory,
     push_failures,
@@ -1407,7 +1405,11 @@ fn a_failed_push_of_a_branch_that_exists_is_not_settled_as_a_gone_branch() {
         "the push is planned again, because main is still there"
     );
     assert!(
-        names_in(work.as_path(), crate::landing::work_item::DONE).is_empty(),
+        names_in(
+            work.as_path(),
+            crate::landing::work_item_state_directories_and_claim_names::DONE
+        )
+        .is_empty(),
         "and it is not settled as done"
     );
     let record: String = std::fs::read_dir(notice_directory(git_dir.as_path()))
@@ -1511,7 +1513,8 @@ fn names_in(
     work: &Path,
     state: &str,
 ) -> Vec<String> {
-    let directory: PathBuf = crate::landing::work_item::state_directory(work, state);
+    let directory: PathBuf =
+        crate::landing::work_item_state_directories_and_claim_names::state_directory(work, state);
     let mut names: Vec<String> = std::fs::read_dir(directory.as_path())
         .into_iter()
         .flatten()
@@ -1611,7 +1614,10 @@ fn deleted_branch_world(
 /// sorted.
 fn settled_names(work: &Path) -> Vec<String> {
     let done: PathBuf =
-        crate::landing::work_item::state_directory(work, crate::landing::work_item::DONE);
+        crate::landing::work_item_state_directories_and_claim_names::state_directory(
+            work,
+            crate::landing::work_item_state_directories_and_claim_names::DONE,
+        );
     let mut names: Vec<String> = std::fs::read_dir(done.as_path())
         .into_iter()
         .flatten()
@@ -2560,13 +2566,13 @@ fn claim_as_a_dead_service_did(
     let work: PathBuf = work_directory(stage.repo.join(".git").as_path());
     let id: String = push_record_id(commit);
     let last_renewal: ClaimTime = ClaimTime::read().rewound(age);
-    let claimed: PathBuf = work
-        .join("claimed")
-        .join(crate::landing::work_item::claim_file_name(
+    let claimed: PathBuf = work.join("claimed").join(
+        crate::landing::work_item_state_directories_and_claim_names::claim_file_name(
             id.as_str(),
             "0123456789abcdef0123456789abcdef",
             &last_renewal,
-        ));
+        ),
+    );
     std::fs::create_dir_all(work.join("claimed")).expect("the claimed directory");
     std::fs::rename(work.join("pending").join(id), claimed.as_path())
         .expect("claimed by the service that died");
@@ -3691,12 +3697,19 @@ fn the_words_of_an_accepted_push_whose_record_was_refused_are_said_and_it_is_not
         "the push was accepted, so its words exist"
     );
     assert!(
-        names_in(work.as_path(), crate::landing::work_item::DONE).is_empty(),
+        names_in(
+            work.as_path(),
+            crate::landing::work_item_state_directories_and_claim_names::DONE
+        )
+        .is_empty(),
         "an item is done although no record of it exists"
     );
     // The words the record refused are in the service journal, which this process writes on the round's worker thread and cannot
     //  read back; the run's stderr holds them. What the work item says is asserted here: it is not done.
-    let failed: Vec<String> = names_in(work.as_path(), crate::landing::work_item::FAILED);
+    let failed: Vec<String> = names_in(
+        work.as_path(),
+        crate::landing::work_item_state_directories_and_claim_names::FAILED,
+    );
     assert_eq!(
         failed.len(),
         1,
@@ -3745,14 +3758,25 @@ fn a_refused_push_whose_record_was_refused_is_not_settled_and_its_words_are_said
         "the server refused the push, so its words exist"
     );
     assert!(
-        names_in(work.as_path(), crate::landing::work_item::DONE).is_empty(),
+        names_in(
+            work.as_path(),
+            crate::landing::work_item_state_directories_and_claim_names::DONE
+        )
+        .is_empty(),
         "a refused push is settled as done"
     );
     assert!(
-        names_in(work.as_path(), crate::landing::work_item::FAILED).is_empty(),
+        names_in(
+            work.as_path(),
+            crate::landing::work_item_state_directories_and_claim_names::FAILED
+        )
+        .is_empty(),
         "a refusal nothing recorded is settled as failed, and nothing tries it again"
     );
-    let claimed: Vec<String> = names_in(work.as_path(), crate::landing::work_item::CLAIMED);
+    let claimed: Vec<String> = names_in(
+        work.as_path(),
+        crate::landing::work_item_state_directories_and_claim_names::CLAIMED,
+    );
     assert!(
         claimed.iter().any(|name| {
             return name.contains(&stage.landed);

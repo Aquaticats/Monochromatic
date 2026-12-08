@@ -32,12 +32,12 @@ use crate::landing::held_commit_words::{
     waiting,
 };
 use crate::landing::landed_summary::short_name;
-use crate::landing::service_index_lock::{
+use crate::landing::service_land_context::LandContext;
+use crate::landing::service_land_outcomes::Outcome;
+use crate::landing::the_names_of_the_index_lock::{
     Announce,
     Announcer,
 };
-use crate::landing::service_land_context::LandContext;
-use crate::landing::service_land_outcomes::Outcome;
 use crate::service::service_journal::{
     Intent,
     OPEN_EXTENSION,

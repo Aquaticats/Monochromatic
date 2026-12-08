@@ -146,9 +146,6 @@ fn unlink_file(path: &Path) -> std::io::Result<()> {
     return std::fs::remove_file(path);
 }
 
-pub use crate::foundation::private_storage::rename_noreplace;
-pub use crate::foundation::rename_that_never_replaces::rename_unsupported;
-
 /// Whether a failed hard link means the filesystem makes none (link(2):
 /// `EPERM`),
 /// not that the lock exists or storage failed.

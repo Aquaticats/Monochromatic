@@ -23,7 +23,7 @@
 
 use crate::foundation::diagnostic_log::debug;
 use crate::landing::service_work::Verdict;
-use crate::landing::work_item::WorkItem;
+use crate::landing::work_item_record::WorkItem;
 use crate::transaction::transaction_git::{
     GitContext,
     GitOutput,

@@ -15,7 +15,7 @@
 //! const words = await branchIsGoneWords(git, item);
 //! ```
 
-use crate::landing::work_item::WorkItem;
+use crate::landing::work_item_record::WorkItem;
 use crate::push::auto_push_single_flight::PushGit;
 
 /// What:

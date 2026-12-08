@@ -73,7 +73,7 @@ pub use super::push_retry_waiting_branches::{
     Retrying,
 };
 /// Import the push item a plan pushes again.
-use crate::landing::work_item::WorkItem;
+use crate::landing::work_item_record::WorkItem;
 /// Import the plan on disk:
 /// what a start reads,
 /// and what the workers write.
