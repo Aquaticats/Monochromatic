@@ -2702,6 +2702,73 @@ function allowLine({ line, oldFolder, sourceFolder, placements, links, oldSource
   const oldPath: string = `src/${sourceFolder}`;
   if (!line.includes(oldPath,)) return undefined;
   const words: readonly string[] = line.split(' ',);
+  /**
+   The target folders this move writes, each once.
+   */
+  const eachTarget: readonly string[] = targetsOf({ placements, },);
+  /**
+   The folders each target folder's moved files use after the move, which a `missing-link` line is rewritten by.
+   */
+  const usedByTarget: ReadonlyMap<string, ReadonlySet<string>> = foldersUsed({
+    placements,
+    newSourceText,
+    oldFolder,
+  },);
+  if (words[0] === 'missing-link' && words[2] === '->' && words[3] === oldPath) {
+    /**
+     The folder the missing link stands for, which the line names first.
+     */
+    const other: string = words[1] ?? '';
+    /**
+     The folder the link comes from, as its path under `src/` is written.
+     */
+    const folder: string = other.replace(/^src\//u, '',);
+    /**
+     The target folders whose files that folder uses, and whose link the move has not written.
+     */
+    const open: readonly string[] = eachTarget.filter(function usedHere(target): boolean {
+      if (!usesFolder({
+        newSourceText,
+        folder,
+        target,
+        modulePaths,
+      },)) return false;
+      return !links.some(function linkHere(link): boolean {
+        return link.to === `${other}/uses/${target}`;
+      },);
+    },);
+    return {
+      lines: open.map(function one(target): string {
+        return `missing-link ${other} -> src/${folderPaths.get(target,) ?? target}`;
+      },),
+      added: [],
+    };
+  }
+  if (words[0] === 'missing-link' && words[2] === '->' && words[1] === oldPath) {
+    /**
+     The folder the moved folder's files use, as the line names it last.
+     */
+    const other: string = words[3] ?? '';
+    /**
+     The folder that use is made of, as its path under `src/` is written.
+     */
+    const folder: string = other.replace(/^src\//u, '',);
+    /**
+     The target folders whose files use that folder, and whose link the move has not written.
+     */
+    const open: readonly string[] = eachTarget.filter(function usedHere(target): boolean {
+      if (usedByTarget.get(target,)?.has(folder,) !== true) return false;
+      return !links.some(function linkHere(link): boolean {
+        return link.to === `src/${folderPaths.get(target,) ?? target}/uses/${folder}`;
+      },);
+    },);
+    return {
+      lines: open.map(function one(target): string {
+        return `missing-link src/${folderPaths.get(target,) ?? target} -> ${other}`;
+      },),
+      added: [],
+    };
+  }
   if (words[0] === 'missing-link' && words[2] === oldPath) {
     const folder: string = wordOf({ words, position: 1, },).replace(/^src\//u, '',);
     const targets: readonly string[] = targetsOf({ placements, },).filter(function usedHere(target): boolean {

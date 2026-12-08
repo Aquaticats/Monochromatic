@@ -754,6 +754,8 @@ path = "src/native/main.rs"
       'link src/native/source_folder/uses/testing not-a-source-folder',
       'uses src/native/reader_folder -> src/native/split_folder',
       'uses src/native/split_folder -> src/native/reader_folder',
+      'missing-link src/native/reader_folder -> src/native/split_folder',
+      'missing-link src/native/split_folder -> src/native/reader_folder',
       '',
     ].join('\n',),
   );
@@ -1161,8 +1163,8 @@ await describe({
         /**
          The two lists: the allow list's key renamed, and the published-name key renamed in place.
          */
-        expect(report.allowList?.beforeLines,).toBe(3,);
-        expect(report.allowList?.afterLines,).toBe(3,);
+        expect(report.allowList?.beforeLines,).toBe(5,);
+        expect(report.allowList?.afterLines,).toBe(5,);
         expect(report.allowList?.renamed.map(function renamed(line): string {
           return line.to.join(' | ',);
         },),).toEqual(['link src/native/target_folder/uses/testing not-a-source-folder',],);
@@ -1771,6 +1773,35 @@ await describe({
         expect(commits[0],).toContain('src/native/target_two/mod.rs',);
         expect(commits[0],).toContain('src/native/split_folder/mod.rs',);
         expect(commits[0],).toContain('doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md',);
+      },
+    },),
+
+    it({
+      name: 'rewrites a `missing-link` line at either end of a folder that goes to several target folders',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/split_folder',
+          message: 'refactor(cli): the fixture\'s split folder moves whole',
+        },),);
+        const allowList: string = await readFile(
+          join(
+            fixture.root,
+            'layout-allow-list',
+            'folder-rule.txt',
+          ),
+          'utf8',
+        );
+        const missing: readonly string[] = allowList.split('\n',).filter(function isMissing(line): boolean {
+          return line.startsWith('missing-link ',);
+        },);
+        /**
+         The two `missing-link` lines, each of whose links the move wrote: the reading answers them with no line, so the
+         finding they tolerated is gone, and no line names the folder that no longer stands.
+         */
+        expect(missing,).toEqual([],);
+        expect(allowList,).not.toContain('src/native/split_folder',);
       },
     },),
 
