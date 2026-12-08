@@ -8,7 +8,7 @@ use crate::service::service_instance_fixture_test_support::{
     Machine,
     machine,
 };
-use crate::testing::test_support::remove;
+use crate::testing::disposable_test_folders::remove;
 use std::path::PathBuf;
 
 /// An instance name the controls remove the files of.

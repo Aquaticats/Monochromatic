@@ -68,10 +68,6 @@ use crate::command::command_stash::{
     stash_changes_state,
 };
 use crate::command::command_worktree::worktree_removal;
-pub(crate) use crate::command::rule_linked_worktree_entry_messages::{
-    entry_in_the_way_message,
-    untracked_file_message,
-};
 use crate::command::rule_linked_worktree_messages::main_worktree_message;
 use crate::command::rule_linked_worktree_messages::outside_worktree_message;
 use crate::command::rule_shared_remote::{

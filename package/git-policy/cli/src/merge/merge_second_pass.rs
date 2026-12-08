@@ -54,10 +54,7 @@ use crate::merge::merge_second_pass_verdicts::Left;
 use crate::merge::merge_second_pass_verdicts::Merged;
 use crate::merge::merge_second_pass_verdicts::Verdict;
 use crate::merge::merge_second_pass_verdicts::shared_plain_mode;
-/// Whether a stage is binary or too large stays the pass's own question,
-/// asked of the file that holds the limits;
-/// named here so `merge_isolation_carry_layers.rs` keeps its import path.
-pub(crate) use crate::merge::merge_second_pass_verdicts::unfit;
+use crate::merge::merge_second_pass_verdicts::unfit;
 use crate::merge::word_merge::WordMerge;
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_message_text;
 use std::collections::BTreeMap;

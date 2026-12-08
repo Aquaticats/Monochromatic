@@ -22,12 +22,12 @@ use crate::service::service_instance::{
     instance_of,
     socket_for,
 };
-use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
+use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
 use std::ffi::OsStr;
 
 const GIT: &str = "/usr/bin/git";
@@ -82,7 +82,7 @@ fn session_runtime_directory() -> PathBuf {
         runtime.display(),
         runtime.as_os_str().len()
     );
-    crate::testing::test_support::track_for_this_thread(runtime.as_path());
+    crate::testing::disposable_test_folders::track_for_this_thread(runtime.as_path());
     return runtime;
 }
 
@@ -153,7 +153,7 @@ fn a_runtime_directory_too_long_for_a_socket_path_is_routed_at_its_abstract_name
         "x".repeat(40)
     ));
     std::fs::create_dir_all(&runtime).expect("a runtime directory no socket path can name");
-    crate::testing::test_support::track_for_this_thread(runtime.as_path());
+    crate::testing::disposable_test_folders::track_for_this_thread(runtime.as_path());
     let mut machine: Machine = machine("route-abstract");
     machine.runtime = runtime;
     let instance: String = instance_of(machine.git_dir.as_path());
@@ -427,14 +427,14 @@ fn the_worktree_git_directory_keeps_a_path_that_is_not_text() {
     let root: PathBuf = fixture("route-git-dir-not-utf8");
     let repo: PathBuf = root.join(std::ffi::OsString::from_vec(b"rep\xefo".to_vec()));
     std::fs::create_dir(repo.as_path()).expect("repository directory");
-    crate::testing::test_support::git(
+    crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["init", "--quiet", "--initial-branch=main"],
     );
     // Global options name the repository, so the in-process reader leaves the answer to Git.
     let context: GitContext = GitContext {
         real_git: PathBuf::from(GIT),
-        overlay: crate::testing::test_support::isolated_overlay(),
+        overlay: crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay(),
         global_prefix: vec![
             std::ffi::OsString::from("--git-dir"),
             repo.join(".git").into_os_string(),
@@ -466,7 +466,7 @@ fn the_worktree_git_directory_keeps_a_trailing_space_or_line_feed() {
         let worktree: PathBuf = root.join(format!("worktree-{label}"));
         std::fs::create_dir(worktree.as_path()).expect("worktree directory");
         let metadata: PathBuf = root.join(name);
-        crate::testing::test_support::git(
+        crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
             root.as_path(),
             &[
                 "init",
@@ -479,7 +479,7 @@ fn the_worktree_git_directory_keeps_a_trailing_space_or_line_feed() {
         );
         let context: GitContext = GitContext {
             real_git: PathBuf::from(GIT),
-            overlay: crate::testing::test_support::isolated_overlay(),
+            overlay: crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay(),
             global_prefix: vec![
                 std::ffi::OsString::from("--git-dir"),
                 metadata.clone().into_os_string(),
@@ -627,7 +627,7 @@ fn a_runtime_directory_too_long_for_a_path(tag: &str) -> PathBuf {
     std::fs::create_dir_all(&base).expect("the scratch directory");
     let holder: PathBuf = base.join(format!("{tag}-{}", std::process::id()));
     std::fs::create_dir_all(&holder).expect("the holder of the runtime directory");
-    crate::testing::test_support::track_for_this_thread(holder.as_path());
+    crate::testing::disposable_test_folders::track_for_this_thread(holder.as_path());
     let longest: usize = crate::service::service_instance::longest_runtime_directory(&instance_of(
         Path::new("/nonexistent/instance-vector"),
     ));

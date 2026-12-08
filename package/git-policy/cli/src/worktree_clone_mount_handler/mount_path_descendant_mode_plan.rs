@@ -41,8 +41,8 @@ use super::mount_path_descendant_mode_properties::{
 };
 use super::mount_path_descendant_mode_refusals::MountPathDescendantFailure;
 use crate::worktree_clone_mount_handler::handler_mode_arguments_requests::MountPathDescendantRequest;
-use crate::worktree_clone_mount_handler::record_checkout_mode::read_record;
 use crate::worktree_clone_mount_handler::record_checkout_mode_record::RecordedCheckout;
+use crate::worktree_clone_mount_handler::record_checkout_mode_record_file::read_record;
 use crate::worktree_clone_mount_handler::sweep_dataset_facts::{
     CloneObjectFacts,
     value_of,

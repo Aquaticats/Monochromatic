@@ -103,14 +103,8 @@ pub struct Pruned {
     /// the stand-ins and the `.git` copy it hands over are its own.
     pub taken_over: usize,
 }
-
-/// The trash a step sets directories aside into,
-/// the way it is made,
-/// and the moves in and out of it.
-pub(crate) use crate::worktree::worktree_trash_set_aside::{
-    Trash,
-    make_trash,
-};
+use crate::worktree::worktree_trash_set_aside::Trash;
+use crate::worktree::worktree_trash_set_aside::make_trash;
 
 /// What:
 ///  The paths of the snapshot that are never left out,

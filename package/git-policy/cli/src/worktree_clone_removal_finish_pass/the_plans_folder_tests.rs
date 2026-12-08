@@ -13,7 +13,7 @@
 //! expect(TheLivePlansFolder.look(folder)).toEqual({ kind: 'no-folder' });
 //! ```
 
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use crate::worktree_clone_removal_finish_pass::the_plans_folder::{
     FolderLook,
     TheLivePlansFolder,

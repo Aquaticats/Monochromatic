@@ -17,10 +17,8 @@
 //! const present = stagedDeletions.filter((path) => existsSync(join(repositoryRoot, path)));
 //! ```
 
-use crate::commit::commit_selection_staging::{
-    ITEMS_BYTES_LIMIT,
-    excludes_paths,
-};
+use crate::commit::commit_selection_staging_element_words::excludes_paths;
+use crate::commit::commit_selection_staging_selection::ITEMS_BYTES_LIMIT;
 use crate::commit::private_index_request::caller_pathspec_request;
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::{
     os_from_path_bytes,

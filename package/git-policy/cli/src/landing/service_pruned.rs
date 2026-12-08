@@ -62,16 +62,6 @@ use std::sync::atomic::{
 /// The layout of the captured invocation a request was prepared from.
 use crate::commit::capture_invocation::InvocationLayout;
 
-/// The walk over a batch's trees,
-/// its ending and its cost,
-/// for the controls that judge them.
-#[cfg(test)]
-pub(super) use super::service_pruned_tree_closures::{
-    ClosureEnd,
-    ClosureWalk,
-    walk_tree_closures,
-};
-
 /// Counts how often this process reached `ServiceStaged`,
 /// which numbers the marker files of a commit prepared again.
 static STAGED_REACHED: AtomicU64 = AtomicU64::new(0);

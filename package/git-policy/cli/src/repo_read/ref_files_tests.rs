@@ -3,14 +3,16 @@
 //!  and every spelling it does not recognise is left to Git.
 
 use super::*;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
+    remove,
+};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,
-    git_text,
-    remove,
-    repository,
 };
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_text;
 use std::path::PathBuf;
 use std::process::Output;
 

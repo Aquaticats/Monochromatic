@@ -33,7 +33,7 @@ use crate::mount_namespace_scan::mount_namespace_tasks::{
     RootIdentity,
     ThreadAt,
 };
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use std::path::{
     Path,
     PathBuf,

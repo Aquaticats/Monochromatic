@@ -16,7 +16,7 @@
 //! const dead = await deadCopyOwner(); // { pid, birthIdentity, pidNamespace } of a killed child
 //! ```
 
-use crate::testing::test_support::spawn_owned;
+use crate::testing::test_process_owner::spawn_owned;
 use std::process::Command;
 
 /// What:

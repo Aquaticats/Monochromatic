@@ -27,12 +27,12 @@ use crate::commit::commit_form_refusal_from_git::{
     ask_git,
 };
 use crate::commit::rule_commit_region_git_refuses::form_git_refuses;
+use crate::testing::disposable_test_folders::fixture;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::{
-    fixture,
-    git,
     git_context,
     git_text,
-    repository,
 };
 use std::ffi::OsString;
 use std::path::{

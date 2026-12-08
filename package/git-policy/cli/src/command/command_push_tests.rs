@@ -35,9 +35,9 @@ use crate::command::command_test_support::{
     git_status,
     os_arguments,
     output_text,
-    remove,
     repository_with_tracked_file,
 };
+use crate::testing::disposable_test_folders::remove;
 use std::path::{
     Path,
     PathBuf,

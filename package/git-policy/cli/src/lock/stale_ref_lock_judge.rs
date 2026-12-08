@@ -46,6 +46,8 @@ use crate::lock::stale_ref_lock_judge_environment::{
     boot_time,
     newest_time,
 };
+use crate::lock::stale_ref_lock_judge_limits::LOCAL_FILE_SYSTEMS;
+use crate::lock::stale_ref_lock_judge_limits::MARGIN;
 use crate::lock::stale_ref_lock_judge_words::{
     looks_older_than_boot,
     process_state_words,
@@ -69,11 +71,6 @@ use std::time::{
     Duration,
     SystemTime,
 };
-
-/// The file system types a lock may sit on,
-/// which the abandoned-lock proof reads as well.
-pub(crate) use crate::lock::stale_ref_lock_judge_limits::LOCAL_FILE_SYSTEMS;
-use crate::lock::stale_ref_lock_judge_limits::MARGIN;
 
 /// The evidence a judgement may use,
 /// and the limits of what it can see.

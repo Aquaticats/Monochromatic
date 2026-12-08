@@ -60,9 +60,6 @@
 //! and the test-only callback a control installs at it,
 //! are `subvolume_sync_directory_visit.rs`;
 //! the dispatch of one source child by its type is `subvolume_sync_source_child.rs`.
-
-#[cfg(test)]
-pub(crate) use super::subvolume_sync_directory_visit::watch_entries;
 use crate::subvolume::subvolume_error::{
     Interrupt,
     MigrateError,

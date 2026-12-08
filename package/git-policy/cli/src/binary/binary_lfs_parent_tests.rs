@@ -20,16 +20,16 @@ use super::lfs_pre_push::{
     world,
     wrapped,
 };
-use super::support::{
-    Fixture,
+use super::support::path_of_a_folder_that_links_only;
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{
     Observed,
-    REAL_GIT,
-    executable,
-    fixture,
     observe,
-    path_of_a_folder_that_links_only,
-    stderr_of,
 };
+use crate::support_program_names_and_time_bound::REAL_GIT;
+use crate::support_running_a_command_and_reading_the_answer::stderr_of;
 use std::ffi::OsString;
 use std::path::Path;
 
@@ -309,12 +309,12 @@ fn a_bare_push_and_a_directory_option_select_the_remote_branch_and_directory() {
         fixture.root.join("bin/git-lfs").as_path(),
         source.as_bytes(),
     );
-    super::support::git(
+    crate::support_running_a_command_and_reading_the_answer::git(
         &fixture,
         world.repo.as_path(),
         &["config", "branch.main.remote", "origin"],
     );
-    super::support::git(
+    crate::support_running_a_command_and_reading_the_answer::git(
         &fixture,
         world.repo.as_path(),
         &["config", "push.default", "current"],

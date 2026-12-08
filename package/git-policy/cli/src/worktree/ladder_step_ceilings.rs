@@ -28,7 +28,7 @@ use crate::service::wait_ceilings::{
     LADDER_CHECKOUT_CEILING,
     LADDER_READ_TREE_CEILING,
 };
-use crate::transaction::transaction_git::subcommand_of;
+use crate::transaction::transaction_git_step_words::subcommand_of;
 use crate::worktree::checkout_workers::is_fallback_checkout;
 use std::ffi::OsString;
 use std::time::Duration;

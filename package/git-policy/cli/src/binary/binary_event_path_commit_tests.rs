@@ -20,19 +20,23 @@ use super::commit::{
     keep_maintenance_in_the_foreground,
     remove_settled,
 };
-use super::support::in_a_fixture_root_taking_any_name;
 use super::support::{
-    Fixture,
-    Observed,
     bounded_for,
-    fixture,
-    git,
+    wrapper_first_path,
+};
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_directories::in_a_fixture_root_taking_any_name;
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::{
+    Observed,
     observe,
+    without_wait_notices,
+};
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
     porcelain,
     repository,
     stderr_of,
-    without_wait_notices,
-    wrapper_first_path,
 };
 use std::ffi::{
     OsStr,
