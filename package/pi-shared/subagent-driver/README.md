@@ -668,7 +668,8 @@ and each is explained beside its value in `src/the-pi-plugins-rebuild-unit.ts`:
   the same value as `MemoryMax`,
   so the pass's whole allowance is twice what the measurement sized,
   and a build that ran away cannot page the machine out:
-  on 2026-12-08 two rounds' units with a memory cap and no swap cap held 77.4 and 87.6 GiB of swap,
+  on 2026-12-08 two rounds' units with a memory cap and no swap cap held a swap peak of `90G` and `77.4G`,
+  each as its unit's own closing line in the user manager's journal printed it,
   and `systemd-oomd` killed both whole
   (`doc/troubleshooting/systemd-oomd-kills-a-whole-unit-that-swaps-past-its-memory-cap.md`).
 - `OOMPolicy=continue`,
@@ -2222,9 +2223,13 @@ as `--property=` words of `systemd-run`:
   and no second number exists
   (`swapCapOf` in `src/unit-command-of-a-run.ts`).
   A memory cap with no swap cap is no cap:
-  on 2026-12-08 at 13:39 two rounds' units capped at 8 GiB held 77.4 and 87.6 GiB of swap,
+  on 2026-12-08 at 13:39 two rounds' units capped at 8 GiB reached a swap peak of `90G` and `77.4G`,
+  each as its unit's own closing line in the user manager's journal printed it
+  (`journalctl --user --output=cat --since "2026-12-08 13:30" --until "2026-12-08 13:45"`),
   and `systemd-oomd` killed both units whole,
   each a run of more than two hours.
+  The machine's own lines of that moment name a memory total of 66,219,859,968 bytes (61.7 GiB)
+  and a swap total of 203,658,616,832 bytes (189.7 GiB).
   The same moment's fifteen healthy rounds' units held 0.0 to 0.3 GiB of swap each.
 - `--property=OOMPolicy=continue`,
   so the kernel's kill of one process of the unit,
@@ -2239,6 +2244,11 @@ as `--property=` words of `systemd-run`:
 - `--property=CPUQuota=<the run's --cpu, in percent>`,
   `--property=TasksMax=<the run's --tasks>`,
   and `--property=IOWeight=10`.
+
+The scopes the run's agent starts are cgroups of their own,
+which the unit's words never reach,
+so the frames tell it to give each one `MemorySwapMax` at its `MemoryMax` value
+(the troubleshooting record's section "A scope a round makes caps its swap too").
 
 No `OOMScoreAdjust=` is set:
 the kernel picks the process holding the most memory,
@@ -5843,6 +5853,21 @@ or in the provider's own store.
 `wall-clock`,
 `driver-failed`,
 `model-error` and `pi-not-stopped` exit non-zero after writing the summary.
+
+A Pi that leaves by a signal in the middle of a run ends it as `pi-exited`,
+with the signal in the summary's `piExit.signal` and no `code`,
+because a killed process has no exit code.
+The watch is what reads it:
+`connection.hasExited()` in `progressAgainstLimits` (`src/watch-pi-run.ts`) ends the run as `pi-exited`,
+and `src/what-a-run-leaves-behind-when-it-ends.ts` carries `connection.exitDetails()` into the summary.
+The kernel ends one process that way when the unit is at both caps,
+and it picks the one holding the most memory,
+resident and swapped,
+which is the command that ran away rather than the driver or Pi.
+No test kills a real Pi by a signal:
+the package's own stand-in host has the scenario `ends-by-a-signal`,
+whose Pi starts its turn and then ends itself by `SIGKILL`,
+and `drive-pi-subagent.unit.test.ts` reads the summary it leaves.
 
 `empty-answer` is that same turn with a last assistant message that held no words:
 a model that answers with no text,
