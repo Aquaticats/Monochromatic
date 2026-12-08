@@ -82,9 +82,9 @@ export function roundOne({
  Round 6, `refactor/git-policy-cli-split-flat-re-exports`: step 6's deletion of the flat re-exports.
 
  Two lines are no re-export of another file's name and are not counted: a line inside a string, raw string, character
- literal or comment, which is the text a fixture is given or a note about it rather than a statement, and a re-export of
- the names of a module this file declares with a body of its own at the level the line stands at, which names no other
- file and cannot go.
+ literal or comment, which is the text a fixture is given or a note about it rather than a statement, and a path that
+ stays inside the module bodies this file declares around the line, which names no other file and cannot go. The rule
+ for the second is in `reExportsANameOfAnInlineModule`'s own doc.
 
  @param sources - the crate's sources, read once for every predicate
 

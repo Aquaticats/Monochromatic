@@ -104,39 +104,57 @@ moved or added.
 
 ## The rule an inline module is read by
 
-`moduleShapeOf` (`bin/the-crate-split-rounds-left-code-scans.ts`) reads every `mod` declaration the code writes,
+`moduleShapeOf` (`bin/the-crate-split-rounds-left-inline-modules-in-a-text.ts`) pairs the brackets the code opens and
+reads every `mod` declaration,
 with its name,
 whether it names another file,
-and the level it stands at,
-and the level each line of the text starts at.
+the bracket its name and its body or semicolon stand in,
+and the bracket its own body opens.
+It also says which bracket each line of the text starts inside.
+A body is an identity and not a depth:
+two sibling modules' bodies are two bodies,
+and a `mod` written inside a `fn` body,
+or inside a `macro_rules!` body of any delimiter,
+declares no module.
 
-`reExportsANameOfAnInlineModule` (`bin/the-crate-split-rounds-left-code-scans.ts`)
-skips a line whose re-exported path begins with the name of a body declared at the level the line stands at,
-written `other::` or `self::other::`,
+`reExportsANameOfAnInlineModule` (`bin/the-crate-split-rounds-left-inline-modules-in-a-text.ts`)
+leaves a statement out of the count only when every entry of its path stays inside the module bodies of the same file,
 and counts it otherwise.
-Two facts of Rust decide that,
-and each is a rule rather than an exception:
+It reads the statement's use tree from the whole code,
+so a brace list written over several lines is one entry per name,
+and walks each entry's segments:
 
-- a path is resolved from the level it is written at,
-  so a body excuses a re-export only at its own level,
-  and a body nested in another module excuses nothing at the file's own level;
-- a `mod name;` at the line's own level names another file's module whatever else declares that name,
-  because a platform gate compiles one declaration or the other,
-  so a body declared for the other platform excuses nothing.
+- the first segment,
+  after an optional `self::`,
+  names a `mod <name> { … }` whose braces stand directly in the same enclosing module body as the line,
+  and no body-less `mod <name>;` of that name stands in that body,
+  because that one names another file's module on the platform whose gate holds;
+- every further segment that names a module is looked up directly inside the body before it:
+  declared there with a body,
+  the walk goes on inside it,
+  and declared there without a body,
+  `mod <segment>;` whatever its visibility or attributes,
+  it is a file module,
+  so the name is another file's and the line counts;
+- a segment that names no module declared in the body the walk stands in is an item of that body,
+  and the path stays inside it;
+- a brace list is read entry by entry,
+  so a line with one entry that counts is counted;
+- a path that begins `crate::` or `super::` is never left out.
 
 No file and no line is named in the code:
-what makes the statement no finding is a declaration of its own name at its own level,
+what makes a statement no finding is the body its own path stays inside,
 so a statement a later round moves or adds is read the same way.
 
 Its reason is in the function's own doc:
-the names a `mod other { ... }` body declares are declared by that body,
-no path of the crate's tree reaches a body,
-and removing the statement would take moving those names into a file the tree reaches,
+a body of the file declares the items and the inline modules written in it,
+a module it declares with no body is a file,
+and the names such a body publishes are held by that body,
+which no path of the crate's tree reaches.
+Removing the statement would take moving those names into a file the tree reaches,
 which changes what a build for that platform publishes.
-The check that bans a re-export outside an index file
-(`src/native/source_guard/no_file_outside_an_index_re_exports_a_name_tests.rs`)
-widens to the same rule in the round that owns it;
-this round does not change that file.
+The check that bans a re-export outside an index file widens to the same rule in the round that owns it;
+this round does not change that check.
 
 ## The line, before and after
 
@@ -185,16 +203,18 @@ Measured at the clock reading `2026-12-08T02:54:59-05:00`.
 ## The readers a reader of the code should check
 
 - `textOutsideItsCommentsAndLiterals`,
-  `moduleShapeOf`,
-  `reExportsANameOfAnInlineModule` and `reExportsAName` in `bin/the-crate-split-rounds-left-code-scans.ts`;
+  `reExportedPathOf` and `reExportsAName` in `bin/the-crate-split-rounds-left-code-scans.ts`;
+- `moduleShapeOf` and `reExportsANameOfAnInlineModule` in
+  `bin/the-crate-split-rounds-left-inline-modules-in-a-text.ts`,
+  which the rule of a body's path stands on;
 - `nonCodePiecesIn` in `bin/the-crate-split-rounds-left-comments-of-a-text.ts`,
   which the blanking stands on;
 - `roundSix` in `bin/the-crate-split-rounds-left-code-readings.ts`,
   which reads the blanked text,
-  the inline names,
+  the declarations of each file's code,
   and the one predicate over the two;
 - `bin/the-crate-split-rounds-left-re-exports-in-a-text-and-of-an-inline-module.unit.test.ts`,
-  which plants each kind in a fixture tree of its own and holds both red before they were read,
+  which plants each kind of a hiding body in a fixture tree of its own and holds each red before it was read,
   and holds the other direction green:
   a `pub use` of another file's name is still counted.
 
