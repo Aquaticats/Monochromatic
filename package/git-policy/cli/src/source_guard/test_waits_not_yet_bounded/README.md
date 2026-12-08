@@ -6,7 +6,8 @@ The owner declares completion.
 
 This folder is the ledger of the child waits in this crate's test sources that are given no bound yet,
 one file for each round of the crate split that pays one,
-named after the source folder whose sites it holds or, where one folder's sites need more than one round,
+named after the source folder whose sites it holds or,
+where one folder's sites need more than one round,
 after the round.
 The guard `../every_test_wait_is_bounded_tests.rs` reads every `.txt` file of this folder at run time and fails on a wait
 that none of them names,
@@ -29,8 +30,10 @@ The executable's test folder has seven files because its 447 entries stand in 12
 and seven rounds of the split pay them one set of test files each,
 so one file for that folder would have put all seven rounds in one file:
 `binary.txt` keeps the test-support files' 23 entries,
-and `binary_zfs_add_sweep_and_holder_scan_arms.txt` (74), `binary_zfs_removal_unmount_doctor_and_slot_arms.txt` (28),
-`binary_controls_of_the_commit_service.txt` (108), `binary_commit_and_merge_controls.txt` (72),
+and `binary_zfs_add_sweep_and_holder_scan_arms.txt` (74),
+`binary_zfs_removal_unmount_doctor_and_slot_arms.txt` (28),
+`binary_controls_of_the_commit_service.txt` (108),
+`binary_commit_and_merge_controls.txt` (72),
 `binary_push_hook_ssh_and_lfs_controls.txt` (60) and `binary_remaining_controls_and_fixtures.txt` (82) hold the rest.
 
 A file's name is how the rounds that pay the ledger stay out of one another's way.
@@ -98,11 +101,17 @@ and no round edits the guard to delete a line.
 
 ## What the two readers do and do not do
 
-- An entry stands in the file the reader found it in: neither reader compares a file's name with the first folder of its
-  lines' paths, so a round that puts its lines in another round's file is a convention and not a finding.
-- The guard reads a `.txt` file and no other, follows a link a file of the folder is, and refuses the whole reading with
-  the file's name when a file cannot be read;
+- An entry stands in the file the reader found it in:
+  neither reader compares a file's name with the first folder of its lines' paths,
+  so a round that puts its lines in another round's file is a convention and not a finding.
+- The guard reads a `.txt` file and no other,
+  follows a link a file of the folder is,
+  and refuses the whole reading with the file's name when a file cannot be read;
   the split command walks the folder's own entries and follows no link,
-  so a `README.md`, a subfolder, a file named `UPPER.TXT`, a symlink and a missing folder read differently in the two.
-  Nobody has met any of those states, and the guard's reading of them is the safe direction: one that finds a wait the
-  ledger does not name.
+  so a `README.md`,
+  a subfolder,
+  a file named `UPPER.TXT`,
+  a symlink and a missing folder read differently in the two.
+  Nobody has met any of those states,
+  and the guard's reading of them is the safe direction,
+  one that finds a wait the ledger does not name.
