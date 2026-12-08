@@ -34,9 +34,9 @@ use crate::command::command_test_support::{
     git_output,
     git_status,
     os_arguments,
-    remove,
-    repository,
 };
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::ffi::{
     OsStr,
     OsString,

@@ -24,13 +24,15 @@
 
 use super::commit::remove_settled;
 use super::support::{
-    Fixture,
     bounded_for,
-    fixture,
-    own_group,
-    pseudo_terminal_slave_name,
-    spawn_owned,
     wrapper_first_path,
+};
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::Fixture;
+use crate::support_pipes_and_pseudo_terminals::pseudo_terminal_slave_name;
+use crate::test_process_owner::{
+    own_group,
+    spawn_owned,
 };
 use git_policy_cli::invocation::child_environment::NO_ANSWER_PROGRAM;
 use std::ffi::OsString;

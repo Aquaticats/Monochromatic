@@ -21,7 +21,7 @@ use super::{
     check_slot_identity,
     walk_refusal_is_unproved,
 };
-use crate::health::doctor_zfs_route::route_test_facts::{
+use crate::health::doctor_zfs_route::route_test_facts_store_and_identities::{
     folder_identity,
     healthy_parent_identity,
 };

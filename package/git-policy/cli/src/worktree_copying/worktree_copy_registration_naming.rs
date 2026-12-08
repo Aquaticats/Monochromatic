@@ -25,7 +25,7 @@ use crate::foundation::plain_file::{
     read_plain_file,
 };
 use crate::subvolume::fs_beneath_identity::ObjectId;
-use crate::worktree::worktree_add_binding::resolve_lexically;
+use crate::worktree::worktree_add_binding_registration_path::resolve_lexically;
 use std::path::{
     Path,
     PathBuf,

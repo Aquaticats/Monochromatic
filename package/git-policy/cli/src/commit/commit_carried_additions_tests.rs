@@ -20,7 +20,7 @@
 use super::*;
 use crate::index::index_full::FullIndex;
 use crate::repo_read::repo_read_object_format::ObjectFormat;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

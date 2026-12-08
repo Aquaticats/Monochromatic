@@ -36,7 +36,6 @@ use crate::worktree_copying::worktree_copy_repository_path::filesystem_path;
 use crate::worktree_copying::worktree_copy_stage_entry_copying::CopiedLeaf;
 use crate::worktree_copying::worktree_copy_stage_entry_copying::copy_one_leaf;
 use crate::worktree_copying::worktree_copy_stage_file_copying::create_private_tree;
-pub(crate) use crate::worktree_copying::worktree_copy_stage_file_copying::stamp_is_settled;
 use crate::worktree_copying::worktree_copy_stage_file_copying::try_clone;
 use std::path::{
     Path,
@@ -47,17 +46,6 @@ use std::sync::atomic::{
     AtomicBool,
     Ordering,
 };
-
-// What: the four names only a control asks for, so a release build holds no copy of them.
-// Why: the controls that pin a clock or read a settled stamp are the only readers outside this folder.
-#[cfg(test)]
-pub(crate) use crate::worktree_copying::worktree_copy_stage_file_copying::ClockPin;
-#[cfg(test)]
-pub(crate) use crate::worktree_copying::worktree_copy_stage_file_copying::RECENT_CHANGE_NANOS;
-#[cfg(test)]
-pub(crate) use crate::worktree_copying::worktree_copy_stage_file_copying::clock_reads;
-#[cfg(test)]
-pub(crate) use crate::worktree_copying::worktree_copy_stage_file_copying::stamp_nanos;
 
 /// What:
 ///  The entries below which a copy stays on one thread:

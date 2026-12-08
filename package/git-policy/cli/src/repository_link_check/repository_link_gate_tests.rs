@@ -21,7 +21,7 @@ use crate::testing::child_test_process::{
     ChildTest,
     finished,
 };
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -273,10 +273,11 @@ fn an_identity_file_that_is_a_named_pipe_lets_the_command_go_on_at_once() {
     crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(path.as_path(), 0o600)
         .expect("a named pipe where the identity file goes");
     let inside: PathBuf = home.clone();
-    let answered = crate::testing::test_support::finished_within(move || {
-        let probe: Arc<FixtureProbe> = probe_over(folder_world());
-        return link_gate_with_probe(probe, Some(inside.as_path()), &[PathBuf::from(LINK)]);
-    });
+    let answered =
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            let probe: Arc<FixtureProbe> = probe_over(folder_world());
+            return link_gate_with_probe(probe, Some(inside.as_path()), &[PathBuf::from(LINK)]);
+        });
     let Some(gate) = answered else {
         panic!("the link gate waited on a named pipe instead of answering")
     };

@@ -19,25 +19,29 @@
 //! // console.log(`MEASUREMENT zfs clone saved ${saved} bytes of ${bytes} in ${count} files`);
 //! ```
 
-/// Import the shared fixtures and the counter readings.
-use super::support::{
-    BlockCloneCounters,
-    Fixture,
-    Observed,
-    counters,
-    fixture,
-    on_zfs_or_acknowledged,
-    remove,
-    repository,
-    run_direct,
-    run_wrapped_verbose,
-    stderr_of,
-};
 use super::worktree_snapshot::{
     commit_all,
     tracked,
     tracked_above_the_mean_edge,
     tracked_content,
+};
+use crate::support_fixture_directories::{
+    fixture,
+    remove,
+};
+use crate::support_fixture_service::Fixture;
+use crate::support_observation::Observed;
+use crate::support_running_a_command_and_reading_the_answer::{
+    repository,
+    run_direct,
+    stderr_of,
+};
+/// Import the shared fixtures and the counter readings.
+use crate::support_zfs_controls::{
+    BlockCloneCounters,
+    counters,
+    on_zfs_or_acknowledged,
+    run_wrapped_verbose,
 };
 use std::path::{
     Path,

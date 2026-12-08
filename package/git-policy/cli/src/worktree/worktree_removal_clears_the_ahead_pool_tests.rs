@@ -19,7 +19,7 @@
 
 use super::*;
 use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::remove_tree;
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use crate::worktree::worktree_snapshot_ahead::pool_folder;
 
 /// The name of one member of a pool,

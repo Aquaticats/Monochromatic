@@ -2,7 +2,7 @@
 //! and for which copy of it the slot shows.
 
 use super::*;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

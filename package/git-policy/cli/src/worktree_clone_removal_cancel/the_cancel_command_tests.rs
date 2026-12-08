@@ -21,7 +21,7 @@ use super::{
     TheCancellation,
     cancel_the_removal,
 };
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 use crate::worktree_clone_binding_record::registration_home::{
     binding_name,
     home_folder,

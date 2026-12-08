@@ -54,7 +54,7 @@ use crate::repair::package_repair_request::RepairRequest;
 /// Import the steps one repair measures,
 /// which its caller records in the add's timing record.
 use crate::repair::package_repair_step_times::StepTimesMeasured;
-use crate::repair::package_repair_toolchain::ToolchainNeed;
+use crate::repair::package_repair_toolchain::install::ToolchainNeed;
 use crate::repair::package_repair_toolchain::install::repair_toolchain_awaiting;
 /// Import what the toolchain repair needs,
 /// the repair itself,
@@ -316,7 +316,7 @@ pub(super) async fn hand_the_links_over(
         PnpmNeed::NoProgram(finding) => findings.pnpm.push(finding),
         PnpmNeed::Needed => tools.push(RelinkTool::Pnpm),
     }
-    match crate::repair::package_repair_toolchain::need_within_the_budget(
+    match crate::repair::package_repair_toolchain::install::need_within_the_budget(
         request.destination,
         request.environment,
     )

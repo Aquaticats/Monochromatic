@@ -8,7 +8,7 @@
 
 use super::*;
 use crate::process::output_capture::STEP_OUTPUT_LIMIT;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
