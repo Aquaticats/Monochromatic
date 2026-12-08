@@ -1,0 +1,26 @@
+{
+  "native/worktree_clone_mount_event_filter/event_filter_decision.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "event_filter_decision",
+    "why": "What the event filter decided about one delivery and the line each answer is written as, and step 19's wiring reads the filter at the head of the handler's dispatch, so it joins the root modes and their sweep."
+  },
+  "native/worktree_clone_mount_event_filter/event_filter_scope.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "event_filter_scope",
+    "why": "The event filter's rule over one delivery's names, which the handler's dispatch reads first, so it joins the root modes and their sweep."
+  },
+  "native/worktree_clone_mount_event_filter/event_identity.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "event_identity",
+    "why": "The pool and dataset one ZED delivery carries, read from the environment ZED builds for a zedlet, so it joins the root modes and their sweep that the delivery starts."
+  },
+  "native/worktree_clone_mount_event_filter/parent_scope.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "parent_scope",
+    "why": "The names the route's clone parent has, which the event filter compares a delivery against, so it joins the root modes and their sweep."
+  }
+}

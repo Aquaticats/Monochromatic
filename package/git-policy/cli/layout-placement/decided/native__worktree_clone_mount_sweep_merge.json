@@ -1,0 +1,32 @@
+{
+  "native/worktree_clone_mount_sweep_merge/merge_lines.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "merge_lines",
+    "why": "The lines the merge device answers with, one per answer its taker can give, and step 19's wiring calls the device at the entry of the default sweep, so it joins the root modes and their sweep."
+  },
+  "native/worktree_clone_mount_sweep_merge/merge_pass.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "merge_pass",
+    "why": "One event-driven pass with the run claim, the mark and the one-extra-pass cap around it, which the default sweep calls at its entry, so it joins the root modes and their sweep."
+  },
+  "native/worktree_clone_mount_sweep_merge/pass_mark.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "pass_mark",
+    "why": "The mark a trigger writes when it asked for a pass no pass has covered, which the merge device reads, so it joins the root modes and their sweep."
+  },
+  "native/worktree_clone_mount_sweep_merge/run_claim.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "run_claim",
+    "why": "The route-wide run claim of one event-driven pass, taken without waiting, which the merge device takes, so it joins the root modes and their sweep."
+  },
+  "native/worktree_clone_mount_sweep_merge/sweeps_folder.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "sweeps_folder",
+    "why": "The one root-owned folder the merge device keeps its records in, so it joins the root modes and their sweep that keep them."
+  }
+}
