@@ -76,7 +76,7 @@ fn child_numbers_of(pid: i32) -> Option<Vec<i32>> {
         //  answering at once rather than under a pipe, and `CLOEXEC` keeping the handle from a child.
         // Why: a thread whose list this kernel does not offer is skipped, and nothing under `/proc` may be waited on.
         // In TS: `const fd = openSync(children, 'r', 0o666, O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)`
-        let Ok(opened): std::io::Result<std::os::fd::OwnedFd> = rustix::fs::open(
+        let Ok(opened): Result<std::os::fd::OwnedFd, rustix::io::Errno> = rustix::fs::open(
             task.path().join("children").as_path(),
             rustix::fs::OFlags::RDONLY
                 | rustix::fs::OFlags::NONBLOCK
