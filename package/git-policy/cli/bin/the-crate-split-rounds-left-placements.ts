@@ -24,7 +24,7 @@
  name: `the-crate-split-rounds-left-modules-standing-in-each-folder.ts` reads them, and a caller that hands the reading no
  tree gets the reading of a file whose folder it does not know. A sidecar's subject is read by
  `the-crate-split-rounds-left-subjects-of-sidecars.ts`, which round 7 asks as well, so the command finds a subject one way
- and not two.
+ and not two, and a file a `#[path]` line declares is placed by a row of its own.
 
  A row that names a path spells the file it names with the level the crate's sources stood under when the row was written,
  and that level leaves the crate later; a file standing one level up is placed by the same row
@@ -56,7 +56,9 @@ import { nameInTree, } from './the-crate-split-rounds-left-lines.ts';
 import {
   folderOf,
   isPlacedByItsOwnRow,
+  isSidecar,
   moduleOf,
+  type Declaration,
 } from './the-crate-split-rounds-left-source-paths.ts';
 import {
   MOST_SUBJECTS_IN_A_CHAIN,
@@ -99,9 +101,9 @@ export type PlacementTree = {
    */
   readonly standing: ModulesStandingInFolders;
   /**
-   The subject each sidecar follows, keyed by the sidecar's path under the crate's `src` folder.
+   The file that declares each module of the crate, keyed by the declared file's path under the crate's `src` folder.
    */
-  readonly subjects: ReadonlyMap<string, string>;
+  readonly subjects: ReadonlyMap<string, Declaration>;
   /**
    Every source's path under the crate's `src` folder, which tells whether the same file stands under the data's level as
    well as one level up.
@@ -116,8 +118,8 @@ export type PlacementTree = {
 
  @param sourceRoot - absolute path of the crate's `src` folder
 
- @returns the modules standing in each folder, each sidecar's subject by its path under `src`, and every source's path
- under that root
+ @returns the modules standing in each folder, each declared file's declaring file and module name by its path under
+ `src`, and every source's path under that root
 
  @example
  ```ts
@@ -145,24 +147,31 @@ export function placementTreeOf({
     );
   }
   /**
-   Each sidecar's subject, by the same reading round 7 asks, keyed by the path under `src` a placement names both of them
-   with.
+   Each declared file's declaring file, by the same reading round 7 asks, keyed by the path under `src` a placement names
+   both of them with.
    */
-  const subjects = new Map<string, string>();
-  for (const [sidecar, subject] of subjectsOfSidecars({
+  const subjects = new Map<string, Declaration>();
+  for (const [declared, declaration] of subjectsOfSidecars({
     sources,
     underOf,
   },)) {
     /**
-     The sidecar's own path under `src`.
+     The declared file's own path under `src`.
      */
-    const under = underOf.get(sidecar,);
-    if (under !== undefined)
+    const under = underOf.get(declared,);
+    if (under !== undefined) {
       subjects.set(
         under,
-        underOf.get(subject,)
-          ?? '',
+        declaration.module === undefined
+          ? { declaringFile: underOf.get(declaration.declaringFile,)
+            ?? '', }
+          : {
+            declaringFile: underOf.get(declaration.declaringFile,)
+              ?? '',
+            module: declaration.module,
+          },
       );
+    }
   }
   return {
     standing: modulesStandingInEachFolderOf({
@@ -177,12 +186,16 @@ export function placementTreeOf({
 /**
  The path a sidecar follows its subject to, when the chain of subjects ends at a file that stands on its own.
 
- @param tree - the tree's two facts, which hold each sidecar's subject
+ Only a sidecar follows a subject: a file a `#[path]` line declares is placed by a row of its own, as any other file is,
+ and an old index file is replaced rather than moved. A chain of subjects is followed only through sidecars, which is the
+ one place a subject of its own is read from.
+
+ @param tree - the tree's two facts, which hold each declared file's declaring file
 
  @param pathUnderSource - the sidecar's path under the crate's `src` folder
 
- @returns the path under `src` of the file whose placement the sidecar takes, and nothing when no file names the sidecar
- or its chain of subjects is a circle
+ @returns the path under `src` of the file whose placement the sidecar takes, and nothing when no file declares the
+ sidecar or its chain of subjects is a circle
 
  @example
  ```ts
@@ -196,29 +209,72 @@ function subjectPathOf({
   readonly tree: PlacementTree;
   readonly pathUnderSource: string;
 },): { readonly subject?: string } {
+  if (!isSidecar({ pathUnderSource, },))
+    return {};
   /**
-   The files this chain has followed, which a circle would repeat.
+   The file that declares the sidecar, when one does.
    */
-  const chain = new Set<string>([pathUnderSource,],);
+  const declaring = tree.subjects
+    .get(pathUnderSource,)
+    ?.declaringFile;
+  if (declaring === undefined)
+    return {};
+  return subjectAtTheEndOf({
+    tree,
+    at: declaring,
+    chain: new Set([
+      pathUnderSource,
+      declaring,
+    ],),
+  },);
+}
+
+/**
+ The file one chain of sidecars ends at, which is the file whose placement a sidecar takes.
+
+ @param tree - the tree's two facts, which hold each declared file's declaring file
+
+ @param at - the subject this chain has reached
+
+ @param chain - the files this chain has followed, which a circle would repeat
+
+ @returns the subject at the end of the chain, and nothing when the chain is a circle or runs past the length the
+ reading follows
+
+ @example
+ ```ts
+ const end = subjectAtTheEndOf({ tree, at: 'native/testing/run_progress.rs', chain: new Set(['native/testing/run_progress_tests.rs']) });
+ ```
+ */
+function subjectAtTheEndOf({
+  tree,
+  at,
+  chain,
+}: {
+  readonly tree: PlacementTree;
+  readonly at: string;
+  readonly chain: ReadonlySet<string>;
+},): { readonly subject?: string } {
   /**
-   The subject of the file at the end of the chain so far.
+   The subject of that file, and nothing when that file stands on its own: only a sidecar has a subject to follow.
    */
-  let followed = tree.subjects
-    .get(pathUnderSource,);
-  while (followed !== undefined) {
-    if (chain.has(followed,) || (chain.size > MOST_SUBJECTS_IN_A_CHAIN))
-      return {};
-    chain.add(followed,);
-    /**
-     The subject of that file, and nothing when it stands on its own.
-     */
-    const next = tree.subjects
-      .get(followed,);
-    if (next === undefined)
-      return { subject: followed, };
-    followed = next;
-  }
-  return {};
+  const next = isSidecar({ pathUnderSource: at, },)
+    ? tree.subjects
+      .get(at,)
+      ?.declaringFile
+    : undefined;
+  if (next === undefined)
+    return { subject: at, };
+  if (chain.has(next,) || (chain.size > MOST_SUBJECTS_IN_A_CHAIN))
+    return {};
+  return subjectAtTheEndOf({
+    tree,
+    at: next,
+    chain: new Set([
+      ...chain,
+      next,
+    ],),
+  },);
 }
 
 /**
