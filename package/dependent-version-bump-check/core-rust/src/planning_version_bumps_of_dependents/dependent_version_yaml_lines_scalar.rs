@@ -30,7 +30,7 @@
 /// ```ts
 /// function readScalar(text: string): string;
 /// ```
-pub fn read_scalar(text: &str) -> Result<String, String> {
+pub(crate) fn read_scalar(text: &str) -> Result<String, String> {
     let trimmed: &str = text.trim_end_matches(is_space_or_tab);
     if trimmed.starts_with('\'') || trimmed.starts_with('"') {
         let (value, rest): (String, &str) = read_quoted(trimmed)?;
