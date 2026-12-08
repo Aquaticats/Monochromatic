@@ -6,8 +6,7 @@
 
 import { causeOf, } from './daily-update-first-error.ts';
 import {
-  reproduceBuildCommand,
-  reproduceCommand,
+  reproduceCommands,
 } from './daily-update-package-check-discovery.ts';
 import type {
   FirstError,
@@ -357,8 +356,10 @@ export function renderIssue({
     'From the repository root, on the update commit:',
     '',
     '```sh',
-    ...(buildFailed ? [reproduceBuildCommand(check,),] : []),
-    reproduceCommand(check,),
+    ...reproduceCommands({
+      check,
+      buildFailed,
+    },),
     '```',
     '',
     `This is a ${REPORT_SEARCH_PHRASE}.`,
@@ -381,9 +382,14 @@ export function renderIssue({
     firstError.excerpt,
     '```',
     '',
-    buildFailed
-      ? `Reproduce: \`${reproduceBuildCommand(check,)}\`, then \`${reproduceCommand(check,)}\``
-      : `Reproduce: \`${reproduceCommand(check,)}\``,
+    `Reproduce: ${reproduceCommands({
+      check,
+      buildFailed,
+    },)
+      .map(function backticked(command,) {
+        return `\`${command}\``;
+      },)
+      .join(', then ',)}`,
   ].join('\n',);
   return {
     marker,

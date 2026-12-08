@@ -3313,6 +3313,96 @@ the session's own pause.
 It starts,
 stops and merges nothing.
 
+### `resume-every-round-a-provider-error-ended`
+
+`--runs-folder`
+and `--checkout-folder`.
+
+It names every round whose newest run a model provider's error ended,
+writes one resume prompt for each,
+and writes the one batch list that starts them all:
+
+```text
+resumes: a-round | ended 17:50 | run 1 | uncommitted 2
+left for a person, ended 4 times: fourth-end
+BATCH rounds-resumed-at-175045-after-a-members-server-errors
+```
+
+A pass that names no round prints one line of its own,
+so that the session's loop can tell such a pass from one that failed:
+
+```text
+nothing to resume
+```
+
+The beginnings of those lines are what the loop reads:
+`BATCH ` names the list it hands to the launcher,
+and one line per round begins `resumes:`,
+`left for a person`,
+`no batch entry`
+or `no worktree`.
+The list is `batch-of-<the day it was written>-<that name>.json`,
+and the launcher finds it by the batch name whatever day its own name holds.
+It starts nothing:
+the loop starts that list through `start-a-batch-in-its-own-unit`,
+and the driver masks the session a resumed entry names into a copy before Pi reads it.
+It fetches nothing either:
+the loop fetches `origin` before each of its passes,
+and this reads `origin/main` as that fetch left it.
+`--runs-folder` is the coordinator's own `~/temp/agent/pi-runs` unless the caller names one,
+and `--checkout-folder` is the checkout the command is run in.
+
+The rule it applies is the package's own now.
+It was the session's scratch helper's,
+`resume-every-round-a-provider-error-ended-four-kinds.py`,
+which the day-old cleaner would have taken with the two it took on 2026-12-02,
+and it stood in no other file (`gh issue view 6893`).
+What it names,
+and what it leaves for somebody else:
+
+- Only a round's newest run counts,
+  and a run folder holding neither a summary nor a feed with a byte in it is no run:
+  on 2026-11-30 thirty-two starts left such a folder,
+  and one of them hid the round it belonged to.
+- The newest run's summary must have been written inside six hours
+  (`PROVIDER_ERROR_WINDOW_SECONDS`).
+- The run's `endReason` is `model-error`,
+  and its error is one of five:
+  a status beginning `5`;
+  `There is no eligible <pool> member:`;
+  a status beginning `429`;
+  the sentence `Completion request failed. Please try again.`;
+  and the sentence `The model did not begin responding in time. Please retry.`
+  Each of the two sentences counts only inside an error shorter than 80 characters
+  (`ERROR_TEXT_CHARACTERS`):
+  an error that quotes one and says something else as well is a round a person reads.
+  Every one of the five was seen on a live run:
+  the pool's own refusal on 2026-11-30 at 08:51,
+  a member's `429` at 09:15,
+  the first sentence at 13:34,
+  at 19:02,
+  and at 19:05,
+  and the second on 2026-12-04 at 05:37:13 and 05:37:14.
+- A round whose unit the service manager says is active is named by nobody,
+  and so is one the manager cannot say anything about,
+  which gets one line of its own.
+  On 2026-12-02 the session's own helper read a failed `systemctl` call as "not running",
+  and a live round would have got a second writer on one branch.
+- A round whose branch a merge on `origin/main` names,
+  which holds no commit that merge lacks and nothing uncommitted in its worktree,
+  is named by nobody:
+  on 2026-12-01 a round merged at 11:55:56 was started again after its merge.
+- A round whose ends that were no pool cut reach four is left for a person with one line,
+  and an end the writer pool cut is not counted (`ENDS_LEFT_FOR_A_PERSON`):
+  such an end says only that too many rounds asked at once,
+  and on 2026-12-01,
+  with one of four members answering,
+  rounds reached their fourth run on pool cuts alone.
+  A round is therefore resumed at most three times.
+- A round no batch list names,
+  and a round left with neither a worktree nor a branch,
+  each get one line and are not named.
+
 ### `resume-one-ended-round-with-a-note-from-the-session`
 
 `--round`,
@@ -4166,8 +4256,12 @@ no account and no key:
 a count,
 the two letters of a prefix and a round's own name are all its lines carry.
 A listing kept as a file is what a branch scan reads as a place to mend,
-so `mise run //package/mvm/cli:run -- --backend ovh list --prefix <yours>` remains the way to see one round's own machines,
+so `mise run //package/mvm/cli:run -- --backend ovh list --prefix <yours>`
+remains the way the session sees one round's own machines,
 and this command counts the rows of every round without naming one.
+A round asks for no listing of its own on that backend:
+the rule about a scanned branch says no command a round may call makes the provider's listing
+(`package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md`).
 
 A listing that ended nonzero is no count at all,
 and the command says so rather than printing a count of nothing:

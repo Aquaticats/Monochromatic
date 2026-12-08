@@ -34,11 +34,13 @@ import {
   type PackageCheck,
   type PackageSources,
   renderIssue,
+  reproduceCombinedCommand,
   runCheckBounded,
   runOneCheck,
   runUpdateWithChecks,
   TYPESCRIPT_CHECK_TIMEOUT_MS,
 } from '../dist/final/node/testing-build.mjs';
+import { COMBINED_TASK_NAME, } from './build-and-lint-types-fixture.ts';
 import {
   FIXTURE_GLOBAL_LOCK,
   FIXTURE_REPOSITORY,
@@ -152,6 +154,43 @@ function taskCommandLine({
 }
 
 /**
+ The command lines an issue's "Reproduce" section shows, in the order it shows them.
+
+ @param body - the issue's body
+
+ @returns the lines of its `sh` fence, and every line of a later one
+
+ @example
+ ```ts
+ reproduceCommands('```sh\nmise run //package/a/b:build\n```',); // ['mise run //package/a/b:build']
+ ```
+ */
+function reproduceCommands(body: string,): readonly string[] {
+  /**
+   The fence's lines read so far.
+   */
+  const commands: string[] = [];
+  /**
+   Whether the reading stands inside a fence.
+   */
+  let inside = false;
+  for (const line of body.split('\n',)) {
+    if (line === '```sh') {
+      inside = true;
+      continue;
+    }
+    if (!inside)
+      continue;
+    if (line === '```') {
+      inside = false;
+      continue;
+    }
+    commands.push(line,);
+  }
+  return commands;
+}
+
+/**
  Running one check through the real command runner over a stand-in for its commands.
 
  @param runCommand - the stand-in
@@ -253,6 +292,15 @@ const PACKAGE_TASKS: Readonly<Record<string, string>> = {
   '//package/a/b:build': "runWorkspaceNode('package/a/b', 'build', [])",
   '//package/a/b:test': 'mise run build && mise run test:unit',
   '//package/c/d:build': "runWorkspaceNode('package/c/d', 'build', [])",
+};
+
+/**
+ The same package's tasks when it also declares the combined task the root template names, which runs its build and then
+ its type check itself.
+ */
+const PACKAGE_TASKS_WITH_COMBINED: Readonly<Record<string, string>> = {
+  ...PACKAGE_TASKS,
+  [`//package/a/b:${COMBINED_TASK_NAME}`]: 'mise run build && mise run lint:types',
 };
 
 /**
@@ -584,6 +632,160 @@ await describe({
       ],
     },),
     describe({
+      name: 'a check whose package declares the combined task',
+      children: [
+        it({
+          name: "runs the package's own combined task, once, for a check the update decided needs a build",
+          fn: async () => {
+            /**
+             How many combined runs have started, so the first pass fails and the second passes.
+             */
+            let combinedRunsStarted = 0;
+            /**
+             The command the package's combined task is typed as at the repository root.
+             */
+            const combined = taskCommandLine({
+              packageDirectory: 'package/a/b',
+              task: COMBINED_TASK_NAME,
+            },);
+            const { ran, runCommand, } = standInCommands((command,) => {
+              if (command !== combined)
+                return { exitCode: 0, };
+              combinedRunsStarted += 1;
+              return combinedRunsStarted === 1
+                ? { exitCode: 1, output: "error TS2307: Cannot find module '../dist/final/node/index.mjs'.", }
+                : { exitCode: 0, };
+            },);
+            const { effects, checkEffects, } = fixture({
+              tracked: { 'toolchain.lock.json': LOCK_BEFORE, ...BUILT_READING_PACKAGE, },
+              checks: { '//package/a/b:lint:types': { before: PASSES, after: PASSES, }, },
+              commands: PACKAGE_TASKS_WITH_COMBINED,
+              edits: { 'mise run toolchain:update': MOVES_THE_LOCK, },
+              runCheck: checkOverStandIn(runCommand,),
+            },);
+            const result = await runUpdateWithChecks({
+              effects,
+              checkEffects,
+              groups: dailyUpdateGroups({ globalLockPath: FIXTURE_GLOBAL_LOCK, },),
+            },);
+            // One command per pass: the package's own combined task, and never the build and the check apart.
+            expect(ran.map((entry,) => entry.command,),).toEqual([combined, combined,],);
+            // The one command is given the check's own bound in both passes.
+            expect(ran[0]?.timeoutMs,).toBe(TYPESCRIPT_CHECK_TIMEOUT_MS,);
+            expect(ran[1]?.timeoutMs,).toBe(TYPESCRIPT_CHECK_TIMEOUT_MS,);
+            // The verdict is the combined task's: it failed before the update and passes after it.
+            expect(result.checks.recovered.map((entry,) => entry.check.package,),).toEqual(['package/a/b',],);
+            expect(result.checks.recovered[0]?.after.status,).toBe('passed',);
+            expect(result.checks.recovered[0]?.after.build,).toBeUndefined();
+          },
+        },),
+        it({
+          name: 'reads a combined task that fails as a failure of the check, never as a pass and never as a type error of the package',
+          fn: async () => {
+            /**
+             The error the combined task printed, which is the only thing that says what stopped working.
+             */
+            const combinedOutput = "error TS2307: Cannot find module '../dist/final/node/index.mjs'.";
+            /**
+             The command the package's combined task is typed as at the repository root.
+             */
+            const combined = taskCommandLine({
+              packageDirectory: 'package/a/b',
+              task: COMBINED_TASK_NAME,
+            },);
+            const { ran, runCommand, } = standInCommands((command,) => command === combined
+              ? { exitCode: 1, output: combinedOutput, }
+              : { exitCode: 0, },);
+            const { checks, checkEffects, } = await discoveredChecks({
+              tracked: BUILT_READING_PACKAGE,
+              checks: { '//package/a/b:lint:types': { before: PASSES, after: PASSES, }, },
+              commands: PACKAGE_TASKS_WITH_COMBINED,
+            },);
+            /**
+             The check, as the listing discovered it: it names the combined task the update runs.
+             */
+            const check = onlyCheckOf({ checks, packageDirectory: 'package/a/b', },);
+            /**
+             The journal lines the check wrote.
+             */
+            const journal: string[] = [];
+            const result = await runOneCheck({
+              effects: {
+                ...checkEffects,
+                runCheck: checkOverStandIn(runCommand,),
+              },
+              check,
+              deadlineAt: 1_000_000,
+              log: function keep(line,) {
+                journal.push(line,);
+              },
+            },);
+            /**
+             The command the check names for the one task the update runs, which is the same line a person types.
+             */
+            const named = reproduceCombinedCommand(check,);
+            expect(named,).toBe(combined,);
+            // A nonzero exit of one command is a failure of the check: it is never a pass, and one command cannot say
+            // which of the two steps inside it failed.
+            expect(result.status,).toBe('failed',);
+            expect(result.status,).not.toBe('build-failed',);
+            expect(result.build,).toBeUndefined();
+            expect(result.firstError?.code,).toBe('TS2307',);
+            expect(result.firstError?.excerpt,).toBe(combinedOutput,);
+            expect(ran.map((entry,) => entry.command,),).toEqual([named,],);
+            // The check is named on one line of the journal, and the one command that ran on a line of its own.
+            expect(journal,).toContain(`check failed in ${result.seconds} s: package/a/b lint:types (TS2307)`,);
+            expect(journal,).toContain(`the combined task failed in ${result.seconds} s: ${named} (TS2307)`,);
+            /**
+             The issue the failure opens.
+             */
+            const issue = renderIssue({
+              check,
+              firstError: errorOf(result,),
+              updateCommits: [],
+              baselineCommit: 'c0',
+              moves: [],
+              buildFailed: result.status === 'build-failed',
+            },);
+            expect(issue.title,).toBe('package/a/b: lint:types fails after the daily update (TS2307)',);
+            // One command reproduces what failed: the one the update ran, which builds and then checks.
+            expect(reproduceCommands(issue.body,),).toEqual([combined,],);
+            expect(issue.comment,).toContain(`Reproduce: \`${combined}\``,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'a package that has a build and declares no combined task',
+      children: [
+        it({
+          name: 'keeps the two commands, the build and then the check, in both passes',
+          fn: async () => {
+            const { ran, runCommand, } = standInCommands(() => ({ exitCode: 0, }),);
+            const { effects, checkEffects, } = fixture({
+              tracked: { 'toolchain.lock.json': LOCK_BEFORE, ...BUILT_READING_PACKAGE, },
+              checks: { '//package/a/b:lint:types': { before: PASSES, after: PASSES, }, },
+              commands: PACKAGE_TASKS,
+              edits: { 'mise run toolchain:update': MOVES_THE_LOCK, },
+              runCheck: checkOverStandIn(runCommand,),
+            },);
+            const result = await runUpdateWithChecks({
+              effects,
+              checkEffects,
+              groups: dailyUpdateGroups({ globalLockPath: FIXTURE_GLOBAL_LOCK, },),
+            },);
+            expect(ran.map((entry,) => entry.command,),).toEqual([
+              'mise run //package/a/b:build',
+              'mise run //package/a/b:lint:types',
+              'mise run //package/a/b:build',
+              'mise run //package/a/b:lint:types',
+            ],);
+            expect(result.checks.comparisons.map((entry,) => entry.verdict,),).toEqual(['still-green',],);
+          },
+        },),
+      ],
+    },),
+    describe({
       name: 'a Rust check',
       children: [
         it({
@@ -619,6 +821,6 @@ await describe({
       ],
     },),
 
-    //endregion The four controls
+    //endregion The controls
   ],
 },);

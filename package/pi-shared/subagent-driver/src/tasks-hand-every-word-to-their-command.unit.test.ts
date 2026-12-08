@@ -44,6 +44,7 @@ const TASKS_RUNNING_A_COMMAND: readonly string[] = [
   'list-unmerged-branches-of-finished-rounds',
   'send-a-note-to-each-run-named',
   'list-the-notes-a-run-was-sent-and-whether-pi-took-each',
+  'resume-every-round-a-provider-error-ended',
 ];
 
 /**

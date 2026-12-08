@@ -29,12 +29,15 @@ use super::sweep_turn_context_and_outcome::{
     CloneOutcome,
     SweepContext,
 };
+use crate::worktree_clone_forced_removal::caller_property::the_force_word_a_clone_carries;
+use crate::worktree_clone_forced_removal::the_holders_before_the_first_mount_call::ThePreflightTheForcedArmMakes;
 use crate::worktree_clone_mount::{
     LookAgainAtSlotRequest,
     SlotIdentityStore,
     look_again_at_the_slot,
 };
 use crate::worktree_clone_mount_protocol::MountIntent;
+use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
 use crate::worktree_clone_unmount::slot_walk_calls::LiveSlotWalk;
 use crate::worktree_clone_unmount::staged_folder_identity::StagedFolderIdentity;
 use crate::worktree_clone_unmount::staged_unmount::recover_a_staged_unmount;
@@ -75,6 +78,7 @@ pub(super) fn answer_unmount(
     context: &SweepContext<'_>,
     verified: &VerifiedClone,
     request: &MountIntent,
+    properties: &monochromatic_zfs_request_to_openzfs_kernel_device::NvList,
 ) -> CloneOutcome {
     let claim = match context.claims.claim(verified.slot.as_str()) {
         Ok(claim) => claim,
@@ -86,7 +90,8 @@ pub(super) fn answer_unmount(
             };
         }
     };
-    let outcome: CloneOutcome = answer_unmount_under_the_claim(context, verified, request);
+    let outcome: CloneOutcome =
+        answer_unmount_under_the_claim(context, verified, request, properties);
     claim.release();
     return outcome;
 }
@@ -97,6 +102,7 @@ fn answer_unmount_under_the_claim(
     context: &SweepContext<'_>,
     verified: &VerifiedClone,
     request: &MountIntent,
+    properties: &monochromatic_zfs_request_to_openzfs_kernel_device::NvList,
 ) -> CloneOutcome {
     let recorded = match SlotIdentityStore::open_under_root_control(context.store)
         .and_then(|store| return store.slot(verified.slot.as_str()))
@@ -237,6 +243,25 @@ fn answer_unmount_under_the_claim(
         reader: context.reader,
     };
     let walk = LiveSlotWalk;
+    // What: the force word the clone's own force property carries, read under the slot's claim this arm already holds.
+    // Why:  a two-force removal is the count its holder read and its refusals are reached at, and the read is made
+    //       under the claim so no other sweep can change the clone's property between it and the turn.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const force: RequestNonce | undefined = theForceWordACloneCarries(properties, verified.datasetName);
+    // ```
+    let force: Option<RequestNonce> =
+        the_force_word_a_clone_carries(Some(properties), verified.dataset_name.as_str());
+    // What: the forced arm's read-only preflight, which the turn asks before its first mount call.
+    // Why:  the read is the arm's own and its fixtures stand in the test build, so the arm that answers none is the
+    //       only build that hands nothing here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const preflight = ThePreflightTheForcedArmMakes.live();
+    // ```
+    let preflight: ThePreflightTheForcedArmMakes<'static> = ThePreflightTheForcedArmMakes::live();
     let turn = UnmountRequest {
         checkout: context.checkout,
         slot: verified.slot.as_str(),
@@ -250,6 +275,8 @@ fn answer_unmount_under_the_claim(
         calls: &calls,
         walk: &walk,
         guids: &guids,
+        force: force.as_ref(),
+        preflight: Some(&preflight),
     };
     let outcome: UnmountOutcome = unmount_the_clone(&turn);
     return super::sweep_unmount_answers::answer_the_unmount(context, verified, request, outcome);
