@@ -361,8 +361,7 @@ fn a_refused_new_version_fails_the_step_and_restores_the_lock() {
 
 /// A catalog repository whose crate IS the catalog root:
 /// `rust-catalog.toml`,
-/// `Cargo.toml` and
-/// `Cargo.lock` in one folder.
+/// `Cargo.toml` and `Cargo.lock` in one folder.
 /// Why:
 /// `find_cargo_root` answers that folder itself for a crate there,
 /// so the relative crate dir is the empty text,

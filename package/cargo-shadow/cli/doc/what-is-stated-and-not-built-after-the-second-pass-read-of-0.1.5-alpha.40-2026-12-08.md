@@ -42,13 +42,11 @@ and the line that names its crate root names it.
   and `cargo update` does check that crate.
   The skip itself is unchanged,
   so nothing in that layout is held to the catalog policy before a command that resolves dependencies;
-  making the step read and compare there is the owner's first option on
-  `doc/handover/questions-for-the-owner.md`,
+  the owner's first option on `doc/handover/questions-for-the-owner.md` makes the step read and compare there,
   and that option is not built.
   The line was run,
   on a release build of this branch started as `cargo` in a scratch repository whose crate is the catalog root,
-  and its words are held by the control
-  `a_crate_at_the_catalog_root_is_not_skipped_without_a_line`.
+  and its words are held by the control `a_crate_at_the_catalog_root_is_not_skipped_without_a_line`.
 - The copy of the crate-root sentence in `install_stale_roots.rs` has no control of its own;
   the copy in `verify.rs` has one,
   and both call the one helper `crate_root_spelled_for_a_person`.
