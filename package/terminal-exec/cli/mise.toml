@@ -33,8 +33,8 @@ extends = "lint:types"
 # was last built rather than for the sources it is asked about: against the copy a fresh worktree came with, this task failed with
 # `src/which.unit.test.ts(21,3): error TS2305: Module '"../dist/final/node/launch.mjs"' has no exported member
 # 'EXECUTABLE_NOT_ON_PATH'` (issue 6707). `build:js:node` is the task that writes that folder, named as `package/mvm/cli` names it for its
-# own type check.
-depends = ["build:js:node"]
+# own type check. A caller that needs it fresh runs `buildAndLint:types`, whose `build` reaches `build:js:node` through
+# `build:js`; this check builds nothing itself.
 
 [tasks."buildAndLint:types"]
 extends = "buildAndLint:types"
