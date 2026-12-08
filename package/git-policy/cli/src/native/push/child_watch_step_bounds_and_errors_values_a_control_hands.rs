@@ -295,20 +295,26 @@ pub(crate) struct TheWordsAControlWrites {
 
 impl TheWordsAControlWrites {
     /// What:
-    ///  Words of a control's own, whose lines are both `line`,
-    ///  with room to record the process a held-step line was built from.
+    ///  Words of a control's own:
+    ///  one line for a step the kernel holds,
+    ///  one for a stall of the ceiling,
+    ///  and room to record the process the first was built from.
     /// Why:
-    ///   Most controls read one line and do not care which,
-    ///  so one constructor makes both lines the same text.
+    ///   A control that counts the held line must not count the stall line by accident,
+    ///  and the two are said at different moments of one wait,
+    ///  so each is a text of its own.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// TheWordsAControlWrites.of('a line of mine');
+    /// TheWordsAControlWrites.of('a held line', 'a stall line');
     /// ```
-    pub(crate) fn of(line: &str) -> Self {
+    pub(crate) fn of(
+        held_step: &str,
+        stall: &str,
+    ) -> Self {
         return Self {
-            held_step: String::from(line),
-            stall: String::from(line),
+            held_step: String::from(held_step),
+            stall: String::from(stall),
             told_the_held: Mutex::new(None),
         };
     }

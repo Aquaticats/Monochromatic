@@ -193,7 +193,8 @@ fn the_line_about_a_step_the_kernel_holds_is_the_one_its_caller_handed_over() {
         let step: std::process::Child = sleeping_step();
         let number: i32 = number_of(&step);
         let held: ALookAControlStates = ALookAControlStates::holding(number, "git");
-        let words: TheWordsAControlWrites = TheWordsAControlWrites::of(stop_here);
+        let words: TheWordsAControlWrites =
+            TheWordsAControlWrites::of(stop_here, "a stall line this control never counts");
         the_controls_window::hold_the_reap();
         let release = std::thread::spawn(|| {
             std::thread::sleep(A_HOLD_BOUND);
@@ -294,6 +295,7 @@ fn a_wait_whose_notice_thread_was_refused_still_says_the_kernel_holds_the_step()
     let held: ALookAControlStates = ALookAControlStates::holding(number, "git");
     let words: TheWordsAControlWrites = TheWordsAControlWrites::of(
         "the line this control wrote, and the kernel has not released it",
+        "a stall line this control never counts",
     );
     the_controls_window::hold_the_reap();
     let release = std::thread::spawn(|| {
@@ -357,6 +359,7 @@ fn the_line_is_said_once_however_long_the_wait_lasts() {
     let held: ALookAControlStates = ALookAControlStates::holding(number_of(&step), "git");
     let words: TheWordsAControlWrites = TheWordsAControlWrites::of(
         "the line this control wrote, and the kernel has not released it",
+        "a stall line this control never counts",
     );
     the_controls_window::hold_the_reap();
     let release = std::thread::spawn(|| {
@@ -416,6 +419,7 @@ fn a_look_that_could_not_be_made_is_made_again() {
     let held: ALookWhoseFirstLookFails = ALookWhoseFirstLookFails::then_holding(number, "git");
     let words: TheWordsAControlWrites = TheWordsAControlWrites::of(
         "the line this control wrote, and the kernel has not released it",
+        "a stall line this control never counts",
     );
     the_controls_window::hold_the_reap();
     let release = std::thread::spawn(|| {
@@ -496,6 +500,7 @@ fn a_line_the_writer_could_not_take_is_said_again_when_it_can() {
     let held: ALookAControlStates = ALookAControlStates::holding(number_of(&step), "git");
     let words: TheWordsAControlWrites = TheWordsAControlWrites::of(
         "the line this control wrote, and the kernel has not released it",
+        "a stall line this control never counts",
     );
     the_controls_window::hold_the_reap();
     let release = {
@@ -584,6 +589,7 @@ fn a_helper_held_below_the_step_is_the_process_the_line_names() {
     let held: ALookAControlStates = ALookAControlStates::holding(helper_number, "ssh-keygen");
     let words: TheWordsAControlWrites = TheWordsAControlWrites::of(
         "the line this control wrote, and the kernel has not released it",
+        "a stall line this control never counts",
     );
     the_controls_window::hold_the_reap();
     let release = std::thread::spawn(|| {
