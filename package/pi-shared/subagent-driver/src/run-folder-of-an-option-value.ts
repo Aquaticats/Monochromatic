@@ -20,6 +20,7 @@ import {
   dirname,
   resolve,
 } from 'node:path';
+import { isDigitsOnly, } from './text-of-an-option.ts';
 
 /**
  What a caller needs to refuse one value: the value it read, the option it came from, the folder it is read under, the run the value
@@ -146,4 +147,35 @@ export function runFolderOfAnOptionValue({
     },),);
   }
   return basename(named,);
+}
+
+/**
+ Reads the round a run folder belongs to, which is the name its unit carries.
+
+ Every run folder is the round's name, a dash, and the number of that run, so the round's name is what the folder's own name leaves
+ before its last dash and its digits. A folder whose name ends in no number is the round's whole name.
+
+ @param runFolder - the run folder's own name
+
+ @returns the round's name, which with `pi-` and `.service` around it is the unit's name
+
+ @example
+ ```ts
+ const round = roundNameOfRunFolder({ runFolder: 'copy-route-4', },);
+ ```
+ */
+export function roundNameOfRunFolder({ runFolder, }: { readonly runFolder: string },): string {
+  /**
+   Where the number a run folder ends with begins.
+   */
+  const lastDash = runFolder.lastIndexOf('-',);
+  if (lastDash <= 0) {
+    return runFolder;
+  }
+  return isDigitsOnly(runFolder.slice(lastDash + 1,))
+    ? runFolder.slice(
+      0,
+      lastDash,
+    )
+    : runFolder;
 }

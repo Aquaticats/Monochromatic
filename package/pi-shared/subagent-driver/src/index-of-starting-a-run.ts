@@ -47,7 +47,20 @@ export {
   sessionFileOfRun,
 } from './session-file-of-a-run.ts';
 export {
+  SESSION_FILE_RECORD_NAME,
+  type RecordedSessionFile,
+  sessionFileRecordedIn,
+  writeTheRecordOfASessionFile,
+} from './the-record-of-a-runs-session-file.ts';
+export {
+  type DroppedFromASessionTail,
+  type SessionTail,
+  droppedTextOf,
+  wholeSessionTailOf,
+} from './the-tail-of-a-session-a-run-resumes.ts';
+export {
   type RunFolderOfAnOptionValue,
+  roundNameOfRunFolder,
   runFolderOfAnOptionValue,
 } from './run-folder-of-an-option-value.ts';
 export { nextRunNumber, } from './next-run-number.ts';

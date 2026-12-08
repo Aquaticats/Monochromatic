@@ -23,6 +23,10 @@ import {
   replaceAFileWithItsMaskedText,
 } from './replacing-a-file-only-if-it-is-the-one-that-was-read.ts';
 import type { TextMasking, } from './secret-value-masking.ts';
+import {
+  type DroppedFromASessionTail,
+  wholeSessionTailOf,
+} from './the-tail-of-a-session-a-run-resumes.ts';
 
 //region Constants
 
@@ -129,7 +133,14 @@ export async function maskTheSessionAtRest({
  What masking a session a run resumes found.
  */
 export type MaskedSessionToResume =
-  | { readonly path: string }
+  | {
+    readonly path: string;
+
+    /**
+     What the copy left behind because the file ended mid-turn, or nothing when it ended on a whole entry.
+     */
+    readonly dropped?: DroppedFromASessionTail;
+  }
     | { readonly absent: true }
     | {
       readonly problem: string;
@@ -141,6 +152,10 @@ export type MaskedSessionToResume =
  The file it copies is another run's, and another Pi may be writing it: replacing it would drop what that writer appends. So it is read
  and left exactly as it is, and the masked text goes to a file of its own that Pi resumes instead. What the original still holds is a
  stated limit of this masking, not a window this code pretends to close.
+
+ The copy is cut at the last whole entry the session holds, and what the cut left behind is answered with it: a session file a
+ killed run leaves can end in the middle of a turn, which Pi would otherwise hand on as a transcript ending in a call nothing
+ answered (`./the-tail-of-a-session-a-run-resumes.ts`).
 
  @param sessionFile - the session the run was told to resume
 
@@ -175,15 +190,22 @@ export async function maskASessionIntoACopy({
     return { problem: read.cause, };
   }
   try {
+    /**
+     What stands of the session, which is every entry before the one the file ends in the middle of.
+     */
+    const tail = wholeSessionTailOf({ shown: read.text, },);
     await writeFile(
       copyFile,
-      mask.maskText(read.text,),
+      mask.maskText(tail.text,),
       {
         mode: PRIVATE_FILE_MODE,
         flag: 'wx',
       },
     );
-    return { path: copyFile, };
+    return {
+      path: copyFile,
+      ...(tail.dropped === undefined ? {} : { dropped: tail.dropped, }),
+    };
   }
   catch (error) {
     if (!Error.isError(error,)) {

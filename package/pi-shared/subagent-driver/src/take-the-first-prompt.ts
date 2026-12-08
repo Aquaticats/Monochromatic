@@ -37,6 +37,10 @@ import {
   recordsIn,
   textOf,
 } from './read-pi-fields.ts';
+import {
+  SESSION_FILE_RECORD_NAME,
+  writeTheRecordOfASessionFile,
+} from './the-record-of-a-runs-session-file.ts';
 import type { WatchRequest, } from './watch-request.ts';
 import { watchUntilEnded, } from './watch-pi-run.ts';
 
@@ -405,6 +409,47 @@ function notePromptAnswer({
   return { disposition, };
 }
 
+/**
+ Writes the run folder's record of the session file Pi named, as soon as Pi's own state names it.
+
+ The record goes down before the prompt and before anything a kill could take, because it is what a later start reads to continue
+ this conversation when the run never wrote a summary (`./the-record-of-a-runs-session-file.ts`). A record that cannot be written
+ does not end the run: the work is still worth doing, and the feed says what a kill would cost.
+
+ @param watch - what the run needs, whose options name the run folder
+
+ @param sessionFile - the session file Pi named, when it named one
+ */
+async function noteTheSessionFileRecorded({
+  watch,
+  sessionFile,
+}: {
+  readonly watch: WatchRequest;
+  readonly sessionFile?: string;
+},): Promise<void> {
+  if (sessionFile === undefined) {
+    return;
+  }
+  try {
+    await writeTheRecordOfASessionFile({
+      runFolder: watch.options.runFolder,
+      sessionFile,
+    },);
+    watch.record.note({
+      kind: 'session_recorded',
+      sessionFile,
+    },);
+  }
+  catch (error) {
+    watch.record.note({
+      kind: 'problem',
+      problem: `the session file of this run could not be recorded in ${join(
+        watch.options.runFolder,
+        SESSION_FILE_RECORD_NAME,
+      )}, so a start after a kill would not find the conversation: ${String(error,)}`,
+    },);
+  }
+}
 
 /**
  Why the run is over, and what a start that ended without a run has to say about it.
@@ -452,6 +497,10 @@ export async function endReasonOfRun(watch: WatchRequest,): Promise<Ending> {
      The session file Pi named, which is what the run masks once it is over.
      */
     const namedSession = starting.sessionFile;
+    await noteTheSessionFileRecorded({
+      watch,
+      ...(namedSession === undefined ? {} : { sessionFile: namedSession, }),
+    },);
     /**
      How many values the driver handed Pi, when this run handed any.
      */

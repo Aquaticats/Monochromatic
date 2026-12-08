@@ -33,6 +33,8 @@ import {
   POOL_GATE_USAGE,
   PoolGateOptionsError,
 } from './parse-pool-gate-options.ts';
+import { roundNameOfRunFolder, } from './run-folder-of-an-option-value.ts';
+import { unitNameOfGiven, } from './running-pi-units.ts';
 import {
   type PoolTallies,
   NO_POOL_HAS_ROOM,
@@ -307,6 +309,25 @@ export async function gateOutcomeOf({
   const runName = options.name;
   if (runName === undefined) {
     throw new PoolGateOptionsError(`--name is required unless only the counts are asked for.\nUsage: ${POOL_GATE_USAGE}`,);
+  }
+  // A run whose unit still runs is continued by nobody: its Pi is still writing the session file a second run would resume, and two
+  // processes never write one session file. The refusal names the unit, because that is what a reader has to wait for or stop.
+  if (options.sessionOfRunFolder !== undefined) {
+    /**
+     The round the run folder named belongs to, whose unit carries the same name.
+     */
+    const round = roundNameOfRunFolder({ runFolder: options.sessionOfRunFolder, },);
+    if (runs.some(function isThatRoundsUnitGoing(run,) {
+      return run.name === round;
+    },)) {
+      return {
+        action: 'already-running',
+        status: ALREADY_RUNNING_EXIT_STATUS,
+        lines: [
+          `ALREADY RUNNING: ${unitNameOfGiven({ name: round, },)}, the unit of ${options.sessionOfRunFolder}, is still going, so that run is not continued while it runs: two processes never write one session file.`,
+        ],
+      };
+    }
   }
   // An audit runs on another account and holds no slot, so a second run of the same audit name is no conflict.
   if (
