@@ -37,6 +37,11 @@ and every use names the module that defines the name.
   and the listing of the prefix names none.
 - Nothing of `doc/handover/`,
   `doc/decision/` or `bin/the-crate-split-rounds-left-*` was touched.
+- `main` took the level `native/` out of the crate's sources at `9741d0e94d`,
+  merged here as `af433b891b`,
+  and every file this page spells `src/native/<folder>/<file>` stands at `src/<folder>/<file>` since.
+  The readings keep the path each met,
+  and the commit beside each says which tree that was.
 
 ## The split command's line for round 6
 
@@ -71,13 +76,13 @@ On every real statement of the crate they agree.
 
 ## The check, and its red log
 
-The check stands in
-`package/git-policy/cli/src/native/source_guard/no_file_outside_an_index_re_exports_a_name_tests.rs`,
+The check is a file of the crate's `src/source_guard/` folder,
+`no_file_outside_an_index_re_exports_a_name_tests.rs`,
 committed at `ac707be87b` before the first deletion.
 
 What it reads:
 
-- every target `Cargo.toml` names under `src/native`,
+- every target `Cargo.toml` names under the folder the targets share,
   through `real_roots()`,
   which is the library,
   the executable's root and both test targets;
@@ -292,7 +297,7 @@ in order:
   and the third `keep/check-3.log` exit 0 over both.
   Two fixes carry it:
   the manifest-driven tool rewrote every use to name its defining module,
-  and `src/native/lib.rs` line 26 gained `extern crate self as git_policy_cli;`
+  and `src/lib.rs` line 26 gained `extern crate self as git_policy_cli;`
   so the one file both the library and the executable's test target compile
   (`testing/the_destruction_plan_a_control_plants.rs`) spells its library paths once.
   It is an alias,
@@ -339,47 +344,65 @@ in order:
 
 ## The readings at the tip
 
-Each log's first line is the commit it ran on.
-The tip is `988014955f697f77925ca32b23b17b873d3c95bf`.
+Each log's first line is the commit it ran on,
+and the last is its exit status.
+The tip is `af433b891b31e21129223c1c6f48088bd67ccc39`,
+the merge of `main`'s `9741d0e94d` that took the level `native/` out of the crate's sources.
+All six ran on that one tree:
 
-- `check-at-988014955f….log`,
+- `check-at-af433b891b….log`,
   `native:rented:check`,
   exit 0.
-- `format-check-at-988014955f….log`,
+- `format-check-at-af433b891b….log`,
   `format:rust -- --check`,
   exit 0.
-- `clippy-at-988014955f….log`,
+- `clippy-at-af433b891b….log`,
   `native:rented:clippy`,
   exit 0.
-- `library-tests-at-988014955f….log`,
+- `library-tests-at-af433b891b….log`,
   the whole library target,
   `--no-fail-fast`,
   exit 0,
   `12,587 tests run: 12,587 passed (1 slow), 61 skipped`.
-- `source-guard-at-988014955f….log`,
+- `source-guard-at-af433b891b….log`,
   the `source_guard::` module,
   `--no-fail-fast`,
   exit 0,
-  `292 tests run: 292 passed, 12,356 skipped`.
-- `binary-tests-at-988014955f….log`,
+  `292 tests run: 292 passed, 12,356 skipped`,
+  with all eight tests of the check's own file PASS by name
+  and `the_list_of_published_names_holds_every_published_name_and_no_other` PASS by name.
+- `binary-tests-at-af433b891b….log`,
   the executable's target,
-  `--no-fail-fast`,
-  exit 100,
-  `1,557 tests run: 1,553 passed (4 slow), 4 failed, 4 skipped`,
-  the four named under "Reds that are not this round's".
+  `--no-fail-fast`.
+
+The runs of the tree before the move show the same verdicts and are kept:
+
+- `check-at-805e02e140….log`,
+  `clippy-at-805e02e140….log` and their `format-check`,
+  each exit 0;
+- `library-tests-at-805e02e140….log`,
+  exit 0,
+  `12,587 tests run: 12,587 passed, 61 skipped`;
+- `source-guard-at-805e02e140….log`,
+  exit 0,
+  `292 tests run: 292 passed`;
+- `binary-tests-at-805e02e140….log`,
+  `1,557 tests run: 1,553 passed, 4 failed, 4 skipped`,
+  four members of the `fault_trace` module that is none of this round's.
 
 The earlier runs,
 kept for what they show:
 
-- `check-1-at-668e2ee936.log` to `check-3.log`:
+- `check-1-at-668e2ee936.log`,
+  `check-2.log` and `check-3.log`:
   the compile runs,
   each before the next fix.
 - `clippy-at-5a89f2ab75.log`:
   exit 101,
   24 unused imports in 14 files.
 - `clippy-2.log`:
-  the one E0425 the removals revealed;
-  `clippy-3.log`:
+  the one `E0425` the removals revealed,
+  and `clippy-3.log`,
   exit 0.
 - `library-tests-at-1b0e2314aa….log`:
   12,587 tests run,
@@ -389,50 +412,54 @@ kept for what they show:
 - `binary-tests-at-1b0e2314aa….log`:
   1,557 run,
   1,552 passed,
-  5 failed.
-- `binary-tests-at-4a72654610….log`:
+  5 failed,
+  and `binary-tests-at-4a72654610….log`,
   1,557 run,
   1,550 passed,
   7 failed.
 
 ## Lines and the size budget
 
-`tokei` over `package/git-policy/cli --types Rust --exclude '*_tests.rs' --exclude '*_test.rs'`,
-at the base (`4e43eff366`,
-read from a `git archive` of the crate):
-2,778 files,
-405,863 lines,
-**349,957 code lines**.
-At the merged tip (`keep/tokei-at-988014955f….log`):
-2,780 files,
-405,084 lines,
-**349,207 code lines**.
-Both stand under the owner's 500,000-line ceiling,
-and the removal's own lines are the 312 statements and their doc blocks,
-while the growth is the imports every consumer needs in place of the hidden use.
+`tokei` over `package/git-policy/cli --types Rust --exclude '*_tests.rs' --exclude '*_test.rs'`:
+
+- at the base (`4e43eff366`,
+  read from a `git archive` of the crate):
+  2,778 files,
+  405,863 lines,
+  **349,957 code lines**;
+- at the merged tip (`keep/churn-and-tokei-after-the-move-at-af433b891b….log`):
+  2,781 files,
+  405,082 lines,
+  **349,204 code lines**.
+
+Both stand under the owner's 500,000-line ceiling.
+The removal's own lines are the 312 statements and their doc blocks,
+and the growth is the import every consumer needs in place of the hidden use.
 No state of the program was cut:
 the round removed no code path.
 
 The churn is three numbers,
 each with what it covers,
-because the branch merged `main` three times
-and no single range separates this round's lines from the other rounds' that came in:
+because the branch merged `main` five times and because `main` moved the tree:
 
 - the crate's `src/` from the base to the merged tip,
-  `keep/numstat-src-at-988014955f….log`:
-  1,475 files,
-  10,091 added and 8,899 removed;
+  renames counted as renames,
+  `keep/numstat-after-the-move-at-af433b891b….log`:
+  5,035 paths touched,
+  of which 3,497 are a rename with no line changed;
+  1,538 files carry a changed line,
+  10,548 added and 9,362 removed;
   outside test files,
-  339 files,
-  1,422 added and 3,109 removed;
+  381 files with a changed line,
+  1,548 added and 3,234 removed;
   in test files,
-  1,136 files,
-  8,669 added and 5,790 removed.
-  This range includes the rounds `main` merged in,
+  1,157 files,
+  9,000 added and 6,128 removed.
+  This range holds the rounds `main` merged in too,
   among them `b5b7962327` (the process readers' trim) and `e6b413c44e` (the commit index split).
 - the resume's own change,
   `keep/numstat-round-own-at-988014955f.log`,
-  from `5a89f2ab75` to the merged tip:
+  from `5a89f2ab75` to the tree before the move:
   39 files,
   5,082 added and 734 removed over the whole worktree,
   and 17 files with 7 added and 42 removed under the crate's `src/`.
@@ -461,36 +488,40 @@ and no single range separates this round's lines from the other rounds' that cam
 ## Reds that are not this round's
 
 The executable's target is red at the tip:
-`1,557 tests run: 1,553 passed, 4 failed, 4 skipped`,
+`1,557 tests run: 1,550 passed, 4 slow, 7 failed, 4 skipped`,
 exit 100.
-Neither file below changed by one line of logic,
-and the round's resume note records both classes as `main`'s before the round.
-The round's diff to each of the two files is its import block and nothing else.
+Three classes of control fail,
+and which member of the first appears differs run to run.
+No file of the three carries one changed line of logic from this round:
+each diff is its import block,
+and the round's resume note names all three classes as `main`'s before the round.
 
-- `fault_trace::a_service_killed_at_each_rename_leaves_a_recoverable_repository`,
-  from the module whose members differ run from run:
-  one member here,
-  two at `1b0e2314aa`,
-  three at `4a72654610`.
-  Its verdict is a `garbage` count over the pack directory,
-  and here `garbage: 2` stands over `tmp_idx_1LJ2Vh`,
-  `tmp_pack_h6pH32` and `tmp_rev_SoI2In`:
-  Git's own temporary files,
-  the class the note names.
+- four to five members of `fault_trace`,
+  the ones at the tip being `a_disk_that_fills_during_a_commit`,
+  `a_service_killed_at_each_pwrite64` and `a_service_killed_at_each_unlink`,
+  where the run before the move failed `a_service_killed_at_each_mkdir`,
+  `a_service_killed_at_each_pwrite64` and `a_service_killed_at_each_unlink`,
+  and the run before that one failed the `rename` and `renameat2` members.
+  Each is the same `count-objects` block,
+  with `garbage` counting the `tmp_pack_*`,
+  `tmp_idx_*` and `tmp_rev_*` files Git's own children leave,
+  and the tip's run shows `garbage: 3` over `.tmp-2233894-pack-*.idx` and its neighbours.
 - the three `service_pruned` controls,
   `content_removed_before_landing_fails_plainly_beside_a_replace_ref`,
   `content_removed_before_landing_fails_plainly_without_reading_the_worktree_again`
   and `content_removed_while_staged_fails_plainly_without_reading_the_worktree_again`,
   each stopping at `left: Some(0)` against `right: Some(1)`,
   the exit code of a step that expected a pruned object.
+- `budget::a_warm_commit_stays_within_its_budget`,
+  which passed in the run before the move and stops here at the assertion the first class stops at,
+  `binary_commit_tests.rs:241`,
+  over the same `tmp_*` entries.
+  Its neighbour for a commit with `core.fsmonitor` failed in one run and passed in the two after it.
 
-Two `budget` controls failed on the run of `4a72654610` and pass at the tip:
-`a_warm_commit_stays_within_its_budget` and its neighbour for a commit with `core.fsmonitor`,
-both stopped at the shared `assert_nothing_left` assertion at `binary_commit_tests.rs:241`
-reading `garbage: 2` and `garbage: 3` over the same `tmp_*` entries.
-That class is the first one above,
-so they are recorded as flaky under it and not as a red of the tip:
-the same two controls pass at the tip with the same inputs.
+None of them names the round's own subject:
+no control of the removal,
+of the split command's round 6,
+or of the published-names list is among them.
 
 ## Choices the briefs did not decide
 
@@ -505,7 +536,7 @@ the same two controls pass at the tip with the same inputs.
   The way not taken is a force push,
   which this repository forbids.
 - **Two stale allow-list lines of another round's use are left**,
-  `missing-link src/native/process -> src/native/commit` and its `uses` line.
+  `missing-link src/process -> src/commit` and its `uses` line.
   They were stale at the base,
   and deleting them would claim a use this round did not untangle.
 - **`lib.rs` gained `extern crate self as git_policy_cli;`**,
