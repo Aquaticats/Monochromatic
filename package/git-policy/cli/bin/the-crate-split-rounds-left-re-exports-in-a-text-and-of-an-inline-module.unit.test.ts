@@ -1123,5 +1123,140 @@ await describe({
     },),
 
     //endregion The readers the inline-module rule stands on
+
+    //region The default: a statement counts unless the walk is certain
+
+    it({
+      name: 'two bodies of one name excuse nothing when the second holds a file module the path reaches',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The merge owner's text: one gate's body holds an item, the other gate's a file module, and the line is gated
+         like the second.
+         */
+        const reading = oneTextRead({ text: '#[cfg(unix)]\n'
+          + 'mod other {\n'
+          + '    pub struct B;\n'
+          + '}\n'
+          + '#[cfg(not(unix))]\n'
+          + 'mod other {\n'
+          + '    pub mod inner;\n'
+          + '}\n'
+          + '#[cfg(not(unix))]\n'
+          + 'pub use other::inner::A;\n', },);
+        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+      },
+    },),
+
+    it({
+      name: 'the same two bodies excuse nothing when the path ends on the file module',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        const reading = oneTextRead({ text: '#[cfg(unix)]\n'
+          + 'mod other {\n'
+          + '    pub struct B;\n'
+          + '}\n'
+          + '#[cfg(not(unix))]\n'
+          + 'mod other {\n'
+          + '    pub mod inner;\n'
+          + '}\n'
+          + 'pub use other::inner;\n', },);
+        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+      },
+    },),
+
+    it({
+      name: 'two bodies of one name one level down excuse nothing when the second holds the file module',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        const reading = oneTextRead({ text: 'mod other {\n'
+          + '    #[cfg(unix)]\n'
+          + '    pub mod inner {\n'
+          + '        pub struct B;\n'
+          + '    }\n'
+          + '    #[cfg(not(unix))]\n'
+          + '    pub mod inner {\n'
+          + '        pub mod deep;\n'
+          + '    }\n'
+          + '}\n'
+          + 'pub use other::inner::deep::A;\n', },);
+        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+      },
+    },),
+
+    it({
+      name: 'three bodies of one name excuse nothing when only the third holds the file module',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        const reading = oneTextRead({ text: '#[cfg(a)]\n'
+          + 'mod other { pub struct B; }\n'
+          + '#[cfg(b)]\n'
+          + 'mod other { pub struct C; }\n'
+          + '#[cfg(c)]\n'
+          + 'mod other { pub mod inner; }\n'
+          + 'pub use other::inner::A;\n', },);
+        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+      },
+    },),
+
+    it({
+      name: 'a glob over a body that declares a file module publishes that module, so it counts',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         One body holding a file module beside an item, globbed whole.
+         */
+        const globbed = oneTextRead({ text: 'mod other { pub mod inner; pub struct A; }\npub use other::*;\n', },);
+        expect(globbed.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+        /**
+         The same glob written inside a brace list.
+         */
+        const listed = oneTextRead({ text: 'mod other { pub mod inner; pub struct A; }\npub use other::{*};\n', },);
+        expect(listed.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+      },
+    },),
+
+    it({
+      name: 'one body of items keeps a glob over it left out, and so does a path through two bodies to an item',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         One body holding only items, globbed whole.
+         */
+        const globbed = oneTextRead({ text: 'mod other { pub struct A; pub struct B; }\npub use other::*;\n', },);
+        expect(globbed.reason,).toBe('no re-export stands outside an index file',);
+        /**
+         One body holding another body, whose item the path reaches through both.
+         */
+        const through = oneTextRead({ text: 'mod other { pub mod inner { pub struct A; } }\npub use other::inner::A;\n', },);
+        expect(through.reason,).toBe('no re-export stands outside an index file',);
+        /**
+         One brace list whose every entry is an item of one body.
+         */
+        const listed = oneTextRead({
+          text: 'mod other { pub struct A; pub struct B; }\npub use {other::A, other::B};\n',
+        },);
+        expect(listed.reason,).toBe('no re-export stands outside an index file',);
+      },
+    },),
+
+    it({
+      name: 'a macro a body holds makes its walk uncertain, so a glob over that body counts',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        const reading = oneTextRead({ text: 'mod other {\n'
+          + '    macro_rules! make {\n'
+          + '        () => {\n'
+          + '            mod inner;\n'
+          + '        };\n'
+          + '    }\n'
+          + '    pub struct A;\n'
+          + '}\n'
+          + 'pub use other::*;\n', },);
+        expect(reading.reason,).toBe('1 re-export lines in 1 files stand outside an index file',);
+      },
+    },),
+
+    //endregion The default: a statement counts unless the walk is certain
   ],
 },);
