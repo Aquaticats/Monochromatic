@@ -771,7 +771,7 @@ fn a_commit_whose_own_checks_have_not_decided_is_not_published() {
     hold(
         work.as_path(),
         &item,
-        crate::landing::held_push_holder_and_verdict::this_command().as_str(),
+        crate::transaction::transaction_owner::this_command().as_str(),
     )
     .expect("the push is held while its checks run");
 
@@ -828,7 +828,7 @@ fn an_older_passed_record_does_not_publish_a_newer_undecided_commit() {
             work.as_path(),
             older_item.id().as_str(),
             a_command_that_has_ended().as_str(),
-            crate::landing::held_push_holder_and_verdict::Verdict::Passed,
+            crate::transaction::transaction_owner::Verdict::Passed,
             ""
         ),
         "the older record holds the pass its command left"
@@ -838,7 +838,7 @@ fn an_older_passed_record_does_not_publish_a_newer_undecided_commit() {
     hold(
         work.as_path(),
         &newer_item,
-        crate::landing::held_push_holder_and_verdict::this_command().as_str(),
+        crate::transaction::transaction_owner::this_command().as_str(),
     )
     .expect("the newer commit's gate still runs");
 
@@ -927,7 +927,7 @@ fn a_commit_that_lands_after_the_verdicts_were_read_is_not_published() {
     hold(
         work.as_path(),
         &racing_item,
-        crate::landing::held_push_holder_and_verdict::this_command().as_str(),
+        crate::transaction::transaction_owner::this_command().as_str(),
     )
     .expect("the racing commit's gate still runs");
     // The record of the commit whose gate runs is put aside, so the service reads a worktree that holds none, and the branch is
@@ -1029,7 +1029,7 @@ fn a_refusal_whose_verdict_could_not_be_written_is_not_published_by_a_later_push
     hold(
         work.as_path(),
         &refused_item,
-        crate::landing::held_push_holder_and_verdict::this_command().as_str(),
+        crate::transaction::transaction_owner::this_command().as_str(),
     )
     .expect("the push is held while the gate decides");
     assert!(

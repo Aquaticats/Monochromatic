@@ -25,7 +25,7 @@ use crate::foundation::private_storage_replacing_a_record::{
     replace_private_file,
     replace_private_file_unsynced,
 };
-use crate::landing::held_push_holder_and_verdict::{
+use crate::transaction::transaction_owner::{
     Holding,
     Verdict,
     this_command,
@@ -90,7 +90,7 @@ pub struct BlockedVerdict {
 /// so a later command settles it from the verdict rather than
 ///  from a guess,
 /// and a record with no verdict keeps the commit local with the words naming what holds it
-///  (`held_push_holder_and_verdict.rs`).
+///  (`transaction_owner.rs`).
 /// The holder written with the verdict is the command that decided,
 /// which is the retry's own
 ///  command when a retry is the one that finishes the commit.
@@ -108,7 +108,7 @@ pub struct BlockedVerdict {
 ///   A refusal is the one verdict a crash must not lose,
 /// because no verdict reads as a commit the branch may publish,
 /// so it goes through the flushing writer and `block` keeps the verdict it settles into durably before the record is given up
-/// (`held_push_holder_and_verdict.rs`).
+/// (`transaction_owner.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

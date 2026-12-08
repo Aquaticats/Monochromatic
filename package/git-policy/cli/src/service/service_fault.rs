@@ -70,7 +70,7 @@ pub const AFTER_PROMOTE: &str = "after-promote";
 /// a kill here leaves the record saying what the command decided,
 /// so a later command settles it from those words instead of
 ///  waiting for a command that is gone
-/// (`held_push_holder_and_verdict.rs`).
+/// (`transaction_owner.rs`).
 pub const AFTER_THE_VERDICT: &str = "after-the-verdict";
 
 /// The instant after `index.lock` was created by exclusive creation

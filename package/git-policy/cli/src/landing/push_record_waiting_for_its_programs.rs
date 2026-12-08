@@ -54,7 +54,7 @@
 //!  nothing a push searches or speaks through reaches a file.
 //!  It is not the `holder` a held push record carries:
 //!  a `holder` names the command that will decide a landed commit's post-commit checks
-//!  (`held_push_holder_and_verdict.rs`),
+//!  (`transaction_owner.rs`),
 //!  and this names the command that still owes a push record the programs it must run with.
 //!
 //! In TS you'd write (pseudocode):
@@ -64,7 +64,7 @@
 //! programs = held(gitDir, pushRecordId); forget(gitDir, pushRecordId); // once the record can no longer run
 //! ```
 
-use crate::landing::held_push_holder_and_verdict::{
+use crate::transaction::transaction_owner::{
     pid_of,
     proven_gone,
 };
@@ -99,7 +99,7 @@ const PROGRAMS_FROM_FIELD: &str = "programsFrom";
 ///  A process number alone says nothing once the kernel reuses it,
 ///  and the boot id keeps a record of an earlier boot from naming a live process,
 ///  so the parts are the ones every lock of this program records
-///  (`held_push_holder_and_verdict.rs`,
+///  (`transaction_owner.rs`,
 ///  `this_command`).
 ///  A reading that fails is no command at all,
 ///  which the record then leaves unstated rather than naming a text nothing can prove gone.

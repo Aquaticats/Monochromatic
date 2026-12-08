@@ -141,7 +141,7 @@ pub(crate) fn of(the: TheBatch<'_>) -> Result<(Intent, std::ffi::OsString), Fail
         new: new.to_string(),
         ids: ids_of(batch),
         // The command that will run each commit's post-commit gate, recorded with the batch so a restart's hold of that
-        //  commit's push names the command that will decide it (`held_push_holder_and_verdict.rs`).
+        //  commit's push names the command that will decide it (`transaction_owner.rs`).
         commits: commits.to_vec(),
         holders: holders_of(batch),
         // Whether each commit's command chose the transport its push speaks through; the values themselves live only in this

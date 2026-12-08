@@ -19,7 +19,7 @@ use crate::landing::held_push_commit_on_the_remote::{
     OnTheRemote,
     RemoteRecord,
 };
-use crate::landing::held_push_holder_and_verdict::{
+use crate::transaction::transaction_owner::{
     Holding,
     Verdict,
     holding_in,
@@ -179,7 +179,7 @@ fn pid_text(holder: &str) -> String {
 /// a refusal becomes the
 ///  verdict every later push of the branch stops before,
 /// and a record with no verdict stays held with the line saying what holds it
-///  (`held_push_holder_and_verdict.rs`).
+///  (`transaction_owner.rs`).
 /// While the command still runs,
 /// the wait is its own,
 /// and this look leaves the record to it.
@@ -231,7 +231,7 @@ pub fn held_push_notices(
         }
         let holding: Holding = text.as_deref().map_or_else(Holding::undecided, holding_in);
         // Only a proven-gone command settles a record: while the command that landed the commit lives, the wait is its own, and a
-        //  record it is about to promote or forget is not this command's to decide (`held_push_holder_and_verdict.rs`).
+        //  record it is about to promote or forget is not this command's to decide (`transaction_owner.rs`).
         let gone: bool = proven_gone(holding.holder.as_str());
         if gone {
             match holding.verdict {

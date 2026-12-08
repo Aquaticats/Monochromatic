@@ -298,13 +298,13 @@ pub(crate) fn hold_the_push(
             request.git_dir.as_path(),
         );
     // The record this batch already held names no command; naming this request's command here is what lets a later command
-    //  tell a wait that has a command behind it from one whose command is gone (`held_push_holder_and_verdict.rs`).
+    //  tell a wait that has a command behind it from one whose command is gone (`transaction_owner.rs`).
     let named: bool =
         crate::landing::work_item_holding_the_verdicts_and_the_promotion::record_verdict(
             work_dir.as_path(),
             item.id().as_str(),
             request.holder.as_str(),
-            crate::landing::held_push_holder_and_verdict::Verdict::Undecided,
+            crate::transaction::transaction_owner::Verdict::Undecided,
             "",
         );
     if named {

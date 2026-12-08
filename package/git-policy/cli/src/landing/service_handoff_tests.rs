@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::landing::held_push_commit_on_the_remote::OnTheRemote;
-use crate::landing::held_push_holder_and_verdict::{
+use crate::transaction::transaction_owner::{
     Holding,
     Verdict,
     holding_in,
@@ -894,7 +894,7 @@ fn held_with_verdict(
     .join(item.id());
     std::fs::create_dir_all(path.parent().expect("the held directory")).expect("a state directory");
     let record: String =
-        crate::landing::held_push_holder_and_verdict::with_holding(item.encode().as_str(), holding)
+        crate::transaction::transaction_owner::with_holding(item.encode().as_str(), holding)
             .expect("one record");
     std::fs::write(path.as_path(), record.as_bytes()).expect("a record a killed command left");
     return (item, path);
@@ -1123,7 +1123,7 @@ fn a_held_push_whose_command_still_runs_is_left_to_it() {
         Activation::Unsupported(Platform::LinuxWithoutUserServices),
     );
     let holding: Holding = Holding {
-        holder: crate::landing::held_push_holder_and_verdict::this_command(),
+        holder: crate::transaction::transaction_owner::this_command(),
         verdict: Verdict::Passed,
         reason: String::new(),
     };
@@ -1205,7 +1205,7 @@ fn a_retry_that_finishes_the_commit_takes_the_first_try_s_hold_over() {
     );
     assert_eq!(
         holding.holder,
-        crate::landing::held_push_holder_and_verdict::this_command(),
+        crate::transaction::transaction_owner::this_command(),
         "and named itself as the command that decided: {after}"
     );
     let written: WorkItem = WorkItem::decode(after.as_str()).expect("the item the record states");

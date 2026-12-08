@@ -29,7 +29,7 @@ use crate::foundation::private_storage::{
     write_private_file,
     write_private_file_unsynced,
 };
-use crate::landing::held_push_holder_and_verdict::{
+use crate::transaction::transaction_owner::{
     Holding,
     Verdict,
     holding_in,
@@ -345,7 +345,7 @@ pub fn blocked_verdicts(work_dir: &Path) -> Vec<BlockedVerdict> {
     }
     // A held record whose own words say its gate refused the commit is a refusal as well: the command that wrote them was killed
     //  between the verdict and the verdict record, or that record could not be written. The commit must not be published by the
-    //  branch's next push in that state either (`held_push_holder_and_verdict.rs`), and one verdict per commit is enough.
+    //  branch's next push in that state either (`transaction_owner.rs`), and one verdict per commit is enough.
     for refusal in refused_while_held(work_dir) {
         let mut recorded: bool = false;
         for verdict in &verdicts {

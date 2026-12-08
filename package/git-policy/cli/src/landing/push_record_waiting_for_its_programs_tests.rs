@@ -36,7 +36,7 @@ use super::{
     waiting_records,
     with_programs_from,
 };
-use crate::landing::held_push_holder_and_verdict::proven_gone;
+use crate::transaction::transaction_owner::proven_gone;
 use crate::landing::work_item_claim_taking::{
     ClaimsOfALook,
     claim_all_of,

@@ -303,7 +303,7 @@ pub struct CommitRequest {
     /// and a retry uses it to tell which of two overlapping captures is the later.
     pub captured: u64,
     /// The command that will decide this commit's post-commit checks,
-    /// spelled as `held_push_holder_and_verdict::this_command` does,
+    /// spelled as `transaction_owner::this_command` does,
     /// or empty when it could not be read.
     /// The service holds the commit's push before it answers,
     /// and only the command that asked can say who will promote or
