@@ -49,7 +49,7 @@ use crate::repair::package_repair_report::{
     render,
 };
 use crate::service::service_host_of_a_worktree::ServiceHost;
-use crate::service::service_server_socket_binding::Bind;
+use crate::service::service_instance::Bind;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,

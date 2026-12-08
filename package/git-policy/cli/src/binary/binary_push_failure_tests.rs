@@ -58,8 +58,8 @@ use git_policy_cli::service::service_client_settings_and_watches::{
     ClientConfig,
 };
 use git_policy_cli::service::service_client_wake::wake;
+use git_policy_cli::service::service_instance::Bind;
 use git_policy_cli::service::service_instance::socket_for;
-use git_policy_cli::service::service_server_socket_binding::Bind;
 use git_policy_cli::worktree::worktree_removal_rescue::SNAPSHOT_DIRECTORY;
 use std::ffi::OsStr;
 use std::os::unix::fs::PermissionsExt;

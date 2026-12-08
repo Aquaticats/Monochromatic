@@ -26,9 +26,9 @@ use crate::service::service_client_settings_and_watches::{
     ClientConfig,
 };
 use crate::service::service_client_what_a_request_came_to::Submitted;
+use crate::service::service_instance::Bind;
 use crate::service::service_server::serve;
 use crate::service::service_server_serve_settings::ServeSettings;
-use crate::service::service_server_socket_binding::Bind;
 use crate::testing::disposable_test_folders::remove;
 use crate::testing::test_alive::while_test_lives;
 use crate::testing::test_support::git_text;

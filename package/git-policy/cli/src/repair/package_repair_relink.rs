@@ -67,7 +67,7 @@ use crate::repair::package_repair_relink_work_item::item_of;
 /// and the configuration a wake is given.
 use crate::service::service_client_wake::wake;
 /// Import the address a wake is sent to.
-use crate::service::service_server_socket_binding::Bind;
+use crate::service::service_instance::Bind;
 /// Import the bound a hand-over waits for a greeting.
 use crate::service::wait_ceilings::HAND_OVER_GREETING_WAIT;
 /// Import what a hand-over may reach:

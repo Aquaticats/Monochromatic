@@ -44,13 +44,13 @@ use crate::service::earlier_unix_sockets_that_listen::{
     ListeningSockets,
     listening_sockets_exactly,
 };
+use crate::service::service_instance::Bind;
 use crate::service::service_instance::{
     LONGEST_SOCKET_PATH,
     SOCKET_DIRECTORY,
     digest_of_bytes,
     socket_path,
 };
-use crate::service::service_server_socket_binding::Bind;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{
     Component,

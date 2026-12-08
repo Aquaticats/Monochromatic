@@ -11,9 +11,9 @@ use crate::commit::capture_invocation::{
     capture_invocation_base,
     capture_invocation_layout,
 };
+use crate::service::service_instance::Bind;
 use crate::service::service_protocol_encode_service_messages::encode_service;
 use crate::service::service_protocol_messages_and_name_checks::ServiceMessage;
-use crate::service::service_server_socket_binding::Bind;
 use crate::shadow::shadow_create::ask_for_a_drawn_shadow;
 use crate::shadow::shadow_drawn::drawn_root;
 use crate::testing::disposable_test_folders::{

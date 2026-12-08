@@ -45,8 +45,8 @@ use git_policy_cli::service::service_address_of_a_worktree::{
     socket_address_of,
     the_address_is_there,
 };
+use git_policy_cli::service::service_instance::Bind;
 use git_policy_cli::service::service_instance::instance_of;
-use git_policy_cli::service::service_server_socket_binding::Bind;
 use std::ffi::OsStr;
 /// The descriptor whose waiting bytes a control counts.
 use std::os::fd::AsRawFd;

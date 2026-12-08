@@ -423,12 +423,12 @@ fn the_service_sends_heartbeats_to_a_request_that_waits_behind_a_long_foreign_ho
         ClientConfig,
     };
     use git_policy_cli::service::service_client_what_a_request_came_to::Submitted;
+    use git_policy_cli::service::service_instance::Bind;
     use git_policy_cli::service::service_protocol_messages_and_name_checks::{
         ALLOWED_MODES,
         Change,
         CommitRequest,
     };
-    use git_policy_cli::service::service_server_socket_binding::Bind;
     let fixture: Fixture = fixture("landing-lock-heartbeat");
     let repo: PathBuf = base_repository(&fixture);
     let name: String = format!("ll-beat-{}", std::process::id());

@@ -13,7 +13,7 @@
 //! ```
 
 use crate::landing::service_messages_the_failures_a_person_can_meet::Platform;
-use crate::service::service_server_socket_binding::Bind;
+use crate::service::service_instance::Bind;
 use std::time::Duration;
 /// How long a start takes before the client says it is starting the service.
 pub const START_NOTICE_GRACE: Duration = Duration::from_secs(1);

@@ -4,6 +4,10 @@
 //! and the
 //!  socket,
 //! the unit instances and the journal directory that name gives.
+//! It also holds the socket a service binds,
+//! which is an abstract name,
+//! a path in a private directory,
+//! or the one the service manager passed in.
 //! Why:
 //!  One service instance runs per worktree,
 //! the way Bazel runs one server per workspace,
@@ -40,6 +44,21 @@ use std::path::{
 
 /// Directory of the sockets under the user's runtime directory.
 pub const SOCKET_DIRECTORY: &str = SERVICE_UNIT.current;
+
+/// Where the listening socket comes from.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Bind {
+    /// A Linux abstract name:
+    /// one binder at a time,
+    /// gone with the process,
+    /// no file to go stale.
+    Abstract(String),
+    /// A path in a private directory,
+    /// for platforms without abstract names.
+    Path(std::path::PathBuf),
+    /// The socket the service manager opened and passed in.
+    Inherited,
+}
 
 /// The socket of the one service every worktree of an account shared until the release that gave each worktree its own.
 /// A

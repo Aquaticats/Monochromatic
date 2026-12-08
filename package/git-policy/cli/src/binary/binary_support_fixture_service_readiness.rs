@@ -20,7 +20,7 @@ use git_policy_cli::service::service_client_listen_and_ask_to_retire::{
     ask_to_retire,
     reach,
 };
-use git_policy_cli::service::service_server_socket_binding::Bind;
+use git_policy_cli::service::service_instance::Bind;
 
 /// How long the fixture's service may show no sign of work before the fixture fails the control,
 /// so a service that never listens still ends the control instead of holding it.

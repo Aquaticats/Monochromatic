@@ -29,6 +29,7 @@ use git_policy_cli::service::service_client_settings_and_watches::{
     ClientConfig,
 };
 use git_policy_cli::service::service_client_what_a_request_came_to::Submitted;
+use git_policy_cli::service::service_instance::Bind;
 use git_policy_cli::service::service_instance::{
     instance_of,
     socket_for,
@@ -38,7 +39,6 @@ use git_policy_cli::service::service_protocol_messages_and_name_checks::{
     Change,
     CommitRequest,
 };
-use git_policy_cli::service::service_server_socket_binding::Bind;
 use std::ffi::OsStr;
 use std::io::Write;
 use std::path::{

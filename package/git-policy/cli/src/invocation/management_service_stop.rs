@@ -51,6 +51,7 @@ use crate::service::service_ended_through_a_pinned_handle::{
     end_the_service,
 };
 use crate::service::service_host_of_a_worktree::runtime_directory;
+use crate::service::service_instance::Bind;
 use crate::service::service_instance::{
     socket_path,
     try_instance_of,
@@ -60,10 +61,7 @@ use crate::service::service_server_pid_note_of_an_instance::{
     path as pid_note,
     read as read_note,
 };
-use crate::service::service_server_socket_binding::{
-    Bind,
-    address_text,
-};
+use crate::service::service_server_socket_binding::address_text;
 use crate::service::service_server_start_greeting::{
     GREETING_POLL,
     accepts,

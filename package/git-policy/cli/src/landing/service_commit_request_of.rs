@@ -91,7 +91,7 @@ pub(crate) struct RequestOf<'a> {
     pub clock: &'a mut BuildPartClock,
     /// Where the service of this worktree listens,
     /// which the commit asks for a finished shadow before it builds anything.
-    pub service: &'a crate::service::service_server_socket_binding::Bind,
+    pub service: &'a crate::service::service_instance::Bind,
     /// Where the drawn shadow this attempt was handed is kept:
     /// the arm that answers the service releases it,
     /// or leaves its removal to the service.

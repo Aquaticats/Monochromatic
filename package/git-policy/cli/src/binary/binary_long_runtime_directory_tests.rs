@@ -36,15 +36,13 @@ use git_policy_cli::service::service_address_of_a_worktree::{
     socket_address_of,
     the_address_is_there,
 };
+use git_policy_cli::service::service_instance::Bind;
 use git_policy_cli::service::service_instance::{
     instance_of,
     longest_runtime_directory,
     socket_path,
 };
-use git_policy_cli::service::service_server_socket_binding::{
-    Bind,
-    address_text,
-};
+use git_policy_cli::service::service_server_socket_binding::address_text;
 use std::ffi::OsStr;
 use std::path::{
     Path,

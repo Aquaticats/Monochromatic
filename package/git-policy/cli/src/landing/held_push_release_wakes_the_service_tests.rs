@@ -344,9 +344,9 @@ fn a_settled_records_values_reach_the_service_of_their_worktree() {
             // ```ts
             // const address = socketAddressOf(given, instance); mkdirSync(dirname(address.path), { recursive: true }); const service = bind(address);
             // ```
-            let address: crate::service::service_server_socket_binding::Bind =
+            let address: crate::service::service_instance::Bind =
                 socket_address_of(given.as_path(), instance.as_str());
-            if let crate::service::service_server_socket_binding::Bind::Path(socket) = &address {
+            if let crate::service::service_instance::Bind::Path(socket) = &address {
                 std::fs::create_dir_all(socket.parent().expect("a socket file inside a folder"))
                     .expect("the folder the socket stands in");
             }

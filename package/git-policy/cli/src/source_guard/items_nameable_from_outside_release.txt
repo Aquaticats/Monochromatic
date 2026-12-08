@@ -7261,6 +7261,7 @@ service::service_instance const LONGEST_SOCKET_PATH
 service::service_instance const PROGRAM_LINK
 service::service_instance const SOCKET_ADDRESS_BYTES
 service::service_instance const SOCKET_DIRECTORY
+service::service_instance enum Bind
 service::service_instance field GitDirUnreachable::path
 service::service_instance field GitDirUnreachable::reason
 service::service_instance fn digest_of_bytes
@@ -7509,7 +7510,6 @@ service::service_server_serve_settings field ServeSettings::stuck_after
 service::service_server_serve_settings fn ServeSettings::new
 service::service_server_serve_settings struct ServeSettings
 service::service_server_socket_binding const INHERITED_DESCRIPTOR
-service::service_server_socket_binding enum Bind
 service::service_server_socket_binding fn address_text
 service::service_server_socket_binding fn bind
 service::service_server_socket_binding fn socket_passed_in

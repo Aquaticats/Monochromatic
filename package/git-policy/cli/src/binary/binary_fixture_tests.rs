@@ -23,7 +23,7 @@ use crate::support_fixture_service_start::{
 use crate::support_resource_limits::ServiceLaunch;
 use crate::support_running_a_command_and_reading_the_answer::repository;
 use crate::test_process_owner::spawn_owned;
-use git_policy_cli::service::service_server_socket_binding::Bind;
+use git_policy_cli::service::service_instance::Bind;
 use std::path::{
     Path,
     PathBuf,

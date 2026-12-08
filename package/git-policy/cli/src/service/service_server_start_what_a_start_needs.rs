@@ -19,8 +19,8 @@
 //! type StartAttempt = 'greeted' | 'another-command-starts-it' | { didNotGreet: string };
 //! ```
 
+use crate::service::service_instance::Bind;
 use crate::service::service_server_log_file_of_an_instance as log_file;
-use crate::service::service_server_socket_binding::Bind;
 use crate::service::service_server_start_spawns_a_detached_process::{
     argument,
     text_argument,

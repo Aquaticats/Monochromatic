@@ -40,6 +40,7 @@ use crate::service::service_client_settings_and_watches::{
     ManagerAnswer,
     ManagerWatch,
 };
+use crate::service::service_instance::Bind;
 use crate::service::service_protocol_decode_lines_to_messages::decode_client;
 use crate::service::service_protocol_encode_service_messages::encode_service;
 /// The line a service greets with,
@@ -50,7 +51,6 @@ use crate::service::service_protocol_messages_and_name_checks::{
     RELEASE,
     ServiceMessage,
 };
-use crate::service::service_server_socket_binding::Bind;
 /// Reading the lines a stand-in service's client sends,
 /// and writing its greeting.
 use std::io::{

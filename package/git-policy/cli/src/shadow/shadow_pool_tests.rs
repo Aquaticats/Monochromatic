@@ -322,10 +322,8 @@ fn a_link_at_a_members_name_is_refused_and_removed() {
     std::fs::create_dir(scratch.as_path()).expect("scratch");
     let mut clock: BuildPartClock = BuildPartClock::begin("test");
     // A socket nothing listens on is no service, so this control makes the commit's own shadow rather than asking for one.
-    let nowhere: crate::service::service_server_socket_binding::Bind =
-        crate::service::service_server_socket_binding::Bind::Path(
-            root.join("no-service-here.sock"),
-        );
+    let nowhere: crate::service::service_instance::Bind =
+        crate::service::service_instance::Bind::Path(root.join("no-service-here.sock"));
     take_or_create_shadow(
         &git_context(),
         repo.as_path(),
@@ -598,10 +596,8 @@ fn the_commit_a_member_builds_is_the_commit_a_creation_builds() {
             let mut clock: BuildPartClock = BuildPartClock::begin("test");
             // A socket nothing listens on is no service, so these controls take the pool's member and make their own
             //  creation exactly as they did before the service could draw one ahead.
-            let nowhere: crate::service::service_server_socket_binding::Bind =
-                crate::service::service_server_socket_binding::Bind::Path(
-                    root.join("no-service-here.sock"),
-                );
+            let nowhere: crate::service::service_instance::Bind =
+                crate::service::service_instance::Bind::Path(root.join("no-service-here.sock"));
             take_or_create_shadow(
                 &context,
                 repo.as_path(),

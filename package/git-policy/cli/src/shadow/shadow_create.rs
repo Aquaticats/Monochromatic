@@ -33,14 +33,14 @@ use crate::foundation::unix_socket_connect_within_a_deadline::connect_within;
 use crate::service::service_client_listen_and_ask_to_retire::read_message;
 /// The span one ask has, from the connection to the last byte of its answer.
 use crate::service::service_client_shadow_hand_out::DRAWN_ANSWER_DEADLINE;
+/// Where the service listens.
+use crate::service::service_instance::Bind;
 use crate::service::service_protocol_encode_client_messages::encode_client;
 /// One line of the protocol in each direction.
 use crate::service::service_protocol_messages_and_name_checks::{
     ClientMessage,
     ServiceMessage,
 };
-/// Where the service listens.
-use crate::service::service_server_socket_binding::Bind;
 use crate::shadow::shadow_create_for_one_commit::may_be_handed_a_tree;
 use crate::shadow::shadow_create_for_one_commit::{
     carry_the_commit_parts,
@@ -253,7 +253,7 @@ pub fn take_or_create_shadow(
     transaction_directory: &Path,
     carry_conclusion: bool,
     clock: &mut BuildPartClock,
-    service: &crate::service::service_server_socket_binding::Bind,
+    service: &crate::service::service_instance::Bind,
 ) -> Result<ShadowTree, GitFailure> {
     let template: ShadowTemplate = ShadowTemplate::of(context, &capture.layout)?;
     // What: The commit asks whether the service drew a finished shadow ahead of it, and where it is.

@@ -469,7 +469,7 @@ fn a_scope_that_made_nothing_answer_ends_its_own_service_and_no_other() {
         }
     });
     let server: ServerToStart = ServerToStart {
-        address: crate::service::service_server_socket_binding::Bind::Path(socket.clone()),
+        address: crate::service::service_instance::Bind::Path(socket.clone()),
         directory: root.clone(),
         runtime_dir: root.clone(),
         instance: String::from("3f9a"),
@@ -557,7 +557,7 @@ fn a_scope_that_reports_no_process_number_does_not_hold_the_base_start_back() {
     )
     .expect("the stand-in runs");
     let server: ServerToStart = ServerToStart {
-        address: crate::service::service_server_socket_binding::Bind::Path(socket.clone()),
+        address: crate::service::service_instance::Bind::Path(socket.clone()),
         directory: root.clone(),
         runtime_dir: root.clone(),
         instance: String::from("3f9a"),

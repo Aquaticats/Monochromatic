@@ -4,7 +4,7 @@
 //! and a link that cannot be pointed leaves no temporary name behind.
 
 use super::*;
-use crate::service::service_server_socket_binding::Bind;
+use crate::service::service_instance::Bind;
 
 /// What:
 ///  The start's own facts for a fixture folder,

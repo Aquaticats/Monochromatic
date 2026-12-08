@@ -61,7 +61,7 @@ use crate::service::service_client_listen_and_ask_to_retire::{
 /// ```ts
 /// import type { Bind } from './service_server.js';
 /// ```
-use crate::service::service_server_socket_binding::Bind;
+use crate::service::service_instance::Bind;
 /// What:
 ///  `BufReader` reads a stream's lines through a buffer,
 ///  and `UnixStream` is one connection to a socket file.

@@ -25,13 +25,13 @@
 
 use crate::foundation::wrapper_names_old_and_new::SERVICE_UNIT;
 use crate::landing::service_claim_watch::WATCH_DIRECTORY;
+use crate::service::service_instance::Bind;
 use crate::service::service_instance::{
     SOCKET_DIRECTORY,
     socket_path,
 };
 use crate::service::service_journal_file_names::DONE_EXTENSION;
 use crate::service::service_journal_folder_of_an_instance::journal_of;
-use crate::service::service_server_socket_binding::Bind;
 use crate::service::service_unit_folders_and_the_worktree_of_an_instance::UnitFolders;
 use crate::service::wait_ceilings::A_FINISHED_RECORD_IS_READ;
 use crate::testing::disposable_test_folders::{

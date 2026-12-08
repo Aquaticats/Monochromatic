@@ -49,6 +49,7 @@ use git_policy_cli::service::service_client_what_a_request_came_to::Submitted;
 /// as the person reads them,
 /// without the seconds it waited.
 const UNPLACED_SAID: &str = "has not said where this commit stands";
+use git_policy_cli::service::service_instance::Bind;
 use git_policy_cli::service::service_protocol_decode_lines_to_messages::decode_client;
 use git_policy_cli::service::service_protocol_encode_service_messages::encode_service;
 use git_policy_cli::service::service_protocol_messages_and_name_checks::{
@@ -60,7 +61,6 @@ use git_policy_cli::service::service_protocol_messages_and_name_checks::{
     RELEASE,
     ServiceMessage,
 };
-use git_policy_cli::service::service_server_socket_binding::Bind;
 use std::io::{
     BufRead,
     BufReader,

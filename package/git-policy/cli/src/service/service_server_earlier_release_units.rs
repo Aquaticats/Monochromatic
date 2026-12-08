@@ -110,6 +110,19 @@ use crate::service::service_client_listen_and_ask_to_retire::{
 /// ```
 use crate::service::service_files_of_a_stopped_instance_note_beside_socket::NOTE_ENDING;
 /// What:
+///  Where a worktree's service listens:
+///  a socket file,
+///  or the kernel's own name for it.
+/// Why:
+///  The greeting question is asked of the address the start was handed,
+///  and it never asks which kind it is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Bind } from './service_server.js';
+/// ```
+use crate::service::service_instance::Bind;
+/// What:
 ///  The names an earlier release gave one worktree's units and its socket,
 ///  and the one socket file every worktree shared.
 /// Why:
@@ -156,19 +169,6 @@ use crate::service::service_protocol_messages_and_name_checks::{
 /// import { compare } from './service_release_order.js';
 /// ```
 use crate::service::service_release_order::compare;
-/// What:
-///  Where a worktree's service listens:
-///  a socket file,
-///  or the kernel's own name for it.
-/// Why:
-///  The greeting question is asked of the address the start was handed,
-///  and it never asks which kind it is.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { Bind } from './service_server.js';
-/// ```
-use crate::service::service_server_socket_binding::Bind;
 /// What:
 /// What:
 ///  How long one greeting is read before the service at the address is a service this command cannot read.

@@ -53,6 +53,7 @@ use crate::foundation::current_step_record::CurrentStepRecord;
 use crate::foundation::wrapper_names_old_and_new::COMMAND_WORD;
 use crate::landing::service_land_context::LandContext;
 use crate::landing::service_land_finish::recover_instance;
+use crate::service::service_instance::Bind;
 use crate::service::service_journal_records_read_from_the_journal::{
     DONE_RETAINED,
     prune_done,
@@ -66,10 +67,7 @@ use crate::service::service_protocol_messages_and_name_checks::PROTOCOL_VERSION;
 use crate::service::service_server::serve;
 use crate::service::service_server_batch_and_idle_limits::IDLE_EXIT;
 use crate::service::service_server_serve_settings::ServeSettings;
-use crate::service::service_server_socket_binding::{
-    Bind,
-    bind,
-};
+use crate::service::service_server_socket_binding::bind;
 use crate::service::service_timing_life_lines::started_line;
 use crate::service::service_timing_log_entry::log;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;

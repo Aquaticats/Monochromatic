@@ -142,6 +142,11 @@
 //! - `service_address_takeover_claim.rs`:
 //!   the right to replace one address's socket file,
 //!   held for the three system calls of a takeover and no longer.
+//! - `service_instance.rs`:
+//!   which commit service instance belongs to a worktree:
+//!   its name,
+//!   socket and unit instances,
+//!   and the socket a service binds.
 //! - `service_server_socket_binding.rs`:
 //!   gets the listening socket of the commit service.
 //! - `service_shadow_pool_fill.rs`:
@@ -197,10 +202,6 @@
 //! - `systemd_dbus_the_calls_a_stop_asks.rs`:
 //!   the two calls a stop of a unit asks the session bus for,
 //!   and the manager that answers them.
-//! - `service_instance.rs`:
-//!   which commit service instance belongs to a worktree:
-//!   its name,
-//!   socket and unit instances.
 //! - `service_files_of_a_stopped_instance_note_beside_socket.rs`:
 //!   the note an instance's service leaves beside its address,
 //!   and the two functions that write it.

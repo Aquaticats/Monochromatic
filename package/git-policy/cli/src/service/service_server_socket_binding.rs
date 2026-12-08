@@ -11,27 +11,14 @@
 //! const listener = bind(path ?? inheritedDescriptor);
 //! ```
 
+/// The socket a service binds.
+use crate::service::service_instance::Bind;
 use std::os::unix::net::{
     UnixListener,
     UnixStream,
 };
 /// File descriptor the service manager passes the listening socket on (`SD_LISTEN_FDS_START`).
 pub const INHERITED_DESCRIPTOR: i32 = 3;
-
-/// Where the listening socket comes from.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum Bind {
-    /// A Linux abstract name:
-    /// one binder at a time,
-    /// gone with the process,
-    /// no file to go stale.
-    Abstract(String),
-    /// A path in a private directory,
-    /// for platforms without abstract names.
-    Path(std::path::PathBuf),
-    /// The socket the service manager opened and passed in.
-    Inherited,
-}
 
 /// What:
 ///  The address a service is asked at,

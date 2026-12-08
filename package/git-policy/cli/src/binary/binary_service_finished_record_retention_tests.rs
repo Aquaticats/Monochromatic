@@ -42,6 +42,7 @@ use git_policy_cli::service::service_client_settings_and_watches::{
     ClientConfig,
 };
 use git_policy_cli::service::service_client_what_a_request_came_to::Submitted;
+use git_policy_cli::service::service_instance::Bind;
 use git_policy_cli::service::service_instance::{
     instance_of,
     socket_for,
@@ -62,7 +63,6 @@ use git_policy_cli::service::service_journal_records_read_from_the_journal::{
     list_intents,
 };
 use git_policy_cli::service::service_protocol_messages_and_name_checks::CommitRequest;
-use git_policy_cli::service::service_server_socket_binding::Bind;
 use git_policy_cli::service::wait_ceilings::A_FINISHED_RECORD_IS_READ;
 use std::ffi::OsStr;
 use std::path::{

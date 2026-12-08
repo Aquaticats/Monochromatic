@@ -36,7 +36,7 @@ use crate::support_resource_limits::{
     ServiceLaunch,
     restrict_to_one_cpu,
 };
-use git_policy_cli::service::service_server_socket_binding::Bind;
+use git_policy_cli::service::service_instance::Bind;
 use std::path::{
     Path,
     PathBuf,

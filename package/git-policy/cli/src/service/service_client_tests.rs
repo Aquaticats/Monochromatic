@@ -13,6 +13,8 @@ use crate::service::service_client_settings_and_watches::Activation;
 use crate::service::service_client_settings_and_watches::ClientConfig;
 use crate::service::service_client_the_failure_a_person_reads::read_only_failure;
 use crate::service::service_client_what_a_request_came_to::Submitted;
+/// The socket a stand-in service listens on and the address it names.
+use crate::service::service_instance::Bind;
 use crate::service::service_protocol_decode_service_answers::decode_service;
 use crate::service::service_protocol_encode_service_messages::encode_service;
 use crate::service::service_protocol_messages_and_name_checks::{
@@ -26,8 +28,6 @@ use crate::service::service_protocol_messages_and_name_checks::{
     PROTOCOL_VERSION,
     RELEASE,
 };
-/// The socket a stand-in service listens on and the address it names.
-use crate::service::service_server_socket_binding::Bind;
 use std::io::{
     BufReader,
     Write,

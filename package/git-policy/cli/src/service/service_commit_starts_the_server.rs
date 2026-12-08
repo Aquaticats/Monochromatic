@@ -27,7 +27,7 @@
 use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::service::service_client_listen_and_ask_to_retire::START_WAIT;
 use crate::service::service_host_of_a_worktree::ServiceHost;
-use crate::service::service_server_socket_binding::Bind;
+use crate::service::service_instance::Bind;
 use crate::service::service_server_start_by_the_wrapper::{
     start_the_server_of,
     start_within,

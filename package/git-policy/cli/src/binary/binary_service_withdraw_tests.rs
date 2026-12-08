@@ -48,12 +48,12 @@ use git_policy_cli::service::service_client_settings_and_watches::{
     ClientConfig,
 };
 use git_policy_cli::service::service_client_what_a_request_came_to::Submitted;
+use git_policy_cli::service::service_instance::Bind;
 use git_policy_cli::service::service_protocol_messages_and_name_checks::{
     ALLOWED_MODES,
     Change,
     CommitRequest,
 };
-use git_policy_cli::service::service_server_socket_binding::Bind;
 use std::path::{
     Path,
     PathBuf,
