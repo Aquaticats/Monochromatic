@@ -1,6 +1,6 @@
 /**
  The path of one file of the crate, as every reading of a placement names it: its path under the crate's `src` folder, the
- module it declares, the folder it sits in, and whether a row of its own places it at all.
+ module it declares, the modules it stands inside, the folder it sits in, and whether a row of its own places it at all.
 
  Two file names no row places, and both are the plan's own decision rather than a gap a reading fills: an old folder
  `mod.rs`, which the plan replaces with a new index file rather than moving, and a sidecar, which follows its subject.
@@ -49,6 +49,59 @@ export function moduleOf({ pathUnderSource, }: {
   if (stem !== 'mod')
     return stem;
   return segments.at(-2,) ?? '';
+}
+
+/**
+ The modules a file stands inside, outermost first: the folders it sits in, and then the module it declares.
+
+ A path that begins `super::` or `self::` is read from the module of the file that holds it, so a reading of it needs the
+ whole chain rather than the file's own module name. A sidecar is a module inside the module its subject declares, which
+ is what its `#[path]` line and the `mod` line beside it make it, so a sidecar's chain names its subject and then the
+ sidecar itself. An old folder index is the folder's own module, whose chain is the folders above it.
+
+ @param pathUnderSource - the file's path under the crate's `src` folder, with forward slashes
+
+ @returns the module names the file stands inside, the file's own module last
+
+ @example
+ ```ts
+ const chain = moduleChainOf({ pathUnderSource: 'native/foundation/private_storage_tests.rs' });
+ ```
+ */
+export function moduleChainOf({ pathUnderSource, }: {
+  readonly pathUnderSource: string;
+},): readonly string[] {
+  /**
+   The path's segments, of which the last is the file's own name.
+   */
+  const segments = pathUnderSource.split('/',);
+  /**
+   The folders the file sits in, which are the modules above it.
+   */
+  const folders = segments.slice(
+    0,
+    -1,
+  );
+  /**
+   The file's own name, and that name without the Rust ending.
+   */
+  const name = segments.at(-1,) ?? '';
+  const stem = name.endsWith('.rs',) ? name.slice(
+    0,
+    -'.rs'.length,
+  ) : name;
+  if (name === OLD_INDEX_FILE)
+    return folders;
+  if (name.endsWith(SIDECAR_ENDING,))
+    return [
+      ...folders,
+      name.slice(
+        0,
+        -SIDECAR_ENDING.length,
+      ),
+      stem,
+    ];
+  return [...folders, stem,];
 }
 
 /**

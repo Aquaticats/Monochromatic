@@ -1,20 +1,27 @@
 /**
  Round 5 of the crate split, read out of the plan's placement data: which files go into which crate, and which of them
- name each other through `crate::`.
+ name each other through the crate's own paths.
 
  Step 5's subject is that a library stands alone. The plan's own criterion is that a library file uses no program file and
  that the libraries' uses make no loop
  (`doc/planning/cli-git-source-layout-target-tree.md`,
  "with no use of a program file by a library file and no loop"),
- so this reading counts, in a file the plan places in a library:
+ so this reading counts, in a file the plan places in a library, every path the file writes, however its beginning is
+ written and however many entries a brace list it writes holds:
 
- - each `crate::` path that names a file the plan places in the program;
- - each `crate::` path that names a file the plan places in a library the plan's dependency order puts below the file's own
-   library, which is the direction that order forbids and the one a loop is made of.
+ - each path that names a file the plan places in the program, which the criterion forbids;
+ - each path that names a file the plan places in a library the plan's dependency order puts below the file's own library,
+   which is the direction that order forbids and the one a loop is made of.
 
- A path this reading cannot place is counted apart, and the line reads not done while any of them stands: a use nothing can
- place is a use nothing can prove safe. The line also prints the uses that run the other way, into a library the order puts
- above the file's own, because the plan lets a library use those.
+ A path that begins `crate::` is read from the crate root, and one that begins `super::` or `self::` is read from the
+ module of the file that holds it, which is why a reading of one file needs the place that file stands in. The plan's
+ criterion is about the file a use reaches, so a `super::` path that reaches the program breaks it as a `crate::` path
+ does.
+
+ A path this reading cannot place is counted apart, and the line reads not done while any of them stands: a use nothing
+ can place is a use nothing can prove safe. The line also prints the uses that name a library the order puts above the
+ file's own, which the plan lets a library have, and the uses that name the file's own crate, which keep a library
+ standing alone. Every count is printed for each beginning a path may carry, so a reader sees what the count covers.
 
  The plan's dependency order is the one its section "Next" states for the lifts: the test-folders library first, then
  `text-time-and-log-line-formats`, `dependent-version-bump-check` and `talking-to-the-systemd-user-manager`, then
@@ -26,12 +33,16 @@ import {
   nameInTree,
 } from './the-crate-split-rounds-left-lines.ts';
 import {
-  cratePath,
-  cratePathsIn,
+  beginningText,
   isAbove,
   isTheProgram,
-  moduleNamedBy,
+  moduleNamedByAPath,
   orderOf,
+  PATH_BEGINNINGS,
+  type PathBeginning,
+  type PathInText,
+  pathText,
+  pathsIn,
 } from './the-crate-split-rounds-left-library-uses.ts';
 import {
   type Placements,
@@ -39,6 +50,7 @@ import {
 } from './the-crate-split-rounds-left-placements.ts';
 import {
   isPlacedByItsOwnRow,
+  moduleChainOf,
   moduleOf,
 } from './the-crate-split-rounds-left-source-paths.ts';
 import { placementDataOf, } from './the-crate-split-rounds-left-placement-data.ts';
@@ -48,6 +60,113 @@ import type {
   RoundReading,
 } from './the-crate-split-rounds-left-reading.ts';
 import { sourceRootOf, } from './the-crate-split-rounds-left-sources.ts';
+
+/**
+ What one reading found a path it counted to be: a use of the program, a use of a library below the file's own, a use of a
+ library above it, a use of the file's own crate, or a path it cannot place.
+ */
+type Use = 'program' | 'below' | 'above' | 'own' | 'unplaced';
+
+/**
+ How many paths of each beginning were counted for one use.
+
+ Every count of this reading is printed per beginning, so a reader sees which spellings a count covers and which it does
+ not: a count that rose when a reading began to read `super::` paths says so in the line.
+ */
+type CountsByBeginning = Record<PathBeginning, number>;
+
+/**
+ A set of counts that stand at nothing yet.
+
+ @returns one count of zero for each beginning a path may carry
+
+ @example
+ ```ts
+ const counts = noPathsCounted();
+ ```
+ */
+function noPathsCounted(): CountsByBeginning {
+  return {
+    crate: 0,
+    self: 0,
+    super: 0,
+  };
+}
+
+/**
+ Every count one reading of round 5 prints, and the names it prints them under.
+
+ The names a path is counted under: the five uses one path may make, how many paths were read at all, and how many of them
+ were written as an entry of a brace list.
+ */
+type FoundPaths = Record<Use | 'brace' | 'all', CountsByBeginning>;
+
+/**
+ A set of counts that stand at nothing yet, for every use one reading names.
+
+ @returns the counts one reading adds up as it walks the library files
+
+ @example
+ ```ts
+ const found = noUsesFound();
+ ```
+ */
+function noUsesFound(): FoundPaths {
+  return {
+    program: noPathsCounted(),
+    below: noPathsCounted(),
+    above: noPathsCounted(),
+    own: noPathsCounted(),
+    unplaced: noPathsCounted(),
+    brace: noPathsCounted(),
+    all: noPathsCounted(),
+  };
+}
+
+/**
+ One count per beginning, as a line prints it, so a reader sees what a count covers.
+
+ @param counts - how many paths of each beginning were counted
+
+ @returns the count of each beginning, each named by the word its paths begin with
+
+ @example
+ ```ts
+ const written = countedBy({ counts: noPathsCounted() });
+ ```
+ */
+function countedBy({ counts, }: {
+  readonly counts: CountsByBeginning;
+},): string {
+  return PATH_BEGINNINGS.map(function named(beginning) {
+    return `${beginningText({ beginning, },)}${String(counts[beginning],)}`;
+  },)
+    .join(', ',);
+}
+
+/**
+ How many paths were counted for each use, added up over every beginning a path may carry.
+
+ @param counts - the counts of one use, by beginning
+
+ @returns the count of that use over every beginning
+
+ @example
+ ```ts
+ const total = totalOf({ counts: noPathsCounted() });
+ ```
+ */
+function totalOf({ counts, }: {
+  readonly counts: CountsByBeginning;
+},): number {
+  /**
+   The count of every beginning added together.
+   */
+  let total = 0;
+  for (const beginning of PATH_BEGINNINGS)
+    total += counts[beginning];
+  return total;
+}
 
 /**
  Round 5, `refactor/git-policy-cli-split-libraries-stand-alone`: step 5's changes, which remove the uses that keep a
@@ -133,12 +252,13 @@ export async function roundFive({
         );
   }
   /**
-   What the reading found: the uses it counts, the uses the plan lets stand, and the paths it cannot place.
+   What the reading found: the uses it counts, the uses the plan lets stand, and the paths it cannot place, each counted for
+   every beginning a path may carry.
    */
   const found = {
+    uses: noUsesFound(),
     program: [] as string[],
     below: [] as string[],
-    above: { count: 0, },
     unplaced: [] as string[],
     libraryFiles: [] as string[],
   };
@@ -156,61 +276,64 @@ export async function roundFive({
     const text = sources.texts
       .get(file.absolute,)
       ?? '';
-    for (const segments of cratePathsIn({ text, },)) {
+    /**
+     The modules this file stands inside, which a `super::` or `self::` path is read from.
+     */
+    const ownChain = moduleChainOf({ pathUnderSource: file.under, },);
+    for (const path of pathsIn({ text, },)) {
       /**
-       The module this path names.
+       The use this path makes, which one of the counts above answers.
        */
-      const { module, } = moduleNamedBy({
-        segments,
+      const use = useOfPath({
+        path,
+        ownChain,
         moduleCrates: known.moduleCrates,
-      },);
-      /**
-       The crate that module's file is placed in.
-       */
-      const crate = module === undefined ? undefined : known.moduleCrates
-        .get(module,);
-      if (crate === undefined) {
-        found.unplaced
-          .push(`${file.under}: ${cratePath({ segments, },)}`,);
-        continue;
-      }
-      if (crate === file.crate)
-        continue;
-      if (isTheProgram({
-        crate,
-        folded: data.folded,
-      },)) {
-        found.program
-          .push(`${file.under}: ${cratePath({ segments, },)}`,);
-        continue;
-      }
-      if (isAbove({
+        own: file.crate,
         order,
-        user: file.crate,
-        named: crate,
-      },)) {
-        found.above
-          .count += 1;
-        continue;
-      }
-      found.below
-        .push(`${file.under}: ${cratePath({ segments, },)}`,);
+        folded: data.folded,
+      },);
+      found.uses.all[path.beginning] += 1;
+      found.uses[use][path.beginning] += 1;
+      if (path.inBraceList)
+        found.uses.brace[path.beginning] += 1;
+      if (use === 'program')
+        found.program
+          .push(`${file.under}: ${pathText({ path, },)}`,);
+      if (use === 'below')
+        found.below
+          .push(`${file.under}: ${pathText({ path, },)}`,);
+      if (use === 'unplaced')
+        found.unplaced
+          .push(`${file.under}: ${pathText({ path, },)}`,);
     }
   }
+  /**
+   How many paths of each use were counted, over every beginning.
+   */
+  const totals = {
+    program: totalOf({ counts: found.uses.program, },),
+    below: totalOf({ counts: found.uses.below, },),
+    above: totalOf({ counts: found.uses.above, },),
+    own: totalOf({ counts: found.uses.own, },),
+    unplaced: totalOf({ counts: found.uses.unplaced, },),
+    brace: totalOf({ counts: found.uses.brace, },),
+    all: totalOf({ counts: found.uses.all, },),
+  };
+  /**
+   The uses the plan's criterion forbids, and the paths the reading cannot place, which a line names first.
+   */
+  const forbidden = [
+    ...found.program,
+    ...found.below,
+    ...found.unplaced,
+  ];
   return {
     number: 5,
     round: 'split-libraries-stand-alone',
     done: (found.libraryFiles
       .length
       > 0)
-      && (found.program
-        .length
-        === 0)
-      && (found.below
-        .length
-        === 0)
-      && (found.unplaced
-        .length
+      && (forbidden.length
         === 0),
     read: {
       count: found.libraryFiles
@@ -221,29 +344,92 @@ export async function roundFive({
       .length
       === 0
       ? 'no file of the crate is placed in a library, so no use of a library file was counted'
-      : `${String(found.program
-        .length,)} paths in library files name the program, ${
-        String(found.below
-          .length,)
-      } name a library the order puts below their own, and ${String(found.unplaced
-        .length,)} cannot be placed; ${
-        String(found.above
-          .count,)
-      } name a library the order puts above their own, which the plan lets a library use${
-        (found.program
-          .length
-          + found.below
-            .length
-          + found.unplaced
-            .length) === 0
-          ? ''
-          : `; first: ${
-            firstFew([
-              ...found.program,
-              ...found.below,
-              ...found.unplaced,
-            ],)
-          }`
-      }`,
+      : `${String(totals.all,)} paths in library files (${
+        countedBy({ counts: found.uses.all, },)
+      }, of which ${String(totals.brace,)} are entries of a brace list: ${
+        countedBy({ counts: found.uses.brace, },)
+      }): ${String(totals.program,)} name the program (${
+        countedBy({ counts: found.uses.program, },)
+      }), ${String(totals.below,)} name a library the order puts below their own (${
+        countedBy({ counts: found.uses.below, },)
+      }), and ${String(totals.unplaced,)} cannot be placed (${
+        countedBy({ counts: found.uses.unplaced, },)
+      }); ${String(totals.above,)} name a library the order puts above their own, which the plan lets a library use (${
+        countedBy({ counts: found.uses.above, },)
+      }), and ${String(totals.own,)} name the file's own crate, which is not counted (${
+        countedBy({ counts: found.uses.own, },)
+      })${forbidden.length === 0 ? '' : `; first: ${firstFew(forbidden,)}`}`,
   };
+}
+
+/**
+ What one path of a library file is: a use of the program, a use of a library below the file's own, a use of a library
+ above it, a use of the file's own crate, or a path the reading cannot place.
+
+ A path whose module is the file's own crate keeps that library standing alone, whatever else the path names, so it is
+ read before the order is asked anything: a library's own files are the ones it is allowed to reach.
+
+ @param path - the path the file writes
+
+ @param ownChain - the modules the file that holds the path stands inside, its own last
+
+ @param moduleCrates - each module the plan places, by its crate
+
+ @param own - the crate the plan places the file in
+
+ @param order - the plan's dependency order over the crates
+
+ @param folded - the crate names whose files fold into the program
+
+ @returns which of the five uses the path makes
+
+ @example
+ ```ts
+ const use = useOfPath({ path, ownChain, moduleCrates, own, order, folded });
+ ```
+ */
+function useOfPath({
+  path,
+  ownChain,
+  moduleCrates,
+  own,
+  order,
+  folded,
+}: {
+  readonly path: PathInText;
+  readonly ownChain: readonly string[];
+  readonly moduleCrates: ReadonlyMap<string, string>;
+  readonly own: string;
+  readonly order: readonly string[];
+  readonly folded: readonly string[];
+},): Use {
+  /**
+   The module this path names.
+   */
+  const { module, } = moduleNamedByAPath({
+    path,
+    ownChain,
+    moduleCrates,
+  },);
+  /**
+   The crate that module's file is placed in.
+   */
+  const crate = module === undefined ? undefined : moduleCrates
+    .get(module,);
+  if (crate === undefined)
+    return 'unplaced';
+  if (crate === own)
+    return 'own';
+  if (isTheProgram({
+    crate,
+    folded,
+  },))
+    return 'program';
+  if (isAbove({
+    order,
+    user: own,
+    named: crate,
+  },))
+    return 'above';
+  return 'below';
 }
