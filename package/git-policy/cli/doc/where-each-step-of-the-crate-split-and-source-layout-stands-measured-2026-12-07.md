@@ -11,8 +11,7 @@ its `HEAD` is `9533394658`,
 and `origin/main` was `77c8c72000` at the last read.
 Eighteen files of `package/git-policy/cli/src` differ between those two commits
 (`git diff --name-only HEAD origin/main -- package/git-policy/cli/src`),
-and none of them is a file this report's
-counts or a brief's lines rest on:
+and none of them is a file this report's counts or a brief's lines rest on:
 `src/native/lib.rs`,
 both allow lists,
 the published-surface list,
@@ -32,8 +31,7 @@ built nothing,
 ran no test and started no guest.
 Its scratch folder holds `keep/briefs.json`,
 this report and `keep/measurements.txt`,
-which gives the command behind
-every count here.
+which gives the command behind every count here.
 
 ## The briefs, each in two lines
 
@@ -42,11 +40,9 @@ every count here.
   `branch_type` `feat`,
   sized `fix with a control`).
   Its one thing:
-  `mise run //package/git-policy/cli:split:left` prints one line for each of the plan's thirteen
-  rounds,
+  `mise run //package/git-policy/cli:split:left` prints one line for each of the plan's thirteen rounds,
   exits 0 only when every line reads done,
-  and every predicate behind it is shown able to fail by a planted
-  fault.
+  and every predicate behind it is shown able to fail by a planted fault.
   It waits for nothing.
 - `git-policy-cli-no-file-outside-a-folder-index-re-exports-a-name-and-every-use-names-the-defining-module`
   (`kind` `wrapper-rented`,
@@ -54,8 +50,7 @@ every count here.
   sized `fix with a control`).
   Its one thing:
   no release file under `src/` outside a folder's index re-exports a name,
-  every consumer names the
-  module that defines what it uses,
+  every consumer names the module that defines what it uses,
   and a guard holds both.
   It waits for the policy round and for the command above.
 - `git-policy-cli-the-policy-bound-version-files-leave-the-dependent-version-folder`
@@ -63,8 +58,7 @@ every count here.
   `branch_type` `refactor`,
   sized `fix with a control`).
   Its one thing:
-  the four policy-bound version files stand in `checking_version_bumps_in_a_commit/` with their
-  sidecars,
+  the four policy-bound version files stand in `checking_version_bumps_in_a_commit/` with their sidecars,
   and the folder loop between `dependent_version/` and the policy engine's new folders is gone.
   It waits for the policy round and for the re-export round above.
 - `git-policy-cli-the-version-bump-library-s-modules-stand-under-the-crate-folder-the-placement-data-names`
@@ -83,8 +77,7 @@ every count here.
   `src/native/kept_references/` holds no source file and every module it held stands in
   `src/native/the_references_kept_for_unlanded_commits/`.
   It waits for the two briefs before it,
-  for the shared files
-  only.
+  for the shared files only.
 
 All five write `src/native/lib.rs`,
 `layout-allow-list/folder-rule.txt`,
@@ -92,18 +85,15 @@ All five write `src/native/lib.rs`,
 so the queue is serial
 and each `waits_for` names what must be merged first.
 Two of the five are not in the plan's step order as the records write it:
-the command round is required by the
-session's record of the owner's priority,
+the command round is required by the session's record of the owner's priority,
 and the re-export round is step 6's unfinished rest.
-The three moves are
-steps 5 and 7.
+The three moves are steps 5 and 7.
 
 ## What each step of the plan stands at today, measured
 
 The section "Where each step stands today (2026-11-26)" of
 `doc/planning/cli-git-source-layout-target-tree.md` (`:7053` onwards) is eleven days old,
-and the records that follow
-it say so.
+and the records that follow it say so.
 What a measurement of `main` at `9533394658` finds,
 one line per step and per item the section names:
 
@@ -116,13 +106,10 @@ one line per step and per item the section names:
 - Step 1,
   the rescan:
   two rescans ran in November.
-  The condition the section says it waits on ("it runs again before
-  step 7") is live now,
+  The condition the section says it waits on ("it runs again before step 7") is live now,
   because step 7 started without a third rescan;
-  the plan's placement rule for modules a table
-  does not name (`:777` to `:779`) is what the step 7 rounds use instead,
-  and the policy round's brief applies it by
-  hand.
+  the plan's placement rule for modules a table does not name (`:777` to `:779`) is what the step 7 rounds use instead,
+  and the policy round's brief applies it by hand.
   What it needs:
   either a third rescan,
   or the session's word that the per-round rule replaces it.
@@ -141,8 +128,7 @@ one line per step and per item the section names:
   the question which file owns the clone-and-settle path after the copy leaves has no recorded answer.
   The file splits the owner asked for are nearly done:
   by a script of my own,
-  fourteen release files of
-  `src/native/` hold more than 300 code lines,
+  fourteen release files of `src/native/` hold more than 300 code lines,
   against the 281 the record measured on 2026-11-26;
   625 test-side files
   are over the same count and are exempt by `monochromatic-lint.config.jsonc`'s `rust-exemptions` block.
@@ -156,8 +142,7 @@ one line per step and per item the section names:
   the 22 lines are 7 comments and 15 `index-item` lines).
   Its 15 `index-item` lines are a different finding of the same rule,
   on `invocation/typed_network_command_relay/mod.rs` (14 of them) and `main.rs` (1),
-  and no step of the plan names
-  them.
+  and no step of the plan names them.
 - Step 4,
   the five call changes:
   done,
@@ -165,8 +150,7 @@ one line per step and per item the section names:
   which round 5 built
   (`doc/planning/cli-git-crate-split-round-5-run-this-next.md`,
   merged as `0fdded5bda`).
-  The section and the note at
-  `:8270` still say it waits;
+  The section and the note at `:8270` still say it waits;
   both are older than that merge.
 - Step 5,
   the seven changes of "Changes so that a library stands alone":
@@ -196,19 +180,15 @@ one line per step and per item the section names:
     the program's names passed in:
     partly built (`26bdf9994e`,
     2026-12-06).
-    The round that built it left
-    "74 code lines in 27 files" in the ten classes its report names,
-    and the handover's merge note for it held those
-    numbers.
+    The round that built it left "74 code lines in 27 files" in the ten classes its report names,
+    and the handover's merge note for it held those numbers.
     So the round-6 record's count of 51 uses and its 79 lines are both older than that merge.
   - Change 4,
     the repair is given the manifest folders:
     built as `5e5ac9f2ce`;
-    no file of `src/native/repair/` names
-    `transaction_git`,
+    no file of `src/native/repair/` names `transaction_git`,
     `GitContext`,
-    `GitRequest` or `run_git_awaiting` in release code (one
-    `package_repair_tests.rs` line names them).
+    `GitRequest` or `run_git_awaiting` in release code (one `package_repair_tests.rs` line names them).
   - Change 5,
     the repair reports its step times:
     built as `b715178d94`;
@@ -219,8 +199,7 @@ one line per step and per item the section names:
     the policy-bound version files stay out:
     not built,
     and blocked until the policy round merges.
-    The four files stand in `dependent_version/` and read `crate::policy::` at
-    `dependent_version_lifecycle.rs:55`,
+    The four files stand in `dependent_version/` and read `crate::policy::` at `dependent_version_lifecycle.rs:55`,
     `dependent_version_policy.rs:54`,
     `policy_dependent_version.rs:82`,
     `:84`,
@@ -235,8 +214,7 @@ one line per step and per item the section names:
   - Change 7,
     the test helpers split:
     not built;
-    no `package/disposable-test-folders` exists (none of the nine
-    library package folders does).
+    no `package/disposable-test-folders` exists (none of the nine library package folders does).
     It waits for step 7's move of `testing/` and for the harness rounds in flight.
 - Step 6,
   the flat re-exports:
@@ -245,12 +223,10 @@ one line per step and per item the section names:
   `882ec1ab4a` is that round,
   and `ac35f7894d` inside it removed 195 lines of `lib.rs` and the 50 allow-list lines.
   Outside index files,
-  846 lines still re-export a
-  name:
+  846 lines still re-export a name:
   566 `pub use`,
   253 `pub(crate) use` and 27 `pub(super) use`,
-  in 287 files among 4549 `.rs` files under
-  `src/` on `origin/main`.
+  in 287 files among 4549 `.rs` files under `src/` on `origin/main`.
   The section's own count of "512 named `pub use` lines elsewhere" (`:7140` to `:7142`) and the plan's "126 non-index
   `pub use` lines" (`:6856`) are both older than that tree.
   Three of the 846 are glob re-exports,
@@ -259,19 +235,15 @@ one line per step and per item the section names:
 - Step 7,
   the grouping into target folders:
   running.
-  `src/native/` holds 67 source folders and no target folder of
-  the plan's table exists;
+  `src/native/` holds 67 source folders and no target folder of the plan's table exists;
   the round for `policy/` is running now and its branch holds nothing on `main`.
   Each remaining source folder is one round and one commit per target folder (`:8295`),
-  66 of them after the policy
-  folder,
-  and the plan's `order_from_bottom` of `doc/planning/cli-git-source-layout-groups.json` gives the group
-  order.
+  66 of them after the policy folder,
+  and the plan's `order_from_bottom` of `doc/planning/cli-git-source-layout-groups.json` gives the group order.
   What a round still needs:
   a target folder per placement row,
   its index and top doc,
-  its `uses/` links
-  written from the code,
+  its `uses/` links written from the code,
   and an allow list that does not grow.
 - Step 8,
   the links and the rules:
@@ -287,14 +259,12 @@ one line per step and per item the section names:
   3 `link` lines and 1 `unused-link` line,
   952 lines in all.
   The links cannot be written while their folders loop,
-  because a link set that holds mutual uses makes
-  `cargo package --list` walk without end
+  because a link set that holds mutual uses makes `cargo package --list` walk without end
   (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`,
   the paragraph at `:88` to `:95`),
   so most of the 335 wait for the lifts.
   What the plan's own note still counts as owed (386 links,
-  1318 files no top doc
-  lists,
+  1318 files no top doc lists,
   46 folders with no file list) is older than today's lists,
   which hold no `no-file-list` line at all:
   the file lists are written and the links are not.
@@ -306,8 +276,7 @@ one line per step and per item the section names:
   the lifts:
   not started;
   none of the nine library package folders exists,
-  and the count of libraries the
-  owner has not answered decides which are lifted.
+  and the count of libraries the owner has not answered decides which are lifted.
 - Step 11,
   the program crate as what is left:
   nothing to do before a lift.
@@ -337,14 +306,11 @@ one line per step and per item the section names:
   - The 15 `index-item` lines of `layout-allow-list/file-rule.txt` (14 on
     `invocation/typed_network_command_relay/mod.rs`,
     1 on `main.rs`) are findings no step of the plan names,
-    and they
-    belong in the same page as the split's state:
-    "the file rule's 15 remaining findings are what a group folder's
-    index holds beside its top doc,
+    and they belong in the same page as the split's state:
+    "the file rule's 15 remaining findings are what a group folder's index holds beside its top doc,
     and they leave when step 7 makes those indexes folders' children."
   - The three glob re-exports of `folder-rule.txt:8` to `:10` are in the re-export brief,
-    so they get no sentence of
-    their own.
+    so they get no sentence of their own.
 - A decision is owed,
   so no brief,
   each question with its options and how each works:
@@ -354,25 +320,21 @@ one line per step and per item the section names:
     move it into `foundation/private_storage.rs` and record the two new
     allow-list lines that `foundation` then needs (`uses worktree_copying`,
     `uses subvolume`):
-    the exclusive copy
-    lives beside the other private-file writes,
+    the exclusive copy lives beside the other private-file writes,
     at the price of two lines the "may only shrink" rule refuses.
     Option B,
     leave it in `worktree_copying/` until the copy's own library is lifted,
-    when a crate dependency replaces
-    the folder use:
+    when a crate dependency replaces the folder use:
     nothing changes now,
     and the item stays outside `safe-file-saving` until then.
   - Where `policy_added_path.rs` and `policy_dependent_version_outcomes.rs` go.
     Option A,
     both to the engine folder
     `running_policies_and_settling_their_corrections/` (the placement data's row for the first):
-    the two files stand
-    beside the interfaces they call,
+    the two files stand beside the interfaces they call,
     and `dependent_version/` empties.
     Option B,
-    the first to the engine folder and
-    the second to `checking_version_bumps_in_a_commit/`,
+    the first to the engine folder and the second to `checking_version_bumps_in_a_commit/`,
     where the policy's other three files stand:
     the outcomes file sits with its subject,
     and the folder holds five files.
@@ -383,11 +345,9 @@ one line per step and per item the section names:
     and the library's folder is not produced at this step.
   - Whether `environment_value` moves to `foundation/scratch_location.rs`.
     Option A,
-    move it and change
-    `scratch_location`'s signature to take the environment as a plain list,
+    move it and change `scratch_location`'s signature to take the environment as a plain list,
     with its six callers:
-    one use closes and
-    `safe-file-saving` stops naming `invocation/`.
+    one use closes and `safe-file-saving` stops naming `invocation/`.
     Option B,
     leave it:
     the use stays open until the lift,
@@ -406,10 +366,8 @@ one line per step and per item the section names:
   - The wording of the group rule that step 8's summaries must satisfy.
     Option A,
     the checker's reading,
-    as the
-    linter reports it today (17 `summary-missing` and 34 `names-group` findings):
-    the session adopts the checker's
-    rules as the rule and step 8 writes to them.
+    as the linter reports it today (17 `summary-missing` and 34 `names-group` findings):
+    the session adopts the checker's rules as the rule and step 8 writes to them.
     Option B,
     the plan's wording of "Shelf + summaries",
     written into the plan and then into the checker:
@@ -417,26 +375,20 @@ one line per step and per item the section names:
     and the linter changes first.
 - A round nobody has met and that loses nothing,
   so no brief and no sentence beyond this line:
-  the 34 `names-group`
-  lines and the 17 `summary-missing` lines are recorded,
+  the 34 `names-group` lines and the 17 `summary-missing` lines are recorded,
   not lost,
-  and step 8's brief writes them once the group rule
-  is worded.
+  and step 8's brief writes them once the group rule is worded.
 - Work that waits on a running round rather than on a decision,
   so no brief yet:
   step 7's other 66 source folders.
   Each is its own round,
   the queue is serial,
-  and the three moves above are the next three that no open question
-  touches.
+  and the three moves above are the next three that no open question touches.
   Two folders are held by name and were not briefed:
-  `native/zfs_compatibility_gate` (the plan's target
-  `the_zfs_kernel_gate`,
+  `native/zfs_compatibility_gate` (the plan's target `the_zfs_kernel_gate`,
   a bottom folder whose five modules use no crate folder at all,
-  named by 21 files in 13
-  folders,
-  several of them folders rounds run in today) and `native/testing/` (nine non-sidecar files holding 1,228
-  lines,
+  named by 21 files in 13 folders,
+  several of them folders rounds run in today) and `native/testing/` (nine non-sidecar files holding 1,228 lines,
   which the rounds for issues 6483 to 6487,
   6489,
   6493,
@@ -446,8 +398,7 @@ one line per step and per item the section names:
   The session's new record asks for one command and one page beside the plan,
   not a rewrite of the section,
   and the command brief writes that page from the command's own output.
-  The refresh in
-  this report is what the session reads until then;
+  The refresh in this report is what the session reads until then;
   a durable page needs the command's round,
   which is briefed.
 
@@ -461,8 +412,7 @@ one line per step and per item the section names:
     (`:6580` to `:6583`)
   - "They go to the program folder `checking_version_bumps_in_a_commit`."
     (`:1783`,
-    the library's bullet at `:1779`
-    to `:1783`)
+    the library's bullet at `:1779` to `:1783`)
   - "The seven changes of "Changes so that a library stands alone",
     one commit each."
     (`:6975` to `:6976`)
@@ -473,8 +423,7 @@ one line per step and per item the section names:
     the build proves the rewrite."
     (`:6977` to `:6981`)
   - "126 non-index `pub use` lines re-export a name by name;
-    each is replaced by the consumers naming the defining
-    file,
+    each is replaced by the consumers naming the defining file,
     because each is a hidden use the tree cannot show."
     (`:6855` to `:6859`)
   - Step 7's sentence (`:6982` to `:6992`) and its unit,
@@ -484,8 +433,7 @@ one line per step and per item the section names:
     (`:8295`)
   - "`package/<job>/core-rust (Recommended)`",
     crate `monochromatic-<job>` (`:7709`,
-    the owner's answer of
-    2026-11-15,
+    the owner's answer of 2026-11-15,
     moved verbatim)
   - The owner's priority of 2026-12-07 ("Prioritize the split."
     on 2026-12-07T19:05:56-05:00,
@@ -512,11 +460,9 @@ one line per step and per item the section names:
     reordering > an owner's answer > recording."
     (`:265`)
   - The session's answers of 2026-12-07T07:43:17-05:00 (veto open):
-    the relocation "waits for step 7's split of
-    `policy/`" (`:332`),
+    the relocation "waits for step 7's split of `policy/`" (`:332`),
     "a round deletes the lines its change empties and adds none" (`:344`),
-    and Question 2's open
-    placement of the two remaining files (`:345` to `:352`)
+    and Question 2's open placement of the two remaining files (`:345` to `:352`)
 - `doc/planning/cli-git-crate-split-round-6-the-libraries-stand-alone.md`:
   56 uses in 28 files after its changes,
   51 in 23 after `b715178d94`,
@@ -526,34 +472,28 @@ one line per step and per item the section names:
   session under the owner's words,
   veto open),
   sections "The owner's words",
-  "One command says whether the split is
-  finished",
+  "One command says whether the split is finished",
   "The hold is tied to that command",
   "One numbering,
   and one meaning of the word",
-  and "State on
-  2026-12-07T19:20-05:00" (round 6's rest "can start").
+  and "State on 2026-12-07T19:20-05:00" (round 6's rest "can start").
 - `doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`:
-  "The loops and mutual uses that exist today
-  go on an allow-list that may only shrink,"
+  "The loops and mutual uses that exist today go on an allow-list that may only shrink,"
   (`:20`),
   "Everything now,
   untangle over time."
   (`:108`),
-  and "Wiring uses
-  merge with their findings unrecorded" (`:113` onwards).
+  and "Wiring uses merge with their findings unrecorded" (`:113` onwards).
 - `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
   "Demanding work goes to rented machines,
   the firewall is opened beforehand,
   and paused rounds resume by search":
-  why the four
-  wrapper briefs run on a rented machine and the command brief does not.
+  why the four wrapper briefs run on a rented machine and the command brief does not.
 - `doc/decision/rust-files-keep-the-300-line-budget-after-the-vertical-reformat.md`,
   "Keep 300,
   split everything" (`:33` to `:35`).
 - `package/linter/monochromatic-lint/src/layout_folder_links_entries.rs:154` to `:159`:
-  the linter's finding about
-  glob re-exports,
+  the linter's finding about glob re-exports,
   "After `pub use folder::*;` a path through the re-exporting module names the re-exporter".
 - `monochromatic-lint.config.jsonc`,
   the `layout-git-policy-cli` block (the two layout rules and the two allow lists)
@@ -565,26 +505,22 @@ one line per step and per item the section names:
   `src/native/lib.rs`,
   two of them `pub(crate)`,
   and 512 named `pub use` lines elsewhere,
-  248 of those in `mod.rs`
-  files".
+  248 of those in `mod.rs` files".
   `lib.rs` holds none of either now,
   and the named lines outside index files number 846 by a wider pattern
   (566 `pub use` by the plan's own pattern).
 - The same page's `:6856` counts "126 non-index `pub use` lines".
-  The tree holds 566 `pub use` lines outside index
-  files.
+  The tree holds 566 `pub use` lines outside index files.
 - The section "Where each step stands today (2026-11-26)" is older than rounds 4,
   5,
-  6 and the session's record of
-  2026-12-07 in every line it gives for them;
+  6 and the session's record of 2026-12-07 in every line it gives for them;
   the measurement in this report replaces those lines.
 - `:8270` (`run this next` is the whole of what waits) is older than round 5's merge `0fdded5bda`.
 - The same page's step 1 ("it runs again before step 7") is older than the step 7 rounds now running without it.
 - The status section's own Step 8 bullet (`:8199` to `:8202`) still counts step 8's owed work as "the 386 links,
   the 1318 files no top doc lists,
   the 46 folders with no file list,
-  the 53 flat re-exports and the 17 group
-  summaries";
+  the 53 flat re-exports and the 17 group summaries";
   the two allow lists hold none of the file-list findings and none of the flat re-exports now.
 - `doc/planning/cli-git-crate-split-round-6-the-libraries-stand-alone.md`'s "56 uses in 28 files" and its 79-line
   name check are older than `5e5ac9f2ce`,
@@ -594,39 +530,32 @@ one line per step and per item the section names:
   and the session's page now says the session decides that point
   when a round needs it.
 - `doc/planning/cli-git-source-layout-step-5-...md`'s "Question 2" is open,
-  and the two files it names still stand in
-  `dependent_version/`,
+  and the two files it names still stand in `dependent_version/`,
   which the placement data still places one of.
 
 ## What I could not judge by reading
 
 - The linter's own count of `rust/max-lines` findings.
-  I did not run the linter (it is the one heavy tool this round
-  could run,
+  I did not run the linter (it is the one heavy tool this round could run,
   and it would print the same crate-wide findings the running policy round is changing).
-  My 14 comes from
-  a script that counts every non-blank,
+  My 14 comes from a script that counts every non-blank,
   non-`//` line,
   which is not the linter's rule;
   a round must read the linter.
 - Whether the 846 re-exports can all go without a new `rust/folder-uses-links` key.
-  The three glob re-exports are
-  findings the linter reports,
+  The three glob re-exports are findings the linter reports,
   but a named one changes which folder a use is charged to,
   and I have not measured
   which of the 952 lines of `folder-rule.txt` a rewrite would empty or grow.
-  The brief therefore carries the
-  policy round's own stop rule:
+  The brief therefore carries the policy round's own stop rule:
   measure,
   and revert the rewrite if the list would grow.
 - Whether `dependent_version/` can keep one file without a new folder loop.
-  Its two remaining files would name the
-  library's new folder and the `checking_version_bumps_in_a_commit/` one,
+  Its two remaining files would name the library's new folder and the `checking_version_bumps_in_a_commit/` one,
   and `checking_version_bumps_in_a_commit/` names them,
   so the loop the allow list tolerates at `folder-rule.txt:125`,
   `:239`,
-  `:523` and `:684` may be
-  re-keyed rather than removed.
+  `:523` and `:684` may be re-keyed rather than removed.
   The brief tells the round to measure and to stop rather than add a line.
 - How the policy round's own move lands.
   It may stop without moving anything if the allow list would grow,
@@ -634,19 +563,15 @@ one line per step and per item the section names:
   each of them starts by confirming the tree.
 - The exact reduction in `pub use` lines a move produces.
   A re-export from a moved file moves with it,
-  so the 846 may
-  fall by fewer lines than the moves remove;
+  so the 846 may fall by fewer lines than the moves remove;
   the re-export brief is therefore before them in the queue.
 - Whether the 4479-file count in the session's page and my 4549 agree on the same tree.
-  I could not reconcile them
-  from the commands that page names,
+  I could not reconcile them from the commands that page names,
   so the command brief makes each predicate print its own count and treats a zero
   as red.
 - What the wrapper's crates.io line has to do with step 0 today:
-  I did not call crates.io (nothing in this round may
-  start a network call to a provider beyond reading a page),
-  so step 0's line rests on `Cargo.toml`'s version and the
-  record of 2026-11-26.
+  I did not call crates.io (nothing in this round may start a network call to a provider beyond reading a page),
+  so step 0's line rests on `Cargo.toml`'s version and the record of 2026-11-26.
 
 ## Seen on the way
 
@@ -656,8 +581,7 @@ one line per step and per item the section names:
   so the build cannot pass without breaking one of the two instructions.
 - The running round `git-policy-cli-a-correcting-commit-stages-each-corrected-entry-once` edits
   `src/native/policy/policy_content.rs` and `src/native/policy/policy_final_newline.rs`,
-  which the policy round is
-  moving at the same time.
+  which the policy round is moving at the same time.
 - The plan's placement data gives `policy_added_path` a file name of its own
   (`running_policies_and_settling_their_corrections/may_a_fix_change_an_unselected_file`) while the session's answer
   calls its placement open;
@@ -669,8 +593,7 @@ one line per step and per item the section names:
   unit,
   container or guest of mine stands.
   Every command I ran was a read of files:
-  I started no
-  scope,
+  I started no scope,
   no build,
   no lint run of the crate,
   no `podman`,
@@ -678,8 +601,7 @@ one line per step and per item the section names:
   and I stopped nothing.
 - Fifteen `pi-*` units of this account were running when I listed them
   (`systemctl --user --no-ask-password list-units --type=service --state=running 'pi-*' --no-legend`),
-  one of them
-  this round's own:
+  one of them this round's own:
   `cargo-shadow-cli-a-lockfile-the-verification-base-could-not-be-read-for-is-not-read-as-absent`,
   `cargo-shadow-cli-a-refused-start-says-what-refused-and-what-to-do-for-each-state-as-pnpm-shadows-does`,
   `claude-code-plugin-cost-dismissal-a-trim-stands-down-when-the-shadow-log-changed-under-it`,
@@ -697,6 +619,5 @@ one line per step and per item the section names:
   and this
   round's own `survey-briefs-for-measure-where-each-step-of-the-wrapper-s-crate-split-and-source-layout-stands-to-of-2026-12-07`.
 - The session's own command for the hold is not built,
-  so nothing on this machine can yet say whether the split is
-  finished;
+  so nothing on this machine can yet say whether the split is finished;
   the first brief of `keep/briefs.json` is that command.
