@@ -57,6 +57,26 @@
       },
     },
   },
+  // The test-folders library the crate split lifted out of the git wrapper (round 10) carries the same two
+  // layout rules with allow lists of its own, one line per finding the linter prints for its files after the
+  // move and nothing else: the code came out of a crate where the lists were already being emptied, so its
+  // findings are counted here rather than hidden.
+  {
+    "name": "layout-disposable-test-folders",
+    "files": [
+      "package/disposable-test-folders/core-rust/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+        "allow": "package/disposable-test-folders/core-rust/layout-allow-list/folder-rule.txt",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+        "allow": "package/disposable-test-folders/core-rust/layout-allow-list/file-rule.txt",
+      },
+    },
+  },
   // The git wrapper switched the same two layout rules on for the whole crate on 2026-11-25, with the
   // loops it has and the rest of that day's findings on two allow lists that may only shrink
   // (doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md). Every line of either list is
@@ -203,6 +223,10 @@
     "name": "old-gate-scope",
     "files": [
       "package/git-policy/cli/src/**/*.rs",
+      // The test-only test-folders library was carved out of `src/native` in round 10 and nothing else
+      // changed about it: it is the same code the incumbent gate never ran, so the same scope exemption
+      // follows it. The 43 doc comments it owes are named in that round's report for a later round.
+      "package/disposable-test-folders/core-rust/src/**/*.rs",
       "doc/troubleshooting/**/*.rs",
     ],
     "ignores": [

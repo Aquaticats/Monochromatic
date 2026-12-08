@@ -5,11 +5,7 @@ use super::{
     TRASH_EXCLUDE_LINE,
     ensure_trash_is_excluded,
 };
-use crate::testing::disposable_test_folders::{
-    fixture,
-    remove,
-};
-use crate::testing::file_size_limit_child_test_support::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::file_size_limit_child_test_support::{
     LIMITED_DIRECTORY_VARIABLE,
     run_child_under_file_size_limit,
 };
@@ -348,3 +344,5 @@ fn a_target_commit_that_stops_ignoring_the_trash_place_cannot_stage_it() {
     }
     remove(root.as_path());
 }
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;

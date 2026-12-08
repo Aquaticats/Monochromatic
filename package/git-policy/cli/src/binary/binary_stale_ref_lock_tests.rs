@@ -33,7 +33,7 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
     run_wrapped,
 };
-use crate::test_process_owner::spawn_owned;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use git_policy_cli::lock::stale_ref_lock_judge_limits::MARGIN;
 /// The name the PID file of a lock is written under.
 use git_policy_cli::lock::stale_ref_lock_names::pid_file_beside;
@@ -318,7 +318,7 @@ fn hold_transaction_through_the_wrapper(
     // The wrapper leads a process group of its own, so the kill reaches it and the replacement it became.
     command.process_group(0);
     let mut child: Child = command.spawn().expect("start the wrapped git update-ref");
-    crate::test_process_owner::own_group(&child);
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::own_group(&child);
     let mut input: ChildStdin = child.stdin.take().expect("input");
     let output = child.stdout.take().expect("output");
     input

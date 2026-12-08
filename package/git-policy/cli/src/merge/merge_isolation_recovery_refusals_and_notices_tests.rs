@@ -21,7 +21,7 @@ use super::fixtures::{
 };
 use super::readings::snapshot;
 use crate::merge::merge_isolation_recovery_record::MergeRecoveryAction;
-use crate::testing::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::git_text;
 use crate::transaction::transaction_owner::TransactionOwner;

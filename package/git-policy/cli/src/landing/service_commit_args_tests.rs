@@ -6,7 +6,7 @@ use super::*;
 use crate::landing::service_commit_args_editor_opening::opens_editor;
 use crate::landing::service_commit_args_fixed_message::with_fixed_message;
 use crate::landing::service_commit_args_message::cleanup_message;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };

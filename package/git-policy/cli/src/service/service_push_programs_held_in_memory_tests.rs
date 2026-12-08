@@ -168,7 +168,7 @@ fn only_the_variables_that_name_a_transport_mark_one() {
 /// one owner per item).
 #[test]
 fn a_value_is_taken_by_its_own_record_only() {
-    let git_dir: PathBuf = crate::testing::disposable_test_folders::fixture_with_prefix(
+    let git_dir: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture_with_prefix(
         "native-push-programs",
         "one-record",
     );
@@ -201,7 +201,7 @@ fn a_value_is_taken_by_its_own_record_only() {
 /// and a finished push must not keep a credential in the service's memory.
 #[test]
 fn a_record_held_again_takes_the_newer_values_and_forgetting_removes_them() {
-    let git_dir: PathBuf = crate::testing::disposable_test_folders::fixture_with_prefix(
+    let git_dir: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture_with_prefix(
         "native-push-programs",
         "held-again",
     );
@@ -229,11 +229,11 @@ fn a_record_held_again_takes_the_newer_values_and_forgetting_removes_them() {
 /// and a worktree of the same repository keeps its own.
 #[test]
 fn giving_up_a_worktree_gives_up_its_own_values_only() {
-    let gone: PathBuf = crate::testing::disposable_test_folders::fixture_with_prefix(
+    let gone: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture_with_prefix(
         "native-push-programs",
         "gone",
     );
-    let kept: PathBuf = crate::testing::disposable_test_folders::fixture_with_prefix(
+    let kept: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture_with_prefix(
         "native-push-programs",
         "kept",
     );

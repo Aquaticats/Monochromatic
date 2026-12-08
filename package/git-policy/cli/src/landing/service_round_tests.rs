@@ -19,7 +19,7 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     DONE,
     state_directory,
 };
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -271,7 +271,7 @@ fn repositories_are_drained_side_by_side() {
             return repository.common.clone();
         })
         .collect();
-    let ran = crate::testing::test_support::test_support_wait_bounds::finished_within_at(
+    let ran = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within_at(
         PATIENCE,
         move || {
             let assignments: Vec<Assignment> = directories
@@ -1046,7 +1046,7 @@ fn a_git_read_asked_inside_a_blocking_job_of_the_pool_is_refused() {
         refused.to_string().contains("inside itself"),
         "the refusal names the runtime that was asked for from inside itself: {refused}"
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:
@@ -1141,7 +1141,7 @@ fn a_common_directory_that_is_a_named_pipe_gives_no_answer_and_holds_no_worker()
         vec![git_dir],
         "a pipe at `commondir` says nothing, so the directory's own lane is the lane of the round"
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:
@@ -1235,7 +1235,7 @@ fn a_job_that_outlasted_its_ceiling_does_not_hold_the_drains_next_storage_step()
                 said.contains("no place"),
                 "the step names the place it waited for: {said}"
             );
-            crate::testing::disposable_test_folders::remove(measured.as_path());
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(measured.as_path());
         },
     );
 }

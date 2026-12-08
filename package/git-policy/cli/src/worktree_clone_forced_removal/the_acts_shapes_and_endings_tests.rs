@@ -47,9 +47,9 @@ use crate::testing::a_journal_socket_of_a_control::{
     the_pairs_of_a_blocker_line,
     the_socket_of_the_entry,
 };
-use crate::testing::disposable_test_folders::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
 use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
-use crate::testing::test_process_owner::spawn_owned;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 use crate::worktree_clone_forced_removal::caller_property::CallerIdentity;
 use crate::worktree_clone_forced_removal::holder_endings::HolderKind;
 use crate::worktree_clone_forced_removal::holder_preflight::AHolderProvedEndable;
@@ -915,7 +915,7 @@ fn a_task_the_act_could_not_weigh_is_named_when_no_holder_is_ended() {
 /// ```
 #[test]
 fn the_two_commands_the_sentence_prints_name_the_slot_as_one_word() {
-    use crate::testing::a_printed_command_and_its_words::{
+    use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::a_printed_command_and_its_words::{
         command_of,
         every_value,
         expect_words,

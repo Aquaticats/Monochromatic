@@ -49,7 +49,7 @@ fn written(
 ///  and one whose subject is what such a run does keeps the person's fixture.
 #[test]
 fn the_quiet_fixture_says_automatic_maintenance_is_off_and_the_persons_fixture_says_nothing() {
-    let root = crate::testing::disposable_test_folders::fixture("repository-makers");
+    let root = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("repository-makers");
     let quiet: std::path::PathBuf =
         repository_without_automatic_maintenance(root.as_path(), "quiet");
     let persons: std::path::PathBuf = repository(root.as_path(), "persons");
@@ -75,5 +75,5 @@ fn the_quiet_fixture_says_automatic_maintenance_is_off_and_the_persons_fixture_s
             repo.display()
         );
     }
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }

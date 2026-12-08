@@ -252,11 +252,11 @@ fn nothing_is_built_before_the_first_need() {
             // The child's own body is the assertion, and the name it is started on is checked by `passed`, so a mistyped name
             //  fails here rather than passing with `0 tests`.
             let child: String = child_path("child_that_has_needed_no_runtime_yet");
-            crate::testing::child_test_process::passed(
-                crate::testing::child_test_process::ChildTest {
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(
+                monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
                     exact_test: child.as_str(),
                     ignored: true,
-                    ..crate::testing::child_test_process::ChildTest::default()
+                    ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
                 },
             );
         },
@@ -590,7 +590,7 @@ fn a_build_that_finishes_while_the_caller_gives_up_is_kept() {
                 .send(())
                 .expect("the control lets the build keep the runtime");
             let arrived: bool =
-                crate::testing::test_support::test_support_wait_bounds::wait_until(&|| {
+                monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until(&|| {
                     return late_build_arrived();
                 });
             assert!(
@@ -734,7 +734,7 @@ fn a_build_that_arrives_after_the_channel_is_closed_takes_the_work_it_was_built_
                 "the deadline passed before the build finished"
             );
             let arrived: bool =
-                crate::testing::test_support::test_support_wait_bounds::wait_until(&|| {
+                monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until(&|| {
                     return late_build_arrived();
                 });
             assert!(

@@ -20,7 +20,7 @@
 //! expect(new LiveEntryReader().read(fixture('underlay-entry-live')).directory).toBe(true);
 //! ```
 
-use crate::testing::disposable_test_folders::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
 use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::{
     CoveredEntryFacts,
     EntryReadRefusal,

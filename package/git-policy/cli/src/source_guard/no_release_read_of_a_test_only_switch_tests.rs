@@ -241,7 +241,7 @@ fn every_excused_entry_still_reads_a_switch() {
 #[test]
 fn the_scan_finds_a_planted_read() {
     let root: std::path::PathBuf =
-        crate::testing::disposable_test_folders::fixture("source-guard-test-only-switch");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("source-guard-test-only-switch");
     write_tree(
         root.as_path(),
         &[
@@ -269,5 +269,5 @@ fn the_scan_finds_a_planted_read() {
         vec![String::from("switches.rs:3"), String::from("switches.rs:7")],
         "the planted reads were not found, or the message that names the variable was"
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }

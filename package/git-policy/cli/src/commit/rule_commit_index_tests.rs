@@ -24,7 +24,7 @@ use crate::command::command_test_support::{
     os_arguments,
     repository_with_tracked_file,
 };
-use crate::testing::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use std::ffi::OsString;
 use std::path::PathBuf;
 
@@ -120,7 +120,7 @@ fn real_git_exit_statuses_map_to_the_three_states() {
 #[test]
 fn the_index_check_starts_no_git() {
     use crate::repo_read::the_switch_that_turns_the_answers_off::SWITCH_VARIABLE;
-    use crate::testing::disposable_test_folders::fixture;
+    use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
     use crate::testing::recording_git::{
         recorded_starts,
         recording_context,

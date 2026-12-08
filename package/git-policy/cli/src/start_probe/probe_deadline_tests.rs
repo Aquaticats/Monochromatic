@@ -153,9 +153,9 @@ fn the_shipped_bound_holds_with_the_test_variable_set() {
         (THE_DEADLINE_CHILD, std::ffi::OsStr::new("1")),
         (DEADLINE_SWITCH_VARIABLE, std::ffi::OsStr::new("900000")),
     ];
-    crate::testing::child_test_process::passed(crate::testing::child_test_process::ChildTest {
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
         exact_test: "start_probe::probe_deadline::tests::the_shipped_bound_holds_with_the_test_variable_set",
         environment: environment.as_slice(),
-        ..crate::testing::child_test_process::ChildTest::default()
+        ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
     });
 }

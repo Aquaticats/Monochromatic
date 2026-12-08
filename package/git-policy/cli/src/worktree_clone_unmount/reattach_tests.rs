@@ -89,8 +89,7 @@ fn fixture(
     name: &str,
     parent: u64,
 ) -> Fixture {
-    let root: PathBuf =
-        crate::testing::fixture_support_shared_by_both_test_targets::fixture_root().join(name);
+    let root: PathBuf = crate::testing::test_support::fixture_root().join(name);
     let slot: PathBuf = root.join(".claude/worktrees/one");
     std::fs::create_dir_all(slot.as_path()).expect("the fixture slot is made");
     let folder: std::fs::File =
@@ -282,8 +281,7 @@ fn a_busy_unmount_whose_slot_is_covered_refuses_the_reattach() {
         return;
     }
     let root: std::path::PathBuf =
-        crate::testing::fixture_support_shared_by_both_test_targets::fixture_root()
-            .join("reattach-may-not");
+        crate::testing::test_support::fixture_root().join("reattach-may-not");
     let checkout: std::path::PathBuf = root.join("checkout");
     let slot: std::path::PathBuf = checkout.join(".claude/worktrees/one");
     let parent: std::path::PathBuf = checkout.join(".claude/worktrees");
@@ -323,7 +321,7 @@ fn a_busy_unmount_whose_slot_is_covered_refuses_the_reattach() {
         .open_by_name(&cache, std::ffi::OsStr::new(name.as_str()))
         .expect("the staged clone opens");
     let mut holder: std::process::Child =
-        crate::testing::test_process_owner::spawn_owned(std::process::Command::new("sh").args([
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(std::process::Command::new("sh").args([
             "-c",
             format!("cd {} && exec sleep 60", staging.display()).as_str(),
         ]))
@@ -413,10 +411,10 @@ fn in_a_mount_namespace(
     }
     // The inner half is this test binary in a mount namespace of its own, and its pass is this control's assertion.
     let environment: [(&str, &std::ffi::OsStr); 1] = [(variable, std::ffi::OsStr::new("1"))];
-    crate::testing::child_test_process::passed(crate::testing::child_test_process::ChildTest {
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
         exact_test: test,
         environment: environment.as_slice(),
-        running_program: Some(crate::testing::child_test_process::ProgramRunningTheTest {
+        running_program: Some(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ProgramRunningTheTest {
             program: "unshare",
             arguments_before_the_test_binary: &[
                 "--user",
@@ -426,7 +424,7 @@ fn in_a_mount_namespace(
                 "private",
             ],
         }),
-        ..crate::testing::child_test_process::ChildTest::default()
+        ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
     });
     return false;
 }

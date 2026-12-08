@@ -12,11 +12,11 @@ use crate::repair::package_repair_toolchain::install::repair_toolchain;
 use crate::repair::package_repair_toolchain::install::repair_toolchain_awaiting;
 use crate::repair::package_repair_toolchain::launcher_records::stale_launch_records;
 use crate::repair::the_commands_a_repair_prints::MANUAL_COMMAND;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
-use crate::testing::test_support::fixture_executable::executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use std::path::{
     Path,
     PathBuf,
@@ -383,7 +383,7 @@ fn a_record_replaced_by_a_named_pipe_as_it_is_read_is_left_alone() {
     // The other command: make the pipe first, then put it at the record's name in one step, which is what a rename is.
     make_pipe(replacing.as_path());
     let answered: Option<Option<Finding>> =
-        crate::testing::test_support::test_support_wait_bounds::finished_within_at(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within_at(
             PATIENCE,
             move || {
                 crate::repair::package_repair_toolchain::names_and_bounds::WHEN_THE_RECORD_IS_OPENED.with(
@@ -895,7 +895,7 @@ fn a_record_the_installer_wrote_in_the_removals_window_is_left_as_it_wrote_it() 
 /// which is what the name a record is set aside under carries once the pass that set it aside is killed.
 fn dead_process_number() -> u32 {
     loop {
-        let child: std::process::Child = crate::testing::test_process_owner::spawn_owned(
+        let child: std::process::Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
             &mut std::process::Command::new("true"),
         )
         .expect("a short-lived process");

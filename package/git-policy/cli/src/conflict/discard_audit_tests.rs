@@ -32,7 +32,7 @@ use crate::command::command_test_support::{
 };
 use crate::command::the_guarded_commands::GuardedCommand;
 use crate::conflict::discard_audit_record::AuditOutcome;
-use crate::testing::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::worktree::worktree_identity::WorktreeIdentity;
 use std::path::{
     Path,

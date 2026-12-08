@@ -6,7 +6,7 @@ use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::{
     take_directory_syncs,
     take_file_syncs,
 };
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };

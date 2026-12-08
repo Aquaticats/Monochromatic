@@ -16,7 +16,7 @@
 //! and every read of native Git keeps the stream in a file rather than a pipe.
 
 use crate::service_landing_support_what_a_repository_holds::text_of_within;
-use crate::support_fixture_directories::fixture_executable::executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::support_fixture_directories::{
     fixture,
     remove,

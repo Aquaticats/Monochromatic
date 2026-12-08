@@ -24,11 +24,11 @@ use crate::repair::package_repair_command_words::OUTPUT_TAIL_BYTES;
 use crate::repair::package_repair_command_words::notices_said;
 #[cfg(test)]
 use crate::repair::package_repair_command_words::tail_of;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
-use crate::testing::test_support::fixture_executable::executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 
 /// A limit long enough that no control reaches it unless the control is about the limit.
 const GENEROUS: Duration = Duration::from_secs(60);
@@ -658,7 +658,7 @@ fn a_leader_that_does_not_end_is_handed_to_a_reaper_after_the_budget() {
     let mut command: Command = Command::new("sleep");
     command.arg("30");
     let child: Child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("the leader");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("the leader");
     let pid: i32 = i32::try_from(child.id()).expect("a process number");
     let began: Instant = Instant::now();
     assert!(
@@ -687,7 +687,7 @@ fn a_leader_that_does_not_end_is_handed_to_a_reaper_after_the_budget() {
 fn a_leader_that_ends_is_reaped_within_the_budget() {
     let mut command: Command = Command::new("true");
     let child: Child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("the leader");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("the leader");
     assert!(
         run_on_runtime(reap_within(child, Duration::from_secs(10)))
             .expect("the runtime runs the reaping")
@@ -894,7 +894,7 @@ fn the_wait_for_a_running_tool_lets_other_tasks_run() {
         set: Vec::new(),
     };
     let (run, ticks): (ToolRun, u32) =
-        crate::testing::ticker_beside_a_wait::with_a_ticker_beside(run_tool_reaping(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::ticker_beside_a_wait::with_a_ticker_beside(run_tool_reaping(
             program.as_path(),
             &command,
             ToolLimits {
@@ -920,9 +920,9 @@ fn the_reaping_of_a_leader_that_does_not_end_lets_other_tasks_run() {
     let mut command: Command = Command::new("sleep");
     command.arg("30");
     let child: Child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("the leader");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("the leader");
     let pid: i32 = i32::try_from(child.id()).expect("a process number");
-    let (reaped, ticks): (bool, u32) = crate::testing::ticker_beside_a_wait::with_a_ticker_beside(
+    let (reaped, ticks): (bool, u32) = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::ticker_beside_a_wait::with_a_ticker_beside(
         reap_within(child, Duration::from_millis(300)),
     );
     assert!(!reaped, "the leader had not ended");
@@ -1297,7 +1297,7 @@ fn a_child_the_run_never_took_is_stopped_with_the_group_it_leads() {
     let mut command: Command = Command::new(program.as_path());
     command.current_dir(&root).stdin(Stdio::null());
     let started: Child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("the fixture starts");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("the fixture starts");
     let leader: i32 = i32::try_from(started.id()).expect("a child number");
     let kept: crate::repair::package_repair_start::AChildNotYetTaken =
         crate::repair::package_repair_start::AChildNotYetTaken::new(started);

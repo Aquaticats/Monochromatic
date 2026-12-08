@@ -7,7 +7,7 @@ use crate::subvolume::fs_mount_options::{
     mount_holding,
     parse_mount_table,
 };
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };

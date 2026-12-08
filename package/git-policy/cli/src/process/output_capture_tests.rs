@@ -138,7 +138,7 @@ fn the_snapshot_reads_the_length_it_found_and_no_more() {
 #[test]
 fn a_read_that_fails_is_reported_and_not_taken_for_the_end() {
     let directory: std::path::PathBuf =
-        crate::testing::disposable_test_folders::fixture("output-capture-unreadable");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("output-capture-unreadable");
     let path: std::path::PathBuf = directory.join("only-writable");
     std::fs::write(&path, b"some output").expect("a file");
     let write_only: File = std::fs::OpenOptions::new()
@@ -158,7 +158,7 @@ fn a_read_that_fails_is_reported_and_not_taken_for_the_end() {
         "{:?}",
         shown.notes
     );
-    crate::testing::disposable_test_folders::remove(directory.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(directory.as_path());
 }
 
 /// Every write lands at the end of the file,
@@ -180,7 +180,7 @@ fn a_read_that_fails_is_reported_and_not_taken_for_the_end() {
 #[test]
 fn a_write_after_the_files_were_emptied_lands_at_the_start_and_leaves_no_hole() {
     let directory: std::path::PathBuf =
-        crate::testing::disposable_test_folders::fixture("output-capture-append");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("output-capture-append");
     let go: std::path::PathBuf = directory.join("go");
     let capture: Capture = Capture::new().expect("the files");
     let (out, err) = capture.stdio().expect("the streams");
@@ -189,7 +189,7 @@ fn a_write_after_the_files_were_emptied_lands_at_the_start_and_leaves_no_hole() 
     let script: String = format!(
         "echo first; while [ ! -e '{}' ] && {}; do sleep 0.01; done; echo second",
         go.display(),
-        crate::testing::test_alive::while_test_lives(directory.as_path())
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_alive::while_test_lives(directory.as_path())
     );
     let mut command: Command = Command::new("sh");
     command
@@ -198,7 +198,7 @@ fn a_write_after_the_files_were_emptied_lands_at_the_start_and_leaves_no_hole() 
         .stdout(out)
         .stderr(err);
     let mut child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("the child");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("the child");
     let began: std::time::Instant = std::time::Instant::now();
     while capture.snapshot(1024).stdout != b"first\n" {
         assert!(
@@ -215,5 +215,5 @@ fn a_write_after_the_files_were_emptied_lands_at_the_start_and_leaves_no_hole() 
         shown.stdout, b"second\n",
         "the second write is the whole file"
     );
-    crate::testing::disposable_test_folders::remove(directory.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(directory.as_path());
 }

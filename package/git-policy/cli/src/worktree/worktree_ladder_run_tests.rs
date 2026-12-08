@@ -12,7 +12,7 @@ use crate::subvolume::fs_kind::{
     filesystem_kind,
     is_subvolume_root,
 };
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -470,7 +470,7 @@ fn btrfs_a_stage_is_discarded_only_while_it_is_the_one_that_was_made() {
 #[test]
 fn a_converting_source_is_declined_before_anything_is_claimed_or_copied() {
     let root: PathBuf =
-        crate::testing::disposable_test_folders::fixture("run-decline-before-the-copy");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("run-decline-before-the-copy");
     let repo: PathBuf = repository(root.as_path(), "repo");
     crate::worktree::worktree_ladder_test_support::tracked(
         repo.as_path(),
@@ -626,7 +626,7 @@ fn a_dirty_source_gets_the_clone_rung_where_files_can_be_cloned() {
 /// ```
 #[test]
 fn a_target_tree_that_changes_a_fenced_path_is_skipped_before_anything_is_claimed_or_copied() {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("run-target-tree-skip");
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("run-target-tree-skip");
     let repo: PathBuf = repository(root.as_path(), "repo");
     crate::worktree::worktree_ladder_test_support::tracked(
         repo.as_path(),

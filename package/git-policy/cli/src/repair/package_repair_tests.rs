@@ -21,11 +21,11 @@ use crate::repair::package_repair_request::RepairEnvironment;
 use crate::repair::package_repair_request::RepairRequest;
 use crate::repair::package_repair_request::RepairSwitch;
 use crate::repair::package_repair_request::workers_for;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
-use crate::testing::test_support::fixture_executable::executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::testing::test_support::fixture_notice_sinks::SharedSink;
 use crate::testing::test_support::git_context;
 use std::ffi::OsString;
@@ -574,19 +574,19 @@ fn with_a_recording_stale_launcher(scene: &Scene) {
 /// The body runs in a child that is refused every thread.
 #[test]
 fn a_refused_system_is_reported_in_plain_words_and_changes_nothing() {
-    crate::testing::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::run_the_body_where_no_thread_can_start(
         module_path!(),
         "a_refused_system_is_reported_in_plain_words_and_changes_nothing",
         || {
             // The fixture tools are started as processes of their own, so the limit is lifted while the scene is made and put
             //  back for the part this control measures.
-            crate::testing::no_threads_child_test_support::let_threads_start_again()
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::let_threads_start_again()
                 .expect("the process limit rises");
             let scene: Scene = scene("repair-refused");
             fake_pnpm(&scene, 0);
             let lockfile: PathBuf = scene.destination.join("pnpm-lock.yaml");
             let before: Vec<u8> = std::fs::read(lockfile.as_path()).expect("the lockfile");
-            crate::testing::no_threads_child_test_support::refuse_threads_again()
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::no_threads_child_test_support::refuse_threads_again()
                 .expect("the process limit falls");
             let (findings, printed) = repair(&scene, RepairSwitch::default());
             let Outcome::Failed {

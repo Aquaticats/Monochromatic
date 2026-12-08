@@ -55,11 +55,11 @@ use crate::landing::the_side_references_a_commit_is_kept_on::{
     keep_on_the_scratch_reference_awaiting,
 };
 use crate::landing::the_write_of_a_side_reference::ASideRefWrite;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
-use crate::testing::test_alive::while_test_lives;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_alive::while_test_lives;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::{

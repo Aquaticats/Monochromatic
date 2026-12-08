@@ -73,7 +73,7 @@ fn git_with_input(
         .stderr(Stdio::piped());
     // Owned, so a case that fails while the input is written leaves no Git waiting for it.
     let mut child: std::process::Child =
-        crate::testing::test_process_owner::spawn_owned(&mut command)
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command)
             .expect("native Git fixture command");
     let mut stdin: std::process::ChildStdin = child.stdin.take().expect("piped standard input");
     // A writer thread keeps a large input from blocking on a full pipe while Git writes its output.

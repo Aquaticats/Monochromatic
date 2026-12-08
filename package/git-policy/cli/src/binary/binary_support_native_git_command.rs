@@ -151,7 +151,7 @@ pub fn native_git_output(
             stderr.try_clone().expect("standard error file"),
         ));
     let mut child: Child =
-        crate::test_process_owner::spawn_owned(command).expect("native Git starts");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(command).expect("native Git starts");
     let id: u32 = child.id();
     // What: the mark saying this thread is waiting for that command, held until its ending is read.
     // Why:  the monitor aborts the process over a kill nobody claims, and this thread is the one that

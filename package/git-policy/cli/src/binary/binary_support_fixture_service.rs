@@ -12,7 +12,7 @@
 //! const fixture = fixture(); const service = startFixtureService(fixture);
 //! ```
 
-use crate::fixture_support_shared_by_both_test_targets::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::{
     keeping_the_fixtures,
     settle_fixture,
 };
@@ -23,6 +23,19 @@ use std::path::{
     PathBuf,
 };
 use std::process::Child;
+
+/// What:
+///  The one file this crate names by its old place under `src/native/testing`,
+///  which the crate split's round 10 lifted into the test-folders library.
+/// Why:
+///  This target reaches it as another crate does,
+///  so it holds no copy of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as testAlive from 'monochromatic-disposable-test-folders/…/test_alive';
+/// ```
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_alive;
 
 /// One disposable directory with a `bin/git` link to the wrapper.
 pub struct Fixture {
@@ -63,6 +76,25 @@ pub enum ServiceEnd {
     /// so nothing could end.
     NotServed,
 }
+
+/// What:
+///  The process-group helpers this file used to define,
+///  named here so every `crate::support_fixture_service::name` and `support::name` path stays the same.
+/// Why:
+///  Every target now reads one copy of `spawn_owned`,
+///  `own_group` and `group_of`
+///  (`package/disposable-test-folders/core-rust/src/folders_child_processes_and_sinks_a_test_throws_away/test_process_owner.rs`),
+///  which the test-folders library holds for its own tests,
+///  while both targets of this crate name it through that library,
+///  so a fix to either lands in all of them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { spawnOwned, ownGroup, groupOf } from '../testing/test_process_owner';
+/// ```
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::{
+    spawn_owned,
+};
 
 /// The commit services of one fixture,
 /// one per worktree as in production,
@@ -317,7 +349,4 @@ impl Drop for Fixture {
     }
 }
 
-/// The shell condition that holds while the test that started a fixture script is still there.
-#[path = "../testing/test_alive.rs"]
-pub(crate) mod test_alive;
-use crate::support_fixture_service::test_alive::end_processes_working_in;
+use test_alive::end_processes_working_in;

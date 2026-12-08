@@ -15,7 +15,7 @@ use super::{
     GIT_BUILTIN_COMMANDS,
     is_git_builtin,
 };
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };

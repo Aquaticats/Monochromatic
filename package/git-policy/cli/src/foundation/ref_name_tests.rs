@@ -45,7 +45,7 @@ fn the_name_is_what_git_printed_before_its_line_feed() {
     // expect(theWords(raw.spoken())).toEqual([Buffer.from([...Buffer.from('refs/heads/topic-'), 0xff])]);
     // ```
     assert_eq!(
-        crate::testing::a_printed_command_and_its_words::the_words(raw.spoken().as_str())
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::a_printed_command_and_its_words::the_words(raw.spoken().as_str())
             .expect("the spoken word parses"),
         vec![Vec::from(b"refs/heads/topic-\xff".as_slice())]
     );

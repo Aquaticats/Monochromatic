@@ -108,7 +108,7 @@ pub(crate) fn byte_argument(bytes: &[u8]) -> OsString {
 
 /// Create one empty fixture directory owned by this test process and test name.
 pub(crate) fn fixture(name: &str) -> PathBuf {
-    return crate::testing::disposable_test_folders::fixture_with_prefix("native-command", name);
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture_with_prefix("native-command", name);
 }
 
 /// What:
@@ -219,7 +219,7 @@ pub(crate) fn git_with_input(
         .stderr(Stdio::piped());
     // Owned, so a control that fails while it writes the input leaves no Git waiting for it.
     let mut child: std::process::Child =
-        crate::testing::test_process_owner::spawn_owned(&mut command)
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command)
             .expect("native Git fixture command");
     child
         .stdin

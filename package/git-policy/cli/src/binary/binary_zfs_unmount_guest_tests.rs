@@ -575,10 +575,10 @@ fn zfs_unmount_guest_handle_round_trip() {
         ("STEP9_HANDLE_BOOT", std::ffi::OsStr::new(boot.as_str())),
     ];
     let child: std::process::Output =
-        super::child_test_process::passed(super::child_test_process::ChildTest {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
             exact_test: "zfs_unmount_guest::zfs_unmount_guest_handle_child",
             environment: environment.as_slice(),
-            ..super::child_test_process::ChildTest::default()
+            ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
         });
     let said: String = String::from_utf8_lossy(child.stdout.as_slice()).to_string()
         + String::from_utf8_lossy(child.stderr.as_slice()).as_ref();

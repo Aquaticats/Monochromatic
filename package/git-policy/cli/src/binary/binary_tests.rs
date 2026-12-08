@@ -50,51 +50,13 @@ mod binary_support_an_edited_repository_with_a_short_runtime_directory;
 #[path = "../testing/the_unit_files_an_earlier_release_left.rs"]
 mod the_unit_files_an_earlier_release_left;
 
-/// The owner a helper process is started with,
-/// which the child-test runner beside it asks for;
-/// the same file the unit tests use,
-/// which this crate includes because the library's own modules are private to it.
-///  This crate's fixtures start their helpers through the `spawn_owned` and `own_group` this file holds,
-///  which `support` names on to every control.
-#[path = "../testing/test_process_owner.rs"]
-mod test_process_owner;
-
-/// The one place a test-binary child is started,
-/// waited for with a deadline and checked for its one passing test;
-/// the same file the unit tests use,
-/// which this crate includes because the library's own modules are private to it.
-#[path = "../testing/child_test_process.rs"]
-mod child_test_process;
-
-/// The shape of a control whose child reports one line and then waits to be ended,
-/// which the plant over the processor-time readers needs:
-/// the same file the unit tests use,
-/// which this crate includes because the library's own modules are private to it.
-#[path = "../testing/a_child_that_reports_itself.rs"]
-mod a_child_that_reports_itself;
-
-/// The one place a test body runs in a child under a chosen umask;
-/// the same file the unit tests use,
-/// which this crate includes because the library's own modules are private to it.
-#[path = "../testing/umask_child_test_support.rs"]
-mod umask_child_test_support;
-
-/// The fixture lifecycle both test targets run on,
-/// written once and included here by `#[path]`
-/// as the unit tests include it.
-#[path = "../testing/fixture_support_shared_by_both_test_targets.rs"]
-mod fixture_support_shared_by_both_test_targets;
-
-/// The one way a control copies a fixture's Git repository,
-/// written once and included here by `#[path]`
-/// as the unit tests include it:
-/// it keeps every entry's bytes,
-/// mode,
-/// times and links,
-/// and it leaves out an entry that goes while the copy reads it,
-/// which is what a fixture's own `git maintenance run --auto` does to its lock.
-#[path = "../testing/fixture_repository_copy.rs"]
-mod fixture_repository_copy;
+/// The destruction plan's writer,
+/// named once here for the plan helper both test targets include by `#[path]`:
+/// that helper reaches these names through `super::`,
+/// and the library's unit tests declare the same module over their own paths to them.
+mod the_destruction_plans_writer {
+    use git_policy_cli::worktree_clone_removal_proof_and_plan::plan_record::PlanAttempt;
+}
 
 /// The destruction plan a control plants,
 /// published by the removal's own writer;
@@ -260,29 +222,6 @@ mod support_package_filling;
 /// and the watch that says whether the queue moved while a look read.
 #[path = "binary_support_a_fillings_record_moves.rs"]
 mod support_a_fillings_record_moves;
-
-/// The user namespace a control needs when the files it judges must be root's,
-/// and the inner half that runs the same test there;
-/// the same file the unit tests use,
-/// which this crate includes because the library's own modules are private to it.
-#[cfg(target_os = "linux")]
-#[path = "../testing/root_namespace_test_support.rs"]
-mod root_namespace_test_support;
-
-/// The four controls that mount a procfs of a PID namespace of their own,
-/// and the one statement that lets a run which cannot make that mount name where they ran instead;
-/// the same file the unit tests use,
-/// which this crate includes because the library's own modules are private to it.
-#[cfg(target_os = "linux")]
-#[path = "../testing/pid_namespace_controls_that_ran_elsewhere.rs"]
-mod pid_namespace_controls_that_ran_elsewhere;
-
-/// Whether this crate's fixture root takes a name that is not UTF-8,
-/// and the tmpfs a control mounts at it inside a namespace of its own when it does not;
-/// the same file the unit tests use.
-#[cfg(target_os = "linux")]
-#[path = "../testing/fixture_root_taking_any_name.rs"]
-mod fixture_root_taking_any_name;
 
 /// The numbers the hang guard judges by:
 /// how long a tree may show nothing,
@@ -657,14 +596,21 @@ mod commit_shape_tree;
 #[path = "binary_version_cache_tests.rs"]
 mod version_cache;
 
-/// `strace`,
-/// which the budget,
-/// fault,
-/// child-bound and stop-lock controls run a wrapped command under,
-/// and the rule each of them follows when this run has none;
-/// the one copy the library's unit tests share.
-#[path = "../testing/strace_the_controls_run_under.rs"]
-mod strace;
+/// What:
+///  `strace`'s rule,
+///  which the budget,
+///  fault,
+///  child-bound and stop-lock controls run a wrapped command under,
+///  and the decision each of them follows when this run has none.
+/// Why:
+///  The rule left this crate for the test-folders library in the crate split's round 10,
+///  so this target names it as another crate names it and includes no copy of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as strace from 'monochromatic-disposable-test-folders/…/strace_the_controls_run_under';
+/// ```
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::strace_the_controls_run_under as strace;
 
 /// Reads a `strace` trace of a wrapped commit into process starts and sync calls per program,
 /// for the budget controls.

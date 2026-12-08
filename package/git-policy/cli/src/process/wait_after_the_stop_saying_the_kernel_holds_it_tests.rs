@@ -61,7 +61,7 @@ fn words(text: &[&str]) -> Vec<OsString> {
 /// standing in for the one the commit runs in its scratch repository,
 /// started by `test_support::spawn_owned` so the test thread's fixtures end it however the test ends.
 fn sleeping_step() -> std::process::Child {
-    return crate::testing::test_process_owner::spawn_owned(
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         std::process::Command::new("sleep").arg("120"),
     )
     .expect("a long-running child");
@@ -572,7 +572,7 @@ fn a_helper_held_below_the_step_is_the_process_the_line_names() {
         .arg("sleep 600 & echo $!; wait")
         .stdout(std::process::Stdio::piped());
     let mut step: std::process::Child =
-        crate::testing::test_process_owner::spawn_owned(&mut command)
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command)
             .expect("a step with a helper");
     let helper_number: i32 = {
         use std::io::{

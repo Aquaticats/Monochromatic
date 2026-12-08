@@ -30,7 +30,7 @@ use crate::subvolume::fs_btrfs_test_support::{
     btrfs_fixture,
     removal_allowed,
 };
-use crate::testing::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::worktree::worktree_removal_finishes_an_interrupted_destroy::finish_interrupted_destroys;
@@ -220,7 +220,7 @@ fn btrfs_a_recorded_destroy_is_finished_when_a_pool_a_killed_clear_left_is_the_o
 ///  which is what a record of a running removal must say.
 #[test]
 fn a_record_left_by_an_earlier_removal_is_replaced_and_never_read_as_this_removals_proof() {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("recorded-destroy-stale");
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("recorded-destroy-stale");
     let common_dir: PathBuf = root.join("common");
     let admin: PathBuf = common_dir.join("worktrees/wt");
     std::fs::create_dir_all(admin.as_path()).expect("the registration");

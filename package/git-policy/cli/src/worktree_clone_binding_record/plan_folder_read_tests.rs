@@ -38,7 +38,7 @@ use std::path::{
 /// One fixture's common directory,
 /// and the plan folder a planted plan makes.
 fn with_plans(name: &str) -> (PathBuf, PathBuf) {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture(name);
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(name);
     let common: PathBuf = root.join(".git");
     std::fs::create_dir_all(common.as_path()).expect("the fixture's common directory");
     let folder: PathBuf = plans_folder(common.as_path());
@@ -122,7 +122,7 @@ fn refiled(
 /// which is the state every add meets with no removal standing.
 #[test]
 fn a_missing_folder_holds_no_plan() {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("plans-missing");
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("plans-missing");
     let common: PathBuf = root.join(".git");
     assert_eq!(
         the_plan_naming_the_clone(

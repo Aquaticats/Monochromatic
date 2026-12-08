@@ -283,7 +283,7 @@ fn through_a_shell(printed: &str) -> std::process::Output {
 #[test]
 fn real_git_reads_the_operand_the_mark_names_rather_than_the_option_it_looks_like() {
     let root: std::path::PathBuf =
-        crate::testing::disposable_test_folders::fixture("shell-quote-operand");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("shell-quote-operand");
     let repository: std::path::PathBuf = root.join("real");
     crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         root.as_path(),
@@ -355,7 +355,7 @@ fn real_git_reads_the_operand_the_mark_names_rather_than_the_option_it_looks_lik
         !folder.exists(),
         "the worktree the printed command named is gone"
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 //region The control that asks every real shell for every kind of word

@@ -15,8 +15,7 @@ use super::*;
 /// ```
 fn folder(name: &str) -> std::path::PathBuf {
     let root: std::path::PathBuf =
-        crate::testing::fixture_support_shared_by_both_test_targets::fixture_root()
-            .join(format!("service-log-{name}"));
+        crate::testing::test_support::fixture_root().join(format!("service-log-{name}"));
     std::fs::create_dir_all(&root).expect("fixture folder");
     return root;
 }

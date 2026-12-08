@@ -3,7 +3,7 @@
 //! and how a settled run ends.
 
 use super::*;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -545,7 +545,7 @@ fn btrfs_a_ladder_step_that_waits_on_a_filter_ends_at_its_ceiling() {
     // start the filter.
     let filters: PathBuf = root.join("filters");
     std::fs::create_dir_all(filters.as_path()).expect("filter directory");
-    crate::testing::test_support::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         filters.join("git-lfs").as_path(),
         b"#!/bin/sh\nsleep 5\n",
     );
@@ -1158,7 +1158,7 @@ fn a_git_that_records_its_start(root: &Path) -> (PathBuf, PathBuf) {
         "#!/bin/sh\nprintf '%s\\n' \"$*\" > '{}'\nprintf 'fatal: the stand-in Git was started\\n' >&2\nexit 128\n",
         marker.display()
     );
-    crate::testing::test_support::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         stand_in.as_path(),
         script.as_bytes(),
     );

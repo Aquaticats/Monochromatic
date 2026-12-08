@@ -9,7 +9,7 @@
 
 use super::*;
 use crate::shadow::replay_shared_paths::list_shared_paths;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };

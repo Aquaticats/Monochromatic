@@ -17,7 +17,7 @@ use crate::subvolume::fs_beneath_open::{
     open_directory_at,
     open_root,
 };
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -207,7 +207,7 @@ fn a_manifest_name_that_holds_a_pipe_is_refused_without_waiting() {
     let written_root: PathBuf = root.clone();
     let written_manifest: TrashManifest = manifest.clone();
     let outcome =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
             return write(written_root.as_path(), &written_manifest)
                 .map_err(|error| return error.to_string());
         });
@@ -247,7 +247,7 @@ fn a_manifest_name_that_holds_a_link_or_a_pipe_is_no_manifest_and_does_not_wait(
     let held: std::fs::File = opened(root.as_path(), name.as_str());
     let read_name: String = name.clone();
     let outcome: Option<bool> =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
             return its_own(&held, read_name.as_str()).is_none();
         });
     let Some(answered) = outcome else {

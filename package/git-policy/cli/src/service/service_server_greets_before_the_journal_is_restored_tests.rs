@@ -74,7 +74,7 @@ fn world(label: &str) -> World {
         .join(format!("sbjr-{}-{label}", std::process::id()));
     let _stale = std::fs::remove_dir_all(&socket_directory);
     std::fs::create_dir_all(&socket_directory).expect("short directory");
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture(
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(
         format!("service-greets-before-the-journal-{label}").as_str(),
     );
     let repo: PathBuf = repository(root.as_path(), "repo");
@@ -207,7 +207,7 @@ fn a_client_is_greeted_beaten_and_landed_while_the_journals_plan_gives_no_answer
     });
     // The read it holds can only be reached after the acceptor started, so this says the service is up and its journal is not read.
     let reached_the_read: Option<bool> =
-        crate::testing::test_support::test_support_wait_bounds::finished_within_at(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within_at(
             PATIENCE,
             move || {
                 return reached.blocking_recv().is_ok();

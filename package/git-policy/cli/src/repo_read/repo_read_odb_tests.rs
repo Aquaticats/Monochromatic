@@ -10,7 +10,7 @@ use crate::repo_read::repo_read_object::{
     ObjectKind,
     from_hex,
 };
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -939,10 +939,10 @@ fn an_environment_that_moves_the_ref_store_declines_the_database() {
             std::ffi::OsStr::new(NAMED_STORE),
         ),
     ];
-    crate::testing::child_test_process::passed(crate::testing::child_test_process::ChildTest {
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
         exact_test: "repo_read::repo_read_odb::tests::an_environment_that_moves_the_ref_store_declines_the_database",
         environment: environment.as_slice(),
-        ..crate::testing::child_test_process::ChildTest::default()
+        ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
     });
 }
 
@@ -1053,10 +1053,10 @@ fn an_environment_that_moves_the_replacement_base_declines_the_database() {
             std::ffi::OsStr::new(NAMED_REPLACE_BASE),
         ),
     ];
-    crate::testing::child_test_process::passed(crate::testing::child_test_process::ChildTest {
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
         exact_test: "repo_read::repo_read_odb::tests::an_environment_that_moves_the_replacement_base_declines_the_database",
         environment: environment.as_slice(),
-        ..crate::testing::child_test_process::ChildTest::default()
+        ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
     });
 }
 
@@ -1126,10 +1126,10 @@ fn an_environment_that_names_another_object_store_declines_the_database() {
             std::ffi::OsStr::new(NAMED_OBJECT_STORE),
         ),
     ];
-    crate::testing::child_test_process::passed(crate::testing::child_test_process::ChildTest {
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
         exact_test: "repo_read::repo_read_odb::tests::an_environment_that_names_another_object_store_declines_the_database",
         environment: environment.as_slice(),
-        ..crate::testing::child_test_process::ChildTest::default()
+        ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
     });
 }
 
@@ -1197,9 +1197,9 @@ fn an_environment_that_names_alternate_object_directories_declines_the_database(
             std::ffi::OsStr::new(NAMED_OBJECT_STORE),
         ),
     ];
-    crate::testing::child_test_process::passed(crate::testing::child_test_process::ChildTest {
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
         exact_test: "repo_read::repo_read_odb::tests::an_environment_that_names_alternate_object_directories_declines_the_database",
         environment: environment.as_slice(),
-        ..crate::testing::child_test_process::ChildTest::default()
+        ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
     });
 }

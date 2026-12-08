@@ -254,7 +254,7 @@ fn a_restart_says_each_batch_it_settled() {
     use crate::service::service_journal::write_intent;
     use crate::service::service_journal_intent_text_and_parse::Intent;
     use crate::transaction::transaction_git_request_and_reply_types::GitContext;
-    let root = crate::testing::disposable_test_folders::fixture("server-settled");
+    let root = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("server-settled");
     let journal = root.join("journal");
     std::fs::create_dir_all(&journal).expect("journal");
     // A real repository whose branch is still at the intent's old value: the batch never landed and Git says so. (A repository
@@ -348,7 +348,7 @@ fn a_restart_says_each_batch_it_settled() {
         "{:?}",
         entries[1].fields
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// The batch cap is the size the measured landing cost had not yet doubled at,
