@@ -187,7 +187,11 @@ makes with `mkdtempDisposable` under `~/temp/agent`:
   line,
   and the refusals a move makes.
 
-The fixture crate is the test's own:
+The fixture crate is the test's own,
+made under `~/temp/agent/` with a name `mkdtempDisposable` gives
+(`native-source-folder-placement-` or `native-source-folder-move-` and six random characters,
+so no two tests share one
+folder):
 its own `src/native/`,
 its own `layout-allow-list/folder-rule.txt`,
 its own `doc/planning`-shaped `data.json`,
@@ -364,9 +368,11 @@ and no decided row stands for it.
 ## Step 5: the four refusals, shown by hand
 
 `refusals-by-hand-in-the-fixture-folder.log` holds the command and the exact message of each,
-run through the command on
-a fixture crate in the round's scratch folder,
-each exiting 1:
+each exiting 1.
+Each was run as
+`node bin/native-move-source-folder.ts --dry-run --source-folder native/split_folder --crate-root <fixture> --repository-root <fixture> --data <fixture>/data-<case>.json --decided <fixture>/decided --target-tree-files <fixture>/target-tree.md`,
+on a fixture crate in the round's scratch folder,
+and the log holds the three exact lines:
 
 - a file no row and no rule places:
   `native-move-source-folder: 'native/split_folder/beta.rs' has no placement: no row of the planning data, no module of
@@ -884,6 +890,10 @@ The checks after that merge:
   exit 0,
   nothing printed,
   no `Diff in` line.
+
+The commits after that merge change this page and nothing else,
+so the Rust those logs compiled is the tip's Rust;
+a Markdown page is no input of any of the three checks.
 
 ## Nothing of this round is left running
 
