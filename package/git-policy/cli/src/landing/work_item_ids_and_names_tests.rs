@@ -5,7 +5,7 @@
 
 use super::*;
 use crate::landing::service_work_kinds_and_a_wake::SERVICE_KINDS;
-use crate::landing::work_item::MAX_OBJECT_NAME_LENGTH;
+use crate::landing::work_item_ids_and_names::MAX_OBJECT_NAME_LENGTH;
 
 /// A push's id carries a digest of its branch,
 /// which is sixteen lowercase hexadecimal digits and differs between two branches of one commit.

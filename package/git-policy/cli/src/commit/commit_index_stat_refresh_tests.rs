@@ -6,14 +6,16 @@
 
 use super::*;
 use crate::commit::commit_index_stat_staleness_staging::WorktreeStaging;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
+    remove,
+};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_inode::renew_inode;
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::{
     git_context,
     git_text,
-    remove,
-    renew_inode,
-    repository,
 };
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::os::unix::fs::MetadataExt;

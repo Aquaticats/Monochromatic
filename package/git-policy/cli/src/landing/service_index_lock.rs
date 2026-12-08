@@ -57,8 +57,6 @@ use crate::landing::service_index_prestage::take;
 use crate::landing::service_index_prestage_the_markers_made_ahead::Prestaged;
 use crate::landing::the_names_of_the_index_lock::Announcer;
 use crate::landing::the_names_of_the_index_lock::LockFailure;
-#[cfg(test)]
-pub(crate) use crate::landing::the_names_of_the_index_lock::notice_interval;
 /// The failure code the controls of this hold assert on.
 #[cfg(test)]
 #[cfg(test)]

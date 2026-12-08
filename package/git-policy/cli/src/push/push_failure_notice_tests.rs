@@ -8,6 +8,10 @@ use super::*;
 use crate::push::push_failure_notice_cleared_after_a_push::clear_push_failures;
 use crate::push::push_failure_notice_cleared_after_a_push::clear_push_failures_before;
 use crate::push::push_failure_notice_machine_output::is_machine_read;
+use crate::push::push_failure_notice_record_text::BRANCH_FIELD;
+use crate::push::push_failure_notice_record_text::COMMIT_FIELD;
+#[cfg(test)]
+use crate::push::push_failure_notice_record_text::LONGEST_REASON;
 use crate::push::push_failure_notice_record_text::NO_REASON;
 use crate::push::push_failure_notice_record_text::NOTICE_DIRECTORY;
 use crate::push::push_failure_notice_record_text::ORPHAN_NOTICE_DIRECTORY;
@@ -35,7 +39,7 @@ impl<Name: Fn(&str) -> String> CommitNamer for Name {
 }
 /// The line every failed-push notice ends with.
 use crate::push::auto_push::PUSH_FAILED_NOTE;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -1487,9 +1491,10 @@ fn a_notice_that_is_a_named_pipe_is_answered_at_once() {
     )
     .expect("a named pipe where a notice goes");
     let inside: PathBuf = root.clone();
-    let answered = crate::testing::test_support::finished_within(move || {
-        return take_push_failures(inside.as_path());
-    });
+    let answered =
+        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+            return take_push_failures(inside.as_path());
+        });
     let Some(texts) = answered else {
         panic!("a notice that is a named pipe held the command")
     };
@@ -1525,7 +1530,7 @@ fn a_record_whose_line_the_stream_could_not_take_stays_for_the_next_command() {
             let notices: Vec<Notice> = push_failures(root.as_path());
             assert_eq!(notices.len(), 1, "one record to show");
             let mut notes =
-                crate::testing::test_support::standard_error_whose_writer_refuses_every_line();
+                crate::testing::test_support::fixture_notice_sinks::standard_error_whose_writer_refuses_every_line();
             let refused: std::io::Result<()> = notices[0].show(&mut notes);
             assert!(
                 refused.is_err(),

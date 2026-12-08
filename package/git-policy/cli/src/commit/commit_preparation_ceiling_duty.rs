@@ -34,7 +34,7 @@ use crate::process::child_awaited_until_it_exits_the_stop_or_the_ceiling::{
 };
 /// The duty itself,
 /// as the guard that starts the child hands it to the wait.
-use crate::process::signal_relay::CeilingDuty;
+use crate::process::signal_relay_child_published_to_the_handler::CeilingDuty;
 /// One ceiling with everything its wait is told,
 /// held as a value so a bound never travels without them.
 use crate::process::signal_relay_child_published_to_the_handler::TheCeilingOfAWatchedStep;

@@ -25,11 +25,6 @@
 //! process.kill(wrapper.pid, 'SIGTERM'); // the wrapper alone
 //! ```
 
-use super::supervisor::{
-    Judge,
-    Limits,
-    Reason,
-};
 use super::supervisor_proc::{
     Look,
     look_at,
@@ -37,14 +32,19 @@ use super::supervisor_proc::{
     tick,
 };
 use super::support::{
-    Fixture,
-    ServiceLaunch,
     hermetic,
-    read_from_start,
-    service_runtime,
-    spawn_owned,
     wrapper_first_path,
 };
+use crate::supervisor_judge::Judge;
+use crate::supervisor_limits::{
+    Limits,
+    Reason,
+};
+use crate::support_fixture_service::Fixture;
+use crate::support_fixture_service_start::service_runtime;
+use crate::support_native_git_command::read_from_start;
+use crate::support_resource_limits::ServiceLaunch;
+use crate::test_process_owner::spawn_owned;
 use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use std::path::Path;
 use std::process::{
@@ -350,7 +350,7 @@ pub(super) fn spawn_watched_with(
             tick(),
         );
         while !done.load(Ordering::SeqCst) {
-            std::thread::sleep(crate::supervisor::POLL);
+            std::thread::sleep(crate::supervisor_limits::POLL);
             // A wrapper that has exited is waited for by the control, and its work is over whatever its group still holds.
             let Look::Seen(sample) = look_at(group, started) else {
                 continue;
@@ -420,33 +420,17 @@ pub(super) fn run_unsettled(
     fixture: &Fixture,
     directory: &Path,
     arguments: &[&str],
-) -> super::support::Observed {
+) -> crate::support_observation::Observed {
     let output: Output = run_watched(
         fixture,
         &mut unbounded_wrapper(fixture, directory, arguments),
     );
-    return super::support::Observed {
+    return crate::support_observation::Observed {
         code: output.status.code(),
         stdout: output.stdout,
         stderr: output.stderr,
     };
 }
-
-/// What:
-///  The stand-in for the user manager,
-///  and the batches a sweep of fault cases runs in with the message a failure carries,
-///  in files of their own because this one is over the per-file line budget.
-/// Why:
-///  A control that named one of them through this module goes on working,
-///  and each file describes one job rather than the watched run.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * from './binary_fault_run_a_stand_in_for_the_manager.rs';
-/// export * from './binary_fault_run_a_sweep_of_fault_cases.rs';
-/// ```
-pub(super) use crate::fault_run_a_stand_in_for_the_manager::*;
-pub(super) use crate::fault_run_a_sweep_of_fault_cases::*;
 
 /// The pressure ends:
 /// the running services are stopped,

@@ -20,11 +20,6 @@
 //! ```ts
 //! const plan = parseAddPlan(['-C', 'repo', 'worktree', 'add', '-b', 'topic', '../topic'], 1, cwd); // undefined: plain Git
 //! ```
-
-/// The Git global option table this reading was copied from,
-/// which only a control reads.
-#[cfg(test)]
-pub(crate) use crate::worktree::worktree_add_plan_copy_destination::COPIED_GLOBAL_OPTION_TABLE_GIT_RELEASE;
 /// Import the two words of that reading a control names,
 /// which the release build never reads.
 #[cfg(test)]

@@ -15,11 +15,11 @@
 //! const ended = await runActingOnLine(command, 'waits for the index lock', () => rm(lock));
 //! ```
 
-use super::support::{
+use crate::support_observation::{
     TIMED_OUT_SIGNAL,
-    spawn_owned,
     without_hint_fields,
 };
+use crate::test_process_owner::spawn_owned;
 use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use std::io::{
     BufRead,

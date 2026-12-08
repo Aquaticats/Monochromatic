@@ -24,17 +24,21 @@ use super::commit::{
     remove_settled,
     wrapped_commit,
 };
-use super::support::{
-    Fixture,
-    Observed,
-    ServiceLaunch,
+use super::support::wrapped;
+use crate::support_fixture_directories::{
     fixture,
-    git,
-    observe,
     remove,
+};
+use crate::support_fixture_service::Fixture;
+use crate::support_fixture_service_start::start_fixture_service;
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_resource_limits::ServiceLaunch;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
     repository,
-    start_fixture_service,
-    wrapped,
 };
 use git_policy_cli::foundation::wrapper_names_old_and_new::{
     COMMAND_WORD,

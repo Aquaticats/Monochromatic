@@ -18,10 +18,8 @@
 //! expect(await waitBounded(run)).toBe(0); expect(pendingBytes(pipe)).toBe(pipe.capacity);
 //! ```
 
-use super::support::{
-    close_on_exec_pipe,
-    spawn_owned,
-};
+use crate::support_pipes_and_pseudo_terminals::close_on_exec_pipe;
+use crate::test_process_owner::spawn_owned;
 use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use std::os::fd::{
     AsRawFd,

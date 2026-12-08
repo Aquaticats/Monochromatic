@@ -47,12 +47,8 @@ use crate::push::auto_push_reconcile_plan::{
     attempt_of,
     auto_push_plan,
 };
-/// What a reconcile run answers with,
-/// and the run itself.
-pub(crate) use crate::push::auto_push_reconcile_run::{
-    ReconcileStep,
-    Reconciling,
-};
+use crate::push::auto_push_reconcile_run::ReconcileStep;
+use crate::push::auto_push_reconcile_run::Reconciling;
 /// The coordinator's Git,
 /// and its error type.
 use crate::push::auto_push_single_flight::PushGit;

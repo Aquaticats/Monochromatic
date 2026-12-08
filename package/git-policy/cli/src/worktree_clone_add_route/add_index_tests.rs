@@ -12,11 +12,11 @@ use super::{
     the_publication_ran,
     write_the_private_index,
 };
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
     remove,
 };
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::worktree::worktree_clean_state::stored_stats;
 use std::path::PathBuf;
 

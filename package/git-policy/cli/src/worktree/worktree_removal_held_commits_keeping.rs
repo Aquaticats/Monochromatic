@@ -19,13 +19,13 @@
 //! ```
 
 use crate::landing::held_commit_record::Held;
-use crate::landing::service_land_side_reference_write::keep_on_a_side_ref;
-use crate::landing::service_scratch_ref_of_a_dropped_batch::{
+use crate::landing::service_scratch_ref_names_and_values::{
     RefValue,
     kept_ref,
     rescue_ref,
     value_of,
 };
+use crate::landing::the_side_references_a_commit_is_kept_on::keep_on_a_side_ref;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_removal_held_commits_words::{
     words_of_a_commit_kept,

@@ -4,7 +4,7 @@
 //!  blocks.
 
 use super::*;
-use crate::testing::test_support::SharedSink;
+use crate::testing::test_support::fixture_notice_sinks::SharedSink;
 
 /// A snapshot parsed from `(scope, record)` pairs in the `git config --list -z --show-scope` shape.
 fn listing_snapshot(records: &[(&str, &str)]) -> ConfigSnapshot {
