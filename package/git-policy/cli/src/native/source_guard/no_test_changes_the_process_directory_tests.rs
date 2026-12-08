@@ -210,7 +210,7 @@ const THE_LIBRARY_THIS_ROUND_LIFTS: &str = "fix-packages-after-copying-a-folder"
 /// ```ts
 /// const THE_PROGRAMS_OWN: readonly string[] = ['crate::foundation::start_directory', 'crate::service::wait_ceilings'];
 /// ```
-const THE_PROGRAMS_OWN: &[&'static str] = &[
+const THE_PROGRAMS_OWN: &[&str] = &[
     "crate::foundation::start_directory",
     "crate::service::wait_ceilings",
 ];
@@ -583,14 +583,14 @@ fn read_the_decided_rows(
             plan.decided.insert(file.clone(), String::from(crate_name));
             // What: the place a decided row sends its file to, which the file may already stand at.
             // Why:  a move renames a file and leaves its row keyed by the path it came from, so the destination places it.
-            let (Some(folder), Some(name)) = (
+            let (Some(target_folder), Some(name)) = (
                 row.get("folder").and_then(text_at),
                 row.get("file").and_then(text_at),
             ) else {
                 continue;
             };
             plan.decided_at_their_destination
-                .insert(place_key(folder, name), String::from(crate_name));
+                .insert(place_key(target_folder, name), String::from(crate_name));
         }
     }
     return Ok(());
