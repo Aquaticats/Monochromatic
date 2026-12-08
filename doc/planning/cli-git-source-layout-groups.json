@@ -6774,6 +6774,11 @@
         "what_happens_when_you_type_a_command",
         "index_writer_forward"
       ],
+      "index_writer_forward_run_types": [
+        "cli",
+        "what_happens_when_you_type_a_command",
+        "index_writer_forward_run_types"
+      ],
       "inner_git_words": [
         "cli",
         "log_lines_of_the_commit_service",
@@ -10233,6 +10238,11 @@
         "cli",
         "the_service_program",
         "service_server_socket_binding"
+      ],
+      "service_server_start_by_the_wrapper": [
+        "cli",
+        "asking_the_commit_service_to_save_a_commit",
+        "service_server_start_by_the_wrapper"
       ],
       "service_server_work_loop": [
         "cli",
