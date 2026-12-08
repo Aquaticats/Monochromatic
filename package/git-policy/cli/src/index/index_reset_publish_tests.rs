@@ -341,13 +341,22 @@ fn is_whole(bytes: &[u8]) -> bool {
 fn concurrent_publications_of_different_payloads_are_always_whole() {
     let (root, _live, built) = directory("publish-concurrent");
     std::fs::write(&built, payload(0, 4096)).expect("first payload");
-    let barrier: std::sync::Arc<std::sync::Barrier> =
-        std::sync::Arc::new(std::sync::Barrier::new(4));
+    // What: `Rendezvous` is a point every one of the writers must reach, and an arrival gives up after its own patience
+    //       and says it did, where `std::sync::Barrier` has no bound and a serial run would hang.
+    // Why: the four writers have to start together for the publications to collide, and the reader has to have read once
+    //      before they do; a run where one never arrives must fail this control instead of holding it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const writersStart = new Rendezvous(4);
+    // ```
+    let writers_start: std::sync::Arc<crate::testing::parallel_test_support::Rendezvous> =
+        std::sync::Arc::new(crate::testing::parallel_test_support::Rendezvous::new(4));
     let finished: std::sync::Arc<std::sync::atomic::AtomicUsize> =
         std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
     // The writers start only after the reader has read once, so the reads overlap the publications.
-    let reader_started: std::sync::Arc<std::sync::Barrier> =
-        std::sync::Arc::new(std::sync::Barrier::new(2));
+    let reader_started: std::sync::Arc<crate::testing::parallel_test_support::Rendezvous> =
+        std::sync::Arc::new(crate::testing::parallel_test_support::Rendezvous::new(2));
     let reader = {
         let (target, done, started) = (
             built.clone(),
@@ -358,7 +367,10 @@ fn concurrent_publications_of_different_payloads_are_always_whole() {
             assert!(is_whole(
                 std::fs::read(&target).expect("first read").as_slice()
             ));
-            started.wait();
+            assert!(
+                started.arrive(),
+                "the reader and this control must meet at the gate inside its patience"
+            );
             let mut reads: u32 = 0;
             // The reader pauses between reads and ends when the last writer has.
             while done.load(Ordering::SeqCst) < 4 {
@@ -372,17 +384,25 @@ fn concurrent_publications_of_different_payloads_are_always_whole() {
             return reads;
         })
     };
-    reader_started.wait();
+    assert!(
+        reader_started.arrive(),
+        "the reader and this control must meet at the gate inside its patience"
+    );
     let writers: Vec<std::thread::JoinHandle<()>> = (1..=4u8)
         .map(|writer| {
-            let (target, gate, done) = (
+            let (target, start, done) = (
                 built.clone(),
-                std::sync::Arc::clone(&barrier),
+                std::sync::Arc::clone(&writers_start),
                 std::sync::Arc::clone(&finished),
             );
             return std::thread::spawn(move || {
+                // One start gate for the four writers: after it, the rounds run together but unaligned, which is what
+                //  the reader's whole reads are about.
+                assert!(
+                    start.arrive(),
+                    "the four writers must meet at the gate inside its patience"
+                );
                 for round in 0..20usize {
-                    gate.wait();
                     publish(
                         target.as_path(),
                         payload(writer, 8192 + round * 64 + usize::from(writer)).as_slice(),

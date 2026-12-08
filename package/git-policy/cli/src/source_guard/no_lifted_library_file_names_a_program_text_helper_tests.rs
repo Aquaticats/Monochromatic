@@ -349,16 +349,17 @@ pub(crate) struct TheCount {
 ///  `pub(crate) fn count(sources, plan, names) -> TheCount` is the guard's one measurement:
 ///  every code line of a release file the plan places in a lifted library that names one of `names`.
 ///  `&[(String, String)]` borrows the pairs of file and text a caller read,
-///  and `&[&str]` borrows the names that caller refuses.
+///  and `&[&str]` borrows the module names the caller's ban is about.
 /// Why:
 ///  The fixture hands planted pairs and the real check hands this crate's release files,
 ///  so both read one body,
-///  a file the check cannot read is the caller's to name,
-///  and a second guard over another set of names asks this one body rather than a copy of it.
+///  and a file the check cannot read is the caller's to name.
+///  The names are the caller's because two bans read the same placement data for two families of program file,
+///  and one body keeps both readings the same.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const count = (sources, plan, names) => ({ lines: sources.flatMap(([file, text]) => findingsIn(file, text, names)), placed, unplaced });
+/// const count = (sources, plan, names) => ({ lines: sources.flatMap(([file, text]) => ...), placed, unplaced });
 /// ```
 pub(crate) fn count(
     sources: &[(String, String)],
