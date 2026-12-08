@@ -292,6 +292,10 @@ under the section named.
   so moving it inside the crate first writes it twice.
   The test-folders library is lifted first,
   from the files where they stand.
+- The version-bump library is lifted beside the test-folders library and not after it
+  (section "The version-bump library is lifted beside the test-folders library").
+  None of its 31 files names a test helper,
+  so nothing of that library is needed for it.
 - The removal of re-exports,
   the largest round of the split,
   was merged over two holds of its reader
