@@ -26,7 +26,6 @@
 //! const intact = addsOnlyPresentObjects(commitName, tipName); // false: ask Git
 //! ```
 
-use crate::config::config_snapshot::ConfigSnapshot;
 use crate::repo_read::repo_read_object::{
     ObjectKind,
     from_hex,
@@ -45,6 +44,7 @@ use crate::repo_read::the_fields_and_subject_of_a_commit::{
     CommitFields,
     parse_commit,
 };
+use crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::ConfigSnapshot;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::collections::HashMap;
 use std::path::Path;

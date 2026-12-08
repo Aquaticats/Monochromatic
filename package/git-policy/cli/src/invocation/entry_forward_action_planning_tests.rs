@@ -31,11 +31,11 @@
 use super::*;
 /// The request the stage makes for the bytes of a file an `add` would stage.
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::candidates_that_need_a_private_index::CandidateRequest;
-use crate::config::config_file::CONFIG_FILE_NAME;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::finding_and_reading_the_settings_file::CONFIG_FILE_NAME;
 /// The settings a stage runs with,
 ///  and the one constructor of the shipped checks.
-use crate::config::config_schema::PolicyConfig;
-use crate::config::invocation_config::{
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::PolicyConfig;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::settings_of_the_worktree_a_command_runs_in::{
     config_invalid_event,
     load_identity_config,
 };

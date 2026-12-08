@@ -25,7 +25,7 @@
 //! const source = await chooseSnapshotSource({ context, identity, plan }); // throws the reason it cannot be one
 //! ```
 
-use crate::config::config_snapshot::ConfigSnapshot;
+use crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::ConfigSnapshot;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
 use crate::subvolume::fs_kind::is_subvolume_root;

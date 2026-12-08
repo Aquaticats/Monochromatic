@@ -28,7 +28,7 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
 /// Import the rules selection the adapter loads.
 use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::the_forbidden_strings_scanner::RulesSource;
 /// Import the configured rules files.
-use crate::config::config_schema::RulesFileEntry;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::RulesFileEntry;
 /// Import the scanner's rules-list entry and the one parser of the variable's list grammar.
 use forbidden_strings::{
     RulesEntry,

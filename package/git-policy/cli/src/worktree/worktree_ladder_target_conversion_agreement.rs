@@ -18,7 +18,6 @@
 //! externalConversionRefusal(targetConfig, attributeTexts); // the reason, or nothing
 //! ```
 
-use crate::config::config_snapshot::ConfigEntry;
 /// A pathname from the bytes a configuration value holds.
 use crate::health::hooks_path_values::path_answer;
 use crate::repo_read::repo_read_object_format::ObjectFormat;
@@ -27,6 +26,7 @@ use crate::repo_read::repo_read_tree::{
     FlatEntry,
     flatten_tree,
 };
+use crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::ConfigEntry;
 use crate::worktree::worktree_snapshot_source::SnapshotSource;
 use std::path::PathBuf;
 

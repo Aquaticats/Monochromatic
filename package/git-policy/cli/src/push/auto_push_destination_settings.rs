@@ -22,11 +22,6 @@
 //! upstreamOf(settings): string | undefined;
 //! ```
 
-/// Import the configuration listing and the lookup that answers whether a key is true.
-use crate::config::config_snapshot::{
-    ConfigSnapshot,
-    Lookup,
-};
 /// Import the probe's Git runner and its two faces of one query.
 use crate::push::auto_push_single_flight::{
     PushGit,
@@ -36,6 +31,11 @@ use crate::push::auto_push_single_flight::{
 /// Import the finished answer of a bounded query.
 use crate::push::bounded_query_run_of_one_command::QueryOutput;
 use crate::push::one_push_attempt_and_its_failure::SingleFlightError;
+/// Import the configuration listing and the lookup that answers whether a key is true.
+use crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::{
+    ConfigSnapshot,
+    Lookup,
+};
 /// Import the owned OS strings a query's arguments are made of.
 use std::ffi::OsString;
 

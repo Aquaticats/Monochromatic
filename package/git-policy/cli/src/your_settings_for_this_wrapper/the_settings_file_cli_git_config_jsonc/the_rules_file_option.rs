@@ -166,5 +166,5 @@ pub fn check_rules_file(value: &str) -> Result<(), RulesFileRefusal> {
 
 /// Option-value controls stay out of the release executable.
 #[cfg(test)]
-#[path = "config_rules_file_tests.rs"]
+#[path = "the_rules_file_option_tests.rs"]
 mod tests;

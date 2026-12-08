@@ -33,15 +33,15 @@ use crate::understanding_the_git_command_you_typed::what_each_git_command_accept
 };
 use crate::commit::commit_command_input::CommitCommand;
 use crate::commit::commit_command::run_commit_command;
-use crate::config::config_loading::{
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::deciding_how_to_load_settings::{
     ConfigLoading,
     classify_config_loading,
 };
-use crate::config::config_schema::{
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::{
     CliGitConfig,
     PolicyConfig,
 };
-use crate::config::invocation_config::{
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::settings_of_the_worktree_a_command_runs_in::{
     config_invalid_event,
     load_identity_config,
 };

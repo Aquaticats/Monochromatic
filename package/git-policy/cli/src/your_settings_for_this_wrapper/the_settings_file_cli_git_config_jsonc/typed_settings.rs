@@ -522,5 +522,5 @@ pub fn markdown_rule_name(rule: MarkdownRule) -> &'static str {
 
 /// Value controls stay out of the release executable.
 #[cfg(test)]
-#[path = "config_schema_tests.rs"]
+#[path = "typed_settings_tests.rs"]
 mod tests;

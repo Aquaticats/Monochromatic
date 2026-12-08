@@ -22,8 +22,6 @@
 //! await runAutoMaintenance({ gitPath, cwd, globalArgs });
 //! ```
 
-/// The decision and its error type.
-use crate::config::config_snapshot::ConfigSnapshot;
 use crate::landing::maintenance_decision::{
     MAINTENANCE_CONFIG_PATTERN,
     MaintenanceDecision,
@@ -31,6 +29,8 @@ use crate::landing::maintenance_decision::{
     auto_maintenance_arguments,
     parse_config_records,
 };
+/// The decision and its error type.
+use crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::ConfigSnapshot;
 use crate::transaction::transaction_git::run_git;
 /// The same start awaited by a task of the runtime.
 use crate::transaction::transaction_git_awaiting::run_git_awaiting;

@@ -30,7 +30,7 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
 use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_commit::CommitRegion;
 use crate::commit::capture_invocation::InvocationCapture;
 use crate::commit::commit_facts::PrivateIndexFacts;
-use crate::config::config_schema::CliGitConfig;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::CliGitConfig;
 use crate::invocation::effective_target::ToolCacheDirectory;
 use crate::invocation::wrapper_controls::Controls;
 use crate::markdown::markdown_linter::embedded_linter;

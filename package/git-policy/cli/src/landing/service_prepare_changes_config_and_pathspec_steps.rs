@@ -33,7 +33,7 @@ use crate::commit::private_index_request::{
     CaptureIndexes,
     indexed_request,
 };
-use crate::config::config_snapshot::ConfigSnapshot;
+use crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::ConfigSnapshot;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_private_file;
 use crate::landing::service_land_follow::index_reset::IndexPaths;
 use crate::landing::service_land_follow::update_index;

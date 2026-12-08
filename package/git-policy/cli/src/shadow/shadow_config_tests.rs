@@ -212,7 +212,7 @@ fn the_snapshot_format_equals_the_file_format() {
     ] {
         std::fs::write(common.join("config"), text).expect("config");
         let snapshot: ConfigSnapshot =
-            crate::config::config_snapshot::read_config_snapshot(&context, repo.as_path())
+            crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::read_config_snapshot(&context, repo.as_path())
                 .expect("snapshot");
         let from_snapshot: RepositoryFormat =
             repository_format_from_snapshot(&snapshot).expect("no includes");
@@ -256,7 +256,7 @@ fn entries_from_other_scopes_do_not_enter_the_snapshot_format() {
         ..git_context()
     };
     let snapshot: ConfigSnapshot =
-        crate::config::config_snapshot::read_config_snapshot(&context, repo.as_path())
+        crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::read_config_snapshot(&context, repo.as_path())
             .expect("snapshot");
     assert!(snapshot.entries().iter().any(|entry| {
         return entry.key == "extensions.fromglobal";
@@ -293,7 +293,7 @@ fn includes_and_global_options_leave_the_format_to_git() {
         )
         .expect("config");
         let snapshot: ConfigSnapshot =
-            crate::config::config_snapshot::read_config_snapshot(&context, repo.as_path())
+            crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::read_config_snapshot(&context, repo.as_path())
                 .expect("snapshot");
         assert!(
             repository_format_from_snapshot(&snapshot).is_none(),
@@ -313,7 +313,7 @@ fn includes_and_global_options_leave_the_format_to_git() {
         ..git_context()
     };
     let snapshot: ConfigSnapshot =
-        crate::config::config_snapshot::read_config_snapshot(&optioned, repo.as_path())
+        crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::read_config_snapshot(&optioned, repo.as_path())
             .expect("snapshot");
     assert!(repository_format_from_snapshot(&snapshot).is_none());
     remove(root.as_path());

@@ -68,3 +68,15 @@ The commit `refactor(cli): the source folder command moves into the folders the 
 //!  The wrapper judges commands one by one,
 //!  so everything that is about a single Git command lives together.
 ````
+
+### `config/mod.rs`
+
+The commit `refactor(cli): the source folder config moves into the folders the placement data names` moved this folder.
+
+````text
+//! What:
+//!  Reading and validating `monochromatic-git-policy-cli.config.jsonc` and the Git configuration one invocation is judged by.
+//! Why:
+//!  Settings reach every other subsystem through these modules,
+//!  so they are easy to find in one place.
+````

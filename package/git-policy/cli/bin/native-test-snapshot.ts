@@ -45,7 +45,7 @@ export async function copySourceSnapshot({ context, }: {
           'clippy.toml',
         ),
       },
-      // The configuration control in `src/config/config_repository_tests.rs` reads the repository's own file.
+      // The configuration control in `src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc/config_repository_tests.rs` reads the repository's own file.
       {
         from: resolve(
           '../../../',

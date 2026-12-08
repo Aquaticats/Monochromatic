@@ -15,7 +15,7 @@
 //! const checked = cleanCheckOfSource({ context, root, gitDir, commonDir });
 //! ```
 
-use crate::config::config_snapshot::{
+use crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::{
     ConfigEntry,
     ConfigSnapshot,
     read_config_snapshot,

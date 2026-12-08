@@ -27,7 +27,7 @@
 //! ```
 
 use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::which_rules_files_the_scanner_loads::rules_source;
-use crate::config::config_file::load_repository_config;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::finding_and_reading_the_settings_file::load_repository_config;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::plain_file::{
     SMALL_FILE_LIMIT,
     read_plain_file_through_links,

@@ -30,11 +30,11 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
 // The answer is the shared one: `is_line_feed_byte`.
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
-/// The one configuration read the commit shares.
-use crate::config::config_snapshot::ConfigSnapshot;
 /// Every hook event,
 /// switched off in the shadow.
 use crate::invocation::hooks_off::HOOK_EVENTS;
+/// The one configuration read the commit shares.
+use crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::ConfigSnapshot;
 /// The bytes of a path,
 /// for a file that names one.
 use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_as_exact_bytes::path_bytes_of;

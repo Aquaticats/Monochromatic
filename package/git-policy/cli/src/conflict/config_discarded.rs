@@ -21,8 +21,8 @@
 //! const limits = parseDiscardedCopies({ maxAgeDays: 90, maxSize: '256m' }); // { maxAgeDays: 90, maxBytes: 268435456 }
 //! ```
 
-use crate::config::config_error::ConfigError;
-use crate::config::config_values::{
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::rejected_settings::ConfigError;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_readers_over_json_values::{
     member_keys,
     member_path,
     safe_integer,

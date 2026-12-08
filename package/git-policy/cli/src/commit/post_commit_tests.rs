@@ -12,7 +12,7 @@ use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_
     needle,
     run_isolated,
 };
-use crate::config::config_schema::{
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::{
     ForbiddenStringsOptions,
     RulesFileEntry,
 };

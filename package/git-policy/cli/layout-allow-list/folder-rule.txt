@@ -75,7 +75,6 @@ missing-link src/account_companion -> src/start_probe
 missing-link src/account_companion -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
 missing-link src/account_companion -> src/waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests
 missing-link src/account_companion -> src/what_the_wrapper_and_the_commit_helper_say_to_each_other/naming_the_service_of_one_worktree
-missing-link src/commit -> src/config
 missing-link src/commit -> src/conflict
 missing-link src/commit -> src/fix_packages_after_copying_a_folder/repairing_installed_packages
 missing-link src/commit -> src/index
@@ -95,6 +94,7 @@ missing-link src/commit -> src/running_every_check_in_order/running_policies_and
 missing-link src/commit -> src/running_every_check_in_order/the_built_in_policies
 missing-link src/commit -> src/running_every_check_in_order/the_built_in_policies
 missing-link src/commit -> src/running_every_check_in_order/the_list_of_checks_every_commit_runs
+missing-link src/commit -> src/running_the_real_git_program/git_settings_read_once
 missing-link src/commit -> src/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
 missing-link src/commit -> src/service
 missing-link src/commit -> src/shadow
@@ -110,17 +110,7 @@ missing-link src/commit -> src/waits_logs_names_and_checksums_used_everywhere/na
 missing-link src/commit -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
 missing-link src/commit -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
 missing-link src/commit -> src/worktree
-missing-link src/config -> src/conflict
-missing-link src/config -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
-missing-link src/config -> src/transaction
-missing-link src/config -> src/understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper
-missing-link src/config -> src/understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper
-missing-link src/config -> src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps
-missing-link src/config -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
-missing-link src/config -> src/waits_logs_names_and_checksums_used_everywhere/names_this_release_and_the_one_before
-missing-link src/config -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
-missing-link src/config -> src/worktree
-missing-link src/conflict -> src/config
+missing-link src/commit -> src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc
 missing-link src/conflict -> src/names_kept_from_the_earlier_release/moving_kept_files_to_the_new_names
 missing-link src/conflict -> src/parallel_work_within_a_budget/running_independent_jobs_side_by_side
 missing-link src/conflict -> src/repo_read
@@ -137,6 +127,7 @@ missing-link src/conflict -> src/waits_logs_names_and_checksums_used_everywhere/
 missing-link src/conflict -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
 missing-link src/conflict -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
 missing-link src/conflict -> src/worktree
+missing-link src/conflict -> src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc
 missing-link src/dependent_version -> src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
 missing-link src/dependent_version -> src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save
 missing-link src/dependent_version -> src/repo_read
@@ -184,7 +175,6 @@ missing-link src/kept_references -> src/waits_logs_names_and_checksums_used_ever
 missing-link src/kept_references -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
 missing-link src/landing -> src
 missing-link src/landing -> src/commit
-missing-link src/landing -> src/config
 missing-link src/landing -> src/conflict
 missing-link src/landing -> src/fix_packages_after_copying_a_folder/repairing_installed_packages
 missing-link src/landing -> src/index
@@ -204,6 +194,7 @@ missing-link src/landing -> src/repair
 missing-link src/landing -> src/repo_read
 missing-link src/landing -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
 missing-link src/landing -> src/running_every_check_in_order/the_list_of_checks_every_commit_runs
+missing-link src/landing -> src/running_the_real_git_program/git_settings_read_once
 missing-link src/landing -> src/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
 missing-link src/landing -> src/service
 missing-link src/landing -> src/shadow
@@ -223,13 +214,14 @@ missing-link src/landing -> src/waits_logs_names_and_checksums_used_everywhere/t
 missing-link src/landing -> src/what_the_wrapper_and_the_commit_helper_say_to_each_other/naming_the_service_of_one_worktree
 missing-link src/landing -> src/worktree
 missing-link src/landing -> src/worktree_copying
+missing-link src/landing -> src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc
 missing-link src/lfs -> src/commit
-missing-link src/lfs -> src/config
 missing-link src/lfs -> src/lock
 missing-link src/lfs -> src/parallel_work_within_a_budget/running_independent_jobs_side_by_side
 missing-link src/lfs -> src/process
 missing-link src/lfs -> src/push
 missing-link src/lfs -> src/repo_read
+missing-link src/lfs -> src/running_the_real_git_program/git_settings_read_once
 missing-link src/lfs -> src/service
 missing-link src/lfs -> src/understanding_the_git_command_you_typed/what_each_git_command_accepts
 missing-link src/lfs -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
@@ -261,7 +253,6 @@ missing-link src/lock -> src/waits_logs_names_and_checksums_used_everywhere/stop
 missing-link src/lock -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
 missing-link src/lock -> src/worktree
 missing-link src/lock -> src/worktree_copying
-missing-link src/markdown -> src/config
 missing-link src/markdown -> src/parallel_work_within_a_budget/running_independent_jobs_side_by_side
 missing-link src/markdown -> src/process
 missing-link src/markdown -> src/push
@@ -271,6 +262,7 @@ missing-link src/markdown -> src/running_every_check_in_order/running_policies_a
 missing-link src/markdown -> src/service
 missing-link src/markdown -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
 missing-link src/markdown -> src/worktree
+missing-link src/markdown -> src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc
 missing-link src/merge -> src/conflict
 missing-link src/merge -> src/landing
 missing-link src/merge -> src/lock
@@ -305,7 +297,6 @@ missing-link src/process -> src/waits_logs_names_and_checksums_used_everywhere/l
 missing-link src/process -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
 missing-link src/process -> src/what_the_wrapper_and_the_commit_helper_say_to_each_other/naming_the_service_of_one_worktree
 missing-link src/push -> src
-missing-link src/push -> src/config
 missing-link src/push -> src/invocation/typed_network_command_relay
 missing-link src/push -> src/landing
 missing-link src/push -> src/lfs
@@ -317,6 +308,7 @@ missing-link src/push -> src/process
 missing-link src/push -> src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save
 missing-link src/push -> src/reading_what_git_saved_on_disk/finding_the_git_folders
 missing-link src/push -> src/repo_read
+missing-link src/push -> src/running_the_real_git_program/git_settings_read_once
 missing-link src/push -> src/running_the_real_git_program/starting_git_and_describing_a_run
 missing-link src/push -> src/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
 missing-link src/push -> src/service
@@ -341,10 +333,10 @@ missing-link src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_wou
 missing-link src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save -> src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps
 missing-link src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
 missing-link src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save -> src/worktree_copying
-missing-link src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings -> src/config
 missing-link src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings -> src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
 missing-link src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings -> src/repo_read
 missing-link src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
+missing-link src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings -> src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc
 missing-link src/reading_what_git_saved_on_disk/finding_the_git_folders -> src/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
 missing-link src/reading_what_git_saved_on_disk/finding_the_git_folders -> src/worktree
 missing-link src/repair -> src
@@ -390,6 +382,10 @@ missing-link src/rules_about_what_a_command_may_do/rules_about_where_a_command_m
 missing-link src/rules_about_what_a_command_may_do/rules_about_where_a_command_may_run -> src/repo_read
 missing-link src/rules_about_what_a_command_may_do/rules_about_where_a_command_may_run -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
 missing-link src/rules_about_what_a_command_may_do/rules_about_where_a_command_may_run -> src/worktree
+missing-link src/running_the_real_git_program/git_settings_read_once -> src/transaction
+missing-link src/running_the_real_git_program/git_settings_read_once -> src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps
+missing-link src/running_the_real_git_program/git_settings_read_once -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
+missing-link src/running_the_real_git_program/git_settings_read_once -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
 missing-link src/service -> src
 missing-link src/service -> src/commit
 missing-link src/service -> src/landing
@@ -415,13 +411,13 @@ missing-link src/service -> src/waits_logs_names_and_checksums_used_everywhere/t
 missing-link src/service -> src/what_the_wrapper_and_the_commit_helper_say_to_each_other/naming_the_service_of_one_worktree
 missing-link src/service -> src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc
 missing-link src/shadow -> src/commit
-missing-link src/shadow -> src/config
 missing-link src/shadow -> src/landing
 missing-link src/shadow -> src/merge
 missing-link src/shadow -> src/parallel_work_within_a_budget/running_independent_jobs_side_by_side
 missing-link src/shadow -> src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save
 missing-link src/shadow -> src/reading_what_git_saved_on_disk/finding_the_git_folders
 missing-link src/shadow -> src/repo_read
+missing-link src/shadow -> src/running_the_real_git_program/git_settings_read_once
 missing-link src/shadow -> src/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
 missing-link src/shadow -> src/service
 missing-link src/shadow -> src/transaction
@@ -482,7 +478,6 @@ missing-link src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_
 missing-link src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file -> src/worktree
 missing-link src/waits_logs_names_and_checksums_used_everywhere/sending_log_entries_to_the_system_journal -> src/service
 missing-link src/worktree -> src
-missing-link src/worktree -> src/config
 missing-link src/worktree -> src/conflict
 missing-link src/worktree -> src/fix_packages_after_copying_a_folder/repairing_installed_packages
 missing-link src/worktree -> src/index
@@ -497,6 +492,7 @@ missing-link src/worktree -> src/process
 missing-link src/worktree -> src/push
 missing-link src/worktree -> src/reading_what_git_saved_on_disk/finding_the_git_folders
 missing-link src/worktree -> src/repo_read
+missing-link src/worktree -> src/running_the_real_git_program/git_settings_read_once
 missing-link src/worktree -> src/running_the_real_git_program/starting_git_and_describing_a_run
 missing-link src/worktree -> src/running_the_real_git_program/what_the_wrapper_asks_git_about_a_repository
 missing-link src/worktree -> src/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
@@ -573,10 +569,16 @@ missing-link src/worktree_copying -> src/worktree_clone_link_repair
 missing-link src/worktree_copying -> src/worktree_clone_removal_proof_and_plan
 missing-link src/worktree_copying -> src/worktree_clone_slot_state
 missing-link src/worktree_copying -> src/zfs_mounted_dataset
+missing-link src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc -> src/conflict
+missing-link src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
 missing-link src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc -> src/safe_file_saving/saving_files_so_a_crash_leaves_no_half_file
+missing-link src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc -> src/understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper
+missing-link src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc -> src/understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper
+missing-link src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc -> src/waits_logs_names_and_checksums_used_everywhere/names_this_release_and_the_one_before
+missing-link src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
+missing-link src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc -> src/worktree
 names-group src/commit src/health
 names-group src/commit src/invocation
-names-group src/config src/invocation
 names-group src/conflict src/invocation
 names-group src/invocation/typed_network_command_relay src/invocation
 names-group src/kept_references src/invocation
@@ -611,6 +613,7 @@ names-group src/worktree_clone_managed_lock src/health
 names-group src/worktree_clone_managed_lock src/invocation
 names-group src/worktree_clone_prune_pointer src/health
 names-group src/worktree_copying src/invocation
+names-group src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc src/invocation
 summary-missing src/health src/subvolume
 summary-missing src/health src/worktree_clone_binding_record
 summary-missing src/health src/worktree_clone_managed_lock
@@ -638,7 +641,6 @@ uses src/clone_holder_scan -> src/mount_namespace_scan
 uses src/clone_holder_scan -> src/subvolume
 uses src/clone_holder_scan -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
 uses src/clone_holder_scan -> src/worktree_clone_mount_protocol
-uses src/commit -> src/config
 uses src/commit -> src/conflict
 uses src/commit -> src/fix_packages_after_copying_a_folder/repairing_installed_packages
 uses src/commit -> src/health
@@ -659,6 +661,7 @@ uses src/commit -> src/rules_about_what_a_command_may_do/rules_that_add_flags_to
 uses src/commit -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
 uses src/commit -> src/running_every_check_in_order/the_built_in_policies
 uses src/commit -> src/running_every_check_in_order/the_list_of_checks_every_commit_runs
+uses src/commit -> src/running_the_real_git_program/git_settings_read_once
 uses src/commit -> src/service
 uses src/commit -> src/shadow
 uses src/commit -> src/starting_and_watching_programs/starting_programs_catching_signals_and_keeping_their_output
@@ -672,16 +675,7 @@ uses src/commit -> src/waits_logs_names_and_checksums_used_everywhere/names_this
 uses src/commit -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
 uses src/commit -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
 uses src/commit -> src/worktree
-uses src/config -> src/conflict
-uses src/config -> src/invocation
-uses src/config -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
-uses src/config -> src/transaction
-uses src/config -> src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps
-uses src/config -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
-uses src/config -> src/waits_logs_names_and_checksums_used_everywhere/names_this_release_and_the_one_before
-uses src/config -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
-uses src/config -> src/worktree
-uses src/conflict -> src/config
+uses src/commit -> src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc
 uses src/conflict -> src/invocation
 uses src/conflict -> src/names_kept_from_the_earlier_release/moving_kept_files_to_the_new_names
 uses src/conflict -> src/parallel_work_within_a_budget/running_independent_jobs_side_by_side
@@ -699,18 +693,19 @@ uses src/conflict -> src/waits_logs_names_and_checksums_used_everywhere/names_th
 uses src/conflict -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
 uses src/conflict -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
 uses src/conflict -> src/worktree
+uses src/conflict -> src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc
 uses src/dependent_version -> src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
 uses src/dependent_version -> src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save
 uses src/dependent_version -> src/repo_read
 uses src/dependent_version -> src/running_every_check_in_order/checking_version_bumps_in_a_commit
 uses src/dependent_version -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
 uses src/dependent_version -> src/worktree
-uses src/health -> src/config
 uses src/health -> src/conflict
 uses src/health -> src/fix_packages_after_copying_a_folder/repairing_installed_packages
 uses src/health -> src/invocation
 uses src/health -> src/parallel_work_within_a_budget/running_independent_jobs_side_by_side
 uses src/health -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
+uses src/health -> src/running_the_real_git_program/git_settings_read_once
 uses src/health -> src/running_the_real_git_program/starting_git_and_describing_a_run
 uses src/health -> src/service
 uses src/health -> src/shadow
@@ -722,6 +717,7 @@ uses src/health -> src/waits_logs_names_and_checksums_used_everywhere/names_this
 uses src/health -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
 uses src/health -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
 uses src/health -> src/worktree
+uses src/health -> src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc
 uses src/health/doctor_zfs_route -> src/subvolume
 uses src/health/doctor_zfs_route -> src/worktree_clone_binding_record
 uses src/health/doctor_zfs_route -> src/worktree_clone_managed_lock
@@ -743,7 +739,6 @@ uses src/index -> src/waits_logs_names_and_checksums_used_everywhere/saving_file
 uses src/index -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
 uses src/index -> src/worktree
 uses src/invocation -> src/commit
-uses src/invocation -> src/config
 uses src/invocation -> src/conflict
 uses src/invocation -> src/health
 uses src/invocation -> src/invocation/typed_network_command_relay
@@ -767,6 +762,7 @@ uses src/invocation -> src/rules_about_what_a_command_may_do/rules_that_add_flag
 uses src/invocation -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
 uses src/invocation -> src/running_every_check_in_order/the_built_in_policies
 uses src/invocation -> src/running_every_check_in_order/the_list_of_checks_every_commit_runs
+uses src/invocation -> src/running_the_real_git_program/git_settings_read_once
 uses src/invocation -> src/running_the_real_git_program/starting_git_and_describing_a_run
 uses src/invocation -> src/running_the_real_git_program/what_the_wrapper_asks_git_about_a_repository
 uses src/invocation -> src/service
@@ -790,6 +786,7 @@ uses src/invocation -> src/worktree_clone_binding_record
 uses src/invocation -> src/worktree_clone_link_repair
 uses src/invocation -> src/worktree_clone_prune_pointer
 uses src/invocation -> src/worktree_copying
+uses src/invocation -> src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc
 uses src/invocation -> src/zfs_mounted_dataset
 uses src/invocation/typed_network_command_relay -> src/invocation
 uses src/invocation/typed_network_command_relay -> src/lfs
@@ -811,7 +808,6 @@ uses src/kept_references -> src/waits_logs_names_and_checksums_used_everywhere/n
 uses src/kept_references -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
 uses src/kept_references -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
 uses src/landing -> src/commit
-uses src/landing -> src/config
 uses src/landing -> src/conflict
 uses src/landing -> src/fix_packages_after_copying_a_folder/repairing_installed_packages
 uses src/landing -> src/health
@@ -833,6 +829,7 @@ uses src/landing -> src/repair
 uses src/landing -> src/repo_read
 uses src/landing -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
 uses src/landing -> src/running_every_check_in_order/the_list_of_checks_every_commit_runs
+uses src/landing -> src/running_the_real_git_program/git_settings_read_once
 uses src/landing -> src/service
 uses src/landing -> src/shadow
 uses src/landing -> src/standards_review
@@ -851,14 +848,15 @@ uses src/landing -> src/waits_logs_names_and_checksums_used_everywhere/text_time
 uses src/landing -> src/what_the_wrapper_and_the_commit_helper_say_to_each_other/naming_the_service_of_one_worktree
 uses src/landing -> src/worktree
 uses src/landing -> src/worktree_copying
+uses src/landing -> src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc
 uses src/lfs -> src/commit
-uses src/lfs -> src/config
 uses src/lfs -> src/invocation
 uses src/lfs -> src/lock
 uses src/lfs -> src/parallel_work_within_a_budget/running_independent_jobs_side_by_side
 uses src/lfs -> src/process
 uses src/lfs -> src/push
 uses src/lfs -> src/repo_read
+uses src/lfs -> src/running_the_real_git_program/git_settings_read_once
 uses src/lfs -> src/service
 uses src/lfs -> src/understanding_the_git_command_you_typed/what_each_git_command_accepts
 uses src/lfs -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
@@ -894,7 +892,6 @@ uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_cl
 uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps -> src/worktree
 uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps -> src/worktree_clone_binding_record
 uses src/making_and_mounting_a_worktree_clone/the_record_and_the_lock_the_zfs_clone_route_keeps -> src/worktree_clone_slot_state
-uses src/markdown -> src/config
 uses src/markdown -> src/parallel_work_within_a_budget/running_independent_jobs_side_by_side
 uses src/markdown -> src/process
 uses src/markdown -> src/push
@@ -904,6 +901,7 @@ uses src/markdown -> src/running_every_check_in_order/running_policies_and_settl
 uses src/markdown -> src/service
 uses src/markdown -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
 uses src/markdown -> src/worktree
+uses src/markdown -> src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc
 uses src/merge -> src/conflict
 uses src/merge -> src/invocation
 uses src/merge -> src/landing
@@ -941,7 +939,6 @@ uses src/process -> src/starting_and_watching_programs/starting_programs_catchin
 uses src/process -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
 uses src/process -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
 uses src/process -> src/what_the_wrapper_and_the_commit_helper_say_to_each_other/naming_the_service_of_one_worktree
-uses src/push -> src/config
 uses src/push -> src/invocation
 uses src/push -> src/invocation/typed_network_command_relay
 uses src/push -> src/landing
@@ -954,6 +951,7 @@ uses src/push -> src/process
 uses src/push -> src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save
 uses src/push -> src/reading_what_git_saved_on_disk/finding_the_git_folders
 uses src/push -> src/repo_read
+uses src/push -> src/running_the_real_git_program/git_settings_read_once
 uses src/push -> src/running_the_real_git_program/starting_git_and_describing_a_run
 uses src/push -> src/service
 uses src/push -> src/the_parts_that_run_as_root_and_the_scans_they_make/finding_who_holds_a_zfs_clone_folder
@@ -982,10 +980,10 @@ uses src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save 
 uses src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save -> src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps
 uses src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
 uses src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save -> src/worktree_copying
-uses src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings -> src/config
 uses src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings -> src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
 uses src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings -> src/repo_read
 uses src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
+uses src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings -> src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc
 uses src/reading_what_git_saved_on_disk/finding_the_git_folders -> src/worktree
 uses src/repair -> src/fix_packages_after_copying_a_folder/repairing_installed_packages
 uses src/repair -> src/landing
@@ -1039,7 +1037,6 @@ uses src/running_every_check_in_order/checking_version_bumps_in_a_commit -> src/
 uses src/running_every_check_in_order/checking_version_bumps_in_a_commit -> src/repo_read
 uses src/running_every_check_in_order/checking_version_bumps_in_a_commit -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
 uses src/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/commit
-uses src/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/config
 uses src/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/invocation
 uses src/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/push
 uses src/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/reading_what_a_commit_would_save/putting_corrected_files_into_the_private_index
@@ -1054,7 +1051,7 @@ uses src/running_every_check_in_order/running_policies_and_settling_their_correc
 uses src/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps
 uses src/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
 uses src/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/worktree
-uses src/running_every_check_in_order/the_built_in_policies -> src/config
+uses src/running_every_check_in_order/running_policies_and_settling_their_corrections -> src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc
 uses src/running_every_check_in_order/the_built_in_policies -> src/conflict
 uses src/running_every_check_in_order/the_built_in_policies -> src/invocation
 uses src/running_every_check_in_order/the_built_in_policies -> src/invocation
@@ -1076,6 +1073,7 @@ uses src/running_every_check_in_order/the_built_in_policies -> src/waits_logs_na
 uses src/running_every_check_in_order/the_built_in_policies -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
 uses src/running_every_check_in_order/the_built_in_policies -> src/worktree
 uses src/running_every_check_in_order/the_built_in_policies -> src/worktree_copying
+uses src/running_every_check_in_order/the_built_in_policies -> src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc
 uses src/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/conflict
 uses src/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/dependent_version
 uses src/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/invocation
@@ -1090,6 +1088,10 @@ uses src/running_every_check_in_order/the_list_of_checks_every_commit_runs -> sr
 uses src/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/understanding_the_git_command_you_typed/the_words_meant_for_this_wrapper
 uses src/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/understanding_the_git_command_you_typed/what_each_git_command_accepts
 uses src/running_every_check_in_order/the_list_of_checks_every_commit_runs -> src/worktree
+uses src/running_the_real_git_program/git_settings_read_once -> src/transaction
+uses src/running_the_real_git_program/git_settings_read_once -> src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps
+uses src/running_the_real_git_program/git_settings_read_once -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
+uses src/running_the_real_git_program/git_settings_read_once -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
 uses src/service -> src/commit
 uses src/service -> src/health
 uses src/service -> src/invocation
@@ -1115,7 +1117,6 @@ uses src/service -> src/waits_logs_names_and_checksums_used_everywhere/text_time
 uses src/service -> src/what_the_wrapper_and_the_commit_helper_say_to_each_other/naming_the_service_of_one_worktree
 uses src/service -> src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc
 uses src/shadow -> src/commit
-uses src/shadow -> src/config
 uses src/shadow -> src/invocation
 uses src/shadow -> src/landing
 uses src/shadow -> src/merge
@@ -1123,6 +1124,7 @@ uses src/shadow -> src/parallel_work_within_a_budget/running_independent_jobs_si
 uses src/shadow -> src/reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save
 uses src/shadow -> src/reading_what_git_saved_on_disk/finding_the_git_folders
 uses src/shadow -> src/repo_read
+uses src/shadow -> src/running_the_real_git_program/git_settings_read_once
 uses src/shadow -> src/service
 uses src/shadow -> src/transaction
 uses src/shadow -> src/waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person
@@ -1189,7 +1191,6 @@ uses src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_
 uses src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file -> src/landing
 uses src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file -> src/worktree
 uses src/waits_logs_names_and_checksums_used_everywhere/sending_log_entries_to_the_system_journal -> src/service
-uses src/worktree -> src/config
 uses src/worktree -> src/conflict
 uses src/worktree -> src/fix_packages_after_copying_a_folder/repairing_installed_packages
 uses src/worktree -> src/health
@@ -1206,6 +1207,7 @@ uses src/worktree -> src/process
 uses src/worktree -> src/push
 uses src/worktree -> src/reading_what_git_saved_on_disk/finding_the_git_folders
 uses src/worktree -> src/repo_read
+uses src/worktree -> src/running_the_real_git_program/git_settings_read_once
 uses src/worktree -> src/running_the_real_git_program/starting_git_and_describing_a_run
 uses src/worktree -> src/running_the_real_git_program/what_the_wrapper_asks_git_about_a_repository
 uses src/worktree -> src/service
@@ -1383,6 +1385,12 @@ uses src/worktree_copying -> src/worktree_clone_slot_state
 uses src/worktree_copying -> src/zfs_mounted_dataset
 uses src/worktree_removal_deferred_origin_check -> src/worktree_clone_mount_handler
 uses src/worktree_removal_deferred_origin_check -> src/worktree_clone_mount_protocol
+uses src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc -> src/conflict
+uses src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc -> src/invocation
+uses src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc -> src/running_every_check_in_order/running_policies_and_settling_their_corrections
+uses src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc -> src/waits_logs_names_and_checksums_used_everywhere/names_this_release_and_the_one_before
+uses src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc -> src/waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript
+uses src/your_settings_for_this_wrapper/the_settings_file_cli_git_config_jsonc -> src/worktree
 uses src/zfs_mounted_dataset -> src/subvolume
 uses src/zfs_mounted_dataset -> src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file
 uses src/zfs_mounted_dataset -> src/worktree_clone_mount

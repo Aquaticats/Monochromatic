@@ -463,7 +463,7 @@ fn a_stage_container_below_the_snapshot_is_set_aside() {
             index_bytes: std::fs::read(repo.join(".git/index")).expect("the index"),
         },
         nested: Vec::new(),
-        config: crate::config::config_snapshot::read_config_snapshot(
+        config: crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::read_config_snapshot(
             &git_context(),
             repo.as_path(),
         )

@@ -32,7 +32,7 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
     CandidateIdentity,
 };
 use crate::reading_what_a_commit_would_save::scanning_those_bytes_for_forbidden_strings::the_forbidden_strings_scanner::RulesSource;
-use crate::config::config_schema::RulesFileEntry;
+use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::typed_settings::RulesFileEntry;
 use forbidden_strings::{
     RulesEntry,
     parse_rules_list,

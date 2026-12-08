@@ -24,7 +24,6 @@
 //! await applyDifference(source, target, workTree, runGit);
 //! ```
 
-use crate::config::config_snapshot::read_config_snapshot;
 use crate::invocation::forwarding::NoChildRecorded;
 use crate::landing::landed_summary::short_name;
 use crate::repo_read::repo_read_object::from_hex;
@@ -34,6 +33,7 @@ use crate::repo_read::the_fields_and_subject_of_a_commit::{
     parse_commit,
     subject_of,
 };
+use crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::read_config_snapshot;
 use crate::subvolume::fs_beneath_names::handle_path;
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_add_binding::Bound;

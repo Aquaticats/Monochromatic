@@ -112,5 +112,5 @@ impl std::error::Error for ConfigError {}
 
 /// Message controls stay out of the release executable.
 #[cfg(test)]
-#[path = "config_error_tests.rs"]
+#[path = "rejected_settings_tests.rs"]
 mod tests;

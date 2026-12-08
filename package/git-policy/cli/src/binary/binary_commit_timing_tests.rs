@@ -1331,7 +1331,7 @@ fn a_commit_refused_by_a_policy_states_the_policy() {
     std::fs::create_dir(repo.join("rules")).expect("rules directory");
     std::fs::write(repo.join("rules/private.txt"), format!("{needle}\n")).expect("rules");
     std::fs::write(
-        repo.join(git_policy_cli::config::config_file::CONFIG_FILE_NAME),
+        repo.join(git_policy_cli::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::finding_and_reading_the_settings_file::CONFIG_FILE_NAME),
         "{ \"policies\": { \"security/forbidden-strings\": [\"error\", { \"builtinRules\": false, \"rulesFile\": \"rules/private.txt\" }] } }\n",
     )
     .expect("configuration");

@@ -32,7 +32,7 @@
 //! console.log(summaryLine({ reference, root, name: await shortNameAwaiting(commit), subject: subjectOf(message) }));
 //! ```
 
-use crate::config::config_snapshot::ConfigSnapshot;
+use crate::running_the_real_git_program::git_settings_read_once::one_read_of_all_git_settings::ConfigSnapshot;
 use crate::parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::{
     TheAnswerOfAJobAwaited,
     run_a_job_awaited_no_longer_than,
