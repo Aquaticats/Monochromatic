@@ -13,6 +13,8 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { join, } from 'node:path';
+
 import { GUEST_BACKENDS, } from './mvm-guest-backend.ts';
 import { PAGE_END_MARKER, } from './native-rented-machine-command.ts';
 import {
@@ -20,6 +22,11 @@ import {
   logPageOf,
 } from './native-rented-machine-log-follow.ts';
 import { RentedMachineError, } from './native-rented-machine-error.ts';
+import {
+  createMvmStandIn,
+  runAStandInDriver,
+  standInCalls,
+} from './stand-in-mvm-for-tests.ts';
 
 //region Fixtures
 
@@ -55,6 +62,103 @@ const ENDING_BOUND_MS = 60_000;
  The status a case's own script line names, which is a shell's answer for a failing command.
  */
 const FIXTURE_STATUS = 2;
+
+/**
+ Milliseconds the bound gives the follower in the case where no page ever ends it.
+
+The follower asks for a page, prints it, waits `FOLLOW_INTERVAL_MS` and asks the clock again at the top of the next look
+(`native-rented-machine-log-follow.ts`, `followed`), so a bound this short is met by the first look and passed by the
+second, and the case costs one interval rather than the bound.
+ */
+const ONE_LOOK_BOUND_MS = 250;
+
+/**
+ The words this file's children name the machine's backend with, which the notice repeats in the line it prints.
+ */
+const FIXTURE_BACKEND_WORDS: readonly string[] = [
+  '--backend',
+  'ovh',
+];
+
+/**
+ The module URL of one file of this folder, so a child a case starts never depends on the directory it started in.
+
+ @param file - the file beside this test
+
+ @returns the URL a child imports it by
+
+ @example
+ ```ts
+ moduleUrlOf({ file: 'native-rented-machine-log-follow.ts' });
+ ```
+ */
+function moduleUrlOf({ file, }: { readonly file: string; },): string {
+  return `file://${join(import.meta.dirname, file)}`;
+}
+
+/**
+ The program a case runs to let the tool's own bound end a call although the notice watch is armed.
+
+ It is the whole call path of one look: the notice is installed exactly as `native-rented-machine.ts`'s `main` installs
+ it, and the follower is given the package's own `readPage` seam (`followGuestLog`'s `readPage`) with a reader that never
+ ends the log, so nothing but the call's own bound can end it. The child is where this runs, and not the test process,
+ because installing a signal watch changes a fact of the whole process (`doc/how-to-write-this-packages-code-and-tests.md`,
+ "Nothing a test changes may be process-wide").
+
+ The refusal is printed on standard error with the notice's own words beside it, so the case reads both from one stream.
+ */
+const boundedCallDriverProgram = `
+const { followGuestLog } = await import(process.env.FOLLOW_MODULE_URL)
+const { announceTheMachineOnInterrupt } = await import(process.env.NOTICE_MODULE_URL)
+const { guestBackend } = await import(process.env.BACKEND_MODULE_URL)
+const chosen = { name: process.env.CALL_NAME, logDir: process.env.LOG_DIR }
+const watch = announceTheMachineOnInterrupt({ name: chosen.name, removeWords: ['--backend', 'ovh'] })
+/**
+ A page reader that never ends the log: every page is one whole line of the action's own output and no status line, so
+ the wait keeps asking until the call's own bound passes.
+ */
+async function readPage() {
+  return 'the action is still compiling' + String.fromCharCode(10)
+}
+try {
+  const status = await followGuestLog({
+    chosen,
+    log: process.env.CALL_LOG,
+    finishTimeoutMilliseconds: Number(process.env.CALL_BOUND_MS),
+    write: function printed(text) { process.stdout.write(text) },
+    backend: guestBackend(),
+    readPage,
+  })
+  process.stderr.write('answered ' + String(status) + String.fromCharCode(10))
+} catch (error) {
+  process.stderr.write('refusal ' + String(error.name) + ': ' + String(error.message) + String.fromCharCode(10))
+  process.exitCode = 1
+} finally {
+  watch[Symbol.dispose]()
+}
+`;
+
+/**
+ The program that proves the notice watch these cases read for is armed: it installs the watch and then the call receives
+ a `SIGTERM`, so the notice's line is printed and the call ends by the signal.
+
+ The sender here is the child's own process, which is the one case where that is the point: the notice cannot tell one
+ sender from another, it prints the signal it received and re-raises it (`native-rented-machine-interrupt-notice.ts`,
+ `announced`). What a signalled call prints is therefore the same line whatever sent the signal, which is why a single
+ outside sender can be read off the five logs at all.
+ */
+const signalledCallDriverProgram = `
+const { announceTheMachineOnInterrupt } = await import(process.env.NOTICE_MODULE_URL)
+const watch = announceTheMachineOnInterrupt({ name: process.env.CALL_NAME, removeWords: ['--backend', 'ovh'] })
+process.stderr.write('the watch is armed' + String.fromCharCode(10))
+process.kill(process.pid, 'SIGTERM')
+// A handled signal arrives on a later turn of the event loop than the one that sends it, so the child stays alive for it:
+// a child that ended here would take the watch away before the handler ran, and the notice would never print.
+await new Promise(function waitToBeEnded(resolve) { setTimeout(resolve, Number(process.env.CALL_PATIENCE_MS)) })
+process.stderr.write('the signal did not end this call' + String.fromCharCode(10))
+watch[Symbol.dispose]()
+process.exitCode = 0
+`;
 
 //endregion Fixtures
 
@@ -317,5 +421,78 @@ await describe({
     },),
 
     //endregion Following a log to its end
+
+    //region The bound that ends a call, and the notice a signal prints
+
+    describe({
+      name: 'a call ended by its own bound',
+      children: [
+        it({
+          name: 'ends with the tool\'s own bound sentence, and prints no interrupt notice',
+          fn: async () => {
+            await using standIn = await createMvmStandIn({},);
+            /**
+             The call the child makes, with the watch armed and a reader that never ends the log.
+             */
+            const run = await runAStandInDriver({
+              program: boundedCallDriverProgram,
+              standIn,
+              variables: {
+                FOLLOW_MODULE_URL: moduleUrlOf({ file: 'native-rented-machine-log-follow.ts', },),
+                NOTICE_MODULE_URL: moduleUrlOf({ file: 'native-rented-machine-interrupt-notice.ts', },),
+                BACKEND_MODULE_URL: moduleUrlOf({ file: 'mvm-guest-backend.ts', },),
+                CALL_NAME: FIXTURE_MACHINE.name,
+                LOG_DIR: FIXTURE_MACHINE.logDir,
+                CALL_LOG: FIXTURE_LOG,
+                CALL_BOUND_MS: String(ONE_LOOK_BOUND_MS,),
+              },
+            },);
+            // The refusal is the child's own path, so the call ended by its bound and by no signal: a signal the notice
+            // handled re-raises, and the child would then have ended by it, with no status of its own.
+            expect(run.status,).toBe(1,);
+            expect(run.stderr,).toContain('refusal RentedMachineError: ',);
+            expect(run.stderr,).toContain(`${FIXTURE_LOG}: the action wrote no status line inside the bound this call gave it`,);
+            expect(run.stderr,).toContain('delete the machine',);
+            // The notice's line is the one line a call prints when a signal ends it, and this call printed none.
+            expect(run.stderr,).not.toContain('ended this call',);
+            // The seam answered, so the case is about the follower's own clock and not about anything a machine answered.
+            expect(run.stdout,).toContain('the action is still compiling',);
+            expect(await standInCalls({ path: standIn.callsPath, },),).toEqual([],);
+          },
+          timeout: 30_000,
+        },),
+        it({
+          name: 'prints the interrupt notice, and ends by the signal, when the same watch meets a signal',
+          fn: async () => {
+            await using standIn = await createMvmStandIn({},);
+            /**
+             The call a signal ends, which is the positive control of the case above: it shows the line that case
+             requires to be absent is a line the watch prints when there is a signal to print.
+             */
+            const run = await runAStandInDriver({
+              program: signalledCallDriverProgram,
+              standIn,
+              variables: {
+                NOTICE_MODULE_URL: moduleUrlOf({ file: 'native-rented-machine-interrupt-notice.ts', },),
+                CALL_NAME: FIXTURE_MACHINE.name,
+                // Longer than any turn the signal needs and shorter than the runner's own bound, so a watch that was
+                // never armed fails here by name rather than by the child being stopped.
+                CALL_PATIENCE_MS: '5000',
+              },
+            },);
+            // The watch was installed before the signal arrived, so an absent notice line below is the watch's silence
+            // rather than a child that never armed it.
+            expect(run.stderr,).toContain('the watch is armed',);
+            expect(run.stderr,).toContain(`git-policy rented machine: SIGTERM ended this call, so '${FIXTURE_MACHINE.name}' stands; delete it with: mvm ${FIXTURE_BACKEND_WORDS.join(' ',)} destroy ${FIXTURE_MACHINE.name}`,);
+            // A signal ended this call: `runStartedCommand`'s own report of a status is minus one for that.
+            expect(run.status,).toBe(-1,);
+            expect(run.stderr,).not.toContain('the signal did not end this call',);
+          },
+          timeout: 30_000,
+        },),
+      ],
+    },),
+
+    //endregion The bound that ends a call, and the notice a signal prints
   ],
 },);
