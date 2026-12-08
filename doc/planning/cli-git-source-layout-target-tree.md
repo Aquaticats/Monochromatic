@@ -7966,6 +7966,14 @@ and the session decides:
   as round 7 reads it for the program.
   A lift that wrote its files elsewhere would otherwise leave the tree short of the plan with the command at exit 0.
 
+The second command,
+`mise run //package/git-policy/cli:split:loops`,
+keeps the program crate as its subject and is not widened to the lifted packages
+(decided 2026-12-08,
+after the second read-only round on these readings asked):
+inside a lifted package the two layout rules with the package's own allow lists report a loop,
+and between crates the build refuses one.
+
 What this costs,
 stated:
 five more walks for five readings,
