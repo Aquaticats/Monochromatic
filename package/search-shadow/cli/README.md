@@ -1016,7 +1016,7 @@ Each shadow of this repository says what it prints in its own README:
 `package/pnpm-shadow/cli/README.md`,
 `package/cargo-shadow/cli/README.md`,
 `package/mpm-shadow/cli/README.md`.
-A control reads this page and every source file of the crate
+A control reads this page and every file under `src/`
 and fails where the name of a sibling shadow is followed at once by a word for printing or saying
 (`tests/no_document_of_this_crate_says_what_a_sibling_shadow_prints.rs`,
 which holds the list of those words).
