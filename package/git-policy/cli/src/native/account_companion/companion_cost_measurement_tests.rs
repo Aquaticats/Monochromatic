@@ -135,14 +135,14 @@ fn time_an_add(
         slot.display()
     );
     let _removed: std::io::Result<std::process::Output> = {
-        let mut command: Command = Command::new(binary);
-        command
+        let mut removal: Command = Command::new(binary);
+        removal
             .args(["worktree", "remove", "--force"])
             .arg(slot)
             .current_dir(repository);
         // The removal is waited for within the same bound as the add it follows, so a `worktree remove` a host never
         //  wakes costs one sample instead of the whole measurement.
-        output_of_within_bound(&mut command, A_SAMPLE_IS_GIVEN_UP_AT)
+        output_of_within_bound(&mut removal, A_SAMPLE_IS_GIVEN_UP_AT)
     };
     return taken;
 }
