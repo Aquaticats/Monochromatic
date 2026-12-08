@@ -544,4 +544,63 @@ and this round supplies the second.
 
 ## The checks after the last merge
 
-`CHECK-SECTION-PLACEHOLDER`
+The last merge of `origin/main` is `6c55f51796`,
+merged by `4e7a10d3e9` (2026-12-08T00:01:47-05:00),
+with no conflict.
+It brought another round's tool for the `uses/` links
+(`bin/native-write-uses-links.ts` and its three reading modules),
+its page,
+new Rust under `search-shadow`,
+and a move by hand of `src/native/zfs_compatibility_gate/` into `the_zfs_kernel_gate/`.
+That last move explains the numbers below:
+three folders of the data no longer stand in the crate.
+
+Every check below ran after that merge,
+and each log begins with `git rev-parse HEAD`:
+
+- `final-unit-test-the-four-files.log`:
+  the four unit test files,
+  exit 0,
+  four `[PASS]` lines and no `[FAIL]`:
+  `bin/native-source-layout.unit.test.ts` (8 controls),
+  `bin/native-source-folder-placement.unit.test.ts` (10),
+  `bin/native-source-folder-move.unit.test.ts` (12)
+  and `bin/native-move-every-source-folder.unit.test.ts` (8).
+- `final-lint-types.log`:
+  exit 0,
+  no `error TS` line.
+- `final-linter-on-every-changed-file.log`:
+  the repository's linter on every file this round changed,
+  each exit 0:
+  the nine TypeScript files with no finding,
+  `mise.toml` with no finding,
+  this page with 6 warnings and no error,
+  and the tool's earlier page with 101 warnings and no error,
+  which are `markdown/semantic-line-breaks-at-no-boundary` warnings on lines this round did not write.
+- `final-format-rust-check.log`:
+  `mise run //package/git-policy/cli:format:rust -- --check`,
+  exit 0,
+  nothing printed and no `Diff in` line.
+- `final-dry-run-over-every-folder.log`:
+  47 folders read
+  and 10 refused;
+  3 folders the crate no longer holds;
+  2,679 files placed
+  and 64 refused;
+  and the dry run writes nothing.
+- `final-rented-check-gt-r1.log`:
+  exit 0,
+  ``Finished `dev` profile ... in 42.84s`` and `... in 14.87s`.
+- `final-rented-clippy-gt-r1.log`:
+  exit 0,
+  ``Finished `dev` profile ... in 58.36s``,
+  and no `warning:` line.
+- `final-rented-test-source_guard-gt-r1.log`:
+  exit 0,
+  `Summary [  21.363s] 280 tests run: 280 passed, 12348 skipped`,
+  no `[FAIL]` line,
+  and 280 `PASS` lines under the module path `source_guard`.
+
+The machine was destroyed by
+`mise run //package/git-policy/cli:native:rented:destroy -- gt-r1`,
+and the listing of the round's prefix names no machine.
