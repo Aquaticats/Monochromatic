@@ -151,11 +151,17 @@ and what each brought into files this round touches:
    `landing/held_push_holder_and_verdict.rs`) and 64 lines of the published list re-pathed.
    None of this round's files but the published list met it,
    and that list kept both sides' lines.
-6. `git merge origin/main` to `5098a88e07` (a handover page alone) and
-   `git merge origin/refactor/git-policy-cli-a-lifted-library-logs-through-tracing-...` again,
-   at `28d02c7da6`,
+6. `git merge origin/main` to `5098a88e07`,
    after the runs of "Step 6":
-   two files,
+   eighteen files,
+   six of them of this crate (`bin/the-crate-split-rounds-left-*` and one page,
+   from the round that teaches the split's command to read a library root) and one Rust file of the crate,
+   `src/lfs/lfs_upload_child_run.rs`,
+   which the LFS round's merge `c9ea5f6d92` left changed;
+   none of them is a file this round changed.
+   Then `git merge origin/refactor/git-policy-cli-a-lifted-library-logs-through-tracing-...` again,
+   at `28d02c7da6`,
+   and that one brought two files,
    `repair/package_repair_toolchain_copy_removal_tests.rs` (one line,
    the clippy shadow the round's `1939aa8ce6` mended) and the published list (two lines,
    `EntryOfTheServiceLog` and `say_it_as_the_service_log_says_it`,
