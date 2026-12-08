@@ -1,0 +1,152 @@
+{
+  "a_command_to_run_next.rs": {
+    "crate": "cli",
+    "folder": "starting_git_and_describing_a_run",
+    "file": "a_command_to_run_next",
+    "why": "The arguments and environment of the one command a step hands the top level to run are what that folder says a run is made of, and the plan's section on what a command hands back puts the value that answers a step's next command there."
+  },
+  "a_finished_command.rs": {
+    "crate": "cli",
+    "folder": "starting_git_and_describing_a_run",
+    "file": "a_finished_command",
+    "why": "The exit status and the bytes of each stream are what the plan's section 8 calls what a command hands back, which is that folder's job."
+  },
+  "a_line_a_command_printed_once_kept_in_the_journal.rs": {
+    "crate": "cli",
+    "folder": "sending_log_entries_to_the_system_journal",
+    "file": "a_line_a_command_printed_once_kept_in_the_journal",
+    "why": "The one journal entry a command owes for a line it printed once is composed here from the two files of the folder that sends log entries to the system journal."
+  },
+  "a_path_inside_a_printed_command.rs": {
+    "crate": "cli",
+    "folder": "the_root_modes_that_attach_and_unmount_zfs_clones",
+    "file": "a_path_inside_a_printed_command",
+    "why": "Its only caller is the words of a root mode, which that folder holds, and it decides no spelling of its own but hands the path to the library that quotes bytes for a shell command."
+  },
+  "a_private_scratch_folder_and_the_stale_entries_a_sweep_removes.rs": {
+    "crate": "safe-file-saving",
+    "folder": "saving_files_so_a_crash_leaves_no_half_file",
+    "file": "a_private_scratch_folder_and_the_stale_entries_a_sweep_removes",
+    "why": "What a private scratch folder must be and how its stale entries are swept is the library's own job of making private scratch folders and cleaning up paths, and the file that places and prepares both scratch folders reads this rule."
+  },
+  "a_record_made_durable_with_a_sync.rs": {
+    "crate": "safe-file-saving",
+    "folder": "saving_files_so_a_crash_leaves_no_half_file",
+    "file": "a_record_made_durable_with_a_sync",
+    "why": "The flush and folder sync that make a record survive a power loss are called by the routine that publishes a record, which is that folder's own file."
+  },
+  "a_record_or_folder_the_account_alone_may_read_and_write.rs": {
+    "crate": "safe-file-saving",
+    "folder": "saving_files_so_a_crash_leaves_no_half_file",
+    "file": "a_record_or_folder_the_account_alone_may_read_and_write",
+    "why": "The permission bits that keep a record to the account that made it are the library's own promise that a saved file is private."
+  },
+  "a_record_read_with_the_reason_it_was_refused.rs": {
+    "crate": "safe-file-saving",
+    "folder": "saving_files_so_a_crash_leaves_no_half_file",
+    "file": "a_record_read_with_the_reason_it_was_refused",
+    "why": "Reading a record the wrapper wrote under a bound, and naming why a read was refused, is the library's job of reading back the files it saves."
+  },
+  "an_engine_failure_exit_code.rs": {
+    "crate": "cli",
+    "folder": "how_long_the_program_waits_for_git_steps",
+    "file": "an_engine_failure_exit_code",
+    "why": "The plan's item list sends this constant to the basic tools, and its target tree names that folder for it, whose files every folder of the program may name and which names nothing."
+  },
+  "current_step_record.rs": {
+    "crate": "cli",
+    "folder": "how_long_the_program_waits_for_git_steps",
+    "file": "current_step_record",
+    "why": "The record of the step a run is inside belongs with the kinds of Git step that folder names, which the plan's target tree already gives it."
+  },
+  "git_directory_of_a_pointer_file.rs": {
+    "crate": "cli",
+    "folder": "what_the_wrapper_asks_git_about_a_repository",
+    "file": "git_directory_of_a_pointer_file",
+    "why": "Reading the Git directory a worktree's pointer file names answers where the repository is, which is that folder's question."
+  },
+  "room_for_blocking_jobs_in_a_control.rs": {
+    "crate": "parallel-work-within-a-budget",
+    "folder": "running_independent_jobs_side_by_side",
+    "file": "room_for_blocking_jobs_in_a_control",
+    "why": "The room a control gives this process for blocking jobs is a term of the library's own bound on blocking jobs, set before its runtime is built."
+  },
+  "session_runtime_directory_and_bus_address.rs": {
+    "crate": "cli",
+    "folder": "naming_the_service_of_one_worktree",
+    "file": "session_runtime_directory_and_bus_address",
+    "why": "This session's runtime directory and bus address are the two facts the address of one worktree's service is named from, which is that folder's job."
+  },
+  "shown_so_it_cannot_rewrite_the_line.rs": {
+    "crate": "text-time-and-log-line-formats",
+    "folder": "lines_printed_for_the_person",
+    "file": "shown_so_it_cannot_rewrite_the_line",
+    "why": "Escaping text another program chose so it cannot rewrite a line a person reads is the library's job of printing the lines a person reads."
+  },
+  "standard_error_a_reader_can_read.rs": {
+    "crate": "text-time-and-log-line-formats",
+    "folder": "lines_printed_for_the_person",
+    "file": "standard_error_a_reader_can_read",
+    "why": "Whether the stream a command says its words on reaches a reader is a question about the standard error that folder prints every line to."
+  },
+  "the_build_of_the_process_runtime.rs": {
+    "crate": "parallel-work-within-a-budget",
+    "folder": "running_independent_jobs_side_by_side",
+    "file": "the_build_of_the_process_runtime",
+    "why": "The build of the one multi-thread runtime a process gets, with its deadline and its arena cap, is the library's own runtime that runs independent jobs side by side."
+  },
+  "the_holders_a_forced_removal_hands_over.rs": {
+    "crate": "cli",
+    "folder": "finding_who_holds_a_zfs_clone_folder",
+    "file": "the_holders_a_forced_removal_hands_over",
+    "why": "One holder as the scan names it, and what an arm did with the holders a scan saw, is the vocabulary of that folder, which both the removal and the forced arm already name."
+  },
+  "the_line_a_refused_thread_writes_where_it_is_said.rs": {
+    "crate": "text-time-and-log-line-formats",
+    "folder": "lines_printed_for_the_person",
+    "file": "the_line_a_refused_thread_writes_where_it_is_said",
+    "why": "The line a process writes on its own thread when the process limit refuses the queue's writer belongs with that queue, which prints the lines a person reads."
+  },
+  "the_lines_of_a_log_compared_and_appended.rs": {
+    "crate": "cli",
+    "folder": "names_this_release_and_the_one_before",
+    "file": "the_lines_of_a_log_compared_and_appended",
+    "why": "The bytes of the log an earlier release wrote, compared and appended across the fold of an old name into the current one, belong with the fold that folder holds."
+  },
+  "the_queue_and_its_thread.rs": {
+    "crate": "text-time-and-log-line-formats",
+    "folder": "lines_printed_for_the_person",
+    "file": "the_queue_and_its_thread",
+    "why": "The queue a line waits in and the thread that writes it is the mechanism under the diagnostic lines that folder prints, and the service's own log queue names it from the program."
+  },
+  "the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote.rs": {
+    "crate": "text-time-and-log-line-formats",
+    "folder": "lines_printed_for_the_person",
+    "file": "the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote",
+    "why": "The words one diagnostic line is made of, and the record of the lines a thread wrote, stand below the door that prints them, which that folder holds."
+  },
+  "what_a_built_runtime_is.rs": {
+    "crate": "parallel-work-within-a-budget",
+    "folder": "running_independent_jobs_side_by_side",
+    "file": "what_a_built_runtime_is",
+    "why": "A runtime as this process has it, and how its build came out, are the shapes of the library's own runtime, read by the file that holds the one runtime of a process."
+  },
+  "what_a_failed_run_says_to_a_person.rs": {
+    "crate": "parallel-work-within-a-budget",
+    "folder": "running_independent_jobs_side_by_side",
+    "file": "what_a_failed_run_says_to_a_person",
+    "why": "The words a person reads when a run of independent items did not finish belongs beside the runner that runs them, which is that library's own file."
+  },
+  "what_a_fold_is_given_and_what_it_answers.rs": {
+    "crate": "cli",
+    "folder": "moving_kept_files_to_the_new_names",
+    "file": "what_a_fold_is_given_and_what_it_answers",
+    "why": "What a fold of an earlier name into the current one is given and answers is the vocabulary of the folder that moves files kept under the old program name."
+  },
+  "what_a_fold_says_to_a_person.rs": {
+    "crate": "cli",
+    "folder": "moving_kept_files_to_the_new_names",
+    "file": "what_a_fold_says_to_a_person",
+    "why": "The two lines a fold says to a person belong with the fold itself, which that folder moves files for."
+  }
+}
