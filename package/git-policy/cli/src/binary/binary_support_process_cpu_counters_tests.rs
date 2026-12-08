@@ -316,15 +316,16 @@ fn the_process_wide_number_counts_the_ending_threads_time(
     before: u64,
     counted: u64,
 ) -> bool {
-    // What: `before >= counted` compares the two printed sums as though each equalled the time it came from.
-    // Why: this is the comparison three whole runs of 2026-12-08 met as a red, and the control below feeds it
-    //      the reading those runs met.
+    // What: `counted <= before + TICKS_A_SUM_OF_TRUNCATED_PARTS_HIDES` reads the thread's number as no more
+    //       than that allowance below the process's.
+    // Why: the process's run time is never smaller than that thread's, and each of the two files can hide a tick
+    //      of its own in the two numbers it cuts, so this is the whole of what the kernel lets the two differ by.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return before >= counted;
+    // return counted <= before + TICKS_A_SUM_OF_TRUNCATED_PARTS_HIDES;
     // ```
-    return before >= counted;
+    return counted <= before + TICKS_A_SUM_OF_TRUNCATED_PARTS_HIDES;
 }
 
 /// What:
@@ -432,6 +433,13 @@ fn the_helper_half_ends_a_thread_and_says_when() {
 /// it holds one listing,
 ///  shows the sum over that listing fell by the ticks of the thread that ended,
 /// and shows the number the reader now answers did not fall at all.
+///  What the two files promise is that the pair each prints sums to the run time it came from
+/// and that neither of the two numbers falls while the task lives
+/// (`kernel/sched/cputime.c`).
+/// What they do not promise is that two such pairs stay in the order of the run times they came from,
+/// because `do_task_stat` writes each file's user time and its system time through `nsec_to_clock_t` on its own
+/// (`fs/proc/array.c`),
+/// so the two cuts can take a tick from the process's pair that the thread's pair kept.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
