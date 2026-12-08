@@ -901,7 +901,7 @@ await describe({
     it({
       name: 'a line names its round, its reading and how much was read, and never reads done on a reading of nothing',
       timeout: CASE_TIMEOUT_MS,
-      fn() {
+      async fn() {
         /**
          A reading that found the round done but counted nothing, which is the shape a broken predicate has.
          */
@@ -927,7 +927,7 @@ await describe({
     it({
       name: 'a line names the tool that failed apart from the finding it was read with',
       timeout: CASE_TIMEOUT_MS,
-      fn() {
+      async fn() {
         /**
          A reading whose own tool refused, which is a refusal to read rather than a finding about the tree.
          */

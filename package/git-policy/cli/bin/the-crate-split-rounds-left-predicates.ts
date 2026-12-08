@@ -607,6 +607,7 @@ export async function roundTwelve({
         count: sources.files.length,
         noun: 'files',
       },
+      reason: `no file named ${UNBOUNDED_WAIT_LEDGER} stands under the crate's sources`,
       toolFailure: `no file named ${UNBOUNDED_WAIT_LEDGER} stands under the crate's sources, so the waits this round `
         + 'closes cannot be counted',
     };
