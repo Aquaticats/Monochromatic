@@ -32,17 +32,26 @@ import {
   memberOf,
   rowOf,
 } from './the-crate-split-rounds-left-data-shapes.ts';
+import {
+  type PlacementDataWithTheFacts,
+  type TheMoversReading,
+  theMoversReadingOf,
+} from './the-crate-split-rounds-left-what-a-placing-is-handed.ts';
+import { placementTreeOf, } from './the-crate-split-rounds-left-placements.ts';
 import { liftedLibrariesIn, } from './the-crate-split-rounds-left-lifted-libraries.ts';
 import { testTargetsOf, } from './the-crate-split-rounds-left-subjects-of-sidecars.ts';
 import { whereEachTargetFolderStandsOf, } from './the-crate-split-rounds-left-where-each-target-folder-stands.ts';
 import {
+  PACKAGE_FOLDER,
   PLACEMENT_DATA,
   PROGRAM_MANIFEST,
   type ReadingContext,
 } from './the-crate-split-rounds-left-reading.ts';
 import {
   exists,
+  readCrateSources,
   readText,
+  sourceRootOf,
 } from './the-crate-split-rounds-left-sources.ts';
 
 /**
@@ -192,7 +201,7 @@ async function testTargetsIn(context: ReadingContext,): Promise<ReadonlySet<stri
  const data = await placementDataOf({ root: '/repo' });
  ```
  */
-export async function placementDataOf(context: ReadingContext,): Promise<PlacementData> {
+export async function placementDataOf(context: ReadingContext,): Promise<PlacementDataWithTheFacts> {
   /**
    What the planning file's text parsed to.
    */
@@ -217,6 +226,39 @@ export async function placementDataOf(context: ReadingContext,): Promise<Placeme
     readonly stands?: WhereEachTargetFolderStands;
     readonly problem?: string
   } = await whereEachTargetFolderStandsOf(context,);
+  /**
+   The crate's root, which every file a placing is handed stands under.
+   */
+  const crateRoot = join(
+    context.root,
+    PACKAGE_FOLDER,
+  );
+  /**
+   The mover's own reading of the same data, and nothing when the mover's reader refuses a tree the reading was handed.
+   */
+  let mover: TheMoversReading | undefined;
+  try {
+    mover = await theMoversReadingOf({
+      crateRoot,
+      dataPath: join(
+        context.root,
+        PLACEMENT_DATA,
+      ),
+      decidedPath: join(
+        crateRoot,
+        'layout-placement',
+        'decided',
+      ),
+      groupPath: join(
+        crateRoot,
+        'layout-placement',
+        'the-group-of-each-target-folder.json',
+      ),
+    },);
+  }
+  catch {
+    mover = undefined;
+  }
   return {
     placements: rowsIn({
       holder: after,
@@ -228,5 +270,21 @@ export async function placementDataOf(context: ReadingContext,): Promise<Placeme
     decided: await decidedRowsOf(context,),
     testTargets: await testTargetsIn(context,),
     ...await liftedLibrariesIn(context,),
+    /**
+     The tree's own facts, read from the repository's root: the modules standing in each folder, the lines that declare
+     each file, and the walk a placement's one rule reads a file's text from.
+     */
+    tree: placementTreeOf({
+      sources: await readCrateSources(context,),
+      sourceRoot: sourceRootOf(context,),
+    },),
+    /**
+     The mover's own reading of the same data, which the one rule of a file's placement is asked with.
+
+     A tree whose data the mover's reader refuses - a fixture of a reading's own holds a folder row without the counts the
+     mover keeps beside each target - leaves this out, and a reading of one file's place then falls back to its own order
+     rather than refusing the whole tree.
+     */
+    ...(mover === undefined ? {} : { mover, }),
   };
 }

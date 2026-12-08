@@ -92,9 +92,14 @@ const repositoryRoot = resolve(
 
 /**
  The words this command reads, each with its own type.
+
+ The reading stands inside `main` and not at this module's top, because a reading of another module imports this file for
+ the functions it exports: a command that parsed the importer's own words would read the arguments of a unit test's runner
+ as its own.
  */
-const options = parseArgs({
-  options: {
+function optionsOf(): { readonly values: TheWordsThisCommandReads; } {
+  const parsed = parseArgs({
+    options: {
     'crate-root': { type: 'string', default: crateRoot, },
     'repository-root': { type: 'string', default: repositoryRoot, },
     'data': {
@@ -129,9 +134,45 @@ const options = parseArgs({
     'dry-run': { type: 'boolean', default: false, },
     'check-command': { type: 'string', },
     'message-prefix': { type: 'string', default: 'refactor', },
-  },
-  allowPositionals: false,
-},);
+    },
+    allowPositionals: false,
+  },);
+  return {
+    values: {
+      'crate-root': String(parsed.values['crate-root'],),
+      'repository-root': String(parsed.values['repository-root'],),
+      data: String(parsed.values.data,),
+      decided: String(parsed.values.decided,),
+      'target-tree-files': String(parsed.values['target-tree-files'],),
+      lifts: parsed.values.lifts === undefined ? undefined : String(parsed.values.lifts,),
+      group: parsed.values.group === undefined ? undefined : String(parsed.values.group,),
+      'beside-the-crate': (parsed.values['beside-the-crate'] as readonly string[] | undefined)
+        ?? [],
+      'dry-run': parsed.values['dry-run'] === true,
+      'check-command': parsed.values['check-command'] === undefined
+        ? undefined
+        : String(parsed.values['check-command'],),
+      'message-prefix': String(parsed.values['message-prefix'],),
+    },
+  };
+}
+
+/**
+ The words one run of this command reads.
+ */
+interface TheWordsThisCommandReads {
+  readonly 'crate-root': string;
+  readonly 'repository-root': string;
+  readonly 'data': string;
+  readonly 'decided': string;
+  readonly 'target-tree-files': string;
+  readonly 'lifts': string | undefined;
+  readonly 'group': string | undefined;
+  readonly 'beside-the-crate': readonly string[];
+  readonly 'dry-run': boolean;
+  readonly 'check-command': string | undefined;
+  readonly 'message-prefix': string;
+}
 
 /**
  One folder this run attempts, with where its files go.
@@ -147,6 +188,10 @@ interface AttemptedFolder {
  Moves every folder, in the order the plan gives, and prints what it did.
  */
 async function main(): Promise<void> {
+  /**
+   The words this command reads.
+   */
+  const options = optionsOf();
   /**
    The folders the data names that this crate does not hold, which no move can act on.
    */

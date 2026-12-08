@@ -32,6 +32,7 @@ import {
   type PlacementAnswer,
   readEveryDecidedRow,
   readPlacementData,
+  targetFolderPath,
 } from './native-source-folder-placement.ts';
 import {
   type TheGroupOfEachTargetFolder,
@@ -89,6 +90,11 @@ const REPOSITORY = join(
  The word a reader's answer is printed with when it places the file nowhere.
  */
 const NOWHERE = '(no placement)';
+
+/**
+ The folder the crate's own `lib.rs` and `main.rs` stand in, which no move visits and no row moves.
+ */
+const CRATE_ROOT = '(the crate root)';
 
 /**
  One row a reader answered with, as a line prints it.
@@ -229,7 +235,7 @@ function folderUnderSourceOf({ row, stands, }: {
     .find(function namesTheCrate([, crate]): boolean {
       return crate === row.crate;
     },)?.[0];
-  if (spelled === undefined) return target.folder;
+  if (spelled === undefined) return target.folder === '' ? CRATE_ROOT : target.folder;
   return target.folder === '' ? spelled : `${spelled}/${target.folder}`;
 }
 
@@ -244,20 +250,24 @@ type OnePlacingsAnswer = {
 /**
  The mover's own placing of every source file of the crate, read the way its every-folder dry run reads it.
 
- The folders are the queue that dry run builds, read by the functions that build it, and each queued folder is placed by
- the call the dry run makes for it. A file standing in a folder the queue does not visit already stands at its target: a
- target folder the move wrote, or the crate's own root, which no move touches. A file a queued folder places nowhere is an
- old index file the move splits into one index for each target folder, which no placing names as one file of one folder.
+ The folders are the queue the dry run builds - `namedFolders`, `foldersStanding`, `resolvedSourceFolders`,
+ `foldersPlaced` and `foldersHoldingPlacedRust` - and each queued folder is read by `readPlacement`, the call the dry run
+ makes for it.
+
+ A file standing in a folder the queue visits nowhere is one the move already wrote: a target folder of the plan stands in
+ the tree beside the source folders the move has not visited, and a file of one stands where the move put it. The crate's own
+ root is no folder a move visits either, and its `lib.rs` and `main.rs` stand there. A file of a folder the move already
+ wrote whose own shelf the plan names no target folder for - the index of a group folder - is named by no placing.
 
  @returns the answer each file is given, and the counts of what the reading reached
  */
 async function theMoversPlacingOfEveryFile(): Promise<{
   readonly answers: ReadonlyMap<string, OnePlacingsAnswer>;
   readonly queuedFolders: number;
-  readonly filesInNoQueuedFolder: number;
+  readonly targetFolders: number;
 }> {
   /**
-   The crate's own root, and the four files its reading is given.
+   The crate's own root, and the four files the dry run reads.
    */
   const crateRoot = join(
     REPOSITORY,
@@ -319,17 +329,27 @@ async function theMoversPlacingOfEveryFile(): Promise<{
     targetFolders: named,
   },);
   /**
-   Each queued folder's path without the source root's own level, which is how every path here is spelled.
+   Each target folder's path under the source root, which a file of a half-moved crate stands in.
    */
-  const queuedFolders = new Set(queued.map(function belowTheLevel(folder): string {
-    const prefix = layout.sourceFolder === '' ? '' : `${layout.sourceFolder}/`;
-    return folder.startsWith(prefix,) ? folder.slice(prefix.length,) : folder;
-  },),);
+  const targetFolders = new Set<string>();
+  for (const row of data.placements.values()) {
+    if (row.folder === '') continue;
+    const at = targetFolderPath({
+      group,
+      crate: row.crate,
+      folder: row.folder,
+      sourceFolder: layout.sourceFolder,
+    },);
+    if (at.missing !== undefined) continue;
+    targetFolders.add(belowTheLevel({
+      folder: at.path,
+      sourceFolder: layout.sourceFolder,
+    },),);
+  }
   /**
-   Each file's answer, and the folders the mover refuses whole.
+   Each file's answer.
    */
   const answers = new Map<string, OnePlacingsAnswer>();
-  const refusedFolders = new Set<string>();
   for (const folder of queued) {
     let answer: PlacementAnswer;
     try {
@@ -343,7 +363,6 @@ async function theMoversPlacingOfEveryFile(): Promise<{
       },);
     }
     catch (error) {
-      refusedFolders.add(folder,);
       console.error(`the mover refuses the folder ${folder}: ${(error as Error).message.slice(0, 200,)}`,);
       continue;
     }
@@ -351,7 +370,7 @@ async function theMoversPlacingOfEveryFile(): Promise<{
       answers.set(placement.source, {
         folder: placement.target.includes('/',)
           ? placement.target.slice(0, placement.target.lastIndexOf('/',),)
-          : '(the crate root)',
+          : CRATE_ROOT,
       },);
     }
     for (const refused of answer.refused) {
@@ -359,28 +378,50 @@ async function theMoversPlacingOfEveryFile(): Promise<{
     }
   }
   /**
-   The files of the crate, each answered by the folder it stands in when the queue visits no folder of it.
+   The files the dry run names nothing for, each answered by the folder the move already wrote when the plan names one.
    */
   const sources = await readCrateSources({ root: REPOSITORY, },);
   const sourceRoot = sourceRootOf({ root: REPOSITORY, },);
-  let filesInNoQueuedFolder = 0;
   for (const source of sources.sources) {
     const under = nameInTree({ root: sourceRoot, path: source, },);
     if (answers.has(under,)) continue;
     const folder = dirname(under,) === '.' ? '' : dirname(under,);
-    if (refusedFolders.has(folder,)) {
-      answers.set(under, { folder: 'the mover refuses the folder it stands in', },);
+    if (folder === '') {
+      answers.set(under, { folder: CRATE_ROOT, },);
       continue;
     }
-    if (queuedFolders.has(folder,)) continue;
-    filesInNoQueuedFolder += 1;
-    answers.set(under, { folder: dirname(under,) === '.' ? '(the crate root)' : dirname(under,), },);
+    if (targetFolders.has(folder,)) answers.set(under, { folder, },);
   }
   return {
-    answers,
+    answers: new Map([...answers,].map(function belowTheLevelOfTheLock([under, answer]): [string, OnePlacingsAnswer] {
+      return [
+        belowTheLevel({ folder: under, sourceFolder: layout.sourceFolder, },),
+        answer,
+      ];
+    },),),
     queuedFolders: queued.length,
-    filesInNoQueuedFolder,
+    targetFolders: targetFolders.size,
   };
+}
+
+/**
+ One path under the source root, with the source root's own level cut off it.
+
+ @param options - the path, and the source root's path under the crate's `src` folder
+
+ @returns the path the reading compares, which is spelled from the source root
+
+ @example
+ ```ts
+ belowTheLevel({ folder: 'native/lock', sourceFolder: 'native' }); // 'lock'
+ ```
+ */
+function belowTheLevel({ folder, sourceFolder, }: {
+  readonly folder: string;
+  readonly sourceFolder: string;
+},): string {
+  const prefix = sourceFolder === '' ? '' : `${sourceFolder}/`;
+  return folder.startsWith(prefix,) ? folder.slice(prefix.length,) : folder;
 }
 
 /**
@@ -397,7 +438,7 @@ async function theThreePlacingsOfEveryFile(): Promise<{
   readonly theNoTreeAndTheMover: readonly string[];
   readonly files: number;
   readonly queuedFolders: number;
-  readonly filesInNoQueuedFolder: number;
+  readonly targetFolders: number;
   readonly decidedRows: number;
   readonly placedByTheMover: number;
 }> {
@@ -443,15 +484,20 @@ async function theThreePlacingsOfEveryFile(): Promise<{
     const under = nameInTree({ root: sourceRoot, path: source, },);
     const noTreeAnswer = answerOf({ placements: noTree, under, },);
     const treeAnswer = answerOf({ placements: withTree, under, },);
-    const moverAnswer = mover.answers.get(under,)
+    const armAnswer = mover.answers.get(under,)
       ?? { folder: NOWHERE, };
-    const moverNamesAFolder = moverAnswer.folder !== NOWHERE
-      && !moverAnswer.folder.startsWith('the mover refuses',);
-    if (moverNamesAFolder) placedByTheMover += 1;
-    const line = `\`${under}\`: no tree ${noTreeAnswer.folder}; tree ${treeAnswer.folder}; mover ${moverAnswer.folder}`;
+    /**
+     The folder the arm names, and nothing for a file the mover refuses by name: a refusal is a placing that names no
+     folder, as the readers' own word for it is.
+     */
+    const moverFolder = armAnswer.folder.startsWith('the mover refuses',)
+      ? NOWHERE
+      : armAnswer.folder;
+    if (moverFolder !== NOWHERE) placedByTheMover += 1;
+    const line = `\`${under}\`: no tree ${noTreeAnswer.folder}; tree ${treeAnswer.folder}; mover ${armAnswer.folder}`;
     if (noTreeAnswer.folder !== treeAnswer.folder) betweenTheReadings.push(line,);
-    if (treeAnswer.folder !== moverAnswer.folder) theTreeAndTheMover.push(line,);
-    if (noTreeAnswer.folder !== moverAnswer.folder) theNoTreeAndTheMover.push(line,);
+    if (treeAnswer.folder !== moverFolder) theTreeAndTheMover.push(line,);
+    if (noTreeAnswer.folder !== moverFolder) theNoTreeAndTheMover.push(line,);
   }
   return {
     betweenTheReadings: cappedLines(betweenTheReadings,),
@@ -459,7 +505,7 @@ async function theThreePlacingsOfEveryFile(): Promise<{
     theNoTreeAndTheMover: cappedLines(theNoTreeAndTheMover,),
     files: sources.sources.length,
     queuedFolders: mover.queuedFolders,
-    filesInNoQueuedFolder: mover.filesInNoQueuedFolder,
+    targetFolders: mover.targetFolders,
     decidedRows: data.decided.size,
     placedByTheMover,
   };
@@ -551,6 +597,7 @@ await describe({
         const placings = await theThreePlacingsOfEveryFile();
         expect(placings.files,).toBeGreaterThan(0,);
         expect(placings.queuedFolders,).toBeGreaterThan(0,);
+        expect(placings.targetFolders,).toBeGreaterThan(0,);
         expect(placings.decidedRows,).toBeGreaterThan(0,);
         expect(placings.placedByTheMover,).toBeGreaterThan(0,);
       },

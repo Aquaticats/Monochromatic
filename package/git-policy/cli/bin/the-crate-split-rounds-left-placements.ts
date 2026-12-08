@@ -6,25 +6,24 @@
  source folder with one target, and last a row the coordinating session decided under `layout-placement/decided/`. A file
  none of the five places has no placement, and a reading that meets one says so rather than guessing where it goes.
 
- Three file names are not placed by a row of their own, and all three are the plan's own decision rather than a gap this
- reading fills:
+ Two kinds of file are no row's own, and where each goes is the mover's own rule and not a second copy of it here:
 
- - an old folder `mod.rs` is replaced by a new index file rather than moved
-   (`doc/planning/cli-git-source-layout-target-tree.md`,
-   "The old folder `mod.rs` files and the old `lib.rs` are replaced by the new index files"),
-   so it has no placement and a reading leaves it out and counts it.
- - a sidecar, a file whose name ends in `_tests.rs`, follows its subject (`layout-placement/README.md`), which is the file
-   of its own folder that names it: the subject's placement is the sidecar's, and its new file name carries the subject's
-   with `_tests` on it where its own name did. A sidecar whose subject no file of its folder names has no placement, and a
-   sidecar whose subject the data places nowhere has none either.
- - a file two rows of the data send to one place has no placement: no reading of one file's place can say which row it
-   came from, and `the-crate-split-rounds-left-placement-faults.ts` names the place and both rows.
+ - an old folder `mod.rs` goes where the data's folder table sends the folder it stands in, or is split into one index for
+   each target folder the data names (`bin/native-source-folder-placement.ts`, `placementRowOfOneFile`).
+ - a sidecar, a file whose name ends in `_tests.rs`, follows its subject (`layout-placement/README.md`): the file a
+   `#[path]` line of the crate names, then the folder's own index file, then the module its own name begins. A sidecar no
+   subject places takes the placement the rules of its own module name.
 
- The modules a source folder holds are a fact of the tree and not of the plan's data, which keys its rows by a module's own
- name: `the-crate-split-rounds-left-modules-standing-in-each-folder.ts` reads them, and a caller that hands the reading no
- tree gets the reading of a file whose folder it does not know. A sidecar's subject is read by
- `the-crate-split-rounds-left-subjects-of-sidecars.ts`, which round 7 asks as well, so the command finds a subject one way
- and not two, and a file a `#[path]` line declares is placed by a row of its own.
+ Both are decided by `placementRowOfOneFile`, the one function the mover places a file by, so this reading and the move
+ cannot name two folders for one file. A file two rows of the data send to one place has no placement: no reading of one
+ file's place can say which row it came from, and `the-crate-split-rounds-left-placement-faults.ts` names the place and both
+ rows.
+
+ The modules a source folder holds, the `#[path]` lines that declare each module and the file each module stands in are
+ facts of the tree and not of the plan's data. This reading is handed them twice over: a caller that walked the crate
+ builds them with `placementTreeOf`, and a caller that holds only the repository's root finds the same facts on the data
+ itself (`placementDataOf`), which is what the reading `split:loops` makes reads. Whichever it is handed, one file's
+ placement is read by one rule.
 
  A row that names a path spells the file it names with the level the crate's sources stood under when the row was written,
  and that level leaves the crate later; a file standing one level up is placed by the same row
@@ -33,19 +32,26 @@
  */
 import {
   basename,
+  join,
   sep,
 } from 'node:path';
 
+import {
+  type OneFilesPlacement,
+  type PlacementRowAnswer,
+  type SourceFile,
+  moduleOfFile,
+  placementRowOfOneFile,
+  theLastDeclarerOfEachName,
+  pathDeclarationsIn,
+} from './native-source-folder-placement.ts';
 import type {
   PlacementData,
   PlacementRow,
   WhereEachTargetFolderStands,
 } from './the-crate-split-rounds-left-data-shapes.ts';
 import { standingTwiceUnder, } from './the-crate-split-rounds-left-level-a-data-path-carries.ts';
-import {
-  type ModulesStandingInFolders,
-  modulesStandingInEachFolderOf,
-} from './the-crate-split-rounds-left-modules-standing-in-each-folder.ts';
+import { modulesStandingInEachFolderOf, } from './the-crate-split-rounds-left-modules-standing-in-each-folder.ts';
 import {
   type PlacementIndex,
   type RowRule,
@@ -58,21 +64,27 @@ import {
   type CrateSources,
 } from './the-crate-split-rounds-left-reading.ts';
 import {
+  type PlacementDataWithTheFacts,
+  type PlacementTree,
+} from './the-crate-split-rounds-left-what-a-placing-is-handed.ts';
+import {
   folderOf,
+  isOldIndexFile,
   isPlacedByItsOwnRow,
   isSidecar,
   moduleOf,
   type Declaration,
 } from './the-crate-split-rounds-left-source-paths.ts';
-import {
-  MOST_SUBJECTS_IN_A_CHAIN,
-  subjectsOfSidecars,
-} from './the-crate-split-rounds-left-subjects-of-sidecars.ts';
+import { subjectsOfSidecars, } from './the-crate-split-rounds-left-subjects-of-sidecars.ts';
 
 /**
- The rule a file's placement came from: one of the plan's data, or the rule of a sidecar that follows its subject.
+ The rule a file's placement came from: one of the plan's data, the rule of a sidecar that follows its subject, or the
+ folder a move already wrote, which a file of a half-moved crate stands in.
  */
-export type PlacementRule = RowRule | 'the sidecar rule, following its subject';
+export type PlacementRule
+  = RowRule
+    | 'the sidecar rule, following its subject'
+    | 'the folder the move already wrote, where the file stands';
 
 /**
  One file's place inside its crate: its path under the crate's `src` folder, the folder it sits in, and the file name the
@@ -121,29 +133,7 @@ export type Placements = {
   readonly stands?: WhereEachTargetFolderStands;
 };
 
-/**
- What a caller hands the reading beside the plan's data: the facts of the tree the data cannot hold.
-
- A caller that hands over none gets the reading of a file whose folder it does not know: the row of the file's own
- module, the split rule over every module the plan knows, the one target of the file's folder and the decided row at the
- file's own path. That reading cannot say where a file the move already renamed stands, it cannot say which folder a module
- split from another stands in, and it cannot see that one key of the data names two standing files.
- */
-export type PlacementTree = {
-  /**
-   The modules that stand in each source folder, keyed by the folder's path under the crate's `src` folder.
-   */
-  readonly standing: ModulesStandingInFolders;
-  /**
-   The file that declares each module of the crate, keyed by the declared file's path under the crate's `src` folder.
-   */
-  readonly subjects: ReadonlyMap<string, Declaration>;
-  /**
-   Every source's path under the crate's `src` folder, which tells whether the same file stands under the data's level as
-   well as one level up.
-   */
-  readonly paths: ReadonlySet<string>;
-};
+export type { PlacementTree, } from './the-crate-split-rounds-left-what-a-placing-is-handed.ts';
 
 /**
  The tree's facts about a crate, read from the sources a round has already walked.
@@ -207,6 +197,19 @@ export function placementTreeOf({
       );
     }
   }
+  /**
+   Every `#[path]` line of the crate's sources, read from the texts this walk has already read: the mover names a
+   sidecar's subject by this map, and one parser serves the tree and the move.
+   */
+  const declarers: ReadonlyMap<string, readonly string[]> = pathDeclarationsIn({
+    files: sources.sources.map(function oneSource(source: string): { readonly path: string; readonly text: string; } {
+      return {
+        path: underOf.get(source,) ?? '',
+        text: sources.texts.get(source,)
+          ?? '',
+      };
+    },),
+  },);
   return {
     standing: modulesStandingInEachFolderOf({
       sources,
@@ -214,101 +217,114 @@ export function placementTreeOf({
     },),
     subjects,
     paths: new Set(underOf.values(),),
+    sources,
+    sourceRoot,
+    declarers,
   };
 }
 
 /**
- The path a sidecar follows its subject to, when the chain of subjects ends at a file that stands on its own.
+ The folders the plan names as target folders, each with the row that spells its path.
 
- Only a sidecar follows a subject: a file a `#[path]` line declares is placed by a row of its own, as any other file is,
- and an old index file is replaced rather than moved. A chain of subjects is followed only through sidecars, which is the
- one place a subject of its own is read from.
+ A file standing in one of them is a file the move already wrote there: a half-moved crate holds target folders beside the
+ source folders it has not visited yet, and no row places what stands in one at the name it stands at.
 
- @param tree - the tree's two facts, which hold each declared file's declaring file
+ @param data - the plan's data, whose shelf table gives each target folder's path
 
- @param pathUnderSource - the sidecar's path under the crate's `src` folder
-
- @returns the path under `src` of the file whose placement the sidecar takes, and nothing when no file declares the
- sidecar or its chain of subjects is a circle
+ @returns each target folder's path under `src`, and the crate and folder a row of the data names it by
 
  @example
  ```ts
- const subject = subjectPathOf({ tree, pathUnderSource: 'native/testing/run_progress_tests.rs' });
+ const folders = targetFoldersOf({ data });
  ```
  */
-function subjectPathOf({
-  tree,
-  pathUnderSource,
-}: {
-  readonly tree: PlacementTree;
-  readonly pathUnderSource: string;
-},): { readonly subject?: string } {
-  if (!isSidecar({ pathUnderSource, },))
-    return {};
+function targetFoldersOf(data: PlacementDataWithTheFacts,): ReadonlyMap<string, { readonly crate: string; readonly folder: string; }> {
   /**
-   The file that declares the sidecar, when one does.
+   The folders found, by their paths under `src`.
    */
-  const declaring = tree.subjects
-    .get(pathUnderSource,)
-    ?.declaringFile;
-  if (declaring === undefined)
-    return {};
-  return subjectAtTheEndOf({
-    tree,
-    at: declaring,
-    chain: new Set([
-      pathUnderSource,
-      declaring,
-    ],),
-  },);
+  const found = new Map<string, { readonly crate: string; readonly folder: string; }>();
+  if (data.stands === undefined) return found;
+  for (const row of [...data.placements.values(), ...data.decided.values(),]) {
+    if (row.folder === '') continue;
+    const standing = data.stands.standingOf(row,);
+    if (standing.missing !== undefined) continue;
+    /**
+     The folder a lifted library's files stand under, which is the library's own spelled folder.
+     */
+    const spelled = [...data.stands.crateOfSpelledFolder,]
+      .find(function namesTheCrate([, crate]): boolean {
+        return crate === row.crate;
+      },)?.[0];
+    const path = spelled === undefined
+      ? standing.folder
+      : (standing.folder === '' ? spelled : `${spelled}/${standing.folder}`);
+    if (!found.has(path,)) found.set(
+      path,
+      {
+        crate: row.crate,
+        folder: row.folder,
+      },
+    );
+  }
+  return found;
 }
 
 /**
- The file one chain of sidecars ends at, which is the file whose placement a sidecar takes.
+ Each source folder's files, as the mover's rule reads them: its path under `src`, its module, its text, whether it is a
+ sidecar and whether the crate's manifest names it a test target's root.
 
- @param tree - the tree's two facts, which hold each declared file's declaring file
+ The walk is the tree's own, so no file is read twice, and the manifest's roots are the data's own reading of the crate's
+ `Cargo.toml`.
 
- @param at - the subject this chain has reached
+ @param tree - the tree's facts, whose walk and declarations the files are built from
 
- @param chain - the files this chain has followed, which a circle would repeat
+ @param testTargets - the roots of the crate's test targets, as their paths under `src/`
 
- @returns the subject at the end of the chain, and nothing when the chain is a circle or runs past the length the
- reading follows
+ @returns each folder's files, keyed by the folder's path under `src`, the crate's root being the empty text
 
  @example
  ```ts
- const end = subjectAtTheEndOf({ tree, at: 'native/testing/run_progress.rs', chain: new Set(['native/testing/run_progress_tests.rs']) });
+ const files = filesOfEachFolderOf({ tree, testTargets: data.testTargets });
  ```
  */
-function subjectAtTheEndOf({
-  tree,
-  at,
-  chain,
-}: {
+function filesOfEachFolderOf({ tree, testTargets, }: {
   readonly tree: PlacementTree;
-  readonly at: string;
-  readonly chain: ReadonlySet<string>;
-},): { readonly subject?: string } {
+  readonly testTargets?: ReadonlySet<string> | undefined;
+},): ReadonlyMap<string, readonly SourceFile[]> {
   /**
-   The subject of that file, and nothing when that file stands on its own: only a sidecar has a subject to follow.
+   Each folder's files.
    */
-  const next = isSidecar({ pathUnderSource: at, },)
-    ? tree.subjects
-      .get(at,)
-      ?.declaringFile
-    : undefined;
-  if (next === undefined)
-    return { subject: at, };
-  if (chain.has(next,) || (chain.size > MOST_SUBJECTS_IN_A_CHAIN))
-    return {};
-  return subjectAtTheEndOf({
-    tree,
-    at: next,
-    chain: new Set([
-      ...chain,
-      next,
-    ],),
-  },);
+  const files = new Map<string, SourceFile[]>();
+  for (const source of tree.sources.sources) {
+    /**
+     The file's path under the crate's `src` folder, which the mover names it by.
+     */
+    const under = nameInTree({
+      root: tree.sourceRoot,
+      path: source,
+    },);
+    const module = moduleOfFile({ file: source, },);
+    const named = under.includes('/',) ? under.slice(0, under.lastIndexOf('/',),) : '';
+    const one: SourceFile = {
+      path: under,
+      module,
+      text: tree.sources.texts.get(source,)
+        ?? '',
+      sidecar: isSidecar({ pathUnderSource: under, },),
+      testTarget: testTargets?.has(under,)
+        ?? false,
+      declaredBy: tree.declarers.get(`${module}.rs`,)
+        ?? [],
+    };
+    const held: SourceFile[] = files.get(named,)
+      ?? [];
+    held.push(one,);
+    files.set(
+      named,
+      held,
+    );
+  }
+  return files;
 }
 
 /**
@@ -336,9 +352,13 @@ function asTheDataWritesIt({ pathUnderSource, }: {
 /**
  The placing of every file of one crate, read from the plan's data and, when the caller hands it over, from the tree.
 
- @param data - the plan's placement data
+ The tree a caller hands is used; a caller that hands none is read against the facts the data itself holds, which
+ `placementDataOf` read from the repository's root. Either way a file that is no row's own is placed by
+ `placementRowOfOneFile`, the mover's one rule, so the two readings cannot answer a file differently.
 
- @param tree - the tree's facts about the crate, and nothing when the caller knows no tree
+ @param data - the plan's placement data, with the facts a placing is handed when its own reader made it
+
+ @param tree - the tree's facts about the crate, and nothing when the caller hands none
 
  @returns the reading of one file's placement, and every crate the plan names
 
@@ -349,11 +369,34 @@ function asTheDataWritesIt({ pathUnderSource, }: {
  const placements = placementsIn(data, tree);
  ```
  */
-export function placementsIn(data: PlacementData, tree?: PlacementTree,): Placements {
+export function placementsIn(data: PlacementDataWithTheFacts, tree?: PlacementTree,): Placements {
   /**
    The rows of the data, read once for every file.
    */
   const index: PlacementIndex = placementIndexIn(data,);
+  /**
+   The tree's facts: the caller's own walk where it handed one, and otherwise the walk the data's reader made.
+   */
+  const facts: PlacementTree | undefined = tree ?? data.tree;
+  /**
+   Each source folder's files, built once for this reading: a sidecar's subject is a file of its folder, and no rule can
+   name one without them.
+   */
+  const files: ReadonlyMap<string, readonly SourceFile[]> | undefined = facts === undefined
+    ? undefined
+    : filesOfEachFolderOf({
+      tree: facts,
+      testTargets: data.testTargets,
+    },);
+  /**
+   The mover's own reading of the data, which the one rule of a file's placement is asked with, and nothing when the data
+   was made by hand and holds none.
+   */
+  const mover = data.mover;
+  /**
+   The folders the plan names as target folders, which a half-moved crate's move has already written.
+   */
+  const targetFolders = targetFoldersOf(data,);
   /**
    Where one file goes, in the order the placement guide gives, a sidecar by its subject's placement.
 
@@ -397,53 +440,94 @@ export function placementsIn(data: PlacementData, tree?: PlacementTree,): Placem
       || namedByTheManifest;
     if (!placedByItsOwnRow) {
       /**
-       The file its subject's placement puts a sidecar, and nothing when the sidecar stands on no subject.
+       The folder the file stands in, which is the folder a `mod.rs` stands in and the one a sidecar's subject is looked
+       for in.
        */
-      const { subject, } = tree === undefined
-        ? {}
-        : subjectPathOf({
-          tree,
-          pathUnderSource,
+      const folder = folderOf({ pathUnderSource, },);
+      /**
+       The mover's own answer for a file that is no row's own: an old index file's one target folder, the files it is
+       split into, a sidecar's subject's row, the sentence that refuses it, or nothing when the rules of its own module
+       decide.
+       */
+      const answer: OneFilesPlacement = facts === undefined || mover === undefined || files === undefined
+        ? undefined
+        : placementRowOfOneFile({
+          data: mover.data,
+          decided: mover.decided,
+          folder,
+          files: files.get(folder,)
+            ?? [],
+          declarations: theLastDeclarerOfEachName({ declarers: facts.declarers, },),
+          file: {
+            path: pathUnderSource,
+            module: moduleOfFile({ file: pathUnderSource, },),
+            text: facts.sources.texts.get(join(
+              facts.sourceRoot,
+              pathUnderSource,
+            ),)
+              ?? '',
+            sidecar: isSidecar({ pathUnderSource, },),
+            testTarget: namedByTheManifest,
+            declaredBy: facts.declarers.get(`${moduleOfFile({ file: pathUnderSource, },)}.rs`,)
+              ?? [],
+          },
+          group: mover.group,
+          programCrate: mover.programCrate,
+          sourceFolder: mover.sourceFolder,
+          /**
+           The command's own order for a sidecar's subject: a file that already stands where a row sends it stands there,
+           which is a fact the move never asks about and this reading does.
+           */
+          placeTheSubject: function placeTheSubject(subject): PlacementRowAnswer | undefined {
+            const { row, } = placementIn({
+              data,
+              index,
+              pathUnderSource: subject.path,
+              standing: facts?.standing
+                .get(folderOf({ pathUnderSource: subject.path, },),),
+            },);
+            return row === undefined ? undefined : {
+              row,
+              rule: 'the rules of its own module',
+            };
+          },
         },);
       /**
-       Where the subject goes, and nothing when the sidecar stands on no subject.
+       A file the mover places nowhere is one the move replaces with several indexes, or refuses by name: no reading of
+       one file's place can name it a file of one folder, and the reading says so rather than guessing.
        */
-      const placed = subject === undefined
-        ? {}
-        : placementIn({
-          data,
-          index,
-          pathUnderSource: subject,
-          standing: tree?.standing
-            .get(folderOf({ pathUnderSource: subject, },),),
-        },);
-      if ((subject !== undefined) && (placed.row !== undefined) && (placed.rule !== undefined)) {
-        /**
-         The sidecar's own module and its subject's, which decide the file name the sidecar takes: a sidecar named after
-         its subject carries the subject's new name with `_tests` on it, and one whose name its own `#[path]` line gives
-         keeps that name.
-         */
-        const own = moduleOf({ pathUnderSource, },);
-        const follows = own === `${moduleOf({ pathUnderSource: subject, },)}_tests`;
+      if ((answer !== undefined) && ('refusal' in answer || 'splitsInto' in answer)) {
+        if ((answer !== undefined) && ('refusal' in answer) && targetFolders.has(folder,)) {
+          const here = targetFolders.get(folder,);
+          return here === undefined ? {} : {
+            row: {
+              crate: here.crate,
+              folder: here.folder,
+              file: moduleOfFile({ file: pathUnderSource, },),
+            },
+            rule: 'the folder the move already wrote, where the file stands',
+          };
+        }
+        return {};
+      }
+      if (answer !== undefined && 'row' in answer) {
         return {
-          row: {
-            crate: placed.row.crate,
-            folder: placed.row.folder,
-            file: follows ? `${placed.row.file}_tests` : own,
-          },
-          rule: 'the sidecar rule, following its subject',
+          row: answer.row,
+          rule: isOldIndexFile({ pathUnderSource, },)
+            ? 'the one target of its source folder'
+            : 'the sidecar rule, following its subject',
         };
       }
       /**
-       A sidecar no subject places is placed by the row its own path names, as the mover places it, and a sidecar nothing
-       names has no placement.
+       A sidecar no subject places is placed by the row its own path names, which is the order the rules of its own
+       module give.
        */
     }
     return placementIn({
       data,
       index,
       pathUnderSource,
-      standing: tree?.standing
+      standing: facts?.standing
         .get(folderOf({ pathUnderSource, },),),
     },);
   }
