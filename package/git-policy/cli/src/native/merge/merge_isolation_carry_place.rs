@@ -63,16 +63,8 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// The judgement a write stands on and the answer it gives,
-/// named here so a caller of the placement keeps one path.
-pub(crate) use crate::merge::merge_isolation_carry_place_judgement::{
-    JudgedFile,
-    Placed,
-    explained_entries,
-    is_still_the_judged_entry,
-    judged_of,
-};
+use crate::merge::merge_isolation_carry_place_judgement::JudgedFile;
+use crate::merge::merge_isolation_carry_place_judgement::Placed;
 /// The private name the new bytes are written under,
 /// and the removal of a name the write turned out not to need.
 use crate::merge::merge_isolation_carry_place_private_names::{

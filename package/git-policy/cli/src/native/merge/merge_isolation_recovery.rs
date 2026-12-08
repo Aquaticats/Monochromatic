@@ -29,9 +29,6 @@ use crate::merge::merge_isolation_recovery_cleanup::settle_a_saved_merge_over_ne
 use crate::merge::merge_isolation_recovery_complete::complete_awaiting;
 use crate::merge::merge_isolation_recovery_notice::saved_merge_waits_for_the_index_lock;
 use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
-/// The ancestry question the moved-branch settling asks,
-/// named here so its callers outside this file keep one import.
-pub(crate) use crate::merge::merge_isolation_recovery_reads::is_ancestor_awaiting;
 use crate::merge::merge_isolation_recovery_reads::resolve_commit_awaiting;
 use crate::merge::merge_isolation_recovery_reads::symbolic_ref_awaiting;
 use crate::merge::merge_isolation_recovery_reads::the_capture_holds_every_file_in_the_way;

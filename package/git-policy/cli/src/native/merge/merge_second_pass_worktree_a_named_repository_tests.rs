@@ -24,6 +24,7 @@
 //! ```
 
 use super::*;
+use crate::merge::merge_second_pass_worktree_resolution::Resolution;
 use crate::invocation::forwarded_command::{
     ResolvedCommand,
     Route,

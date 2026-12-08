@@ -55,7 +55,7 @@ use crate::merge::merge_isolation_git_reads::Session;
 /// The record of the merge whose own path this is.
 use crate::merge::merge_isolation_journal::MergeIntent;
 /// Whether the branch was built on this merge.
-use crate::merge::merge_isolation_recovery::is_ancestor_awaiting;
+use crate::merge::merge_isolation_recovery_reads::is_ancestor_awaiting;
 /// The person's work carried onto the branch as it is now.
 use crate::merge::merge_isolation_recovery_carry::carry_onto_awaiting;
 /// The place a recovery step runs in.

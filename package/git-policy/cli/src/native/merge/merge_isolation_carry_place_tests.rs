@@ -10,11 +10,8 @@
 //!  the path either holds them or names where they are,
 //!  and the merge never reports a write that threw them away.
 
-use super::{
-    JudgedFile,
-    SetAsides,
-    place_file_awaiting,
-};
+use crate::merge::merge_isolation_carry_place_judgement::JudgedFile;
+use super::{SetAsides, place_file_awaiting};
 use crate::merge::merge_isolation_carry_write_forms::FileWrite;
 use crate::merge::merge_isolation_changes::file_identity;
 use crate::merge::merge_isolation_take_aside_names::ASIDE_PREFIX;

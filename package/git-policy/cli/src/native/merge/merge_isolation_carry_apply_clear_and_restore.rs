@@ -29,7 +29,7 @@ use crate::merge::merge_isolation_carry_notice::note_left_alone;
 /// The person's work as the capture recorded it.
 use crate::merge::merge_isolation_carry_parts::Capture;
 /// What stood at a path when it was judged.
-use crate::merge::merge_isolation_carry_place::judged_of;
+use crate::merge::merge_isolation_carry_place_judgement::judged_of;
 /// The write plan of one path.
 use crate::merge::merge_isolation_carry_write_forms::{
     FileWrite,
@@ -37,13 +37,8 @@ use crate::merge::merge_isolation_carry_write_forms::{
 };
 /// The one step that lands a batch of writes,
 /// and what it came to.
-use crate::merge::merge_isolation_carry_writes::{
-    Batch,
-    LockWait,
-    Step,
-    StepResult,
-    write_steps_awaiting,
-};
+use crate::merge::merge_isolation_carry_write_batches::Batch;
+use crate::merge::merge_isolation_carry_writes::{LockWait, Step, StepResult, write_steps_awaiting};
 /// The paths the merge changes,
 /// the state a path holds now,
 /// and the identity the write step checks before it replaces anything.

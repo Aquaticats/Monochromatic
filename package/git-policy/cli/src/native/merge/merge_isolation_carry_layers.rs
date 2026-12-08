@@ -41,10 +41,8 @@ use crate::merge::merge_isolation_carry_layer_sides::{
     the_kind_of,
     the_same_entry,
 };
-use crate::merge::merge_second_pass::{
-    second_pass,
-    unfit,
-};
+use crate::merge::merge_second_pass::second_pass;
+use crate::merge::merge_second_pass_verdicts::unfit;
 use crate::merge::merge_second_pass_conflicts::{
     Conflict,
     Stage,

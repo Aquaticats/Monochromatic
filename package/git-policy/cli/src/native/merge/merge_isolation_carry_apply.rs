@@ -46,10 +46,7 @@ use crate::merge::merge_isolation_carry_notice::add_to_the_report;
 use crate::merge::merge_isolation_carry_parts::Capture;
 /// What stood at a path when it was judged,
 /// and the entries an index check accepts.
-use crate::merge::merge_isolation_carry_place::{
-    explained_entries,
-    judged_of,
-};
+use crate::merge::merge_isolation_carry_place_judgement::{explained_entries, judged_of};
 /// The decisions a path's layers come to,
 /// and the planning of one path's writes.
 use crate::merge::merge_isolation_carry_plans::{
@@ -68,12 +65,8 @@ use crate::merge::merge_isolation_carry_write_forms::{
 use crate::merge::merge_isolation_carry_writes::LockWait;
 /// The one step that lands a batch of writes,
 /// and what it came to.
-use crate::merge::merge_isolation_carry_writes::{
-    Batch,
-    Step,
-    StepResult,
-    write_steps_awaiting,
-};
+use crate::merge::merge_isolation_carry_write_batches::Batch;
+use crate::merge::merge_isolation_carry_writes::{Step, StepResult, write_steps_awaiting};
 /// The paths the merge changes,
 /// the state a path holds now,
 /// and the identity the write step checks before it replaces anything.
