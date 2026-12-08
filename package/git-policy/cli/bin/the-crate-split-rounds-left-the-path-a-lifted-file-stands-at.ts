@@ -79,7 +79,7 @@ export function libraryTargetPathOf({
 
  @example
  ```ts
- const name = rustFileNameOfKey({ key: 'native/foundation/private_storage.rs' });
+ const name = rustFileNameOfKey({ key: 'foundation/private_storage.rs' });
  ```
  */
 function rustFileNameOfKey({ key, }: {
