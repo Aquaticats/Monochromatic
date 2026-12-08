@@ -19,7 +19,8 @@ use crate::commit::scratch_step_programs_below::{
     credit_between_looks,
     seen_below,
 };
-/// The wait of a child this control started, ended at a ceiling of its own.
+/// The wait of a child this control started,
+///  ended at a ceiling of its own.
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::process::process_tree::ProcessUse;
 /// The grace the crate's own wait gives a child after its ceiling.
@@ -28,8 +29,9 @@ use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 /// The longest a control here waits for a step it has killed to be reaped.
 /// Why `STOP_GRACE`:
 ///  it is the grace the crate's own wait gives a child after its ceiling
-///  (`push/child_watch_clock_marks_and_stopping.rs`), so a killed step is given exactly the time the wait that owns
-///  it would give it, and a step the kernel never lets go is handed to the reaper instead of holding the run.
+///  (`push/child_watch_clock_marks_and_stopping.rs`),
+///  so a killed step is given exactly the time the wait that owns it would give it,
+///  and a step the kernel never lets go is handed to the reaper instead of holding the run.
 const A_KILLED_STEP_SETTLES_WITHIN: Duration = STOP_GRACE;
 
 /// The words of a command line as the notice reads them.
@@ -831,7 +833,7 @@ fn a_ceiling_reports_a_stop_only_when_the_step_was_signalled() {
     already_over.publish(step_number(&ended_step));
     ended_step.kill().expect("the step ends");
     // The killed step is reaped under the same bound every killed step of this file is given.
-    let _reaped = wait_within(ended_step, A_KILLED_STEP_SETTLES_WITHIN).expect("reaped");
+    let _reaped_ended = wait_within(ended_step, A_KILLED_STEP_SETTLES_WITHIN).expect("reaped");
     let mut running_step: std::process::Child = sleeping_step();
     let running: ChildNumber = ChildNumber::not_started_pinned();
     running.publish(step_number(&running_step));
@@ -841,7 +843,8 @@ fn a_ceiling_reports_a_stop_only_when_the_step_was_signalled() {
     if ended.is_none() {
         running_step.kill().expect("cleanup");
         // The killed step is reaped under the same bound every killed step of this file is given.
-        let _reaped = wait_within(running_step, A_KILLED_STEP_SETTLES_WITHIN).expect("reaped");
+        let _reaped_running =
+            wait_within(running_step, A_KILLED_STEP_SETTLES_WITHIN).expect("reaped");
     }
     assert_eq!(
         after_the_end,

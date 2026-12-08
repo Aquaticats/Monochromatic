@@ -74,9 +74,10 @@ const REAL_GIT_BOUND: std::time::Duration = FIXTURE_GIT_BOUND;
 /// The longest a fixture `ssh-keygen` may run here.
 /// Why twenty seconds:
 ///  the ed25519 key it writes took 4 to 5 ms in five runs on the rented machine this round sized it on
-///  (measured 2026-12-08, worst 5 ms), so twenty seconds is four thousand times the measured worst and only a
-///  hang reaches it; it is also the ceiling `worktree/shell_quote_tests.rs` gives its own shell that answers in
-///  milliseconds.
+///  (measured 2026-12-08,
+///  worst 5 ms),
+///  so twenty seconds is four thousand times the measured worst and only a hang reaches it;
+///  it is also the ceiling `worktree/shell_quote_tests.rs` gives its own shell that answers in milliseconds.
 const SSH_KEYGEN_BOUND: std::time::Duration = std::time::Duration::from_secs(20);
 
 /// Everything one preparation fixture produced.
@@ -345,8 +346,9 @@ fn git_in_layers(
 /// The name Git gives the commit object `raw` once it writes it into `repo`'s object database,
 /// under `REAL_GIT_BOUND`.
 /// Why `real_git_within`:
-///  it hands the object's bytes to `git hash-object --stdin` from a thread of its own and ends the query at the
-///  bound, so a Git that never answers fails the control instead of holding the suite.
+///  it hands the object's bytes to `git hash-object --stdin` from a thread of its own
+///  and ends the query at the bound,
+///  so a Git that never answers fails the control instead of holding the suite.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

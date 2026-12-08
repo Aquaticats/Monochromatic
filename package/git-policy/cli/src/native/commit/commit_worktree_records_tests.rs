@@ -4,7 +4,8 @@ use super::*;
 /// Where the landing a run serves writes the step it is inside.
 use crate::foundation::current_step_record::CurrentStepRecord;
 use crate::reading_what_a_commit_would_save::putting_corrected_files_into_the_private_index::direct_fix_install_records::InstallChange;
-/// The wait of a child this control started, ended at a ceiling of its own.
+/// The wait of a child this control started,
+///  ended at a ceiling of its own.
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
 /// The object format a repository hashes its blobs under.
 use crate::repo_read::repo_read_object_format::ObjectFormat;
@@ -64,7 +65,8 @@ fn context() -> GitContext {
 ///  it feeds the query's standard input from a thread of its own and ends the query at the bound,
 ///  so a Git that never answers fails the control instead of holding the suite,
 ///  and a writer that still holds the pipe cannot turn the answer into a panic.
-///  The two variables it is given make the query hermetic: no system or global configuration reaches it,
+///  The two variables it is given make the query hermetic:
+///  no system or global configuration reaches it,
 ///  so the object name is the same on every machine.
 ///
 /// In TS you'd write (pseudocode):
