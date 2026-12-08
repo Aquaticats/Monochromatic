@@ -22,7 +22,6 @@ use super::service_claim_watch_note_format::{
     decode,
     read_file,
 };
-use crate::service::service_files_of_a_stopped_instance_journal_entries::notes_of;
 use std::path::{
     Path,
     PathBuf,
