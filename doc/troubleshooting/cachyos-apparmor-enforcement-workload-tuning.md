@@ -4512,3 +4512,63 @@ nothing else is widened.
 The way back is the handover's section "Restore".
 Whether the early-policy cache carries the two lines across a boot is not yet shown:
 the handover's Step 4 is run again after the next normal boot.
+
+## The session bus may receive descriptors for the user's files under `/var/mnt` (2026-12-08T08:00:47-05:00)
+
+Applied by a Claude Code session under the owner's rule "Always widen apparmor."
+Unapproved and non-final.
+The full diagnosis is in
+[`dolphin-window-loses-its-session-bus-connection-and-cannot-open-files.md`](dolphin-window-loses-its-session-bus-connection-and-cannot-open-files.md).
+
+### What was denied
+
+A drag out of a Dolphin window sends a descriptor for each dragged file over the session bus.
+The bus daemon's `dbus-session` profile (enforcing) refused one for a folder on the 860 drive's file system:
+
+```text
+apparmor="DENIED" operation="file_receive" class="file" profile="dbus-session" name="/var/mnt/encrypted/old-nvme-live-files-2026-11-28/home/user/low/" pid=4981 comm="dbus-broker" requested_mask="r" denied_mask="r"
+```
+
+dbus-broker answers any refused descriptor by disconnecting the sender,
+and Qt never reconnects,
+so that Dolphin window could no longer open any file
+("Not connected to D-Bus server").
+The profile reads only `@{HOME}` and `@{MOUNTS}`,
+and `@{MOUNTS}` does not include `/var/mnt`.
+
+### What was applied
+
+```text
+# /etc/apparmor.d/local/dbus-session (new; the file did not exist)
+owner /var/mnt/*/** r,
+```
+
+`sudo apparmor_parser --replace /etc/apparmor.d/dbus-session` exited 0
+and wrote its early-policy cache (`Wrote cache: /etc/apparmor/earlypolicy/201bfc12.0/dbus-session`).
+
+### Proof
+
+A probe sends one descriptor over the session bus to a name nobody owns,
+run as `aa-exec --profile=dolphin -- python3 -I send-one-fd-over-the-session-bus.py <file>`.
+Before the rule,
+`/var/mnt/encrypted/Archive.sqfs` closed the probe's connection with a `file_receive` denial,
+and `/home/user/.bashrc` kept it.
+After the rule,
+both kept the connection with no denial.
+
+### What it leaves
+
+The bus daemon may read the user's own files on every drive mounted as `/var/mnt/<name>/`.
+A file owned by another user there is still refused,
+and a drag of one still cuts the sending window off the bus.
+A window cut off before the rule stays cut off until it is restarted.
+The rule is on disk and in the loaded profile's source:
+`apparmor_parser --preprocess /etc/apparmor.d/dbus-session` (2026-12-08T08:06-05:00) expands to `owner /var/mnt/*/** r,`
+through the profile's `include if exists <local/dbus-session>` (line 131).
+At boot,
+`apparmor.service` (enabled) runs `/lib/apparmor/apparmor.systemd reload`,
+which loads every profile under `/etc/apparmor.d`.
+A boot itself has not been watched yet.
+A check that compiled the profile with `--skip-kernel-load --stdout` also rewrote the early-policy cache from the same source,
+because `/etc/apparmor/parser.conf` sets `write-cache`;
+the policy in the kernel was left as it was.
