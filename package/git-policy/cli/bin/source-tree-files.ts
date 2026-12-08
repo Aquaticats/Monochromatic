@@ -4,7 +4,7 @@
  A source folder of this repository holds a `uses/` folder whose entries are links to the folders its code uses
  (`AGENTS.md` rules `LYD`, `LYL` and `LYF`), so a read of the tree that follows a link reaches the same module under one
  more path for every chain of `uses/` folders above it. Measured 2026-11-27 for issue 6580: a recursive read of this
- package's `src/native` returned 165,978 entries and 163,498 `.rs` names where the tree holds 4,234 entries and 3,905
+ package's `src` returned 165,978 entries and 163,498 `.rs` names where the tree holds 4,234 entries and 3,905
  Rust sources, and joining that much text ended the planted-controls unit test with
  `RangeError: Invalid string length`.
 
@@ -34,7 +34,7 @@ import { join, } from 'node:path';
 
  @example
  ```ts
- const files = await sourceTreeFiles({ root: '/repo/package/git-policy/cli/src/native' });
+ const files = await sourceTreeFiles({ root: '/repo/package/git-policy/cli/src' });
  files.filter(function isRust(file) {
    return file.endsWith('.rs');
  });
@@ -57,7 +57,7 @@ export async function sourceTreeFiles({ root, }: {
 
  @example
  ```ts
- const files = await filesUnder({ folder: '/repo/package/git-policy/cli/src/native' });
+ const files = await filesUnder({ folder: '/repo/package/git-policy/cli/src' });
  ```
  */
 async function filesUnder({ folder, }: {
