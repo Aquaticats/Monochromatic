@@ -15,6 +15,9 @@ extends = "lint"
 extends = "lint:types"
 depends = ["build:js:node"]
 
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks."lint:oxlint"]
 extends = "lint:oxlint"
 

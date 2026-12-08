@@ -54,6 +54,12 @@ export type ReadingOfTheWords = {
   readonly printsAndExits: boolean;
 
   /**
+   Whether a word of the call says where the manager puts the unit's own slice, which `--slice=` does by naming one and
+   `--slice-inherit` does by keeping the slice the call itself runs in.
+   */
+  readonly saysWhereTheUnitSits: boolean;
+
+  /**
    The verb `systemctl` was given, or nothing when it was given none.
    */
   readonly verb?: string;
@@ -72,6 +78,7 @@ type ReadingBeingBuilt = {
   elsewhere?: string;
   unknown?: string;
   printsAndExits: boolean;
+  saysWhereTheUnitSits: boolean;
   verb?: string;
   command?: string;
 };
@@ -110,6 +117,15 @@ const OPTIONS_THAT_REACH_ANOTHER_MACHINE: ReadonlySet<string> = new Set([
 const OPTIONS_THAT_PRINT_AND_EXIT: ReadonlySet<string> = new Set([
   'help',
   'version',
+],);
+
+/**
+ The options that say where the manager puts the unit's own slice, so a call that names one has already decided where its unit sits:
+ `--slice=` names the slice, and `--slice-inherit` makes the unit part of the slice the call itself runs in (`man systemd-run`).
+ */
+const OPTIONS_THAT_SAY_WHERE_THE_UNIT_SITS: ReadonlySet<string> = new Set([
+  'slice',
+  'slice-inherit',
 ],);
 
 /**
@@ -278,6 +294,9 @@ function noteTheOption({
   }
   if ((option.long !== undefined) && OPTIONS_THAT_REACH_ANOTHER_MACHINE.has(option.long,)) {
     reading.elsewhere = word;
+  }
+  if ((option.long !== undefined) && OPTIONS_THAT_SAY_WHERE_THE_UNIT_SITS.has(option.long,)) {
+    reading.saysWhereTheUnitSits = true;
   }
   /**
    What this option says about the scope, or about leaving before any connection.
@@ -504,6 +523,7 @@ export function readTheWordsOfACall({
   const reading: ReadingBeingBuilt = {
     scope: 'system',
     printsAndExits: false,
+    saysWhereTheUnitSits: false,
   };
   /**
    Where the walk of the words stopped: the index of the first word it left unread.

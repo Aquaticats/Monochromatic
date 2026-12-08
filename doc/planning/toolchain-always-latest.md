@@ -1376,6 +1376,9 @@ and a caller that needs a build first calls a task named for both
 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 section "The owner's answer on proposal B,
 `lint:types` building first").
+Since the merge `6223d628f3` (2026-12-07T18:49:57-05:00),
+the daily update's two check passes run a package's own `buildAndLint:types` for every package that declares it,
+and a package without it keeps the build and then `lint:types`.
 The proposal as it stood:
 It is not built here.
 `task_templates."lint:types"` in the root `mise.toml` would gain the build,
@@ -1723,7 +1726,11 @@ The lock keeps the version and the catalog keeps its floor,
 so the next night's `pnpm update` tries the move again by itself,
 and the night deck.gl ships a stable release that accepts luma.gl 10 the family moves with no file to clean up.
 A conflict that names no package the lock records a catalog version for is not held:
-the group fails as it did before and says what it could not trace.
+the group fails,
+puts its install back to the lock it restored
+(since the merge `089fe62f6c` of 2026-12-07,
+issue 6748),
+and says what it could not trace.
 
 The controls are `package/monorepo-task/core-exec/src/daily-update-peer-hold.unit.test.ts`:
 five nights over a scripted pnpm that answers the way 12.23.0 does,

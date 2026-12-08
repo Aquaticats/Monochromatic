@@ -239,7 +239,7 @@ impl Vetted {
     /// `pub fn spelled(&self) -> &Path` is the path the program was chosen under,
     /// which is the name a person typed on PATH.
     /// Why:
-    /// The line about a start that did not happen has to name the program the lookup chose,
+    /// The parts about a start that did not happen have to name the program the lookup chose,
     /// and this is that name,
     /// never the descriptor path the kernel was given.
     ///

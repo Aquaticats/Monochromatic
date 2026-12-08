@@ -30,8 +30,13 @@ extends = "watch:build:js:node"
 extends = "lint"
 
 [tasks."lint:types"]
-description = "Write the generated facts file when a fresh checkout has none, then type-check"
-run = ["mise run build:generate", "mise run lint:types:check"]
+description = "Type check the package, which reads the generated Pi facts its build writes"
+run = ["mise run lint:types:check"]
+
+[tasks."buildAndLint:types"]
+description = "Write the generated Pi facts, then type check the package"
+extends = "buildAndLint:types"
+run = ["mise run build:generate", "mise run lint:types"]
 
 [tasks."lint:types:check"]
 extends = "lint:types"

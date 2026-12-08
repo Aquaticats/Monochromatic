@@ -59,6 +59,9 @@ extends = "lint"
 extends = "lint:types"
 hide = true
 
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks."lint:oxlint"]
 extends = "lint:oxlint"
 [tasks."format:oxlint"]

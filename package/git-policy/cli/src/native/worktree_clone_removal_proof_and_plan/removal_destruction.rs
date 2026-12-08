@@ -60,6 +60,7 @@ use crate::worktree_clone_removal_proof_and_plan::removal_reads::RemovalPoolRead
 use crate::worktree_clone_removal_proof_and_plan::removal_staging_folder::RemovalStagingFolder;
 use crate::worktree_clone_removal_proof_and_plan::removal_stop::{
     RemovalStop,
+    WhatBecameOfTheClone,
     WhatThePlanCouldNotDo,
     WhatThisRunDidToTheClone,
 };
@@ -249,11 +250,19 @@ pub fn destroy_the_removal(
             // is the route's own rule rather than a state a caller can reach.
             continue;
         };
-        record_the_answer(&mut plan, entered.plan_path.as_path(), &outcome)?;
+        record_the_answer(
+            &mut plan,
+            entered.plan_path.as_path(),
+            &outcome,
+            input.entry.slot,
+            WhatBecameOfTheClone::Standing,
+        )?;
         folder.publish(&plan).map_err(|refusal| {
             return RemovalStop::ThePlanCouldNotHoldTheAnswer {
+                slot: Some(String::from(input.entry.slot)),
                 path: entered.plan_path.clone(),
                 said: refusal.message(folder.path()),
+                what_became_of_the_clone: WhatBecameOfTheClone::Standing,
             };
         })?;
         requests.push(outcome);
@@ -383,16 +392,20 @@ pub(super) fn record_the_answer(
     plan: &mut DestructionPlan,
     path: &Path,
     outcome: &BatchOutcome,
+    slot: &str,
+    what_became_of_the_clone: WhatBecameOfTheClone,
 ) -> Result<(), RemovalStop> {
     let named: Vec<PlanSnapshot> = plan.named_snapshots();
     for submitted in outcome.names() {
         let Some(snapshot) = named.iter().find(|held| return held.name == submitted.name) else {
             return Err(RemovalStop::ThePlanCouldNotHoldTheAnswer {
+                slot: Some(String::from(slot)),
                 path: path.to_path_buf(),
                 said: format!(
                     "the kernel answered about `{}`, and the plan holds no snapshot of that name",
                     submitted.name
                 ),
+                what_became_of_the_clone,
             });
         };
         let line: PlanAttempt = attempt_line(
@@ -400,11 +413,15 @@ pub(super) fn record_the_answer(
             next_attempt(plan, snapshot.name.as_str()),
             &submitted.outcome,
             path,
+            slot,
+            what_became_of_the_clone,
         )?;
         plan.record_line(line).map_err(|refusal| {
             return RemovalStop::ThePlanCouldNotHoldTheAnswer {
+                slot: Some(String::from(slot)),
                 path: path.to_path_buf(),
                 said: refusal.message(path),
+                what_became_of_the_clone,
             };
         })?;
     }
@@ -443,6 +460,8 @@ pub(super) fn attempt_line(
     attempt: u64,
     outcome: &NameOutcome,
     path: &Path,
+    slot: &str,
+    what_became_of_the_clone: WhatBecameOfTheClone,
 ) -> Result<PlanAttempt, RemovalStop> {
     let (word, errno): (SnapshotOutcome, Option<u32>) = match outcome {
         NameOutcome::Destroyed => (SnapshotOutcome::Destroyed, None),
@@ -456,11 +475,13 @@ pub(super) fn attempt_line(
             Ok(held) => (SnapshotOutcome::Refused, Some(held)),
             Err(_) => {
                 return Err(RemovalStop::ThePlanCouldNotHoldTheAnswer {
+                    slot: Some(String::from(slot)),
                     path: path.to_path_buf(),
                     said: format!(
                         "the kernel answered errno {errno} for `{}`, which a record's line cannot carry",
                         snapshot.name
                     ),
+                    what_became_of_the_clone,
                 });
             }
         },

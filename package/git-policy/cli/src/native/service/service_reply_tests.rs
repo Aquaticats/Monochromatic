@@ -231,13 +231,14 @@ fn beats_and_answers_never_interleave_their_bytes_and_keep_their_order() {
 }
 
 /// What:
-///  The beat is written before its note is asked,
-///  and a note that takes a while still follows it.
+///  The note is asked as its interval opens,
+///  and its words are written after the beat that interval writes behind the read.
 /// Why:
 ///  A note reads the journal,
 ///  which can wait on storage,
 /// and the beat is the proof of life the client's wait rests on,
-///  so the beat is written first and the note rides behind it.
+///  so the ask opens the interval and the words it answers with follow the beat,
+///  which the first interval writes at its own instant (`write_the_interval`).
 ///  The other tasks keep their turns throughout,
 /// which is what a note awaited on the runtime means.
 #[test]
@@ -267,7 +268,7 @@ fn a_note_that_takes_a_while_is_written_after_the_beat() {
         assert_eq!(
             next(&mut client).await,
             ServiceMessage::Heartbeat,
-            "the beat is written before its note is asked"
+            "the beat is written before the words of the note its interval asked first"
         );
         assert_eq!(
             next(&mut client).await,

@@ -231,8 +231,8 @@ Each rule is the project's own requirement.
   and evidence and messages name the round's prefix and no label:
   a placeholder such as `<the round's label>` is the round's choice.
   The label may be written once `mvm destroy` has answered done
-  and a listing of the round's prefix names no machine
-  (`mise run //package/mvm/cli:run -- --backend ovh list --prefix <yours>`),
+  and a listing of the round's prefix names no machine,
+  which the session reads before it merges the branch,
   and a label such a listing still holds comes out before the branch is merged.
   That order is what keeps a live machine's label out of a pushed commit,
   because no scan can precede the push a round's own commit makes:
@@ -240,19 +240,30 @@ Each rule is the project's own requirement.
   and a push follows every commit here.
   The scan a round runs as its own step is the one before its branch is merged,
   and the session that merges scans the branch again before it merges it.
-  Run `mise run //package/mvm/cli:scan:branch -- --base origin/main --backend ovh`
+  Run `mise run //package/mvm/cli:scan:branch -- --base origin/main --live-listing <a file that names no machine>`
   and mend what it names by file and line;
   it prints a place and a class and never the value it matched,
   so its own log may be committed.
+  The listing the scan reads is the provider's own,
+  answered at that moment.
+  A file the round writes itself is not that listing:
+  it holds what the round put there,
+  and the class needs the provider's answer.
+  No command a round may call makes that listing:
+  the scan makes one only by asking a backend's own `list` of the provider,
+  and the frames of every brief forbid a round that call.
+  A round that can reach no such listing says the live-label class is unverified,
+  names the session's scan before the merge as the step that decides it,
+  and reads no clean line of its own.
   A finding in a message already pushed is a branch to rewrite,
   not a file to edit.
   It reads the branch's whole tree:
   evidence that names your own machine is named while that machine stands,
   and it goes quiet once the machine is destroyed.
-  Commit no listing of rented machines but your own round's
-  (`mise run //package/mvm/cli:run -- --backend ovh list --prefix <yours>`),
-  which counts the machines of other rounds and names none of them,
-  and which a scan reads as a place to mend if you keep a listing of any kind.
+  Commit no listing of rented machines,
+  neither your own round's nor another's:
+  a scan reads a kept listing as a place to mend,
+  and a count of the machines your round destroyed stands in its place.
   Give every machine a name no round has used before:
   a label that is gone when a branch is merged can stand again,
   if a round gives a machine a name another round used before,

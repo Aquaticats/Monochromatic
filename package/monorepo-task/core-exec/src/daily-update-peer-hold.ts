@@ -7,8 +7,10 @@
  are read for the commit, because the lock keeps the held version while the catalog keeps saying what the repository means;
  that is also what lets the next night move the family again by itself, with nothing to delete.
 
- A conflict the run cannot trace to a catalog entry fails the group exactly as it did before: the owner reads pnpm's own
- words and the reason no family could be put back.
+ A conflict the run cannot trace to a catalog entry fails the command that met it: the owner reads pnpm's own words and the
+ reason no family could be put back, and the group then does what its remaining steps decide. Since the daily update installs
+ again from the lock a failed step put back (`daily-update-run-steps.ts`), the tail of that night reads the version the lock
+ names rather than the one the failed resolution left installed, so such a night can land where it once failed whole.
 
  @module
  */

@@ -175,7 +175,30 @@ pub(crate) fn forward_action(
     let slot_command_the_global_hides: bool = slot_command.as_ref().is_some_and(
         crate::invocation::entry_zfs_slot_commands::is_a_slot_command_behind_an_unread_global,
     );
-    if !writes_index && copy_bypassed && !slot_command_the_global_hides {
+    // What: whether this command is a typed `git worktree remove` that carries no force, which keeps the questions a
+    //  removal owes even when the copy is skipped.
+    // Why: the skip is read where Git reads a global option, so the copy run never carries the command and this branch
+    //  used to hand it to real Git with none of the removal's questions asked; measured on release 0.6.1-alpha.67 of
+    //  2026-12-07, `git --no-worktree-copy worktree remove --no-force <outer>` answered 0 and took the worktree
+    //  registered inside the outer one, whose tracked edit and record went with it
+    //  (`20-probe-the-copy-skip-typed-in-global-position.log`).
+    let an_unforced_removal_keeps_its_questions: bool =
+        slot_command.as_ref().is_some_and(|read: &ResolvedCommand| {
+            let names_a_removal: bool = read.word() == b"worktree"
+                && read
+                    .arguments
+                    .get(read.subcommand_index + 1)
+                    .is_some_and(|word: &OsString| {
+                        return word.as_encoded_bytes() == b"remove";
+                    });
+            return names_a_removal
+                && count_of_the_force(&read.arguments[read.subcommand_index + 2..]) == 0;
+        });
+    if !writes_index
+        && copy_bypassed
+        && !slot_command_the_global_hides
+        && !an_unforced_removal_keeps_its_questions
+    {
         return Action::Forward {
             real_git,
             arguments: forwarded_arguments,

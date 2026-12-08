@@ -362,6 +362,17 @@ pub fn link_shadows(
             if link_exists {
                 fs::remove_file(&link_path)?;
             }
+            // What:     `symlink(executable, &link_path)?` writes the link's target as `executable`, the argument the
+            //           caller chose, and the trailing `?` stops the run with that error when the link cannot be made.
+            // Why:      The target is not this program's own path: `cli::link_into` hands the answer of
+            //           `surviving_target`, which is `<tool folder>/current/<program name>` when a `current` link leads to
+            //           this program, so the link names the path an upgrade leaves in place rather than the version
+            //           folder the next install of any checkout removes (issue 6772).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // symlinkSync(executable, linkPath);
+            // ```
             symlink(executable, &link_path)?;
             // What:     `if let Some(target_it_named) = dangling_target` runs the first arm when the entry named a file
             //           that is gone; `RepairedLink { ... }` builds the record of that repair, and `link_path.clone()`

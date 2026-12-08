@@ -24,6 +24,27 @@ its counts and clock times are invented to show the choice,
 and none is a measurement unless the section names its source.
 
 
+## Waits until the wrapper's split is finished: a rule on work held for a goal (recorded 2026-12-07T19:20:04-05:00)
+
+The owner said on 2026-12-07:
+"Make decisions yourself until after the split."
+So no question goes to the owner before the split is finished,
+and this one waits here.
+
+Work was held for the split once before,
+from 2026-11-25,
+and the hold ended with seven of the split's thirteen rounds not started and nobody told
+(`doc/planning/a-hold-placed-for-a-goal-lifts-only-when-a-command-reads-the-goal-as-reached.md`).
+The session now runs the split under the mechanism of that page.
+The question that waits is whether `AGENTS.md` gets this rule for every session,
+under a fresh code:
+
+"Work held for a goal waits on a command that reads the goal from the tree,
+never on merges;
+the hold lifts on its exit 0 or the owner's word,
+and the owner is told that turn."
+
+
 ## Veto open: the lock-holder records that already stand are drained by the wrapper's own pass (recorded 2026-12-05T01:44:46-05:00)
 
 This is a choice the coordinating session made itself,
@@ -3867,6 +3888,25 @@ a killed `--breaking` run's manifests;
 whether the trust line must name the publisher account.
 
 ## Choices the session made itself (non-destructive; say "undo" next to any of them)
+
+### The wrapper's oversized files wait for the move of its folders into child folders (taken 2026-12-07T17:14:34-05:00, veto open)
+
+Fourteen files under `package/git-policy/cli/src` stand over the 300-line budget,
+and a split of any of them inside a folder that holds child folders would add an allow-list line
+the owner's rule of 2026-11-25 forbids (the list only shrinks).
+A read-only round of 2026-12-07 ranked four ways;
+the session took its first,
+which keeps both rules:
+the layout plan's item 7 moves each source folder into its child folders first
+(`doc/planning/cli-git-source-layout-target-tree.md`,
+item 7,
+"One level of groups in the program"),
+which deletes about 62 allow-list lines,
+and the files then split with no new line.
+Not taken:
+an exception of about 20 lines the move would delete later;
+leaving the files as they are;
+splitting a file into a child folder of its own group folder.
 
 ### The wrapper reads root's scan file for its report first, then refuses a destroy without it (taken 2026-12-07T11:23:43-05:00, veto open)
 

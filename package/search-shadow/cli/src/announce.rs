@@ -45,8 +45,8 @@ use std::process::{
 /// which the announcement reports after adding its own line or section.
 use crate::child_exit::shell_exit_code;
 
-/// Imports the line a refused start prints,
-/// and the reason it describes.
+/// Imports the parts a refused start prints,
+/// and the reason they describe.
 use crate::refused_start::{
     RefusedStart,
     StartFault,
@@ -429,18 +429,20 @@ pub fn run_announced(
     // and the child carries the arrival marker with this tool's name (`shadow_identity.rs`).
     let vetted: Vetted = match vet(real, std::ffi::OsStr::new(name)) {
         Ok(checked) => checked,
-        // What:     `Err(refusal)` is the start check's refusal, printed as the one line this crate prints for it.
+        // What:     `Err(refusal)` is the start check's refusal, printed as the parts this crate prints for it.
         // Why:      The announcement needs a child, so this instance is still here to say what it found.
         Err(refusal) => {
             // What:     `RefusedStart { ... }` puts the tool a person typed, the program the lookup chose and the
-            // reason together, and `.line()` is the one text both start paths print.
+            // reason together, and `.parts()` is what both start paths print.
             // Why:      The spawn path and the exec path must read the same for the same fault.
             let refused: RefusedStart = RefusedStart {
                 tool: name.to_string(),
                 program: real.to_path_buf(),
                 fault: StartFault::from(refusal),
             };
-            eprintln!("{}", refused.line());
+            // What:     `refused.say()` writes every part of the refused start to standard error, each on its own line.
+            // Why:      A start that did not happen speaks in the same parts wherever it is met.
+            refused.say();
             return EXEC_FAILED_EXIT_CODE;
         }
     };
@@ -459,7 +461,9 @@ pub fn run_announced(
                     error,
                 },
             };
-            eprintln!("{}", refused.line());
+            // What:     `refused.say()` writes every part of the refused start to standard error, each on its own line.
+            // Why:      The exec path prints those same parts for the same fault.
+            refused.say();
             return EXEC_FAILED_EXIT_CODE;
         }
     };
