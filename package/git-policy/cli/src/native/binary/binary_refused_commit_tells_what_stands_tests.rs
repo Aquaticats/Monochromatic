@@ -48,6 +48,7 @@ use super::support::{
 use super::support_observation_bound::{
     PIPE_GRACE,
     draining,
+    line_bound_of,
 };
 use git_policy_cli::landing::service_messages::render;
 use git_policy_cli::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
@@ -261,9 +262,26 @@ fn shown(
     //       the child, so the bytes of the two streams arrive in one order.
     let (kept, _ended) = draining(read_end);
     let mut child: Child = spawn_owned(&mut command).expect("the wrapped commit starts");
-    let status: ExitStatus = child
-        .wait()
-        .expect("the wrapped commit ends within the bound its own line states");
+    // What: the bound the wrapped commit's own line states, read from that line.
+    // Why:  the commit runs under `timeout --signal=KILL 120`, and the wait below ends it at the figure its line
+    //       already carries rather than one typed here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = lineBoundOf(command).kept;
+    // ```
+    let bound: Duration = line_bound_of(&command).kept;
+    // What: `wait_within` waits for the wrapped commit under `bound` and ends it at that bound, answering its status.
+    // Why:  `Child::wait` waits with no end, and a commit that never answers would hold this control and the whole suite.
+    //       This control reads only the status here: the two streams arrive through the one pipe `draining` reads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const status = waitWithin(child, bound);
+    // ```
+    let status: ExitStatus =
+        git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within(child, bound)
+            .expect("the wrapped commit ends within the bound its own line states");
     let text: String = the_stream_settled(&kept);
     return Shown {
         code: status.code(),

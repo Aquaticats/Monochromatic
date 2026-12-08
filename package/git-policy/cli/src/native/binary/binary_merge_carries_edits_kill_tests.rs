@@ -48,6 +48,7 @@ use super::support::{
     git,
     observe,
     spawn_owned,
+    supervised_wait,
 };
 use git_policy_cli::transaction::transaction_phase::PHASE_SIGNAL_VARIABLE;
 use std::os::unix::process::ExitStatusExt;
@@ -138,9 +139,38 @@ fn killed_at_occurrence(
     let markers: PathBuf = fixture.root.join(format!("markers-{stem}"));
     std::fs::create_dir(&markers).expect("marker directory");
     let signal: String = format!("{phase}:kill:{}", markers.display());
-    let output: Output = wrapped_commit(fixture, repo, &["merge", "--no-edit", "feature"])
-        .env(PHASE_SIGNAL_VARIABLE, signal)
-        .output()
+    // What: the wrapped merge as this control built it, kept in a name so its own line can be read for the wait's bound.
+    // Why:  the wait below must keep the bound the command's line states (`timeout --signal=KILL 120`), and reading the
+    //       line is how that figure is derived rather than typed a second time.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = wrappedCommit(['merge', '--no-edit', 'feature']).env(PHASE_SIGNAL_VARIABLE, signal);
+    // ```
+    let mut command: Command = wrapped_commit(fixture, repo, &["merge", "--no-edit", "feature"]);
+    command.env(PHASE_SIGNAL_VARIABLE, signal);
+    // What: the bound the merge's own line states, read from that line.
+    // Why:  a wait that ended at another figure would report a bound the line never made, and a typed number is the
+    //       figure this crate refuses to invent for a control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = lineBoundOf(command).kept;
+    // ```
+    let bound: Duration = super::support_observation_bound::line_bound_of(&command).kept;
+    // What: `output_of_within_bound` runs the wrapped merge on this thread and ends it at `bound`.
+    // Why:  `Command::output` waits with no end, so a merge that never answers holds the suite; the signal the control
+    //       planted arrives long before the bound, and the asserts below read the ending it left.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = outputOfWithinBound(command, bound);
+    // ```
+    let output: Output =
+        git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound(
+            &mut command,
+            bound,
+        )
         .expect("the merge starts");
     assert!(
         output.status.signal() == Some(9) || output.status.code() == Some(137),
@@ -265,7 +295,18 @@ impl Paused {
     ) -> Output {
         std::fs::write(self.markers.join(format!("{phase}.release")), b"")
             .expect("the release file");
-        return self.child.wait_with_output().expect("the merge ends");
+        // What: `supervised_wait` waits for the merge under the bound the whole harness keeps (`SHARED.backstop`,
+        //       600 s) and reads both of its pipes on threads of its own.
+        // Why:  `wait_with_output` waits for the child with no end, and a merge whose release never arrived would hold the
+        //       whole suite instead of failing this control by name. The three shapes the round names do not fit here: the
+        //       command cannot be rebuilt and given to `output_of_within_bound` because this control started the merge and
+        //       drives it through markers, and `wait_within` answers the status alone while the asserts read the bytes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return supervisedWait(self.child, EMPTY_INPUT, () => {});   // throws when the bound ended the merge
+        // ```
+        return supervised_wait(self.child, &[], || {});
     }
 }
 

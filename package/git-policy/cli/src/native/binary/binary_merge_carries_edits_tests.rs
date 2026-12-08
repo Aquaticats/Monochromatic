@@ -33,11 +33,12 @@ use super::commit::{
 };
 use super::support::{
     Fixture,
+    NATIVE_GIT_BOUND_SECONDS,
     Observed,
-    direct,
     executable,
     fixture,
     git,
+    native_git_within,
     observe,
     repository,
     without_wait_notices,
@@ -197,11 +198,12 @@ pub(super) fn head_object(
     repo: &Path,
     path: &str,
 ) -> String {
-    let output = direct(fixture)
-        .current_dir(repo)
-        .args(["rev-parse", "--quiet", "--verify", &format!("HEAD:{path}")])
-        .output()
-        .expect("the oracle starts");
+    let output: std::process::Output = native_git_within(
+        fixture,
+        repo,
+        &["rev-parse", "--quiet", "--verify", &format!("HEAD:{path}")],
+        NATIVE_GIT_BOUND_SECONDS,
+    );
     return String::from_utf8_lossy(output.stdout.as_slice())
         .trim()
         .to_owned();
@@ -288,11 +290,12 @@ pub(super) fn assert_merged(
     );
     assert_eq!(records(repo), "", "{label}: no merge record is left");
     assert_eq!(side_refs(fixture, repo), "", "{label}: no side ref is left");
-    let fsck = direct(fixture)
-        .current_dir(repo)
-        .args(["fsck", "--strict", "--no-dangling"])
-        .output()
-        .expect("fsck starts");
+    let fsck: std::process::Output = native_git_within(
+        fixture,
+        repo,
+        &["fsck", "--strict", "--no-dangling"],
+        NATIVE_GIT_BOUND_SECONDS,
+    );
     assert!(
         fsck.status.success(),
         "{label}: git fsck: {}",

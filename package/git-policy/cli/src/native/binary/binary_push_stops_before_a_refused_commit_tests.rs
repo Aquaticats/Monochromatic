@@ -26,10 +26,11 @@ use super::commit::remove_settled;
 use super::support::{
     Fixture,
     FixtureService,
+    NATIVE_GIT_BOUND_SECONDS,
     Observed,
-    direct,
     fixture,
     git,
+    native_git_within,
     observe,
     repository,
     run_wrapped,
@@ -313,10 +314,11 @@ fn remote_has(
     setup: &Setup,
     commit: &str,
 ) -> bool {
-    let asked: std::process::Output = direct(&setup.fixture)
-        .current_dir(setup.remote.as_path())
-        .args(["cat-file", "-e", format!("{commit}^{{commit}}").as_str()])
-        .output()
-        .expect("real Git answers");
+    let asked: std::process::Output = native_git_within(
+        &setup.fixture,
+        setup.remote.as_path(),
+        &["cat-file", "-e", format!("{commit}^{{commit}}").as_str()],
+        NATIVE_GIT_BOUND_SECONDS,
+    );
     return asked.status.success();
 }
