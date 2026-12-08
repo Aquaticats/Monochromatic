@@ -76,6 +76,25 @@ export type StandingLiftedPackage = {
 };
 
 /**
+ One library the plan lifts, with the folder its crate would stand in and whether a manifest that declares a package is
+ there.
+ */
+type AskedPackage = {
+  /**
+   The library's job name.
+   */
+  readonly library: string;
+  /**
+   Absolute path of the folder its crate would stand in.
+   */
+  readonly packageFolder: string;
+  /**
+   Whether a manifest at that folder stands and declares a package.
+   */
+  readonly stands: boolean;
+};
+
+/**
  Every library the plan lifts whose package stands, with the two layout allow lists each owes.
 
  A library the plan lifts whose package folder holds no manifest that declares a package is left out: no lift has put a
@@ -100,7 +119,7 @@ export async function standingLiftedPackagesOf(
   /**
    Each library with the folder its crate would stand in, and whether a manifest that declares a package stands there.
    */
-  const asked = await Promise.all(lifted.map(async function askedOf(library) {
+  const asked: readonly AskedPackage[] = await Promise.all(lifted.map(async function askedOf(library) {
     /**
      The folder the library's crate stands in, which the plan gives as `package/<job>/core-rust`.
      */

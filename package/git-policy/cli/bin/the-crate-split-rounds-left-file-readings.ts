@@ -66,7 +66,7 @@ type PackageListReading = {
 /**
  Read the list one layout rule owes for each lifted package whose manifest stands.
 
- @param context - repository root the packages are read from
+ @param root - repository root the packages are read from
 
  @param listOf - which of a standing package's two lists this rule reads
 
@@ -301,10 +301,17 @@ export async function roundThree({ root, }: ReadingContext,): Promise<RoundReadi
     listOf: fileRuleListOf,
   },);
   /**
-   The package lists that stand, and the packages whose list is not there.
+   The package lists that stand and were read.
    */
   const read = listsThatStand({ lists: packageLists, },);
+  /**
+   The packages whose list the rule owes and no file stands at.
+   */
   const missing = listsThatAreMissing({ lists: packageLists, },);
+  /**
+   Every entry the read package lists hold.
+   */
+  const packageEntries = entriesOfTheLists({ lists: read, },);
   /**
    The file loops the read package lists tolerate, each with the library whose list holds it.
    */
@@ -314,6 +321,10 @@ export async function roundThree({ root, }: ReadingContext,): Promise<RoundReadi
         return `${one.library}: ${entry}`;
       },);
   },);
+  /**
+   Every file loop the lists read tolerate, the program's and the packages'.
+   */
+  const everyLoop = loops.length + packageLoops.length;
   /**
    The line's one sentence, clause by clause: the program's list, the package lists that were read, and the package whose
    list is not there.
@@ -331,7 +342,7 @@ export async function roundThree({ root, }: ReadingContext,): Promise<RoundReadi
         return one.list;
       },)
         .join(', ',)
-    }, holding ${String(entriesOfTheLists({ lists: read, },).length,)} entries, ${
+    }, holding ${String(packageEntries.length,)} entries, ${
       packageLoops.length === 0
         ? 'none of them a file loop'
         : `${String(packageLoops.length,)} of them file loops: ${firstFew(packageLoops,)}`
@@ -345,7 +356,7 @@ export async function roundThree({ root, }: ReadingContext,): Promise<RoundReadi
   return {
     number: 3,
     round: 'split-loop-breaks',
-    done: (loops.length + packageLoops.length) === 0 && missing.length === 0,
+    done: (everyLoop === 0) && (missing.length === 0),
     read: {
       count: 1 + read.length,
       noun: 'file',
@@ -393,14 +404,21 @@ export async function roundNine({ root, }: ReadingContext,): Promise<RoundReadin
     listOf: folderRuleListOf,
   },);
   /**
-   The package lists that stand, and the packages whose list is not there.
+   The package lists that stand and were read.
    */
   const read = listsThatStand({ lists: packageLists, },);
+  /**
+   The packages whose list the rule owes and no file stands at.
+   */
   const missing = listsThatAreMissing({ lists: packageLists, },);
   /**
    Every entry the read package lists hold, each of which this rule counts as one finding.
    */
   const packageEntries = entriesOfTheLists({ lists: read, },);
+  /**
+   Every finding the lists read tolerate, the program's and the packages'.
+   */
+  const everyFinding = entries.length + packageEntries.length;
   /**
    The line's one sentence, clause by clause: the program's list, the package lists that were read, and the package whose
    list is not there.
@@ -426,7 +444,7 @@ export async function roundNine({ root, }: ReadingContext,): Promise<RoundReadin
   return {
     number: 9,
     round: 'split-folder-lists-and-links',
-    done: (entries.length + packageEntries.length) === 0 && missing.length === 0,
+    done: (everyFinding === 0) && (missing.length === 0),
     read: {
       count: 1 + read.length,
       noun: 'file',
