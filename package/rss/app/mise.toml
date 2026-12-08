@@ -37,7 +37,8 @@ extends = "format:oxlint"
 
 [tasks."lint:types"]
 extends = "lint:types"
-depends = ["build:js:node"]
+# The unit test files import the built entry, so this check answers for what was last built: a caller that needs it fresh runs
+# `buildAndLint:types`, whose `build` reaches `build:js:node` through `build:js`; this check builds nothing itself.
 
 [tasks."buildAndLint:types"]
 extends = "buildAndLint:types"

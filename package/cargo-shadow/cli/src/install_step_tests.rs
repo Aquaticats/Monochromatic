@@ -15,6 +15,7 @@ use crate::cargo_run::{
     CargoOutcome,
     CargoRunner,
 };
+use crate::git_base::LockBaseRead;
 use crate::http::RegistryError;
 use crate::install_step::{
     StepOutcome,
@@ -535,8 +536,8 @@ fn step_with_base(
         // ```
         // `.clone()`: an independent owned copy.
         // Constructor `Box::new(`: an empty owned collection or a boxed value.
-        return Ok(Box::new(move |_dir: &str| -> String {
-            return held.clone();
+        return Ok(Box::new(move |_dir: &str| -> LockBaseRead {
+            return LockBaseRead::Text(held.clone());
         }));
     };
     // `Some`: the present or the absent value of an `Option`.
