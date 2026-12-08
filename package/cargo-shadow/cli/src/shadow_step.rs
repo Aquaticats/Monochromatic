@@ -866,6 +866,10 @@ pub fn before_cargo(arguments: &[OsString]) -> Option<Preflight> {
 /// Why:
 /// The decision whether a refusal stops the command is the one place the owner's rule of 2026-11-03 lives,
 /// and a function of the outcome alone can be tested without a registry.
+/// A skip that carries a line is printed here,
+/// because the line is all the shim does with it:
+/// the command still runs as typed,
+/// and nothing about it changes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -877,6 +881,14 @@ pub fn preflight_of(outcome: StepOutcome) -> Option<Preflight> {
         StepOutcome::Failed(message) => return Some(Preflight::Failed(message)),
         // `Some`: the present or the absent value of an `Option`.
         StepOutcome::Refused(message) => return Some(Preflight::Refused(message)),
+        // A skip a person must read: the step checked nothing for this crate. It is said on standard error, where the
+        // other lines for a person go, and never on a channel a caller parses; the user's command follows unchanged.
+        StepOutcome::SkippedWithALine(line) => {
+            // Macro `eprintln!`: builds or prints text (or a list) from a template.
+            eprintln!("{WARNING_LEAD}{line}");
+            // `None`: the present or the absent value of an `Option`.
+            return None;
+        }
         StepOutcome::Updated {
             crate_dir,
             added,

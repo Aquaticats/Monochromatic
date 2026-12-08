@@ -1,22 +1,4 @@
 {
-  "native/dependent_version/dependent_version_fixture_cases.rs": {
-    "crate": "dependent-version-bump-check",
-    "folder": "planning_version_bumps_of_dependents",
-    "file": "dependent_version_fixture_cases",
-    "why": "It is test-only and evaluates one differential case with the native planner, and the planning data names its crate as this library's."
-  },
-  "native/dependent_version/dependent_version_fixture_json.rs": {
-    "crate": "dependent-version-bump-check",
-    "folder": "planning_version_bumps_of_dependents",
-    "file": "dependent_version_fixture_json",
-    "why": "It is test-only and reads differential fixtures and writes their canonical results, and the planning data names its crate as this library's."
-  },
-  "native/dependent_version/dependent_version_fixture_output.rs": {
-    "crate": "dependent-version-bump-check",
-    "folder": "planning_version_bumps_of_dependents",
-    "file": "dependent_version_fixture_output",
-    "why": "It is test-only and renders the planner's results as the incumbent's texts, and the planning data names its crate as this library's."
-  },
   "native/dependent_version/dependent_version_test_support.rs": {
     "crate": "dependent-version-bump-check",
     "folder": "planning_version_bumps_of_dependents",
