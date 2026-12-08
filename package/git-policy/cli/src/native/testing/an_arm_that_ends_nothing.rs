@@ -30,7 +30,7 @@ use crate::worktree_clone_forced_removal::forced_arm_numbers::{
     RELEASE_ASK_PAUSE,
     the_release_wait,
 };
-use crate::worktree_clone_forced_removal::the_values_the_intent_travels_with::{
+use crate::worktree_clone_forced_removal::the_holders_a_force_ends::{
     the_callers_property,
     the_force_property,
 };

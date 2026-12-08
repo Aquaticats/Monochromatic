@@ -41,11 +41,11 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_binding_record::registration_home::home_folder;
 use crate::worktree_clone_forced_removal::the_holders_a_force_ends::the_state_the_sentence_names;
-use crate::worktree_clone_forced_removal::the_refusals_before_the_clone_leaves_its_slot::the_refusal_before_the_unmount;
-use crate::worktree_clone_forced_removal::the_values_the_intent_travels_with::{
+use crate::worktree_clone_forced_removal::the_holders_a_force_ends::{
     the_callers_property,
     the_force_property,
 };
+use crate::worktree_clone_forced_removal::the_refusals_before_the_clone_leaves_its_slot::the_refusal_before_the_unmount;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
     DatasetReader,
     ListedChild,

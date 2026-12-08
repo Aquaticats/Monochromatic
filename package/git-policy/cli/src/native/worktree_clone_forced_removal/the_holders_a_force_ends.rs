@@ -76,10 +76,20 @@ use crate::foundation::the_holders_a_forced_removal_hands_over::{
     WhatTheRemovalChangedBeforeTheRefusal,
     WhereTheActWasMade,
 };
+use crate::worktree_clone_forced_removal::caller_property::{
+    THE_BOOTS_RECORD,
+    caller_property_value,
+    force_property_value,
+    the_requester_of_this_process_reading,
+};
 use crate::worktree_clone_forced_removal::forced_arm_numbers::TimeoutWindow;
 use crate::worktree_clone_forced_removal::forced_arm_numbers::{
     RELEASE_ASK_PAUSE,
     the_release_wait,
+};
+use crate::worktree_clone_forced_removal::forced_removal_words::{
+    CALLER_PROPERTY,
+    FORCE_PROPERTY,
 };
 use crate::worktree_clone_forced_removal::the_act_the_removal_asks_for::make_the_act;
 use crate::worktree_clone_forced_removal::the_detached_child::THE_RECORDS_ROOT;
@@ -93,10 +103,6 @@ use crate::worktree_clone_forced_removal::the_refusal_sentences::WhatTheRemovalH
 use crate::worktree_clone_forced_removal::the_unit_a_two_force_removal_reads::{
     TheCommandOwnLine,
     the_command_own_line,
-};
-use crate::worktree_clone_forced_removal::the_values_the_intent_travels_with::{
-    the_callers_property,
-    the_force_property,
 };
 use crate::worktree_clone_forced_removal::the_weighing_the_act_makes::TheActTheArmMakes;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
@@ -424,6 +430,157 @@ impl TheHoldersAForceEnds for TheForcedArmThisBuildHas {
     ) -> Result<NvList, String> {
         return the_force_property(nonce);
     }
+}
+
+/// What:
+///  The caller property one `unmount` intent travels with,
+///  built from this process's own identity under the intent's nonce.
+/// Why:
+///  The handler proves the named process is alive before every signal and every unmount,
+///  so the value must name the process that carries the request,
+///  which is the command that writes the intent and waits for the receipt.
+///  The process is this build's own,
+///  and the boot is the kernel's own file,
+///  because a value naming a process that has gone is one the handler declines,
+///  filing `caller-gone`.
+///
+/// # Throws
+/// This process's own record, its parent's, or the boot's own file could not be read,
+/// in the sentence a person reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const properties: NvList = theCallersProperty(nonce);   // throws
+/// ```
+pub(crate) fn the_callers_property(nonce: &str) -> Result<NvList, String> {
+    return the_callers_property_read_under(
+        nonce,
+        Path::new(THE_RECORDS_ROOT),
+        Path::new(THE_BOOTS_RECORD),
+    );
+}
+
+/// What:
+///  The same caller property,
+///  with the process table and the boot file a caller states.
+/// Why:
+///  A control points both at fixtures,
+///  so no control reads this machine's own processes or its boot identifier,
+///  and the entry above names the kernel's own two places.
+///
+/// # Throws
+/// The identity read's refusal,
+/// in the sentence a removal stops on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const properties: NvList = theCallersPropertyReadUnder(nonce, table, bootFile);   // throws
+/// ```
+pub(crate) fn the_callers_property_read_under(
+    nonce: &str,
+    records_root: &Path,
+    boot_path: &Path,
+) -> Result<NvList, String> {
+    // What: the intent's nonce read back into the type the value's builder takes.
+    // Why:  the value carries the nonce the intent is written under, and no fresh one, so a handler's comparison of the three holds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const requestNonce: RequestNonce = aNonce(nonce);
+    // ```
+    let request_nonce: RequestNonce = a_nonce(nonce)?;
+    // What: this process's own number, which is the process the handler proves is alive.
+    // Why:  the command writes the intent and waits for its receipt, so its own number is the one a handler can check before every unmount.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const mine: number = process.pid;
+    // ```
+    //
+    // SAFETY: `getpid` takes no argument, cannot fail, and reads one number.
+    let mine: i32 = unsafe { libc::getpid() };
+    // What: the identity the caller's value carries, read from the records under the places a caller states.
+    // Why:  a value that names a process which has gone proves nothing, so a read that failed is taken as the refusal it is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const requester: CallerIdentity = theRequesterOfThisProcessReading(requestNonce, recordsRoot, bootPath, mine);   // throws
+    // ```
+    let requester = the_requester_of_this_process_reading(request_nonce, records_root, boot_path, mine)
+        .map_err(|refusal| {
+            return format!(
+                "the caller property this removal's unmount intent travels with could not be written, because the identity of the process that asked could not be read: {refusal}"
+            );
+        })?;
+    // What: the list holding the one value, under the name a handler reads it at.
+    // Why:  a value under another name reaches no handler, and the name is spelled once in `forced_removal_words.rs`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [{ name: CALLER_PROPERTY, value: callerPropertyValue(requester) }];
+    // ```
+    let mut properties: NvList = NvList::new();
+    properties.add_str(CALLER_PROPERTY, caller_property_value(&requester).as_str());
+    return Ok(properties);
+}
+
+/// What:
+///  The force property one `unmount` intent travels with,
+///  which is the version word and the nonce alone.
+/// Why:
+///  Only a removal of two forces writes this word,
+///  because the forced act is its only reader,
+///  and the word says a force was given and nothing else.
+///
+/// # Throws
+/// The nonce is not the grammar's,
+/// in the sentence a person reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const properties: NvList = theForceProperty(nonce);   // throws
+/// ```
+pub(crate) fn the_force_property(nonce: &str) -> Result<NvList, String> {
+    // What: the nonce read back into the type the force word's builder takes.
+    // Why:  a text no intent could carry must refuse here rather than become a word no handler reads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const requestNonce: RequestNonce = aNonce(nonce);
+    // ```
+    let request_nonce: RequestNonce = a_nonce(nonce)?;
+    // What: the list holding the one word, under the name a handler reads it at.
+    // Why:  the forced act finds the word by this name and nowhere else.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [{ name: FORCE_PROPERTY, value: forcePropertyValue(requestNonce) }];
+    // ```
+    let mut properties: NvList = NvList::new();
+    properties.add_str(
+        FORCE_PROPERTY,
+        force_property_value(&request_nonce).as_str(),
+    );
+    return Ok(properties);
+}
+
+/// What:
+///  The sentence one nonce a request must carry could not be read answers.
+/// Why:
+///  Both values carry the intent's nonce,
+///  and a removal stops on this sentence rather than writing a value no handler would match.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const nonce: RequestNonce = aNonce(text);   // throws
+/// ```
+fn a_nonce(text: &str) -> Result<RequestNonce, String> {
+    return RequestNonce::parse(text).map_err(|refusal| {
+        return format!(
+            "the request's own nonce could not be read back from the intent it belongs to, so no value was written: {}",
+            refusal.message()
+        );
+    });
 }
 
 /// Controls stay out of the release executable.

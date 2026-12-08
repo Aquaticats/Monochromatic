@@ -77,10 +77,6 @@
 //! - `caller_property.rs`:
 //!   the caller property and the force property,
 //!   their values and their reading.
-//! - `the_values_the_intent_travels_with.rs`:
-//!   the two values one `unmount` intent travels with,
-//!   built from this process's own identity under the intent's nonce,
-//!   and the sentence a read that could not be made answers.
 //! - `caller_chain_walk.rs`:
 //!   the walk from the command to the first process,
 //!   the two checks each step makes,
@@ -381,10 +377,6 @@ pub mod process_session_record;
 
 /// The caller property and the force property.
 pub mod caller_property;
-
-/// The two values one `unmount` intent travels with,
-/// built from this process's own identity under the intent's nonce.
-pub mod the_values_the_intent_travels_with;
 
 /// The walk to the first process,
 /// and the ancestors the request records.

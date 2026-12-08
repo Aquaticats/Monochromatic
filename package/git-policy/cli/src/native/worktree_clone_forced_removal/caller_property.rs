@@ -67,6 +67,10 @@ use crate::worktree_clone_mount_protocol::request_nonce::{
 use crate::worktree_clone_unmount::staging_calls::BOOT_ID_PATH;
 use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
 
+/// The path the kernel prints its boot identifier into,
+/// which every caller's value carries and a control replaces with a fixture's file.
+pub(crate) const THE_BOOTS_RECORD: &str = BOOT_ID_PATH;
+
 /// The longest caller value the grammar admits,
 /// in bytes:
 /// `v1:`,
@@ -487,10 +491,12 @@ pub(crate) fn the_requester_of_this_process(
     proc_root: &std::path::Path,
     number: i32,
 ) -> Result<CallerIdentity, OwnIdentityRefusal> {
+    // What: the release's own boot file, which no caller outside this file spells again.
+    // Why:  every caller of this entry reads the machine it runs on, and a control reads the other entry.
     return the_requester_of_this_process_reading(
         nonce,
         proc_root,
-        std::path::Path::new(BOOT_ID_PATH),
+        std::path::Path::new(THE_BOOTS_RECORD),
         number,
     );
 }
@@ -548,8 +554,9 @@ pub(crate) fn the_requester_of_this_process_reading(
         started: record.started,
         parent: record.parent,
         parent_started: parent.started,
-        // What: the boot identifier, read from the file the caller names.
-        // Why:  a value written without the boot it ran in proves nothing to a handler on another boot.
+        // What: the boot identifier, read from the file the caller names through the plain reader.
+        // Why:  a value written without the boot it ran in proves nothing to a handler on another boot,
+        //  and a plain read opens without blocking, which `source_guard` keeps every release read to.
         boot: crate::foundation::plain_file::read_plain_text(boot_path)
             .map(|text| return text.trim().to_string())
             .map_err(|error| {
