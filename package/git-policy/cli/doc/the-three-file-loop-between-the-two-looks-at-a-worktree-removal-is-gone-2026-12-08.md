@@ -122,12 +122,12 @@ and each ran in its own `systemd-run --user --scope --slice=agent-work.slice` sc
   and `12585 tests run: 12585 passed (1 slow), 61 skipped` after it
 - the whole executable target,
   `native:rented:test:binary` with no filter,
-  twice:
+  once before the last merge and once after it:
   exit 100 both times,
   `1557 tests run: 1551 passed (4 slow), 6 failed, 4 skipped` and then
   `1557 tests run: 1553 passed (5 slow), 4 failed, 4 skipped`,
   and the reds are the fault-tracing and the pruned-content controls,
-  a family that loses a different member in each run of the same code
+  a family whose code neither run compiled differently and that lost a different member in each run
 - `worktree::worktree_removal_a_worktree_inside_keeps_the_outer_one::`:
   4 tests,
   all passing
