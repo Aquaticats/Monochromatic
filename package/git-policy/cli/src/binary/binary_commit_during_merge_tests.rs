@@ -34,12 +34,6 @@ use super::service_commit::{
     through_service,
     through_service_with,
 };
-use super::support::{
-    Fixture,
-    fixture,
-    git,
-    repository,
-};
 /// The full pipe nobody drains,
 /// the bytes it still holds and the bounded wait for a command given one.
 use super::support_a_full_standard_error::{
@@ -47,6 +41,12 @@ use super::support_a_full_standard_error::{
     pending_bytes,
     started_on_a_full_pipe,
     wait_bounded,
+};
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_service::Fixture;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    repository,
 };
 use std::ffi::OsStr;
 /// The descriptor whose waiting bytes a control counts.
@@ -212,7 +212,7 @@ fn during_a_conflicted_merge_an_unrelated_path_lands_and_the_conflict_is_carried
         &repo,
         &["commit", "--quiet", "--all", "--message=main"],
     );
-    let merged = super::support::direct(&fixture)
+    let merged = crate::support_native_git_command::direct(&fixture)
         .current_dir(&repo)
         .args(["merge", "--no-edit", "other"])
         .output()
@@ -294,7 +294,7 @@ fn a_commit_naming_a_conflicted_path_lands_with_its_markers_and_warns() {
         &repo,
         &["commit", "--quiet", "--all", "--message=main"],
     );
-    let merged = super::support::direct(&fixture)
+    let merged = crate::support_native_git_command::direct(&fixture)
         .current_dir(&repo)
         .args(["merge", "--no-edit", "other"])
         .output()
@@ -393,7 +393,7 @@ fn conflicted_merge_with_attributes(
         &repo,
         &["commit", "--quiet", "--all", "--message=main"],
     );
-    let merged = super::support::direct(fixture)
+    let merged = crate::support_native_git_command::direct(fixture)
         .current_dir(&repo)
         .args(["merge", "--no-edit", "other"])
         .output()

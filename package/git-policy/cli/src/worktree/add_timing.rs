@@ -46,9 +46,6 @@ use crate::foundation::wrapper_names_old_and_new::WORKTREE_ADD_TIMING_LOG;
 use crate::process::quiet_ledger::drain;
 use crate::worktree::add_timing_record::Recorder;
 use crate::worktree::add_timing_steps::TAG;
-/// Whether a global Git option is followed by its value,
-/// which the step name of a Git run reads.
-pub(crate) use crate::worktree::add_timing_steps::option_takes_value;
 use crate::worktree::add_timing_steps::{
     ACTIVE,
     NOTICE,

@@ -59,11 +59,6 @@ use crate::subvolume::subvolume_index_file_rewrite_and_install::{
     remove_if_same_file,
     rewrite_and_install,
 };
-pub(crate) use crate::subvolume::subvolume_index_file_stat_fields::{
-    fields_of,
-    matches_stored,
-    matches_stored_exactly,
-};
 use crate::subvolume::subvolume_lock::is_ours;
 use std::os::unix::fs::MetadataExt;
 use std::path::{

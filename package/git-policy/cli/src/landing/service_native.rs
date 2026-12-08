@@ -37,7 +37,7 @@ use crate::commit::commit_args::{
 use crate::commit::commit_build_part_durations::BuildPartClock;
 /// The private index this module's child reads,
 /// and the question asked before it starts.
-use crate::commit::commit_index::the_private_index_or_refuse;
+use crate::commit::commit_index_listings::the_private_index_or_refuse;
 use crate::commit::commit_preparation::{
     PreparationRequest,
     read_prepared_commit,

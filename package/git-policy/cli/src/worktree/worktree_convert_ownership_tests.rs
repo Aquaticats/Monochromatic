@@ -6,16 +6,14 @@
 
 use super::*;
 use crate::subvolume::subvolume_lock::acquire;
-use crate::subvolume::subvolume_test_support::{
-    PlainPlatform,
+use crate::subvolume::subvolume_test_support_fixtures::{
     backdate,
     checkout_with_worktree,
 };
+use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
+use crate::testing::disposable_test_folders::remove;
 use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
-use crate::testing::test_support::{
-    git,
-    remove,
-};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::worktree::worktree_convert_candidate::inspect;
 use crate::worktree::worktree_convert_inspection::converting_path;
 use crate::worktree::worktree_convert_journal::CLAIM_PREFIX;
@@ -356,9 +354,10 @@ fn a_dead_owners_claim_is_replaced_and_a_live_owners_claim_stops_the_conversion(
     let platform: PlainPlatform = PlainPlatform::new();
     let admin: PathBuf = admin_of(worktree.as_path());
     let prefix: &std::ffi::OsStr = std::ffi::OsStr::new(CLAIM_PREFIX);
-    let mut other: std::process::Child =
-        crate::testing::test_support::spawn_owned(std::process::Command::new("sleep").arg("30"))
-            .expect("sleep");
+    let mut other: std::process::Child = crate::testing::test_process_owner::spawn_owned(
+        std::process::Command::new("sleep").arg("30"),
+    )
+    .expect("sleep");
     let other_pid: i64 = i64::from(other.id());
     let birth: String = process_birth_identity(other_pid)
         .expect("identity")
@@ -407,7 +406,7 @@ fn a_dead_owners_claim_is_replaced_and_a_live_owners_claim_stops_the_conversion(
 /// nothing needs it.
 #[test]
 fn a_failed_proof_gives_the_index_lock_back() {
-    use crate::subvolume::subvolume_test_support::Hooked;
+    use crate::subvolume::subvolume_test_support_hooked_platform::Hooked;
     let (parent, _root, worktree) = quiet_worktree("ownership-failed-proof");
     let watched: PathBuf = worktree.clone();
     let platform: Hooked = Hooked::new(Box::new(move |call: u32| {
@@ -478,9 +477,10 @@ fn a_conversion_is_refused_while_the_main_checkout_is_being_migrated() {
     // The stand-in must outlive this test however slow the host is: the conversion reads the claim's owner when it looks
     // at it, and a stand-in that has ended by then makes the claim stale, so the conversion is not refused. Five minutes is
     // six times the longest run seen on a loaded host, and the process group is ended with the test thread anyway.
-    let mut migration: std::process::Child =
-        crate::testing::test_support::spawn_owned(std::process::Command::new("sleep").arg("300"))
-            .expect("sleep");
+    let mut migration: std::process::Child = crate::testing::test_process_owner::spawn_owned(
+        std::process::Command::new("sleep").arg("300"),
+    )
+    .expect("sleep");
     let pid: i64 = i64::from(migration.id());
     let birth: String = process_birth_identity(pid)
         .expect("identity")

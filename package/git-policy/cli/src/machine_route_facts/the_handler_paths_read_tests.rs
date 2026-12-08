@@ -34,7 +34,7 @@ use crate::health::doctor_zfs_route::check_outcome::{
 /// What one look at a path answered.
 use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::PathState;
 /// One fixture folder of this call's own.
-use crate::testing::test_support::fixture;
+use crate::testing::disposable_test_folders::fixture;
 /// The account this process runs as.
 use crate::worktree_clone_add_route::add_grants::this_account;
 /// The owner and mode bits a fixture's files are given.

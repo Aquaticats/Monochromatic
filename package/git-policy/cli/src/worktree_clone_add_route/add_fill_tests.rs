@@ -8,7 +8,7 @@
 
 use super::the_restore_still_runs;
 use crate::subvolume::fs_beneath_identity::identity_at;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

@@ -26,7 +26,7 @@
 use crate::landing::service_claim_renewal::HeldClaims;
 use crate::landing::service_work_acceptable_records_and_claims::is_acceptable;
 use crate::landing::service_work_handlers_and_verdicts::WorkHandlers;
-use crate::landing::service_work_storage_awaited::still_held_awaiting;
+use crate::landing::service_work_storage_claims_awaited::still_held_awaiting;
 use crate::landing::work_item_record::Claimed;
 use crate::landing::work_item_state_directories_and_claim_names::{
     DONE,
@@ -136,7 +136,7 @@ async fn settle(
     item: Claimed,
     state: &'static str,
 ) -> Option<HeldClaims> {
-    return crate::landing::service_work_storage_awaited::settle_all_awaiting(
+    return crate::landing::service_work_storage_claims_awaited::settle_all_awaiting(
         held,
         work_dir,
         vec![item],

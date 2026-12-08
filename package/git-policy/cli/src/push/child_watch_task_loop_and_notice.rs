@@ -74,7 +74,7 @@ pub(crate) async fn watch_loop(
         std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::AfterTheStop>,
     >,
     mut stop: Option<StopArm>,
-    root_pin: crate::push::child_watch_clock_marks_and_stopping::RootPin,
+    root_pin: crate::push::child_watch_signalling_only_the_child_that_was_started::RootPin,
 ) {
     let expired: &AtomicBool = flags.expired.as_ref();
     let stoppable: &AtomicBool = flags.stoppable.as_ref();
@@ -152,7 +152,7 @@ pub(crate) async fn watch_loop(
         if waited >= ceiling {
             // The status a wait already collected decides: a root the pin reports gone has ended, and reporting it as ended at
             //  its ceiling would turn a finished step into a failed one (the fourth review's finding 2).
-            if !crate::push::child_watch_clock_marks_and_stopping::the_root_is_still_there(
+            if !crate::push::child_watch_signalling_only_the_child_that_was_started::the_root_is_still_there(
                 &root_pin,
             ) {
                 // The wait is over, so it ends here as its own thread's end mark would: the loop then waits for the next mark.
@@ -174,7 +174,7 @@ pub(crate) async fn watch_loop(
         };
         if quiet && stoppable.load(Ordering::Acquire) {
             // The same answer decides here: a step that ended before its quiet window has a status, and a stop does not replace it.
-            if !crate::push::child_watch_clock_marks_and_stopping::the_root_is_still_there(
+            if !crate::push::child_watch_signalling_only_the_child_that_was_started::the_root_is_still_there(
                 &root_pin,
             ) {
                 // As above: a wait that is over ends, so the loop waits for a mark rather than judging a child that has gone again.
@@ -326,7 +326,7 @@ async fn end_for_the_stop(
         std::sync::Arc<dyn crate::push::child_watch_clock_marks_and_stopping::AfterTheStop>,
     >,
     incoming: &mut UnboundedReceiver<Mark>,
-    root_pin: &crate::push::child_watch_clock_marks_and_stopping::RootPin,
+    root_pin: &crate::push::child_watch_signalling_only_the_child_that_was_started::RootPin,
 ) {
     stopped.store(true, Ordering::Release);
     marks.end();
