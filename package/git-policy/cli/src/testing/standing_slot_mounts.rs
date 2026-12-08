@@ -27,13 +27,15 @@
 //! ```
 
 use crate::subvolume::fs_mount_options::MountFacts;
-use crate::worktree_clone_mount_handler::sweep_one_clone::{
-    LiveMountTableSource,
+use crate::worktree_clone_mount_handler::sweep_standing_mount_source::{
     MountSourceAnswer,
     MountSourceByNumber,
-    MountTableSource,
 };
 use crate::worktree_clone_mount_handler::sweep_standing_mounts::LiveStandingMounts;
+use crate::worktree_clone_mount_handler::sweep_standing_mounts_kernel_table::{
+    LiveMountTableSource,
+    MountTableSource,
+};
 use std::os::unix::ffi::OsStrExt;
 use std::path::{
     Path,

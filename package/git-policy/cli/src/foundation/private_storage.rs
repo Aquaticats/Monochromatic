@@ -30,22 +30,7 @@
 //! ```ts
 //! await writePrivateFile({ path, bytes }); await syncDirectory(dirname(path));
 //! ```
-
-/// The flush of the staging file when the write must be durable,
-/// which the other file of this folder reaches this module for.
-pub(super) use crate::foundation::a_record_made_durable_with_a_sync::sync_when_durable;
-/// Whether this process's syncs must reach the disk,
-/// as the readers of a durable routine ask it.
-pub(crate) use crate::foundation::a_record_made_durable_with_a_sync::syncing_is_faithful;
-/// What this process's durability syncs left,
-/// which a control of a durable routine reads and empties,
-/// and the switch that makes them no-ops.
-#[cfg(test)]
-pub(crate) use crate::foundation::a_record_made_durable_with_a_sync::{
-    skip_the_durability_syncs_here,
-    take_directory_syncs,
-    take_file_syncs,
-};
+use crate::foundation::a_record_made_durable_with_a_sync::sync_when_durable;
 use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::PRIVATE_FILE_MODE;
 /// The change that makes the staging file's permission bits exact,
 /// which every write of this file applies before the record appears.

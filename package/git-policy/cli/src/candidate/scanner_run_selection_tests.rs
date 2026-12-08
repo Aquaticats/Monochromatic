@@ -40,10 +40,8 @@ use crate::candidate::scanner_test_support::{
     rules_file,
     run_isolated,
 };
-use crate::testing::test_support::{
-    git,
-    repository,
-};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use forbidden_strings::{
     CandidateScan,
     ScanFinding,

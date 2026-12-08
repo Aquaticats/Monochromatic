@@ -23,7 +23,7 @@ use crate::landing::service_work_handlers_and_verdicts::{
     Verdict,
     WorkHandlers,
 };
-use crate::landing::service_work_storage_awaited::{
+use crate::landing::service_work_storage_claims_awaited::{
     settle_all_awaiting,
     still_held_awaiting,
 };

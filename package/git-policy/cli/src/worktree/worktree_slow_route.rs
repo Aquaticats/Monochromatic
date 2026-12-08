@@ -34,27 +34,19 @@ use crate::subvolume::fs_kind::{
 };
 use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_identity::WorktreeIdentity;
+use crate::worktree::worktree_slow_route_unclean::explain_unclean;
+use crate::worktree::worktree_slow_route_unclean::status_failed;
+use crate::worktree::worktree_slow_route_words::DECLINED_LEAD;
+use crate::worktree::worktree_slow_route_words::LEAD;
+use crate::worktree::worktree_slow_route_words::SlowRoute;
+use crate::worktree::worktree_slow_route_words::THEN_QUICK;
+use crate::worktree::worktree_slow_route_words::subject;
 use crate::worktree::worktree_snapshot_source_changed_paths::plain;
 use crate::worktree::worktree_snapshot_source_refusal::{
     Refusal,
     RefusalKind,
 };
 use std::path::Path;
-
-/// The sentence for a source that cannot be shown unchanged.
-pub(crate) use crate::worktree::worktree_slow_route_unclean::{
-    explain_unclean,
-    status_failed,
-};
-use crate::worktree::worktree_slow_route_words::DECLINED_LEAD;
-use crate::worktree::worktree_slow_route_words::LEAD;
-use crate::worktree::worktree_slow_route_words::SlowRoute;
-/// What makes the next add quick,
-/// and how the source is called in a sentence.
-pub(crate) use crate::worktree::worktree_slow_route_words::{
-    THEN_QUICK,
-    subject,
-};
 
 /// What:
 ///  The sentence for a source the expensive checks refused,

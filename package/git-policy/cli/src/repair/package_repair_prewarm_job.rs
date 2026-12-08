@@ -266,32 +266,7 @@ mod filling;
 pub mod names;
 /// The add's own move of the worktree's copied build state.
 #[path = "package_repair_prewarm_job_staged_state.rs"]
-mod staged_state;
-/// What the add's move of the copied build state came to,
-/// and the move itself.
-pub(crate) use self::staged_state::{
-    Staged,
-    stage_the_worktrees_own_state,
-};
-
-// The names this module's controls reach through `super::`,
-// re-exported so a control sees the whole module.
-#[cfg(test)]
-pub(crate) use self::filling::{
-    publish,
-    what_to_do_next,
-};
-#[cfg(test)]
-pub(crate) use self::names::{
-    marker_of,
-    target_of,
-    write_marker,
-};
-#[cfg(test)]
-pub(crate) use self::staged_state::{
-    EXCLUDED_STAGING_PATTERNS,
-    exclude_the_staging_names,
-};
+pub(crate) mod staged_state;
 
 /// The filling's controls stay out of the release executable.
 #[cfg(test)]

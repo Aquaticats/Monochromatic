@@ -51,7 +51,8 @@ use std::path::{
 /// A directory under the test's own scratch space,
 /// private to this account like every item of a copy.
 fn scratch(name: &str) -> PathBuf {
-    let base: PathBuf = crate::testing::test_support::fixture_with_prefix("unreadable", name);
+    let base: PathBuf =
+        crate::testing::disposable_test_folders::fixture_with_prefix("unreadable", name);
     std::fs::remove_dir_all(base.join("common").as_path()).ok();
     std::fs::create_dir_all(base.join("common").as_path()).expect("common directory");
     std::fs::create_dir_all(base.join("worktrees").as_path()).expect("worktree parents");
@@ -73,9 +74,10 @@ fn scratch(name: &str) -> PathBuf {
 /// and was then killed and reaped:
 /// what the records of an interrupted copy carry.
 fn dead_owner() -> CopyOwner {
-    let mut child: std::process::Child =
-        crate::testing::test_support::spawn_owned(std::process::Command::new("sleep").arg("60"))
-            .expect("a child that runs");
+    let mut child: std::process::Child = crate::testing::test_process_owner::spawn_owned(
+        std::process::Command::new("sleep").arg("60"),
+    )
+    .expect("a child that runs");
     let pid: i64 = i64::from(child.id());
     let birth: String = crate::process::process_identity::process_birth_identity(pid)
         .expect("identity readable")
