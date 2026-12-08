@@ -3746,7 +3746,7 @@ and names the pool's answer for the clone's name as the read that failed.
 #### The boot and shutdown units, and the one root mode that writes them
 
 Plan step 19's unit and drop-in texts are built in `src/native/checkout_boot_units/`,
-with the immutable underlay entry's verdict beside them in `src/native/checkout_underlay_entry/`,
+with the immutable underlay entry's verdict beside them in `src/native/the_dataset_the_checkout_sits_on/`,
 and one command writes them where systemd reads them:
 `monochromatic-git-policy-cli zfs-root write-boot-units --checkout <path>`.
 It reads the checkout the route's record proved,

@@ -650,6 +650,18 @@ the command counts every path in every file placed in one of the five lifted lib
 test files included,
 and counts a file of a folded name as the program.
 
+What the count leaves out,
+stated by the round that wrote the briefs of the test-folders library
+(`the-test-folders-library-of-split-round-10-what-the-tree-holds-and-its-five-briefs-measured-2026-12-07.md`)
+and recorded here at 2026-12-07T22:32:50-05:00:
+the reading counts `crate::` paths only.
+Six of the ten lines in that library's 40 files that name the program are `super::` paths,
+so the line for round 5 could read done while those six stand.
+The same holds for a sidecar it cannot place.
+A round on the command's own reading is owed for both;
+until it merges,
+the line for round 5 is read with this sentence beside it.
+
 What closes each part is in `doc/planning/cli-git-source-layout-target-tree.md`,
 section "Round 5's rest:
 what the split's command counts,

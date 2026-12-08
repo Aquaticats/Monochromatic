@@ -10745,7 +10745,7 @@ and `zfs-root write-boot-units` is the one command that writes them:
   the owner's two time bounds,
   and one file of the install plan.
 - The immutable covered entry of the checkout underlay and its verdict,
-  in `src/native/checkout_underlay_entry/`,
+  in `src/native/the_dataset_the_checkout_sits_on/`,
   which an attach verifies before it serves a clone:
   a sweep's head reads it before its first attach,
   and refuses the answers that prove the entry unprotected,
@@ -17451,6 +17451,12 @@ and a folder a broken command filled shrinks by one window per command that take
 A record outside the window explains no lock of that pass,
 so such a lock keeps the bounded wait and the line it always had,
 which is the same answer a lock no record explains gets.
+The line is withheld in one case,
+for any lock no record explains:
+while the lock's PID file names a running process whose name begins with `git`,
+the pass prints nothing about the lock,
+because a running Git is the holder;
+the bounded wait and its own line about the holder are as they were.
 
 #### The proof
 
@@ -17601,7 +17607,10 @@ and what each does:
   an editor or an IDE,
   carries no record,
   so nothing proves its holder gone and it stays,
-  with the bounded wait and the report it always had.
+  with the bounded wait and the report it always had,
+  except that the pass prints no line about the lock while its PID file names a running process whose name begins with `git`:
+  a running Git is the holder,
+  and a line that calls its lock abandoned would be false.
   That covers the equal birth stamp too:
   a lock whose PID file carries the lock's own stamp is kept where no record names the number,
   which is every lock a program other than this wrapper left.

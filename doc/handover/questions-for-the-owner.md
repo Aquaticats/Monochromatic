@@ -45,6 +45,88 @@ the hold lifts on its exit 0 or the owner's word,
 and the owner is told that turn."
 
 
+## Wait until the wrapper's split is finished: three questions the rounds of the night of 2026-12-07 made ready (recorded 2026-12-07T22:52:37-05:00)
+
+None of them is on the split's path,
+and no round waits for any of them.
+
+- Whether the four shadow tools ship `musl` builds.
+  The session took "refuse a `musl` platform when no asset names `musl`" on the morning of 2026-12-07 and left "shipping a `musl` build" untaken
+  (section "Four choices from the read-only rounds of 2026-12-07 on open tasks").
+  The read of `mpm-shadow` 0.2.7-alpha.42 then showed what a `musl` person meets:
+  a refusal,
+  and no step that works but a build from a checkout,
+  since no release of the four carries a `musl` archive.
+  A round laid out the options with the facts that decide,
+  and ranked adding two `musl` legs to each tool's build first:
+  `package/mpm-shadow/cli/doc/the-findings-of-the-read-of-0.2.7-alpha.42-routed-and-what-a-musl-build-of-the-four-shadow-tools-would-take-2026-12-07.md`,
+  section "The question this round drafts for the coordinating session".
+  What is unproven:
+  no run has built `mpm-shadow` or `cargo-shadow` for `musl`,
+  and both link C code.
+  No run has met a `musl` machine installing these tools.
+- What a read of the base's lockfile answers in `cargo-shadow` when it is stopped at its bound.
+  Today a stopped first Git call reads as an absent lockfile,
+  which widens the check and has refused a build over unchanged releases (issue 6555),
+  and a stopped second call reads as unreadable,
+  which warns and runs the command unchecked.
+  The options are the third question of `doc/planning/cargo-shadow-bound-on-the-git-calls-before-a-command.md`.
+  That page's lines 730 to 760 describe the tree before `fcd7e68c1c` and are brought up to date before the question is put.
+- Whether the cost rule's bound of three times real Git stands for a commit that corrects 20,000 files.
+  The shape measured 2.9155,
+  2.9507 and 2.8689 times real Git after the merge `1b06cb8a24`,
+  inside the bound in each of three rounds,
+  by more than the measurement's own spread in one of them
+  (issue 6358,
+  and the merge's message).
+
+## Veto open: what the session decided on the wrapper's split on the night of 2026-12-07 (recorded 2026-12-07T22:52:37-05:00)
+
+Each is the coordinating session's own choice,
+taken under the owner's "Make decisions yourself until after the split.",
+and recorded where it is named.
+Say so here to change one.
+All are in `doc/planning/cli-git-source-layout-target-tree.md` unless another page is named.
+
+- Round 7 runs through one placement table and one tool that moves a folder
+  (section "How round 7 runs:
+  one placement table and one mover").
+- The layout allow list takes a line a move writes for a use that stood in the tree before the move
+  (section "What the layout allow-list takes when a folder is split").
+- The owner's answers of 2026-11-15 on the libraries govern the split,
+  and the four libraries are lifted in the order that section gives
+  (section "Which libraries are lifted";
+  which libraries are lifted is the owner's own answer of 2026-11-07).
+- Until its lift a library's folders stand under one folder named for it,
+  and one round after the last lift registers the four for release together.
+  The first release that would put a new crate name on crates.io stays the owner's decision.
+- Eight decisions on the uses that keep a library from standing alone,
+  and what closes each part of the count
+  (the two sections that begin "Round 5's rest").
+- Three decisions on the byte tests
+  (section "Round 8,
+  the byte tests:
+  three decisions taken ahead of its brief").
+- The folder loop is untangled and round 9's measure stays an empty allow list;
+  the owner's "One level of groups" governs the move,
+  so the move over every folder waits for a group for each folder and for a tool that places a folder under its group
+  (section "Round 9's real size:
+  the folder loop,
+  and the group level the move must create").
+- Placement rows changed by hand:
+  seven test-support files left the test-folders library,
+  `log_lines_appended_without_a_lock` went to `safe-file-saving`,
+  `shell_quote` went to `fix-packages-after-copying-a-folder`,
+  and `commit_objects_pack` was placed in the commit command's folder.
+- The command that says whether the split is finished is the measure,
+  and a round closes the places where a line of it could read done wrongly
+  (`doc/planning/a-hold-placed-for-a-goal-lifts-only-when-a-command-reads-the-goal-as-reached.md`).
+- Outside the split:
+  the driver's command for a run's time to first answer prints no fixed count of left-out names;
+  an unreadable base lockfile in `cargo-shadow` warns and runs the command with `--locked`,
+  as the rule for an operational failure says;
+  no README of a shadow tool states what a sibling prints.
+
 ## Veto open: the lock-holder records that already stand are drained by the wrapper's own pass (recorded 2026-12-05T01:44:46-05:00)
 
 This is a choice the coordinating session made itself,
