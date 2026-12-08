@@ -24,6 +24,7 @@ use super::budget_trace::{
     count,
 };
 use super::commit::{
+    COMMIT_BOUND_SECONDS,
     assert_nothing_left,
     git_text,
     keep_maintenance_in_the_foreground,
@@ -52,6 +53,69 @@ use std::process::{
     Command,
     Output,
 };
+/// A span of time, which is what bounds every wait of this file.
+use std::time::Duration;
+/// The crate's command wait that keeps a ceiling.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+
+/// What:
+///  The bound one commit of these controls runs under, read as a span from the text its own command line states.
+/// Why:
+///  `COMMIT_BOUND_SECONDS` is this target's own bound for one commit under host load (`binary_commit_tests.rs`),
+///  and the command line `wrapped_commit` builds carries exactly that `timeout`,
+///  so the control's wait names that same bound rather than a number of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aCommitCeiling(): number { return Number(COMMIT_BOUND_SECONDS) * 1000; }   // throws when it is no number
+/// ```
+fn a_commit_ceiling() -> Duration {
+    // What: the bound as a count of seconds, parsed from the text the command line takes.
+    // Why:  a text and a span are not one type, and this is the one place the conversion happens.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const seconds = Number(COMMIT_BOUND_SECONDS);
+    // ```
+    let seconds: u64 = COMMIT_BOUND_SECONDS
+        .parse()
+        .expect("the commit bound is a count of seconds");
+    // What: the span those seconds name.
+    // Why:  the wait below takes a span.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return seconds * 1000;
+    // ```
+    return Duration::from_secs(seconds);
+}
+
+/// How many of a commit's own bounds one traced commit of this file is given.
+/// Why two:
+///  a trace of this file writes one record per call it follows,
+///  so how long it takes is the commit's work plus the trace's writes,
+///  and the rule this package states for a control's own window is that it is a multiple of the bound the code owes
+///  (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`, "Every wait has a deadline"),
+///  which keeps the host's own slowness out of the figure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_TRACE_CEILING_MULTIPLE = 2;
+/// ```
+const A_TRACE_CEILING_MULTIPLE: u32 = 2;
+
+/// What:
+///  The bound one `strace`d commit of this file runs under: the commit's own bound, twice.
+/// Why:
+///  the shape `A_TRACE_CEILING_MULTIPLE` gives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aTraceCeiling(): number { return aCommitCeiling() * A_TRACE_CEILING_MULTIPLE; }
+/// ```
+fn a_trace_ceiling() -> Duration {
+    return a_commit_ceiling() * A_TRACE_CEILING_MULTIPLE;
+}
 
 // region budgets: the one place the numbers live
 // The ratchet rule: lower a number whenever a commit gets cheaper, and never raise one without a recorded reason in
@@ -391,13 +455,29 @@ fn prepared_repository(
             // and it is the one that starts the monitor daemon,
             // which
             //  would otherwise stay in the trace as a child that never ends.
-            let first: Output = wrapped_commit(
+            // What: the untraced first commit as a command this file's wait can take.
+            // Why:  `output_of_within_bound` waits for the command it is handed, and `Command::output` waits with no end.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const first = outputOfWithinBound(wrappedCommit(fixture, repo, ['commit', '--quiet', '--message=first', '--', 'a.txt']), aCommitCeiling());
+            // ```
+            let mut first_command: Command = wrapped_commit(
                 fixture,
                 repo.as_path(),
                 &["commit", "--quiet", "--message=first", "--", "a.txt"],
-            )
-            .output()
-            .expect("the first wrapped commit runs");
+            );
+            // What: the bound this wait is given, declared on its own line so the wait's own argument list names it.
+            // Why:  a helper call inside the wait's argument list is a bound a reader cannot find by name,
+            //  and this crate's style is one declared ceiling handed to every call that waits under it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const bound = a_commit_ceiling();
+            // ```
+            let bound: Duration = a_commit_ceiling();
+            let first: Output = output_of_within_bound(&mut first_command, bound)
+                .expect("the first wrapped commit runs and ends within its own bound");
             assert_eq!(
                 first.status.code(),
                 Some(0),
@@ -421,13 +501,29 @@ fn prepared_repository(
         }
         Scenario::Warm => {
             // The first wrapped commit is not traced; it creates what a first commit creates.
-            let first: Output = wrapped_commit(
+            // What: the untraced first commit as a command this file's wait can take.
+            // Why:  `output_of_within_bound` waits for the command it is handed, and `Command::output` waits with no end.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const first = outputOfWithinBound(wrappedCommit(fixture, repo, ['commit', '--quiet', '--message=first', '--', 'a.txt']), aCommitCeiling());
+            // ```
+            let mut first_command: Command = wrapped_commit(
                 fixture,
                 repo.as_path(),
                 &["commit", "--quiet", "--message=first", "--", "a.txt"],
-            )
-            .output()
-            .expect("the first wrapped commit runs");
+            );
+            // What: the bound this wait is given, declared on its own line so the wait's own argument list names it.
+            // Why:  a helper call inside the wait's argument list is a bound a reader cannot find by name,
+            //  and this crate's style is one declared ceiling handed to every call that waits under it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const bound = a_commit_ceiling();
+            // ```
+            let bound: Duration = a_commit_ceiling();
+            let first: Output = output_of_within_bound(&mut first_command, bound)
+                .expect("the first wrapped commit runs and ends within its own bound");
             assert_eq!(
                 first.status.code(),
                 Some(0),
@@ -581,10 +677,28 @@ impl Drop for StopsMonitor<'_> {
         if self.started {
             // No daemon running is not a failure of the control,
             // and stopping it is the whole job.
-            let _stopped = direct(self.fixture)
+            // What: the stop as a command this file's wait can take.
+            // Why:  a `Drop` cannot fail, so the bound's own failure is let go here: the daemon that would not stop
+            //  is the one the fixture's removal ends, and no wait of this file is left without an end.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const stopped = tryOutputOfWithinBound(direct(fixture).cwd(repo).args(['fsmonitor--daemon', 'stop']), aCommitCeiling());
+            // ```
+            let mut stop_command: Command = direct(self.fixture);
+            stop_command
                 .current_dir(self.repo.as_path())
-                .args(["fsmonitor--daemon", "stop"])
-                .output();
+                .args(["fsmonitor--daemon", "stop"]);
+            // What: the bound this wait is given, declared on its own line so the wait's own argument list names it.
+            // Why:  a helper call inside the wait's argument list is a bound a reader cannot find by name,
+            //  and this crate's style is one declared ceiling handed to every call that waits under it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const bound = a_commit_ceiling();
+            // ```
+            let bound: Duration = a_commit_ceiling();
+            let _stopped = output_of_within_bound(&mut stop_command, bound);
         }
     }
 }
@@ -616,9 +730,32 @@ fn require_budget(
         | Scenario::Corrects => &["commit", "--quiet", "--message=x", "--", "a.txt"],
     };
     let inner: Command = wrapped_commit(&fixture, repo.as_path(), arguments);
-    let run: Output = traced(&inner, trace.as_path())
-        .output()
-        .expect("strace starts");
+    // What: the tracing command, built once so this file's own wait can take it.
+    // Why:  `output_of_within_bound` waits for the command it is handed, and a trace nobody ends would hold the run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const outer = traced(inner, trace);
+    // ```
+    let mut outer: Command = traced(&inner, trace.as_path());
+    // What: the traced commit's own wait, under the trace's ceiling.
+    // Why:  a `strace` that never finishes must fail this control at the bound rather than hold the suite.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const run = outputOfWithinBound(outer, aTraceCeiling());
+    // ```
+    // What: the bound this wait is given, declared on its own line so the wait's own argument list names it.
+    // Why:  a helper call inside the wait's argument list is a bound a reader cannot find by name,
+    //  and this crate's style is one declared ceiling handed to every call that waits under it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = a_trace_ceiling();
+    // ```
+    let bound: Duration = a_trace_ceiling();
+    let run: Output = output_of_within_bound(&mut outer, bound)
+        .expect("strace starts the commit and ends within the trace's own bound");
     // The repository starts with one commit; the warm scenario adds an untraced one before the traced commit.
     let commits: &str = if matches!(
         scenario,
@@ -653,15 +790,24 @@ fn require_budget(
         fixture.root.to_str().expect("UTF-8 root"),
         REAL_GIT,
     );
-    let version: String = String::from_utf8_lossy(
-        &Command::new(REAL_GIT)
-            .arg("--version")
-            .output()
-            .expect("git --version")
-            .stdout,
+    // What: the one real-Git query of this file that no `timeout` stands in front of.
+    // Why:  `output_of_within_bound` waits for the command it is handed,
+    //  and `git --version` is the query the issue this guard was written for left with no end (issue 6436).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const version = outputOfWithinBound(commandOf(REAL_GIT).arg('--version'), PLUMBING_STEP_CEILING).stdout;
+    // ```
+    let mut version_command: Command = Command::new(REAL_GIT);
+    version_command.arg("--version");
+    let asked: Output = output_of_within_bound(
+        &mut version_command,
+        git_policy_cli::service::wait_ceilings::PLUMBING_STEP_CEILING,
     )
-    .trim()
-    .to_string();
+    .expect("git --version answers within the crate's ceiling for one query");
+    let version: String = String::from_utf8_lossy(asked.stdout.as_slice())
+        .trim()
+        .to_string();
     let differing: Vec<String> = differences(
         &budget_figures(budget, budget.other_starts),
         &observed_figures(&counts),
@@ -763,7 +909,17 @@ fn traced_commit_with_the_system_file(
             &["commit", "--quiet", "--message=first", "--", "a.txt"],
         );
         system_file_in_play(&mut first);
-        let done: Output = first.output().expect("the first wrapped commit runs");
+        // What: the bound this wait is given, declared on its own line so the wait's own argument list names it.
+        // Why:  a helper call inside the wait's argument list is a bound a reader cannot find by name,
+        //  and this crate's style is one declared ceiling handed to every call that waits under it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const bound = a_commit_ceiling();
+        // ```
+        let bound: Duration = a_commit_ceiling();
+        let done: Output = output_of_within_bound(&mut first, bound)
+            .expect("the first wrapped commit runs and ends within its own bound");
         assert_eq!(
             done.status.code(),
             Some(0),
@@ -779,9 +935,18 @@ fn traced_commit_with_the_system_file(
         &["commit", "--quiet", "--message=x", "--", "a.txt"],
     );
     system_file_in_play(&mut inner);
-    let run: Output = traced(&inner, trace.as_path())
-        .output()
-        .expect("strace starts");
+    let mut outer: Command = traced(&inner, trace.as_path());
+    // What: the bound this wait is given, declared on its own line so the wait's own argument list names it.
+    // Why:  a helper call inside the wait's argument list is a bound a reader cannot find by name,
+    //  and this crate's style is one declared ceiling handed to every call that waits under it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = a_trace_ceiling();
+    // ```
+    let bound: Duration = a_trace_ceiling();
+    let run: Output = output_of_within_bound(&mut outer, bound)
+        .expect("strace starts the commit and ends within the trace's own bound");
     assert_eq!(
         run.status.code(),
         Some(0),
@@ -901,9 +1066,18 @@ fn traced_through_the_service(
         super::service_commit::runtime_for(name.as_str()),
     );
     let trace: PathBuf = fixture.root.join("trace.txt");
-    let run: Output = traced(&inner, trace.as_path())
-        .output()
-        .expect("strace starts");
+    let mut outer: Command = traced(&inner, trace.as_path());
+    // What: the bound this wait is given, declared on its own line so the wait's own argument list names it.
+    // Why:  a helper call inside the wait's argument list is a bound a reader cannot find by name,
+    //  and this crate's style is one declared ceiling handed to every call that waits under it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bound = a_trace_ceiling();
+    // ```
+    let bound: Duration = a_trace_ceiling();
+    let run: Output = output_of_within_bound(&mut outer, bound)
+        .expect("strace starts the commit and ends within the trace's own bound");
     assert_eq!(
         run.status.code(),
         Some(0),
@@ -916,8 +1090,16 @@ fn traced_through_the_service(
         fixture.root.to_str().expect("UTF-8 root"),
         REAL_GIT,
     );
-    let _killed = service.kill();
-    let _waited = service.wait();
+    // What: the service is dropped here rather than waited for, because its own `Drop` kills and reaps every child it
+    //  started (`binary_service_commit_tests.rs`), and that reap is the line the support file's ledger already names.
+    // Why:  a call to the support type's `wait` was a wait of this file that no bound of this file could end,
+    //  and the same reap now happens once, under the line that owns it, before the fixture goes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // drop(service);   // its Drop kills and reaps the children
+    // ```
+    drop(service);
     remove_settled(&fixture);
     return (counts, run);
 }

@@ -20,6 +20,8 @@ use super::support::{
     system_temporary_directories,
 };
 use git_policy_cli::service::service_server_socket_binding::Bind;
+/// The crate's command wait that keeps a ceiling.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::path::{
     Path,
     PathBuf,
@@ -32,6 +34,19 @@ use std::time::{
     Duration,
     Instant,
 };
+
+/// How long one program this file starts may run before the control ends it.
+/// Why this value:
+///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick command
+///  (`git_policy_cli::service::wait_ceilings`),
+///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
+///  and each start below is one such command: `/usr/bin/false` and one `sh -c` asking the shell's own limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_START_CEILING = PLUMBING_STEP_CEILING;
+/// ```
+const A_START_CEILING: Duration = git_policy_cli::service::wait_ceilings::PLUMBING_STEP_CEILING;
 
 /// What the report of a vanished fixture root says:
 /// that the root does not exist,
@@ -434,10 +449,18 @@ fn a_fixture_service_that_ends_before_it_listens_fails_the_start_at_once() {
         said.contains("ended"),
         "the failure must say that the service ended: {said}"
     );
-    let status: String = std::process::Command::new("/usr/bin/false")
-        .status()
-        .expect("the stand-in program runs")
-        .to_string();
+    let mut stand_in: Command = Command::new("/usr/bin/false");
+    // What: `output_of_within_bound` waits for the stand-in and ends it at `A_START_CEILING`.
+    // Why:  `.status()` waits with no end, and this file is about a service that ends at once;
+    //  a stand-in that never ended would hold the control instead of answering what it ended with.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ended = outputOfWithinBound(standIn, A_START_CEILING);
+    // ```
+    let ended = output_of_within_bound(&mut stand_in, A_START_CEILING)
+        .expect("the stand-in program runs and ends within the bound of one command");
+    let status: String = ended.status.to_string();
     assert!(
         said.contains(status.as_str()),
         "the failure must give the exit status ({status}): {said}"
@@ -563,10 +586,18 @@ fn a_fixture_root_that_cannot_be_created_says_what_became_of_it() {
 #[test]
 fn a_process_a_binary_test_starts_may_not_write_a_core_dump() {
     let fixture: Fixture = fixture("core-limit");
-    let output = std::process::Command::new("sh")
-        .args(["-c", "ulimit -c; ulimit -H -c"])
-        .output()
-        .expect("sh runs");
+    let mut command: Command = Command::new("sh");
+    command.args(["-c", "ulimit -c; ulimit -H -c"]);
+    // What: `output_of_within_bound` waits for the shell and ends it at `A_START_CEILING`.
+    // Why:  the control reads the two limits a child of this test inherits, and a shell that never answers
+    //  must fail here rather than hold the run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = outputOfWithinBound(command, A_START_CEILING);
+    // ```
+    let output = output_of_within_bound(&mut command, A_START_CEILING)
+        .expect("sh answers within the bound of one command");
     assert_eq!(
         String::from_utf8_lossy(&output.stdout)
             .split_whitespace()

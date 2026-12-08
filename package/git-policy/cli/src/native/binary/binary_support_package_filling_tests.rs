@@ -68,6 +68,23 @@ use std::path::{
 /// Why:
 ///  A stand-in is a file the control writes and then runs.
 use std::process::Command;
+/// A span of time, which is what bounds this file's own wait.
+use std::time::Duration;
+/// The crate's command wait that keeps a ceiling.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
+
+/// How long one stand-in `cargo` this file runs may take before the control ends it.
+/// Why this value:
+///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick command of a worktree repair
+///  (`git_policy_cli::service::wait_ceilings`),
+///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
+///  and a stand-in cargo is one such command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_TOOL_CEILING: Duration = PLUMBING_STEP_CEILING;
+/// ```
+const A_TOOL_CEILING: Duration = git_policy_cli::service::wait_ceilings::PLUMBING_STEP_CEILING;
 /// What:
 ///  How long a control's wait is given when its subject is what the wait says as its patience runs out.
 /// Why:
@@ -122,8 +139,20 @@ fn run_cargo(
             staging,
         );
     }
-    return command.output().expect("the stand-in cargo runs");
+    // What: `output_of_within_bound` waits for the stand-in and ends it at this file's own bound.
+    // Why:  `.output()` waits with no end, and a stand-in that never answers must fail this control;
+    //  `A_TOOLS_PATIENCE` is this file's own figure for one tool of a filling,
+    //  and `PLUMBING_STEP_CEILING` is the crate's ceiling for one quick command of a worktree (`wait_ceilings`).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return outputOfWithinBound(command, A_TOOL_CEILING);
+    // ```
+    return output_of_within_bound(&mut command, A_TOOL_CEILING)
+        .expect("the stand-in cargo runs and ends within the crate's ceiling for one command");
 }
+
+
 
 /// What:
 ///  A stand-in ends a filling's clean with `SIGKILL`,

@@ -33,6 +33,8 @@ use super::support::{
     wrapped,
 };
 use git_policy_cli::transaction::transaction_phase::PHASE_SIGNAL_VARIABLE;
+/// The crate's command wait that keeps a ceiling.
+use git_policy_cli::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::ffi::OsStr;
 use std::path::PathBuf;
 use std::process::{
@@ -45,6 +47,18 @@ use std::time::{
     Duration,
     Instant,
 };
+
+/// How long the pass this file starts may run before the control ends it.
+/// Why this value:
+///  the pass is one command through the wrapper, whose own step ceiling is the crate's
+///  `PLUMBING_STEP_CEILING` (`git_policy_cli::service::wait_ceilings`, twelve times the slowest read step measured),
+///  so the control waits the bound the command itself already carries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_COMMAND_CEILING = PLUMBING_STEP_CEILING;
+/// ```
+const A_COMMAND_CEILING: Duration = git_policy_cli::service::wait_ceilings::PLUMBING_STEP_CEILING;
 
 /// The variable that sets the age limit,
 /// in whole seconds.
@@ -353,7 +367,32 @@ impl Paused {
     fn released(self) -> Output {
         std::fs::write(self.markers.join("kept-references-listed.release"), b"")
             .expect("the release file");
-        return self.child.wait_with_output().expect("the pass ends");
+        // What: the children run `output_of_within_bound`, so the command the pass started is the one bounded here.
+        // Why:  `Child::wait_with_output` waits with no end, and a pass that never answers must fail this control.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const output = outputOfWithinBound(command, A_COMMAND_CEILING);
+        // ```
+        let mut child: Child = self.child;
+        let began: Instant = Instant::now();
+        let status: std::process::ExitStatus = loop {
+            if let Some(ended) = child.try_wait().expect("the pass's state") {
+                break ended;
+            }
+            assert!(
+                began.elapsed() < A_COMMAND_CEILING,
+                "the pass did not end within {} seconds, and was killed: kill it with `ps`, or raise the bound this \
+                 control waits with",
+                A_COMMAND_CEILING.as_secs()
+            );
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        };
+        return Output {
+            status,
+            stdout: super::child_test_process::what_the_pipe_holds(child.stdout.take()),
+            stderr: super::child_test_process::what_the_pipe_holds(child.stderr.take()),
+        };
     }
 }
 

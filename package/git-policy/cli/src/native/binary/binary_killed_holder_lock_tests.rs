@@ -51,8 +51,15 @@ use std::path::{
 use std::process::{
     Child,
     Command,
+    ExitStatus,
+    Output,
     Stdio,
 };
+/// The crate's one way to wait for a child within a ceiling of its own.
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
+/// The grace the crate gives a child it has just killed to be reaped,
+/// which is the bound every reap of this file carries.
+use git_policy_cli::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use std::time::{
     Duration,
     Instant,
@@ -64,6 +71,52 @@ const GOES_ON_WITHIN: Duration = Duration::from_secs(20);
 
 /// How long a control waits for a fixture's Git to reach the point where it holds a lock.
 const HOLD_PATIENCE: Duration = Duration::from_secs(60);
+
+/// How long one command this file runs may take before the control ends it.
+/// Why this value:
+///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick Git command
+///  (`git_policy_cli::service::wait_ceilings`),
+///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms),
+///  and every command this bound holds is one such step: `status`, `add`, `mkfifo`.
+///  It is far below the ten-minute backstop the command's own `timeout` line states, so this wait answers first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_COMMAND_CEILING: Duration = PLUMBING_STEP_CEILING;
+/// ```
+const A_COMMAND_CEILING: Duration = git_policy_cli::service::wait_ceilings::PLUMBING_STEP_CEILING;
+
+/// What:
+///  The bound the live commit of these controls runs under, read as a span from the text its own line states.
+/// Why:
+///  `COMMIT_BOUND_SECONDS` is this target's own bound for one commit under host load (`binary_commit_tests.rs`),
+///  and the live commit is a real Git commit waiting on an editor this control lets go,
+///  so the control's wait for its ending names that same bound rather than a number of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aCommitCeiling(): Duration { return seconds(Number(COMMIT_BOUND_SECONDS)); }   // throws when it is no number
+/// ```
+fn a_commit_ceiling() -> Duration {
+    // What: the bound as a count of seconds, parsed from the text the command line takes.
+    // Why:  a text and a span are not one type, and this is the one place the conversion happens.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const seconds = Number(COMMIT_BOUND_SECONDS);
+    // ```
+    let seconds: u64 = super::commit::COMMIT_BOUND_SECONDS
+        .parse()
+        .expect("the commit bound is a count of seconds");
+    // What: the span those seconds name.
+    // Why:  the waits below take a span.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return seconds * 1000;
+    // ```
+    return Duration::from_secs(seconds);
+}
 
 /// The birth tick a control arms the command it judges with,
 /// in milliseconds:
@@ -131,8 +184,14 @@ pub(super) fn a_dead_holder() -> (i64, String) {
     let identity: String =
         identity_of_process(pid).expect("the helper's identity is readable while it waits");
     let _killed = child.kill();
-    child.wait().expect("the helper ends");
-    return (pid, identity);
+    // What: `wait_within` reaps the helper it just killed, under the crate's own stop grace.
+    // Why:  `Child::wait` waits with no end, and a helper that would not die must fail this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // waitWithin(child, STOP_GRACE);
+    // ```
+    wait_within(child, STOP_GRACE).expect("the helper ends within the grace a killed child is given");
 }
 
 /// What:
@@ -536,7 +595,14 @@ fn a_merge_killed_while_its_checkout_stalled(
     }
     // SAFETY: `killpg` takes a group number and a signal and touches no memory; the group is the one this control started.
     unsafe { libc::killpg(child.id() as libc::pid_t, libc::SIGKILL) };
-    let _waited = child.wait();
+    // What: the merge is reaped under the crate's stop grace rather than waited for with no end.
+    // Why:  the group was just killed, so what is left is the kernel finishing it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const waited = waitWithin(child, STOP_GRACE);
+    // ```
+    let _waited: std::io::Result<ExitStatus> = wait_within(child, STOP_GRACE);
     // The wrapper led the group, so the kill reached the wrapper, its Git and the stalled filter together.
     let lock: PathBuf = repo.join(".git/index.lock");
     assert!(
@@ -857,7 +923,14 @@ fn a_lock_whose_record_names_a_live_process_is_kept() {
         after.said
     );
     let _killed = holder.kill();
-    let _waited = holder.wait();
+    // What: the killed holder is reaped under the crate's stop grace.
+    // Why:  a `Child::wait` here waits with no end, and a holder that would not die must fail this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const waited = waitWithin(holder, STOP_GRACE);
+    // ```
+    let _waited: std::io::Result<ExitStatus> = wait_within(holder, STOP_GRACE);
     super::commit::remove_settled(&fixture);
 }
 
@@ -1257,7 +1330,15 @@ fn the_live_commit_finishes_and_lands(
     label: &str,
 ) {
     std::fs::write(live.let_go.as_path(), b"go\n").expect("let the editor finish");
-    let ended: std::process::ExitStatus = live.child.wait().expect("the live commit ends");
+    // What: the live commit's ending, waited for under the bound one commit of this target carries.
+    // Why:  `Child::wait` waits with no end, and a commit whose editor never returns must fail this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ended = waitWithin(live.child, aCommitCeiling());   // throws at the ceiling
+    // ```
+    let ended: ExitStatus = wait_within(live.child, a_commit_ceiling())
+        .expect("the live commit ends within the bound every commit of this target carries");
     assert_eq!(
         ended.code(),
         Some(0),
@@ -1597,7 +1678,14 @@ fn a_lock_whose_pid_file_is_another_programs_is_kept() {
         after.said
     );
     let _killed = other.kill();
-    let _waited = other.wait();
+    // What: the killed holder is reaped under the crate's stop grace.
+    // Why:  a `Child::wait` here waits with no end, and a holder that would not die must fail this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const waited = waitWithin(other, STOP_GRACE);
+    // ```
+    let _waited: std::io::Result<ExitStatus> = wait_within(other, STOP_GRACE);
     super::commit::remove_settled(&fixture);
 }
 
@@ -1688,7 +1776,14 @@ fn a_lock_a_non_dumpable_writer_of_this_account_holds_open_is_kept() {
         after.said
     );
     let _killed = holder.kill();
-    let _waited = holder.wait();
+    // What: the killed holder is reaped under the crate's stop grace.
+    // Why:  a `Child::wait` here waits with no end, and a holder that would not die must fail this control.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const waited = waitWithin(holder, STOP_GRACE);
+    // ```
+    let _waited: std::io::Result<ExitStatus> = wait_within(holder, STOP_GRACE);
     super::commit::remove_settled(&fixture);
 }
 
@@ -1831,8 +1926,28 @@ fn two_commands_meeting_one_dead_lock_clear_it_once_and_both_end_correctly() {
     }
     let mut said: String = String::new();
     let mut codes: Vec<Option<i32>> = Vec::new();
-    for child in children {
-        let output = child.wait_with_output().expect("a command ends");
+    for mut child in children {
+        // What: the two pipes are taken before the wait, so the wait may consume the child and this control still reads
+        //  what each command said.
+        // Why:  `wait_within` answers the ending alone, and `what_the_pipe_holds` reads a pipe a child that has ended
+        //  left behind, which is the pair `child_test_process::finished` makes of the same two steps.
+        //  The shape is this site's own: a `try_wait` loop would need the same two reads after it, and rebuilding the
+        //  command for `output_of_within_bound` is not possible here, because these children are already started and
+        //  the control needs both of them running at once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const stdout = child.stdout; const stderr = child.stderr;
+        // ```
+        let stdout_pipe: Option<std::process::ChildStdout> = child.stdout.take();
+        let stderr_pipe: Option<std::process::ChildStderr> = child.stderr.take();
+        let status: ExitStatus = wait_within(child, A_COMMAND_CEILING)
+            .expect("the command ends within this file's own ceiling for one command");
+        let output: Output = Output {
+            status,
+            stdout: super::child_test_process::what_the_pipe_holds(stdout_pipe),
+            stderr: super::child_test_process::what_the_pipe_holds(stderr_pipe),
+        };
         codes.push(output.status.code());
         said.push_str(String::from_utf8_lossy(output.stderr.as_slice()).as_ref());
     }

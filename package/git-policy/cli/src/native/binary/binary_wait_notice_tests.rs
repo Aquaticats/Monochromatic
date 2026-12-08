@@ -28,8 +28,11 @@ use super::support::{
 };
 use git_policy_cli::service::wait_ceilings::{
     LANDING_LOCK_CEILING,
+    PLUMBING_STEP_CEILING,
     WAITING_NOTICE_VARIABLE,
 };
+/// The crate's one way to wait for a child within a ceiling of its own.
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
 use std::ffi::OsStr;
 use std::fs::File;
 use std::io::{
@@ -45,6 +48,22 @@ use std::process::{
     Command,
     Stdio,
 };
+/// A span of time, which is what bounds the wait below.
+use std::time::Duration;
+
+/// How long the commit this file watches may take to end once its standard error has reached its last line.
+/// Why this value:
+///  the loop above this wait ends at end of file, which is the commit's own ending,
+///  so what is left is one `wait` on a child the kernel has already finished;
+///  `PLUMBING_STEP_CEILING` is the crate's own ceiling for one quick command
+///  (`git_policy_cli::service::wait_ceilings`, twelve times the slowest read step measured),
+///  and it is the backstop that makes a child which does not end fail this control rather than hold the run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_REAP_CEILING: Duration = PLUMBING_STEP_CEILING;
+/// ```
+const A_REAP_CEILING: Duration = PLUMBING_STEP_CEILING;
 
 /// The repeat interval the controls ask for,
 /// in seconds:
@@ -159,7 +178,8 @@ pub(super) fn watch_notices(
             }
         }
     }
-    let status = child.wait().expect("the commit ends");
+    let status: std::process::ExitStatus = wait_within(child, A_REAP_CEILING)
+        .expect("the commit ends within the bound this control gives its last reap");
     return Watched {
         code: status.code(),
         stderr,

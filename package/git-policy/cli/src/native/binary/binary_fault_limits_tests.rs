@@ -72,10 +72,16 @@ use std::path::{
     PathBuf,
 };
 use std::process::{
+    Child,
     Command,
+    ExitStatus,
     Output,
     Stdio,
 };
+/// The crate's one way to wait for a child within a ceiling of its own.
+use git_policy_cli::process::child_waited_for_within_a_ceiling::wait_within;
+/// The grace the crate gives a child it has just killed to be reaped.
+use git_policy_cli::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use std::sync::Mutex;
 use std::sync::atomic::{
     AtomicUsize,
@@ -600,7 +606,8 @@ fn start_service_under(
         });
     }
     // Owned: the service's idle exit is hours away, and the loop below can end by a failed expectation before the kill.
-    let mut child = super::support::spawn_owned(&mut command).expect("the service program starts");
+    let mut child: Child =
+        super::support::spawn_owned(&mut command).expect("the service program starts");
     let began = std::time::Instant::now();
     let greeted: bool = loop {
         if child.try_wait().expect("the service's state").is_some() {
@@ -629,9 +636,26 @@ fn start_service_under(
         std::thread::sleep(std::time::Duration::from_millis(5));
     };
     let _killed = child.kill();
-    let _waited = child.wait();
+    // What: the service's standard error is taken before the wait, so the wait may consume the child and this answer
+    //  still carries what the service said.
+    // Why:  `wait_within` answers the ending alone, and the log is what a control reads when the start failed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const errors = child.stderr;
+    // ```
+    let errors: Option<std::process::ChildStderr> = child.stderr.take();
+    // What: the killed service is reaped under the crate's own stop grace.
+    // Why:  `Child::wait` waits with no end, and a service the kernel will not let go must fail this control;
+    //  the grace is the crate's own figure for exactly a child that has been asked to go.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const waited: Result<ExitStatus> = waitWithin(child, STOP_GRACE);
+    // ```
+    let _waited: std::io::Result<ExitStatus> = wait_within(child, STOP_GRACE);
     let mut log: String = String::new();
-    if let Some(mut stream) = child.stderr.take() {
+    if let Some(mut stream) = errors {
         let _read = std::io::Read::read_to_string(&mut stream, &mut log);
     }
     let _removed = std::fs::remove_dir_all(&journal);

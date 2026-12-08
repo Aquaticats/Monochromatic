@@ -92,8 +92,12 @@ use super::support::{
 use std::process::{
     Child,
     Command,
+    ExitStatus,
     Stdio,
 };
+/// The grace the crate gives a child it has just killed to be reaped,
+/// which is the bound every reap of this file carries.
+use git_policy_cli::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use std::time::{
     Duration,
     Instant,
@@ -529,6 +533,41 @@ fn id_of(child: &Child) -> i32 {
     return i32::try_from(child.id()).expect("a process ID fits");
 }
 
+/// What:
+///  Reap `child`, which the caller has already ended through its pin, and answer the status it ended with.
+/// Why:
+///  `Child::wait` waits with no end, and a command the supervisor's own kill did not end would hold the whole suite
+///  instead of failing the one control that started it;
+///  `STOP_GRACE` is the crate's grace for exactly a child that has been asked to go
+///  (`git_policy_cli::push::child_watch_clock_marks_and_stopping`),
+///  and `try_wait` reaps the child as soon as it answers a status, so no zombie is left.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function reapWithinTheGrace(child: Child): ExitStatus;   // throws when the grace is spent
+/// ```
+fn reap_within_the_grace(child: &mut Child) -> ExitStatus {
+    // What: the instant this reap began, so the grace counts from the reap.
+    // Why:  what is bounded here is the wait for the kernel to finish a kill the caller already sent.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const began = Date.now();
+    // ```
+    let began: Instant = Instant::now();
+    loop {
+        if let Some(status) = child.try_wait().expect("the child's state") {
+            return status;
+        }
+        assert!(
+            began.elapsed() < STOP_GRACE,
+            "the ended child was not reaped within the {} second grace the crate gives one",
+            STOP_GRACE.as_secs()
+        );
+        std::thread::sleep(TICK);
+    }
+}
+
 /// Pin a child of this test and end its tree through the pin;
 /// the way every control cleans up what it started.
 fn end_by_pin(child: &mut Child) {
@@ -538,7 +577,14 @@ fn end_by_pin(child: &mut Child) {
     {
         end_tree(&pin);
     }
-    child.wait().expect("reaped");
+    // What: the child this helper ended is reaped under the crate's stop grace.
+    // Why:  a `Child::wait` here waits with no end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // reapWithinTheGrace(child);
+    // ```
+    let _reaped: ExitStatus = reap_within_the_grace(child);
 }
 
 /// Wait for a child to end by itself or by the monitor,
@@ -986,7 +1032,10 @@ fn a_command_that_has_exited_is_finished_and_not_judged_idle() {
         None,
         "a command that exited successfully was ended"
     );
-    assert!(child.wait().expect("reaped").success());
+    assert!(
+        reap_within_the_grace(&mut child).success(),
+        "the command that exited successfully ended with a failing status"
+    );
     remove(&made);
 }
 
@@ -1072,7 +1121,14 @@ fn a_pin_names_one_process_and_signals_nothing_else() {
     let pin: Pin = Pin::open(pid, started).expect("pinned");
     assert!(!pin.is_gone());
     end_tree(&pin);
-    child.wait().expect("reaped");
+    // What: the child this control ended is reaped under the crate's stop grace.
+    // Why:  a `Child::wait` here waits with no end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // reapWithinTheGrace(child);
+    // ```
+    let _reaped: ExitStatus = reap_within_the_grace(&mut child);
     assert!(pin.is_gone(), "the pinned process is gone");
     assert_eq!(
         pin.signal(libc::SIGKILL),
@@ -1136,7 +1192,14 @@ fn the_record_of_a_kill_is_published_before_the_first_signal() {
         assert!(kill_recorded(pid), "no record when the signals went out");
         end_tree(pinned);
     });
-    child.wait().expect("reaped");
+    // What: the child this control ended is reaped under the crate's stop grace.
+    // Why:  a `Child::wait` here waits with no end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // reapWithinTheGrace(child);
+    // ```
+    let _reaped: ExitStatus = reap_within_the_grace(&mut child);
     assert_eq!(take_kill(child.id()), Some(String::from("the record")));
     remove(&made);
 }
@@ -1452,7 +1515,14 @@ fn the_grace_to_claim_a_kill_starts_when_the_ending_is_over() {
         take_kill(child.id()).is_some(),
         "the kill is still there to claim"
     );
-    child.wait().expect("reaped");
+    // What: the child this control ended is reaped under the crate's stop grace.
+    // Why:  a `Child::wait` here waits with no end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // reapWithinTheGrace(child);
+    // ```
+    let _reaped: ExitStatus = reap_within_the_grace(&mut child);
 }
 
 /// The variable that makes the probe test below plant a kill nobody claims.
