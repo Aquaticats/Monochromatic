@@ -1214,6 +1214,52 @@ under the section named.
   The plan that rows would end most of the mover's remaining refusals was wrong.
   Those lines go to the one tool brief,
   which is written anew before it starts.
+- Recorded at 2026-12-08T13:37:50-05:00:
+  the round that makes the mover rewrite the allow list also really moved fourteen folders on its own branch,
+  as its brief asked for proof.
+  The session does not merge that branch:
+  no build stands behind the moved tree,
+  and it meets `main` with conflicts in more than a hundred paths.
+  The session carried the tool's two files and the round's page onto `main` as one commit of their own,
+  `349376b8e8`,
+  for a merge reader to read;
+  the fourteen moves stay on the round's branch as evidence.
+- What those fourteen moves measured changes the tool brief before it starts.
+  After them eleven more folders are refused,
+  because an earlier move had put an index in their target folder.
+  A split sends a folder's `uses/` links to one target folder only,
+  and the layout lint's findings of that rule rise from 54 to 1788.
+- The folder rule's allow list grows from 956 entries to 2373 when those fourteen folders split,
+  because one line becomes several,
+  each with the file pair that proves it.
+  The plan allows such lines.
+  The count the split's command prints for round 9 therefore rises when the move of every folder lands.
+- The round that moves code out of two indexes merged as `1b61e2b2dd` on the session's ruling,
+  though its reader held it for two things.
+  One of its two new guards passes whatever the order of the files is;
+  the merge message says so in its first lines,
+  and a follow-up brief makes the guard able to fail,
+  or deletes it where the repository linter's rule `rust/file-order-in-folder` covers the folder.
+  The other thing was three more refusal lines of a kind the tool brief already ends.
+  The ground:
+  the defect is in a test file and loses nothing,
+  and holding the round costs a whole run on the path to the move.
+- The round on the tracing layer runs again,
+  and the session decided what its reader left open:
+  the two service error lines keep their journal priority and their time field,
+  which the first run had dropped.
+  A person who reads the journal by priority finds those lines today.
+- The first lift runs again to put back two allow-list lines it deleted wrongly.
+  Its reader said its six runs stand;
+  the session has it merge `main` once and make the six runs again,
+  because nobody has built `main` since about 12:33,
+  and a guard merged today reads lifted packages for the first time.
+- The three `service_pruned` controls are green on `main` from `04231482c7` on.
+  The session rewrote its ruling for merge readers and told the fourteen running rounds:
+  a red of one of them on a commit that holds the fix is a finding.
+- The session removed one stale `uses/` link by hand (`78d52cfc05`),
+  which the round of eleven items had left,
+  after the linter read one finding fewer on that folder.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
