@@ -95,6 +95,17 @@ use std::path::{
 /// ```
 use crate::refused_start::RefusedStart;
 
+/// Imports the exit code the print explains.
+/// Why:
+/// The expected line is built from the same number the shadow returns,
+/// so a control that read a different number from the print would fail here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { EXEC_FAILED_EXIT_CODE } from './constants';
+/// ```
+use crate::constants::EXEC_FAILED_EXIT_CODE;
+
 /// What:
 /// `use crate::test_scratch::probe_test_in_a_child::{is_the_child, the_same_test_in_a_child};` imports the re-run that
 /// reads what this process wrote to its own standard error,
@@ -386,6 +397,32 @@ fn the_what_to_do_part_of_a_program_that_went_by_the_checks_own_open() -> String
     // ```
     return String::from(
         "the check found this path a moment ago, so the file, or a folder on the way to it, is not there any more: run the command again, and if this line comes back, install the real `cargo` again or put the folder that holds it before this one on PATH",
+    );
+}
+
+/// What:
+/// `fn the_what_to_do_part_of_a_file_this_program_may_not_read(program: &Path) -> String` is the repair for a file that
+/// is there and executable and whose first line this program may not read.
+/// Why:
+/// The line that would name the interpreter or the loader cannot be read,
+/// so the first repair is the mode that lets the next print name it,
+/// and the second is the install that writes a whole new copy of the program into place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theWhatToDoPartOfAFileThisProgramMayNotRead = (program: string): string => `give the file a mode this account can read (\`chmod u+r\` on ${program}), ...`;
+/// ```
+fn the_what_to_do_part_of_a_file_this_program_may_not_read(program: &Path) -> String {
+    // What:     `format!` puts the program's path where the `chmod` is typed.
+    // Why:      A person has one command to type, and the line gives it whole.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return `give the file a mode this account can read (\`chmod u+r\` on ${program}), then run the command again so that the line can name the interpreter or loader that is missing, or install the real \`cargo\` again, which writes a whole new copy of the program into place`;
+    // ```
+    return format!(
+        "give the file a mode this account can read (`chmod u+r` on {}), then run the command again so that the line can name the interpreter or loader that is missing, or install the real `cargo` again, which writes a whole new copy of the program into place",
+        program.display()
     );
 }
 
