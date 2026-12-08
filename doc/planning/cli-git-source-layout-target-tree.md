@@ -7252,6 +7252,35 @@ it is created at its placement path.
 The round's brief was written by a read-only round that followed the plan's order and waited for the move;
 the session changed its waits to this decision before queueing it.
 
+A fifth decision,
+taken by the coordinating session at 2026-12-08T04:34:11-05:00 under the same words of the owner,
+with the owner's veto open,
+after the first read of the round that rewrote the sites:
+
+- The tree holds three published names among the eight,
+  not two:
+  `is_nul_byte` of `merge/merge_second_pass_conflicts.rs` is in the list of published names beside the two `is_slash`.
+  It stays published the same way,
+  as one line that calls the shared test,
+  for the same reason.
+- One site stands in a file the placement gives a library the plan lifts,
+  `process/holder_identity_parts_and_the_readers_own_facts.rs`.
+  The round had made it call the shared file,
+  and the split command's round 5 then read one more path that names the program.
+  It keeps its own line,
+  as the second decision of this section says,
+  and the round was resumed to put it back.
+- The split command's line for round 8 read done only when exactly one file declared any of the eight names.
+  At the end state this section decides,
+  that can never hold:
+  on the round's tip the command read seven declarations in four files.
+  The line now reads done when every declaration is in the one shared file,
+  or is a published name's one line that calls the shared test,
+  or stands in a file the placement gives a lifted library;
+  any other copy still counts,
+  and the line names each one it excuses.
+  The brief `git-policy-cli-the-splits-round-8-reads-done-with-a-published-names-one-line-and-a-lifted-librarys-own-copy` builds that.
+
 ### Round 5's rest: the uses no change of the plan names, decided
 
 Decided by the coordinating session at 2026-12-07T21:21:56-05:00,
