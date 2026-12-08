@@ -1768,8 +1768,8 @@ fn the_refusal_for_a_post_swap_stage_names_the_finishing_command() {
     let root: PathBuf = fixture("remove-leftover-stage-past-swap");
     let repo: PathBuf = repository_with_file(root.as_path(), "repo");
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
-    let platform: crate::subvolume::subvolume_test_support::PlainPlatform =
-        crate::subvolume::subvolume_test_support::PlainPlatform::new();
+    let platform: crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform =
+        crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform::new();
     let options = crate::worktree::worktree_convert_verdict_and_options::ConvertOptions {
         dry_run: false,
         abandon: false,

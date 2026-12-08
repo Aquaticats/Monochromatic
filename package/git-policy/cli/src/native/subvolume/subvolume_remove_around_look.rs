@@ -14,12 +14,8 @@
 //! const look = lookForBoundaries(top, shown); // { found, unreadable? }
 //! ```
 
-use super::subvolume_remove_walk::{
-    A_MOUNT_POINT,
-    ANOTHER_FILESYSTEM,
-    EMPTY_SUBVOLUME_PLACEHOLDER_INODE,
-    list,
-};
+use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::{A_MOUNT_POINT, ANOTHER_FILESYSTEM};
+use super::subvolume_remove_walk::{EMPTY_SUBVOLUME_PLACEHOLDER_INODE, list};
 use crate::subvolume::fs_beneath_identity::device_of;
 use crate::subvolume::fs_beneath_open::open_directory_at;
 use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::Boundary;

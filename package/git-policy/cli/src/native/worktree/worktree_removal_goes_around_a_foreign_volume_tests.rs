@@ -15,10 +15,7 @@
 //! ```
 
 use super::*;
-use crate::subvolume::subvolume_remove_walk::{
-    A_MOUNT_POINT,
-    ANOTHER_FILESYSTEM,
-};
+use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::{A_MOUNT_POINT, ANOTHER_FILESYSTEM};
 use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::Boundary;
 use crate::testing::a_printed_command_and_its_words::{
     command_of,

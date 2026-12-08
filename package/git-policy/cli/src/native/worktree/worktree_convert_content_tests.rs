@@ -9,11 +9,8 @@
 //! when the content differs or a conversion could make it differ.
 
 use super::*;
-use crate::subvolume::subvolume_test_support::{
-    PlainPlatform,
-    backdate,
-    checkout_with_worktree,
-};
+use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
+use crate::subvolume::subvolume_test_support_fixtures::{backdate, checkout_with_worktree};
 use crate::testing::test_support::{
     git,
     remove,

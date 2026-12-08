@@ -4,12 +4,8 @@
 //! exit statuses and the lines printed.
 
 use super::*;
-use crate::subvolume::subvolume_test_support::{
-    PlainPlatform,
-    backdate,
-    checkout_moved_behind_a_link,
-    checkout_with_worktree,
-};
+use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
+use crate::subvolume::subvolume_test_support_fixtures::{backdate, checkout_moved_behind_a_link, checkout_with_worktree};
 use crate::testing::test_support::{
     git,
     remove,

@@ -6,11 +6,8 @@
 
 use super::*;
 use crate::subvolume::subvolume_lock::acquire;
-use crate::subvolume::subvolume_test_support::{
-    PlainPlatform,
-    backdate,
-    checkout_with_worktree,
-};
+use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
+use crate::subvolume::subvolume_test_support_fixtures::{backdate, checkout_with_worktree};
 use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
 use crate::testing::test_support::{
     git,
@@ -407,7 +404,7 @@ fn a_dead_owners_claim_is_replaced_and_a_live_owners_claim_stops_the_conversion(
 /// nothing needs it.
 #[test]
 fn a_failed_proof_gives_the_index_lock_back() {
-    use crate::subvolume::subvolume_test_support::Hooked;
+        use crate::subvolume::subvolume_test_support_hooked_platform::Hooked;
     let (parent, _root, worktree) = quiet_worktree("ownership-failed-proof");
     let watched: PathBuf = worktree.clone();
     let platform: Hooked = Hooked::new(Box::new(move |call: u32| {

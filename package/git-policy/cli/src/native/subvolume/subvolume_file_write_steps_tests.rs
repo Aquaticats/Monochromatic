@@ -8,15 +8,15 @@
 //! the way `private_storage_tests` shows a directory sync that a filesystem cannot do.
 
 use super::*;
+#[cfg(test)]
+use crate::subvolume::subvolume_file_write_steps::sync_counts::SyncCounts;
+#[cfg(test)]
+use crate::subvolume::subvolume_file_write_steps::sync_counts::take_sync_counts;
 use crate::subvolume::subvolume_arguments::MigrateArguments;
 use crate::subvolume::subvolume_error::Interrupt;
-use crate::subvolume::subvolume_test_support::{
-    Flushing,
-    PlainPlatform,
-    checkout_with_worktree,
-    migrate_arguments,
-    run_command,
-};
+use crate::subvolume::subvolume_test_support_flushing_platform::Flushing;
+use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
+use crate::subvolume::subvolume_test_support_fixtures::{checkout_with_worktree, migrate_arguments, run_command};
 use crate::testing::test_support::{
     fixture,
     remove,

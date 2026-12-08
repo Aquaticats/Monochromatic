@@ -19,10 +19,7 @@
 
 use super::*;
 use crate::config::config_snapshot::read_config_snapshot;
-use crate::subvolume::subvolume_index_files::{
-    fields_of,
-    matches_stored,
-};
+use crate::subvolume::subvolume_index_file_stat_fields::{fields_of, matches_stored};
 use crate::testing::fixture_content_decision::content_environment;
 use crate::testing::test_support::{
     fixture,

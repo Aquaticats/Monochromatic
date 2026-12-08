@@ -257,11 +257,11 @@ fn the_real_platform_flushes_its_writes_and_a_stand_in_does_not() {
         LinuxPlatform::default().flushes_to_disk(),
         "the real platform flushes"
     );
-    let stand_in: crate::subvolume::subvolume_test_support::PlainPlatform =
-        crate::subvolume::subvolume_test_support::PlainPlatform::new();
+    let stand_in: crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform =
+        crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform::new();
     assert!(!stand_in.flushes_to_disk(), "the stand-in does not");
-    let hooked: crate::subvolume::subvolume_test_support::Hooked =
-        crate::subvolume::subvolume_test_support::Hooked::new(Box::new(|_calls: u32| {}));
+    let hooked: crate::subvolume::subvolume_test_support_hooked_platform::Hooked =
+        crate::subvolume::subvolume_test_support_hooked_platform::Hooked::new(Box::new(|_calls: u32| {}));
     assert!(
         !hooked.flushes_to_disk(),
         "a hooked stand-in answers as the stand-in it wraps"

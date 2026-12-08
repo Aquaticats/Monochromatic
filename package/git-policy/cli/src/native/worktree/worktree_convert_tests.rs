@@ -7,14 +7,9 @@
 //! and the guarantee that nothing foreign is deleted.
 
 use super::*;
-use crate::subvolume::subvolume_test_support::{
-    Hooked,
-    PlainPlatform,
-    backdate,
-    checkout_moved_behind_a_link,
-    checkout_with_worktree,
-    index_inode,
-};
+use crate::subvolume::subvolume_test_support_hooked_platform::Hooked;
+use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
+use crate::subvolume::subvolume_test_support_fixtures::{backdate, checkout_moved_behind_a_link, checkout_with_worktree, index_inode};
 use crate::testing::test_support::{
     git,
     git_text,

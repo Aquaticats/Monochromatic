@@ -25,11 +25,7 @@ use crate::subvolume::subvolume_preflight_paths::{
     Layout,
     layout_of,
 };
-use crate::subvolume::subvolume_test_support::{
-    checkout_with_worktree,
-    migrate_arguments,
-    run_command,
-};
+use crate::subvolume::subvolume_test_support_fixtures::{checkout_with_worktree, migrate_arguments, run_command};
 use crate::testing::test_support::{
     git_text,
     remove,

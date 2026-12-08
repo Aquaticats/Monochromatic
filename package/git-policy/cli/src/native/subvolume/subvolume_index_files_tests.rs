@@ -8,6 +8,9 @@
 //! and the walk over the checkout's indexes.
 
 use super::*;
+use crate::subvolume::subvolume_index_file_stat_fields::fields_of;
+use crate::subvolume::subvolume_index_file_stat_fields::matches_stored;
+use crate::subvolume::subvolume_index_file_stat_fields::matches_stored_exactly;
 use crate::subvolume::subvolume_index_file_options::IndexLock;
 use crate::subvolume::subvolume_index_file_options::RefreshOptions;
 use crate::subvolume::subvolume_index_file_options::repository_hash_length;
@@ -23,7 +26,7 @@ use crate::subvolume::subvolume_registered_worktrees::LinkedWorktree;
 use crate::subvolume::subvolume_registered_worktrees::LinkedWorktreeScan;
 use crate::subvolume::subvolume_registered_worktrees::linked_worktrees_inside;
 use crate::subvolume::subvolume_registered_worktrees::scan_linked_worktrees;
-use crate::subvolume::subvolume_test_support::make_checkout;
+use crate::subvolume::subvolume_test_support_fixtures::make_checkout;
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::test_support::{
     fixture,

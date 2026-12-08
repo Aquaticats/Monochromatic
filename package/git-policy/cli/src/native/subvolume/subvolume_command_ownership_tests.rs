@@ -6,12 +6,8 @@
 
 use super::*;
 use crate::subvolume::subvolume_arguments::MigrateMode;
-use crate::subvolume::subvolume_test_support::{
-    PlainPlatform,
-    checkout_with_worktree,
-    migrate_arguments,
-    run_command,
-};
+use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
+use crate::subvolume::subvolume_test_support_fixtures::{checkout_with_worktree, migrate_arguments, run_command};
 use crate::testing::test_support::remove;
 
 /// The exit status of a finished migration.

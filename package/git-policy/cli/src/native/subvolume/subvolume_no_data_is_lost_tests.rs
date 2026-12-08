@@ -19,13 +19,9 @@ use crate::subvolume::subvolume_arguments::{
 };
 use crate::subvolume::subvolume_error::Interrupt;
 use crate::subvolume::subvolume_platform::Platform;
-use crate::subvolume::subvolume_sync::watch_entries;
-use crate::subvolume::subvolume_test_support::{
-    PlainPlatform,
-    make_checkout,
-    migrate_arguments,
-    run_command,
-};
+use crate::subvolume::subvolume_sync_directory_visit::watch_entries;
+use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
+use crate::subvolume::subvolume_test_support_fixtures::{make_checkout, migrate_arguments, run_command};
 use crate::testing::test_support::{
     fixture,
     git,

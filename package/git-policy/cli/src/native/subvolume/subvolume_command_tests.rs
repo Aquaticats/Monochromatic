@@ -8,12 +8,8 @@
 //!  may run on any fixture).
 
 use super::*;
-use crate::subvolume::subvolume_test_support::{
-    PlainPlatform,
-    make_checkout,
-    migrate_arguments,
-    run_command,
-};
+use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
+use crate::subvolume::subvolume_test_support_fixtures::{make_checkout, migrate_arguments, run_command};
 use crate::testing::test_support::{
     fixture,
     git,
@@ -286,7 +282,7 @@ fn names(directory: &Path) -> Vec<String> {
 #[test]
 fn every_refusal_is_printed_with_its_remedy_and_one_closing_line() {
     let (parent, root) =
-        crate::subvolume::subvolume_test_support::checkout_with_worktree("command-refusals");
+        crate::subvolume::subvolume_test_support_fixtures::checkout_with_worktree("command-refusals");
     std::fs::write(root.join(".git/MERGE_HEAD"), b"x").expect("marker");
     std::fs::write(root.join(".git/CHERRY_PICK_HEAD"), b"x").expect("marker");
     let (code, lines) = run_command(

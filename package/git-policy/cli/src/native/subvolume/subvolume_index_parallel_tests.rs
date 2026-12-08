@@ -23,7 +23,7 @@ use crate::subvolume::subvolume_index_refresh_of_every_worktree::{
     refresh_all_indexes_awaiting,
     refresh_all_indexes_with,
 };
-use crate::subvolume::subvolume_test_support::make_checkout;
+use crate::subvolume::subvolume_test_support_fixtures::make_checkout;
 use crate::testing::parallel_test_support::{
     PATIENCE,
     Rendezvous,
@@ -803,10 +803,10 @@ fn a_preparation_read_that_hangs_leaves_the_runtime_free_and_its_timeout_expires
 /// because the rewrite jobs made them on threads of the pool,
 /// so a control that reads them runs its body in a child of its own
 /// and never takes another control's syncs (`process_wide_state_child_test_support.rs`).
-fn syncs_of(work: impl FnOnce()) -> crate::subvolume::subvolume_file_write_steps::SyncCounts {
-    let _taken = crate::subvolume::subvolume_file_write_steps::take_sync_counts();
+fn syncs_of(work: impl FnOnce()) -> crate::subvolume::subvolume_file_write_steps::sync_counts::SyncCounts {
+    let _taken = crate::subvolume::subvolume_file_write_steps::sync_counts::take_sync_counts();
     work();
-    return crate::subvolume::subvolume_file_write_steps::take_sync_counts();
+    return crate::subvolume::subvolume_file_write_steps::sync_counts::take_sync_counts();
 }
 
 /// A run told that its writes stay in memory installs its indexes through the shared step and flushes nothing,

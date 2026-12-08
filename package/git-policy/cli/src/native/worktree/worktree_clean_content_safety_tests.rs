@@ -11,10 +11,7 @@ use super::*;
 use crate::repo_read::repo_read_config_scan::ScopeEnvironment;
 use crate::repo_read::repo_read_index::parse_index;
 use crate::subvolume::fs_beneath_open::open_root;
-use crate::subvolume::subvolume_test_support::{
-    backdate,
-    checkout_with_worktree,
-};
+use crate::subvolume::subvolume_test_support_fixtures::{backdate, checkout_with_worktree};
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::test_support::{
     age,

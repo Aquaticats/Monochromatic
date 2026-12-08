@@ -7,6 +7,8 @@
 //! They run on the stand-in platform.
 
 use super::*;
+#[cfg(test)]
+use crate::subvolume::subvolume_rollback_swap::swap_back_seamed;
 use crate::subvolume::fs_kind::FilesystemKind;
 use crate::subvolume::fs_primitive_error::PrimitiveError;
 use crate::subvolume::subvolume_arguments::{
@@ -19,13 +21,8 @@ use crate::subvolume::subvolume_preflight_paths::layout_of;
 use crate::subvolume::subvolume_preflight_refusal::Refusal;
 use crate::subvolume::subvolume_rollback_removal::remove_old_tree_seamed;
 use crate::subvolume::subvolume_rollback_subvolume_removal::remove_subvolume_tree;
-use crate::subvolume::subvolume_test_support::{
-    PlainPlatform,
-    checkout_with_worktree,
-    index_inode,
-    migrate_arguments,
-    run_command,
-};
+use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
+use crate::subvolume::subvolume_test_support_fixtures::{checkout_with_worktree, index_inode, migrate_arguments, run_command};
 use crate::testing::test_support::{
     git_text,
     remove,

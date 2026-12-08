@@ -495,10 +495,10 @@ fn a_claim_of_another_namespace_older_than_the_patience_is_refused_and_named_and
 /// ```ts
 /// syncCounts.take(); const claim = takeClaim(dir); return syncCounts.take();
 /// ```
-fn syncs_of(work: impl FnOnce()) -> crate::subvolume::subvolume_file_write_steps::SyncCounts {
-    let _taken = crate::subvolume::subvolume_file_write_steps::take_sync_counts();
+fn syncs_of(work: impl FnOnce()) -> crate::subvolume::subvolume_file_write_steps::sync_counts::SyncCounts {
+    let _taken = crate::subvolume::subvolume_file_write_steps::sync_counts::take_sync_counts();
     work();
-    return crate::subvolume::subvolume_file_write_steps::take_sync_counts();
+    return crate::subvolume::subvolume_file_write_steps::sync_counts::take_sync_counts();
 }
 
 /// A claim taken and given back on a thread that keeps its writes in memory makes no filesystem commit,

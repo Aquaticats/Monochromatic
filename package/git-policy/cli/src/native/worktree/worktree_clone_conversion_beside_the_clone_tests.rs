@@ -10,7 +10,7 @@
 
 use super::*;
 use crate::subvolume::fs_beneath_open::open_root;
-use crate::subvolume::subvolume_index_files::fields_of;
+use crate::subvolume::subvolume_index_file_stat_fields::fields_of;
 use crate::testing::test_support::{
     fixture,
     git,

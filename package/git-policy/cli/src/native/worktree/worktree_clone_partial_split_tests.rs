@@ -10,7 +10,7 @@ use crate::index::index_full::{
     SKIP_WORKTREE,
 };
 use crate::repo_read::repo_read_index::IndexEntry;
-use crate::subvolume::subvolume_index_files::fields_of;
+use crate::subvolume::subvolume_index_file_stat_fields::fields_of;
 use crate::subvolume::subvolume_index_rewrite_contract::{
     StatFields,
     StoredStat,

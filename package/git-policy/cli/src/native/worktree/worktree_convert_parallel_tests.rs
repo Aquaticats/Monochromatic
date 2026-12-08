@@ -8,11 +8,8 @@
 
 use super::*;
 use crate::subvolume::fs_primitive_error::PrimitiveError;
-use crate::subvolume::subvolume_test_support::{
-    PlainPlatform,
-    backdate,
-    make_checkout,
-};
+use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
+use crate::subvolume::subvolume_test_support_fixtures::{backdate, make_checkout};
 use crate::testing::parallel_test_support::{
     ONE_PLACE,
     PATIENCE,

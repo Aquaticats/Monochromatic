@@ -21,7 +21,7 @@ use crate::subvolume::subvolume_preflight_paths::required_free_bytes;
 use crate::subvolume::subvolume_preflight_refusal::Refusal;
 use crate::subvolume::subvolume_preflight_rollback_refusals::remove_old_refusals;
 use crate::subvolume::subvolume_preflight_rollback_refusals::rollback_refusals;
-use crate::subvolume::subvolume_test_support::PlainPlatform;
+use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
 use crate::testing::test_support::{
     fixture,
     remove,

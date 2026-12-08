@@ -12,11 +12,8 @@
 use super::*;
 use crate::subvolume::fs_beneath_identity::identity_at;
 use crate::subvolume::fs_beneath_open::open_root;
-use crate::subvolume::subvolume_test_support::{
-    PlainPlatform,
-    backdate,
-    checkout_with_worktree,
-};
+use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
+use crate::subvolume::subvolume_test_support_fixtures::{backdate, checkout_with_worktree};
 use crate::testing::test_support::{
     fixture,
     git,
@@ -405,7 +402,7 @@ fn a_same_size_edit_during_the_proving_pass_keeps_the_old_tree() {
     let platform: PlainPlatform = PlainPlatform::new();
     let target: PathBuf = worktree.join("script.sh");
     let mut visits: u32 = 0;
-    crate::subvolume::subvolume_sync::watch_entries(Some(Box::new(move |path: &Path| {
+    crate::subvolume::subvolume_sync_directory_visit::watch_entries(Some(Box::new(move |path: &Path| {
         if path != target {
             return;
         }
@@ -429,7 +426,7 @@ fn a_same_size_edit_during_the_proving_pass_keeps_the_old_tree() {
         std::thread::sleep(std::time::Duration::from_millis(5));
     })));
     let outcome = run(&platform, worktree.as_path(), RUN, &Interrupt::never());
-    crate::subvolume::subvolume_sync::watch_entries(None);
+    crate::subvolume::subvolume_sync_directory_visit::watch_entries(None);
     let message: String = failure_of(outcome.0);
     assert!(
         message.contains("script.sh") && message.contains("contents") && message.contains("kept"),

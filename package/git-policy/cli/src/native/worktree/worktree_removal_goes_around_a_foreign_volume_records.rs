@@ -36,10 +36,7 @@ use crate::push::push_failure_notice_claimed_by_one_command::{
     take_over,
 };
 use crate::push::push_failure_notice_shown_then_removed::Notice;
-use crate::subvolume::subvolume_remove_walk::{
-    A_MOUNT_POINT,
-    ANOTHER_FILESYSTEM,
-};
+use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::{A_MOUNT_POINT, ANOTHER_FILESYSTEM};
 use crate::subvolume::subvolume_remove_walk_boundary_and_refusal::Boundary;
 use crate::worktree::worktree_removal_goes_around_a_foreign_volume_reports::{
     PREFIX,
