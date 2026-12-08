@@ -591,7 +591,11 @@ async function readPlacementWith({ crateRoot, sourceFolder, dataPath, decidedPat
 }
 
 /**
- Every source file of one crate under `src/`, as a path under the crate's root, read once for a run.
+ Every source file of one crate under `src/`, as a path under the crate's root.
+
+ A move changes the tree, and a sweep is one process that moves folder after folder: the walk is made at every reading, so
+ a row proved after one move is proved against the files where the tree holds them then, never against the tree the sweep
+ met.
 
  @param options - the crate's root
 
@@ -602,15 +606,9 @@ async function readPlacementWith({ crateRoot, sourceFolder, dataPath, decidedPat
  const files = await sourceFilesOf({ crateRoot: '/repo/package/git-policy/cli' });
  ```
  */
-const SOURCE_FILES: Map<string, readonly string[]> = new Map();
 async function sourceFilesOf({ crateRoot, }: {
   readonly crateRoot: string;
 },): Promise<readonly string[]> {
-  /**
-   The tree already read for this crate's root.
-   */
-  const held: readonly string[] | undefined = SOURCE_FILES.get(crateRoot,);
-  if (held !== undefined) return held;
   /**
    Each source file's path under the crate's root.
    */
@@ -628,10 +626,6 @@ async function sourceFilesOf({ crateRoot, }: {
       path,
     )}`,);
   }
-  SOURCE_FILES.set(
-    crateRoot,
-    files,
-  );
   return files;
 }
 
