@@ -458,6 +458,20 @@ under the section named.
   by the tests the placement rounds use;
   one of the three has a decided row for a library the plan lifts.
   The brief is `git-policy-cli-three-files-the-two-readers-of-the-placement-data-place-differently-get-one-row-each`.
+- Eight rounds of round 12 were started before the ledger's cut has merged
+  (section "Round 12 runs now:
+  the test waits do not wait for the move of every folder nor for the lifts",
+  its part "The eight rounds that wait only for the ledger's cut start before the cut has merged",
+  added 2026-12-08T04:52:33-05:00).
+  Each does its own work first and deletes its ledger lines after merging `main`.
+- A round of Rust that ends while the tree-wide commit has not merged gets a first read at once,
+  with no merge,
+  by a reader that writes no shared record.
+  Three such reads each found work the round still owed
+  (a tip that did not build;
+  test runs never made;
+  a control that failed the package's type check),
+  and each round was run again before the commit merged.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
