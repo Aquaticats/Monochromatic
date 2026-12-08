@@ -85,7 +85,9 @@ export type LiftedLibrarySources = {
    */
   readonly sourceFolder: string;
   /**
-   Every Rust source the package holds, in code unit order, and none of the files that stand in a `uses/` folder.
+   Every Rust source the package holds, in code unit order. A link is listed as nothing, so the links of a `uses/` folder
+   are not among them; a real file that stands under a `uses/` folder is, and `liftedLibraryFilesOf` then leaves out
+   the files under the `uses/` folder that stands directly in `src`, and no other.
    */
   readonly sources: readonly string[];
   /**
@@ -102,7 +104,9 @@ export type LiftedLibrarySources = {
  the round that asks whether a library has left the program crate answers that on its own, and a walk that refused would
  report a lift nobody has made as a tool failure.
 
- A package's `sources` are the Rust files under its own `src` folder and none under `uses/`, which holds links.
+ A package's `sources` are the Rust files under its own `src` folder. The links a `uses/` folder holds are not among
+ them, because the walk lists a link as nothing; a real file standing under a `uses/` folder is among them, at any
+ depth. `liftedLibraryFilesOf` leaves out only the files under the `uses/` folder that stands directly in `src`.
 
  @param context - repository root the packages are read from
 

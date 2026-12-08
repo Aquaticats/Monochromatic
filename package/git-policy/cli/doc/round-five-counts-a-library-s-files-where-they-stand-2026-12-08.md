@@ -52,14 +52,19 @@ because the crates that crate holds are its own modules.
 ## What later rounds build on
 
 `bin/the-crate-split-rounds-left-sources-of-the-lifted-libraries.ts` is the one reader of the second place.
-Its two exports answer for every round that counts a kind of defect over the lifted packages.
+Its two exported functions,
+with the two types they answer in,
+answer for every round that counts a kind of defect over the lifted packages.
 
 - `readLiftedLibrarySources` takes the root the tree is read from,
   and walks each lifted library's `src` once,
   in code unit order,
   through the crate's own walk,
   which never descends a link.
-  It leaves out every file under a `uses/` folder.
+  A link is listed as nothing,
+  so the links a `uses/` folder holds are not among the sources;
+  a real file standing under a `uses/` folder is read,
+  at any depth.
   The libraries are the ones `layout-placement/the-libraries-the-split-lifts.json` names,
   read through `liftedLibrariesIn`,
   never a list written in the module.
@@ -70,7 +75,8 @@ Its two exports answer for every round that counts a kind of defect over the lif
   and it is no refusal.
 - `liftedLibraryFilesOf` takes those answers,
   and gives each source with the library it belongs to and its text,
-  with no file of a library whose package does not stand.
+  with no file of a library whose package does not stand,
+  and without the files under the `uses/` folder that stands directly in `src`.
 
 Neither export widens the crate's own walk:
 `readCrateSources` still reads `package/git-policy/cli/src` and nothing else,
