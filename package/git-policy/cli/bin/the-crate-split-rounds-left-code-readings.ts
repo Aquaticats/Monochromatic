@@ -5,11 +5,13 @@
 import { basename, } from 'node:path';
 
 import {
-  moduleShapeOf,
-  reExportsAName,
-  reExportsANameOfAnInlineModule,
+  reExportedPathOf,
   textOutsideItsCommentsAndLiterals,
 } from './the-crate-split-rounds-left-code-scans.ts';
+import {
+  moduleShapeOf,
+  reExportsANameOfAnInlineModule,
+} from './the-crate-split-rounds-left-inline-modules-in-a-text.ts';
 import { linesOf, } from './the-crate-split-rounds-left-lines.ts';
 import {
   type CrateSources,
@@ -125,12 +127,19 @@ export function roundSix({
         line,
         index,
       ) {
-        return reExportsAName(line,)
-          && (!reExportsANameOfAnInlineModule({
-            line,
-            level: shape.levelOfLine[index] ?? 0,
-            declarations: shape.declarations,
-          },));
+        /**
+         The path the line re-exports, with the place in the code it begins at, because a brace list may run past the
+         line's own end.
+         */
+        const written = reExportedPathOf(line,);
+        if (written.at === undefined)
+          return false;
+        return !reExportsANameOfAnInlineModule({
+          code,
+          at: (shape.offsetOfLine[index] ?? 0) + written.at,
+          enclosing: shape.enclosingOfLine[index] ?? (-1),
+          declarations: shape.declarations,
+        },);
       },)
       .length;
     if (here === 0)

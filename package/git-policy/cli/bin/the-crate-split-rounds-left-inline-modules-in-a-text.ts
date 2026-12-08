@@ -1,0 +1,504 @@
+/**
+ The inline module bodies one text of the crate writes, and whether a re-export's path stays inside them.
+
+ A `mod name { … }` body is a module Rust resolves a path from, and a `mod name;` is a file of the same folder, so the two
+ declarations of one name send a path to two different places. Every reading here answers that from the code of one file:
+ comments and literals blanked first, brackets paired, and the body each declaration and each line stands in.
+
+ The bracket reader and the path reader are the crate's own: `afterBlanks` and `nameAt` of
+ `the-crate-split-loops-source-characters.ts`, and `useTreeAt` of `the-crate-split-loops-use-declaration.ts`, which reads
+ a use tree's entries one per name.
+
+ @module
+ */
+import {
+  afterBlanks,
+  codeAt,
+  nameAt,
+  startsAName,
+} from './the-crate-split-loops-source-characters.ts';
+import { useTreeAt, } from './the-crate-split-loops-use-declaration.ts';
+
+/**
+ The code point of an opening brace, which opens a module's body and every other block a file writes.
+ */
+const OPENING_BRACE = 123;
+
+/**
+ The code point of a closing brace, which closes one.
+ */
+const CLOSING_BRACE = 125;
+
+/**
+ The code point of an opening parenthesis, which opens a `macro_rules!` body written with one.
+ */
+const OPENING_PARENTHESIS = 40;
+
+/**
+ The code point of a closing parenthesis, which closes one.
+ */
+const CLOSING_PARENTHESIS = 41;
+
+/**
+ The code point of an opening square bracket, which opens a `macro_rules!` body written with one.
+ */
+const OPENING_BRACKET = 91;
+
+/**
+ The code point of a closing square bracket, which closes one.
+ */
+const CLOSING_BRACKET = 93;
+
+/**
+ The code point of a semicolon, which ends a `mod` declaration that names another file.
+ */
+const SEMICOLON = 59;
+
+/**
+ The code point of a line feed, which ends a line of the text and starts the next one in the bracket it stands in.
+ */
+const LINE_FEED = 10;
+
+/**
+ The bracket a delimiter opens, with the code point that closes it.
+ */
+const DELIMITERS_OF: ReadonlyMap<number, number> = new Map([
+  [
+    OPENING_BRACE,
+    CLOSING_BRACE,
+  ],
+  [
+    OPENING_PARENTHESIS,
+    CLOSING_PARENTHESIS,
+  ],
+  [
+    OPENING_BRACKET,
+    CLOSING_BRACKET,
+  ],
+]);
+
+/**
+ The code points that close a bracket, each of which pops the bracket the reading stands in.
+ */
+const CLOSING_DELIMITERS: ReadonlySet<number> = new Set([
+  CLOSING_BRACE,
+  CLOSING_PARENTHESIS,
+  CLOSING_BRACKET,
+]);
+
+/**
+ One `mod` declaration a text writes: its name, the body it stands in, and whether it names another file.
+ */
+export type ModuleDeclaration = {
+  /**
+   The module's name, which is the first segment a path reaching it writes.
+   */
+  readonly name: string;
+  /**
+   Whether the declaration is `mod name;` and so names another file, rather than `mod name { … }` and so holds a body.
+   */
+  readonly namesAFile: boolean;
+  /**
+   The bracket whose body the declaration's name and its own body or semicolon stand in, or -1 at the file's top
+   level.
+
+   The enclosing body is what a path is resolved from, and it is not a depth: two sibling modules' bodies stand at one
+   depth and are two bodies, and a name declared in a `fn` body declares no module wherever it stands.
+   */
+  readonly enclosing: number;
+  /**
+   The bracket the declaration's own body opens with `{`, which is the body a path goes on inside, or -1 for a
+   declaration that names a file.
+   */
+  readonly body: number;
+};
+
+/**
+ What the `mod` declarations of one text say: each of them, and the bracket each line of the text starts inside.
+
+ A line's bracket is the one its first character stands in, so a `pub use` read from one line is resolved from the body
+ that line stands in rather than from the body of what follows it.
+
+ A `mod` declaration is read where the code writes the keyword `mod` and then a name and then either a body's `{` or a
+ `;`, whatever attribute or visibility stands before the keyword, so the reading does not depend on how the line is laid
+ out.
+
+ A `mod` declaration written inside the body of a `macro_rules!`, whatever delimiter that body is written with, declares
+ no module: Rust compiles it only where the macro is invoked, and it stands in a block no module owns.
+ */
+export type ModuleShape = {
+  readonly declarations: readonly ModuleDeclaration[];
+  readonly enclosingOfLine: readonly number[];
+  readonly offsetOfLine: readonly number[];
+};
+
+/**
+ The place of the next bracket the text opens after one place.
+
+ @param text - the code being read
+
+ @param at - the place to search from
+
+ @returns that place, and -1 when the text opens no bracket after it
+
+ @example
+ ```ts
+ const place = placeOfTheNextBracket({ text: 'macro_rules! make ( () => () );', at: 18 });
+ ```
+ */
+function placeOfTheNextBracket({
+  text,
+  at,
+}: {
+  readonly text: string;
+  readonly at: number;
+},): number {
+  for (let place = at; place < text.length; place += 1) {
+    if (DELIMITERS_OF.has(codeAt({
+      text,
+      at: place,
+    },),))
+      return place;
+  }
+  return -1;
+}
+
+/**
+ Read the `mod` declarations of one text and the bracket each of its lines starts inside.
+
+ The text handed here is the code of a file, its comments and literals blanked
+ (`textOutsideItsCommentsAndLiterals`), so a declaration written inside a comment or a string is no declaration and a
+ brace written inside one opens no bracket.
+
+ @param text - the code of one file, its comments and literals blanked
+
+ @returns the declarations in the order the text writes them, and the bracket of each line
+
+ @example
+ ```ts
+ const shape = moduleShapeOf({ text: 'mod other {\n    mod inner;\n}\nmod a_file;\n' });
+ ```
+ */
+export function moduleShapeOf({ text, }: {
+  readonly text: string;
+},): ModuleShape {
+  /**
+   The declarations found so far.
+   */
+  const declarations: ModuleDeclaration[] = [];
+  /**
+   The bracket each line starts inside, the first line standing at the file's top level.
+   */
+  const enclosingOfLine: number[] = [-1,];
+  /**
+   The place each line starts at, the first line at the text's own start.
+   */
+  const offsetOfLine: number[] = [0,];
+  /**
+   The bracket that holds each bracket, by the index the reading gives it.
+   */
+  const enclosing: number[] = [];
+  /**
+   The brackets standing open, innermost last.
+   */
+  const stack: number[] = [];
+  /**
+   The brackets a `macro_rules!` body opened, whose contents declare no module.
+   */
+  const macroBodies = new Set<number>();
+  /**
+   Where the reading stands, and the place of a `macro_rules!` body's bracket it has still to open.
+   */
+  const walk = {
+    at: 0,
+    macroBracketAt: -1,
+  };
+  while (walk.at < text.length) {
+    /**
+     The code point at this place.
+     */
+    const code = codeAt({
+      text,
+      at: walk.at,
+    },);
+    if (code === LINE_FEED) {
+      enclosingOfLine.push(stack.at(-1,) ?? (-1),);
+      offsetOfLine.push(walk.at + 1,);
+      walk.at += 1;
+      continue;
+    }
+    if (DELIMITERS_OF.has(code,)) {
+      /**
+       The index this bracket is given.
+       */
+      const index = enclosing.length;
+      enclosing.push(stack.at(-1,) ?? (-1),);
+      stack.push(index,);
+      if (walk.at === walk.macroBracketAt) {
+        macroBodies.add(index,);
+        walk.macroBracketAt = -1;
+      }
+      walk.at += 1;
+      continue;
+    }
+    if (CLOSING_DELIMITERS.has(code,)) {
+      stack.pop();
+      walk.at += 1;
+      continue;
+    }
+    if (!startsAName(code,)) {
+      walk.at += 1;
+      continue;
+    }
+    /**
+     The word that begins here, which is the keyword `mod` or something else.
+     */
+    const word = nameAt({
+      text,
+      at: walk.at,
+    },);
+    if (word.name === undefined) {
+      walk.at += 1;
+      continue;
+    }
+    walk.at = word.after;
+    if (word.name === 'macro_rules') {
+      /**
+       The place of the bracket the macro's body or its matcher opens, which the reading steps to.
+       */
+      const bracketAt = placeOfTheNextBracket({
+        text,
+        at: walk.at,
+      },);
+      if (bracketAt !== (-1)) {
+        walk.macroBracketAt = bracketAt;
+        walk.at = bracketAt;
+      }
+      continue;
+    }
+    if (word.name !== 'mod')
+      continue;
+    if (stack.some(function inAMacroBody(index) {
+      return macroBodies.has(index,);
+    },))
+      continue;
+    /**
+     The name the keyword declares, past the blanks between them.
+     */
+    const named = nameAt({
+      text,
+      at: afterBlanks({
+        text,
+        at: walk.at,
+      },),
+    },);
+    if (named.name === undefined)
+      continue;
+    /**
+     The place of what ends the declaration, which a body's `{` or the semicolon of one that names another file.
+     */
+    const terminatorAt = afterBlanks({
+      text,
+      at: named.after,
+    },);
+    /**
+     That code point.
+     */
+    const terminator = codeAt({
+      text,
+      at: terminatorAt,
+    },);
+    if ((terminator !== OPENING_BRACE) && (terminator !== SEMICOLON))
+      continue;
+    declarations.push({
+      name: named.name,
+      namesAFile: terminator === SEMICOLON,
+      enclosing: stack.at(-1,) ?? (-1),
+      body: terminator === OPENING_BRACE
+        ? enclosing.length
+        : -1,
+    },);
+  }
+  return {
+    declarations,
+    enclosingOfLine,
+    offsetOfLine,
+  };
+}
+
+/**
+ Whether one entry of a re-exported path stays inside the inline module bodies of the file it is written in, from the body
+ the path is written in.
+
+ A path is resolved from the body it is written at, so each segment is looked up in the body the segment before it
+ reaches, and never in the file at large.
+
+ @param segments - the entry's segments, the optional `self` already dropped
+
+ @param enclosing - the bracket the line stands in, or -1 at the file's top level
+
+ @param declarations - every `mod` declaration the file's code writes
+
+ @returns true when every segment names a body declared inside the one before it, or an item of one
+
+ @example
+ ```ts
+ const stays = staysInsideAnInlineBody({
+   segments: ['other', 'A'],
+   enclosing: -1,
+   declarations: [{ name: 'other', namesAFile: false, enclosing: -1, body: 0 }],
+ });
+ ```
+ */
+function staysInsideAnInlineBody({
+  segments,
+  enclosing,
+  declarations,
+}: {
+  readonly segments: readonly string[];
+  readonly enclosing: number;
+  readonly declarations: readonly ModuleDeclaration[];
+},): boolean {
+  /**
+   The first segment's name, which must name a body written directly in the line's own body.
+   */
+  const [first,] = segments;
+  if (first === undefined)
+    return false;
+  /**
+   The declarations of that name in the body the line stands in.
+   */
+  const here = declarations.filter(function inThisBody(declaration) {
+    return (declaration.enclosing === enclosing) && (declaration.name === first);
+  },);
+  if (here.some(function namesAFile(declaration) {
+    return declaration.namesAFile;
+  },))
+    return false;
+  /**
+   The body that name is declared with, which the walk goes on inside.
+   */
+  const opened = here.find(function holdsABody(declaration) {
+    return !declaration.namesAFile;
+  },);
+  if (opened === undefined)
+    return false;
+  /**
+   The body the walk stands in, which starts at the first body and moves on with each segment that names one.
+   */
+  const walked = { body: opened.body, };
+  for (const segment of segments.slice(1,)) {
+    /**
+     The declarations of this segment's name in the body the walk stands in.
+     */
+    const declared = declarations.filter(function inTheBodyWalked(declaration) {
+      return (declaration.enclosing === walked.body) && (declaration.name === segment);
+    },);
+    if (declared.some(function namesAFile(declaration) {
+      return declaration.namesAFile;
+    },))
+      return false;
+    /**
+     The body this segment names, when it names one rather than an item of the body the walk stands in.
+     */
+    const next = declared.find(function holdsABody(declaration) {
+      return !declaration.namesAFile;
+    },);
+    if (next === undefined)
+      return true;
+    walked.body = next.body;
+  }
+  return true;
+}
+
+/**
+ Whether one re-export statement is left out of round 6's count, because its path stays inside the inline module bodies of
+ the file it is written in.
+
+ Such a statement names no other file: the names it publishes are declared by a body this file holds, which only a build
+ for another platform or another system compiles, and no path of the crate's tree can reach a body. It cannot go without
+ moving those names into a file the tree reaches, which changes what such a build publishes, so it is no finding of this
+ round. The check that bans a re-export outside an index file reads the same rule.
+
+ The rule is Rust's own resolution, and each part of it is a rule here rather than an exception:
+
+ - the first segment, after an optional `self::`, names a `mod <name> { … }` whose braces stand directly in the same
+   enclosing module body as the line, and no body-less `mod <name>;` of that name stands in that body, because that one
+   names another file's module on the platform whose gate holds;
+ - every further segment that names a module is looked up directly inside the body before it: a declaration there with a
+   body is walked on inside, and one without a body, `mod <segment>;` whatever its visibility or attributes, is a file
+   module, so the name is another file's and the line counts;
+ - a segment that names no module declared in the body the walk stands in is an item of that body, and the path stays
+   inside it;
+ - a brace list is read entry by entry, and a line with one entry that counts is counted;
+ - a path that begins `crate::` or `super::` is never left out.
+
+ @param code - one file's code, its comments and literals blanked
+
+ @param at - the place just after the statement's `use`, where its use tree begins
+
+ @param enclosing - the bracket the statement stands in, which `moduleShapeOf` gives for its line
+
+ @param declarations - every `mod` declaration that file's code writes
+
+ @returns true when every entry of the path stays inside the bodies the statement's own body holds
+
+ @example
+ ```ts
+ const leftOut = reExportsANameOfAnInlineModule({
+   code: 'mod other { pub struct Link; }\npub use other::{Link};',
+   at: 36,
+   enclosing: -1,
+   declarations: [{ name: 'other', namesAFile: false, enclosing: -1, body: 0 }],
+ });
+ ```
+ */
+export function reExportsANameOfAnInlineModule({
+  code,
+  at,
+  enclosing,
+  declarations,
+}: {
+  readonly code: string;
+  readonly at: number;
+  readonly enclosing: number;
+  readonly declarations: readonly ModuleDeclaration[];
+},): boolean {
+  /**
+   The entries of the statement's path, read from the whole code by the crate's own reader of a use tree, so a brace
+   list written over several lines is one entry per name and no line of it is read alone.
+   */
+  const tree = useTreeAt({
+    text: code,
+    at,
+    prefix: [],
+    depth: 0,
+  },);
+  /**
+   The entries the statement writes, one per name it re-exports.
+   */
+  const { entries, } = tree;
+  if (entries.length === 0)
+    return false;
+  return entries.every(function staysInside(entry) {
+    /**
+     The entry's first segment, which a path that begins at the crate root or a module above is never left out by.
+     */
+    const [first,] = entry.segments;
+    if ((first === 'crate') || (first === 'super'))
+      return false;
+    /**
+     The entry's segments, the optional `self` dropped because a body is reached from inside itself that way.
+     */
+    const written = entry.segments;
+    /**
+     Those segments from the name after `self::`, because a body is reached from inside itself that way.
+     */
+    const segments = first === 'self' ? written.slice(1,) : written;
+    return staysInsideAnInlineBody({
+      segments,
+      enclosing,
+      declarations,
+    },);
+  },);
+}

@@ -30,11 +30,11 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { textOutsideItsCommentsAndLiterals, } from './the-crate-split-rounds-left-code-scans.ts';
 import {
   moduleShapeOf,
   reExportsANameOfAnInlineModule,
-  textOutsideItsCommentsAndLiterals,
-} from './the-crate-split-rounds-left-code-scans.ts';
+} from './the-crate-split-rounds-left-inline-modules-in-a-text.ts';
 import { roundSix, } from './the-crate-split-rounds-left-code-readings.ts';
 import { readCrateSources, } from './the-crate-split-rounds-left-sources.ts';
 
@@ -471,6 +471,48 @@ async function readSix(root: string,): Promise<Awaited<ReturnType<typeof roundSi
 }
 
 /**
+ The place in one code just after the `use` of a statement's line, where its use tree begins.
+
+ @param code - one file's code
+
+ @param line - the index of the statement's line, the first line being 0
+
+ @returns that place
+
+ @example
+ ```ts
+ const at = placeAfterUse({ code: 'pub use other::A;', line: 0 });
+ ```
+ */
+function placeAfterUse({
+  code,
+  line,
+}: {
+  readonly code: string;
+  readonly line: number;
+},): number {
+  /**
+   The code's lines.
+   */
+  const lines = code.split('\n',);
+  /**
+   The place the statement's line starts at, which is the length of every line before it and its own line ending.
+   */
+  const start = lines.slice(
+    0,
+    line,
+  )
+    .reduce(function after(length, earlier) {
+      return (length + earlier.length) + 1;
+    }, 0,);
+  /**
+   The statement's own line.
+   */
+  const standing = lines[line] ?? '';
+  return (start + standing.indexOf('use ',)) + 'use '.length;
+}
+
+/**
  What round 6 reads of one text handed to it as the only file of a crate.
 
  The path is a file no index file is named after, so the line the reading gives is this text's own.
@@ -869,7 +911,7 @@ await describe({
       timeout: CASE_TIMEOUT_MS,
       children: [
         it({
-          name: 'names each mod with the level it stands at, and says which declarations name a file',
+          name: 'gives each mod the body it stands in and the body it opens, and each line the body it starts in',
           async fn() {
             /**
              One file's text holding a body at the file's own level, a body inside it, and a declaration of another
@@ -877,14 +919,49 @@ await describe({
              */
             const text = 'mod other {\n    pub(crate) mod deeper {\n    }\n}\n'
               + '#[cfg(unix)]\npub mod reached;\n';
-            expect(moduleShapeOf({ text, },),).toEqual({
-              declarations: [
-                { name: 'other', namesAFile: false, level: 0 },
-                { name: 'deeper', namesAFile: false, level: 1 },
-                { name: 'reached', namesAFile: true, level: 0 },
-              ],
-              levelOfLine: [0, 1, 2, 1, 0, 0, 0,],
-            },);
+            /**
+             What that text says, whose bracket indices count every bracket the code opens, a visibility's own
+             parentheses among them.
+             */
+            const shape = moduleShapeOf({ text, },);
+            expect(shape.declarations.map(function named(declaration) {
+              return [
+                declaration.name,
+                declaration.namesAFile,
+                declaration.enclosing,
+              ];
+            },),).toEqual([
+              ['other', false, -1,],
+              ['deeper', false, 0,],
+              ['reached', true, -1,],
+            ],);
+            expect(shape.enclosingOfLine,).toEqual([-1, 0, 2, 0, -1, -1, -1,],);
+            expect(shape.offsetOfLine,).toEqual([0, 12, 40, 46, 48, 61, 78,],);
+            expect(shape.declarations[0]?.body,).toBe(0,);
+            expect(shape.declarations[1]?.body,).toBe(2,);
+            expect(shape.declarations[2]?.body,).toBe(-1,);
+          },
+        },),
+
+        it({
+          name: 'reads a mod written inside a macro_rules! body of any delimiter as no declaration',
+          async fn() {
+            /**
+             One file's text writing the same body inside a macro of parentheses and one of square brackets, and one
+             body of its own after both.
+             */
+            const text = 'macro_rules! make (\n  () => (\n    mod in_parens {\n    }\n  );\n);\n'
+              + 'macro_rules! other [\n  () => [\n    mod in_brackets {\n    }\n  ];\n];\n'
+              + 'mod declared {\n}\n';
+            /**
+             What that text says.
+             */
+            const shape = moduleShapeOf({ text, },);
+            expect(shape.declarations.map(function named(declaration) {
+              return declaration.name;
+            },),).toEqual(['declared',],);
+            expect(shape.declarations[0]?.enclosing,).toBe(-1,);
+            expect(shape.enclosingOfLine.at(-2,),).toBe(shape.declarations[0]?.body,);
           },
         },),
       ],
@@ -895,74 +972,151 @@ await describe({
       timeout: CASE_TIMEOUT_MS,
       children: [
         it({
-          name: 'reads a path of a body declared at the line\'s own level, by its name or after `self::`',
+          name: 'leaves out a path that stays inside a body of the file, by its name or after `self::`',
           async fn() {
             /**
-             The declarations a body of the file writes at its own level.
+             One file's code writing a body at its own level, and the two statements that name it.
              */
-            const declarations = [{ name: 'other', namesAFile: false, level: 0 },];
+            const code = 'mod other { pub struct Link; }\n'
+              + 'pub use other::{Link};\n'
+              + 'pub(crate) use self::other::Link;\n';
+            /**
+             What that code says.
+             */
+            const shape = moduleShapeOf({ text: code, },);
+            for (const line of [1, 2,]) {
+              expect(reExportsANameOfAnInlineModule({
+                code,
+                at: placeAfterUse({ code, line },),
+                enclosing: shape.enclosingOfLine[line] ?? 0,
+                declarations: shape.declarations,
+              },),).toBe(true,);
+            }
+          },
+        }),
+
+        it({
+          name: 'counts a path of another file, a path above the file, and a name the body does not hold',
+          async fn() {
+            /**
+             One file's code writing a body at its own level and three statements beside it.
+             */
+            const code = 'mod other { pub struct Link; }\n'
+              + 'pub use crate::other::Link;\n'
+              + 'pub use super::other::Link;\n'
+              + 'pub use other_thing::Link;\n';
+            /**
+             What that code says.
+             */
+            const shape = moduleShapeOf({ text: code, },);
+            for (const line of [1, 2, 3,]) {
+              expect(reExportsANameOfAnInlineModule({
+                code,
+                at: placeAfterUse({ code, line },),
+                enclosing: shape.enclosingOfLine[line] ?? 0,
+                declarations: shape.declarations,
+              },),).toBe(false,);
+            }
+          },
+        }),
+
+        it({
+          name: 'counts a body declared in another body, and one beside a `mod name;` of the same name',
+          async fn() {
+            /**
+             One file's code whose body of that name stands inside another module.
+             */
+            const nested = 'mod outer { mod other { pub struct Link; } }\n'
+              + 'pub use other::Link;\n';
             expect(reExportsANameOfAnInlineModule({
-              line: 'pub use other::{Link};',
-              level: 0,
-              declarations,
-            },),).toBe(true,);
+              code: nested,
+              at: placeAfterUse({ code: nested, line: 1 },),
+              enclosing: -1,
+              declarations: moduleShapeOf({ text: nested, },)
+                .declarations,
+            },),).toBe(false,);
+            /**
+             One file's code whose body of that name stands beside a file module of it.
+             */
+            const both = 'mod other;\nmod other { pub struct Link; }\npub use other::Link;\n';
             expect(reExportsANameOfAnInlineModule({
-              line: '    pub(crate) use self::other::Link;',
-              level: 0,
-              declarations,
+              code: both,
+              at: placeAfterUse({ code: both, line: 2 },),
+              enclosing: -1,
+              declarations: moduleShapeOf({ text: both, },)
+                .declarations,
+            },),).toBe(false,);
+            /**
+             One file's code whose body of that name stands in the body the statement stands in, while a file module
+             of it stands at the file's own level.
+             */
+            const inside = 'mod other;\nmod outer {\n    mod other { pub struct Link; }\n    '
+              + 'pub use other::Link;\n}\n';
+            expect(reExportsANameOfAnInlineModule({
+              code: inside,
+              at: placeAfterUse({ code: inside, line: 3 },),
+              enclosing: moduleShapeOf({ text: inside, },)
+                .enclosingOfLine[3] ?? 0,
+              declarations: moduleShapeOf({ text: inside, },)
+                .declarations,
             },),).toBe(true,);
           },
         }),
 
         it({
-          name: 'counts a path of another file, a name another module begins with, and a line that re-exports nothing',
+          name: 'counts a statement whose body declares a file module further along the path, and leaves out a body item',
           async fn() {
             /**
-             The declarations a body of the file writes at its own level.
+             One file's code whose body declares another body, a file module inside that one, and an item beside it.
              */
-            const declarations = [{ name: 'other', namesAFile: false, level: 0 },];
+            const code = 'mod other {\n    pub mod inner {\n        pub mod deep;\n        '
+              + 'pub struct B;\n    }\n}\n'
+              + 'pub use other::inner::deep::A;\n'
+              + 'pub use other::inner::B;\n';
+            /**
+             What that code says.
+             */
+            const shape = moduleShapeOf({ text: code, },);
             expect(reExportsANameOfAnInlineModule({
-              line: 'pub use crate::other::Link;',
-              level: 0,
-              declarations,
+              code,
+              at: placeAfterUse({ code, line: 6 },),
+              enclosing: shape.enclosingOfLine[6] ?? 0,
+              declarations: shape.declarations,
             },),).toBe(false,);
             expect(reExportsANameOfAnInlineModule({
-              line: 'pub use other_thing::Link;',
-              level: 0,
-              declarations,
-            },),).toBe(false,);
-            expect(reExportsANameOfAnInlineModule({
-              line: 'use other::Link;',
-              level: 0,
-              declarations,
-            },),).toBe(false,);
+              code,
+              at: placeAfterUse({ code, line: 7 },),
+              enclosing: shape.enclosingOfLine[7] ?? 0,
+              declarations: shape.declarations,
+            },),).toBe(true,);
           },
         }),
 
         it({
-          name: 'counts a path whose body stands at another level, or beside a `mod name;` at the line\'s own level',
+          name: 'counts a brace list with one entry that counts, and leaves out one whose every entry stays inside',
           async fn() {
+            /**
+             One file's code whose brace list runs over several lines, one entry naming an item of the body and the
+             other naming a file module the body declares.
+             */
+            const code = 'mod other { pub struct A; pub mod third; }\npub use other::{A};\n'
+              + 'pub use other::{\n    A,\n    third::B,\n};\n';
+            /**
+             What that code says.
+             */
+            const shape = moduleShapeOf({ text: code, },);
             expect(reExportsANameOfAnInlineModule({
-              line: 'pub use other::Link;',
-              level: 0,
-              declarations: [{ name: 'other', namesAFile: false, level: 1 },],
-            },),).toBe(false,);
-            expect(reExportsANameOfAnInlineModule({
-              line: 'pub use other::Link;',
-              level: 0,
-              declarations: [
-                { name: 'other', namesAFile: false, level: 0 },
-                { name: 'other', namesAFile: true, level: 0 },
-              ],
-            },),).toBe(false,);
-            expect(reExportsANameOfAnInlineModule({
-              line: 'pub use other::Link;',
-              level: 1,
-              declarations: [
-                { name: 'other', namesAFile: true, level: 0 },
-                { name: 'other', namesAFile: false, level: 1 },
-              ],
+              code,
+              at: placeAfterUse({ code, line: 1 },),
+              enclosing: shape.enclosingOfLine[1] ?? 0,
+              declarations: shape.declarations,
             },),).toBe(true,);
+            expect(reExportsANameOfAnInlineModule({
+              code,
+              at: placeAfterUse({ code, line: 2 },),
+              enclosing: shape.enclosingOfLine[2] ?? 0,
+              declarations: shape.declarations,
+            },),).toBe(false,);
           },
         }),
       ],

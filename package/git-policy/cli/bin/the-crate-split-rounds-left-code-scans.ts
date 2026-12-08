@@ -1,19 +1,23 @@
 /**
  The scans of Rust text the round readings stand on: a type declaration, a field, a parameter, one file's text with its
- comments and literals blanked, the `mod` declarations a file writes with the level each stands at, a re-export outside
- an index file, a re-export of an inline body's names, and a function declared under one of the byte-test names.
+ comments and literals blanked, a re-export outside an index file, the path such a line writes, and a function declared
+ under one of the byte-test names.
+
+ The inline module bodies those re-export lines are resolved against are read in
+ `the-crate-split-rounds-left-inline-modules-in-a-text.ts`, which answers whether a path stays inside the file's own
+ bodies.
 
  Each is a scanner of its own and never a regular expression, because this repository asks for those to be rare and
  justified at each use instead of preferred for reading text.
  */
 import { nonCodePiecesIn, } from './the-crate-split-rounds-left-comments-of-a-text.ts';
 import { wordsOf, } from './the-crate-split-rounds-left-lines.ts';
-import {
-  afterBlanks,
-  codeAt,
-  nameAt,
-  startsAName,
-} from './the-crate-split-loops-source-characters.ts';
+import { codeAt, } from './the-crate-split-loops-source-characters.ts';
+
+/**
+ The code point of a line feed, which a literal's or a comment's blanking keeps so every line keeps its own place.
+ */
+const LINE_FEED = 10;
 
 /**
  The words that may stand before `struct` or `enum` in a declaration, so a doc comment that mentions a type is not read as
@@ -186,22 +190,49 @@ const RE_EXPORT_VISIBILITIES: readonly string[] = [
 
  @param line - the line to read
 
- @returns the path as the line writes it, and nothing when the line re-exports no name
+ @returns the path as the line writes it and the place in the line it begins at, and nothing when the line re-exports
+ no name
 
  @example
  ```ts
  const written = reExportedPathOf('  pub use crate::one_module::thing;');
  ```
  */
-function reExportedPathOf(line: string,): { readonly path?: string } {
+export function reExportedPathOf(line: string,): {
+  readonly path?: string;
+  readonly at?: number
+} {
   /**
-   The line without its leading indentation.
+   The line without the spaces before its first character.
+   */
+  const unindented = line.trimStart();
+  /**
+   How much of the line stands before its first character that is not a space.
+   */
+  const indent = line.length - unindented.length;
+  /**
+   The line without the spaces around it.
    */
   const trimmed = line.trim();
   for (const visibility of RE_EXPORT_VISIBILITIES) {
-    if (trimmed.startsWith(`${visibility}use `,))
-      return { path: trimmed.slice(`${visibility}use `.length,)
-        .trim(), };
+    /**
+     The visibility and the keyword, which the path follows.
+     */
+    const keyword = `${visibility}use `;
+    if (!trimmed.startsWith(keyword,))
+      continue;
+    /**
+     What the line writes after the keyword.
+     */
+    const rest = trimmed.slice(keyword.length,);
+    /**
+     The same without the spaces before it, which is where the path begins.
+     */
+    const pathStart = rest.trimStart();
+    return {
+      path: rest.trim(),
+      at: (indent + keyword.length) + (rest.length - pathStart.length),
+    };
   }
   return {};
 }
@@ -227,251 +258,6 @@ export function reExportsAName(line: string,): boolean {
    */
   const written = reExportedPathOf(line,);
   return written.path !== undefined;
-}
-
-/**
- The code point of an opening brace, which opens a module's body and every other block a file writes.
- */
-const OPENING_BRACE = 123;
-
-/**
- The code point of a closing brace, which closes one.
- */
-const CLOSING_BRACE = 125;
-
-/**
- The code point of a semicolon, which ends a `mod` declaration that names another file.
- */
-const SEMICOLON = 59;
-
-/**
- The code point of a line feed, which ends a line of the text and starts the next one at the level it stands at.
- */
-const LINE_FEED = 10;
-
-/**
- One `mod` declaration a text writes: its name, the level it stands at, and whether it names another file.
- */
-export type ModuleDeclaration = {
-  /**
-   The module's name, which is the first segment a path reaching it writes.
-   */
-  readonly name: string;
-  /**
-   Whether the declaration is `mod name;` and so names another file, rather than `mod name { … }` and so holds a body.
-   */
-  readonly namesAFile: boolean;
-  /**
-   How many blocks stand open around the declaration: 0 at the file's own level, and one more inside each body or block.
-   */
-  readonly level: number;
-};
-
-/**
- What the `mod` declarations of one text say: each of them, and the level each line of the text starts at.
-
- A line's level is the level its first character stands at, so a `pub use` read from one line is compared with the
- declarations at the level that line stands at rather than at the level of what follows it.
-
- A `mod` declaration is read where the code writes the keyword `mod` and then a name and then either a body's `{` or a
- `;`, whatever attribute or visibility stands before the keyword, so the reading does not depend on how the line is
- laid out.
- */
-export type ModuleShape = {
-  readonly declarations: readonly ModuleDeclaration[];
-  readonly levelOfLine: readonly number[];
-};
-
-/**
- Read the `mod` declarations of one text and the level each of its lines starts at.
-
- The text handed here is the code of a file, its comments and literals blanked
- (`textOutsideItsCommentsAndLiterals`), so a declaration written inside a comment or a string is no declaration and a
- brace written inside one opens no block.
-
- @param text - the code of one file, its comments and literals blanked
-
- @returns the declarations in the order the text writes them, and the level of each line
-
- @example
- ```ts
- const shape = moduleShapeOf({ text: 'mod other {\n    mod deeper {}\n}\nmod a_file;\n' });
- ```
- */
-export function moduleShapeOf({ text, }: {
-  readonly text: string;
-},): ModuleShape {
-  /**
-   The declarations found so far.
-   */
-  const declarations: ModuleDeclaration[] = [];
-  /**
-   The level each line starts at, the first line standing at the file's own level.
-   */
-  const levelOfLine: number[] = [0,];
-  /**
-   Where the reading stands, and how many blocks stand open around it.
-   */
-  const walk = {
-    at: 0,
-    level: 0,
-  };
-  while (walk.at < text.length) {
-    /**
-     The code point at this place.
-     */
-    const code = codeAt({
-      text,
-      at: walk.at,
-    },);
-    if (code === OPENING_BRACE) {
-      walk.level += 1;
-      walk.at += 1;
-      continue;
-    }
-    if (code === CLOSING_BRACE) {
-      walk.level = Math.max(
-        0,
-        walk.level - 1,
-      );
-      walk.at += 1;
-      continue;
-    }
-    if (code === LINE_FEED) {
-      levelOfLine.push(walk.level,);
-      walk.at += 1;
-      continue;
-    }
-    if (!startsAName(code,)) {
-      walk.at += 1;
-      continue;
-    }
-    /**
-     The word that begins here, which is the keyword `mod` or something else.
-     */
-    const word = nameAt({
-      text,
-      at: walk.at,
-    },);
-    if (word.name === undefined) {
-      walk.at += 1;
-      continue;
-    }
-    walk.at = word.after;
-    if (word.name !== 'mod')
-      continue;
-    /**
-     The name the keyword declares, past the blanks between them.
-     */
-    const named = nameAt({
-      text,
-      at: afterBlanks({
-        text,
-        at: walk.at,
-      },),
-    },);
-    if (named.name === undefined)
-      continue;
-    /**
-     What ends the declaration: a body's opening brace, or the semicolon of one that names another file.
-     */
-    const terminator = codeAt({
-      text,
-      at: afterBlanks({
-        text,
-        at: named.after,
-      },),
-    },);
-    if ((terminator !== OPENING_BRACE) && (terminator !== SEMICOLON))
-      continue;
-    declarations.push({
-      name: named.name,
-      namesAFile: terminator === SEMICOLON,
-      level: walk.level,
-    },);
-  }
-  return {
-    declarations,
-    levelOfLine,
-  };
-}
-
-/**
- Whether one line re-exports the names of a module the same file declares with a body of its own, at the level the line
- stands at.
-
- Such a statement names no other file: the names it publishes are declared by a body this file holds, which only a build
- for another platform or another system compiles, and no path of the crate's tree can reach a body. It cannot go without
- moving those names into a file the tree reaches, which changes what such a build publishes, so it is no finding of this
- round. The check that bans a re-export outside an index file reads the same rule.
-
- Two facts of Rust decide where that holds, and each is a rule here rather than an exception:
-
- - a path is resolved from the level it is written at, so a body excuses a re-export only when the body is declared at
-   the same level as the line that names it: a body nested in another module is no module the path reaches, and a
-   `pub use` inside a body names that body's own children;
- - a `mod name;` at the same level as the line names another file's module, whatever else declares that name, because
-   a platform gate compiles one declaration or the other and a path that reaches the file's module is a re-export of
-   another file's name on the platform whose gate holds.
-
- So the line is excused when a body of the first segment it names is declared at its level and no `mod name;` of that
- name is declared there too, and counted otherwise.
-
- @param line - the line to read
-
- @param level - the level the line stands at, which `moduleShapeOf` gives for its line
-
- @param declarations - every `mod` declaration the file's code writes, with the level each stands at
-
- @returns true when the path the line re-exports begins with the name of a body declared where the line stands
-
- @example
- ```ts
- const excused = reExportsANameOfAnInlineModule({
-   line: 'pub use other::{Link};',
-   level: 0,
-   declarations: [{ name: 'other', namesAFile: false, level: 0 }],
- });
- ```
- */
-export function reExportsANameOfAnInlineModule({
-  line,
-  level,
-  declarations,
-}: {
-  readonly line: string;
-  readonly level: number;
-  readonly declarations: readonly ModuleDeclaration[];
-},): boolean {
-  /**
-   The path the line re-exports, which a line re-exporting nothing does not hold.
-   */
-  const written = reExportedPathOf(line,);
-  if (written.path === undefined)
-    return false;
-  /**
-   The path the line writes as it writes it.
-   */
-  const writtenPath = written.path;
-  /**
-   The same path from the name that follows `self::`, because a body is reached from inside itself that way.
-   */
-  const path = writtenPath.startsWith('self::',) ? writtenPath.slice('self::'.length,) : writtenPath;
-  /**
-   Whether a body of the name the path begins with is declared where the line stands, which a `mod name;` beside it
-   takes back.
-   */
-  const excused = { standing: false, };
-  for (const declaration of declarations) {
-    if (declaration.level !== level)
-      continue;
-    if (!path.startsWith(`${declaration.name}::`,))
-      continue;
-    if (declaration.namesAFile)
-      return false;
-    excused.standing = true;
-  }
-  return excused.standing;
 }
 
 /**
