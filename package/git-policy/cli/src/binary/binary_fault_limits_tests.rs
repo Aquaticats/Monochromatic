@@ -1776,7 +1776,6 @@ fn a_commit_on_a_single_processor_lands_and_leaves_nothing() {
             "single-cpu",
             "",
             run_commit,
-            run_commit,
             packs_before.as_slice()
         ),
         Ok(())
