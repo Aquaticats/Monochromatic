@@ -17,6 +17,5 @@ index-item src/native/invocation/typed_network_command_relay/mod.rs private-use-
 index-item src/native/invocation/typed_network_command_relay/mod.rs private-use-git_error_stream_relayed_as_it_arrives::{ ErrorStreamShape, RelayedErrorStream, read_to_the_child_s_end, shape_of_this_process, start_relaying, }
 index-item src/native/invocation/typed_network_command_relay/mod.rs private-use-std::ffi::OsString
 index-item src/native/invocation/typed_network_command_relay/mod.rs private-use-std::path::Path
-index-item src/native/invocation/typed_network_command_relay/mod.rs private-use-the_remote_a_typed_command_names::{ RemoteRead, TypedNetworkCommand, remote_read_for, remote_url, ssh_carries, typed_command, }
 index-item src/native/invocation/typed_network_command_relay/mod.rs private-use-the_sentence_after_the_refusal::print_after_a_refusal
 index-item src/native/main.rs function-end_after_the_log
