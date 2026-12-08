@@ -2852,6 +2852,50 @@ await describe({
       },
     },),
 
+    it({
+      name: 'writes a line the list already holds once, reports it as no line it added, and reports the old line as lost',
+      fn: async () => {
+        const fixture = await makeFixture();
+        await addUseTo({
+          fixture,
+          file: 'split_folder/alpha.rs',
+          use: 'crate::a_group_of_two_folders::a_group_folder::Reached',
+        },);
+        /**
+         The line the split writes for the first target stands already, so the move must not write it a second time.
+         */
+        await appendAllowLines({
+          fixture,
+          lines: [
+            'uses src/native/split_folder -> src/native/a_group_of_two_folders/a_group_folder',
+            'uses src/native/target_one -> src/native/a_group_of_two_folders/a_group_folder',
+          ],
+        },);
+        const report: MoveReport = await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/split_folder',
+          message: 'refactor(cli): the fixture split folder moves onto a list that already holds one of its lines',
+        },),);
+        const allowList: string = await readFile(
+          join(
+            fixture.root,
+            'layout-allow-list',
+            'folder-rule.txt',
+          ),
+          'utf8',
+        );
+        /**
+         One copy of the line, and none of them reported as added: the list held it before the move.
+         */
+        const held: readonly string[] = allowList.split('\n',).filter(function isTheLine(line): boolean {
+          return line === 'uses src/native/target_one -> src/native/a_group_of_two_folders/a_group_folder';
+        },);
+        expect(held.length,).toBe(1,);
+        expect(report.allowList?.added,).toEqual([],);
+        expect(report.allowList?.deleted,).toEqual(['uses src/native/split_folder -> src/native/a_group_of_two_folders/a_group_folder',],);
+      },
+    },),
+
     //endregion The allow list's lines for a folder that becomes several folders
   ],
 },);
