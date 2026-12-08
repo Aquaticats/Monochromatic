@@ -41,8 +41,7 @@ use std::path::{
 };
 
 /// The scope of a value that reaches Git as a `-c` option or through `GIT_CONFIG_PARAMETERS`,
-/// which is
-///  the only place the wrapper's own overrides come from.
+/// which is the only place the wrapper's own overrides come from.
 const COMMAND_SCOPE: &str = "command";
 
 /// What:
@@ -137,10 +136,8 @@ fn is_a_nul_byte(byte: &u8) -> bool {
 ///  Whether a `core.hooksPath` value is one of the wrapper's own hooks-off values.
 /// Why:
 ///   Every real Git the wrapper starts carries `core.hooksPath=/dev/null/cli-git-no-hooks`,
-/// and its shadow commands
-///  carry `<git-common-dir>/monochromatic-git-policy-cli/shadow/<transaction>/no-hooks`;
-/// a Git child that reads `GIT_CONFIG_PARAMETERS`
-///  sees them as `-c` values.
+/// and its shadow commands carry `<git-common-dir>/monochromatic-git-policy-cli/shadow/<transaction>/no-hooks`;
+/// a Git child that reads `GIT_CONFIG_PARAMETERS` sees them as `-c` values.
 ///  A command such as `git commit` run by such a child must not warn about a path the user never chose.
 ///  The predicate reads a value of the key this file is about,
 /// so it stands beside the listing that asks it rather than in the file that words the warning.

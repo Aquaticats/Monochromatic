@@ -125,10 +125,7 @@ pub fn engine_failure_code_name(code: EngineFailureCode) -> &'static str {
 /// by the code's wire spelling.
 /// Why:
 ///   An engine failure stops the command before Git runs;
-/// the person needs to know whether to retry,
-/// fix a file,
-/// or
-///  report a defect.
+/// the person needs to know whether to retry, fix a file, or report a defect.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -205,8 +202,7 @@ pub fn engine_failure_hint(code: &str) -> Option<&'static str> {
 ///  `&mut String` lends the line for appending.
 /// Why:
 ///   The `message` field stays byte-identical to the retired wrapper's;
-/// the hint is an additive field that readers of
-///  the line see without any change to the message.
+/// the hint is an additive field that readers of the line see without any change to the message.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
