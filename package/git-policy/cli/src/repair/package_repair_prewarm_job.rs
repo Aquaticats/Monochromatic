@@ -162,24 +162,6 @@ fn refusal_of_a_worktree_this_repository_does_not_register(item: &WorkItem) -> O
 }
 
 /// What:
-///  Fill every build directory one prewarm record names,
-/// awaited by the service's round,
-/// with the bounds and the search path the program hands in.
-/// Why:
-///   The add no longer does this work (`package_repair_prewarm.rs`);
-/// the record says which workspaces,
-/// which source checkout,
-/// and which members must not be carried,
-/// so no metadata read is repeated here.
-/// A record whose payload cannot be read is a failure that says why,
-/// and one workspace that fails does not stop the others.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// async function prewarmAwaiting(item): Promise<Verdict>;
-/// ```
-
-/// What:
 ///  The environment this process hands every repair it starts:
 ///  the person's search path,
 ///  the six bounds a tool of a repair runs under,
@@ -243,12 +225,20 @@ pub(crate) fn the_environment_of_this_process() -> RepairEnvironment {
 }
 
 /// What:
-///  `prewarm_awaiting` with the environment handed over instead of read from the process,
-///  which is the only entry: the program builds the value and hands it in.
+///  Fill every build directory one prewarm record names,
+/// awaited by the service's round,
+/// with the bounds and the search path the program hands in.
 /// Why:
-///   The program lookup and the bounds come from the process,
-/// which a control cannot change,
-/// so a control that proves where the worktree's own Cargo is found hands its own environment in.
+///   The add no longer does this work (`package_repair_prewarm.rs`);
+/// the record says which workspaces,
+/// which source checkout,
+/// and which members must not be carried,
+/// so no metadata read is repeated here.
+/// A record whose payload cannot be read is a failure that says why,
+/// and one workspace that fails does not stop the others.
+///  The environment arrives as the value the program built,
+///  so the library asks the process for nothing,
+///  and a control that proves where the worktree's own Cargo is found hands its own environment in.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
