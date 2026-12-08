@@ -97,11 +97,11 @@ and `invocation/entry.rs` keeps the four writes it has to the other two files of
 
 ## The reading after
 
-The reading below is of the round's tip `3548589038` with `origin/main`'s `3fe3be1241` merged,
+The reading below is of the round's tip `c5d7940713` with `origin/main`'s `70fa20a2b0` merged,
 which holds the first lift of the crate split,
 the reads of a library root,
 the tracing layer and the placement rows of the folders that split,
-and of `origin/main`'s own `3fe3be1241` beside it,
+and of `origin/main`'s own `70fa20a2b0` beside it,
 read twice from the same commit's command.
 
 `mise run //package/git-policy/cli:split:loops` exits 1 on both,
@@ -122,25 +122,25 @@ and no loop appears on the round's tip that `main` does not hold.
 The rest of the reading is equal on the two trees:
 `4564` source files read,
 one loop between target folders,
-holding 109 of the 125 folders the placement data gives the release files;
+holding 108 of the 125 folders the placement data gives the release files;
 one loop between groups,
 holding 35 groups of that data;
-70 pairs of target folders that use each other;
+57 pairs of target folders that use each other;
 40 release files no placement row covers;
 and `24515` uses followed.
 The one count that differs is `pathsWritten`,
 `29700` on `main` and `29702` on the round's tip,
 which is the `ThePersonsEnding` name the step now writes.
 
-The word that ends a pair moves for eighteen pairs,
-and each of the eighteen holds `cli/what_happens_when_you_type_a_command`:
+The word that ends a pair moves for six pairs,
+and each of the six holds `cli/what_happens_when_you_type_a_command`:
 `CODE` on `main` and `ROW` on the round's tip,
-so the round's tip reads `CODE ends 1` and `ROW ends 69`,
-where `main` reads `CODE ends 19` and `ROW ends 51`.
+so the round's tip reads `CODE ends 1` and `ROW ends 56`,
+where `main` reads `CODE ends 7` and `ROW ends 50`.
 The command reads a pair `CODE` when two of its files stand in one loop between files
 (the rule `pairsOf` of `bin/the-crate-split-loops-folder-pairs.ts`),
-so every mutual pair of that folder read `CODE` while this loop stood inside it,
-and what ends each of those pairs now is a placement row.
+so every mutual pair of that folder that no placement row already ends read `CODE` while this loop stood inside it,
+and what ends each of those six now is a placement row.
 
 ## What a reader can check
 
