@@ -5486,7 +5486,7 @@
       ],
       "commit_build_part_durations": [
         "cli",
-        "log_lines_of_the_commit_service",
+        "the_commit_command",
         "commit_build_part_durations"
       ],
       "commit_command": [
@@ -10536,7 +10536,7 @@
       ],
       "side_reference_written_here": [
         "cli",
-        "state_shared_by_preparing_and_landing_a_commit",
+        "landing_commits",
         "side_reference_written_here"
       ],
       "signal_relay": [
