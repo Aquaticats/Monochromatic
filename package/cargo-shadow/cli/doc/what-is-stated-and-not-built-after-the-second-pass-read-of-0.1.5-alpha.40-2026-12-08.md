@@ -8,7 +8,10 @@ The second-pass read of the release 0.1.5-alpha.40 led to two changes,
 merged as `119e56a607` and `91f5a4efa3` on 2026-12-08.
 Its page stands beside this one:
 `second-pass-read-of-0.1.5-alpha.40-of-2026-12-08.md`.
-Their merge reads named states that nobody has met on a real repository and in which nothing is lost.
+Their merge reads named states that nobody has met on a real repository,
+and in all but the install step's skip nothing is lost;
+that skip let a new dependency of a crate at the catalog root be locked and downloaded unchecked in a scratch run,
+and it still does.
 Each gets one sentence here and no change to the program,
 except the install step's skip of a crate at the catalog root,
 which `0fb5d70dc6` changed:
@@ -42,11 +45,27 @@ and the line that names its crate root names it.
   and `cargo update` does check that crate.
   The skip itself is unchanged,
   so nothing in that layout is held to the catalog policy before a command that resolves dependencies;
-  the owner's first option on `doc/handover/questions-for-the-owner.md` makes the step read and compare there,
+  whether the step checks such a crate is the second of two questions for the owner,
+  in `doc/handover/questions-for-the-owner.md`;
+  its first option makes the step read and compare there,
   and that option is not built.
-  The line was run,
-  on a release build of this branch started as `cargo` in a scratch repository whose crate is the catalog root,
-  and its words are held by the control `a_crate_at_the_catalog_root_is_not_skipped_without_a_line`.
+  The first of the two questions is about the three repository-wide commands,
+  and neither of its options changes the step.
+  The line was run on the installed 0.1.5-alpha.42,
+  started as `cargo` in a scratch fixture whose crate is the catalog root,
+  and a second fixture one folder below printed no line
+  (`second-pass-read-of-0.1.5-alpha.42-of-2026-12-08.md`).
+  The control `a_crate_at_the_catalog_root_is_not_skipped_without_a_line` holds facts of the line,
+  not its other clauses,
+  and no committed test starts the binary in this layout.
+  The same line prints for a workspace whose root is the catalog root,
+  when the command runs in a member crate or at the root,
+  including a workspace with no crate at its root,
+  where it names a crate the root does not hold;
+  and for a crate that the root workspace excludes,
+  where `cargo update` checks the root's lockfile and not that crate's.
+  It prints whether or not a lockfile stands,
+  where the README says the step does nothing without one.
 - The copy of the crate-root sentence in `install_stale_roots.rs` has no control of its own;
   the copy in `verify.rs` has one,
   and both call the one helper `crate_root_spelled_for_a_person`.
@@ -89,10 +108,15 @@ and each control was shown red by a planted fault.
 
 ## What nobody did
 
-- The publish run of 0.1.5-alpha.41 built the tagged tree for both Linux targets.
+- The publish run of 0.1.5-alpha.42 (48073200420) built the tagged tree for both Linux targets,
+  and ran `--version` on each binary.
   The crate's test task,
-  its clippy task and its format check were run by each merge read on its merged tree,
-  and not again on the tag.
+  its clippy task and its format check were run by the merge read of `07f9dde094` on its merged tree,
+  whose crate folder equals the tag's apart from the version lines,
+  and not again on the tag;
+  whether continuous integration runs those tasks is not shown.
+  The same held for 0.1.5-alpha.41,
+  whose publish run built its tagged tree for both Linux targets.
 - The repository linter's rule `rust/avoidable-closure` does not build on this machine,
   so no merge read ran it on the changed files.
 - Three passages of the crate's planning page still describe the tree before `fcd7e68c1c`;
@@ -135,3 +159,12 @@ for a crate at the catalog root whose base holds no lockfile,
 0.1.5-alpha.40 answered that the lockfile could not be read,
 and 0.1.5-alpha.41 answers that it is absent,
 so every version in it is checked.
+
+## What the release note of 0.1.5-alpha.42 says
+
+The note says the install step now prints,
+before the command runs,
+that it checks none of the dependencies of a crate at the catalog root,
+and that what is checked is unchanged.
+Both are true of the diff between the two tags,
+by the read of that release.
