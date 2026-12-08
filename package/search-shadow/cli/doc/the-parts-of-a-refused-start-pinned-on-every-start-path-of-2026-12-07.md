@@ -89,11 +89,13 @@ Read on 2026-12-07 against `main`,
 this is what this crate prints of a refused start,
 and where to read what the other three shadow crates print:
 
-- This crate prints the same three parts,
+- This crate prints its three parts,
   and the label,
   the number and the tool's name are now pinned by the controls of M1.
 - What each of the other three prints is its own README's account,
-  which this page no longer gives (see the note below).
+  which this page no longer gives
+  (see "A note of 2026-12-07T23:03:33-05:00:
+  the sibling accounts are removed from this section").
 
 #### A note of 2026-12-07T23:03:33-05:00: the sibling accounts are removed from this section
 
@@ -103,7 +105,7 @@ listed what each of the other three shadows prints for a refused start,
 each account copied from that shadow's source on 2026-12-07.
 Two of the three were wrong within hours of being written,
 and nothing went red anywhere:
-`cargo-shadow` merged a part of its own about ninety minutes later
+`cargo-shadow` merged a part of its own the same evening
 (`b9de35260d`,
 2026-12-07T19:26:31-05:00),
 so the count this section gave that shadow was already out of date,
@@ -118,7 +120,8 @@ Each of the three says what its own refused start prints in its own README:
 `package/pnpm-shadow/cli/README.md`,
 `package/cargo-shadow/cli/README.md`,
 `package/mpm-shadow/cli/README.md`.
-What this crate prints is above,
+What this crate prints stands in the first item of the list under "M3:
+which shadow prints these parts",
 unchanged.
 Before this round the README and the doc of `exit_status_part` said that one reading served every shadow,
 which is the claim M3 answered and M-1 mended;
