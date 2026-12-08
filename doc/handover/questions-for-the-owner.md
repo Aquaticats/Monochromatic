@@ -330,6 +330,15 @@ under the section named.
   (section "The `native` level leaves the tree with the tool's third round,
   and its merge waits for the commands to read that").
   On that round's branch the command read 494 files as having no placement.
+- What the split's command reads once a library has left the crate
+  (section "What the split's command reads once a library has left the crate").
+  As built the command could not reach exit 0 after the lifts,
+  and four briefs mend that.
+  Beyond them:
+  each line that counts a kind of defect reads the lifted packages too;
+  each lifted package gets the two layout rules with allow lists of its own;
+  the one ledger of unbounded test waits stays in the program and reads the packages;
+  and round 11 also reads that each lifted file stands at the path its placement names.
 - One line of a commit message,
   which quotes a Rust path that the branch scan reads as a network address,
   was excused by name so that the command printing the loops could merge;
