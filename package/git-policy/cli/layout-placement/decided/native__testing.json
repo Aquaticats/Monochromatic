@@ -27,7 +27,7 @@
     "crate": "cli",
     "folder": "sending_log_entries_to_the_system_journal",
     "file": "a_journal_socket_of_a_control",
-    "why": "Binds the socket `TEST_SOCKET_VARIABLE` of `journald_native` that a shipped call sends its entry to, so it goes beside that journal door."
+    "why": "Binds the socket `TEST_SOCKET_VARIABLE` names, which a shipped call sends its journal entry to, so it goes beside the journal door that call writes through."
   },
   "native/testing/a_planted_plans_snapshot_line.rs": {
     "crate": "cli",
@@ -99,7 +99,7 @@
     "crate": "cli",
     "folder": "is_the_worktree_clean",
     "file": "fixture_content_decision",
-    "why": "Names the configuration and attribute locations `worktree_clean_content` reads, so it goes beside the content decision it serves."
+    "why": "Names the configuration and attribute locations a content decision's `ConversionEnvironment` and `ScopeEnvironment` read, so it goes beside the content decision it serves."
   },
   "native/testing/fixture_environment_naming_a_cache_place.rs": {
     "crate": "cli",
@@ -249,7 +249,7 @@
     "crate": "cli",
     "folder": "the_real_git_and_the_stand_ins_a_control_starts",
     "file": "recording_git",
-    "why": "Stands in for Git and logs each start, reading the step record `CurrentStepRecord` and the run `transaction_git` describes while writing the hook `repo_read_hook` reads, so it stays with the program."
+    "why": "Stands in for Git and logs each start, reading the step record `CurrentStepRecord`, the run `GitContext` describes and the `switch_off` hook a repository configures, so it stays with the program."
   },
   "native/testing/root_namespace_test_support.rs": {
     "crate": "disposable-test-folders",
@@ -345,7 +345,7 @@
     "crate": "cli",
     "folder": "the_real_git_and_the_stand_ins_a_control_starts",
     "file": "git_fixtures_shared_by_the_controls",
-    "why": "The program's Git fixture hub builds the transaction's `GitContext` (`transaction_git`) with the step record `CurrentStepRecord` and turns the notices of `push_failure_notice` into words, so it stays with the program."
+    "why": "The program's Git fixture hub builds the transaction's `GitContext` with the step record `CurrentStepRecord`, and turns the `Notice` of a failed backup push into the words a person reads, so it stays with the program."
   },
   "native/testing/test_support_dead_copy_owner.rs": {
     "crate": "cli",
