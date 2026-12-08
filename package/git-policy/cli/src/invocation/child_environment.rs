@@ -70,6 +70,25 @@ const LOCKFILE_PID_KEY: &str = "core.lockfilePid";
 const GIT_MAX_CONFIG_COUNT: u64 = 2_147_483_647;
 
 /// What:
+///  The path an environment variable holds,
+/// nothing when it is unset or empty.
+/// Why:
+///  An empty runtime,
+/// configuration or home directory names no place,
+/// so the route treats it as unset.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const nonEmptyPathVariable = (name: string) => process.env[name] ? process.env[name] : undefined;
+/// ```
+pub(crate) fn non_empty_path_variable(name: &str) -> Option<PathBuf> {
+    return match std::env::var_os(name) {
+        Some(value) if !value.is_empty() => Some(PathBuf::from(value)),
+        _ => None,
+    };
+}
+
+/// What:
 ///  Look one variable up the way C's `getenv` does:
 ///  the first entry wins.
 ///       `&[(OsString, OsString)]` borrows a list of name/value pairs.

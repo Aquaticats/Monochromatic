@@ -40,6 +40,7 @@ use crate::health::hooks_path_values::{
     path_answer,
     without_the_terminator,
 };
+use crate::invocation::child_environment::non_empty_path_variable;
 use crate::repo_read::repo_read_layout::{
     RepoLayout,
     read_layout_in,
@@ -579,25 +580,6 @@ pub async fn worktree_git_dir_awaiting(
     .await
     .ok()?;
     return git_directory_answered(&output);
-}
-
-/// What:
-///  The path an environment variable holds,
-/// nothing when it is unset or empty.
-/// Why:
-///  An empty runtime,
-/// configuration or home directory names no place,
-/// so the route treats it as unset.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const nonEmptyPathVariable = (name: string) => process.env[name] ? process.env[name] : undefined;
-/// ```
-pub(crate) fn non_empty_path_variable(name: &str) -> Option<PathBuf> {
-    return match std::env::var_os(name) {
-        Some(value) if !value.is_empty() => Some(PathBuf::from(value)),
-        _ => None,
-    };
 }
 
 /// What:
