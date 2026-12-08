@@ -263,7 +263,8 @@ pub fn parse_caller_property(text: &str) -> Result<CallerIdentity, CallerPropert
 }
 
 /// What:
-///  One decimal field of a caller's value, read into the number its caller names.
+///  One decimal field of a caller's value,
+///  read into the number its caller names.
 /// Why:
 ///  The value carries four numbers,
 ///  and one reader for all four keeps the field each refusal names beside the read that named it,

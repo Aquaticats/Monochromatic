@@ -445,7 +445,9 @@ impl TheHoldersAForceEnds for TheForcedArmThisBuildHas {
 ///  filing `caller-gone`.
 ///
 /// # Throws
-/// This process's own record, its parent's, or the boot's own file could not be read,
+/// This process's own record,
+/// its parent's,
+/// or the boot's own file could not be read,
 /// in the sentence a person reads.
 ///
 /// In TS you'd write (pseudocode):

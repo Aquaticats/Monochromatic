@@ -1503,11 +1503,14 @@ fn the_values_the_removal_handed(unmount: &ScriptedUnmount) -> ValuesHanded {
 /// type ValuesHanded = { names: string[]; caller?: string; force?: string };
 /// ```
 struct ValuesHanded {
-    /// Every clone property the removal set beside its intent, in wire order.
+    /// Every clone property the removal set beside its intent,
+    /// in wire order.
     names: Vec<String>,
-    /// The caller's value, which a removal of one force and of two writes.
+    /// The caller's value,
+    /// which a removal of one force and of two writes.
     caller: Option<String>,
-    /// The force word, which only a removal of two forces writes.
+    /// The force word,
+    /// which only a removal of two forces writes.
     force: Option<String>,
 }
 
@@ -1621,7 +1624,8 @@ fn a_removal_spelled_with_two_forces_hands_its_intent_the_callers_value_and_the_
 ///  The coordinator's ruling of 2026-12-07 and the design's step list give the force word to the forced act alone,
 ///  and the holder scan no longer depends on it
 ///  (`doc/decision/cli-git-zfs-holder-scan-names-every-holder-it-can-read.md`,
-///  "The owner's answer of 2026-12-07: root scans at every removal").
+///  "The owner's answer of 2026-12-07:
+///  root scans at every removal").
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

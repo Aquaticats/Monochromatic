@@ -148,7 +148,8 @@ impl TheHoldersAForceEnds for TheArmThatEndsNothing {
     ///  The force property one `unmount` intent travels with,
     ///  answered the release's own way for the same reason.
     /// Why:
-    ///  A removal of two forces writes this word, and a control of another subject must still reach its end.
+    ///  A removal of two forces writes this word,
+    ///  and a control of another subject must still reach its end.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
