@@ -131,7 +131,7 @@ The guard's filter over the whole tree reads it:
 `1 test run: 0 passed, 1 failed, 12647 skipped`,
 exit 100,
 the test `no_file_outside_an_index_re_exports_a_name_by_name` FAIL by name.
-Each of the check's six unit controls is PASS by name in the same filter at the tip,
+Each of the check's seven unit controls is PASS by name in the same filter at the tip,
 as is `the_list_of_published_names_holds_every_published_name_and_no_other`.
 
 ## The tool
@@ -328,6 +328,14 @@ in order:
   It changes no file the crate's Rust is built from:
   of the 21 files it brings,
   the three outside Markdown are two `mpm-shadow` files and one planning data file.
+- `805e02e140`:
+  four `use` statements the rewrite had given the same attribute twice,
+  `#[cfg(test)]` in three files and `#[cfg(target_os = "linux")]` in
+  `worktree_copying/worktree_copy_lifecycle_tests.rs`,
+  where the file also carried one of its own from `main`.
+  Two identical `cfg` attributes on one item mean what one means,
+  so each pair is one line now.
+  This commit carries this page too.
 
 ## The readings at the tip
 
