@@ -1401,8 +1401,8 @@ The guard at `package/monorepo-task/core-exec/src/package-build-and-lint-types-d
 fails a `lint:types` whose `depends` names a build task,
 or a generating one whose name begins `generate`.
 A generating step writes a source file the package's sources import,
-so a type check that reaches one builds,
-and a checkout without that file fails the check as it would after a build.
+so it builds what the check reads,
+and a checkout with no generated module fails the check on the import it cannot resolve.
 
 ## Images built
 

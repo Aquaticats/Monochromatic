@@ -90,7 +90,7 @@ rather than returning one pair whatever it is asked.
 runs `src/generate-pi-fallback-limits.ts`.
 That task is the `depends` of this package's `build` and `lint:oxlint`,
 and through `build` of `test:unit` and `verify:extension`.
-The type check runs nothing of its own:
+The type check runs no generating step:
 a caller that needs the module runs `mise run //package/pi-plugin/rate-limit-fallback:buildAndLint:types`,
 which builds and then type checks.
 The step:
@@ -140,8 +140,8 @@ The file is ignored by this package's `.gitignore`,
 so a checkout never carries it.
 `build` and the linter run the step first;
 the tests run it through `build`,
-and the type check runs no step.
-So `lint:types` alone on a checkout that never built fails to resolve the import,
+and the type check does not.
+So `lint:types` alone with no generated module fails to resolve the import,
 and so does a `lint` there,
 whose linter writes the module for the run after it.
 `src/model-pools.ts` imports the pair for the limits the pool advertises before a session binds,

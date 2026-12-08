@@ -31,8 +31,8 @@ extends = "lint"
 
 [tasks."lint:types"]
 extends = "lint:types"
-# The sources import the generated module, so this check alone fails to resolve that import on a checkout that
-# never built: this package's `build` task writes it, and `buildAndLint:types` runs that build and then this check.
+# The sources import the generated module, so this check with no module there fails to resolve that import:
+# this package's `build` task writes it, and `buildAndLint:types` runs that build and then this check.
 
 [tasks."buildAndLint:types"]
 extends = "buildAndLint:types"
