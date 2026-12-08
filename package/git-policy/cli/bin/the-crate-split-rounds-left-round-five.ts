@@ -47,6 +47,7 @@ import {
 } from './the-crate-split-rounds-left-library-uses.ts';
 import {
   type Placements,
+  placementTreeOf,
   placementsIn,
 } from './the-crate-split-rounds-left-placements.ts';
 import {
@@ -55,7 +56,6 @@ import {
   moduleOf,
 } from './the-crate-split-rounds-left-source-paths.ts';
 import { placementDataOf, } from './the-crate-split-rounds-left-placement-data.ts';
-import { subjectsOfSidecars, } from './the-crate-split-rounds-left-subjects-of-sidecars.ts';
 import type {
   CrateSources,
   ReadingContext,
@@ -200,52 +200,47 @@ export async function roundFive({
    */
   const data = await placementDataOf({ root, },);
   if (data.liftedLibrariesProblem !== undefined) {
+    /**
+     The order the crates stand in cannot be read, so no file can be counted in a library and no use of one can be ranked:
+     the line names the list that refused, as rounds 10, 11 and 13 name it, rather than only that the predicate threw.
+     */
     return {
       number: 5,
       round: 'split-libraries-stand-alone',
       done: false,
       read: {
-        count: 1,
-        noun: 'entry',
+        count: 0,
+        noun: 'library files',
       },
-      reason: `the order a library's uses must follow is unknown, so no use of a library file was counted: ${
+      reason: `no library file can be counted, because the order the libraries stand in could not be read: ${
         data.liftedLibrariesProblem
       }`,
     };
   }
   /**
-   The placing of one file, in the order the placement README gives.
+   The folder the crate's sources sit in, which is where every path starts.
    */
-  const placements: Placements = placementsIn(data,);
+  const sourceRoot = sourceRootOf({ root, },);
+  /**
+   The tree's two facts about the crate: the modules that stand in each source folder, and the subject each sidecar
+   follows.
+   */
+  const tree = placementTreeOf({
+    sources,
+    sourceRoot,
+  },);
+  /**
+   The placing of one file, in the order the placement README gives, told what stands in each source folder and what each
+   sidecar follows: the plan's data keys a row by a module's own name, so the folder a module stands in is the tree's fact
+   (`AGENTS.md` rule `PLK`; `layout-placement/README.md`, "Where a file's placement comes from").
+   */
+  const placements: Placements = placementsIn(data, tree,);
   /**
    The order the crates stand in for a use of one by another, which the plan's own lift order fixes.
    */
   const order = orderOf({
     lifted: data.lifted,
     folded: data.folded,
-  },);
-  /**
-   The folder the crate's sources sit in, which is where every path starts.
-   */
-  const sourceRoot = sourceRootOf({ root, },);
-  /**
-   Each source's path under the crate's `src` folder, which a reading of a sidecar's subject asks.
-   */
-  const underOf = new Map(sources.sources.map(function underOfASource(source) {
-    return [
-      source,
-      nameInTree({
-        root: sourceRoot,
-        path: source,
-      },),
-    ] as const;
-  },),);
-  /**
-   The subject each sidecar of the crate follows, which the `#[path]` and `mod` lines of the tree name.
-   */
-  const subjects = subjectsOfSidecars({
-    sources,
-    underOf,
   },);
   /**
    Each file of the crate, by the crate the plan places it in, and each module the plan places: by the run of modules the
@@ -275,11 +270,8 @@ export async function roundFive({
      */
     const chain = moduleChainOf({
       pathUnderSource: under,
-      subjectUnderSource: subjectUnderOf({
-        subjects,
-        underOf,
-        source: file,
-      },),
+      subjectUnderSource: tree.subjects
+        .get(under,),
     },);
     known.treeChains
       .add(chain.join(CHAIN_SEPARATOR,),);
@@ -345,11 +337,8 @@ export async function roundFive({
      */
     const ownChain = moduleChainOf({
       pathUnderSource: file.under,
-      subjectUnderSource: subjectUnderOf({
-        subjects,
-        underOf,
-        source: file.absolute,
-      },),
+      subjectUnderSource: tree.subjects
+        .get(file.under,),
     },);
     for (const path of pathsIn({ text, },)) {
       /**
@@ -431,38 +420,6 @@ export async function roundFive({
         countedBy({ counts: found.uses.own, },)
       })${forbidden.length === 0 ? '' : `; first: ${firstFew(forbidden,)}`}`,
   };
-}
-
-/**
- The path under the crate's `src` folder of the subject a file of the folder declares for one sidecar.
-
- @param subjects - each sidecar's subject, by the sidecar's absolute path
-
- @param underOf - each source's path under the crate's `src` folder, by its absolute path
-
- @param source - the sidecar's absolute path
-
- @returns the subject's path under `src`, and nothing when no file of the folder declares one
-
- @example
- ```ts
- const under = subjectUnderOf({ subjects, underOf, source: '/repo/package/git-policy/cli/src/native/testing/a_tests.rs' });
- ```
- */
-function subjectUnderOf({
-  subjects,
-  underOf,
-  source,
-}: {
-  readonly subjects: ReadonlyMap<string, string>;
-  readonly underOf: ReadonlyMap<string, string>;
-  readonly source: string;
-},): string | undefined {
-  /**
-   The file that declares this sidecar, when one does.
-   */
-  const subject = subjects.get(source,);
-  return subject === undefined ? undefined : underOf.get(subject,);
 }
 
 /**

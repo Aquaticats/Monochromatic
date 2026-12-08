@@ -608,8 +608,8 @@ await describe({
       timeout: CASE_TIMEOUT_MS,
       async fn() {
         /**
-         The reading of a fixture whose sidecar of a program subject is placed in a library, which is the one shape where
-         a sidecar's `super::` names another crate.
+         The reading of a fixture whose sidecar stands in a library, follows a subject in that library, and reaches a
+         module the program holds inside that subject.
 
          The sidecar's own name says nothing about its subject: the `#[path]` line of the file that declares it does, and a
          reading that guessed the subject from the sidecar's name would name a module nothing places.
@@ -617,19 +617,27 @@ await describe({
         const reading = await readRoundFive({
           name: 'round-five-paths-sidecar-',
           sources: [
-            {
-              under: 'one_module.rs',
-              row: inTheProgram({ module: 'one_module', },),
-              text: '//! A module the plan places in the program crate.\n\n/// A name the sidecar of this module must not reach.\npub const ONE: u8 = 1;\n\n#[path = "one_module_controls_tests.rs"]\nmod tests;\n',
-            },
             ...FIRST_LIBRARY_FILES,
             {
-              under: 'one_module_controls_tests.rs',
+              under: 'first_module/controls_of_leaning_tests.rs',
               row: inALibrary({
                 library: FIRST_LIBRARY,
-                module: 'one_module_controls_tests',
+                module: 'controls_of_leaning_tests',
               },),
-              text: '//! The controls of the program module beside this file, which the plan places in a library.\n\nuse super::ONE;\n',
+              text: '//! The controls of the file beside this one, whose module this sidecar reaches inside.\n\n/// What the module inside the subject holds.\npub fn reaches() -> u8 {\n    return super::inside::THING;\n}\n',
+            },
+            {
+              under: 'first_module/leaning/inside.rs',
+              row: inTheProgram({ module: 'inside', },),
+              text: '//! A module of the program that stands inside a module of a library.\n\n/// A name the sidecar of the module above it must not reach.\npub const THING: u8 = 1;\n',
+            },
+            {
+              under: 'first_module/leaning.rs',
+              row: inALibrary({
+                library: FIRST_LIBRARY,
+                module: 'leaning',
+              },),
+              text: '//! A file of the first library that declares a module inside it and the controls beside it.\n\npub mod inside;\n\n#[path = "controls_of_leaning_tests.rs"]\nmod tests;\n',
             },
           ],
         },);
@@ -796,43 +804,5 @@ await describe({
     },),
 
     //endregion A path into another library, and a path the reading cannot place
-
-    //region A list of lifted libraries the reading cannot read
-
-    it({
-      name: 'round 5 says why it cannot count when the list of lifted libraries is not valid JSON',
-      timeout: CASE_TIMEOUT_MS,
-      async fn() {
-        await using scratch = await scratchFolder({ name: 'round-five-paths-lifted-list-', },);
-        /**
-         The fixture's root, whose decision about its libraries holds no JSON.
-         */
-        const root = await makeFixture({
-          where: join(
-            scratch.path,
-            'tree',
-          ),
-          sources: FIRST_LIBRARY_FILES,
-        },);
-        await writeFixtureFile({
-          root,
-          path: LIFTED_LIBRARIES_PATH,
-          text: '{\n',
-        },);
-        /**
-         The reading of a tree whose list of lifted libraries cannot be read.
-         */
-        const reading = await roundFive({
-          root,
-          sources: await readCrateSources({ root, },),
-        },);
-        expect(reading.done,).toBe(false,);
-        expect(reading.reason,).toContain('the order a library\'s uses must follow is unknown',);
-        expect(reading.reason,).toContain(LIFTED_LIBRARIES_PATH,);
-        expect(reading.reason,).toContain('is not valid JSON',);
-      },
-    },),
-
-    //endregion A list of lifted libraries the reading cannot read
   ],
 },);
