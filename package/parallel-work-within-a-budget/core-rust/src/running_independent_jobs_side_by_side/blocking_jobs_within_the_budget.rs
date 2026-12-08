@@ -179,16 +179,19 @@ pub fn places_a_round_may_take() -> usize {
 /// holdBlockingJobsTo(2) // in a child of the control's own, the only process that may
 /// ```
 pub fn hold_blocking_jobs_to(cap: usize) {
-    // What: the refusal, in a build that carries this crate's tests: the bound is made once for the process, so a hold
-    //  taken beside other tests decides what every one of them gets.
+    // What: the refusal, in a build of this crate's own tests: the bound is made once for the process, so a hold taken
+    //  beside other tests decides what every one of them gets.
     // Why: a control that forgot its child fails at its own first line, every time it runs, instead of changing the
     //  rest of the run and failing in another control's wait (issue 6477).
+    // Why `cfg(test)` alone, and not the switch: the service program sets this bound at its start, which is release
+    //  code (`service/service_main.rs`), and a build of that program for its own tests carries the switch.
+    //  A control of another crate that sets the bound calls `hold_the_blocking_jobs_to`, which refuses first.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // refuseOutsideTheChild('the bound on blocking jobs');
     // ```
-    #[cfg(any(test, feature = "test-only-switches"))]
+    #[cfg(test)]
     super::process_wide_state_child_test_support::refuse_outside_the_child(
         "the bound on blocking jobs",
     );
