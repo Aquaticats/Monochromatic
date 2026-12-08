@@ -15,13 +15,14 @@ the output of
 mise run //package/git-policy/cli:split:left
 ```
 
-at **2026-12-08T04:58:51-05:00**,
+at **2026-12-08T05:50:47-05:00**,
 on the branch
 `fix/git-policy-cli-the-split-s-command-reads-round-7-s-whole-path-from-the-group-file-and-hands-the-tree-to-the-placing`
-at `4820f5bf85`,
+at `8a6afcb3a6`,
 which is the round that makes round 7's line read the whole path after the move from the project's own file
 of each target folder's shelf,
-with `main` at `2b4dc27241` merged in.
+with `main` at `92e94dcd93` merged in,
+and the reading of a file another file declares with a `#[path]` line stands beside it.
 
 This page replaces the hand-written status of `doc/planning/cli-git-source-layout-target-tree.md`,
 section "Where each step stands today (2026-11-26)",
@@ -43,7 +44,7 @@ round 1 split-single-item-moves: done (read 4572 source files; every one of the 
 round 2 split-oversized-files: not done (read 4572 source files; 19 files are over the code-line budget, and the linter exited 2 with 1 processing failure: src/native/health/doctor.rs, src/native/health/doctor_filesystem.rs, src/native/health/doctor_zfs_route/mod.rs, ...)
 round 3 split-loop-breaks: done (read 1 file; package/git-policy/cli/layout-allow-list/file-rule.txt was read and holds 14 entries, none of them a file loop)
 round 4 split-call-changes: done (read 4572 source files; 4 call shapes are declared; the after-stop action is a parameter shape this reading cannot name)
-round 5 split-libraries-stand-alone: not done (read 280 library files; 1920 paths in library files (crate::1671, super::240, self::9, a crate name::0), of which 726 are entries of a brace list: 343 name the program (crate::341, super::2, self::0, a crate name::0), 5 name a library the order puts below their own (crate::5, super::0, self::0, a crate name::0), and 55 cannot be placed (crate::6, super::49, self::0, a crate name::0); 216 name a library the order puts above their own, which the plan lets a library use (crate::214, super::2, self::0, a crate name::0), and 1301 name the file's own crate, which is not counted (crate::1105, super::187, self::9, a crate name::0); the reading looked in package/git-policy/cli/src or in a lifted library's package under package/<job>/core-rust/src; first: native/dependent_version/dependent_version_fixture_cases.rs: crate::dependent_version::dependent_version_policy::Candidate, native/dependent_version/dependent_version_fixture_cases.rs: crate::dependent_version::dependent_version_policy::CandidateChange, native/dependent_version/dependent_version_fixture_cases.rs: crate::dependent_version::dependent_version_policy::DependentRequest, ...)
+round 5 split-libraries-stand-alone: not done (read 280 library files; 1920 paths in library files (crate::1671, super::240, self::9, a crate name::0), of which 726 are entries of a brace list: 346 name the program (crate::341, super::4, self::1, a crate name::0), 6 name a library the order puts below their own (crate::5, super::1, self::0, a crate name::0), and 9 cannot be placed (crate::6, super::3, self::0, a crate name::0); 222 name a library the order puts above their own, which the plan lets a library use (crate::214, super::8, self::0, a crate name::0), and 1337 name the file's own crate, which is not counted (crate::1105, super::224, self::8, a crate name::0); the reading looked in package/git-policy/cli/src or in a lifted library's package under package/<job>/core-rust/src; first: native/dependent_version/dependent_version_fixture_cases.rs: crate::dependent_version::dependent_version_policy::Candidate, native/dependent_version/dependent_version_fixture_cases.rs: crate::dependent_version::dependent_version_policy::CandidateChange, native/dependent_version/dependent_version_fixture_cases.rs: crate::dependent_version::dependent_version_policy::DependentRequest, ...)
 round 6 split-flat-re-exports: not done (read 4572 source files; 319 re-export lines in 138 files stand outside an index file)
 round 7 split-group-into-folders: not done (read 2702 files; 2702 of 2702 release files stand at another path than the whole path their placement names: native/account_companion/companion_buffers.rs, native/account_companion/companion_calls.rs, native/account_companion/companion_child.rs, ...; 1791 sidecars were read: 0 name no subject a file of their folder names, 0 follow a subject whose own place the reading cannot follow, 1594 stand at another folder than the one their placement names, and 2 have no row that places them and stand where the program manifest names them; 79 of the 79 old index files stand in a folder the move has emptied: native/account_companion/mod.rs, native/candidate/mod.rs, native/checkout_boot_units/mod.rs, ...; every target folder a row names has its shelf in package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json, which holds 128 of them; 2702 of them stand under the level native/ the plan's data spells its paths with, and were compared with the path one level up)
 round 8 split-byte-tests: not done (read 4572 source files; 104 declarations of a byte test stand in 81 files, package/git-policy/cli/src/native/candidate/blob_batch.rs, package/git-policy/cli/src/native/candidate/candidate_attribute.rs, package/git-policy/cli/src/native/candidate/candidate_batch.rs, ...)
