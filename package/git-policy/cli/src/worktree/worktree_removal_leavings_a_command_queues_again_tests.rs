@@ -564,7 +564,7 @@ fn eight_commands_at_once_with_one_attempt_left_queue_the_delete_once() {
         answers.push(command.join().expect("a command of this control ended"));
     }
     // The answers in the order the commands answered, which is the order the shared counter numbered them in.
-    answers.sort_by_key(|(_answered_at, _command, _answer)| *_answered_at);
+    answers.sort_by_key(|(_answered_at, _command, _answer)| return *_answered_at);
     let mut queued: usize = 0;
     for (_answered_at, _command, answer) in &answers {
         if answer.queued {
