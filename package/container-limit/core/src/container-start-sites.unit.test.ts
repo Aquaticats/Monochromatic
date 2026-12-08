@@ -317,9 +317,9 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/cargo-shadow/cli/src/lean_podman_real_tests.rs',
     'package/cargo-shadow/cli/src/lean_run_steps.rs',
     'package/cargo-shadow/cli/src/lean_run/mechanisms_and_options.rs',
-    'package/git-policy/cli/src/native/landing/earlier_service_process_look_tests.rs',
-    'package/git-policy/cli/src/native/worktree_clone_forced_removal/the_never_end_set_tests.rs',
-    'package/git-policy/cli/src/native/worktree_clone_forced_removal/the_unit_a_two_force_removal_reads_tests.rs',
+    'package/git-policy/cli/src/landing/earlier_service_process_look_tests.rs',
+    'package/git-policy/cli/src/worktree_clone_forced_removal/the_never_end_set_tests.rs',
+    'package/git-policy/cli/src/worktree_clone_forced_removal/the_unit_a_two_force_removal_reads_tests.rs',
   ].map((path,) => ({ path, role: 'reads' as const, }),),
 ];
 

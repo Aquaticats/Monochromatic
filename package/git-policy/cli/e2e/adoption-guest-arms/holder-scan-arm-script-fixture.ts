@@ -78,7 +78,7 @@ export function holderScanScript({
     `tail --lines=80 /root/${log}`,
     'test "$status" = 0',
     // The arm's own line for the run it did not make: the guest test prints `SKIP <module>: <variable> is unset, ...` and
-    // returns, which nextest counts as a pass (`guest()` in `src/native/binary/binary_zfs_holder_scan_guest_tests.rs`),
+    // returns, which nextest counts as a pass (`guest()` in `src/binary/binary_zfs_holder_scan_guest_tests.rs`),
     // so the log alone says whether the arm performed its work. The word is anchored and ends with a space because
     // nextest prints its own skipped tests as `        SKIP [         ]`, indented and followed by a bracket: a pattern
     // that took any `SKIP` would refuse every run. It read `^SKIPPED` until 2026-12-03, which begins no line any
