@@ -143,7 +143,13 @@ with no case failing.
   its row named `cli/running_git_push_until_it_ends_or_stalls`,
   and names `cli/pushing_what_the_commit_service_saved` now.
   The pair its move ends:
-  `cli/pushing_what_the_commit_service_saved` with `cli/running_git_push_until_it_ends_or_stalls`.
+  `cli/running_git_push_until_it_ends_or_stalls` with `cli/the_service_program`
+  (both uses in that direction,
+  of `service_push_programs_held_in_memory`,
+  start in this file);
+  `cli/pushing_what_the_commit_service_saved` still uses,
+  and is used by,
+  `cli/running_git_push_until_it_ends_or_stalls`.
   Why it belongs there:
   Its doc names the words a service push stops with
   when the transport settings of the command that asked for it are gone,
