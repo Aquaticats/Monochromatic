@@ -20,6 +20,7 @@ import {
   REFLOG_FILE_PARTS,
   SERVICE_LIMITS,
   SERVICE_UNIT_NAME,
+  OOM_POLICY_OF_A_UNIT,
   pathNamedOnPath,
   reflogOf,
   renderUnit,
@@ -305,6 +306,11 @@ await describe({
             expect(service,).toContain(`ExecStart=${NODE} ${REPOSITORY}/package/pi-shared/subagent-driver/src/refresh-the-built-files-while-main-moves.ts --repository ${REPOSITORY}`,);
             expect(service,).toContain(`WorkingDirectory=${REPOSITORY}`,);
             expect(service,).toContain(`MemoryMax=${SERVICE_LIMITS.MEMORY_MAX}`,);
+            // A build of a plugin can allocate without bound, so the unit's swap is capped at its own memory value: the whole
+            // allowance stays twice what the measurement sized, and no second number exists to keep in step.
+            expect(service,).toContain(`MemorySwapMax=${SERVICE_LIMITS.MEMORY_MAX}`,);
+            // The build that ran away is the plugin it was for: the pass reports it and rebuilds every other plugin.
+            expect(service,).toContain(`OOMPolicy=${OOM_POLICY_OF_A_UNIT}`,);
             expect(service,).toContain(`CPUQuota=${SERVICE_LIMITS.CPU_QUOTA}`,);
             expect(service,).toContain(`TasksMax=${SERVICE_LIMITS.TASKS_MAX}`,);
             expect(service,).toContain(`TimeoutStartSec=${SERVICE_LIMITS.TIMEOUT_START}`,);
@@ -343,7 +349,7 @@ await describe({
           name: 'names the same limits in both the module and the service template',
           fn: async () => {
             const service = await templateOf(SERVICE_UNIT_NAME,);
-            for (const placeholder of ['@MEMORY_MAX@', '@CPU_QUOTA@', '@TASKS_MAX@', '@TIMEOUT_START@',]) {
+            for (const placeholder of ['@MEMORY_MAX@', '@CPU_QUOTA@', '@TASKS_MAX@', '@TIMEOUT_START@', '@OOM_POLICY@',]) {
               expect(service,).toContain(placeholder,);
             }
           },
