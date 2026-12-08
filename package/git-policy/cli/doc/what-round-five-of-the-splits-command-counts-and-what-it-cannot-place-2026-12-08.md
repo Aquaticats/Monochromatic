@@ -123,13 +123,6 @@ The line reads not done while any path it cannot place stands,
 because a use nothing can place is a use nothing can prove safe.
 The 56 on this tree are:
 
-A path whose first name is a module the tree holds and the plan places nowhere is one of them too,
-and none stands in a library file today:
-`super::second_inside::THING`,
-where the sibling module has no row,
-is no item of the module the path started from but a module nothing places.
-The other 56 are:
-
 - 7 `crate::` paths that name an item and not a module:
   `crate::service_error`,
   the macro a library file calls twice,
@@ -146,6 +139,13 @@ The other 56 are:
   Where that index file goes is a decision the plan has not taken,
   so neither can this reading.
 
+One other shape is counted apart,
+and none of it stands in a library file today:
+a path whose first name is a module the tree holds and the plan places nowhere,
+such as `super::second_inside::THING` where the sibling module has no row.
+That is no item of the module the path started from but a module nothing places,
+so it reads as a path the reading cannot place rather than as a use of the file's own crate.
+
 Four sidecars that stood unplaceable for a while are placed now,
 which is why the count fell from 53 to 49 when the subject of a sidecar came from the tree:
 `child_awaited_through_a_pidfd_descriptor_limit_tests.rs`,
@@ -161,7 +161,13 @@ which is why the count fell from 53 to 49 when the subject of a sidecar came fro
   Nineteen `crate::` and five `super::` mentions of the library files stand on a comment line.
 - A path whose names a line break separates:
   `super::` and the name after it are read on one line,
-  which is how rustfmt writes them.
+  which is how rustfmt writes them;
+- a brace list written with a space before its brace,
+  `use super:: {ONE}`:
+  a `{` reads as a list only where it follows a path's names at once,
+  because a struct literal's brace follows a path after a space and holds no path at all.
+  rustfmt writes `use super::{ONE}`,
+  and the package's `format:rust -- --check` is what keeps a file from carrying the other form.
 - A path of another crate's name:
   `git_policy_cli::thing` is not a path this reading counts.
 - A path naming the crate root itself:
