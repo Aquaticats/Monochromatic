@@ -5627,5 +5627,7 @@ which the `test` tasks build with,
 the shape `doc/decision/cli-git-test-only-switches-compiled-out-of-release.md` chose for the git wrapper's switches.
 A test target built without the feature reads `/proc` again,
 so the guarantee above is the guarantee of a test run that was built with it,
-and each of this crate's three tasks that run a test binary passes it:
-`test`, `test:debug` and `test:filter` in `mise.toml`.
+and each of this crate's three tasks that run a test binary passes it,
+which are `test`,
+`test:debug`
+and `test:filter` in `mise.toml`.

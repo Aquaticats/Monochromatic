@@ -72,7 +72,8 @@ const SYSTEM_PATH: &str = "/usr/bin:/bin";
 /// The prune keeps every copy a process that hides what it runs may have opened,
 /// so every command this fixture runs through a shell hands the prune a table the fixture owns;
 /// a named table that exists and holds nothing names no process and keeps nothing,
-/// and the folder has to exist, because one this run cannot list keeps every copy.
+/// and the folder has to exist,
+/// because one this run cannot list keeps every copy.
 /// The variable's name is spelled here as well as in the crate because an integration test links the library
 /// without its test-only items.
 ///
@@ -168,7 +169,8 @@ impl Machine {
     /// Why:
     /// The prune keeps every copy a process that hides what it runs may have opened,
     /// so a shell here hands it a folder of the fixture's own;
-    /// the folder holds no process, so the verdict is the code's and not this account's.
+    /// the folder holds no process,
+    /// so the verdict is the code's and not this account's.
     pub(super) fn the_table_it_reads(&self) -> PathBuf {
         return self.directory.path().join(A_TABLE_THAT_NAMES_NO_PROCESS);
     }

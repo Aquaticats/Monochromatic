@@ -54,7 +54,8 @@ const A_PROGRAM: &str = "llama-server";
 /// The prune keeps every copy a process that hides what it runs may have opened,
 /// so a control of the built binary hands the run a table it owns;
 /// a named table that exists and holds nothing names no process and keeps nothing,
-/// and the folder has to exist, because one this run cannot list keeps every copy.
+/// and the folder has to exist,
+/// because one this run cannot list keeps every copy.
 /// The variable's name is spelled here as well as in the crate because an integration test links the library
 /// without its test-only items.
 ///

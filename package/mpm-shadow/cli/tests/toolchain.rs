@@ -178,7 +178,8 @@ impl Fixture {
     /// The prune keeps every copy a process that hides what it runs may have opened,
     /// so a run that read this machine's table would answer with whichever processes this account happens to be
     /// running;
-    /// this folder holds no process, so the answer is the code's.
+    /// this folder holds no process,
+    /// so the answer is the code's.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

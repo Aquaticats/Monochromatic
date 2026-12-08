@@ -143,7 +143,8 @@ impl Account {
     /// Why:
     /// The prune keeps every copy a process that hides what it runs may have opened,
     /// so a shell here hands it a folder of the account's own;
-    /// the folder holds no process, so the verdict is the code's and not this account's.
+    /// the folder holds no process,
+    /// so the verdict is the code's and not this account's.
     fn the_table_it_reads(&self) -> PathBuf {
         return self.root.path().join(A_TABLE_THAT_NAMES_NO_PROCESS);
     }
