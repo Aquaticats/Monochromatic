@@ -1453,6 +1453,71 @@ fn a_live_gits_lock_is_kept_where_the_births_are_equal_and_no_record_names_it() 
 }
 
 /// What:
+///  No line names the lock a live Git wrote for itself.
+/// Why:
+///  A Git writes its own number into the PID file beside the lock it took (`core.lockfilePid`),
+///  so a PID file that names a running process whose command name starts with `git` names the holder,
+///  and the lock is that Git's own until it ends:
+///  nothing here is a person's to hear, and no action of theirs clears it.
+///  A line here made a control of the whole executable's target red on `main`'s tip:
+///  `program_rename_guard::wrapper_processes_racing_to_move_a_kept_folder_lose_nothing` starts several wrapper
+///  commands at once, one of them met a sibling command's own transient `index.lock`,
+///  and the control failed on that line rather than on anything it is about.
+///  The pass removes nothing either way, so only the words change.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const live = aLiveCommitInItsEditor(fixture, repo); const after = afterRunning(fixture, repo, ['status', '--porcelain=v1'], 'index.lock');
+/// expect(after.code).toBe(0); expect(after.said).not.toContain(lock); expect(after.lockStands).toBe(true);
+/// ```
+#[test]
+fn no_line_names_a_live_gits_own_lock() {
+    let (fixture, repo): (Fixture, PathBuf) = staged_fixture("live-git-own-lock-is-quiet");
+    let live: LiveCommit = a_live_commit_in_its_editor(&fixture, repo.as_path());
+    let lock_named: String = live.lock.to_string_lossy().into_owned();
+    // The state this control is about is a PID file born after its lock, where the two times prove the PID file was written
+    //  for this lock. A file system that gives both one stamp states another state, so the control says which stamps it met
+    //  instead of passing on a state it does not test.
+    let (_same_stamp, lock_born, pid_born) = the_two_files_share_one_birth_tick(
+        live.lock.as_path(),
+        live.pid_file.as_path(),
+        Duration::from_nanos(1),
+    );
+    assert!(
+        matches!((lock_born, pid_born), (Some(lock_at), Some(pid_at)) if pid_at > lock_at),
+        "this control states a PID file born after its lock: the lock is {lock_born:?} and its PID file {pid_born:?}"
+    );
+    let (after, _elapsed) = after_running(
+        &fixture,
+        repo.as_path(),
+        &["status", "--porcelain=v1"],
+        "index.lock",
+    );
+    let named: Vec<&str> = after
+        .said
+        .lines()
+        .filter(|line| line.contains(lock_named.as_str()))
+        .collect();
+    assert!(
+        named.is_empty(),
+        "a live Git's own lock is nobody else's to hear about, and these lines name it: {named:?}"
+    );
+    assert_eq!(
+        after.code,
+        Some(0),
+        "the command that meets a live Git's lock goes on: {}",
+        after.said
+    );
+    assert!(
+        after.lock_stands,
+        "the live commit's lock must stay: {}",
+        after.said
+    );
+    the_live_commit_finishes_and_lands(&fixture, repo.as_path(), live, "a live Git's own lock");
+    super::commit::remove_settled(&fixture);
+}
+
+/// What:
 ///  A lock whose PID file is another program's is kept.
 /// Why:
 ///  Git creates its PID file with `O_EXCL` and writes none when one is in the way,
