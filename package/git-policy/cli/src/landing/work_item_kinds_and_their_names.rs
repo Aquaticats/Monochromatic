@@ -105,8 +105,7 @@ pub enum Verdict {
     ///  by the step that settles it,
     /// so that a storage that refused the words leaves the item not done and says why
     /// (`service_work_settling_a_verdict.rs`),
-    /// and so that both the round and the retry plan
-    ///  record what a landed push said.
+    /// and so that both the round and the retry plan record what a landed push said.
     ///  The commit is the one the push sent,
     /// never the newest record the round claimed:
     /// the record is named for it,
@@ -149,7 +148,6 @@ pub enum Verdict {
     /// the text is what the person should be told,
     /// and the service tries the push again on its own,
     /// with growing pauses,
-    /// for a fixed number of tries when the cause is the
-    ///  server's protected-branch refusal.
+    /// for a fixed number of tries when the cause is the server's protected-branch refusal.
     Retry(String),
 }
