@@ -28,6 +28,7 @@ import {
 import {
   basename,
   join,
+  relative,
 } from 'node:path';
 
 import { sourceTreeFiles, } from './source-tree-files.ts';
@@ -48,7 +49,7 @@ export interface PlacementRow {
  One target a source folder's files go to, as the planning data's `folder_placement` map gives it.
  */
 export interface FolderTarget {
-  /** The target folder, with the crate's name in front of it, as in `cli/the_dataset_the_checkout_sits_on`. */
+  /** The target folder, with the crate's name in front of it, as in `cli/the_lock`. */
   readonly target: string;
   /** How many of the folder's files the row accounts for. */
   readonly files: number;
@@ -72,7 +73,7 @@ export interface PlacementData {
  One Rust source file of a source folder.
  */
 export interface SourceFile {
-  /** The file's path under `src/`, as in `native/checkout_underlay_entry/underlay_entry_read.rs`. */
+  /** The file's path under `src/`, as in `native/lock/index_lock.rs`. */
   readonly path: string;
   /** The module name, which is the file name without `.rs`. */
   readonly module: string;
@@ -201,7 +202,7 @@ export function isIndex({ module, }: {
 /**
  The crate and target a `folder_placement` entry names, split at its one slash.
 
- @param target - the entry's target, as in `cli/the_dataset_the_checkout_sits_on`
+ @param target - the entry's target, as in `cli/the_lock`
 
  @returns the crate's name and the target folder
 
@@ -528,7 +529,15 @@ export async function readPathDeclarations({ crateRoot, }: {
     );
     for (const declared of text.matchAll(/#\[path = "([^"]+)"\]/gu,)) {
       const name: string | undefined = declared[1];
-      if (name !== undefined) declarations.set(name, path,);
+      if (name !== undefined) {
+        declarations.set(name, relative(
+          join(
+            crateRoot,
+            'src',
+          ),
+          path,
+        ),);
+      }
     }
   }
   return declarations;

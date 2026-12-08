@@ -67,7 +67,7 @@ import { sourceTreeFiles, } from './source-tree-files.ts';
  The two ends of one moved path, each relative to the crate's root.
  */
 export interface MovedPath {
-  /** The path the file stood at, as in `src/native/checkout_underlay_entry/mod.rs`. */
+  /** The path the file stood at, as in `src/native/lock/mod.rs`. */
   readonly from: string;
   /** The path the file stands at now. */
   readonly to: string;
@@ -188,7 +188,7 @@ export interface MoveOptions {
   readonly crateRoot: string;
   /** The repository's root, which is the folder `git` runs in and the commit's paths are relative to. */
   readonly repositoryRoot: string;
-  /** The source folder's path under `src/`, as in `native/checkout_underlay_entry`. */
+  /** The source folder's path under `src/`, as in `native/lock`. */
   readonly sourceFolder: string;
   /** The planning data's file. */
   readonly dataPath: string;
@@ -911,7 +911,7 @@ async function filesToRewrite({ options, }: {
 
  @example
  ```ts
- lastSegment({ path: 'native/checkout_underlay_entry' }); // 'checkout_underlay_entry'
+ lastSegment({ path: 'native/lock' }); // 'lock'
  ```
  */
 function lastSegment({ path, }: {
@@ -930,7 +930,7 @@ function lastSegment({ path, }: {
 
  @example
  ```ts
- const next = rewriteText({ text, folder: 'checkout_underlay_entry', placements, paths, bareFolder: true });
+ const next = rewriteText({ text, folder: 'lock', placements, paths, bareFolder: true });
  ```
  */
 export function rewriteText({ text, folder, placements, paths, superRewrites = [], bareFolder, }: {
@@ -998,7 +998,7 @@ function escapeForRegExp({ text, }: {
 
  @example
  ```ts
- const paths = rewritePaths({ answer, oldFolder: 'checkout_underlay_entry' });
+ const paths = rewritePaths({ answer, oldFolder: 'lock' });
  ```
  */
 function rewritePaths({ answer, oldFolder, }: {
@@ -1189,7 +1189,7 @@ async function entryNamesOf({ folder, }: {
 
  @example
  ```ts
- const used = foldersUsed({ answer, newSourceText, oldFolder: 'checkout_underlay_entry' });
+ const used = foldersUsed({ answer, newSourceText, oldFolder: 'lock' });
  ```
  */
 function foldersUsed({ answer, newSourceText, oldFolder, }: {
@@ -1222,7 +1222,7 @@ function foldersUsed({ answer, newSourceText, oldFolder, }: {
 
  @example
  ```ts
- usesFolder({ newSourceText, folder: 'native/health', target: 'the_dataset_the_checkout_sits_on' });
+ usesFolder({ newSourceText, folder: 'native/health', target: 'the_lock' });
  ```
  */
 function usesFolder({ newSourceText, folder, target, }: {
