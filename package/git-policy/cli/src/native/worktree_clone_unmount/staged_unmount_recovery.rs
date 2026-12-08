@@ -91,7 +91,7 @@ pub fn recover_a_staged_unmount(
         .as_str(),
     );
     let (record, folder): (
-        super::staged_folder_record::StagedFolderRecord,
+        crate::worktree_clone_unmount::staged_folder_record_text::StagedFolderRecord,
         std::fs::File,
     ) = match reading {
         RecordReading::Current {

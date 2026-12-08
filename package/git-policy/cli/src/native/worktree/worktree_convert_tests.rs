@@ -20,11 +20,16 @@ use crate::testing::test_support::{
     git_text,
     remove,
 };
+use crate::worktree::worktree_convert_candidate::Candidate;
+use crate::worktree::worktree_convert_candidate::inspect;
+use crate::worktree::worktree_convert_inspection::CONVERTING_SUFFIX;
+use crate::worktree::worktree_convert_inspection::converting_path;
+use crate::worktree::worktree_convert_journal_text::JOURNAL_NAME;
+use crate::worktree::worktree_convert_verdict_and_options::ConvertOptions;
+use crate::worktree::worktree_convert_verdict_and_options::Verdict;
 use crate::worktree_copying::worktree_copy_owner::current_copy_owner;
-use crate::worktree_copying::worktree_copy_stage_claim::{
-    StageClaim,
-    claim_stage_for_add_as,
-};
+use crate::worktree_copying::worktree_copy_stage_claim::claim_stage_for_add_as;
+use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
 use std::os::unix::fs::MetadataExt;
 
 /// The options of a real run.

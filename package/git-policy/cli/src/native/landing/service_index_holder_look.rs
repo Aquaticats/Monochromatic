@@ -31,7 +31,6 @@ use crate::lock::index_lock_evidence::{
     classify_index_lock,
     gather_after_the_holders_walked,
     gather_with,
-    holder_way_out,
     host_pid_process,
 };
 /// The sentences a holder look reports the evidence in,
@@ -43,6 +42,7 @@ use crate::lock::index_lock_evidence_words::{
     proven_holder_progress_line,
     unproven_wait_line,
 };
+use crate::lock::index_lock_holder_words::holder_way_out;
 use std::path::Path;
 use std::time::Duration;
 
@@ -144,7 +144,7 @@ pub(crate) struct Looked {
 /// so no removal ever rests on a walk of an earlier instant than its own,
 /// and a walk of another file's identity is never used for this lock's line.
 pub(crate) fn look_at_holder(
-    scan: fn(&Path, u64, u64) -> crate::lock::index_lock_holders::HolderEvidence,
+    scan: fn(&Path, u64, u64) -> crate::lock::holder_scan_evidence::HolderEvidence,
     walked: Option<&HoldersWalk>,
     index: &Path,
     lock: &Path,

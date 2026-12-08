@@ -27,7 +27,7 @@
 //! for (const line of landedSweepLines(sweep)) process.stderr.write(line + '\n');
 //! ```
 
-use crate::worktree::worktree_landed_removal::{
+use crate::worktree::worktree_landed_removal_records::{
     HandedOverWorktree,
     LandedSweep,
 };
@@ -78,7 +78,9 @@ fn removal_command(worktree: &Path) -> String {
 /// ```
 fn record_place(one: &HandedOverWorktree) -> String {
     let work: std::path::PathBuf =
-        crate::landing::service_work::work_directory(one.record.git_dir.as_path());
+        crate::landing::service_work_acceptable_records_and_claims::work_directory(
+            one.record.git_dir.as_path(),
+        );
     return format!("{} carries the record {}", work.display(), one.record.id());
 }
 
@@ -186,7 +188,7 @@ pub fn landed_sweep_lines(sweep: &LandedSweep) -> Vec<String> {
     //  of a merge is easily missed.
     for removed in &sweep.removed_around {
         lines.push(
-            crate::worktree::worktree_removal_goes_around_a_foreign_volume::landed_around_line(
+            crate::worktree::worktree_removal_goes_around_a_foreign_volume_reports::landed_around_line(
                 sweep.landed_branch.as_str(),
                 removed.worktree.as_path(),
                 removed.branch.as_str(),

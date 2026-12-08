@@ -35,11 +35,13 @@ use crate::repair::package_repair_pnpm::{
 /// and how the record is written and woken.
 use crate::repair::package_repair_relink::{
     NotTaken,
+    WrittenRecord,
+    hand_over_in_a_job,
+};
+use crate::repair::package_repair_relink_record::{
     RelinkEntry,
     RelinkTool,
     SearchPathOfTheAdd,
-    WrittenRecord,
-    hand_over_in_a_job,
 };
 /// Import what a repair reports.
 use crate::repair::package_repair_report::{
@@ -52,14 +54,12 @@ use crate::repair::package_repair_request::RepairRequest;
 /// Import the steps one repair measures,
 /// which its caller records in the add's timing record.
 use crate::repair::package_repair_step_times::StepTimesMeasured;
+use crate::repair::package_repair_toolchain::ToolchainNeed;
+use crate::repair::package_repair_toolchain::install::repair_toolchain_awaiting;
 /// Import what the toolchain repair needs,
 /// the repair itself,
 /// and the command a person runs instead.
-use crate::repair::package_repair_toolchain::{
-    MANUAL_COMMAND as TOOLCHAIN_MANUAL_COMMAND,
-    ToolchainNeed,
-    repair_toolchain_awaiting,
-};
+use crate::repair::the_commands_a_repair_prints::MANUAL_COMMAND as TOOLCHAIN_MANUAL_COMMAND;
 /// Import the borrowed and owned filesystem paths a record and a line name.
 use std::path::{
     Path,

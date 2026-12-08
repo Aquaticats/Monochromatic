@@ -61,16 +61,12 @@ pub(crate) use crate::subvolume::subvolume_index_bytes::{
     checksum_kind,
     walk_entries,
 };
-
-pub use crate::subvolume::subvolume_index_rewrite_contract::{
-    AcceptEveryStat,
-    IndexOutcome,
-    RewriteContext,
-    StatFields,
-    StatLookup,
-    StatTrust,
-    StoredStat,
-};
+use crate::subvolume::subvolume_index_rewrite_contract::AcceptEveryStat;
+use crate::subvolume::subvolume_index_rewrite_contract::IndexOutcome;
+use crate::subvolume::subvolume_index_rewrite_contract::RewriteContext;
+use crate::subvolume::subvolume_index_rewrite_contract::StatLookup;
+use crate::subvolume::subvolume_index_rewrite_contract::StatTrust;
+use crate::subvolume::subvolume_index_rewrite_contract::StoredStat;
 
 /// What:
 ///  Rewrite the stat fields of an index file;

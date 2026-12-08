@@ -15,6 +15,8 @@ use crate::lock::single_owner_claim_liveness::{
     own_record_for_a_process_that_makes_a_commands_own_removal,
     own_record_of_a_forced_acts_child,
 };
+use crate::lock::single_owner_claim_record::ClaimRecord;
+use crate::lock::single_owner_claim_record::decode;
 use crate::process::process_identity::current_birth_identity;
 use crate::testing::test_support::{
     fixture,

@@ -40,7 +40,7 @@ use crate::worktree_clone_forced_removal::the_tasks_a_holder_namespace_has::{
 };
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
-use crate::worktree_clone_unmount::unmount_turn::UnmountOutcome;
+use crate::worktree_clone_unmount::unmount_turn_answers::UnmountOutcome;
 use crate::worktree_clone_unmount::unmount_turn_preflight::{
     ThePreflightBeforeTheBind,
     TheSlotTheBindIsAbout,

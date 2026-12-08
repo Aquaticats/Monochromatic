@@ -38,7 +38,7 @@ use super::support::{
     service_runtime,
     stderr_of,
 };
-use git_policy_cli::landing::service_messages::NOTHING_CHANGED;
+use git_policy_cli::landing::service_messages_what_a_failure_gives_a_person::NOTHING_CHANGED;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{
     Path,

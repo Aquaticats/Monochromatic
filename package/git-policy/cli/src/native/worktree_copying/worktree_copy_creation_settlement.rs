@@ -19,12 +19,15 @@
 
 use crate::foundation::diagnostic_log::warn;
 use crate::invocation::forwarding::ChildStarted;
-use crate::worktree::add_timing::{
+use crate::worktree::add_timing_steps::{
     begin_step,
     end_step,
 };
-use crate::worktree::worktree_add_binding::OwedCopy;
-use crate::worktree::worktree_ladder::{
+#[cfg(target_os = "linux")]
+#[cfg(target_os = "linux")]
+use crate::worktree::the_names_and_the_manifest_of_the_trash::PendingTrash;
+use crate::worktree::worktree_add_binding_record::OwedCopy;
+use crate::worktree::worktree_ladder_run::{
     LadderResult,
     begin_ladder_holding,
 };
@@ -33,8 +36,6 @@ use crate::worktree::worktree_subvolume::{
     Reservation,
     reserve_destination,
 };
-#[cfg(target_os = "linux")]
-use crate::worktree::worktree_trash::PendingTrash;
 use crate::worktree_copying::worktree_copy::{
     GitRunner,
     GitStatus,
@@ -51,10 +52,8 @@ use crate::worktree_copying::worktree_copy_registry::{
     destination_is_registered,
 };
 use crate::worktree_copying::worktree_copy_selection::CopySelection;
-use crate::worktree_copying::worktree_copy_stage_claim::{
-    StageClaim,
-    claim_stage_for_creation,
-};
+use crate::worktree_copying::worktree_copy_stage_claim::claim_stage_for_creation;
+use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
 use crate::worktree_copying::worktree_copy_synchronize_after_git::synchronize_after;
 use std::io::Write;
 use std::path::{

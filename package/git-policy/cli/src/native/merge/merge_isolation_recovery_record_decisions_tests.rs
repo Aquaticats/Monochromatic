@@ -35,6 +35,9 @@ use crate::merge::merge_isolation_journal::{
     intent_path,
     parse_merge_intent,
 };
+use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
+use crate::merge::merge_isolation_recovery_record::MergeRecoveryAction;
+use crate::merge::merge_isolation_recovery_record::MergeRecoveryOutcome;
 use crate::testing::test_support::{
     git,
     git_text,

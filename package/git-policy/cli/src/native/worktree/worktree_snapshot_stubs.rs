@@ -19,11 +19,11 @@
 //! replaceGitPointer({ stage, pointer, source, handOver });
 //! ```
 
-use crate::subvolume::fs_beneath::{
+use crate::subvolume::fs_beneath_entries::remove_at;
+use crate::subvolume::fs_beneath_names::plain_components;
+use crate::subvolume::fs_beneath_open::{
     open_directory_at,
     open_root,
-    plain_components,
-    remove_at,
 };
 use crate::subvolume::subvolume_remove::remove_tree;
 use crate::worktree::worktree_command_facts::AddPlan;

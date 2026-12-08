@@ -9376,12 +9376,12 @@ worktree::worktree_path_failure_message fn subject_failure
 # The two types a caller of the removal's process question names stayed at this path when the answers moved
 #      into `worktree/worktree_process_inside_answers.rs` (commit 0eeb1ca42c, the split the line ceiling asked for):
 #      the re-export is what keeps every caller of the published path working.
-worktree::worktree_process_inside pub use crate::worktree::worktree_process_inside_answers::WorkingFolder
-worktree::worktree_process_inside field WorkingProcess::folder
-worktree::worktree_process_inside field WorkingProcess::pid
-worktree::worktree_process_inside fn WorkingProcess::why
+worktree::worktree_process_inside_answers enum WorkingFolder
+worktree::worktree_process_inside_answers field WorkingProcess::folder
+worktree::worktree_process_inside_answers field WorkingProcess::pid
+worktree::worktree_process_inside_answers fn WorkingProcess::why
 worktree::worktree_process_inside fn process_working_inside
-worktree::worktree_process_inside pub use crate::worktree::worktree_process_inside_answers::WorkingProcess
+worktree::worktree_process_inside_answers struct WorkingProcess
 worktree::worktree_removal_around_begun const BEGUN_FOLDER
 worktree::worktree_removal_around_begun field WhichRemoval::admin
 worktree::worktree_removal_around_begun field WhichRemoval::id
@@ -12952,9 +12952,9 @@ zfs_mounted_dataset::the_designs_datasets_in_the_mount_table fn the_one_mounted_
 
 # Names a `pub use` carries out of a module the `pub mod` chain does not reach: each publishes an item of a
 # private or crate-visible module at a public path, which is what a facade is. A new one is a new published name.
-#   in command/rule_linked_worktree.rs: the module `crate::the_guarded_commands` is not reached by a `pub mod` chain,
-#   and the statement publishes 1 of its names at the public path.
-command::rule_linked_worktree pub use crate::command::the_guarded_commands::GuardedCommand
+# The two statements left in a file that is not an index file are both a platform-only `mod other` body's names,
+# and `source_guard/no_file_outside_an_index_re_exports_a_name_tests.rs` excuses them by file and line.
+command::the_guarded_commands enum GuardedCommand
 #   in conflict/discarded_store.rs: the module `other` is not reached by a `pub mod` chain,
 #   and the statement publishes 3 of its names at the public path.
 #   That module exists only where the crate is built for another platform, so these names
@@ -12962,20 +12962,14 @@ command::rule_linked_worktree pub use crate::command::the_guarded_commands::Guar
 conflict::discarded_store pub use other::Directory
 conflict::discarded_store pub use other::OpenFailure
 conflict::discarded_store pub use other::Store
-#   in dependent_version/dependent_version_yaml_lines.rs: the module `crate::dependent_version_yaml_lines_scalar` is not reached by a `pub mod` chain,
-dependent_version::dependent_version_yaml_lines pub use crate::dependent_version::dependent_version_yaml_lines_scalar::read_scalar
-#   in landing/service_land_follow.rs: the module `self::index_reset` is not reached by a `pub mod` chain,
-landing::service_land_follow pub use self::index_reset::IndexPaths
-landing::service_land_follow pub use self::index_reset::reset_entries
-landing::service_land_follow pub use self::index_reset::reset_entries_awaiting
-#   in repair/package_repair_prewarm_job.rs: the module `self::names` is not reached by a `pub mod` chain,
-repair::package_repair_prewarm_job pub use self::names::staging_of
-#   in repair/package_repair_toolchain.rs: the module `self::install` is not reached by a `pub mod` chain,
-#   and the statement publishes 2 of its names at the public path.
-repair::package_repair_toolchain pub use self::install::repair_toolchain
-repair::package_repair_toolchain pub use self::install::repair_toolchain_awaiting
-#   in repair/package_repair_toolchain.rs: the module `self::launcher_records` is not reached by a `pub mod` chain,
-repair::package_repair_toolchain pub use self::launcher_records::stale_launch_records
+dependent_version::dependent_version_yaml_lines_scalar fn read_scalar
+landing::service_land_follow::index_reset enum IndexPaths
+landing::service_land_follow::index_reset fn reset_entries
+landing::service_land_follow::index_reset fn reset_entries_awaiting
+repair::package_repair_prewarm_job::names fn staging_of
+repair::package_repair_toolchain::install fn repair_toolchain
+repair::package_repair_toolchain::install fn repair_toolchain_awaiting
+repair::package_repair_toolchain::launcher_records fn stale_launch_records
 #   in worktree/worktree_ladder.rs: the module `other` is not reached by a `pub mod` chain,
 #   and the statement publishes 4 of its names at the public path.
 worktree::worktree_ladder pub use other::Ladder
@@ -12999,15 +12993,12 @@ worktree_clone_mount pub use slot_identity_store_records::SLOT_NAME_MAXIMUM_BYTE
 worktree_clone_mount pub use slot_identity_store_records::STORE_HEADER
 worktree_clone_mount pub use slot_identity_store_records::StoredIdentity
 worktree_clone_mount pub use slot_identity_store_records::is_known_staging_name
-#   in worktree_clone_mount_protocol/clone_mount_readiness_file.rs: the module `self::clone_mount_readiness_file_publish` is not reached by a `pub mod` chain,
-worktree_clone_mount_protocol::clone_mount_readiness_file pub use self::clone_mount_readiness_file_publish::READINESS_STAGING_NAME
-worktree_clone_mount_protocol::clone_mount_readiness_file pub use self::clone_mount_readiness_file_publish::readiness_staging_name
-#   in worktree_clone_mount_protocol/clone_mount_readiness_file.rs: the module `self::clone_mount_readiness_file_refusals` is not reached by a `pub mod` chain,
-worktree_clone_mount_protocol::clone_mount_readiness_file pub use self::clone_mount_readiness_file_refusals::ReadinessFileRefusal
-#   in worktree_clone_removal_cancel/the_proof.rs: the module `self::the_proof_inputs` is not reached by a `pub mod` chain,
-worktree_clone_removal_cancel::the_proof pub use self::the_proof_inputs::TheRecordsProof
-worktree_clone_removal_cancel::the_proof pub use self::the_proof_inputs::WORKTREES_FOLDER
-worktree_clone_removal_cancel::the_proof pub use self::the_proof_inputs::WhatTheRecordsProve
+worktree_clone_mount_protocol::clone_mount_readiness_file::clone_mount_readiness_file_publish const READINESS_STAGING_NAME
+worktree_clone_mount_protocol::clone_mount_readiness_file::clone_mount_readiness_file_publish fn readiness_staging_name
+worktree_clone_mount_protocol::clone_mount_readiness_file::clone_mount_readiness_file_refusals enum ReadinessFileRefusal
+worktree_clone_removal_cancel::the_proof::the_proof_inputs struct TheRecordsProof
+worktree_clone_removal_cancel::the_proof::the_proof_inputs const WORKTREES_FOLDER
+worktree_clone_removal_cancel::the_proof::the_proof_inputs struct WhatTheRecordsProve
 
 #   356fd67456 fix(git-policy/cli): judge a bare `!git` for the worktree its own options name
 #   publishes the global options that reach the place the command Git runs acts on, which the
@@ -13117,28 +13108,28 @@ worktree_clone_removal_proof_and_plan::holder_report fn holders_of
 # module the statement names, keyed by the facade's path and by the name the facade gives the type.
 #   `command::rule_linked_worktree` publishes `GuardedCommand`, whose list of every guarded form the binary
 #   integration target reads (`binary/binary_discard_tests.rs`, `GuardedCommand::ALL`).
-command::rule_linked_worktree const GuardedCommand::ALL
+command::the_guarded_commands const GuardedCommand::ALL
 #   `worktree_clone_mount` publishes `StoredIdentity`, the record a slot's identity is stored as, and these are the
 #   two things the store's own code does with a record.
 worktree_clone_mount fn StoredIdentity::encode
 worktree_clone_mount fn StoredIdentity::key
 #   `worktree_clone_mount_protocol::clone_mount_readiness_file` publishes `ReadinessFileRefusal`, whose sentence a
 #   caller logs when a readiness file is refused (`clone_mount_readiness_admission.rs`).
-worktree_clone_mount_protocol::clone_mount_readiness_file fn ReadinessFileRefusal::message
+worktree_clone_mount_protocol::clone_mount_readiness_file::clone_mount_readiness_file_refusals fn ReadinessFileRefusal::message
 #   `worktree_clone_removal_cancel::the_proof` publishes `TheRecordsProof`, the inputs a removal's records are
 #   proved from (`the_cancel_command.rs` fills each one in), and `WhatTheRecordsProve`, what those records prove
 #   and the cancellation acts on.
-worktree_clone_removal_cancel::the_proof field TheRecordsProof::absence
-worktree_clone_removal_cancel::the_proof field TheRecordsProof::checkout
-worktree_clone_removal_cancel::the_proof field TheRecordsProof::common_dir
-worktree_clone_removal_cancel::the_proof field TheRecordsProof::home
-worktree_clone_removal_cancel::the_proof field TheRecordsProof::reads
-worktree_clone_removal_cancel::the_proof field TheRecordsProof::slot
-worktree_clone_removal_cancel::the_proof field WhatTheRecordsProve::destroyed
-worktree_clone_removal_cancel::the_proof field WhatTheRecordsProve::intent
-worktree_clone_removal_cancel::the_proof field WhatTheRecordsProve::plan
-worktree_clone_removal_cancel::the_proof field WhatTheRecordsProve::recorded
-worktree_clone_removal_cancel::the_proof field WhatTheRecordsProve::slot_path
+worktree_clone_removal_cancel::the_proof::the_proof_inputs field TheRecordsProof::absence
+worktree_clone_removal_cancel::the_proof::the_proof_inputs field TheRecordsProof::checkout
+worktree_clone_removal_cancel::the_proof::the_proof_inputs field TheRecordsProof::common_dir
+worktree_clone_removal_cancel::the_proof::the_proof_inputs field TheRecordsProof::home
+worktree_clone_removal_cancel::the_proof::the_proof_inputs field TheRecordsProof::reads
+worktree_clone_removal_cancel::the_proof::the_proof_inputs field TheRecordsProof::slot
+worktree_clone_removal_cancel::the_proof::the_proof_inputs field WhatTheRecordsProve::destroyed
+worktree_clone_removal_cancel::the_proof::the_proof_inputs field WhatTheRecordsProve::intent
+worktree_clone_removal_cancel::the_proof::the_proof_inputs field WhatTheRecordsProve::plan
+worktree_clone_removal_cancel::the_proof::the_proof_inputs field WhatTheRecordsProve::recorded
+worktree_clone_removal_cancel::the_proof::the_proof_inputs field WhatTheRecordsProve::slot_path
 # New code of commit dfbcbc3e0a, published because the commit's own code is, one reason per name:
 #   dfbcbc3e0a feat(git-policy-cli): the event filter and the merge device of the lost-event triggers
 #   publishes the event filter's rule and the two values it reads, which this release's guest arm
@@ -13662,9 +13653,9 @@ repo_read::the_facts_a_repository_reads struct SubmoduleWork
 #       three answer shapes and left the parameter type crate-visible, which made the interface unimplementable outside.
 #       The type's two fields are `pub` because the crate's own policy reads both, and a published type publishes its
 #       fields, so they take their lines here with the type.
-repo_read::repository_facts pub use crate::command::rule_worktree_the_marks_the_index_hides::MarksTheFormWritesOver
-repo_read::repository_facts field MarksTheFormWritesOver::assume_unchanged
-repo_read::repository_facts field MarksTheFormWritesOver::skip_worktree
+command::rule_worktree_the_marks_the_index_hides struct MarksTheFormWritesOver
+command::rule_worktree_the_marks_the_index_hides field MarksTheFormWritesOver::assume_unchanged
+command::rule_worktree_the_marks_the_index_hides field MarksTheFormWritesOver::skip_worktree
 
 # What changed on 2026-12-07, in the round that made `doctor` print the checkout record the boot gate reads on a
 #       line of its own: nine names joined the list and none left it. Every check of `doctor_zfs_route` is published

@@ -32,7 +32,6 @@ use super::clone_retention_checks::{
 };
 use super::clone_snapshot_checks::CloneSnapshotFacts;
 use super::clone_state_checks::CloneStateFacts;
-use super::handler_checks::PathState;
 use super::holder_checks::HolderFacts;
 use super::managed_lock_checks::ManagedLockFacts;
 use super::registration_checks::RegistrationFacts;
@@ -49,7 +48,8 @@ use super::route_test_facts_names::{
     LOCK_NONCE,
     ORIGIN_SNAPSHOT,
 };
-use super::zfs_checks::Reading;
+use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::PathState;
+use crate::health::doctor_zfs_route::zfs_checks_reading::Reading;
 use crate::worktree_clone_binding_record::binding_words::Phase;
 use crate::worktree_clone_managed_lock::{
     Classification,

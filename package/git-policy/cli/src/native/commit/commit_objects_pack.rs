@@ -27,10 +27,10 @@
 
 /// The whole index file reader and writer this pack's entries are described by, and the checksum of its bytes.
 use crate::index::index_full_write::checksum_of;
-/// The repository's object format, which decides the object-name length and the checksum.
-use crate::repo_read::repo_read_layout::ObjectFormat;
 /// The number of object-name bytes the format takes.
 use crate::repo_read::repo_read_object::name_length;
+/// The repository's object format, which decides the object-name length and the checksum.
+use crate::repo_read::repo_read_object_format::ObjectFormat;
 /// `Vec<u8>` is the owned byte list every part of the pack is built from.
 use std::io::Write as _;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.

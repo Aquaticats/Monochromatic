@@ -19,18 +19,10 @@
 //! // landing/serviceMessagesOfAStartTheManagerDidNotFinish.ts
 //! export const didNotStart = (unit, answer, asked): string => `${whatTheManagerSaid(unit, answer)}, and ${whatThisCommandAsked(unit, asked)}.`;
 //! ```
-
-pub use crate::landing::service_messages_the_failures_a_person_can_meet::{
-    ManagerLastWords,
-    RequestedStart,
-};
-/// The two facts these words read are declared beside the failures that hold them
-/// (`service_messages_the_failures_a_person_can_meet.rs`),
-/// because a failure's own record holds them and would otherwise use this file.
-pub use crate::landing::service_messages_what_a_failure_gives_a_person::{
-    NOTHING_CHANGED,
-    STATUS_COMMAND,
-};
+use crate::landing::service_messages_the_failures_a_person_can_meet::ManagerLastWords;
+use crate::landing::service_messages_the_failures_a_person_can_meet::RequestedStart;
+use crate::landing::service_messages_what_a_failure_gives_a_person::NOTHING_CHANGED;
+use crate::landing::service_messages_what_a_failure_gives_a_person::STATUS_COMMAND;
 
 /// What:
 ///  The clause for a wait that ended without a greeting.

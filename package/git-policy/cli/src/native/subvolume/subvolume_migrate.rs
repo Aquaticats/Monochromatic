@@ -34,11 +34,6 @@
 //! ```ts
 //! const verdict = await migrate({ platform, root, options, interrupt, say });
 //! ```
-
-pub use super::subvolume_migrate_options::{
-    MigrateOptions,
-    Verdict,
-};
 use super::subvolume_migrate_steps::{
     create_subvolumes,
     exchange_trees,
@@ -58,12 +53,12 @@ use crate::subvolume::subvolume_lock::{
     release_all,
     token_of,
 };
+use crate::subvolume::subvolume_migrate_options::MigrateOptions;
+use crate::subvolume::subvolume_migrate_options::Verdict;
 use crate::subvolume::subvolume_platform::Platform;
-use crate::subvolume::subvolume_preflight::{
-    Refusal,
-    layout_of,
-    migrate_refusals,
-};
+use crate::subvolume::subvolume_preflight_migration_refusals::migrate_refusals;
+use crate::subvolume::subvolume_preflight_paths::layout_of;
+use crate::subvolume::subvolume_preflight_refusal::Refusal;
 use crate::subvolume::subvolume_run::Run;
 use std::path::{
     Path,

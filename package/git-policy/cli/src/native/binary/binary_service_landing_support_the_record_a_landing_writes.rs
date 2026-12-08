@@ -23,7 +23,7 @@ use super::support::{
     Fixture,
     Observed,
 };
-use git_policy_cli::service::service_journal::{
+use git_policy_cli::service::service_journal_file_names::{
     DONE_EXTENSION,
     OPEN_EXTENSION,
 };

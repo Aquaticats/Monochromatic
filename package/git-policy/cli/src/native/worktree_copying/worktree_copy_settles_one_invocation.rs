@@ -30,11 +30,11 @@
 //! ```
 
 use crate::invocation::forwarding::NoChildRecorded;
-use crate::worktree::add_timing::{
+use crate::worktree::add_timing::finish as finish_timing;
+use crate::worktree::add_timing_steps::{
     begin_on_route as begin_timing_on_route,
     begin_step,
     end_step,
-    finish as finish_timing,
 };
 use crate::worktree_copying::worktree_copy::{
     GitRunner,
@@ -52,10 +52,8 @@ use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
     lifecycle_failure,
 };
-use crate::worktree_copying::worktree_copy_recovery::{
-    RecoveryDestinations,
-    recover_pending_worktree_copies,
-};
+use crate::worktree_copying::worktree_copy_recovery::recover_pending_worktree_copies;
+use crate::worktree_copying::worktree_copy_recovery_destinations::RecoveryDestinations;
 use crate::worktree_copying::worktree_copy_registry::{
     WorktreeCopyObservation,
     observe_copy_source,

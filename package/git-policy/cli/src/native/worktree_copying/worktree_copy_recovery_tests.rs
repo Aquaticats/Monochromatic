@@ -23,14 +23,16 @@ use crate::worktree_copying::worktree_copy_journal::{
     read_pending_journals,
     write_journal,
 };
-use crate::worktree_copying::worktree_copy_journal_encoding_and_validation::Journal;
+use crate::worktree_copying::worktree_copy_journal_names_and_shapes::Journal;
+use crate::worktree_copying::worktree_copy_recovery_destinations::RecoveryDestinations;
+use crate::worktree_copying::worktree_copy_recovery_destinations::Registration;
+use crate::worktree_copying::worktree_copy_recovery_destinations::destination_registration;
 use crate::worktree_copying::worktree_copy_registration_naming::{
     NamedRegistration,
     registration_naming,
 };
 use crate::worktree_copying::worktree_copy_selection::CopySelection;
 use crate::worktree_copying::worktree_copy_stage::{
-    StagedSnapshot,
     new_stage_container,
     stage_ignored_snapshot,
 };
@@ -39,10 +41,11 @@ use crate::worktree_copying::worktree_copy_stage_claim::{
     claim_stage_for,
     stage_claims_exist,
 };
-use crate::worktree_copying::worktree_copy_unfilled_record::{
+use crate::worktree_copying::worktree_copy_stage_snapshot::StagedSnapshot;
+use crate::worktree_copying::worktree_copy_unfilled_record_reading::unfilled_records_exist;
+use crate::worktree_copying::worktree_copy_unfilled_record_words::{
     UnfilledCopy,
     decode_unfilled,
-    unfilled_records_exist,
 };
 use std::os::unix::fs::PermissionsExt;
 
@@ -1701,8 +1704,8 @@ fn an_ended_copy_record(
 ) -> PathBuf {
     let root: PathBuf = ensure_journal_root(common).expect("the records folder");
     let journal: PathBuf = root.join(format!("{token}.json"));
-    let identity: crate::subvolume::fs_beneath::ObjectId =
-        crate::worktree::worktree_add_binding::path_identity(destination)
+    let identity: crate::subvolume::fs_beneath_identity::ObjectId =
+        crate::worktree::worktree_add_binding_registration_path::path_identity(destination)
             .expect("the worktree's identity");
     crate::worktree_copying::worktree_copy_unfilled_record::remember_unfilled(
         journal.as_path(),
@@ -1712,7 +1715,7 @@ fn an_ended_copy_record(
         Some(dead_copy_owner().token().as_str()),
     )
     .expect("the record of the copy that ended");
-    return crate::worktree_copying::worktree_copy_unfilled_record::unfilled_path_of(
+    return crate::worktree_copying::worktree_copy_unfilled_record_words::unfilled_path_of(
         journal.as_path(),
     );
 }
@@ -1898,9 +1901,9 @@ fn a_journal_resumed_settles_the_claim_that_names_its_stage() {
     let root: PathBuf = fixture("recovery-claim-with-journal");
     let (source, topic) = linked_source(root.as_path());
     let common: PathBuf = std::fs::canonicalize(source.join(".git")).expect("common");
-    let owed = crate::worktree::worktree_add_binding::OwedCopy {
+    let owed = crate::worktree::worktree_add_binding_record::OwedCopy {
         source: source.clone(),
-        selection: crate::worktree::worktree_add_binding::OwedSelection::MainCheckout,
+        selection: crate::worktree::worktree_add_binding_record::OwedSelection::MainCheckout,
     };
     let claim = crate::worktree_copying::worktree_copy_stage_claim::claim_stage_for_add_as_owing(
         common.as_path(),
@@ -1970,8 +1973,9 @@ fn a_journal_of_a_copy_that_ended_is_settled_and_not_counted_as_recovered() {
     write_journal(pending.path.as_path(), &completed).expect("the phase the stop writes first");
     // What: the record the stop writes before that removal begins.
     // Why: it is what tells this command the worktree is unfilled, and it is the only state that says so.
-    let identity: crate::subvolume::fs_beneath::ObjectId =
-        crate::worktree::worktree_add_binding::path_identity(topic.as_path()).expect("identity");
+    let identity: crate::subvolume::fs_beneath_identity::ObjectId =
+        crate::worktree::worktree_add_binding_registration_path::path_identity(topic.as_path())
+            .expect("identity");
     crate::worktree_copying::worktree_copy_unfilled_record::remember_unfilled_with(
         pending.path.as_path(),
         topic.as_path(),
@@ -2134,7 +2138,7 @@ fn a_record_a_stopped_copy_wrote_before_its_journal_went_is_settled_by_the_comma
     // What: the claim, the stage and the journal of one copy, made in the order the release makes them.
     // Why: the state a kill leaves between the record's write and the journal's removal is these three files, and the
     // release's own writers make each of them here rather than a stand-in.
-    let claim: crate::worktree_copying::worktree_copy_stage_claim::StageClaim =
+    let claim: crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim =
         claim_stage_for(common.as_path(), topic.as_path(), &dead_copy_owner())
             .expect("the claim a copy stages under");
     let snapshot: StagedSnapshot = stage_ignored_snapshot(
@@ -2248,15 +2252,15 @@ fn a_claim_owing_a_copy_with_its_stage(
     common: &Path,
     topic: &Path,
 ) -> (
-    crate::worktree_copying::worktree_copy_stage_claim::StageClaim,
+    crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim,
     StagedSnapshot,
 ) {
-    let owed: crate::worktree::worktree_add_binding::OwedCopy =
-        crate::worktree::worktree_add_binding::OwedCopy {
+    let owed: crate::worktree::worktree_add_binding_record::OwedCopy =
+        crate::worktree::worktree_add_binding_record::OwedCopy {
             source: source.to_path_buf(),
-            selection: crate::worktree::worktree_add_binding::OwedSelection::MainCheckout,
+            selection: crate::worktree::worktree_add_binding_record::OwedSelection::MainCheckout,
         };
-    let claim: crate::worktree_copying::worktree_copy_stage_claim::StageClaim =
+    let claim: crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim =
         crate::worktree_copying::worktree_copy_stage_claim::claim_stage_for_add_as_owing(
             common,
             topic,

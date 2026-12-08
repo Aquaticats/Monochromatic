@@ -22,11 +22,11 @@
 //! ```
 
 use crate::foundation::entries_of_one_open_folder::entry_names;
-use crate::subvolume::fs_beneath::{
+use crate::subvolume::fs_beneath_entries::{
     entry_metadata_at,
-    open_directory_at,
     remove_at,
 };
+use crate::subvolume::fs_beneath_open::open_directory_at;
 use std::ffi::OsStr;
 use std::io::Read as _;
 use std::path::{
@@ -207,7 +207,7 @@ pub(super) fn remove_the_slot_pointer(to: &ToClear) -> Result<(), RecipeRefusal>
             OsStr::new(".git"),
         ) {
             Ok(opened) => opened,
-            Err(crate::foundation::private_storage::ReadRefusal::Missing) => return Ok(()),
+            Err(crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing) => return Ok(()),
             Err(refusal) => {
                 return Err(RecipeRefusal::Io(std::io::Error::other(format!(
                     "the slot's `.git` could not be read ({refusal:?})"

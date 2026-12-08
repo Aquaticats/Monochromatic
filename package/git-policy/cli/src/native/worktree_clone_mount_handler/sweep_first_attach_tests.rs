@@ -17,10 +17,10 @@ use super::{
     FirstAttachRecorder,
     LiveFirstAttach,
 };
-use crate::start_probe::first_attach_record::{
+use crate::start_probe::first_attach_record::FirstAttachPlace;
+use crate::start_probe::first_attach_record_text::{
     ATTACHED,
     FirstAttachOutcome,
-    FirstAttachPlace,
 };
 use crate::start_probe::probe_fingerprint::{
     BOOT_ID_PATH,

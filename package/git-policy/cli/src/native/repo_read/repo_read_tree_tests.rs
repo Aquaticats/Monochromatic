@@ -2,6 +2,8 @@
 //! the comparisons with real Git are in `repo_read_query_tests.rs`.
 
 use super::*;
+use crate::repo_read::the_fields_and_subject_of_a_commit::parse_commit;
+use crate::repo_read::the_fields_and_subject_of_a_commit::subject_of;
 
 /// A tree entry in the stored layout:
 /// mode,

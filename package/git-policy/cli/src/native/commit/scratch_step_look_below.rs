@@ -22,10 +22,6 @@
 use crate::process::process_tree::ProcessUse;
 /// One process of a tree.
 use crate::process::process_tree::TreeMember;
-/// What:
-///   the process numbers below this one,
-/// from the kernel's per-thread child lists.
-use crate::process::process_tree::descendant_numbers_from_thread_lists;
 /// The processes below a process,
 /// read from `/proc` where the kernel has no child lists.
 use crate::process::process_tree::descendants_of_read;
@@ -43,6 +39,10 @@ use crate::push::child_watch_step_bounds_and_errors::{
     TheProgramTheKernelHolds,
     WhatTheLookSays,
 };
+/// What:
+///   the process numbers below this one,
+/// from the kernel's per-thread child lists.
+use crate::process::process_tree_thread_child_lists::descendant_numbers_from_thread_lists;
 /// Time spans,
 /// for the processor time a look reports.
 use std::time::Duration;

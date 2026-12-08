@@ -4,6 +4,13 @@
 //! and the tip decision on disposable repositories.
 
 use super::*;
+use crate::push::auto_push_trigger_ahead_of_upstream::WALK_BUDGET;
+use crate::push::auto_push_trigger_ahead_of_upstream::reaches;
+use crate::push::auto_push_trigger_ahead_of_upstream::tip_to_push;
+use crate::push::auto_push_trigger_ahead_of_upstream::tip_to_push_or_why;
+use crate::push::auto_push_trigger_watched_branch::TipWatch;
+use crate::push::auto_push_trigger_watched_branch::try_watch_tip;
+use crate::push::auto_push_trigger_watched_branch::watch_tip;
 use crate::repo_read::repo_read_layout::read_layout_in;
 use crate::testing::test_support::{
     fixture,
@@ -437,11 +444,15 @@ fn a_handover_with_no_route_still_leaves_the_push_queued() {
         said.contains("was queued to be pushed"),
         "the words say what became of the push: {said}"
     );
-    let work: PathBuf = crate::landing::service_work::work_directory(repo.join(".git").as_path());
-    let queued: Vec<String> = std::fs::read_dir(crate::landing::work_item::state_directory(
-        work.as_path(),
-        crate::landing::work_item::PENDING,
-    ))
+    let work: PathBuf = crate::landing::service_work_acceptable_records_and_claims::work_directory(
+        repo.join(".git").as_path(),
+    );
+    let queued: Vec<String> = std::fs::read_dir(
+        crate::landing::work_item_state_directories_and_claim_names::state_directory(
+            work.as_path(),
+            crate::landing::work_item_state_directories_and_claim_names::PENDING,
+        ),
+    )
     .map(|listing| {
         return listing
             .flatten()
@@ -451,8 +462,8 @@ fn a_handover_with_no_route_still_leaves_the_push_queued() {
             .collect();
     })
     .unwrap_or_default();
-    let wanted: String = crate::landing::work_item::WorkItem {
-        kind: crate::landing::work_item::WorkKind::Push,
+    let wanted: String = crate::landing::work_item_record::WorkItem {
+        kind: crate::landing::work_item_kinds_and_their_names::WorkKind::Push,
         repository: PathBuf::new(),
         git_dir: PathBuf::new(),
         branch_ref: String::from("refs/heads/main"),

@@ -16,10 +16,7 @@
 //! ```
 
 use super::staged_folder_identity::StagedFolderIdentity;
-use super::staged_folder_record::{
-    StagedFolderRecord,
-    write_record,
-};
+use super::staged_folder_record::write_record;
 use super::staged_record_reading::{
     BindingDecision,
     RecordReading,
@@ -31,6 +28,7 @@ use super::unmount_turn_answers::{
     refused,
 };
 use super::unmount_turn_request::UnmountRequest;
+use crate::worktree_clone_unmount::staged_folder_record_text::StagedFolderRecord;
 use std::os::unix::fs::MetadataExt;
 
 #[allow(

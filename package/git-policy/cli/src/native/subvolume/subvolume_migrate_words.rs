@@ -22,12 +22,10 @@ use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };
-use crate::process::process_use::{
-    UseTarget,
-    processes_using,
-};
-use crate::subvolume::subvolume_index_files::linked_worktrees_inside;
-use crate::subvolume::subvolume_preflight::Layout;
+use crate::process::process_use::processes_using;
+use crate::process::process_use_targets_and_answers::UseTarget;
+use crate::subvolume::subvolume_preflight_paths::Layout;
+use crate::subvolume::subvolume_registered_worktrees::linked_worktrees_inside;
 use crate::subvolume::subvolume_run::Run;
 use std::path::PathBuf;
 

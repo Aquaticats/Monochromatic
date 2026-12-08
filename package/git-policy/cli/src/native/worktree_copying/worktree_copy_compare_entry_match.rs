@@ -29,7 +29,7 @@ use crate::worktree_copying::worktree_copy_manifest::{
     retained_mode,
     stamp_of,
 };
-use crate::worktree_copying::worktree_copy_selection::filesystem_path;
+use crate::worktree_copying::worktree_copy_repository_path::filesystem_path;
 use crate::worktree_copying::worktree_copy_symlink_target::names_the_same_place;
 use std::io::Read;
 use std::path::{

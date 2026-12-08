@@ -22,7 +22,7 @@
 
 /// The request a start is made from,
 /// whose environment the attempt number is added to in test builds.
-use crate::transaction::transaction_git::GitRequest;
+use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
 /// `OsString` is owned operating-system text of raw bytes,
 /// for the attempt number a control's stand-in reads.
 #[cfg(test)]

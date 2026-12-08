@@ -13,7 +13,7 @@
 
 /// Where the landing a run serves writes the step it is inside.
 use crate::foundation::current_step_record::CurrentStepRecord;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_command_facts::CopyFacts;
 use crate::worktree_copying::worktree_copy::{
     Invocation,
@@ -70,7 +70,7 @@ pub(super) fn run_settled(
         add_plan: facts.add_plan.clone(),
         quiet: facts.quiet,
         #[cfg(target_os = "linux")]
-        repair: crate::repair::package_repair::RepairSwitch::from_arguments(arguments),
+        repair: crate::repair::package_repair_request::RepairSwitch::from_arguments(arguments),
     };
     let mut stderr = std::io::stderr();
     // The runner starts Git as a child, so the wrapper is still there to copy once Git returns.
@@ -108,12 +108,13 @@ pub(super) fn run_settled(
                 && settlement.git.code != Some(0)
                 && let Some(destination) = facts.destination.as_ref()
             {
-                let left: Vec<crate::subvolume::subvolume_remove_walk::Boundary> =
-                    crate::worktree::worktree_removal_goes_around_a_foreign_volume::volumes_below(
-                        destination.as_path(),
-                    );
+                let left: Vec<
+                    crate::subvolume::subvolume_remove_walk_boundary_and_refusal::Boundary,
+                > = crate::worktree::worktree_removal_goes_around_a_foreign_volume::volumes_below(
+                    destination.as_path(),
+                );
                 if !left.is_empty() {
-                    let line: String = crate::worktree::worktree_removal_goes_around_a_foreign_volume::add_beside_a_volume_line(destination.as_path(), left.as_slice());
+                    let line: String = crate::worktree::worktree_removal_goes_around_a_foreign_volume_reports::add_beside_a_volume_line(destination.as_path(), left.as_slice());
                     let _written = writeln!(stderr, "{line}");
                 }
             }

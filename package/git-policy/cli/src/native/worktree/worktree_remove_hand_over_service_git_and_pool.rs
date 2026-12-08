@@ -23,12 +23,14 @@
 use crate::foundation::current_step_record::CurrentStepRecord;
 use crate::invocation::real_git::{
     ResolutionInputs,
-    ResolvedGit,
     process_resolution_inputs,
+};
+use crate::invocation::real_git_resolution::{
+    ResolvedGit,
     resolve_real_git,
 };
-use crate::landing::work_item::WorkItem;
-use crate::transaction::transaction_git::GitContext;
+use crate::landing::work_item_record::WorkItem;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::ffi::OsString;
 use std::path::{
     Path,

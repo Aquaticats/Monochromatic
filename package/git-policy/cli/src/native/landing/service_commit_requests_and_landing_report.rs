@@ -45,11 +45,11 @@ use crate::landing::service_commit_input_notes_and_embedded_commit::{
     print_note,
     print_summary,
 };
-use crate::landing::service_prepare::{
+use crate::landing::service_prepare_ready_shapes::{
     NativeInputs,
     Ready,
 };
-use crate::service::service_protocol::CommitRequest;
+use crate::service::service_protocol_messages_and_name_checks::CommitRequest;
 /// The kind of operation a commit concludes.
 use crate::transaction::transaction_journal::Conclusion;
 use crate::worktree::worktree_completion::install_added_worktree_files;

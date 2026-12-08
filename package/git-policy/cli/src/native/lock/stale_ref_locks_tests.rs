@@ -24,12 +24,18 @@ use crate::foundation::wrapper_names_old_and_new::PROGRAM;
 /// The bytes of a command name that `/proc/<pid>/comm` keeps.
 const KERNEL_COMMAND_NAME_BYTES: usize = 15;
 use super::*;
+use crate::lock::stale_ref_lock_found::Outcome;
+use crate::lock::stale_ref_lock_found::Proof;
+use crate::lock::stale_ref_lock_found::Verdict;
+use crate::lock::stale_ref_lock_judge::Judge;
 use crate::lock::stale_ref_lock_judge_environment::PROC_MOUNT_POINT;
 use crate::lock::stale_ref_lock_killed_git as killed;
 use crate::lock::stale_ref_lock_killed_git::{
-    GONE_REF,
     Held,
     Helper,
+};
+use crate::lock::stale_ref_lock_stage::{
+    GONE_REF,
     Stage,
 };
 use crate::testing::a_writer_a_nested_namespace_gives_its_number::{
@@ -173,7 +179,7 @@ fn verdict_of(
 /// so each lock is named with the command that clears it.
 #[test]
 fn locks_left_by_a_killed_fetch_stay_and_are_named() {
-    let stage: Stage = killed::stage("stale-refs-killed-fetch", true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-killed-fetch", true);
     let mut held: Held = killed::hold_fetch(&stage);
     assert!(
         stage.lock_of(GONE_REF).exists()
@@ -216,7 +222,7 @@ fn locks_left_by_a_killed_fetch_stay_and_are_named() {
 /// never removed.
 #[test]
 fn locks_of_a_killed_fetch_with_no_pid_file_stay() {
-    let stage: Stage = killed::stage("stale-refs-no-pid-file", false);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-no-pid-file", false);
     let mut held: Held = killed::hold_fetch(&stage);
     held.kill();
     let before: Vec<PathBuf> = leftovers(&stage);
@@ -238,7 +244,7 @@ fn locks_of_a_killed_fetch_with_no_pid_file_stay() {
 /// so every one of them is left and named.
 #[test]
 fn locks_of_a_running_git_stay_though_no_descriptor_holds_them() {
-    let stage: Stage = killed::stage("stale-refs-running", true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-running", true);
     let held: Held = killed::hold_transaction(
         &stage,
         &[
@@ -268,7 +274,7 @@ fn locks_of_a_running_git_stay_though_no_descriptor_holds_them() {
 /// The same locks with no pid file are not shown gone either.
 #[test]
 fn locks_of_a_running_git_with_no_pid_file_stay() {
-    let stage: Stage = killed::stage("stale-refs-running-no-pid", false);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-running-no-pid", false);
     let held: Held = killed::hold_transaction(&stage, &["delete refs/remotes/origin/gone"]);
     let before: Vec<PathBuf> = leftovers(&stage);
     let outcome: Outcome = clear_stale_ref_locks(stage.roots().as_slice(), &judge());
@@ -282,7 +288,7 @@ fn locks_of_a_running_git_with_no_pid_file_stay() {
 /// whatever the pid file says.
 #[test]
 fn a_lock_that_a_process_holds_open_stays_though_its_pid_file_names_a_gone_process() {
-    let stage: Stage = killed::stage("stale-refs-open", true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-open", true);
     plant_lock(&stage, PLANTED_REF, Some(ended_pid()));
     let lock: PathBuf = stage.lock_of(PLANTED_REF);
     let mut command: Command = Command::new("sh");
@@ -327,7 +333,7 @@ fn a_lock_that_a_process_holds_open_stays_though_its_pid_file_names_a_gone_proce
 /// and once it is older nothing about it is proven either.
 #[test]
 fn a_lock_inside_the_margin_stays_and_is_judged_once_it_is_older() {
-    let stage: Stage = killed::stage("stale-refs-margin", true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-margin", true);
     let mut held: Held = killed::hold_fetch(&stage);
     held.kill();
     let before: Vec<PathBuf> = leftovers(&stage);
@@ -357,7 +363,7 @@ fn a_lock_inside_the_margin_stays_and_is_judged_once_it_is_older() {
 /// it does not name this lock's holder.
 #[test]
 fn a_pid_file_born_before_the_lock_is_not_evidence() {
-    let stage: Stage = killed::stage("stale-refs-older-pid-file", true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-older-pid-file", true);
     killed::write_file(
         stage.pid_file_of(PLANTED_REF).as_path(),
         &format!("pid {}\n", ended_pid()),
@@ -386,7 +392,7 @@ fn a_pid_file_born_before_the_lock_is_not_evidence() {
 /// The lock stays and the notice names the program and gives the command that clears it.
 #[test]
 fn a_number_that_another_program_now_holds_is_not_proof() {
-    let stage: Stage = killed::stage("stale-refs-reused", true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-reused", true);
     killed::write_file(stage.lock_of(PLANTED_REF).as_path(), "");
     std::thread::sleep(Duration::from_millis(400));
     let other: Helper = sleeper();
@@ -429,7 +435,10 @@ fn a_process_named_like_the_one_executable_is_not_git() {
 
 /// One program name of the control above.
 fn a_process_named_like_this_program_is_not_git(program: &str) {
-    let stage: Stage = killed::stage(format!("stale-refs-named-{program}").as_str(), true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage(
+        format!("stale-refs-named-{program}").as_str(),
+        true,
+    );
     let named: PathBuf = stage.git_dir.join(program);
     std::fs::copy(Path::new("/usr/bin/sleep"), &named)
         .expect("a copy of sleep under the executable's name");
@@ -474,7 +483,7 @@ fn a_process_named_like_this_program_is_not_git(program: &str) {
 /// taken for the holder and the lock stays.
 #[test]
 fn a_running_program_that_is_not_named_git_keeps_the_lock_whatever_its_start() {
-    let stage: Stage = killed::stage("stale-refs-renamed-git", true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-renamed-git", true);
     let other: Helper = sleeper();
     std::thread::sleep(Duration::from_millis(400));
     plant_lock(&stage, PLANTED_REF, Some(other.pid()));
@@ -497,7 +506,7 @@ fn a_running_program_that_is_not_named_git_keeps_the_lock_whatever_its_start() {
 /// so the lock is unproven and named.
 #[test]
 fn a_running_git_named_by_the_pid_file_is_not_proven_the_holder() {
-    let stage: Stage = killed::stage("stale-refs-running-git", true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-running-git", true);
     let idle: Held = killed::idle_git(&stage);
     plant_lock(&stage, PLANTED_REF, Some(i64::from(idle.pid())));
     let outcome: Outcome = clear_stale_ref_locks(stage.roots().as_slice(), &judge());
@@ -518,7 +527,7 @@ fn a_running_git_named_by_the_pid_file_is_not_proven_the_holder() {
 /// The notice still says what the times suggest.
 #[test]
 fn a_lock_older_than_the_boot_is_left_and_said_to_be_unproven() {
-    let stage: Stage = killed::stage("stale-refs-boot", false);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-boot", false);
     plant_lock(&stage, PLANTED_REF, None);
     let after: Judge = Judge {
         boot: Some(SystemTime::now() + A_DAY),
@@ -553,7 +562,7 @@ fn a_lock_older_than_the_boot_is_left_and_said_to_be_unproven() {
 /// whatever the boot time says.
 #[test]
 fn the_boot_time_does_not_override_a_pid_file_that_names_a_running_git() {
-    let stage: Stage = killed::stage("stale-refs-boot-vs-pid", true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-boot-vs-pid", true);
     let idle: Held = killed::idle_git(&stage);
     plant_lock(&stage, PLANTED_REF, Some(i64::from(idle.pid())));
     let after: Judge = Judge {
@@ -569,7 +578,7 @@ fn the_boot_time_does_not_override_a_pid_file_that_names_a_running_git() {
 /// A view of the processes that may be another namespace's proves nothing about a pid file.
 #[test]
 fn a_view_of_processes_that_may_be_partial_proves_nothing() {
-    let stage: Stage = killed::stage("stale-refs-partial-view", true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-partial-view", true);
     plant_lock(&stage, PLANTED_REF, Some(ended_pid()));
     let partial: Judge = Judge {
         ..judge()
@@ -583,7 +592,7 @@ fn a_view_of_processes_that_may_be_partial_proves_nothing() {
 /// A lock on a file system that is not on the local list may be held by a Git on another machine.
 #[test]
 fn a_file_system_off_the_local_list_proves_nothing() {
-    let stage: Stage = killed::stage("stale-refs-remote-fs", true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-remote-fs", true);
     plant_lock(&stage, PLANTED_REF, Some(ended_pid()));
     let nowhere: Judge = Judge {
         local_file_systems: Vec::new(),
@@ -600,7 +609,7 @@ fn a_file_system_off_the_local_list_proves_nothing() {
 /// which is not the same as none.
 #[test]
 fn an_unreadable_process_table_proves_nothing() {
-    let stage: Stage = killed::stage("stale-refs-no-proc", true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-no-proc", true);
     plant_lock(&stage, PLANTED_REF, Some(ended_pid()));
     let blind: Judge = Judge {
         proc_root: stage.root.join("no-such-proc"),
@@ -618,7 +627,7 @@ fn an_unreadable_process_table_proves_nothing() {
 /// whatever else is proven.
 #[test]
 fn locks_of_other_protocols_are_never_candidates() {
-    let stage: Stage = killed::stage("stale-refs-other-locks", false);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-other-locks", false);
     let others: Vec<PathBuf> = vec![
         stage.git_dir.join("index.lock"),
         stage.git_dir.join("config.lock"),
@@ -652,7 +661,7 @@ fn locks_of_other_protocols_are_never_candidates() {
 /// and nothing of it is run.
 #[test]
 fn a_reference_with_shell_and_path_characters_is_named_literally() {
-    let stage: Stage = killed::stage("stale-refs-adversarial", true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-adversarial", true);
     let name: &str = "refs/heads/it's$(touch${IFS}pwned);`id`&x|(y)";
     let mut held: Held =
         killed::hold_transaction(&stage, &[format!("create {name} HEAD").as_str()]);
@@ -679,7 +688,7 @@ fn a_reference_with_shell_and_path_characters_is_named_literally() {
 /// whether it stands for a directory or for a lock.
 #[test]
 fn symbolic_links_are_neither_followed_nor_removed() {
-    let stage: Stage = killed::stage("stale-refs-symlinks", true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-symlinks", true);
     let outside: PathBuf = stage.root.join("outside");
     killed::write_file(outside.join("x.lock").as_path(), "");
     killed::write_file(outside.join("target.lock").as_path(), "");
@@ -704,7 +713,7 @@ fn symbolic_links_are_neither_followed_nor_removed() {
 #[test]
 fn a_lock_in_a_directory_that_cannot_be_written_is_left() {
     use std::os::unix::fs::PermissionsExt as _;
-    let stage: Stage = killed::stage("stale-refs-unwritable", true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-unwritable", true);
     plant_lock(&stage, PLANTED_REF, Some(ended_pid()));
     let directory: PathBuf = stage.git_dir.join("refs").join("heads");
     std::fs::set_permissions(directory.as_path(), std::fs::Permissions::from_mode(0o555))
@@ -728,10 +737,11 @@ fn a_lock_in_a_directory_that_cannot_be_written_is_left() {
 /// never removed.
 #[test]
 fn a_lock_taken_again_after_the_judgement_is_put_back() {
-    let stage: Stage = killed::stage("stale-refs-retaken", true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-retaken", true);
     plant_lock(&stage, PLANTED_REF, Some(ended_pid()));
     let lock: PathBuf = stage.lock_of(PLANTED_REF);
-    let judged = crate::lock::stale_ref_lock_judge::identity_of(lock.as_path()).expect("identity");
+    let judged =
+        crate::lock::stale_ref_lock_identity::identity_of(lock.as_path()).expect("identity");
     std::fs::remove_file(lock.as_path()).expect("the stale lock is removed by another wrapper");
     killed::write_file(lock.as_path(), "live holder's content\n");
     let mut outcome: Outcome = Outcome::default();
@@ -756,10 +766,12 @@ fn a_lock_taken_again_after_the_judgement_is_put_back() {
 /// that is there again by then is never written over.
 #[test]
 fn a_lock_that_differs_from_the_judged_one_when_taken_is_put_back_whole() {
-    let stage: Stage = killed::stage("stale-refs-taken-then-differs", true);
+    let stage: Stage =
+        crate::lock::stale_ref_lock_stage::stage("stale-refs-taken-then-differs", true);
     plant_lock(&stage, PLANTED_REF, None);
     let lock: PathBuf = stage.lock_of(PLANTED_REF);
-    let judged = crate::lock::stale_ref_lock_judge::identity_of(lock.as_path()).expect("identity");
+    let judged =
+        crate::lock::stale_ref_lock_identity::identity_of(lock.as_path()).expect("identity");
     std::fs::remove_file(lock.as_path()).expect("the stale lock is removed by another wrapper");
     killed::write_file(lock.as_path(), "live holder's content\n");
     let mut outcome: Outcome = Outcome::default();
@@ -798,16 +810,16 @@ fn a_lock_that_differs_from_the_judged_one_when_taken_is_put_back_whole() {
 /// so a comparison of device and inode alone would remove a live Git's lock.
 #[test]
 fn a_lock_that_kept_the_judged_device_and_inode_is_not_taken() {
-    let stage: Stage = killed::stage("stale-refs-reused-inode", true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-reused-inode", true);
     plant_lock(&stage, PLANTED_REF, None);
     let lock: PathBuf = stage.lock_of(PLANTED_REF);
-    let judged: crate::lock::stale_ref_lock_judge::Identity =
-        crate::lock::stale_ref_lock_judge::identity_of(lock.as_path()).expect("identity");
+    let judged: crate::lock::stale_ref_lock_identity::Identity =
+        crate::lock::stale_ref_lock_identity::identity_of(lock.as_path()).expect("identity");
     // An in-place rewrite keeps the device and the inode,
     //  which is what the allocator does when it hands a freed inode to the next file at the same path.
     killed::write_file(lock.as_path(), "live holder's content\n");
-    let now: crate::lock::stale_ref_lock_judge::Identity =
-        crate::lock::stale_ref_lock_judge::identity_of(lock.as_path()).expect("the live lock");
+    let now: crate::lock::stale_ref_lock_identity::Identity =
+        crate::lock::stale_ref_lock_identity::identity_of(lock.as_path()).expect("the live lock");
     assert_eq!(
         (judged.device, judged.inode),
         (now.device, now.inode),
@@ -838,10 +850,11 @@ fn a_lock_that_kept_the_judged_device_and_inode_is_not_taken() {
 /// is removed.
 #[test]
 fn the_judged_lock_is_removed_when_taken() {
-    let stage: Stage = killed::stage("stale-refs-taken-judged", true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-taken-judged", true);
     plant_lock(&stage, PLANTED_REF, None);
     let lock: PathBuf = stage.lock_of(PLANTED_REF);
-    let judged = crate::lock::stale_ref_lock_judge::identity_of(lock.as_path()).expect("identity");
+    let judged =
+        crate::lock::stale_ref_lock_identity::identity_of(lock.as_path()).expect("identity");
     let mut outcome: Outcome = Outcome::default();
     let removed = crate::lock::stale_ref_lock_retire::take_and_check(
         stage.git_dir.as_path(),
@@ -857,11 +870,12 @@ fn the_judged_lock_is_removed_when_taken() {
 /// The pid file that goes with a removed lock is removed only if it is the file that was there when the lock was judged.
 #[test]
 fn a_pid_file_that_a_live_writer_made_after_the_judgement_is_not_removed_with_the_lock() {
-    let stage: Stage = killed::stage("stale-refs-pid-file-replaced", true);
+    let stage: Stage =
+        crate::lock::stale_ref_lock_stage::stage("stale-refs-pid-file-replaced", true);
     plant_lock(&stage, PLANTED_REF, Some(ended_pid()));
     let pid_file: PathBuf = stage.pid_file_of(PLANTED_REF);
     let judged =
-        crate::lock::stale_ref_lock_judge::identity_of(pid_file.as_path()).expect("identity");
+        crate::lock::stale_ref_lock_identity::identity_of(pid_file.as_path()).expect("identity");
     std::fs::remove_file(pid_file.as_path())
         .expect("the dead holder's pid file is removed by another wrapper");
     killed::write_file(pid_file.as_path(), &format!("pid {}\n", std::process::id()));
@@ -881,7 +895,7 @@ fn a_pid_file_that_a_live_writer_made_after_the_judgement_is_not_removed_with_th
 /// without starting Git.
 #[test]
 fn the_roots_of_a_command_are_found_without_git() {
-    let stage: Stage = killed::stage("stale-refs-roots", false);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-roots", false);
     let mut command: Command = Command::new("git");
     command.current_dir(stage.repo.as_path());
     assert_eq!(
@@ -934,7 +948,8 @@ fn reveal(table: &Path) {
 /// the reason is what the pid file says.
 #[test]
 fn an_unreadable_process_that_is_not_git_is_not_the_veto() {
-    let stage: Stage = killed::stage("stale-refs-unreadable-service", true);
+    let stage: Stage =
+        crate::lock::stale_ref_lock_stage::stage("stale-refs-unreadable-service", true);
     let gone: i64 = ended_pid();
     plant_lock(&stage, PLANTED_REF, Some(gone));
     let listed: Judge = table_with_unreadable(&stage, "systemd");
@@ -953,7 +968,7 @@ fn an_unreadable_process_that_is_not_git_is_not_the_veto() {
 /// so nothing is proven.
 #[test]
 fn an_unreadable_git_process_stops_a_proof() {
-    let stage: Stage = killed::stage("stale-refs-unreadable-git", true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-unreadable-git", true);
     plant_lock(&stage, PLANTED_REF, Some(ended_pid()));
     let listed: Judge = table_with_unreadable(&stage, "git");
     let revealed: PathBuf = listed.proc_root.clone();
@@ -1053,7 +1068,8 @@ impl Drop for NuisanceGit {
 /// so a sandboxed or privileged Git of the same session elsewhere does not keep a stale lock in place.
 #[test]
 fn an_unreadable_git_of_another_program_does_not_stop_a_fixtures_clearance() {
-    let stage: Stage = killed::stage("stale-refs-unreadable-elsewhere", true);
+    let stage: Stage =
+        crate::lock::stale_ref_lock_stage::stage("stale-refs-unreadable-elsewhere", true);
     let mut held: Held = killed::hold_fetch(&stage);
     held.kill();
     let Some(nuisance) = NuisanceGit::start() else {
@@ -1074,7 +1090,7 @@ fn an_unreadable_git_of_another_program_does_not_stop_a_fixtures_clearance() {
 /// packed-references update works.
 #[test]
 fn a_staging_file_with_no_lock_beside_it_is_cleared() {
-    let stage: Stage = killed::stage("stale-refs-orphan-staging", true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-orphan-staging", true);
     let mut held: Held = killed::hold_fetch(&stage);
     held.kill();
     std::fs::remove_file(stage.packed_lock()).expect("the lock is removed by hand");
@@ -1101,7 +1117,7 @@ fn a_staging_file_with_no_lock_beside_it_is_cleared() {
 /// the staging file is part of a live or killed update that the lock's own judgement decides.
 #[test]
 fn a_staging_file_with_its_lock_beside_it_is_left_to_the_lock() {
-    let stage: Stage = killed::stage("stale-refs-live-staging", true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-live-staging", true);
     let held: Held = killed::hold_transaction(&stage, &["delete refs/remotes/origin/gone"]);
     assert!(
         stage.packed_staging().exists(),
@@ -1118,7 +1134,7 @@ fn a_staging_file_with_its_lock_beside_it_is_left_to_the_lock() {
 /// it stays.
 #[test]
 fn a_staging_file_inside_the_margin_stays() {
-    let stage: Stage = killed::stage("stale-refs-young-staging", true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-young-staging", true);
     killed::write_file(stage.packed_staging().as_path(), "# pack-refs with:\n");
     let strict: Judge = Judge {
         margin: Duration::from_secs(3600),
@@ -1138,7 +1154,7 @@ fn a_staging_file_inside_the_margin_stays() {
 /// is a reading the pid file alone cannot prove either.
 #[test]
 fn a_git_that_started_after_the_lock_is_not_proven_the_holder() {
-    let stage: Stage = killed::stage("stale-refs-later-git", true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-later-git", true);
     killed::write_file(stage.lock_of(PLANTED_REF).as_path(), "");
     std::thread::sleep(Duration::from_millis(400));
     let later: Held = killed::idle_git(&stage);
@@ -1164,7 +1180,7 @@ fn a_git_that_started_after_the_lock_is_not_proven_the_holder() {
 /// though no lock is beside it.
 #[test]
 fn a_staging_file_that_a_process_holds_open_stays() {
-    let stage: Stage = killed::stage("stale-refs-open-staging", true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-open-staging", true);
     killed::write_file(stage.packed_staging().as_path(), "# pack-refs with:\n");
     let mut command: Command = Command::new("sh");
     command
@@ -1218,7 +1234,8 @@ fn a_staging_file_that_a_process_holds_open_stays() {
 /// so the lock stays and the notice gives the file and the command that clears it.
 #[test]
 fn a_reftable_tables_list_lock_left_by_a_killed_git_stays_and_is_named() {
-    let stage: Stage = killed::reftable_stage("stale-refs-reftable-killed", true);
+    let stage: Stage =
+        crate::lock::stale_ref_lock_stage::reftable_stage("stale-refs-reftable-killed", true);
     let mut held: Held = killed::hold_transaction(&stage, &["create refs/heads/planted HEAD"]);
     assert!(
         stage.tables_lock().exists() && stage.tables_pid_file().exists(),
@@ -1247,7 +1264,8 @@ fn a_reftable_tables_list_lock_left_by_a_killed_git_stays_and_is_named() {
 /// so the lock stays.
 #[test]
 fn a_live_reftable_gits_tables_list_lock_stays() {
-    let stage: Stage = killed::reftable_stage("stale-refs-reftable-live", true);
+    let stage: Stage =
+        crate::lock::stale_ref_lock_stage::reftable_stage("stale-refs-reftable-live", true);
     let held: Held = killed::hold_transaction(&stage, &["create refs/heads/planted HEAD"]);
     assert!(
         stage.tables_lock().exists(),
@@ -1268,7 +1286,8 @@ fn a_live_reftable_gits_tables_list_lock_stays() {
 /// it is left and the notice gives the file and the command that clears it.
 #[test]
 fn a_reftable_lock_that_nothing_proves_gone_is_left_and_named() {
-    let stage: Stage = killed::reftable_stage("stale-refs-reftable-unproven", false);
+    let stage: Stage =
+        crate::lock::stale_ref_lock_stage::reftable_stage("stale-refs-reftable-unproven", false);
     let mut held: Held = killed::hold_transaction(&stage, &["create refs/heads/planted HEAD"]);
     held.kill();
     let outcome: Outcome = clear_stale_ref_locks(stage.roots().as_slice(), &judge());
@@ -1304,7 +1323,7 @@ const A_DAY: Duration = Duration::from_secs(86_400);
 /// and with nothing else the lock stays and is reported.
 #[test]
 fn a_lock_that_a_clock_step_puts_before_the_boot_is_not_judged_stale() {
-    let stage: Stage = killed::stage("stale-refs-clock-step", false);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-clock-step", false);
     plant_lock(&stage, PLANTED_REF, None);
     let stepped: Judge = Judge {
         boot: Some(SystemTime::now() + A_DAY),
@@ -1350,7 +1369,7 @@ fn table_with_nested_process(
 /// so the number being absent proves nothing.
 #[test]
 fn a_pid_number_that_a_nested_namespace_gave_its_writer_is_not_judged_gone() {
-    let stage: Stage = killed::stage("stale-refs-nested-number", true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-nested-number", true);
     let inner: i64 = ended_pid();
     plant_lock(&stage, PLANTED_REF, Some(inner));
     let table: PathBuf = table_with_nested_process(&stage, inner + 1, inner);
@@ -1406,7 +1425,7 @@ fn a_writer_in_a_real_nested_namespace_is_not_judged_gone() {
     if the_run_states_this_control_ran_elsewhere(THE_WRITER_CONTROL) {
         return;
     }
-    let stage: Stage = killed::stage("stale-refs-real-namespace", true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-real-namespace", true);
     let number: i32 = THE_NUMBER_THE_WRITER_IS_GIVEN;
     let Some(writer): Option<AWriterInANamespaceOfItsOwn> =
         AWriterInANamespaceOfItsOwn::start(number, THE_CONTROL)
@@ -1496,7 +1515,8 @@ fn table_after_a_forward_clock_step(
 /// so the lock stays and the clock is named as what moved.
 #[test]
 fn a_forward_clock_step_does_not_prove_a_live_holder_reused_the_number() {
-    let stage: Stage = killed::stage("stale-refs-clock-step-live-holder", true);
+    let stage: Stage =
+        crate::lock::stale_ref_lock_stage::stage("stale-refs-clock-step-live-holder", true);
     let other: Helper = sleeper();
     std::thread::sleep(Duration::from_millis(400));
     plant_lock(&stage, PLANTED_REF, Some(other.pid()));
@@ -1531,7 +1551,7 @@ fn a_forward_clock_step_does_not_prove_a_live_holder_reused_the_number() {
 /// so the lock stays.
 #[test]
 fn a_pid_file_whose_births_say_after_the_lock_proves_nothing() {
-    let stage: Stage = killed::stage("stale-refs-backward-step", true);
+    let stage: Stage = crate::lock::stale_ref_lock_stage::stage("stale-refs-backward-step", true);
     let lock: PathBuf = stage.lock_of(PLANTED_REF);
     // The lock's file is made first and left to age, so its birth is earlier than the pid file's: a lock stamped before
     // the pid file beside it.

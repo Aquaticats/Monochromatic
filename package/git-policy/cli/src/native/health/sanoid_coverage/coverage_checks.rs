@@ -39,13 +39,6 @@
 //! ```ts
 //! const answer = checkCoverage(facts); // { outcome, findings: [{ field, detail, correction }], unproved }
 //! ```
-
-/// The facts the comparison reads,
-/// re-exported so a caller and a control name them here.
-pub use super::coverage_facts::{
-    COVERAGE_CHECK_NAME,
-    CoverageFacts,
-};
 /// The answer one comparison gives,
 /// and the finding each step of it builds.
 use super::coverage_finding::{
@@ -68,6 +61,7 @@ use super::sanoid_conf_reading::ReadConfig;
 use super::store_coverage_finding::store_holder;
 /// The shape `doctor`'s report takes this comparison in.
 use crate::health::doctor_zfs_route::SanoidReport;
+use crate::health::sanoid_coverage::coverage_facts::CoverageFacts;
 /// What:
 ///  The comparison's answer for one machine.
 /// Why:

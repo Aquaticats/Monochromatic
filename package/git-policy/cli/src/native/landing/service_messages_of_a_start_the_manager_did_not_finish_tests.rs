@@ -16,6 +16,8 @@
 //! ```
 
 use super::*;
+use crate::landing::service_messages_the_failures_a_person_can_meet::ManagerLastWords;
+use crate::landing::service_messages_the_failures_a_person_can_meet::RequestedStart;
 
 /// The unit every control here asked the manager about.
 const UNIT: &str = "monochromatic-git-policy-cli@0123456789abcdef0123456789abcdef.service";
@@ -56,7 +58,7 @@ fn no_clause_names_how_the_service_works() {
         RequestedStart::Nothing,
     ));
     for clause in clauses {
-        for forbidden in crate::landing::service_messages::DENYLIST {
+        for forbidden in crate::landing::service_messages_what_a_failure_gives_a_person::DENYLIST {
             assert!(
                 !clause.to_lowercase().contains(forbidden),
                 "{forbidden:?} is a word the person is never told: {clause}"

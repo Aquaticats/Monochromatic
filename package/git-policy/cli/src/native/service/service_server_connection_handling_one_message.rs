@@ -15,11 +15,11 @@
 //! switch (decodeClient(line).type) { case 'commit': ...; case 'withdraw': ...; case 'retire': ...; }
 //! ```
 
-use crate::service::service_protocol::{
+use crate::service::service_protocol_decode_lines_to_messages::decode_client;
+use crate::service::service_protocol_messages_and_name_checks::{
     ClientMessage,
     FailureCode,
     ServiceMessage,
-    decode_client,
 };
 use crate::service::service_server_connection_handling_the_wait_of_a_commit::{
     queue_a_commit,
@@ -35,11 +35,9 @@ use crate::service::service_server_queue_types_and_send::{
     Job,
     send,
 };
-use crate::service::service_timing::{
-    log,
-    retire_again_line,
-    retire_line,
-};
+use crate::service::service_timing::retire_again_line;
+use crate::service::service_timing_life_lines::retire_line;
+use crate::service::service_timing_log_entry::log;
 use std::time::Instant;
 use tokio::net::unix::OwnedWriteHalf;
 /// What:

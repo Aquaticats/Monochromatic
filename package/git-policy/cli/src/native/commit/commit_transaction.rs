@@ -42,13 +42,10 @@ use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::t
 };
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::content_offered_to_policies::LifecycleContent;
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::repeating_a_pass_until_it_settles::Convergence;
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::PolicyEvent;
-use crate::running_every_check_in_order::the_built_in_policies::policy_forbidden_strings::default_scanner_settings;
-use crate::repo_read::repository_facts::RepositoryFacts;
-use crate::transaction::transaction_git::{
-    GitContext,
-    GitFailure,
-};
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
+use crate::running_every_check_in_order::the_built_in_policies::policy_forbidden_strings_scanner::default_scanner_settings;
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
+use crate::transaction::transaction_git_request_and_reply_types::{GitContext, GitFailure};
 use crate::transaction::transaction_journal::{
     Base,
     Conclusion,
@@ -125,7 +122,7 @@ pub enum TransactionStop {
     ///  a service that refused the request.
     ///  Carrying the failure rather than the words it rendered is what lets the timing record say which one it was,
     ///  where a `Message` of the wrapper's own still needs a separate answer (`commit_stop_reason.rs`).
-    Client(crate::landing::service_messages::ClientFailure),
+    Client(crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure),
     /// A transaction failure reported as an engine failure event with status 2.
     Failed {
         /// The failure's stable code.
@@ -189,7 +186,9 @@ pub fn failed(message: String) -> TransactionStop {
 /// ```ts
 /// const clientStop = (failure) => new TransactionStop(failure);
 /// ```
-pub fn client_stop(failure: crate::landing::service_messages::ClientFailure) -> TransactionStop {
+pub fn client_stop(
+    failure: crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure
+) -> TransactionStop {
     return TransactionStop::Client(failure);
 }
 

@@ -80,7 +80,7 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
 /// Import the conversion of Git's pathname bytes to a path.
 use crate::repo_read::git_metadata::path_from_git_bytes;
 /// Import the facts interface for the repository's top level.
-use crate::repo_read::repository_facts::RepositoryFacts;
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 /// Import the repository location answer.
 use crate::repo_read::repository_location::RepositoryLocation;
 /// Import the worktree's top level from Git's answer.

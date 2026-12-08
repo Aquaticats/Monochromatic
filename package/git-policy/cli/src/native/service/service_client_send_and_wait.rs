@@ -17,12 +17,10 @@
 //! const result = await submitTraced(config, request, notices, trace); // landed, or prepare again, or a ClientFailure
 //! ```
 
-use crate::commit::commit_timing::SubmitTrace;
+use crate::commit::commit_timing_submit::SubmitTrace;
 use crate::foundation::diagnostic_log::debug;
-use crate::landing::service_messages::{
-    ClientFailure,
-    silent_notice,
-};
+use crate::landing::service_messages_of_a_wait_for_the_service::silent_notice;
+use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use crate::service::service_client_listen_and_ask_to_retire::{
     Wrote,
     write_within,
@@ -41,10 +39,10 @@ use crate::service::service_client_wait_for_the_answer::{
 use crate::service::service_client_what_a_request_came_to::Submitted;
 use crate::service::service_client_why_withdrawn::WhyWithdrawn;
 use crate::service::service_client_withdraw_a_request::withdraw;
-use crate::service::service_protocol::{
+use crate::service::service_protocol_encode_client_messages::encode_client;
+use crate::service::service_protocol_messages_and_name_checks::{
     ClientMessage,
     CommitRequest,
-    encode_client,
 };
 use std::io::{
     BufReader,

@@ -15,6 +15,8 @@ use crate::testing::test_support::{
     remove,
 };
 use crate::worktree::worktree_convert_arguments::RISK_NOTICE;
+use crate::worktree::worktree_convert_run_awaiting::FAILED_EXIT_CODE;
+use crate::worktree::worktree_convert_run_awaiting::REFUSED_EXIT_CODE;
 use std::path::PathBuf;
 
 /// A checkout with two quiet linked worktrees,

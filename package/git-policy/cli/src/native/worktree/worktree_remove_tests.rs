@@ -6,6 +6,13 @@
 //!  removal of a clean subvolume worktree (where the mount allows it) and every case that must be left to Git.
 
 use super::*;
+use crate::worktree::worktree_removal_holds_the_worktree::Held;
+use crate::worktree::worktree_remove_notices::destroy_notice;
+use crate::worktree::worktree_remove_operations::LinuxOperations;
+use crate::worktree::worktree_remove_operations::RemoveOperations;
+use crate::worktree::worktree_remove_outcome::RemoveOutcome;
+use crate::worktree::worktree_remove_request_and_last_look::RemoveRequest;
+use crate::worktree::worktree_remove_when_every_condition_holds::remove_with;
 // What:     `use crate::worktree::worktree_command_facts::RemovePlan;` imports the record of the
 //           one `git worktree remove` a control's request serves.
 // Why:      The control builds requests itself, so it names the plan's type rather
@@ -30,7 +37,7 @@ use crate::testing::test_support::{
     remove,
     repository,
 };
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use crate::worktree::worktree_command_facts::RemovePlan;
 use std::path::{
     Path,
@@ -831,7 +838,10 @@ fn btrfs_a_snapshot_ahead_is_left_for_the_service_instead_of_destroyed_by_the_re
         "nothing of the snapshot was deleted"
     );
     let pending: PathBuf =
-        crate::landing::service_work::work_directory(common.as_path()).join("pending");
+        crate::landing::service_work_acceptable_records_and_claims::work_directory(
+            common.as_path(),
+        )
+        .join("pending");
     let records: String = entries_with_prefix(pending.as_path(), "subvolume-delete-")
         .iter()
         .filter_map(|path| return std::fs::read_to_string(path).ok())
@@ -1267,15 +1277,15 @@ fn btrfs_a_resume_writes_no_warning_that_its_pass_is_not_recorded() {
         .next()
         .expect("one registration")
         .file_name();
-    let admin_identity = crate::subvolume::fs_beneath::identity_of(
-        &crate::subvolume::fs_beneath::open_root(
+    let admin_identity = crate::subvolume::fs_beneath_identity::identity_of(
+        &crate::subvolume::fs_beneath_open::open_root(
             common_dir.join("worktrees").join(id.as_os_str()).as_path(),
         )
         .expect("the registration"),
     )
     .expect("its identity");
-    let worktree_identity = crate::subvolume::fs_beneath::identity_of(
-        &crate::subvolume::fs_beneath::open_root(worktree.as_path()).expect("the worktree"),
+    let worktree_identity = crate::subvolume::fs_beneath_identity::identity_of(
+        &crate::subvolume::fs_beneath_open::open_root(worktree.as_path()).expect("the worktree"),
     )
     .expect("its identity");
     crate::worktree::worktree_removal_around_begun::record_around_begun(

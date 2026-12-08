@@ -106,34 +106,36 @@ use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
 /// The names of the folders.
 use crate::foundation::wrapper_names_old_and_new::DATA_FOLDER;
 use crate::landing::earlier_service_process_look::{
-    Holding,
-    ServiceLook,
     earlier_service_hold,
     effective_user,
 };
+use crate::landing::earlier_service_process_look_answers::{
+    Holding,
+    ServiceLook,
+};
 use crate::landing::earlier_service_unsure_program::UnsureProgram;
+use crate::landing::service_land_context::LandContext;
 /// The context a recovery runs in,
 ///  and the recovery itself.
-use crate::landing::service_land::{
+use crate::landing::service_land_finish::{
     Handled,
-    LandContext,
     RecoveryReport,
     recover_instance_without_drops,
 };
 /// The log of the service.
-use crate::service::journald_native::Priority;
+use crate::service::journald_native_the_words_of_one_entry::Priority;
 use crate::service::service_instance::instance_of;
-/// Paths.
-use crate::service::service_journal::landed_commits_read_only;
-use crate::service::service_journal::{
+use crate::service::service_journal_file_names::{
     OPEN_EXTENSION,
     batch_path,
-    list_intents_read_only,
 };
-use crate::service::service_timing::log_entry;
+/// Paths.
+use crate::service::service_journal_records_read_from_the_journal::landed_commits_read_only;
+use crate::service::service_journal_records_read_from_the_journal::list_intents_read_only;
+use crate::service::service_timing_log_entry::log_entry;
 /// How long that look may take.
 use crate::service::wait_ceilings::PROCESS_LOOK_CEILING;
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::collections::HashMap;
 use std::path::{
     Path,
@@ -494,7 +496,9 @@ pub(crate) fn log_adopted_batches(
             Priority::Warning,
             format!(
                 "{what} {} batch={} decision={} journal={}",
-                crate::service::service_timing::in_the_repository_at(report.repository.as_path()),
+                crate::service::service_timing_life_lines::in_the_repository_at(
+                    report.repository.as_path()
+                ),
                 report.seq,
                 crate::service::service_server_land_group::decision_word(report.decision),
                 journal.display()

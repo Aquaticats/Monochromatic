@@ -31,11 +31,11 @@
 //! const reply = await runner.run(["merge-tree", "--write-tree"], undefined, undefined); // { code, stdout, stderr }
 //! ```
 
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
 };
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 use std::ffi::OsString;
 use std::path::{
     Path,

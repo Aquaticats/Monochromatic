@@ -29,7 +29,7 @@ use crate::testing::test_support::{
 };
 /// Real Git with the repository a control names,
 /// as an attempt names it.
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// Owned operating-system text,
 /// which a global option is.
 use std::ffi::OsString;

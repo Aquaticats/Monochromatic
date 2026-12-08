@@ -17,7 +17,7 @@
 //! type WhyWithdrawn = { kind: 'ceiling', minutes: number } | { kind: 'interrupted', signal: number }
 //! ```
 
-use crate::landing::service_messages::ClientFailure;
+use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 
 /// Why a request is given up.
 pub(crate) enum WhyWithdrawn {

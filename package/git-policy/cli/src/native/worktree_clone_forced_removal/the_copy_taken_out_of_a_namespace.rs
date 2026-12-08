@@ -26,30 +26,9 @@
 
 use crate::worktree_clone_forced_removal::forced_removal_words::RefusalWord;
 use crate::worktree_clone_forced_removal::holder_preflight::Route;
-use crate::worktree_clone_forced_removal::mount_namespace_child::ActReport;
 use crate::worktree_clone_forced_removal::recorded_handle::RecordedHandle;
+use crate::worktree_clone_forced_removal::the_childs_report::ActReport;
 use std::path::Path;
-
-// What:     the names the act's controls reach through this module, whose
-//           table reads and stages now live in siblings; a test build only,
-//           because no code here reads them.
-// Why:      the control files that are named for this module and its guest arms
-//           reach them with `super::` and with this module's path, so the
-//           module must still answer to those names in the runs that check
-//           them.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// export { rowOf, rowsOf, topmostAt, makeTheWayReady, takeTheCopyOut } from './theAct.js';   // for the tests
-// ```
-#[cfg(test)]
-pub use super::{
-    make_the_way_ready,
-    row_of,
-    rows_of,
-    take_the_copy_out,
-    topmost_at,
-};
 
 /// The mode way 7's directory carries,
 /// which the act asks for when it makes it.

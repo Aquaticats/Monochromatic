@@ -18,7 +18,7 @@
 use crate::foundation::current_step_record::CurrentStepRecord;
 /// Where recovery runs,
 /// and the recovery of the records a dead process left.
-use crate::merge::merge_isolation_recovery::RecoveryPlace;
+use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
 use crate::merge::merge_isolation_recovery_records::recover_interrupted_merges;
 /// The invocation the merge was asked for,
 /// and the ending an early stop of it takes.
@@ -32,7 +32,7 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
     render_engine_failure_with_hint,
 };
 /// Real Git.
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// The repository shape.
 use crate::worktree::worktree_identity::WorktreeIdentity;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.

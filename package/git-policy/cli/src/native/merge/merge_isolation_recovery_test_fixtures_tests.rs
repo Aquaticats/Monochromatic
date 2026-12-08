@@ -15,6 +15,7 @@
 
 use super::super::*;
 use crate::merge::merge_isolation_journal::write_merge_intent;
+use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
 use crate::testing::test_support::{
     fixture,
     git,

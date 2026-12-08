@@ -36,6 +36,7 @@ use super::add_registration_reads::{
     read_the_entries,
     read_the_gitdir,
 };
+use crate::worktree_clone_add_route::add_registration_reads::ScanInput;
 use crate::worktree_clone_binding_record::binding_encoding::FolderIdentity;
 use crate::worktree_clone_binding_record::record_publication::RecordRefusalAtTheFile;
 use crate::worktree_clone_binding_record::registration_finder::EntryFacts;
@@ -49,16 +50,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// What:
-///  Everything the scan reads.
-/// Why:
-///  The slot and its path are the finder's key,
-///  and the home answers which
-///  other slots own a candidate name,
-///  so the value is named here where the scan's decision is made and read
-///  nowhere else.
-pub use super::add_registration_reads::ScanInput;
 
 /// What:
 ///  The registration this add owns,

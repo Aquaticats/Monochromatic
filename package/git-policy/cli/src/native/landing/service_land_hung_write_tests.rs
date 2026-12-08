@@ -18,18 +18,17 @@ use super::tests::{
     world,
 };
 use super::*;
-use crate::landing::service_messages::ClientFailure;
-use crate::service::service_client::{
+use crate::landing::service_land_context::LandContext;
+use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
+use crate::service::service_client_send_and_wait::submit;
+use crate::service::service_client_settings_and_watches::{
     Activation,
     ClientConfig,
-    Submitted,
-    submit,
 };
-use crate::service::service_server::{
-    Bind,
-    ServeSettings,
-    serve,
-};
+use crate::service::service_client_what_a_request_came_to::Submitted;
+use crate::service::service_server::serve;
+use crate::service::service_server_serve_settings::ServeSettings;
+use crate::service::service_server_socket_binding::Bind;
 use crate::testing::test_support::{
     git_text,
     remove,
@@ -400,11 +399,12 @@ fn wait_for(path: &Path) {
 pub(super) fn wait_until_settled(world: &World) {
     let began: Instant = Instant::now();
     loop {
-        let open: usize = crate::service::service_journal::list_intents(
-            world.context.journal.as_path(),
-            crate::service::service_journal::OPEN_EXTENSION,
-        )
-        .len();
+        let open: usize =
+            crate::service::service_journal_records_read_from_the_journal::list_intents(
+                world.context.journal.as_path(),
+                crate::service::service_journal_file_names::OPEN_EXTENSION,
+            )
+            .len();
         // The landing thread removes the markers of its group after it has answered.
         // A withdrawal's tombstone stays by design; what must be gone is a request still marked as the landing thread's, and the step.
         let marked: bool =
@@ -794,7 +794,8 @@ fn a_commit_the_service_takes_is_told_its_place_on_the_wire() {
         ..client(&serving, PATIENCE, PATIENCE)
     };
     let placed = submit_on_a_thread(config, request(&world, "placed", "placed.txt", "placed\n"));
-    let place: String = crate::landing::service_messages::position_notice(1, 1);
+    let place: String =
+        crate::landing::service_messages_of_a_wait_for_the_service::position_notice(1, 1);
     // The place while the wait is still on: said at the ceiling instead, or never, this fails and prints what the
     // client did say.
     wait_until_told(&placed.told, place.as_str(), PATIENCE);
@@ -925,8 +926,8 @@ fn the_error_for_a_commit_behind_a_hung_write_names_the_way_out() {
     let text: String = crate::landing::service_messages::render(&failure);
     assert!(
         text.contains("21 minutes")
-            && text.contains(crate::landing::service_messages::STOP_THE_SERVICE_COMMAND)
-            && text.contains(crate::landing::service_messages::LOG_COMMAND),
+            && text.contains(crate::landing::service_messages_what_a_failure_gives_a_person::STOP_THE_SERVICE_COMMAND)
+            && text.contains(crate::landing::service_messages_what_a_failure_gives_a_person::LOG_COMMAND),
         "{text}"
     );
 }
@@ -965,19 +966,19 @@ fn a_request_whose_commit_is_on_the_branch_in_an_open_batch_is_not_withdrawn_ear
             );
         assert_eq!(
             board.begin_group(&[String::from("stuck")]),
-            crate::service::service_busy::GroupAdmission::default()
+            crate::service::service_busy_answers_and_name_checks::GroupAdmission::default()
         );
         let _step = steps.enter("git update-ref --stdin in /repo");
         std::thread::sleep(Duration::from_millis(20));
         assert_eq!(
             board.withdraw_early("landed"),
-            crate::service::service_busy::EarlyAnswer::Queued,
+            crate::service::service_busy_answers_and_name_checks::EarlyAnswer::Queued,
             "its commit is on the branch"
         );
         assert!(
             matches!(
                 board.withdraw_early("never-seen"),
-                crate::service::service_busy::EarlyAnswer::Withdrawn(_)
+                crate::service::service_busy_answers_and_name_checks::EarlyAnswer::Withdrawn(_)
             ),
             "a request no batch names is withdrawn"
         );

@@ -28,6 +28,14 @@
 /// ```
 use crate::command::command_options_long::scan_long_option;
 use crate::command::command_options_short::scan_short_cluster;
+use crate::command::command_options_types::Boundary;
+use crate::command::command_options_types::Occurrence;
+use crate::command::command_options_types::OptionError;
+use crate::command::command_options_types::OptionErrorKind;
+use crate::command::command_options_types::OptionSpec;
+use crate::command::command_options_types::ParseMode;
+use crate::command::command_options_types::ParsedOptions;
+use crate::command::command_options_types::WrapperOccurrence;
 /// What:
 ///  `OsString` is owned operating-system text of raw bytes.
 ///  Sibling the reader might
@@ -43,33 +51,6 @@ use crate::command::command_options_short::scan_short_cluster;
 /// // string, but byte-preserving.
 /// ```
 use std::ffi::OsString;
-
-/// What:
-///  The shapes the walk fills and hands back,
-///  re-exported so a caller keeps naming them from the module that reads an option region.
-/// Why:
-///   Every file outside this folder spells `crate::command::command_options::OptionError` and its siblings,
-///  and those names must keep resolving when the shapes move into a file of the folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export type { Arity, OptionSpec, ParsedOptions } from './command_options_types.ts';
-/// ```
-pub use crate::command::command_options_types::{
-    Arity,
-    Boundary,
-    DEFAULT_MODE,
-    Occurrence,
-    OptionError,
-    OptionErrorKind,
-    OptionSpec,
-    OptionValue,
-    ParseMode,
-    ParsedOptions,
-    UNREAD,
-    WrapperOccurrence,
-    row,
-};
 
 /// What:
 ///  Find a wrapper-only flag by exact byte spelling.

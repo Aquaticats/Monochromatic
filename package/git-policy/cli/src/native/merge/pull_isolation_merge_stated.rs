@@ -19,12 +19,12 @@
 
 /// The plan a pull's command line was read into.
 use crate::merge::pull_isolation_options::PullPlan;
+use crate::transaction::transaction_git::run_git;
 /// Real Git for the queries.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
-    run_git,
 };
 /// `Path` names the directory a query runs in.
 use std::path::Path;

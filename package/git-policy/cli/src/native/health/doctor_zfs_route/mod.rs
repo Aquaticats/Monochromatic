@@ -497,6 +497,78 @@ mod clone_facts_gathering_tests;
 #[path = "clone_facts_guest_arm_tests.rs"]
 mod clone_facts_guest_arm_tests;
 
+pub use crate::health::doctor_zfs_route::delegation_checks_grant_commands::{
+    allow_command,
+    place_dataset,
+};
+/// The effective delegation.
+pub use crate::health::doctor_zfs_route::delegation_checks_permissions::{
+    FORBIDDEN_PERMISSIONS,
+    GrantPlace,
+    REQUIRED_GRANTS,
+    RequiredGrant,
+};
+pub use crate::health::doctor_zfs_route::handler_checks_configuration::{
+    HandlerConfigurationFacts,
+    check_handler_configuration,
+};
+/// The handler's installation and folders.
+pub use crate::health::doctor_zfs_route::handler_checks_folder_modes::{
+    FolderFacts,
+    check_handler_folders,
+};
+pub use crate::health::doctor_zfs_route::handler_checks_installation::{
+    HandlerInstallationFacts,
+    check_handler_installation,
+    check_modes,
+    check_root_modes,
+};
+pub use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::{
+    PathFacts,
+    PathState,
+    REQUIRED_ROOT_MODES,
+    ROOT_MODE_EXECUTABLE_PATH,
+    ZEDLET_EVENT_PATH,
+};
+pub use crate::health::doctor_zfs_route::handler_checks_readiness::{
+    ReadinessFacts,
+    check_readiness,
+};
+pub use crate::health::doctor_zfs_route::handler_checks_unresolved_requests::{
+    RequestFacts,
+    check_unresolved_requests,
+};
+pub use crate::health::doctor_zfs_route::handler_checks_zed_wiring::{
+    HandlerWiringFacts,
+    check_zed_wiring,
+};
+pub use crate::health::doctor_zfs_route::zfs_checks_dataset_properties::check_dataset;
+pub use crate::health::doctor_zfs_route::zfs_checks_dataset_roles::{
+    DatasetFacts,
+    DatasetRole,
+};
+pub use crate::health::doctor_zfs_route::zfs_checks_key_and_clones::{
+    check_clone_properties,
+    check_key,
+};
+/// The device,
+/// ABI,
+/// pool,
+/// dataset,
+/// key and property checks and what they read.
+pub use crate::health::doctor_zfs_route::zfs_checks_machine_prerequisites::{
+    AbiFacts,
+    DeviceFacts,
+    DeviceState,
+    PoolFacts,
+    check_abi,
+    check_device,
+    check_pool,
+};
+pub use crate::health::doctor_zfs_route::zfs_checks_reading::{
+    Reading,
+    reading_of,
+};
 /// The binding record one add wrote.
 pub use binding_record_checks::{
     NOT_RECORDED,
@@ -568,16 +640,9 @@ pub use clone_state_checks::{
     CloneStateFacts,
     check_clone_state,
 };
-/// The effective delegation.
 pub use delegation_checks::{
-    FORBIDDEN_PERMISSIONS,
-    GrantPlace,
-    REQUIRED_GRANTS,
-    RequiredGrant,
-    allow_command,
     check_delegation,
     missing_grants,
-    place_dataset,
 };
 /// The kernel's delegation reply and the grant model it becomes.
 pub use delegation_reply::{
@@ -586,28 +651,6 @@ pub use delegation_reply::{
     Inheritance,
     Who,
     grants_of,
-};
-/// The handler's installation and folders.
-pub use handler_checks::{
-    FolderFacts,
-    HandlerConfigurationFacts,
-    HandlerInstallationFacts,
-    HandlerWiringFacts,
-    PathFacts,
-    PathState,
-    REQUIRED_ROOT_MODES,
-    ROOT_MODE_EXECUTABLE_PATH,
-    ReadinessFacts,
-    RequestFacts,
-    ZEDLET_EVENT_PATH,
-    check_handler_configuration,
-    check_handler_folders,
-    check_handler_installation,
-    check_modes,
-    check_readiness,
-    check_root_modes,
-    check_unresolved_requests,
-    check_zed_wiring,
 };
 /// The namespaces that hold a clone.
 pub use holder_checks::{
@@ -702,25 +745,4 @@ pub use store_staging_removal::{
     StagingRemovalRefusal,
     StagingRemovalRequest,
     remove_known_staging_forms,
-};
-/// The device,
-/// ABI,
-/// pool,
-/// dataset,
-/// key and property checks and what they read.
-pub use zfs_checks::{
-    AbiFacts,
-    DatasetFacts,
-    DatasetRole,
-    DeviceFacts,
-    DeviceState,
-    PoolFacts,
-    Reading,
-    check_abi,
-    check_clone_properties,
-    check_dataset,
-    check_device,
-    check_key,
-    check_pool,
-    reading_of,
 };

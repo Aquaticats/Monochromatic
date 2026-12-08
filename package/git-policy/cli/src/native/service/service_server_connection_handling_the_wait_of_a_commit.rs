@@ -14,11 +14,9 @@
 //! ```
 
 use crate::foundation::blocking_job::run_blocking_job;
-use crate::service::service_busy::{
-    EarlyAnswer,
-    LandingBoard,
-};
-use crate::service::service_protocol::{
+use crate::service::service_busy::LandingBoard;
+use crate::service::service_busy_answers_and_name_checks::EarlyAnswer;
+use crate::service::service_protocol_messages_and_name_checks::{
     FailureCode,
     HEARTBEAT_EVERY,
     ServiceMessage,
@@ -36,7 +34,7 @@ use crate::service::service_server_queue_types_and_send::{
     Job,
     send,
 };
-use crate::service::service_timing::Arrival;
+use crate::service::service_timing_records::Arrival;
 use std::sync::Arc;
 use std::time::Instant;
 use tokio::net::unix::OwnedWriteHalf;
@@ -65,7 +63,7 @@ use tokio::sync::mpsc::UnboundedSender;
 /// const [beats, queued] = await Promise.all([writeUntilAnswered(socket, messages), decide().then(queueOrRefuse)]);
 /// ```
 pub(crate) async fn queue_a_commit<Decide>(
-    request: Box<crate::service::service_protocol::CommitRequest>,
+    request: Box<crate::service::service_protocol_messages_and_name_checks::CommitRequest>,
     write_half: &mut OwnedWriteHalf,
     shared: &ConnectionShared,
     accepted: Instant,

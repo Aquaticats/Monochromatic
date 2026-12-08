@@ -651,10 +651,13 @@ fn a_service_that_greets(
 fn a_greeting_of(release: Option<&str>) -> String {
     return format!(
         "{}\n",
-        crate::service::service_protocol::encode_service(&ServiceMessage::Welcome {
-            version: crate::service::service_protocol::PROTOCOL_VERSION,
-            release: release.map(String::from),
-        })
+        crate::service::service_protocol_encode_service_messages::encode_service(
+            &ServiceMessage::Welcome {
+                version:
+                    crate::service::service_protocol_messages_and_name_checks::PROTOCOL_VERSION,
+                release: release.map(String::from),
+            }
+        )
     );
 }
 

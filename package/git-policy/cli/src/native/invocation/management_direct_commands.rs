@@ -68,10 +68,8 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
     pass_exit_code,
 };
 /// The events of a direct command and their rendering.
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::{
-    PolicyEvent,
-    render_policy_events,
-};
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::render_policy_events;
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::one_complete_policy_pass::{
     PassResult,
     run_policy_pass,
@@ -82,11 +80,8 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
     unported_from_unavailable,
     unported_notice,
 };
-use crate::repo_read::repository_facts::{
-    GitFacts,
-    RepositoryFacts,
-    git_facts,
-};
+use crate::repo_read::repository_facts_git_provider::{GitFacts, git_facts};
+use crate::repo_read::the_facts_a_repository_reads::RepositoryFacts;
 use crate::repo_read::repository_location::RepositoryLocation;
 use crate::repository_link_check::repository_link_answer::EXIT_GIT_FATAL;
 /// The worktree's top level,
@@ -250,7 +245,7 @@ fn run_direct_command(
                 first_sequence,
                 &[PolicyEvent::EngineFailure {
                     code: EngineFailureCode::TransactionFailed,
-                    hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::EngineFailureHint::OfCode,
+                    hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::OfCode,
                     message: error.message,
                     // `Some(x)` is the "present" case of `Option`.
                     trigger: Some(trigger),

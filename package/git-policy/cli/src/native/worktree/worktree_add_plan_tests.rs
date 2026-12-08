@@ -14,6 +14,8 @@ use crate::testing::test_support::{
     remove,
     repository,
 };
+use crate::worktree::worktree_add_plan_copy_destination::copy_start_directory;
+use crate::worktree::worktree_add_plan_copy_destination::parse_copy_destination;
 use std::process::Output;
 
 /// The arguments of an invocation as the plan reads them:

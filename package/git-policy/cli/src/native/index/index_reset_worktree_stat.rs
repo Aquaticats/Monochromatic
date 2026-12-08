@@ -94,26 +94,19 @@
 //! ```ts
 //! const stat: StatData | undefined = recordedStat({ worktreeRoot, path, blob, mode, format, stamp, hashed });
 //! ```
-
-/// The source a landing names,
-/// which proves many paths against one worktree held open.
-pub use super::index_reset_worktree_stat_landing::LandingStat;
-/// What one path asks the proof for,
-/// and the seams a control changes the file at.
-pub use super::index_reset_worktree_stat_request::{
-    ProofSeams,
-    WorktreeStatRequest,
-};
 /// The seams the release executable has nothing between.
 use super::index_reset_worktree_stat_request::{
     do_nothing,
     read_some,
 };
+use crate::index::index_reset_worktree_stat_landing::LandingStat;
+use crate::index::index_reset_worktree_stat_request::ProofSeams;
+use crate::index::index_reset_worktree_stat_request::WorktreeStatRequest;
 /// The stat fields an entry records.
 use crate::index::index_stat::StatData;
 /// The attributes Git would apply to one path,
 /// and the directories whose attributes the index holds.
-use crate::worktree::worktree_clean_tree_walk::ContentTarget;
+use crate::worktree::worktree_clean_tree_walk_by_content::ContentTarget;
 // The proof a control reads through `super::`, which a control build is the only build that has.
 #[cfg(test)]
 use super::index_reset_worktree_stat_proofs::stamp_proves_one_version;
@@ -135,7 +128,7 @@ pub fn recorded_stat_seamed(
     seams: &mut ProofSeams<'_>,
 ) -> Option<StatData> {
     let root: std::fs::File =
-        crate::subvolume::fs_beneath::open_root(request.worktree_root).ok()?;
+        crate::subvolume::fs_beneath_open::open_root(request.worktree_root).ok()?;
     let target: ContentTarget<'_> = ContentTarget {
         root: request.worktree_root,
         git_dir: request.git_dir,

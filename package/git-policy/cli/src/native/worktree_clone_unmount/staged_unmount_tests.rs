@@ -14,20 +14,18 @@
 //! ```
 
 use super::{
-    StagedSweep,
     SweepOutcome,
     finish_a_staged_unmount,
 };
 use crate::worktree_clone_mount_protocol::DatasetGuid;
 use crate::worktree_clone_unmount::staged_folder_identity::StagedFolderIdentity;
-use crate::worktree_clone_unmount::staged_folder_record::{
-    StagedFolderRecord,
-    write_record,
-};
-use crate::worktree_clone_unmount::staging_calls::StagingCalls;
+use crate::worktree_clone_unmount::staged_folder_record::write_record;
+use crate::worktree_clone_unmount::staged_folder_record_text::StagedFolderRecord;
+use crate::worktree_clone_unmount::staged_unmount_recovery_outcome::StagedSweep;
+use crate::worktree_clone_unmount::staging_calls_contract::StagingCalls;
 use crate::worktree_clone_unmount::staging_calls_control::RecordingCalls;
 use crate::worktree_clone_unmount::staging_folder_name::staging_folder_name;
-use crate::worktree_clone_unmount::user_cache_pin::UserCachePin;
+use crate::worktree_clone_unmount::user_cache_pin_record::UserCachePin;
 use std::os::unix::fs::MetadataExt;
 use std::path::PathBuf;
 
@@ -96,7 +94,7 @@ fn an_absent_record_is_reported() {
     };
     let outcome: SweepOutcome = finish_a_staged_unmount(&sweep);
     assert_eq!(outcome.word(), "not-current");
-    assert!(!calls.ran(crate::worktree_clone_unmount::staging_calls::StagingCall::Unmount));
+    assert!(!calls.ran(crate::worktree_clone_unmount::staging_call_words::StagingCall::Unmount));
 }
 
 /// A record from another boot is void and its handle is not opened.
@@ -107,7 +105,7 @@ fn another_boots_record_is_void() {
         crate::worktree_clone_unmount::staged_folder_record::read_record_text(&cache, guid())
             .expect("the record is read")
             .map(|text| {
-                return crate::worktree_clone_unmount::staged_folder_record::record_from_text(
+                return crate::worktree_clone_unmount::staged_folder_record_text::record_from_text(
                     text.as_str(),
                     guid(),
                 )
@@ -127,7 +125,7 @@ fn another_boots_record_is_void() {
     };
     let outcome: SweepOutcome = finish_a_staged_unmount(&sweep);
     assert_eq!(outcome.word(), "not-current");
-    assert!(!calls.ran(crate::worktree_clone_unmount::staging_calls::StagingCall::OpenHandle));
+    assert!(!calls.ran(crate::worktree_clone_unmount::staging_call_words::StagingCall::OpenHandle));
 }
 
 /// A current record is read,
@@ -151,7 +149,7 @@ fn a_current_record_reaches_the_pin_before_any_unmount() {
     };
     let outcome: SweepOutcome = finish_a_staged_unmount(&sweep);
     assert_eq!(outcome.word(), "empty", "{outcome:?}");
-    assert!(!calls.ran(crate::worktree_clone_unmount::staging_calls::StagingCall::Unmount));
+    assert!(!calls.ran(crate::worktree_clone_unmount::staging_call_words::StagingCall::Unmount));
 }
 
 /// A current record whose folder path a mount row names is not empty,
@@ -250,28 +248,35 @@ fn a_holder_makes_the_staged_unmount_busy_then_it_succeeds() {
         }
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
-    let busy = super::unmount_the_staged_mount(&super::HeldUnmount {
-        cache: &cache,
-        folder: &folder,
-        name: staging_folder_name(guid()).as_str(),
-        clone_source: "tmpfs",
-        calls: &crate::worktree_clone_unmount::staging_calls::LiveStagingCalls,
-    });
+    let busy = crate::worktree_clone_unmount::staged_unmount_held::unmount_the_staged_mount(
+        &crate::worktree_clone_unmount::staged_unmount_held::HeldUnmount {
+            cache: &cache,
+            folder: &folder,
+            name: staging_folder_name(guid()).as_str(),
+            clone_source: "tmpfs",
+            calls: &crate::worktree_clone_unmount::staging_calls::LiveStagingCalls,
+        },
+    );
     assert!(
-        matches!(busy, super::HeldOutcome::Retained { ref step, errno: libc::EBUSY, .. } if step == "unmount"),
+        matches!(busy, crate::worktree_clone_unmount::staged_unmount_held::HeldOutcome::Retained { ref step, errno: libc::EBUSY, .. } if step == "unmount"),
         "the holder forces EBUSY: {busy:?}"
     );
     let _ = holder.kill();
     let _ = holder.wait();
-    let free = super::unmount_the_staged_mount(&super::HeldUnmount {
-        cache: &cache,
-        folder: &folder,
-        name: staging_folder_name(guid()).as_str(),
-        clone_source: "tmpfs",
-        calls: &crate::worktree_clone_unmount::staging_calls::LiveStagingCalls,
-    });
+    let free = crate::worktree_clone_unmount::staged_unmount_held::unmount_the_staged_mount(
+        &crate::worktree_clone_unmount::staged_unmount_held::HeldUnmount {
+            cache: &cache,
+            folder: &folder,
+            name: staging_folder_name(guid()).as_str(),
+            clone_source: "tmpfs",
+            calls: &crate::worktree_clone_unmount::staging_calls::LiveStagingCalls,
+        },
+    );
     assert!(
-        matches!(free, super::HeldOutcome::Unmounted { .. }),
+        matches!(
+            free,
+            crate::worktree_clone_unmount::staged_unmount_held::HeldOutcome::Unmounted { .. }
+        ),
         "the unmount succeeds after the holder ends: {free:?}"
     );
 }
@@ -422,19 +427,19 @@ fn a_finished_state_is_finished_by_the_next_run() {
         crate::worktree_clone_unmount::user_cache_pin::cache_mount_facts(&cache)
             .expect("the cache row reads"),
     ));
-    let outcome = crate::worktree_clone_unmount::staged_unmount::recover_a_staged_unmount(
+    let outcome = crate::worktree_clone_unmount::staged_unmount_recovery::recover_a_staged_unmount(
         &sweep_of(root.as_path(), &cache, &pin, &calls),
         root.join("slot").as_path(),
         41,
     );
     assert_eq!(
         outcome,
-        crate::worktree_clone_unmount::staged_unmount::RecoveryOutcome::Finished {
+        crate::worktree_clone_unmount::staged_unmount_recovery_outcome::RecoveryOutcome::Finished {
             mount_id: 41
         },
         "{outcome:?}"
     );
-    assert!(!calls.ran(crate::worktree_clone_unmount::staging_calls::StagingCall::Unmount));
+    assert!(!calls.ran(crate::worktree_clone_unmount::staging_call_words::StagingCall::Unmount));
 }
 
 /// What:
@@ -473,16 +478,16 @@ fn a_foreign_mount_refuses_recovery() {
     );
     foreign.filesystem_type = String::from("tmpfs");
     calls.facts_by_id.borrow_mut().push((51, foreign));
-    let outcome = crate::worktree_clone_unmount::staged_unmount::recover_a_staged_unmount(
+    let outcome = crate::worktree_clone_unmount::staged_unmount_recovery::recover_a_staged_unmount(
         &sweep_of(root.as_path(), &cache, &pin, &calls),
         root.join("slot").as_path(),
         41,
     );
     assert!(
-        matches!(outcome, crate::worktree_clone_unmount::staged_unmount::RecoveryOutcome::Refused { ref step, .. } if step == "pre-call-check"),
+        matches!(outcome, crate::worktree_clone_unmount::staged_unmount_recovery_outcome::RecoveryOutcome::Refused { ref step, .. } if step == "pre-call-check"),
         "{outcome:?}"
     );
-    assert!(!calls.ran(crate::worktree_clone_unmount::staging_calls::StagingCall::Unmount));
+    assert!(!calls.ran(crate::worktree_clone_unmount::staging_call_words::StagingCall::Unmount));
 }
 
 /// What:
@@ -531,19 +536,19 @@ fn a_leftover_bind_is_unbound_and_finished() {
         .push_back(Ok(after_the_call));
     // The cache's row, the bind's own two reads, and then the transition check's two reads once the bind is gone.
     calls.mount_ids.borrow_mut().extend([7, 52, 7, 7, 7]);
-    let outcome = crate::worktree_clone_unmount::staged_unmount::recover_a_staged_unmount(
+    let outcome = crate::worktree_clone_unmount::staged_unmount_recovery::recover_a_staged_unmount(
         &sweep_of(root.as_path(), &cache, &pin, &calls),
         root.join("slot").as_path(),
         41,
     );
     assert_eq!(
         outcome,
-        crate::worktree_clone_unmount::staged_unmount::RecoveryOutcome::Finished {
+        crate::worktree_clone_unmount::staged_unmount_recovery_outcome::RecoveryOutcome::Finished {
             mount_id: 41
         },
         "{outcome:?}"
     );
-    assert!(calls.ran(crate::worktree_clone_unmount::staging_calls::StagingCall::Unmount));
+    assert!(calls.ran(crate::worktree_clone_unmount::staging_call_words::StagingCall::Unmount));
 }
 
 /// What:
@@ -568,7 +573,7 @@ fn a_mounted_folder_with_a_record_of_another_boot_names_the_boot_reader() {
         crate::worktree_clone_unmount::staged_folder_record::read_record_text(&cache, guid())
             .expect("the record is read")
             .map(|text| {
-                return crate::worktree_clone_unmount::staged_folder_record::record_from_text(
+                return crate::worktree_clone_unmount::staged_folder_record_text::record_from_text(
                     text.as_str(),
                     guid(),
                 )
@@ -598,12 +603,12 @@ fn a_mounted_folder_with_a_record_of_another_boot_names_the_boot_reader() {
             "pool/clones/one",
         ),
     ));
-    let outcome = crate::worktree_clone_unmount::staged_unmount::recover_a_staged_unmount(
+    let outcome = crate::worktree_clone_unmount::staged_unmount_recovery::recover_a_staged_unmount(
         &sweep_of(root.as_path(), &cache, &pin, &calls),
         root.join("slot").as_path(),
         0,
     );
-    let crate::worktree_clone_unmount::staged_unmount::RecoveryOutcome::Refused {
+    let crate::worktree_clone_unmount::staged_unmount_recovery_outcome::RecoveryOutcome::Refused {
         step,
         said,
     } = outcome
@@ -615,7 +620,7 @@ fn a_mounted_folder_with_a_record_of_another_boot_names_the_boot_reader() {
         said.contains("an-older-boot"),
         "the refusal says which boot the record names: {said}"
     );
-    assert!(!calls.ran(crate::worktree_clone_unmount::staging_calls::StagingCall::Unmount));
+    assert!(!calls.ran(crate::worktree_clone_unmount::staging_call_words::StagingCall::Unmount));
 }
 
 /// What:
@@ -637,7 +642,7 @@ fn a_record_of_another_boot_with_nothing_standing_is_still_nothing_staged() {
         crate::worktree_clone_unmount::staged_folder_record::read_record_text(&cache, guid())
             .expect("the record is read")
             .map(|text| {
-                return crate::worktree_clone_unmount::staged_folder_record::record_from_text(
+                return crate::worktree_clone_unmount::staged_folder_record_text::record_from_text(
                     text.as_str(),
                     guid(),
                 )
@@ -651,17 +656,17 @@ fn a_record_of_another_boot_with_nothing_standing_is_still_nothing_staged() {
     let at_the_name = std::fs::File::open(root.as_path()).expect("the fixture cache opens");
     calls.open_by_name.borrow_mut().push_back(Ok(at_the_name));
     calls.mount_ids.borrow_mut().extend([7, 7]);
-    let outcome = crate::worktree_clone_unmount::staged_unmount::recover_a_staged_unmount(
+    let outcome = crate::worktree_clone_unmount::staged_unmount_recovery::recover_a_staged_unmount(
         &sweep_of(root.as_path(), &cache, &pin, &calls),
         root.join("slot").as_path(),
         0,
     );
     assert_eq!(
         outcome,
-        crate::worktree_clone_unmount::staged_unmount::RecoveryOutcome::NotStaged,
+        crate::worktree_clone_unmount::staged_unmount_recovery_outcome::RecoveryOutcome::NotStaged,
         "{outcome:?}"
     );
-    assert!(!calls.ran(crate::worktree_clone_unmount::staging_calls::StagingCall::Unmount));
+    assert!(!calls.ran(crate::worktree_clone_unmount::staging_call_words::StagingCall::Unmount));
 }
 
 /// What:
@@ -743,17 +748,17 @@ fn a_moved_clones_mount_is_taken_even_when_its_number_is_the_lower_one() {
         .mount_ids
         .borrow_mut()
         .extend([7, 310, 7, 310, 322, 7, 7, 7]);
-    let outcome = crate::worktree_clone_unmount::staged_unmount::recover_a_staged_unmount(
+    let outcome = crate::worktree_clone_unmount::staged_unmount_recovery::recover_a_staged_unmount(
         &sweep_of(root.as_path(), &cache, &pin, &calls),
         root.join("slot").as_path(),
         41,
     );
     assert_eq!(
         outcome,
-        crate::worktree_clone_unmount::staged_unmount::RecoveryOutcome::Finished {
+        crate::worktree_clone_unmount::staged_unmount_recovery_outcome::RecoveryOutcome::Finished {
             mount_id: 310
         },
         "the clone's own mount number is the answer, not the slot's: {outcome:?}"
     );
-    assert!(calls.ran(crate::worktree_clone_unmount::staging_calls::StagingCall::Unmount));
+    assert!(calls.ran(crate::worktree_clone_unmount::staging_call_words::StagingCall::Unmount));
 }

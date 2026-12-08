@@ -140,9 +140,11 @@ pub mod space_guard_scope;
 pub(crate) mod coverage_test_facts;
 
 /// The comparison of a measured tree and configuration with the decision.
-pub use coverage_checks::{
+pub use crate::health::sanoid_coverage::coverage_facts::{
     COVERAGE_CHECK_NAME,
     CoverageFacts,
+};
+pub use coverage_checks::{
     check_coverage,
     sanoid_report,
 };

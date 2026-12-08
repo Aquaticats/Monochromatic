@@ -17,16 +17,19 @@
 //! expect(planWith(places, { dataset: 'zpcachyos/nosnap/output' }, true, 0)).toEqual({ kind: 'already-mounted', ... });
 //! ```
 
-use super::{
-    ATIME_PROPERTY,
+use crate::worktree_clone_mount_handler::handler_mode_arguments_requests::MountPathDescendantRequest;
+use crate::worktree_clone_mount_handler::mount_path_descendant_mode_plan::{
     Answer,
+    MountPlaces,
+    plan_with,
+};
+use crate::worktree_clone_mount_handler::mount_path_descendant_mode_properties::{
+    ATIME_PROPERTY,
     CANMOUNT_PROPERTY,
     ENCRYPTION_PROPERTY,
     INCONSISTENT_PROPERTY,
     KEY_STATUS_PROPERTY,
     MOUNTPOINT_PROPERTY,
-    MountPathDescendantFailure,
-    MountPlaces,
     OVERLAY_PROPERTY,
     READONLY_PROPERTY,
     RECEIVE_RESUME_TOKEN_PROPERTY,
@@ -34,9 +37,8 @@ use super::{
     RELATIME_PROPERTY,
     SETUID_PROPERTY,
     ZONED_PROPERTY,
-    plan_with,
 };
-use crate::worktree_clone_mount_handler::handler_mode_arguments::MountPathDescendantRequest;
+use crate::worktree_clone_mount_handler::mount_path_descendant_mode_refusals::MountPathDescendantFailure;
 use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
     DatasetReader,
     ListedChild,

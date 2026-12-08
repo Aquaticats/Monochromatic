@@ -6,8 +6,8 @@
 //! and `--quiet` silences only success.
 
 use super::*;
-use crate::landing::service_work::work_directory;
-use crate::landing::work_item::{
+use crate::landing::service_work_acceptable_records_and_claims::work_directory;
+use crate::landing::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,
 };
@@ -16,6 +16,11 @@ use crate::repair::package_repair_report::{
     Tool,
     WhatTheRepairDid,
 };
+use crate::repair::package_repair_request::CommonDirectoryAskedAtMostOnce;
+use crate::repair::package_repair_request::RepairEnvironment;
+use crate::repair::package_repair_request::RepairRequest;
+use crate::repair::package_repair_request::RepairSwitch;
+use crate::repair::package_repair_request::workers_for;
 use crate::testing::test_support::executable;
 use crate::testing::test_support::{
     SharedSink,
@@ -227,7 +232,7 @@ fn fake_pnpm(
 /// const ask = () => commonDirectoryAwaiting(git, destination);
 /// ```
 fn the_common_directory_ask(
-    context: &crate::transaction::transaction_git::GitContext,
+    context: &crate::transaction::transaction_git_request_and_reply_types::GitContext,
     worktree: &std::path::Path,
 ) -> Box<
     dyn Fn() -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<PathBuf, String>> + Send>>
@@ -657,7 +662,7 @@ fn the_add_s_record_carries_every_step_the_repair_measured() {
             // The repository's common Git directory, which is the place an add writes its record to.
             let common: PathBuf = scene.destination.join(".git");
             // Quiet, so no notice of the wait is printed into the sink below.
-            crate::worktree::add_timing::begin(common.clone(), true);
+            crate::worktree::add_timing_steps::begin(common.clone(), true);
             let mut sink: SharedSink = SharedSink::default();
             let did: WhatTheRepairDid = the_repair_of(&scene, RepairSwitch::default(), &mut sink);
             // What: the names the repair measured, copied out before the value travels to the program's loop.

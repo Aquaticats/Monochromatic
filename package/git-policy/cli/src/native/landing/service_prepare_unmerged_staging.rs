@@ -10,7 +10,7 @@
 //! ```
 
 use crate::commit::private_index_request::indexed_request;
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
 };

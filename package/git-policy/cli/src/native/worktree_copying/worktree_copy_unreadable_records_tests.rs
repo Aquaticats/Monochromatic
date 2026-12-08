@@ -18,7 +18,8 @@ use crate::worktree_copying::worktree_copy_journal::{
     ensure_journal_root,
     journal_root,
 };
-use crate::worktree_copying::worktree_copy_journal_encoding_and_validation::{
+use crate::worktree_copying::worktree_copy_journal_names_and_shapes::UNREADABLE_FOLDER;
+use crate::worktree_copying::worktree_copy_journal_names_and_shapes::{
     Journal,
     PendingJournal,
     Phase,
@@ -32,13 +33,14 @@ use crate::worktree_copying::worktree_copy_stage_claim::{
     claim_stage_for_add_as,
 };
 use crate::worktree_copying::worktree_copy_stage_claim_owner_verdicts::StageVerdicts;
-use crate::worktree_copying::worktree_copy_unreadable_records::{
-    UNREADABLE_FOLDER,
-    move_aside,
+use crate::worktree_copying::worktree_copy_unreadable_record_aside::{
     moved_record_path,
-    settle_unreadable_records,
     unreadable_record_names,
     unreadable_records_stand,
+};
+use crate::worktree_copying::worktree_copy_unreadable_records::{
+    move_aside,
+    settle_unreadable_records,
 };
 use std::ffi::OsStr;
 use std::path::{
@@ -296,7 +298,7 @@ fn a_claim_whose_folder_is_named_beside_it_is_written_again() {
     let common: PathBuf = base.join("common");
     let destination: PathBuf = base.join("worktrees/two");
     std::fs::create_dir_all(destination.as_path()).expect("destination");
-    let claim: crate::worktree_copying::worktree_copy_stage_claim::StageClaim =
+    let claim: crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim =
         claim_stage_for_add_as(common.as_path(), destination.as_path(), &dead_owner())
             .expect("an add's claim");
     let claim_path: PathBuf =

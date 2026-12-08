@@ -73,7 +73,7 @@ use crate::worktree::worktree_removal_the_sentence_a_person_reads::{
 // ```ts
 // import type { GitContext } from '../transaction/transaction_git';
 // ```
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 // What:     `use crate::worktree::worktree_removal_the_lines_of_a_reflog::the_same_object_name;` imports the comparison Git
 //           makes of two object names.
 // Why:      The reading of a reflog line moved to a file of its own, and this module still compares the names it read

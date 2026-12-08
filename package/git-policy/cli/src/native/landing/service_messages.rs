@@ -27,60 +27,17 @@
 //! // landing/serviceMessages.ts
 //! export const render = (failure: ClientFailure): string => `The commit service ...`;
 //! ```
-
-/// The notices a wait prints are declared beside this file
-/// (`service_messages_of_a_wait_for_the_service.rs`),
-/// because the rendering of every failure is at its line bound,
-/// and the call sites read them from here.
-pub use crate::landing::service_messages_of_a_wait_for_the_service::{
-    STARTING_NOTICE,
-    UPDATING_NOTICE,
-    position_notice,
-    rebuild_notice,
-    silent_notice,
-    starting_notice,
-    unplaced_notice,
-};
 /// The sentences about what the service last said it waited for are read by the failures below and by the two of an interrupt.
 pub(crate) use crate::landing::service_messages_of_a_wait_for_the_service::{
     it_had_said,
     waiting_for,
 };
-
-/// The name of the link a commit service unit an earlier release left starts its program from,
-/// which the failure for another release names when that link is what could not be pointed
-/// (`service_instance.rs`,
-/// `PROGRAM_LINK`).
-pub use crate::service::service_instance::PROGRAM_LINK;
-
-/// Every failure the client can meet,
-/// and the facts its text names,
-/// are declared beside this file
-/// (`service_messages_the_failures_a_person_can_meet.rs`),
-/// because the rendering of every failure is at its line bound.
-pub use crate::landing::service_messages_the_failures_a_person_can_meet::{
-    ClientFailure,
-    ManagerLastWords,
-    Platform,
-    RequestedStart,
-    WhatTheBranchShows,
-};
-
-/// The commands and words a failure gives a person are declared beside this file
-/// (`service_messages_what_a_failure_gives_a_person.rs`),
-/// because the rendering of every failure is at its line bound.
-pub use crate::landing::service_messages_what_a_failure_gives_a_person::{
-    CHECK_COMMANDS,
-    DEFAULT_OPEN_FILES_COMMAND,
-    DENYLIST,
-    LINGER_COMMAND,
-    LOG_COMMAND,
-    NOTHING_CHANGED,
-    NOTHING_CHANGED_AND_THE_STAGED_WORK,
-    STATUS_COMMAND,
-    STOP_THE_SERVICE_COMMAND,
-    path_text,
-};
+use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
+use crate::landing::service_messages_what_a_failure_gives_a_person::CHECK_COMMANDS;
+use crate::landing::service_messages_what_a_failure_gives_a_person::LOG_COMMAND;
+use crate::landing::service_messages_what_a_failure_gives_a_person::NOTHING_CHANGED;
+use crate::landing::service_messages_what_a_failure_gives_a_person::STOP_THE_SERVICE_COMMAND;
+use crate::service::service_instance::PROGRAM_LINK;
 
 /// The clause that says what stands of a commit Git built,
 /// which two refusals of a commit print.
@@ -361,16 +318,7 @@ pub fn render(failure: &ClientFailure) -> String {
         ),
     };
 }
-
-/// The remedy sentence for a platform is declared beside this file
-/// (`service_messages_of_a_platform.rs`),
-/// because the rendering of every failure is at its line bound.
-pub use crate::landing::service_messages_of_a_platform::platform_remedy;
-
-/// The word a failure goes by in the timing record is declared beside this file
-/// (`service_messages_of_a_failure.rs`),
-/// because the rendering of every failure is at its line bound.
-pub use crate::landing::service_messages_of_a_failure::failure_code;
+use crate::landing::service_messages_of_a_platform::platform_remedy;
 
 /// Message controls stay out of the release executable.
 #[cfg(test)]

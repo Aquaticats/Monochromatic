@@ -17,7 +17,7 @@
 //! ```
 
 /// Import the push item a plan schedules.
-use crate::landing::work_item::WorkItem;
+use crate::landing::work_item_record::WorkItem;
 /// Import the borrowed and owned path types a plan names its Git directory with.
 use std::path::{
     Path,

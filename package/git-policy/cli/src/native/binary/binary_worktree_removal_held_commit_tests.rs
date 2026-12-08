@@ -38,14 +38,14 @@ use git_policy_cli::landing::held_commit_record::{
     Held,
     write,
 };
-use git_policy_cli::landing::service_work::work_directory;
-use git_policy_cli::landing::work_item::{
+use git_policy_cli::landing::service_work_acceptable_records_and_claims::work_directory;
+use git_policy_cli::landing::work_item_record::WorkItem;
+use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
     CLAIMED,
     DONE,
     FAILED,
     PENDING,
     RECOVERING,
-    WorkItem,
     state_directory,
 };
 use git_policy_cli::worktree::worktree_added_by_the_wrapper::record;

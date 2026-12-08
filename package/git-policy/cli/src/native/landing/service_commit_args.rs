@@ -25,10 +25,6 @@
 //! ```ts
 //! const parsed = parseServiceCommit(args); // undefined when the line needs native git commit
 //! ```
-
-pub use crate::landing::service_commit_args_editor_opening::opens_editor;
-pub use crate::landing::service_commit_args_fixed_message::with_fixed_message;
-pub use crate::landing::service_commit_args_message::cleanup_message;
 use std::ffi::OsString;
 
 /// What a covered command line asked for.

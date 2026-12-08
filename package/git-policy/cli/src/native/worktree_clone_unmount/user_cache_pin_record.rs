@@ -299,15 +299,19 @@ pub fn write_pin(
     use std::io::Write;
     let temporary: std::ffi::OsString = std::ffi::OsString::from("user-cache-pin.tmp");
     let final_name: std::ffi::OsString = std::ffi::OsString::from("user-cache-pin");
-    let _stale = crate::subvolume::fs_beneath::remove_at(directory, temporary.as_os_str(), false);
-    let mut file: std::fs::File =
-        crate::subvolume::fs_beneath::create_file_at(directory, temporary.as_os_str(), 0o644)
-            .map_err(|error| {
-                return PinRefusal::Unreadable {
-                    path: String::from("the pin's temporary name"),
-                    reason: error.to_string(),
-                };
-            })?;
+    let _stale =
+        crate::subvolume::fs_beneath_entries::remove_at(directory, temporary.as_os_str(), false);
+    let mut file: std::fs::File = crate::subvolume::fs_beneath_entries::create_file_at(
+        directory,
+        temporary.as_os_str(),
+        0o644,
+    )
+    .map_err(|error| {
+        return PinRefusal::Unreadable {
+            path: String::from("the pin's temporary name"),
+            reason: error.to_string(),
+        };
+    })?;
     file.write_all(pin.encode().as_bytes()).map_err(|error| {
         return PinRefusal::Unreadable {
             path: String::from("the pin's temporary name"),
@@ -321,7 +325,7 @@ pub fn write_pin(
         };
     })?;
     drop(file);
-    crate::subvolume::fs_beneath::rename_at(
+    crate::subvolume::fs_beneath_entries::rename_at(
         directory,
         temporary.as_os_str(),
         directory,

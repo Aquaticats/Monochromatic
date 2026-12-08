@@ -34,19 +34,20 @@ use crate::worktree_copying::worktree_copy_error::{
 };
 use crate::worktree_copying::worktree_copy_journal::{
     JournalFile,
-    Role,
-    assert_private_path,
     journal_owner_is_dead,
     journal_root,
     read_listed_journals,
 };
-use crate::worktree_copying::worktree_copy_journal_encoding_and_validation::owner_token_of;
+use crate::worktree_copying::worktree_copy_journal_names_and_shapes::owner_token_of;
 use crate::worktree_copying::worktree_copy_owner::token_owner_is_dead;
+use crate::worktree_copying::worktree_copy_private_path::{
+    Role,
+    assert_private_path,
+};
 use crate::worktree_copying::worktree_copy_records_that_name_a_worktree::{
     destination_record_of,
     settle_unreadable_unfilled_records,
 };
-use crate::worktree_copying::worktree_copy_selection::STAGE_PREFIX;
 use crate::worktree_copying::worktree_copy_stage_binding::{
     BindingFile,
     STAGE_BINDING_NAME,
@@ -62,6 +63,7 @@ use crate::worktree_copying::worktree_copy_stage_claim_record::{
     claim_file_reading,
 };
 use crate::worktree_copying::worktree_copy_stage_made_object::read_made;
+use crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX;
 use crate::worktree_copying::worktree_copy_unreadable_record_aside::move_aside;
 use crate::worktree_copying::worktree_copy_unreadable_record_words::{
     settled_notice,
@@ -76,23 +78,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// Where a record this release cannot read is kept,
-/// and the readers of that folder,
-/// re-exported so a caller that only needs the folder reaches it here.
-pub use crate::worktree_copying::worktree_copy_unreadable_record_aside::{
-    moved_record_path,
-    unreadable_record_names,
-    unreadable_records_stand,
-};
-
-/// The folder under the journal root that keeps those records,
-/// whose name the journal's own names file defines.
-pub use crate::worktree_copying::worktree_copy_journal_names_and_shapes::UNREADABLE_FOLDER;
-
-/// The settling of the records that name a worktree rather than a private stage,
-/// re-exported so a caller that only needs it reaches it here.
-pub use crate::worktree_copying::worktree_copy_records_that_name_a_worktree::settle_records_without_a_claim;
 
 /// What:
 ///  The stage container a claim that cannot be read still names through the records beside it.

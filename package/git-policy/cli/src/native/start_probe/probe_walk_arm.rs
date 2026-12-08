@@ -20,9 +20,11 @@
 //! makeScratchTree(scratch, slot, moveTarget); const evidence = walkToSlot(scratch, slot); const checkout = openCheckout(path);
 //! ```
 use super::probe_errno_names::errno_of;
-use crate::subvolume::fs_beneath::{
+use crate::subvolume::fs_beneath_identity::{
     ObjectId,
     identity_of,
+};
+use crate::subvolume::fs_beneath_open::{
     open_directory_at,
     open_root,
 };

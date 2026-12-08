@@ -28,24 +28,10 @@ use super::registration_removals::{
     remove_the_ref_store,
     remove_the_slot_pointer,
 };
-
-// What: `pub use` of the names a run works from and of the refusal a stopped run
-//       answers, from the file that now holds them.
-// Why: every caller names them at this path, and this file's own run needs the
-//      same two items, so one line serves both.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// export { RecipeRefusal, ToClear } from './registration_removals.ts';
-// ```
-pub use super::registration_removals::{
-    RecipeRefusal,
-    ToClear,
-};
-use crate::subvolume::fs_beneath::{
-    open_directory_at,
-    remove_at,
-};
+use crate::subvolume::fs_beneath_entries::remove_at;
+use crate::subvolume::fs_beneath_open::open_directory_at;
+use crate::worktree_clone_binding_record::registration_removals::RecipeRefusal;
+use crate::worktree_clone_binding_record::registration_removals::ToClear;
 use crate::worktree_clone_mount_protocol::RequestNonce;
 use std::ffi::OsStr;
 use std::io::Write as _;

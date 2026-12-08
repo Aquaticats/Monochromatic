@@ -29,20 +29,12 @@ use crate::foundation::shown_so_it_cannot_rewrite_the_line::{
     shown_so_it_cannot_rewrite_the_line,
 };
 use crate::lock::single_owner_claim::live_owner_of;
-use crate::process::process_use::{
-    UseTarget,
-    processes_using,
-};
+use crate::process::process_use::processes_using;
+use crate::process::process_use_targets_and_answers::UseTarget;
 use crate::subvolume::subvolume_platform::Platform;
 use crate::worktree::worktree_clean::check_clean_tracked_by_content;
-/// Import the facts of the worktree this look is taken at,
-/// and hand them on under this module's own name,
-/// because every caller that reaches them here keeps that path.
-pub use crate::worktree::worktree_convert_candidate::{
-    Candidate,
-    GIT_FILE_LIMIT,
-    inspect,
-};
+use crate::worktree::worktree_convert_candidate::Candidate;
+use crate::worktree::worktree_convert_candidate::GIT_FILE_LIMIT;
 use std::os::unix::ffi::OsStrExt;
 use std::path::{
     Path,
@@ -175,7 +167,7 @@ fn migration_of_main_checkout(common: &Path) -> Option<String> {
         return None;
     }
     let root: &Path = common.parent()?;
-    let layout = crate::subvolume::subvolume_preflight::layout_of(root)?;
+    let layout = crate::subvolume::subvolume_preflight_paths::layout_of(root)?;
     return match live_owner_of(layout.parent.as_path(), layout.claim_prefix.as_os_str()) {
         Ok(None) => None,
         Ok(Some(owner)) => Some(format!(

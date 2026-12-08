@@ -15,18 +15,20 @@ use crate::landing::service_claim_renewal_running::{
     TASKS_STARTED,
     TaskEndings,
 };
-use crate::landing::service_work::MAX_TRIES;
-use crate::landing::work_item::{
+use crate::landing::service_work_kinds_and_a_wake::MAX_TRIES;
+use crate::landing::work_item_claim_taking::{
+    claim_next_of,
+    find_claim,
+};
+use crate::landing::work_item_enqueue::enqueue;
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_record::WorkItem;
+use crate::landing::work_item_recovery::requeue_expired;
+use crate::landing::work_item_state_directories_and_claim_names::{
     CLAIMED,
     DONE,
-    WorkItem,
-    WorkKind,
-    claim_next_of,
-    enqueue,
-    find_claim,
     state_directory,
 };
-use crate::landing::work_item_recovery::requeue_expired;
 use crate::testing::test_support::{
     fixture,
     remove,
@@ -325,7 +327,7 @@ fn a_running_renewal_renews_the_held_claims_until_its_stop_is_awaited() {
     // The stop says whether it waited for the task or only for its ceiling, and the task says it returned, so no clock is
     //  asked whether anything can rename after this line.
     let ended_before: usize = endings.count();
-    let stopped = crate::service::service_timing::capture::entries_of(|| {
+    let stopped = crate::service::service_timing_log_entry::capture::entries_of(|| {
         crate::foundation::lazy_runtime::run_on_runtime(renewal.stop_awaiting())
             .expect("the runtime runs the stop");
     });
@@ -606,7 +608,7 @@ fn stopping_a_renewal_whose_task_cannot_end_returns_at_the_ceiling() {
         ClaimRenewal::driven_with_stop_ceiling(renewer, &driver, SHORT_STOP_CEILING);
     // Every thread the blocking pool may have is kept busy, then the task is asked to renew: its job waits for a thread.
     let workers: usize = match crate::foundation::lazy_runtime::built_flavor() {
-        Some(crate::foundation::lazy_runtime::BuiltFlavor::MultiThread {
+        Some(crate::foundation::what_a_built_runtime_is::BuiltFlavor::MultiThread {
             workers,
         }) => workers,
         _ => 1,
@@ -667,7 +669,7 @@ fn dropping_a_renewal_leaves_its_task_to_end_without_waiting_for_it() {
     let endings: TaskEndings = renewal.endings();
     // Every thread the blocking pool may have is kept busy, then the task is asked to renew: its job waits for a thread.
     let workers: usize = match crate::foundation::lazy_runtime::built_flavor() {
-        Some(crate::foundation::lazy_runtime::BuiltFlavor::MultiThread {
+        Some(crate::foundation::what_a_built_runtime_is::BuiltFlavor::MultiThread {
             workers,
         }) => workers,
         _ => 1,

@@ -18,13 +18,13 @@
 //! console.error(refusal.message(history)); // three paragraphs' worth of one witness, per form
 //! ```
 
-use super::origin_refusal::OriginRefusal;
 use super::origin_refusal_causes::cause;
 use super::origin_refusals::{
     JudgedObject,
     RefusalForm,
 };
 use super::removal_history::RemovalHistory;
+use crate::worktree_removal_deferred_origin_check::planned_origin::OriginRefusal;
 
 /// The clone the message is about,
 /// or the slot for a plan that names no clone.

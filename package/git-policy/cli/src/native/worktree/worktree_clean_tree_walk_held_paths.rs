@@ -18,13 +18,11 @@
 //! const cursor = new StatCursor(root); cursor.fields(path); // StatFields | undefined
 //! ```
 
-use crate::subvolume::fs_beneath::{
-    entry_metadata_at,
-    plain_components,
-};
 use crate::subvolume::fs_beneath_directory_chain::DirectoryChain;
-use crate::subvolume::subvolume_index::StatFields;
+use crate::subvolume::fs_beneath_entries::entry_metadata_at;
+use crate::subvolume::fs_beneath_names::plain_components;
 use crate::subvolume::subvolume_index_files::fields_of;
+use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;

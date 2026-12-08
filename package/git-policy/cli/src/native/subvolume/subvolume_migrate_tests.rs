@@ -22,12 +22,12 @@ use crate::subvolume::subvolume_arguments::{
 };
 use crate::subvolume::subvolume_error::Interrupt;
 use crate::subvolume::subvolume_platform::Platform;
-use crate::subvolume::subvolume_preflight::{
+use crate::subvolume::subvolume_preflight_paths::{
     Layout,
     layout_of,
 };
 use crate::subvolume::subvolume_run::Run;
-use crate::subvolume::subvolume_sync_attrs::make_fifo;
+use crate::subvolume::subvolume_sync_attrs_fifo::make_fifo;
 use crate::subvolume::subvolume_test_support::{
     Hooked,
     PlainPlatform,

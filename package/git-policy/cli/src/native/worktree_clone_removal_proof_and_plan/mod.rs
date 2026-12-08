@@ -345,6 +345,7 @@ mod the_slot_claim_sentences;
 mod the_snapshot_requests_of_the_head_present_path;
 pub mod unmount_request;
 
+pub use crate::worktree_clone_binding_record::plan_folder_read::PLAN_HEADER;
 pub use bookmark_rule::{
     Explanations,
     explanations_of,
@@ -420,7 +421,6 @@ pub use plan_words::{
     HeadWord,
     NO_ERRNO,
     NO_MOUNT_ID,
-    PLAN_HEADER,
     PLAN_KEYS_IN_ORDER,
     SNAPSHOT_KIND,
     SnapshotOutcome,

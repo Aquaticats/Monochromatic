@@ -17,7 +17,7 @@
 
 /// The decision under test,
 ///  the fact types and the shared argument builders.
-use crate::command::command_options::OptionErrorKind;
+use crate::command::command_options_types::OptionErrorKind;
 use crate::command::command_test_support::os_arguments;
 use crate::commit::rule_commit_index::IndexVsHead;
 use crate::commit::rule_commit_only::{

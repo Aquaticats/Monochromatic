@@ -20,8 +20,8 @@
 //! ```
 
 use crate::landing::service_claim_renewal::HeldClaims;
+use crate::landing::service_work_acceptable_records_and_claims::is_acceptable;
 use crate::landing::service_work_handlers_replanning_and_acceptance::{
-    is_acceptable,
     settle_all,
     still_held,
 };
@@ -31,11 +31,11 @@ use crate::landing::service_work_storage_step_awaited::{
     the_claim_steps_ceiling,
 };
 use crate::landing::work_item::{
-    Claimed,
     ClaimsOfALook,
-    WorkKind,
     claim_all_of,
 };
+use crate::landing::work_item_kinds_and_their_names::WorkKind;
+use crate::landing::work_item_record::Claimed;
 use crate::service::wait_ceilings::AFTER_COMMIT_STATE_CEILING;
 use std::path::{
     Path,

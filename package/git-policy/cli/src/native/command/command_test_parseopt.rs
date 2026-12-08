@@ -10,9 +10,14 @@
 //! // expect(render(parseOptions(args))).toBe(await gitParseopt(spec, args));
 //! ```
 
+use crate::command::command_options::parse_options;
+use crate::command::command_options_query::{
+    positional_tokens,
+    value_bytes,
+};
 /// The tokenizer under comparison,
 ///  its queries and the real-Git fixture helpers.
-use crate::command::command_options::{
+use crate::command::command_options_types::{
     Arity,
     Boundary,
     OptionError,
@@ -20,12 +25,7 @@ use crate::command::command_options::{
     OptionSpec,
     ParseMode,
     ParsedOptions,
-    parse_options,
     row,
-};
-use crate::command::command_options_query::{
-    positional_tokens,
-    value_bytes,
 };
 use crate::command::command_test_support::{
     git_with_input,

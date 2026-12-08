@@ -18,7 +18,7 @@ use crate::commit::commit_transaction::{
     TransactionStop,
     failed,
 };
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::path::Path;
 
 /// What:
@@ -57,8 +57,8 @@ pub(crate) fn the_same_conclusion(
     if now == expected {
         return Ok(());
     }
-    let failure: crate::landing::service_messages::ClientFailure =
-        crate::landing::service_messages::ClientFailure::ConclusionStateChanged {
+    let failure: crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure =
+        crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure::ConclusionStateChanged {
             branch: branch.to_string(),
         };
     return Err(crate::commit::commit_transaction::client_stop(failure));
@@ -67,7 +67,7 @@ pub(crate) fn the_same_conclusion(
 /// The failure of reading the conclusion state,
 /// as the stop that names what could not be read.
 pub(crate) fn the_state_read_failure(
-    error: crate::transaction::transaction_git::GitFailure
+    error: crate::transaction::transaction_git_request_and_reply_types::GitFailure
 ) -> TransactionStop {
     return failed(format!(
         "reading the state of the merge, cherry-pick or revert this commit concludes failed: {error}"

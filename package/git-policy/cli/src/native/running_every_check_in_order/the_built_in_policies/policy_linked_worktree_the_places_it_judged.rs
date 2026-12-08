@@ -87,7 +87,7 @@ fn the_worktree_uses_this_git_directory(
     git_directory: &Path,
 ) -> bool {
     let Some(Some((named, _is_a_file))) =
-        crate::repo_read::repo_read_layout::dot_git_target(worktree_root)
+        crate::repo_read::repo_read_layout_git_entry_and_head::dot_git_target(worktree_root)
     else {
         return false;
     };

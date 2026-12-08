@@ -24,7 +24,7 @@ use crate::health::hooks_path_values::{
     without_the_terminator,
 };
 /// Failure text of one Git start the layout reports as unusable.
-use crate::transaction::transaction_git::GitFailure;
+use crate::transaction::transaction_git_request_and_reply_types::GitFailure;
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::{
     Path,

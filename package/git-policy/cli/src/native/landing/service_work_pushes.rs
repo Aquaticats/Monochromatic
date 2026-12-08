@@ -26,11 +26,9 @@ use super::service_work_handlers_and_verdicts::{
     Verdict,
     WorkHandlers,
 };
-use crate::landing::work_item::WorkItem;
-use crate::landing::work_item_holding::{
-    BlockedVerdict,
-    blocked_verdicts,
-};
+use crate::landing::work_item_holding::blocked_verdicts;
+use crate::landing::work_item_holding_the_verdicts_and_the_promotion::BlockedVerdict;
+use crate::landing::work_item_record::WorkItem;
 use crate::push::auto_push::AutoPushOutcome;
 use crate::push::auto_push_awaiting::push_once_awaiting;
 use crate::push::auto_push_single_flight::PushGit;
@@ -196,7 +194,7 @@ pub(super) fn push_awaiting<'a>(
                             if let Some(line) = unrecognised_rejection(result.shown.as_str()) {
                                 crate::service_warn!(
                                     "the server rejected the push {} for a reason this release does not know, so it is tried again: {line}",
-                                    crate::service::service_timing::in_the_repository_at(
+                                    crate::service::service_timing_life_lines::in_the_repository_at(
                                         newest.repository.as_path()
                                     )
                                 );

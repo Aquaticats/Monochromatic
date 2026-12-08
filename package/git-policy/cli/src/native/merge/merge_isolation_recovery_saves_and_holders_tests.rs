@@ -17,7 +17,6 @@
 //! expect(read(copy)).toEqual(theBytesOfACommit(world, oid, path)); expect(exists(copy)).toBe(true);
 //! ```
 
-use super::super::*;
 use super::fixtures::{
     World,
     an_earlier_releases_name,
@@ -27,6 +26,8 @@ use super::fixtures::{
     world,
 };
 use super::readings::the_bytes_of_a_commit;
+use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
+use crate::merge::merge_isolation_recovery_record::MergeRecoveryAction;
 use crate::testing::test_support::remove;
 use crate::transaction::transaction_owner::{
     TransactionOwner,

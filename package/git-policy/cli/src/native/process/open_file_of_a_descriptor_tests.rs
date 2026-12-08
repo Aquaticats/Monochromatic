@@ -4,6 +4,7 @@
 #![cfg(target_os = "linux")]
 
 use super::*;
+use crate::process::the_file_a_descriptor_holds_open::OpenedFile;
 use crate::testing::test_support::{
     fixture,
     remove,
