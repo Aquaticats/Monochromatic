@@ -44,7 +44,7 @@ use crate::repo_read::repo_read_index::{
 // ```ts
 // import type { ObjectFormat } from '../repo_read/repo_read_layout';
 // ```
-use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::repo_read::repo_read_object_format::ObjectFormat;
 // What:     `use crate::subvolume::subvolume_index_files::repository_hash_length;` imports the reading of the repository's own
 //           object format out of its configuration.
 // Why:      The index does not say which format it was written in, and the configuration does.
@@ -53,7 +53,7 @@ use crate::repo_read::repo_read_layout::ObjectFormat;
 // ```ts
 // import { repositoryHashLength } from '../subvolume/subvolume_index_files';
 // ```
-use crate::subvolume::subvolume_index_files::repository_hash_length;
+use crate::subvolume::subvolume_index_file_options::repository_hash_length;
 // What:     `use crate::worktree::worktree_clean_content_attribute_sources::for_context;` imports the environment Git's own
 //           attributes are read from.
 // Why:      A file's bytes are judged under the attributes Git would apply to it, and the caller's context names them.
@@ -92,7 +92,7 @@ use crate::worktree::worktree_clean_state::stored_stats;
 // ```ts
 // import { paths_whose_content_differs, type ContentTarget } from './worktree_clean_tree_walk';
 // ```
-use crate::worktree::worktree_clean_tree_walk::{
+use crate::worktree::worktree_clean_tree_walk_by_content::{
     ContentTarget,
     paths_whose_content_differs,
 };
@@ -185,7 +185,7 @@ const SHA256_HASH_LENGTH: usize = 32;
 /// The words for an index or a file this cannot read,
 /// which leaves the worktree kept rather than read as clear.
 pub(crate) fn hidden_edits_beneath(
-    context: &crate::transaction::transaction_git::GitContext,
+    context: &crate::transaction::transaction_git_request_and_reply_types::GitContext,
     places: &[Taken],
     common_dir: &Path,
 ) -> Result<Vec<String>, String> {
@@ -210,7 +210,7 @@ pub(crate) fn hidden_edits_beneath(
 /// hiddenEditsInOne(context, worktree, admin, commonDir) // string[]; throws the reason
 /// ```
 fn hidden_edits_in_one(
-    context: &crate::transaction::transaction_git::GitContext,
+    context: &crate::transaction::transaction_git_request_and_reply_types::GitContext,
     worktree: &Path,
     admin: &Path,
     common_dir: &Path,
@@ -229,7 +229,7 @@ fn hidden_edits_in_one(
     };
     // One open file gives both the bytes and the time, so the time belongs to the bytes that were read.
     let index_path: std::path::PathBuf = admin.join("index");
-    let index_file: std::fs::File = crate::foundation::private_storage::open_regular_file(index_path.as_path())
+    let index_file: std::fs::File = crate::foundation::a_record_read_with_the_reason_it_was_refused::open_regular_file(index_path.as_path())
         .map_err(|refusal| {
             return format!(
                 "the index of {} cannot be read as one plain file ({}), so no marked entry can be compared with its file",
@@ -280,7 +280,7 @@ fn hidden_edits_in_one(
     if marked.is_empty() {
         return Ok(Vec::new());
     }
-    let environment: crate::worktree::worktree_clean_content::ConversionEnvironment =
+    let environment: crate::worktree::worktree_clean_content_attribute_sources::ConversionEnvironment =
         for_context(context);
     let target: ContentTarget<'_> = ContentTarget {
         root: worktree,
@@ -328,18 +328,20 @@ fn hidden_edits_in_one(
 /// ```ts
 /// function refusalWords(refusal): string;
 /// ```
-fn refusal_words(refusal: &crate::foundation::private_storage::ReadRefusal) -> String {
+fn refusal_words(
+    refusal: &crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal
+) -> String {
     return match refusal {
-        crate::foundation::private_storage::ReadRefusal::Missing => {
+        crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing => {
             String::from("nothing exists at that name")
         }
-        crate::foundation::private_storage::ReadRefusal::NotRegular => {
+        crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal::NotRegular => {
             String::from("it is not a plain file (a named pipe, a device or a directory)")
         }
-        crate::foundation::private_storage::ReadRefusal::TooLarge => {
+        crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal::TooLarge => {
             format!("it holds more than {INDEX_LIMIT} bytes")
         }
-        crate::foundation::private_storage::ReadRefusal::Io(error) => {
+        crate::foundation::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Io(error) => {
             format!("the file system refused the read ({error})")
         }
     };

@@ -42,7 +42,7 @@ use git_policy_cli::process::stop_of_the_service_noticed_by_its_children::{
     LAST_RESORT,
     SETTLE_CEILING,
 };
-use git_policy_cli::push::bounded_push::STOP_GRACE;
+use git_policy_cli::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use std::os::unix::process::ExitStatusExt;
 use std::path::{
     Path,

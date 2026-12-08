@@ -38,7 +38,7 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
     StageRequest,
     pass_exit_code,
 };
-use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::PolicyEvent;
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::PolicyEvent;
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::one_complete_policy_pass::run_policy_pass;
 /// The effective severity of a finding,
 /// and the registry row that names a policy the way the person configures it.
@@ -47,7 +47,7 @@ use crate::understanding_the_git_command_you_typed::the_words_meant_for_this_wra
     policy_descriptor,
 };
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::points_at_which_policies_run::Trigger;
-use crate::repo_read::repository_facts::git_facts;
+use crate::repo_read::repository_facts_git_provider::git_facts;
 /// Owned OS strings for the replayed global options and the child environment.
 use std::ffi::OsString;
 /// `Path` is a borrowed filesystem path.
@@ -145,7 +145,7 @@ pub fn run_post_commit_gate(request: &PostCommitRequest) -> PostCommitGate {
             None => (
                 vec![PolicyEvent::EngineFailure {
                     code: EngineFailureCode::ContentUnavailable,
-                    hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::EngineFailureHint::OfCode,
+                    hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::OfCode,
                     message: format!("landed commit {} is not an object name", request.landed_oid),
                     trigger: Some(Trigger::PostCommit),
                     policy: None,

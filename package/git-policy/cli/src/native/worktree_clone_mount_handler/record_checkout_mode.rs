@@ -35,7 +35,10 @@ use super::record_checkout_mode_paths_and_datasets::{
 };
 use super::record_checkout_mode_record_comparison::write_or_agree;
 use crate::worktree_clone_mount_handler::handler_install_paths::CHECKOUT_RECORD_PATH;
-use crate::worktree_clone_mount_handler::handler_mode_arguments::RecordCheckoutRequest;
+use crate::worktree_clone_mount_handler::handler_mode_arguments_requests::RecordCheckoutRequest;
+use crate::worktree_clone_mount_handler::record_checkout_mode_record::RECORD_VERSION;
+use crate::worktree_clone_mount_handler::record_checkout_mode_record::RecordCheckoutFailure;
+use crate::worktree_clone_mount_handler::record_checkout_mode_record::RecordedCheckout;
 use crate::worktree_clone_mount_handler::sweep_checkout_mount::CheckoutMount;
 use crate::worktree_clone_mount_handler::sweep_configuration::{
     SweepConfiguration,
@@ -53,20 +56,6 @@ use crate::worktree_clone_mount_handler::sweep_dataset_reader::{
 use crate::zfs_mounted_dataset::mounted_dataset_instance::LiveMountedDatasets;
 use rustix::process::geteuid;
 use std::path::PathBuf;
-
-/// The record's own facts,
-/// the field a later run finds different,
-/// and why the mode recorded nothing.
-pub use super::record_checkout_mode_record::{
-    DifferingField,
-    RECORD_FOLDER_MODE,
-    RECORD_MODE,
-    RECORD_VERSION,
-    RecordCheckoutFailure,
-    RecordedCheckout,
-    WRITABLE_BY_OTHERS,
-    WRITING_NAME,
-};
 
 /// The record's own read,
 /// which every proof that names a checkout asks.
@@ -208,10 +197,7 @@ pub fn run_with(
     };
     return write_or_agree(places, &proved, request);
 }
-
-/// Where one run reads and writes,
-/// so a control reaches it through this module as it did before the split.
-pub use super::record_checkout_mode_places::RecordCheckoutPlaces;
+use crate::worktree_clone_mount_handler::record_checkout_mode_places::RecordCheckoutPlaces;
 
 /// Controls stay out of the release executable.
 #[cfg(test)]

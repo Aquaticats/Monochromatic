@@ -25,14 +25,14 @@ use crate::candidate::candidate_error::{
 };
 /// Import the validated object name a tree source is named by.
 use crate::candidate::candidate_object::ObjectId;
-/// Import the captured-query runner and the byte helpers.
 use crate::repo_read::git_metadata::{
-    MetadataOutput,
     path_from_git_bytes,
     read_stopped_text,
     run_metadata_git_without,
     strip_git_line,
 };
+/// Import the captured-query runner and the byte helpers.
+use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
 /// What:
 ///  `HashMap<K, V>` is a key-to-value table and `HashSet<T>` a collection of distinct values.
 /// Why:

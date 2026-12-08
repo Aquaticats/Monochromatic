@@ -32,18 +32,18 @@
 //! publishThePrivateIndex(admin); // one rename, replacing nothing
 //! ```
 
-use crate::subvolume::fs_beneath::{
+use crate::subvolume::fs_beneath_entries::{
     create_file_at,
     rename_at,
 };
-use crate::subvolume::subvolume_index::{
+use crate::subvolume::subvolume_index::rewrite_index_stat_with;
+use crate::subvolume::subvolume_index_rewrite_contract::{
     IndexOutcome,
     RewriteContext,
     StatFields,
     StatLookup,
     StatTrust,
     StoredStat,
-    rewrite_index_stat_with,
 };
 use std::ffi::OsStr;
 use std::io::Write as _;

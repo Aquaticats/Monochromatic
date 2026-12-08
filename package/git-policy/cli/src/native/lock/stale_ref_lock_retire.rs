@@ -33,11 +33,13 @@ use crate::lock::stale_ref_lock_found::{
     Outcome,
     Verdict,
 };
+use crate::lock::stale_ref_lock_identity::{
+    Identity,
+    identity_of,
+};
 use crate::lock::stale_ref_lock_judge::{
     Examined,
-    Identity,
     Judge,
-    identity_of,
 };
 use crate::lock::stale_ref_lock_walk::{
     Candidate,

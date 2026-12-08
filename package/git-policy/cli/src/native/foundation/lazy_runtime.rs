@@ -29,6 +29,8 @@
 //! const result = await runOnRuntime(async () => { ... });
 //! ```
 
+use crate::foundation::the_build_of_the_process_runtime::BUILD_DEADLINE;
+use crate::foundation::the_build_of_the_process_runtime::build_with_deadline;
 /// The pause a control asks a build to wait before it starts,
 /// named only by the control that proves a build without the test-only switches reads none of them
 /// (`testing/no_switch_is_read_without_its_feature_tests.rs`),
@@ -36,15 +38,6 @@
 /// so that build declares no name here to leave unused.
 #[cfg(all(test, not(feature = "test-only-switches")))]
 pub(crate) use crate::foundation::the_build_of_the_process_runtime::the_pause_a_control_asks_for;
-/// The build of the process's runtime:
-/// the deadline it is given,
-/// the pause a control gives that build,
-/// and the call that builds one and hands it over.
-pub use crate::foundation::the_build_of_the_process_runtime::{
-    BUILD_DEADLINE,
-    SLOW_BUILD_VARIABLE,
-    build_with_deadline,
-};
 /// The runtime a build that missed its deadline keeps,
 /// the arena cap that build sets,
 /// and the three parts of it this file asks for.
@@ -62,14 +55,10 @@ pub(crate) use crate::foundation::the_build_of_the_process_runtime::{
     THE_CALLER_STOPS_WAITING,
     build_with_deadline_and,
 };
-/// The runtime and how it came to be what it is,
-/// as a build produces them and as a caller reads them.
-pub use crate::foundation::what_a_built_runtime_is::{
-    BuiltFlavor,
-    BuiltRuntime,
-    RuntimeBuild,
-    RuntimeError,
-};
+use crate::foundation::what_a_built_runtime_is::BuiltFlavor;
+use crate::foundation::what_a_built_runtime_is::BuiltRuntime;
+use crate::foundation::what_a_built_runtime_is::RuntimeBuild;
+use crate::foundation::what_a_built_runtime_is::RuntimeError;
 /// The clock a wait for a worker is measured on.
 use std::time::Duration;
 /// The runtime a late build keeps and the caller starts work on.

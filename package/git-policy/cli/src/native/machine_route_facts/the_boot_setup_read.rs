@@ -85,7 +85,7 @@ use crate::health::doctor_zfs_route::check_outcome::{
     CheckReport,
 };
 /// One path's state.
-use crate::health::doctor_zfs_route::handler_checks::PathState;
+use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::PathState;
 /// The path the root-owned file is installed at,
 /// which the plan's texts name.
 use crate::health::doctor_zfs_route::handler_checks_paths_and_modes::ROOT_MODE_EXECUTABLE_PATH;

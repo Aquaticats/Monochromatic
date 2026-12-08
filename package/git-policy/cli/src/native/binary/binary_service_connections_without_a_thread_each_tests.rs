@@ -19,10 +19,10 @@ use super::support::{
     fixture,
     spawn_owned,
 };
-use git_policy_cli::service::service_protocol::{
+use git_policy_cli::service::service_protocol_decode_service_answers::decode_service;
+use git_policy_cli::service::service_protocol_messages_and_name_checks::{
     PROTOCOL_VERSION,
     ServiceMessage,
-    decode_service,
 };
 use std::io::{
     BufRead,

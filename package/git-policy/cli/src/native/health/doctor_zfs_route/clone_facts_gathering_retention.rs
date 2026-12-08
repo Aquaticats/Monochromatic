@@ -32,7 +32,7 @@ use super::clone_retention_checks::{
 /// The clone's own snapshots beside the plan's states.
 use super::clone_snapshot_checks::CloneSnapshotFacts;
 /// What a read of one object answered.
-use super::zfs_checks::Reading;
+use crate::health::doctor_zfs_route::zfs_checks_reading::Reading;
 /// The record one add wrote.
 use crate::worktree_clone_binding_record::binding_record::BindingRecord;
 /// The property value one accounting field holds.

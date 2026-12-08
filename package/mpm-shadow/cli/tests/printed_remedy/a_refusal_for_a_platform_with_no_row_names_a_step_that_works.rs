@@ -33,7 +33,11 @@
 //! expect(sentence.text.match(/mpm-shadow update /g)).toHaveLength(1);
 //! ```
 
+use std::fs;
+use std::path::PathBuf;
+
 use crate::a_machine_with_both_scopes_installed::Machine;
+use mpm_shadow::a_path_in_a_printed_line::shown_in_a_sentence;
 use mpm_shadow::toolchain::error::ToolchainError;
 use mpm_shadow::toolchain::install_support::artifact_for_host;
 use mpm_shadow::toolchain::layout::current_platform_id;
@@ -42,7 +46,13 @@ use mpm_shadow::toolchain::lock::{
     parse_lock,
 };
 use mpm_shadow::toolchain::model::LockedTool;
-use mpm_shadow::toolchain::scope::ScopeKind;
+use mpm_shadow::toolchain::scope::{
+    EnvMap,
+    Scope,
+    ScopeKind,
+    global_scope,
+    repo_scope,
+};
 use mpm_shadow::toolchain::update_resolve::LINUX_PLATFORMS;
 
 /// The tool the fixture's lock holds:
@@ -154,13 +164,75 @@ fn assert_the_shared_parts(
         sentence.contains("never from the host the resolution runs on"),
         "the refusal says which answer is not the host's: {sentence}"
     );
+    // What: the glob clause, in the words the sentence prints after this round: what a glob can do and what it cannot.
+    // Why: the sentence said a glob was no help, while a glob that names a GPU build is the only way to ask for one and
+    //  a pattern of the person's own that matches nothing is the state a loosened pattern settles (M-3).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(sentence).toContain("`options.asset` narrows the names the chooser may pick from");
+    // expect(sentence).toContain("it can let a GPU build's name through");
+    // expect(sentence).toContain("cannot give this platform a name the release does not carry");
+    // ```
     assert!(
-        sentence.contains("`options.asset` only narrows the names the chooser may pick from"),
-        "the refusal says the asset glob cannot add a name: {sentence}"
+        sentence.contains("`options.asset` narrows the names the chooser may pick from"),
+        "the refusal names what the asset glob narrows: {sentence}"
+    );
+    // What: the arms differ here, so only the first clause is shared.
+    // Why: a platform no lock records is answered by no name at all, and that arm says so instead of promising a GPU
+    //  build (point 2 of the resumed round).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (LINUX_PLATFORMS.includes(platform)) expect(sentence).toContain("it can let a GPU build's name through");
+    // else expect(sentence).toContain(`and no name it matches gives ${platform} a row`);
+    // ```
+    if LINUX_PLATFORMS.contains(&platform) {
+        assert!(
+            sentence.contains("it can let a GPU build's name through"),
+            "the refusal says a glob can let a GPU build through on a recorded platform: {sentence}"
+        );
+        assert!(
+            sentence.contains("cannot give this platform a name the release does not carry"),
+            "the refusal says a glob adds no name: {sentence}"
+        );
+    } else {
+        assert!(
+            sentence.contains(&format!("and no name it matches gives {platform} a row")),
+            "the refusal says no name gives this platform a row: {sentence}"
+        );
+        assert!(
+            !sentence.contains("it can let a GPU build's name through"),
+            "the refusal promises no GPU build on a platform no lock records: {sentence}"
+        );
+    }
+    // What: the plan edit that ends the refusal, on this entry, with both fields.
+    // Why: an entry whose `request` moved while its `route` stayed `archive` is the edit that leaves the entry refused
+    //  on every later run (M-2's second part).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(sentence).toContain("set its `request` and its `route` together");
+    // expect(sentence).toContain(`then run \`mpm-shadow install\``);
+    // ```
+    assert!(
+        sentence.contains("set its `request` and its `route` together"),
+        "the refusal names the two fields one edit sets: {sentence}"
     );
     assert!(
-        sentence.contains("the program's own installer, the system package manager"),
-        "the refusal names a step that reads no artifact row: {sentence}"
+        sentence.contains("then run `mpm-shadow install`"),
+        "the refusal prints the install the edit is followed by: {sentence}"
+    );
+    // What: what does not end the refusal, and the reason the placement of a program elsewhere cannot.
+    // Why: `install` skips a tool by its `os` filter alone and reads this tool's own version directory, so a program a
+    //  package manager placed is invisible to it (M-2's first part).
+    assert!(
+        sentence.contains("A program placed by its own installer or by the system package manager"),
+        "the refusal says a placement elsewhere does not end it: {sentence}"
+    );
+    assert!(
+        sentence.contains("leaves it refused on every later run"),
+        "the refusal says such a placement leaves the entry refused: {sentence}"
     );
     assert!(
         !sentence.contains("on a machine that resolves it"),
@@ -176,25 +248,104 @@ fn assert_the_shared_parts(
     );
 }
 
+/// What:
+/// A scope of the kind asked for,
+/// in a fixture home,
+/// so the sentence is built for the plan file a run of that scope reads.
+/// Why:
+/// The version step names the plan file it edits,
+/// so the sentence needs a scope and not only its kind,
+/// and nothing here may read the real `~/.config` or `~/.local`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aScope(kind: ScopeKind): Scope
+/// ```
+fn a_scope(kind: ScopeKind) -> (tempfile::TempDir, Scope) {
+    let directory: tempfile::TempDir =
+        tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("make a fixture root");
+    let home: PathBuf = directory.path().join("home");
+    let root: PathBuf = directory.path().join("work");
+    fs::create_dir_all(&home).expect("make the home");
+    fs::create_dir_all(&root).expect("make the worktree");
+    let env: EnvMap = EnvMap::from_pairs(&[("HOME", home.to_str().expect("utf-8"))]);
+    let scope: Scope = match kind {
+        ScopeKind::Repo => repo_scope(&root, &env).expect("the checkout's scope"),
+        ScopeKind::Global => global_scope(&env).expect("the machine-wide scope"),
+    };
+    return (directory, scope);
+}
+
+/// What:
+/// The kinds of name the chooser drops,
+/// in one clause,
+/// spelled from the chooser's own tables.
+/// Why:
+/// The rule line the sentence prints names them,
+/// and a list written twice in two files would drift from the chooser it describes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const KINDS = theKindsOfNamesTheChooserDrops();
+/// ```
+fn the_kinds() -> String {
+    return mpm_shadow::toolchain::update_github_assets::the_kinds_of_names_the_chooser_drops();
+}
+
 #[test]
 fn a_musl_platform_with_no_row_is_told_the_state_and_a_step_that_works() {
     let tool: LockedTool = the_one_tool(LOCK);
+    let (_repo_home, repo_scope) = a_scope(ScopeKind::Repo);
+    let (_global_home, global_scope) = a_scope(ScopeKind::Global);
     let repo: String = message(
-        &artifact_for_host(ScopeKind::Repo, &tool, "linux-x64-musl")
-            .expect_err("the release names no musl build, so the lock holds no musl row"),
+        &artifact_for_host(
+            &repo_scope,
+            std::slice::from_ref(&tool),
+            &tool,
+            "linux-x64-musl",
+        )
+        .expect_err("the release names no musl build, so the lock holds no musl row"),
     );
     assert_the_shared_parts(&repo, "linux-x64-musl");
-    assert!(
-        repo.contains("a `-musl` platform gets a row only when an asset's name says `musl`"),
-        "the refusal names the rule that left this platform's row out: {repo}"
+    // What: the whole `-musl` line, from its first clause to the platform it answers, in the words the source prints.
+    // Why: a control that read a fragment would pass on a sentence that lost the clause around it, which is how the
+    //  previous wording of this line went unpinned (L-3).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(repo).toContain(`The lock records a downloaded tool for the four Linux platforms only (${LINUX_PLATFORMS.join(', ')}), and a \`-musl\` platform takes an asset only when its name says Linux, this CPU and \`musl\`, so the lock holds no row for linux-x64-musl.`);
+    // ```
+    let the_line: String = format!(
+        "The lock records a downloaded tool for the four Linux platforms only ({}), and a `-musl` platform takes an \
+         asset only when its name says Linux, this CPU and `musl`, so the lock holds no row for linux-x64-musl.",
+        LINUX_PLATFORMS.join(", ")
     );
     assert!(
-        repo.contains("Name a version whose release carries a build this platform can take"),
+        repo.contains(&the_line),
+        "the refusal says the whole rule that left this platform's row out, in its own line: {repo}"
+    );
+    // What: the kinds of name the chooser drops, which the CPU and `musl` clauses alone do not cover.
+    // Why: a name that says Linux and this CPU is still dropped when it says it is a source bundle or a debug build, so
+    //  a rule line naming only the CPU leaves the cause unsaid (L-1).
+    assert!(
+        repo.contains(&format!(
+            "A name is also dropped when it is {}, when it says another operating system or CPU, and, unless an \
+             `options.asset` pattern matches it, when it says a GPU build.",
+            the_kinds()
+        )),
+        "the refusal names the kinds of name the chooser drops: {repo}"
+    );
+    assert!(
+        repo.contains("name a version whose release carries a build this platform can take"),
         "the refusal names the version a release has to carry: {repo}"
     );
     assert!(
         repo.contains(&format!("today it reads `{REQUEST}`")),
         "the refusal quotes the plan request whose version the step changes: {repo}"
+    );
+    assert!(
+        repo.contains(&shown_in_a_sentence(&repo_scope.plan_file)),
+        "the version step names the plan file it edits: {repo}"
     );
     let named_update: String = format!("mpm-shadow {UPDATE_VERB} {TOOL_ID}");
     assert!(
@@ -203,24 +354,42 @@ fn a_musl_platform_with_no_row_is_told_the_state_and_a_step_that_works() {
     );
     assert_eq!(
         repo.matches(&format!("mpm-shadow {UPDATE_VERB}")).count(),
-        1,
-        "the refusal names no other run of the update verb: {repo}"
+        2,
+        "the refusal names the update twice: once with no plan edit and once after the version is written: {repo}"
     );
     let global: String = message(
-        &artifact_for_host(ScopeKind::Global, &tool, "linux-x64-musl")
-            .expect_err("the release names no musl build, so the lock holds no musl row"),
+        &artifact_for_host(
+            &global_scope,
+            std::slice::from_ref(&tool),
+            &tool,
+            "linux-x64-musl",
+        )
+        .expect_err("the release names no musl build, so the lock holds no musl row"),
     );
     assert!(
         global.contains(&format!("mpm-shadow {UPDATE_VERB} {GLOBAL_WORD} {TOOL_ID}")),
         "the machine-wide refusal prints the scope word after the verb: {global}"
+    );
+    assert!(
+        global.contains(&format!("mpm-shadow {UPDATE_VERB} {GLOBAL_WORD} {TOOL_ID}")),
+        "the machine-wide refusal prints the scope word after the verb: {global}"
+    );
+    assert!(
+        global.contains(&format!("`mpm-shadow install {GLOBAL_WORD}`")),
+        "the machine-wide refusal prints the install of its own scope: {global}"
+    );
+    assert!(
+        !global.contains(&shown_in_a_sentence(&repo_scope.plan_file)),
+        "the machine-wide refusal names its own plan file and not a checkout's: {global}"
     );
 }
 
 #[test]
 fn a_platform_the_lock_never_records_is_told_no_version_gives_it_a_row() {
     let tool: LockedTool = the_one_tool(LOCK);
+    let (_home, scope) = a_scope(ScopeKind::Repo);
     let repo: String = message(
-        &artifact_for_host(ScopeKind::Repo, &tool, "macos-arm64")
+        &artifact_for_host(&scope, std::slice::from_ref(&tool), &tool, "macos-arm64")
             .expect_err("a lock records the four Linux platforms only"),
     );
     assert_the_shared_parts(&repo, "macos-arm64");
@@ -229,20 +398,50 @@ fn a_platform_the_lock_never_records_is_told_no_version_gives_it_a_row() {
         "the refusal says no release gives a platform a lock never records a row: {repo}"
     );
     assert!(
-        !repo.contains("Name a version whose release carries"),
+        !repo.contains("name a version whose release carries"),
         "the refusal offers no version for a platform no release can give a row: {repo}"
     );
     assert!(
         !repo.contains(&format!("mpm-shadow {UPDATE_VERB}")),
         "the refusal prints no update where no update can settle the state: {repo}"
     );
-    let global: String = message(
-        &artifact_for_host(ScopeKind::Global, &tool, "macos-arm64")
-            .expect_err("a lock records the four Linux platforms only"),
-    );
+    // What: the chooser's dropped names, which are a rule about a release and not about this state.
+    // Why: a platform no lock records gets no row whatever an asset is called, so that rule is not its cause.
     assert!(
-        !global.contains(&format!(" {GLOBAL_WORD}")),
-        "a refusal that prints no command carries no scope word either: {global}"
+        !repo.contains("is dropped from the candidates"),
+        "the refusal says no rule about a name's words to a platform no lock records: {repo}"
+    );
+    let (_global_home, global_scope) = a_scope(ScopeKind::Global);
+    let global: String = message(
+        &artifact_for_host(
+            &global_scope,
+            std::slice::from_ref(&tool),
+            &tool,
+            "macos-arm64",
+        )
+        .expect_err("a lock records the four Linux platforms only"),
+    );
+    // What: every scoped command this arm prints is the add form, which is a command reported as one that ends
+    //  nothing rather than a repair.
+    // Why: this arm prints no update and no install of the run's own scope, and a scope word anywhere else would be a
+    //  command a person pastes into a state it cannot change.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const line of global.split('\n')) if (line.includes(' -g')) expect(line).toContain('mpm-shadow install -g <request>');
+    // ```
+    for line in global.lines() {
+        if !line.contains(&format!(" {GLOBAL_WORD}")) {
+            continue;
+        }
+        assert!(
+            line.contains(&format!("`mpm-shadow install {GLOBAL_WORD}")),
+            "every scoped command a platform no lock records is told is an install of the run's own scope: {line}"
+        );
+    }
+    assert!(
+        !global.contains(&format!("{UPDATE_VERB} {GLOBAL_WORD}")),
+        "the refusal prints no update of the run's own scope where no update can settle the state: {global}"
     );
 }
 
@@ -334,9 +533,21 @@ fn the_built_program_prints_the_refusal_and_its_step_from_a_real_install() {
         printed.contains(&format!("today it reads `{REQUEST}`")),
         "the report quotes the request the plan holds: {printed}"
     );
+    // What: the plan edit, in the words the sentence prints after this round, and no placement of a program elsewhere.
+    // Why: a program a package manager placed is invisible to a later `install`, so the report may not offer it (M-2).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(printed).toContain('set its `request` and its `route` together');
+    // expect(printed).not.toContain('by a step that reads no artifact row');
+    // ```
     assert!(
-        printed.contains("the program's own installer, the system package manager"),
-        "the report names the step that reads no artifact row: {printed}"
+        printed.contains("set its `request` and its `route` together"),
+        "the report names the plan edit that ends this entry's refusal: {printed}"
+    );
+    assert!(
+        !printed.contains("by a step that reads no artifact row"),
+        "the report offers no placement outside the toolchain as a step: {printed}"
     );
     assert!(
         !printed.contains("on a machine that resolves it"),
@@ -371,8 +582,9 @@ fn the_built_program_prints_the_refusal_and_its_step_from_a_real_install() {
 #[test]
 fn a_recorded_platform_that_does_not_end_in_musl_is_told_its_row_needs_a_build_for_this_cpu() {
     let tool: LockedTool = the_one_tool(LOCK_WITH_MUSL_ROWS_ONLY);
+    let (_home, scope) = a_scope(ScopeKind::Repo);
     let repo: String = message(
-        &artifact_for_host(ScopeKind::Repo, &tool, "linux-arm64")
+        &artifact_for_host(&scope, std::slice::from_ref(&tool), &tool, "linux-arm64")
             .expect_err("the lock holds musl rows only, so linux-arm64 has none"),
     );
     assert_the_shared_parts(&repo, "linux-arm64");
@@ -381,10 +593,10 @@ fn a_recorded_platform_that_does_not_end_in_musl_is_told_its_row_needs_a_build_f
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(repo).toContain("and this platform's row needs an asset whose name says this CPU, so the lock holds no row for linux-arm64.");
+    // expect(repo).toContain("and this platform's row needs an asset whose name says Linux and this CPU, so the lock holds no row for linux-arm64.");
     // ```
-    let the_line: &str = "and this platform's row needs an asset whose name says this CPU, so the lock holds no row for \
-                          linux-arm64.";
+    let the_line: &str = "and this platform's row needs an asset whose name says Linux and this CPU, so the lock holds \
+                          no row for linux-arm64.";
     assert!(
         repo.contains(the_line),
         "the refusal says a recorded platform's row needs a build for this CPU: {repo}"
@@ -398,7 +610,7 @@ fn a_recorded_platform_that_does_not_end_in_musl_is_told_its_row_needs_a_build_f
     // expect(repo).not.toContain('whatever a release names');
     // ```
     assert!(
-        !repo.contains("gets a row only when an asset's name says `musl`"),
+        !repo.contains("takes an asset only when its name says Linux, this CPU and `musl`"),
         "the refusal does not say the musl rule to a platform the lock records that is not musl: {repo}"
     );
     assert!(
@@ -413,7 +625,7 @@ fn a_recorded_platform_that_does_not_end_in_musl_is_told_its_row_needs_a_build_f
     // expect(repo).toContain('Name a version whose release carries a build this platform can take');
     // ```
     assert!(
-        repo.contains("Name a version whose release carries a build this platform can take"),
+        repo.contains("name a version whose release carries a build this platform can take"),
         "a recorded platform with no row is told the version step: {repo}"
     );
 }

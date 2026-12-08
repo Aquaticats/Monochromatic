@@ -24,12 +24,12 @@ use crate::merge::merge_isolation_changes::{
     Change,
     worktree_path,
 };
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_awaiting::run_git_awaiting;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
     GitRequest,
 };
-use crate::transaction::transaction_git_awaiting::run_git_awaiting;
 use std::ffi::OsString;
 use std::path::Path;
 

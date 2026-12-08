@@ -237,7 +237,7 @@ pub(super) fn index_work_no_status_names(
     };
     let arguments: Vec<OsString> =
         marked_entries_arguments(facts.global_prefix.as_slice(), top.as_path());
-    let listing: crate::repo_read::git_metadata::MetadataOutput =
+    let listing: crate::repo_read::the_output_a_captured_query_gives::MetadataOutput =
         facts.query(arguments, "the entries the index marks hide")?;
     if !listing.success {
         return Err(failed(&listing, "the entries the index marks hide"));
@@ -385,7 +385,7 @@ fn held_object(
         arguments.push(OsString::from(token));
     }
     arguments.push(OsString::from(text(object)));
-    let answer: crate::repo_read::git_metadata::MetadataOutput =
+    let answer: crate::repo_read::the_output_a_captured_query_gives::MetadataOutput =
         facts.query(arguments, "the object an entry the index marks holds")?;
     if !answer.success {
         return Err(failed(&answer, "the object an entry the index marks holds"));
@@ -421,7 +421,7 @@ fn hashed(
     for entry in chunk {
         arguments.push(native_path(entry.path.as_slice()));
     }
-    let answer: crate::repo_read::git_metadata::MetadataOutput =
+    let answer: crate::repo_read::the_output_a_captured_query_gives::MetadataOutput =
         facts.query(arguments, "the objects the worktree holds")?;
     if !answer.success {
         return Err(failed(&answer, "the objects the worktree holds"));
@@ -475,7 +475,7 @@ fn record(
 /// function failed(answer: MetadataOutput, fact: string): string;
 /// ```
 pub(super) fn failed(
-    answer: &crate::repo_read::git_metadata::MetadataOutput,
+    answer: &crate::repo_read::the_output_a_captured_query_gives::MetadataOutput,
     fact: &str,
 ) -> String {
     let detail: String = String::from_utf8_lossy(answer.stderr.as_slice())

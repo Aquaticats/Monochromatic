@@ -232,15 +232,15 @@ fn a_settled_records_values_reach_the_service_of_their_worktree() {
         longest_runtime_directory,
         try_instance_of,
     };
-    use crate::service::service_protocol::{
+    use crate::service::service_protocol_decode_lines_to_messages::decode_client;
+    use crate::service::service_protocol_encode_service_messages::encode_service;
+    use crate::service::service_protocol_messages_and_name_checks::{
         ClientMessage,
         PROTOCOL_VERSION,
         RELEASE,
         ServiceMessage,
-        decode_client,
-        encode_service,
     };
-    use crate::service::service_server::bind;
+    use crate::service::service_server_socket_binding::bind;
     use crate::testing::test_support::{
         fixture,
         remove,
@@ -340,9 +340,9 @@ fn a_settled_records_values_reach_the_service_of_their_worktree() {
             // ```ts
             // const address = socketAddressOf(given, instance); mkdirSync(dirname(address.path), { recursive: true }); const service = bind(address);
             // ```
-            let address: crate::service::service_server::Bind =
+            let address: crate::service::service_server_socket_binding::Bind =
                 socket_address_of(given.as_path(), instance.as_str());
-            if let crate::service::service_server::Bind::Path(socket) = &address {
+            if let crate::service::service_server_socket_binding::Bind::Path(socket) = &address {
                 std::fs::create_dir_all(socket.parent().expect("a socket file inside a folder"))
                     .expect("the folder the socket stands in");
             }
@@ -394,7 +394,7 @@ fn a_settled_records_values_reach_the_service_of_their_worktree() {
             // ```ts
             // const context = gitContext(); const ask = new AskTheService(context);
             // ```
-            let context: crate::transaction::transaction_git::GitContext =
+            let context: crate::transaction::transaction_git_request_and_reply_types::GitContext =
                 crate::testing::test_support::git_context();
             let ask: super::AskTheService<'_> = super::AskTheService {
                 context: &context,

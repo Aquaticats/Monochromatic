@@ -5,6 +5,8 @@
 //! and the flush of the index that follows `core.fsync`.
 
 use super::*;
+use crate::landing::service_durable_the_background_sync_thread::BACKGROUND_SYNCED;
+use crate::landing::service_durable_the_background_sync_thread::drain;
 use crate::landing::service_durable_the_background_sync_thread::sync_batch;
 use crate::testing::test_support::{
     fixture,

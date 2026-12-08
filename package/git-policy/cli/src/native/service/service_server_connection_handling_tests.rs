@@ -9,27 +9,27 @@
 //! which catches that panic and gives `NoThreadToStart`.
 
 use super::*;
-use crate::landing::service_work::Wake;
+use crate::landing::service_work_kinds_and_a_wake::Wake;
 use crate::service::service_busy::LandingBoard;
 use crate::service::service_fault::hooks::{
     self,
     HoldOnAnyThread,
 };
-use crate::service::service_protocol::{
+use crate::service::service_protocol_decode_service_answers::decode_service;
+use crate::service::service_protocol_encode_client_messages::encode_client;
+use crate::service::service_protocol_messages_and_name_checks::HEARTBEAT_SILENCE;
+use crate::service::service_protocol_messages_and_name_checks::{
     ClientMessage,
     FailureCode,
     HEARTBEAT_EVERY,
-    decode_service,
-    encode_client,
 };
-use crate::service::service_protocol_messages_and_name_checks::HEARTBEAT_SILENCE;
 use crate::service::service_reply::NoteSource;
 use crate::service::service_scratch_trees_of_queued_requests::{
     is_held,
     release,
 };
 use crate::service::service_server_queue_types_and_send::Job;
-use crate::service::service_timing::Arrival;
+use crate::service::service_timing_records::Arrival;
 use crate::testing::ticker_beside_a_wait::with_a_ticker_beside;
 use std::path::{
     Path,
@@ -261,7 +261,9 @@ fn where_no_thread_can_start_the_note_of_a_beat_is_left_out() {
 
 /// A request the fake services below never look at,
 /// so it needs no repository.
-fn a_request_of(id: &str) -> crate::service::service_protocol::CommitRequest {
+fn a_request_of(
+    id: &str
+) -> crate::service::service_protocol_messages_and_name_checks::CommitRequest {
     return a_request_at(Path::new("/nowhere/repo/gitdir"), id);
 }
 
@@ -270,8 +272,8 @@ fn a_request_of(id: &str) -> crate::service::service_protocol::CommitRequest {
 fn a_request_at(
     git_dir: &Path,
     id: &str,
-) -> crate::service::service_protocol::CommitRequest {
-    return crate::service::service_protocol::CommitRequest {
+) -> crate::service::service_protocol_messages_and_name_checks::CommitRequest {
+    return crate::service::service_protocol_messages_and_name_checks::CommitRequest {
         id: String::from(id),
         repository: PathBuf::from("/nowhere"),
         common_dir: PathBuf::from("/nowhere/.git"),
@@ -1201,8 +1203,8 @@ fn a_second_retire_in_one_service_life_queues_nothing_and_says_so() {
     // ```ts
     // const lines = capture(() => { await answerRequest('retire'); await answerRequest('retire'); });
     // ```
-    let lines: Vec<crate::service::service_timing::capture::Captured> =
-        crate::service::service_timing::capture::entries_of(|| {
+    let lines: Vec<crate::service::service_timing_log_entry::capture::Captured> =
+        crate::service::service_timing_log_entry::capture::entries_of(|| {
             let ((), _ticks) = with_a_ticker_beside(async {
                 let (_read_half, mut write_half, _client) = connection();
                 answer_request(

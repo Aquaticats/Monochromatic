@@ -15,10 +15,8 @@
 
 use super::*;
 use crate::foundation::plain_file::open_plain_file;
-use crate::lock::index_lock_holders::{
-    Holder,
-    scan_proc_fd_holders_until,
-};
+use crate::lock::holder_scan_evidence::Holder;
+use crate::lock::proc_fd_holder_scan::scan_proc_fd_holders_until;
 use crate::merge::merge_isolation_kept_copies::KeptCopy;
 use crate::testing::helper_process_test_support::{
     helper_directory,

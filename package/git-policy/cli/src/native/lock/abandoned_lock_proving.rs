@@ -137,15 +137,15 @@ use crate::landing::service_index_reclaim::{
     reclaim_if,
     same_file,
 };
-/// The lock's metadata and its identity without following a link.
-use crate::lock::index_lock_evidence::read_lock_metadata;
 /// The scan of the processes that hold one file open,
 /// for the platforms that offer no lease.
 #[cfg(not(target_os = "linux"))]
-use crate::lock::index_lock_holders::{
-    HolderEvidence,
-    scan_platform_holders_bounded,
-};
+#[cfg(not(target_os = "linux"))]
+use crate::lock::holder_scan_evidence::HolderEvidence;
+/// The lock's metadata and its identity without following a link.
+use crate::lock::index_lock_evidence::read_lock_metadata;
+#[cfg(not(target_os = "linux"))]
+use crate::lock::index_lock_holders::scan_platform_holders_bounded;
 /// The one reason a removal may act through:
 /// another account owns the process whose descriptors the kernel refused.
 #[cfg(not(target_os = "linux"))]
@@ -643,8 +643,8 @@ fn nothing_can_write_into(
 /// const empty = { method: 'lease', holders: [], partial: [], unresolvable: [] };
 /// ```
 #[cfg(target_os = "linux")]
-fn empty_evidence() -> crate::lock::index_lock_holders::HolderEvidence {
-    return crate::lock::index_lock_holders::HolderEvidence {
+fn empty_evidence() -> crate::lock::holder_scan_evidence::HolderEvidence {
+    return crate::lock::holder_scan_evidence::HolderEvidence {
         method: "lease",
         holders: Vec::new(),
         partial: Vec::new(),

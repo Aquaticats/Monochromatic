@@ -14,11 +14,11 @@
 //! const notice = await settleUnfilled(add, reason, answer);
 //! ```
 
-use crate::worktree::worktree_add_binding::path_identity;
+use crate::worktree::worktree_add_binding_registration_path::path_identity;
 use crate::worktree_copying::worktree_copy_error::WorktreeCopyError;
 use crate::worktree_copying::worktree_copy_owed_copy_notices::not_finished_notice;
 use crate::worktree_copying::worktree_copy_owed_copy_records::OwedAdd;
-use crate::worktree_copying::worktree_copy_stage_claim::StageClaim;
+use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
 use crate::worktree_copying::worktree_copy_unfilled_record::remember_unfilled_with_answer;
 use std::path::Path;
 
@@ -85,7 +85,7 @@ pub(super) fn settle_unfilled(
     reason: &str,
     another_attempt: crate::worktree_copying::worktree_copy_unfilled_record_second_attempts::AnotherAttempt,
 ) -> Result<Option<String>, WorktreeCopyError> {
-    let identity: Option<crate::subvolume::fs_beneath::ObjectId> =
+    let identity: Option<crate::subvolume::fs_beneath_identity::ObjectId> =
         path_identity(add.destination.as_path());
     // The record comes before the claim is settled, so a command killed between the two leaves the record
     // and the claim that names it: every later command still names this worktree and the reason it is

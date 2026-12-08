@@ -15,10 +15,12 @@ use crate::testing::test_support::{
 };
 use crate::worktree::add_timing::{
     ADD_TIMING_FILE,
-    begin as begin_timing,
     finish as finish_timing,
 };
+use crate::worktree::add_timing_steps::begin as begin_timing;
 use crate::worktree::worktree_clone_conversion_fence::fence_the_clone;
+use crate::worktree::worktree_clone_conversion_size_read_answer::SizeReadBesideTheCheck;
+use crate::worktree::worktree_clone_conversion_size_read_start::start_beside_the_check;
 use crate::worktree::worktree_ladder_run::{
     Ladder,
     Rung,
@@ -797,7 +799,7 @@ fn no_process_wide_slot_holds_the_read_beside_the_check() {
     // The field is read without its blanks, so the type rustfmt puts on the next line reads as the same field.
     let ladder_code: String = ladder.split_whitespace().collect();
     assert!(
-        ladder_code.contains("pub(crate)sizes_beside:Option<crate::worktree::worktree_clone_conversion_size_read::SizeReadBesideTheCheck>"),
+        ladder_code.contains("pub(crate)sizes_beside:Option<crate::worktree::worktree_clone_conversion_size_read_answer::SizeReadBesideTheCheck>"),
         "the add owns its read"
     );
 }
@@ -2133,7 +2135,7 @@ fn a_read_and_the_fence_complete_on_the_current_thread_stand_in() {
             );
             assert_eq!(
                 crate::foundation::lazy_runtime::built_flavor(),
-                Some(crate::foundation::lazy_runtime::BuiltFlavor::CurrentThreadAfterDeadline),
+                Some(crate::foundation::what_a_built_runtime_is::BuiltFlavor::CurrentThreadAfterDeadline),
                 "the process ran on the stand-in"
             );
             remove(root.as_path());

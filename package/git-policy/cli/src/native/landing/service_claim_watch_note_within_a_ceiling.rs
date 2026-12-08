@@ -54,7 +54,7 @@ use crate::foundation::work_awaited_within_a_ceiling::{
     TheAnswerOfAThreadOfWork,
     work_within_reporting,
 };
-use crate::landing::service_claim_watch::note_for_the_next_service;
+use crate::landing::service_claim_watch_writing_a_note::note_for_the_next_service;
 use std::path::{
     Path,
     PathBuf,

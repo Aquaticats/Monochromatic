@@ -35,7 +35,7 @@ use super::check_outcome::{
     unknown,
 };
 use super::removal_plan_checks::RecordedSnapshot;
-use super::zfs_checks::Reading;
+use crate::health::doctor_zfs_route::zfs_checks_reading::Reading;
 use crate::worktree_clone_removal_proof_and_plan::plan_record::PlanSnapshot;
 use crate::worktree_clone_removal_proof_and_plan::plan_words::SnapshotOutcome;
 use crate::worktree_clone_removal_proof_and_plan::removal_inventory::{

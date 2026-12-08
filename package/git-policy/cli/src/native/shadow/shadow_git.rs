@@ -16,17 +16,17 @@
 //! await runShadowGit({ gitPath, shadowPath, args: ['rev-parse', 'HEAD'] });
 //! ```
 
+/// Tree removal.
+use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::remove_tree;
 /// Debug diagnostics.
 use crate::foundation::diagnostic_log::debug;
-/// Tree removal.
-use crate::foundation::private_storage::remove_tree;
 /// The fail-closed recovery failure.
 use crate::transaction::recovery_error::{
     RecoveryError,
     io_failure,
 };
 /// One Git start.
-use crate::transaction::transaction_git::GitRequest;
+use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.

@@ -21,10 +21,8 @@ use crate::testing::test_support::{
     fixture,
     remove,
 };
-use crate::worktree::worktree_convert::{
-    ConvertOptions,
-    convert_worktree,
-};
+use crate::worktree::worktree_convert::convert_worktree;
+use crate::worktree::worktree_convert_verdict_and_options::ConvertOptions;
 use std::cell::Cell;
 use std::path::PathBuf;
 use std::rc::Rc;

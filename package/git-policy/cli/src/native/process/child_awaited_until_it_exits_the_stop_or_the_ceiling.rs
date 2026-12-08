@@ -84,11 +84,11 @@ use crate::process::waiting_for_a_step_the_kernel_holds::{
     HowTheStallEnded,
     until_it_ends_or_the_hold_bound,
 };
-/// The stop of a push,
-/// which a stop of the service asks for.
-use crate::push::bounded_push::stop_push;
 /// The grace a stopped child gets before a task of the runtime collects it.
 use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
+/// The stop of a push,
+/// which a stop of the service asks for.
+use crate::push::stop_of_a_push_and_sweep_of_its_locks::stop_push;
 /// The queue the command's lines go through,
 /// which a wait that lasts hands its line to.
 use std::sync::mpsc::SyncSender;
@@ -326,7 +326,7 @@ pub async fn wait_until_it_exits_the_stop_or_the_ceiling(
             biased;
             () = arm.stop_told() => {
                 stop_push(owned, STOP_GRACE, LockLedger::none()).await;
-                return Err(crate::push::child_watch::ended_by_the_stop(what));
+                return Err(crate::push::child_watch_step_bounds_and_errors::ended_by_the_stop(what));
             }
             finished = owned.wait() => Some(finished?),
             () = sleep(ceilings.usually) => None,
@@ -371,7 +371,11 @@ pub async fn wait_until_it_exits_the_stop_or_the_ceiling(
                     HowTheStallEnded::TheBound => waited = began.elapsed(),
                     HowTheStallEnded::TheStopOfTheService => {
                         stop_push(owned, STOP_GRACE, LockLedger::none()).await;
-                        return Err(crate::push::child_watch::ended_by_the_stop(what));
+                        return Err(
+                            crate::push::child_watch_step_bounds_and_errors::ended_by_the_stop(
+                                what,
+                            ),
+                        );
                     }
                 }
                 Some(stood)

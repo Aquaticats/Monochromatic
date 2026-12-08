@@ -43,10 +43,7 @@ use crate::commit::commit_selection_staging_element_words::{
     names_a_path,
     subtracts_paths,
 };
-/// The failure class and the sentence a refusal keeps,
-/// kept in a file of their own,
-/// re-exported where every caller of it already looks.
-pub use crate::commit::commit_selection_staging_failure::SelectionStagingFailure;
+use crate::commit::commit_selection_staging_failure::SelectionStagingFailure;
 use crate::commit::commit_selection_staging_failure::explain_a_git_failure;
 /// What one selection gives this staging step,
 /// kept in a file of its own,
@@ -65,13 +62,15 @@ use crate::commit::private_index_request::{
     caller_pathspec_request,
 };
 use crate::transaction::transaction_git::{
+    checked_from,
+    run_git,
+    run_git_checked,
+};
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitFailure,
     GitOutput,
     GitRequest,
-    checked_from,
-    run_git,
-    run_git_checked,
 };
 /// `OsString` owns one whole argument.
 use std::ffi::OsString;

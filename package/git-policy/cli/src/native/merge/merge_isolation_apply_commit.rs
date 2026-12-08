@@ -24,7 +24,7 @@ use crate::merge::merge_options::{
     Signing,
 };
 /// One Git command's output.
-use crate::transaction::transaction_git::GitOutput;
+use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
 
 /// What:
 ///  Create the merge commit with its parents in Git's order,

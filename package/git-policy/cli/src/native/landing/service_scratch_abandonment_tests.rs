@@ -70,7 +70,7 @@ fn may_go_by_the_day(path: &Path) -> bool {
         path,
         &metadata,
         SystemTime::now(),
-        crate::foundation::scratch_location::SCRATCH_STALE_AFTER,
+        crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER,
     );
 }
 
@@ -162,7 +162,7 @@ fn a_tree_goes_when_nothing_that_named_it_can_still_read_it() {
     );
     age(
         other.as_path(),
-        crate::foundation::scratch_location::SCRATCH_STALE_AFTER + Duration::from_secs(60),
+        crate::foundation::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER + Duration::from_secs(60),
     );
     assert!(may_go_by_the_day(other.as_path()), "and goes at that age");
     remove(root.as_path());

@@ -16,7 +16,7 @@
 //! settleServiceWork(repo); // returns once no record of the after-commit queue is in flight
 //! ```
 
-use git_policy_cli::landing::work_item::{
+use git_policy_cli::landing::work_item_state_directories_and_claim_names::{
     CLAIMED,
     PENDING,
     RECOVERING,
@@ -205,7 +205,7 @@ pub fn settle_service_work(directory: &Path) {
     let Some(git_dir) = git_directory_of(directory) else {
         return;
     };
-    let work: PathBuf = git_dir.join(git_policy_cli::landing::work_item::WORK_DIRECTORY);
+    let work: PathBuf = git_dir.join(git_policy_cli::landing::work_item_record::WORK_DIRECTORY);
     let began: std::time::Instant = std::time::Instant::now();
     // The flow order alone closes the moves that go forward, and the second sample the ones that go back;
     // the third closes a recovery whose two renames straddle two samples.

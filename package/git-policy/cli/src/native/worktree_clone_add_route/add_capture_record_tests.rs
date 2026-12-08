@@ -4,9 +4,6 @@
 //!  and every shape a reader refuses.
 
 use super::{
-    CAPTURE_FIXED_KEYS,
-    CAPTURE_HEADER,
-    capture_bound,
     encode_capture,
     parse_capture,
 };
@@ -16,6 +13,11 @@ use crate::worktree_clone_add_route::add_capture::{
     CapturedEntry,
     CapturedIndex,
     CapturedKind,
+};
+use crate::worktree_clone_add_route::add_capture_record_bound::{
+    CAPTURE_FIXED_KEYS,
+    CAPTURE_HEADER,
+    capture_bound,
 };
 use crate::worktree_clone_mount_protocol::DatasetGuid;
 use crate::worktree_clone_mount_protocol::request_nonce::RequestNonce;
@@ -206,7 +208,7 @@ fn a_link_without_a_target_and_a_regular_file_with_one_refuse() {
 fn the_bound_grows_with_the_entry_count_and_the_fixed_lines_fit() {
     assert_eq!(
         capture_bound(0),
-        crate::worktree_clone_add_route::add_capture_record::CAPTURE_FIXED_BYTES
+        crate::worktree_clone_add_route::add_capture_record_bound::CAPTURE_FIXED_BYTES
     );
     assert!(capture_bound(10) > capture_bound(9));
     let bytes: Vec<u8> = encode_capture(&a_capture());
@@ -214,7 +216,7 @@ fn the_bound_grows_with_the_entry_count_and_the_fixed_lines_fit() {
         (bytes.len() as u64) <= capture_bound(4),
         "the fixture's record fits its own bound"
     );
-    assert!(capture_bound(4) > crate::worktree_clone_add_route::add_capture_record::CAPTURE_FIXED_BYTES + 4 * crate::worktree_clone_add_route::add_capture_record::CAPTURE_ENTRY_LINE_MAXIMUM_BYTES, "a digest line adds to the bound");
+    assert!(capture_bound(4) > crate::worktree_clone_add_route::add_capture_record_bound::CAPTURE_FIXED_BYTES + 4 * crate::worktree_clone_add_route::add_capture_record_bound::CAPTURE_ENTRY_LINE_MAXIMUM_BYTES, "a digest line adds to the bound");
     assert!(
         capture_bound(0) >= bytes.len() as u64,
         "the fixed part alone is already a generous bound"

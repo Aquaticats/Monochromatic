@@ -5,6 +5,8 @@
 //! The finish as a whole runs through the built executable in `binary_word_merge_finish_tests.rs`.
 
 use super::*;
+use crate::merge::merge_second_pass_finish_words::split_cmdline;
+use crate::merge::merge_second_pass_finish_words::without_conflicts_hint;
 use std::path::PathBuf;
 
 /// Command-line words as operating-system text.
@@ -252,7 +254,7 @@ fn a_todo_list_that_is_a_named_pipe_asks_for_no_editor_at_once() {
     let root: PathBuf = crate::testing::test_support::fixture("finish-todo-named-pipe");
     std::fs::create_dir_all(root.join("rebase-merge")).expect("directory");
     let list: PathBuf = root.join("rebase-merge/git-rebase-todo");
-    crate::subvolume::subvolume_sync_attrs::make_fifo(list.as_path(), 0o600)
+    crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(list.as_path(), 0o600)
         .expect("a named pipe where a todo list goes");
     let inside: PathBuf = root.clone();
     let asked = crate::testing::test_support::finished_within(move || {

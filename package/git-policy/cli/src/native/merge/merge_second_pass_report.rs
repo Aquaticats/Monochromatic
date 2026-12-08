@@ -32,7 +32,7 @@ use crate::safe_file_saving::saving_files_so_a_crash_leaves_no_half_file::paths_
     quoted_path_text,
 };
 use crate::service::client_journal::record_entry_as;
-use crate::service::journald_native::Priority;
+use crate::service::journald_native_the_words_of_one_entry::Priority;
 
 /// Tag used for diagnostics from this module.
 const TAG: &str = "wordMergeReport";

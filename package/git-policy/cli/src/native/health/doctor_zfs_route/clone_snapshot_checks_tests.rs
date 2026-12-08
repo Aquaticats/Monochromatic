@@ -25,7 +25,7 @@ use super::{
 };
 use crate::health::doctor_zfs_route::CheckOutcome;
 use crate::health::doctor_zfs_route::removal_plan_checks::RecordedSnapshot;
-use crate::health::doctor_zfs_route::zfs_checks::Reading;
+use crate::health::doctor_zfs_route::zfs_checks_reading::Reading;
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_mount_protocol::dataset_guid::DatasetGuid;
 use crate::worktree_clone_removal_proof_and_plan::plan_words::SnapshotOutcome;

@@ -17,14 +17,16 @@
 //! ```
 
 use super::{
+    FIRST_ATTACH_MODE,
+    FIRST_ATTACH_NAME,
+    FirstAttachPlace,
+    FirstAttachRefusal,
+};
+use crate::start_probe::first_attach_record_text::{
     ATTACHED,
     FINISHED,
     FIRST_ATTACH_KIND,
-    FIRST_ATTACH_MODE,
-    FIRST_ATTACH_NAME,
     FirstAttachOutcome,
-    FirstAttachPlace,
-    FirstAttachRefusal,
     REFUSED,
     STARTED,
     outcome_record,

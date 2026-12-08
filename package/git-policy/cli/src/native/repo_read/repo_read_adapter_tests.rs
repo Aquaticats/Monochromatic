@@ -1,7 +1,7 @@
 //! Controls for the layout report the invocation capture records.
 
 use super::*;
-use crate::repo_read::repo_read_layout::ObjectFormat;
+use crate::repo_read::repo_read_object_format::ObjectFormat;
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
 

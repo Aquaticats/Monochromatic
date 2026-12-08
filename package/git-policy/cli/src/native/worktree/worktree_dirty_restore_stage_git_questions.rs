@@ -13,10 +13,10 @@
 //! const carried = listedIgnored({ context, target, stage }); // throws the reason
 //! ```
 
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git::run_git;
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
-    run_git,
 };
 use crate::worktree::worktree_ladder_target::{
     Target,

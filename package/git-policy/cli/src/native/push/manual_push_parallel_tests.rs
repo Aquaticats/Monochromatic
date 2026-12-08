@@ -6,10 +6,8 @@
 
 use super::*;
 use crate::foundation::parallel_budget::HostResources;
-use crate::push::manual_push_probe::{
-    MOST_CONCURRENT_LOCAL_QUERIES,
-    probe_manual_push_updates_on,
-};
+use crate::push::manual_push_probe::probe_manual_push_updates_on;
+use crate::push::manual_push_update_and_query_limits::MOST_CONCURRENT_LOCAL_QUERIES;
 use crate::testing::test_support::{
     fixture,
     git,
@@ -329,7 +327,7 @@ fn no_more_than_the_specified_number_of_updates_are_read_at_once() {
 #[test]
 fn local_queries_run_as_many_at_once_as_the_measured_gain_allows() {
     assert_eq!(
-        crate::push::manual_push_probe::MOST_CONCURRENT_LOCAL_QUERIES,
-        crate::push::manual_push_probe::LOCAL_QUERY_GAIN_STOPS_AT
+        crate::push::manual_push_update_and_query_limits::MOST_CONCURRENT_LOCAL_QUERIES,
+        crate::push::manual_push_update_and_query_limits::LOCAL_QUERY_GAIN_STOPS_AT
     );
 }

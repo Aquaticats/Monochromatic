@@ -25,11 +25,11 @@ use crate::worktree_copying::worktree_copy_error::{
     failure_with_cause,
     raw_failure,
 };
-use crate::worktree_copying::worktree_copy_journal::{
+use crate::worktree_copying::worktree_copy_private_path::{
     Role,
     assert_private_path,
 };
-use crate::worktree_copying::worktree_copy_selection::STAGE_PREFIX;
+use crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX;
 use std::path::{
     Path,
     PathBuf,

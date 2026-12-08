@@ -1,6 +1,13 @@
 //! Controls for the scan of processes that use a directory or a file.
 
 use super::*;
+use crate::process::descriptor_of_a_process_that_may_hold_the_file::descriptor_is_file;
+use crate::process::descriptor_of_a_process_that_may_hold_the_file::descriptor_is_file_with;
+use crate::process::descriptor_of_a_process_that_may_hold_the_file::mounted_descriptor_is_file;
+use crate::process::process_use_targets_and_answers::PROCESS_SCAN_CEILING;
+use crate::process::process_use_targets_and_answers::Unread;
+use crate::process::process_use_targets_and_answers::UseScan;
+use crate::process::process_use_targets_and_answers::UseTarget;
 use crate::testing::test_support::{
     fixture,
     remove,
@@ -481,13 +488,15 @@ fn a_record_past_the_bound_is_a_file_that_may_be_held() {
 fn read_the_link(
     process: &Path,
     fd: &std::ffi::OsStr,
-) -> std::io::Result<crate::process::open_file_of_a_descriptor::OpenedFile> {
+) -> std::io::Result<crate::process::the_file_a_descriptor_holds_open::OpenedFile> {
     use std::os::unix::fs::MetadataExt as _;
     let opened: std::fs::Metadata = std::fs::metadata(process.join("fd").join(fd))?;
-    return Ok(crate::process::open_file_of_a_descriptor::OpenedFile {
-        device: opened.dev(),
-        inode: opened.ino(),
-    });
+    return Ok(
+        crate::process::the_file_a_descriptor_holds_open::OpenedFile {
+            device: opened.dev(),
+            inode: opened.ino(),
+        },
+    );
 }
 
 /// A scan that reached the moment it was given says it did not finish,

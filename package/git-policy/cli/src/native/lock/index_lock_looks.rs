@@ -19,7 +19,7 @@
 //! ```
 
 /// The place of the lock.
-use crate::landing::service_index_lock::lock_path_of;
+use crate::landing::the_names_of_the_index_lock::lock_path_of;
 /// Evidence about the holder of a lock:
 /// the two records a look reads,
 /// and the words they are reported in.

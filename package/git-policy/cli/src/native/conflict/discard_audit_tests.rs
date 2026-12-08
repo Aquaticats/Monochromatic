@@ -19,7 +19,6 @@
 /// its line and the place.
 use super::{
     AUDIT_FILE,
-    AuditOutcome,
     AuditRecord,
     DecidedForm,
     audit_line,
@@ -32,7 +31,8 @@ use crate::command::command_test_support::{
     os_arguments,
     remove,
 };
-use crate::command::rule_linked_worktree::GuardedCommand;
+use crate::command::the_guarded_commands::GuardedCommand;
+use crate::conflict::discard_audit_record::AuditOutcome;
 use crate::worktree::worktree_identity::WorktreeIdentity;
 use std::path::{
     Path,
@@ -77,7 +77,10 @@ fn the_line_states_who_ran_what_where_and_what_was_decided() {
         value["time"], "2023-11-14T22:13:20.123Z",
         "the time in the form every other record uses"
     );
-    assert_eq!(value["release"], crate::service::service_protocol::RELEASE);
+    assert_eq!(
+        value["release"],
+        crate::service::service_protocol_messages_and_name_checks::RELEASE
+    );
     assert_eq!(
         value["gitDir"], "/r/.git/worktrees/w",
         "the worktree's own Git directory, which the kind word does not name"

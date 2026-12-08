@@ -23,14 +23,16 @@
 use super::{
     Platform,
     RealGitNotFound,
-    RecordedGit,
     ResolutionInputs,
-    ResolvedGit,
     SearchedCandidate,
     process_resolution_inputs,
-    resolve_real_git,
 };
 use crate::invocation::real_git_candidate::CandidateKind;
+use crate::invocation::real_git_resolution::{
+    RecordedGit,
+    ResolvedGit,
+    resolve_real_git,
+};
 use crate::testing::test_support::{
     executable,
     fixture,

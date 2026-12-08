@@ -21,7 +21,6 @@
 
 use crate::foundation::kept_names_in_the_git_directories::settle_kept_names;
 use crate::repo_read::git_metadata::{
-    MetadataOutput,
     read_stopped_text,
     run_metadata_git,
 };
@@ -31,6 +30,7 @@ use crate::repo_read::repo_read_layout::{
     read_layout,
 };
 use crate::repo_read::repository_location::RepositoryLocation;
+use crate::repo_read::the_output_a_captured_query_gives::MetadataOutput;
 use std::ffi::OsString;
 use std::path::{
     Path,

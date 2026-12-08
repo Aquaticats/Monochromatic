@@ -17,7 +17,7 @@
 //! interface WorkHandlers { push(items: WorkItem[]): Verdict; pushAwaiting(items: WorkItem[]): Promise<Verdict>; /* ...one pair per kind... */ }
 //! ```
 
-use crate::landing::work_item::WorkItem;
+use crate::landing::work_item_record::WorkItem;
 
 /// What a handler came to.
 #[derive(Clone, Debug, Eq, PartialEq)]

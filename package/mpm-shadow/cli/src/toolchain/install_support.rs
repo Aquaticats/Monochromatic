@@ -48,6 +48,9 @@ mod the_execute_bits_of_unpacked_files;
 /// the run that turns an ended program into its own failure,
 /// and the long sentence a question ended at its deadline becomes.
 mod the_failure_a_run_becomes;
+/// The controls that every step that sentence prints is one carried out on a fixture plan and lock.
+#[cfg(test)]
+mod the_steps_the_refusal_prints_tests;
 /// The name a link is written under while its write is between its two steps,
 /// and what that name says about the install that holds it.
 mod the_temporary_link_of_an_installer;

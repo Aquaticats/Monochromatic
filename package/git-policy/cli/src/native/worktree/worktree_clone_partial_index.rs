@@ -41,7 +41,7 @@ use crate::index::index_full_write::{
 };
 use crate::index::index_stat::StatData;
 use crate::repo_read::repo_read_tree::FlatEntry;
-use crate::subvolume::subvolume_index::{
+use crate::subvolume::subvolume_index_rewrite_contract::{
     StatFields,
     StoredStat,
 };

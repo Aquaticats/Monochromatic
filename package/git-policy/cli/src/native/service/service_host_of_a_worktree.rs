@@ -114,7 +114,7 @@ impl ServiceHost {
     ///  once,
     /// from the two session facts the environment gave.
     pub(crate) fn server(&self) -> ServerToStart {
-        let address: crate::service::service_server::Bind =
+        let address: crate::service::service_server_socket_binding::Bind =
             crate::service::service_address_of_a_worktree::socket_address_of(
                 self.runtime_dir.as_path(),
                 self.instance.as_str(),

@@ -25,7 +25,7 @@ use super::zfs_sweep_guest::{
     zfs_ok,
 };
 use git_policy_cli::worktree_clone_binding_record::registration_home::plans_folder;
-use git_policy_cli::worktree_clone_unmount::user_cache_pin::{
+use git_policy_cli::worktree_clone_unmount::user_cache_pin_record::{
     UserCachePin,
     write_pin,
 };

@@ -32,17 +32,17 @@ use crate::foundation::diagnostic_log::{
     warn,
 };
 /// The record of the commit's scratch directory.
-use crate::service::service_protocol::Cleanup;
+use crate::service::service_protocol_messages_and_name_checks::Cleanup;
 /// Scratch repository commands.
 use crate::shadow::shadow_git::shadow_request;
 /// The fail-closed recovery failure,
 /// for the listing that cannot be read.
 use crate::transaction::recovery_files::read_optional;
+use crate::transaction::transaction_git::run_git;
 /// Running real Git.
-use crate::transaction::transaction_git::{
+use crate::transaction::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
-    run_git,
 };
 /// Borrowed filesystem paths.
 use std::path::{

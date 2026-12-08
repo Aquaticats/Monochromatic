@@ -5,6 +5,10 @@
 //! and the clean arguments.
 
 use super::*;
+use crate::repair::package_repair_cargo_build_state_plan::BuildStatePlan;
+use crate::repair::package_repair_cargo_build_state_plan::StateFacts;
+use crate::repair::package_repair_cargo_build_state_plan::plan_build_state;
+use crate::repair::package_repair_cargo_clean_arguments::clean_arguments;
 use crate::repair::package_repair_cargo_one_workspace::repair_workspace_awaiting;
 use crate::repair::package_repair_cargo_workspaces::{
     MANIFEST,
@@ -12,7 +16,7 @@ use crate::repair::package_repair_cargo_workspaces::{
     parse_metadata,
     read_workspace,
 };
-use crate::repair::package_repair_command::ToolLimits;
+use crate::repair::package_repair_command_answers::ToolLimits;
 use crate::repair::package_repair_step_times::StepTimesMeasured;
 use crate::testing::test_support::{
     fixture,
@@ -514,7 +518,7 @@ fn a_build_directory_the_copy_carried_is_moved_aside_before_the_add_answers() {
     );
     assert_eq!(
         staged,
-        crate::repair::package_repair_prewarm_job::staging_of(entry.to.as_path()),
+        crate::repair::package_repair_prewarm_job::names::staging_of(entry.to.as_path()),
         "the state waits beside the build directory it was taken from"
     );
     let exclude: String = std::fs::read_to_string(git_directory.join("info/exclude"))

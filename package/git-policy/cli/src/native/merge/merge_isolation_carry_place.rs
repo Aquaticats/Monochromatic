@@ -56,7 +56,7 @@ use crate::merge::merge_isolation_changes::worktree_path;
 /// The private name a take and a kept entry are given.
 use crate::merge::merge_isolation_take_aside_names::aside_name;
 /// The Git context a read and a write take.
-use crate::transaction::transaction_git::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 /// A place in the worktree,
 /// and the private name beside it.
 use std::path::{

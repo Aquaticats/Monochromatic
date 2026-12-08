@@ -45,32 +45,25 @@ use crate::landing::held_commit_record::{
 };
 use crate::landing::held_commit_replay::value_now;
 use crate::landing::held_commit_settle_carrying_the_change::carry;
+use crate::landing::held_commit_settle_outcomes::Settled;
 use crate::landing::held_commit_settle_the_intent_of_a_batch::{
     finished_of,
     intent_of,
     landed_below,
 };
+use crate::landing::held_commit_settle_what_stands_in_the_way::Clearing;
 use crate::landing::held_commit_settle_what_stands_in_the_way::readiness;
 use crate::landing::held_commit_settle_what_the_move_owes::{
     finish,
     finish_a_moved_branch,
     index_lock_of,
 };
-use crate::service::service_journal::Intent;
-use crate::transaction::transaction_git::GitContext;
+use crate::service::service_journal_intent_text_and_parse::Intent;
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
 use std::path::{
     Path,
     PathBuf,
 };
-
-/// What became of one held commit,
-/// and the words the service writes about it:
-/// both live beside the settlement (`held_commit_settle_outcomes.rs`).
-pub use crate::landing::held_commit_settle_outcomes::Settled;
-
-/// Whether a settlement may remove a reference lock that the judgement proves stale,
-/// which every caller names through this file.
-pub use crate::landing::held_commit_settle_what_stands_in_the_way::Clearing;
 
 /// How many times the settlement reads the branch again when another writer moved it.
 const ATTEMPTS: usize = 3;
@@ -207,7 +200,7 @@ fn one_for(
     };
     // The entries are installed under Git's index lock, taken before the branch moves and before the index file is recorded, so
     //  nothing can stage between that look and the installation (`index_lock_of`).
-    let mut lock: Option<crate::landing::service_index_lock::IndexLock> =
+    let mut lock: Option<crate::landing::service_index_hold::IndexLock> =
         index_lock_of(held, &intent);
     // A control settles the same record from inside this instant, which is where two commands that read the record and
     //  decide at once are (`held_commit_settle_tests.rs`).
@@ -236,7 +229,9 @@ fn one_for(
             return finish_a_moved_branch(git, held, &intent, current.as_str(), lock.take());
         }
         let unborn: bool = current.is_empty()
-            && crate::service::service_protocol::is_zero_object(intent.old.as_str());
+            && crate::service::service_protocol_messages_and_name_checks::is_zero_object(
+                intent.old.as_str(),
+            );
         let (written, commit): (Intent, String) = if current == intent.old || unborn {
             (intent.clone(), intent.new.clone())
         } else {

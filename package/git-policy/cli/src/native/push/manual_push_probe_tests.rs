@@ -12,6 +12,9 @@ use crate::push::manual_push_porcelain::{
     PorcelainUpdate,
     RemoteBefore,
 };
+use crate::push::manual_push_probe_confirmation::confirm_group;
+use crate::push::manual_push_update_and_query_limits::MEASURED_WHOLE_HISTORY_QUERY;
+use crate::push::manual_push_update_and_query_limits::PushUpdate;
 use crate::testing::test_support::{
     fixture,
     git,
@@ -715,7 +718,7 @@ fn only_a_remote_name_needs_the_push_url_query() {
         "the destination is still confirmed: {typed}"
     );
     assert!(
-        typed.contains(crate::push::manual_push_probe::ALL_HEADS_PATTERN),
+        typed.contains(crate::push::manual_push_probe_confirmation::ALL_HEADS_PATTERN),
         "the one confirmation reads the branch heads the upload plan asks about: {typed}"
     );
     let named: String = starts_after("origin");

@@ -28,7 +28,7 @@
 /// ```ts
 /// import { positionNotice, unplacedNotice } from './service-messages.ts';
 /// ```
-use crate::landing::service_messages::{
+use crate::landing::service_messages_of_a_wait_for_the_service::{
     position_notice,
     unplaced_notice,
 };

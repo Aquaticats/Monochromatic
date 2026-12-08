@@ -39,20 +39,18 @@ use crate::repo_read::repo_read_tree::{
     FlatEntry,
     MODE_GITLINK,
 };
-use crate::subvolume::fs_beneath::{
-    entry_metadata_at,
-    open_root,
-    plain_components,
-};
 use crate::subvolume::fs_beneath_directory_chain::DirectoryChain;
-use crate::worktree::worktree_clean::{
+use crate::subvolume::fs_beneath_entries::entry_metadata_at;
+use crate::subvolume::fs_beneath_names::plain_components;
+use crate::subvolume::fs_beneath_open::open_root;
+use crate::worktree::worktree_clean_stat_verdicts::ASSUME_VALID;
+use crate::worktree::worktree_clean_stat_verdicts::{
     CleanRefusal,
     CleanRefusalKind,
     StatEntry,
     StatVerdict,
     metadata_verdict,
 };
-use crate::worktree::worktree_clean_stat_verdicts::ASSUME_VALID;
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;

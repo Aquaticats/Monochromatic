@@ -4,10 +4,8 @@
 //! and that no link is ever followed.
 
 use super::*;
-use crate::subvolume::fs_beneath::{
-    identity_at,
-    open_root,
-};
+use crate::subvolume::fs_beneath_identity::identity_at;
+use crate::subvolume::fs_beneath_open::open_root;
 use crate::subvolume::fs_btrfs_ioctl::{
     snapshot_create_at,
     subvolume_create_at,
@@ -132,17 +130,27 @@ fn a_very_deep_chain_of_directories_is_removed() {
     let root: PathBuf = fixture("trash-remove-deep");
     let held: std::fs::File = open_root(root.as_path()).expect("root");
     let mut current: std::fs::File = held.try_clone().expect("clone");
-    crate::subvolume::fs_beneath::make_directory_at(&current, std::ffi::OsStr::new("top"), 0o755)
-        .expect("top");
+    crate::subvolume::fs_beneath_entries::make_directory_at(
+        &current,
+        std::ffi::OsStr::new("top"),
+        0o755,
+    )
+    .expect("top");
     current =
-        crate::subvolume::fs_beneath::open_directory_at(&current, std::ffi::OsStr::new("top"))
+        crate::subvolume::fs_beneath_open::open_directory_at(&current, std::ffi::OsStr::new("top"))
             .expect("open top");
     for _ in 0..300 {
-        crate::subvolume::fs_beneath::make_directory_at(&current, std::ffi::OsStr::new("d"), 0o755)
-            .expect("level");
-        current =
-            crate::subvolume::fs_beneath::open_directory_at(&current, std::ffi::OsStr::new("d"))
-                .expect("open level");
+        crate::subvolume::fs_beneath_entries::make_directory_at(
+            &current,
+            std::ffi::OsStr::new("d"),
+            0o755,
+        )
+        .expect("level");
+        current = crate::subvolume::fs_beneath_open::open_directory_at(
+            &current,
+            std::ffi::OsStr::new("d"),
+        )
+        .expect("open level");
     }
     drop(current);
     assert_eq!(

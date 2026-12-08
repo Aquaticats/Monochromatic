@@ -29,9 +29,13 @@ use crate::foundation::path_bytes_in_records::{
     hex_of_path,
     text_in_one_line,
 };
-use crate::worktree::worktree_add_binding::{
+use crate::worktree::worktree_add_binding_record::{
     OwedCopy,
     planned_record_with,
+};
+use crate::worktree_copying::worktree_copy_atomic_write::{
+    write_atomic,
+    write_atomic_unsynced,
 };
 use crate::worktree_copying::worktree_copy_error::{
     WorktreeCopyError,
@@ -41,25 +45,21 @@ use crate::worktree_copying::worktree_copy_error::{
 use crate::worktree_copying::worktree_copy_journal::{
     ensure_journal_root,
     journal_root,
-    write_atomic,
-    write_atomic_unsynced,
 };
 use crate::worktree_copying::worktree_copy_owner::{
     CopyOwner,
     current_copy_owner,
 };
-use crate::worktree_copying::worktree_copy_selection::{
-    STAGE_PREFIX,
-    by_js_order,
-};
+use crate::worktree_copying::worktree_copy_repository_path::by_js_order;
 use crate::worktree_copying::worktree_copy_stage::new_stage_container;
 pub(crate) use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::COMPLETE_SUFFIX;
-pub use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
+use crate::worktree_copying::worktree_copy_stage_claim_held_by_a_command::StageClaim;
 use crate::worktree_copying::worktree_copy_stage_claim_record::{
     CONTAINER_HEX_PREFIX,
     OWNER_LINE_PREFIX,
 };
 use crate::worktree_copying::worktree_copy_stage_maker_record::record_stage_maker;
+use crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX;
 use std::path::{
     Path,
     PathBuf,
@@ -68,7 +68,8 @@ use std::path::{
 // The sidecar reads this name through `use super::*`, and the steps that take a binding now live in
 // `worktree_copy_stage_claim_held_by_a_command.rs`, so the name stays here for the test build alone.
 #[cfg(test)]
-use crate::worktree::worktree_add_binding::Binding;
+#[cfg(test)]
+use crate::worktree::worktree_add_binding_record::Binding;
 
 /// What:
 ///  The suffix of a stage claim file.

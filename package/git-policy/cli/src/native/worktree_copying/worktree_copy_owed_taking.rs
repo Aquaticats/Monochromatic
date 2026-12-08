@@ -114,7 +114,7 @@ fn by_mark_name(
     left: &str,
     right: &str,
 ) -> std::cmp::Ordering {
-    return crate::worktree_copying::worktree_copy_selection::js_order(left, right);
+    return crate::worktree_copying::worktree_copy_repository_path::js_order(left, right);
 }
 
 /// What:

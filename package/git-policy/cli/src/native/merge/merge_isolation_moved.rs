@@ -41,8 +41,7 @@ use crate::merge::merge_isolation_index_reading::{
 };
 /// The intent record.
 use crate::merge::merge_isolation_journal::MergeIntent;
-/// The shared steps of recovery.
-use crate::merge::merge_isolation_recovery_cleanup::an_installed_merge_behind_a_held_index;
+use crate::merge::merge_isolation_recovery_install::install_entries_awaiting;
 use crate::merge::merge_isolation_recovery_place::RecoveryPlace;
 use crate::merge::merge_isolation_recovery_record::{
     IndexHeldAt,
@@ -50,14 +49,15 @@ use crate::merge::merge_isolation_recovery_record::{
     MergeRecoveryAction,
     MergeRefusal,
 };
+/// The shared steps of recovery.
+use crate::merge::merge_isolation_recovery_refusals::an_installed_merge_behind_a_held_index;
 use crate::merge::merge_isolation_recovery_steps::{
     index_holds_the_merge_awaiting,
-    install_entries_awaiting,
-    judge_changes_awaiting,
     merge_changes_awaiting,
-    put_back_stranded_takes_awaiting,
     remove_record,
 };
+use crate::merge::merge_isolation_take_asides::put_back_stranded_takes_awaiting;
+use crate::merge::merge_isolation_the_merges_paths_judged::judge_changes_awaiting;
 use crate::merge::merge_isolation_the_merges_paths_judged::{
     Judged,
     Standing,
@@ -65,9 +65,9 @@ use crate::merge::merge_isolation_the_merges_paths_judged::{
 /// The fail-closed recovery failure,
 /// and the refusal that says whether the merge began.
 use crate::transaction::recovery_error::RecoveryError;
-/// Running real Git.
-use crate::transaction::transaction_git::GitRequest;
 use crate::transaction::transaction_git_awaiting::run_git_checked_awaiting;
+/// Running real Git.
+use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
 /// The maps of records a settling asks by path.
 use std::collections::HashMap;
 /// `Path` is a borrowed filesystem path.

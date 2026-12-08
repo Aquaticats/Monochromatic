@@ -19,6 +19,8 @@
 use super::{
     install_payload_free_panic_hook,
     panic_notice,
+};
+use crate::foundation::call_catching_panics::{
     panics_are_expected_here,
     while_panics_are_expected,
 };

@@ -17,6 +17,9 @@ use crate::invocation::wrapper_controls::{
     no_controls,
 };
 use crate::landing::service_commit_args::parse_service_commit;
+use crate::landing::service_message_the_identity::Built;
+use crate::landing::service_message_the_identity::identity;
+use crate::landing::service_message_the_identity::identity_awaiting;
 use crate::testing::test_support::{
     fixture,
     git,

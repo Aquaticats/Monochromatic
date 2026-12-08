@@ -25,7 +25,7 @@
 //! carriesOwnMarker(text); isOwnUnitFile(path); removeSettled(path)
 //! ```
 
-use crate::landing::service_messages::ClientFailure;
+use crate::landing::service_messages_the_failures_a_person_can_meet::ClientFailure;
 use std::path::{
     Path,
     PathBuf,
@@ -155,6 +155,6 @@ fn record_path(
     instance: &str,
 ) -> PathBuf {
     return runtime_unit_dir(runtime_dir)
-        .join(crate::service::service_files_of_a_stopped_instance::NOTES_FOLDER)
+        .join(crate::service::service_files_of_a_stopped_instance_note_beside_socket::NOTES_FOLDER)
         .join(format!("{instance}{LOADED_TEXTS_ENDING}"));
 }

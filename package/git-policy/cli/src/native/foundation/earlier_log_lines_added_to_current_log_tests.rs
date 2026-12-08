@@ -22,6 +22,7 @@ use crate::foundation::earlier_log_lines_journal_held_and_recorded::{
     journal_text,
     parse_journal,
 };
+use crate::foundation::the_lines_of_a_log_compared_and_appended::LogFold;
 use crate::foundation::wrapper_names_old_and_new::COMMIT_TIMING_LOG;
 /// Starting a control's body in a child of its own,
 /// for the controls whose subject is the one lock of a fold.

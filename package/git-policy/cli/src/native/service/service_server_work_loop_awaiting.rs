@@ -38,10 +38,8 @@ use crate::landing::service_claim_watch::{
     LOOK_AGAIN_AFTER,
 };
 use crate::landing::service_retry::RetrySchedule;
-use crate::landing::service_work::{
-    GitHandlers,
-    Wake,
-};
+use crate::landing::service_work_git_handlers::GitHandlers;
+use crate::landing::service_work_kinds_and_a_wake::Wake;
 use crate::landing::service_work_run_round::run_round_awaiting;
 use crate::landing::service_work_slow_lane::SlowLane;
 use crate::process::stop_of_the_service_noticed_by_its_children::is_stopping;

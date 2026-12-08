@@ -7,6 +7,8 @@ use crate::foundation::current_step_record::{
     CurrentStepRecord,
     detail,
 };
+use crate::service::service_busy_answers_and_name_checks::EarlyAnswer;
+use crate::service::service_busy_answers_and_name_checks::GroupAdmission;
 use crate::service::service_busy_answers_and_name_checks::{
     LONGEST_ID,
     WITHDRAWN,
@@ -591,24 +593,25 @@ fn record_landed(
     seq: u64,
     id: &str,
 ) {
-    let intent: crate::service::service_journal::Intent = crate::service::service_journal::Intent {
-        seq,
-        repository: std::path::PathBuf::from("/repo"),
-        common_dir: std::path::PathBuf::from("/repo/.git"),
-        reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
-        old: "0".repeat(40),
-        new: "1".repeat(40),
-        ids: vec![String::from(id)],
-        commits: vec!["1".repeat(40)],
-        holders: vec![String::new()],
-        paths: Vec::new(),
-        derived: false,
-        cleanup: None,
-        index: std::path::PathBuf::from("/repo/.git/index"),
-        git_dir: std::path::PathBuf::from("/repo/.git"),
-        transports: Vec::new(),
-        staging_index: None,
-    };
+    let intent: crate::service::service_journal_intent_text_and_parse::Intent =
+        crate::service::service_journal_intent_text_and_parse::Intent {
+            seq,
+            repository: std::path::PathBuf::from("/repo"),
+            common_dir: std::path::PathBuf::from("/repo/.git"),
+            reference: crate::foundation::ref_name::RefName::from_text("refs/heads/main"),
+            old: "0".repeat(40),
+            new: "1".repeat(40),
+            ids: vec![String::from(id)],
+            commits: vec!["1".repeat(40)],
+            holders: vec![String::new()],
+            paths: Vec::new(),
+            derived: false,
+            cleanup: None,
+            index: std::path::PathBuf::from("/repo/.git/index"),
+            git_dir: std::path::PathBuf::from("/repo/.git"),
+            transports: Vec::new(),
+            staging_index: None,
+        };
     crate::service::service_journal::write_intent(journal, &intent).expect("the intent");
     crate::service::service_journal::mark_done(journal, seq).expect("the batch is done");
 }

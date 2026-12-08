@@ -55,18 +55,16 @@ use crate::push::auto_push_reconcile_plan::{
     Reconcile,
     wording_of,
 };
+use crate::push::manual_push_probe::probe_manual_push_updates;
+/// The destination and object names the push would send.
+use crate::push::manual_push_update_and_query_limits::PushUpdate;
 /// The coordinator's Git,
 /// its read-only query runner,
 /// the attempt a push ended in,
 /// and its error type.
-use crate::push::auto_push_single_flight::{
+use crate::push::one_push_attempt_and_its_failure::{
     PushAttempt,
     SingleFlightError,
-};
-/// The destination and object names the push would send.
-use crate::push::manual_push_probe::{
-    PushUpdate,
-    probe_manual_push_updates,
 };
 /// The command that pushes the merge through this process's own gates.
 use crate::push::stacked_merge_push::gated_merge_push;
@@ -266,7 +264,7 @@ fn before_the_integration(
     // ```
     let branch_ref: Option<String> = Some(update.remote_ref.clone());
     let plan = Reconcile {
-        destination: crate::push::auto_push_destination::Destination {
+        destination: crate::push::auto_push_destination_settings::Destination {
             remote: update.remote_name.clone(),
             merge_ref: update.remote_ref.clone(),
         },

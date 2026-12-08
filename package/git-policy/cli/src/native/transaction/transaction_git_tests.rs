@@ -20,6 +20,11 @@ use crate::testing::test_support::{
     repository,
     while_test_lives,
 };
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::transaction::transaction_git_request_and_reply_types::GitFailure;
+use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
+use crate::transaction::transaction_git_request_and_reply_types::GitRequest;
+use crate::transaction::transaction_git_request_and_reply_types::command_text;
 use crate::transaction::transaction_git_step_rerun_and_end_rules::{
     is_branch_write,
     is_side_ref_write,
@@ -1342,7 +1347,7 @@ fn a_merge_that_does_not_return_gives_the_not_known_error_and_is_left_running() 
         cell.set(None);
     });
     assert!(
-        crate::push::child_watch::is_not_known(&failure),
+        crate::push::child_watch_step_bounds_and_errors::is_not_known(&failure),
         "{failure}"
     );
     assert!(
@@ -1789,7 +1794,7 @@ fn a_side_ref_write_that_hangs_on_the_landing_thread_is_left_running_after_a_bou
         .expect("the landing thread came back from a hung side-ref write");
     let failure = outcome.expect_err("it stopped waiting");
     assert!(
-        crate::push::child_watch::is_not_known(&failure),
+        crate::push::child_watch_step_bounds_and_errors::is_not_known(&failure),
         "{failure}"
     );
     assert!(started.exists());

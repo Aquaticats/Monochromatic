@@ -37,10 +37,8 @@ use super::staging_folder_name::{
     staging_folder_name,
     staging_record_name,
 };
-use crate::subvolume::fs_beneath::{
-    open_directory_at,
-    remove_at,
-};
+use crate::subvolume::fs_beneath_entries::remove_at;
+use crate::subvolume::fs_beneath_open::open_directory_at;
 use crate::subvolume::fs_mount_options::MountFacts;
 use crate::worktree_clone_mount_protocol::DatasetGuid;
 use std::ffi::OsString;
@@ -342,11 +340,12 @@ fn release_the_claim(
 /// ```
 pub fn create_the_staging_folder(
     home: &Path,
-    pin: &crate::worktree_clone_unmount::user_cache_pin::UserCachePin,
+    pin: &crate::worktree_clone_unmount::user_cache_pin_record::UserCachePin,
     guid: DatasetGuid,
 ) -> Result<bool, String> {
-    let cache: std::fs::File = crate::worktree_clone_unmount::user_cache_pin::open_cache(home)
-        .map_err(|refusal| return refusal.message())?;
+    let cache: std::fs::File =
+        crate::worktree_clone_unmount::user_cache_pin_home_and_cache::open_cache(home)
+            .map_err(|refusal| return refusal.message())?;
     crate::worktree_clone_unmount::user_cache_pin::check_live_pin(&cache, pin)
         .map_err(|refusal| return refusal.message())?;
     return make_staging_folder(&cache, guid);
@@ -367,7 +366,7 @@ pub fn create_the_staging_folder(
 /// const cache = theAccountCache(home);
 /// ```
 pub fn the_account_cache(home: &Path) -> Result<std::fs::File, String> {
-    return crate::worktree_clone_unmount::user_cache_pin::open_cache(home)
+    return crate::worktree_clone_unmount::user_cache_pin_home_and_cache::open_cache(home)
         .map_err(|refusal| return refusal.message());
 }
 
@@ -394,7 +393,7 @@ pub fn make_staging_folder(
 ) -> Result<bool, String> {
     let name: OsString = OsString::from(staging_folder_name(guid));
     let made: std::io::Result<bool> =
-        crate::subvolume::fs_beneath::make_directory_at(cache, name.as_os_str(), 0o700);
+        crate::subvolume::fs_beneath_entries::make_directory_at(cache, name.as_os_str(), 0o700);
     return match made {
         Ok(made_now) => Ok(made_now),
         Err(error) => {

@@ -15,15 +15,8 @@
 
 /// The renderer,
 ///  its event types and the names it prints.
-use super::{
-    FindingEvent,
-    FindingLocation,
-    PolicyEvent,
-    WARN_UNSAFE_CODE,
-    event_blocks,
-    render_policy_event,
-    render_policy_events,
-};
+use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::{FindingEvent, FindingLocation, PolicyEvent, WARN_UNSAFE_CODE, event_blocks};
+use super::{render_policy_event, render_policy_events};
 use crate::running_every_check_in_order::running_policies_and_settling_their_corrections::messages_as_json_lines::EngineFailureCode;
 use crate::testing::test_support::strip_hint_fields;
 
@@ -43,7 +36,7 @@ fn a_hinted_event_carries_the_hint_as_its_own_field() {
         0,
         &PolicyEvent::EngineFailure {
             code: EngineFailureCode::FixCycle,
-            hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::EngineFailureHint::OfCode,
+            hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::OfCode,
             message: String::from("cycle"),
             trigger: None,
             policy: None,
@@ -178,7 +171,7 @@ fn engine_failure_prints_optional_fields_in_order() {
             0,
             &PolicyEvent::EngineFailure {
                 code: EngineFailureCode::CoreIncomplete,
-                hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::EngineFailureHint::OfCode,
+                hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::OfCode,
                 message: String::from("transform failed"),
                 trigger: None,
                 policy: None,
@@ -193,7 +186,7 @@ fn engine_failure_prints_optional_fields_in_order() {
             7,
             &PolicyEvent::EngineFailure {
                 code: EngineFailureCode::ContentUnavailable,
-                hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::EngineFailureHint::OfCode,
+                hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::OfCode,
                 message: String::from("unreadable"),
                 trigger: Some(Trigger::DirectFix),
                 policy: Some(PolicyId::LinkedWorktreeOnly),
@@ -229,7 +222,7 @@ fn engine_failure_prints_optional_fields_in_order() {
             0,
             &PolicyEvent::EngineFailure {
                 code: EngineFailureCode::FixCycle,
-                hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::EngineFailureHint::OfCode,
+                hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::OfCode,
                 message: String::from("m"),
                 trigger,
                 policy,
@@ -369,7 +362,7 @@ fn only_errors_and_core_findings_block() {
     }));
     assert!(!event_blocks(&PolicyEvent::EngineFailure {
         code: EngineFailureCode::CoreIncomplete,
-        hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::EngineFailureHint::OfCode,
+        hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::OfCode,
         message: String::from("m"),
         trigger: None,
         policy: None,
@@ -416,7 +409,7 @@ fn an_engine_failure_about_a_name_that_is_not_utf8_adds_path_bytes() {
             1,
             &PolicyEvent::EngineFailure {
                 code: EngineFailureCode::WhatMakesAPolicyCheckIncomplete,
-                hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::EngineFailureHint::OfCode,
+                hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::OfCode,
                 message: String::from("m"),
                 trigger: Some(Trigger::DirectCheck),
                 policy: Some(PolicyId::MarkdownAutofix),
@@ -478,7 +471,7 @@ fn a_fix_summary_lists_every_path_s_bytes_once_one_is_not_utf8() {
 /// and one that chose none renders no hint.
 #[test]
 fn an_engine_failure_renders_the_hint_it_chose() {
-    let render = |hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::EngineFailureHint| -> String {
+    let render = |hint: crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint| -> String {
         return render_policy_events(
             0,
             &[PolicyEvent::EngineFailure {
@@ -491,9 +484,9 @@ fn an_engine_failure_renders_the_hint_it_chose() {
             }],
         );
     };
-    let of_code: String = render(crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::EngineFailureHint::OfCode);
+    let of_code: String = render(crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::OfCode);
     assert!(of_code.contains("\"hint\":"), "{of_code}");
-    let chosen: String = render(crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::EngineFailureHint::Chosen(
+    let chosen: String = render(crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::Chosen(
         Some("Hint: run it again."),
     ));
     assert!(
@@ -504,7 +497,7 @@ fn an_engine_failure_renders_the_hint_it_chose() {
         !chosen.contains("not in this clone"),
         "the code's hint must not follow a chosen one: {chosen}"
     );
-    let withheld: String = render(crate::running_every_check_in_order::running_policies_and_settling_their_corrections::events_of_a_policy_pass::EngineFailureHint::Chosen(
+    let withheld: String = render(crate::running_every_check_in_order::running_policies_and_settling_their_corrections::policy_events_kinds::EngineFailureHint::Chosen(
         None,
     ));
     assert!(!withheld.contains("\"hint\""), "{withheld}");

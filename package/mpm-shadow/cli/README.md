@@ -476,16 +476,68 @@ or a Java major line such as `21`).
   `options.asset` (a glob with `*`) settles it,
   for example `"asset": "harper-cli-*"` for a release that ships two programs.
 - A platform with no matching asset is left out of the lock
-  and fails at `install` with a refusal naming the platform and the steps that settle it:
-  name a version in the plan's request whose release carries a build that platform can take,
-  then run the `update` the refusal prints and install again;
-  or install the program there by a step that reads no artifact row
-  (its own installer,
-  the system package manager,
-  or a plan request that installs it from a package registry).
-  An `options.asset` glob cannot help here:
-  it narrows which asset names are considered,
-  and cannot give a platform a name the release does not carry.
+  and fails at `install` with a refusal naming the platform,
+  the rule that left the row out,
+  and the steps that settle it.
+  A name is dropped when it is a checksum,
+  a signature,
+  a metadata file,
+  an installer package,
+  a script,
+  a baseline build,
+  a debug build,
+  a source or documentation bundle,
+  a profile-guided build,
+  or an extras bundle,
+  when it says another operating system or CPU,
+  and,
+  unless an `options.asset` pattern matches it,
+  when it says a GPU build.
+  For a platform the lock records,
+  the refusal prints `update <id>` alone,
+  which re-reads a request that names a range.
+  It prints a version step as well.
+  Write the release's tag,
+  as it is written or with a leading `v`,
+  into that entry's `request` in the plan file the refusal names,
+  which pins every platform that reads the plan,
+  and then run `update <id>` and `install`.
+  A package-registry request ends the refusal only when it is set on that entry's `request` and `route` together,
+  and its `bins` name the programs the new request's package holds.
+  `cargo:` with `cargo-binstall` is printed on every arm.
+  `cargo binstall` places the crate itself,
+  so it needs only `cargo` and `cargo-binstall` on `PATH`.
+  Each manager form starts the plan's own manager row:
+  `npm:` starts `pnpm`,
+  `pipx:` starts `uv`,
+  and `go:` starts `go`.
+  A form is printed only where the plan declares that row,
+  where the lock holds a row of it for the platform,
+  and where its route reads that row.
+  The refusal names the row a form needs instead,
+  and where that row has no artifact for the platform,
+  it says that row's own install is refused too.
+  Deleting the entry ends the refusal,
+  and a platform the lock never records gets one more step:
+  set the entry's `os` to a family list that platform is not in,
+  for example `"os": ["linux"]` on a macOS host,
+  or delete the entry,
+  and the next install writes the lock without it.
+  Neither a program placed by its own installer or by the system package manager
+  nor a new entry added beside the refused one ends it.
+  `options.asset` narrows the names the chooser may pick from:
+  it lets a GPU build's name through,
+  and a pattern of your own that matches none of the release's names takes every name away,
+  so it cannot give a platform a name the release does not carry.
+  On a platform the lock never records,
+  no name a pattern matches gives that platform a row at all.
+- A tool this repository publishes gets one more line.
+  Its crates are never compiled from a `cargo:` request,
+  so the step is `cargo build --release --target <target>` for the platform's target in the crate's own folder,
+  and a release of it carries a `musl` archive only where a build job of
+  `.github/workflows/cargo-publish.yml` lists a `musl` target.
+  That build gives the machine the program and does not end the refusal by itself:
+  the entry stays refused until it is edited or deleted.
 - The version is the tag without its `v` or `name-v` prefix.
 - `options.tagPrefix` picks one program's releases in a repository that tags several
   (this repository tags `monochromatic-mpm-shadow-v0.2.0`,
@@ -536,18 +588,32 @@ or a Java major line such as `21`).
 
 - A downloaded tool is recorded for the four Linux platforms only
   (the repository's Linux-only stopgap).
-  Every other platform has no row for it:
+  Every other platform has no row for it.
+  Two of them are hosts this crate runs on,
   macOS,
-  Windows,
   and a Linux CPU those four do not name.
-  `install` there prints the refusal that names the platform and one step:
-  an install that reads no artifact row.
-  It names no version step,
-  because no plan and no release can give that platform a row.
+  A third,
+  Windows,
+  is no host at all,
+  because the crate's `shadow_identity` module is `std::os::unix`.
+  `install` there prints the refusal that names the platform and the steps that end it:
+  a `cargo:` request set on that entry's `request` and `route` together,
+  the entry deleted,
+  or the entry's `os` set to a family list that platform is not in.
+  It names no version step and no `update`,
+  because no plan and no release can give that platform a row,
+  and it prints no `npm:` form,
+  no `pipx:` form,
+  and no `go:` form,
+  because each of those starts a row of the plan.
+  Such a row's own install has no artifact for that platform.
   A platform the lock does record,
   whose release carries nothing that platform can take,
-  is the other case:
-  there the refusal names the version step as well.
+  is the other case.
+  There the refusal names the rules that left the row out,
+  the `update` that re-reads a range request,
+  the version step,
+  and the two plan edits as well.
 - Zig,
   Go,
   Node,

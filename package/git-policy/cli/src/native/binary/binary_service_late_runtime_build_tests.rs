@@ -32,7 +32,7 @@ use super::support::{
     service_log,
     start_fixture_service,
 };
-use git_policy_cli::foundation::lazy_runtime::SLOW_BUILD_VARIABLE;
+use git_policy_cli::foundation::the_build_of_the_process_runtime::SLOW_BUILD_VARIABLE;
 use std::path::PathBuf;
 
 /// The pause the build of the service's runtime is given:

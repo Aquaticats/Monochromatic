@@ -42,7 +42,7 @@ use crate::worktree::worktree_ladder_test_support::{
     tracked,
     tracked_above_the_mean_edge,
 };
-use crate::worktree::worktree_slow_route::SlowRoute;
+use crate::worktree::worktree_slow_route_words::SlowRoute;
 use crate::worktree_copying::worktree_copy::GitStep;
 use crate::worktree_copying::worktree_copy_stage_claim::stage_claims_exist;
 use std::path::{
@@ -93,7 +93,7 @@ fn chosen(
     repo: &Path,
 ) -> (Ladder, serde_json::Value) {
     let common: PathBuf = repo.join(".git");
-    crate::worktree::add_timing::begin(common.clone(), true);
+    crate::worktree::add_timing_steps::begin(common.clone(), true);
     let ladder: Ladder = begin_ladder(Some(plan), &git_context(), &main_identity(repo));
     crate::worktree::add_timing::finish(0);
     let text: String =
@@ -120,7 +120,10 @@ fn the_clone_rung_cannot_run(
     repo: &Path,
     plan: &AddPlan,
 ) -> Option<String> {
-    return crate::worktree::worktree_snapshot_source::clone_refusal(&main_identity(repo), plan);
+    return crate::worktree::worktree_snapshot_source_cheap_refusals::clone_refusal(
+        &main_identity(repo),
+        plan,
+    );
 }
 
 /// What:

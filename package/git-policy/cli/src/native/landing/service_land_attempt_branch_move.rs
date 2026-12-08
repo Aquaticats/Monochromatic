@@ -23,8 +23,8 @@ use crate::landing::service_land_hold_a_batch::{
     DropTheBatch,
     end_a_batch_the_write_never_started,
 };
-use crate::service::service_protocol::FailureCode;
-use crate::transaction::transaction_git::GitOutput;
+use crate::service::service_protocol_messages_and_name_checks::FailureCode;
+use crate::transaction::transaction_git_request_and_reply_types::GitOutput;
 use std::time::Instant;
 
 /// What:

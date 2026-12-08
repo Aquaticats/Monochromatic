@@ -31,8 +31,6 @@ use crate::landing::service_index_found::{
     WaitNotes,
     describe_lock,
 };
-/// The words a wait's ceiling line says becomes of the commit.
-pub use crate::landing::service_index_holder_look::COMMIT_WITHDRAWN;
 /// What one look at the held lock proved,
 /// the words it answered with,
 /// and the one look that reads Git's evidence about the holder.
@@ -78,6 +76,9 @@ use crate::landing::the_names_of_the_index_lock::{
     notice_every,
     storage_failure,
 };
+/// The holders one walk of the process table reported,
+///  which this file keeps for the look that follows the removal.
+use crate::lock::holder_scan_evidence::HolderEvidence;
 /// The walk of the process table one look makes,
 ///  with the answers it gave.
 use crate::lock::index_lock_evidence::HoldersWalk;
@@ -86,10 +87,7 @@ use crate::lock::index_lock_evidence_words::{
     ceiling_line,
     unproven_removal_advice,
 };
-/// The holders one walk of the process table reported,
-///  which this file keeps for the look that follows the removal.
-use crate::lock::index_lock_holders::HolderEvidence;
-use crate::service::service_protocol::FailureCode;
+use crate::service::service_protocol_messages_and_name_checks::FailureCode;
 use std::path::Path;
 use std::time::{
     Duration,

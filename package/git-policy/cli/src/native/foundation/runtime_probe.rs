@@ -18,10 +18,12 @@
 
 use crate::foundation::blocking_job::run_blocking_job;
 use crate::foundation::lazy_runtime::{
-    BuiltFlavor,
-    RuntimeError,
     built_flavor,
     run_on_runtime,
+};
+use crate::foundation::what_a_built_runtime_is::{
+    BuiltFlavor,
+    RuntimeError,
 };
 use std::ffi::OsString;
 

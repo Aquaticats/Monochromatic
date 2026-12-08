@@ -116,7 +116,7 @@ pub(crate) fn hold_journal(path: &Path) -> std::io::Result<Option<HeldJournal>> 
             .write(true)
             .create(true)
             .truncate(false)
-            .mode(crate::foundation::private_storage::PRIVATE_FILE_MODE)
+            .mode(crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::PRIVATE_FILE_MODE)
             .custom_flags(libc::O_NOFOLLOW)
             .open(path)?;
         // SAFETY: the descriptor is open for the call.

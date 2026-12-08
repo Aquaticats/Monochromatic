@@ -15,7 +15,12 @@ use crate::worktree_copying::worktree_copy_manifest::{
     EntryKind,
     stamp_of,
 };
+use crate::worktree_copying::worktree_copy_stage_file_copying::copy_file_exclusive;
+use crate::worktree_copying::worktree_copy_stage_file_copying::copy_file_exclusive_with;
+use crate::worktree_copying::worktree_copy_stage_file_copying::create_private_tree;
+use crate::worktree_copying::worktree_copy_stage_file_copying::try_clone;
 use crate::worktree_copying::worktree_copy_stage_leaf_copying::*;
+use crate::worktree_copying::worktree_copy_stage_snapshot::StagedSnapshot;
 
 /// A source with ignored files,
 /// a symbolic link,

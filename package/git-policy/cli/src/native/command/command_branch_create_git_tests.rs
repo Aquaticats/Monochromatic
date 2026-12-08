@@ -26,7 +26,7 @@ use crate::command::command_checkout_table::{
     CHECKOUT_TABLE,
     SWITCH_TABLE,
 };
-use crate::command::command_options::OptionError;
+use crate::command::command_options_types::OptionError;
 use crate::command::command_test_cases::{
     across_workers,
     copy_tree,

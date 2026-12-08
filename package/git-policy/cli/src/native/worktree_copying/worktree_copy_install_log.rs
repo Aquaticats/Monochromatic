@@ -23,15 +23,15 @@ use crate::worktree_copying::worktree_copy_error::{
     raw_failure_of,
 };
 use crate::worktree_copying::worktree_copy_install_entry::InstalledPath;
-use crate::worktree_copying::worktree_copy_journal::{
-    Role,
-    assert_private_path,
-};
 use crate::worktree_copying::worktree_copy_journal_encoding_and_validation::{
     encode_installed_entry,
     installed_entry,
 };
-use crate::worktree_copying::worktree_copy_selection::assert_safe_repository_path;
+use crate::worktree_copying::worktree_copy_private_path::{
+    Role,
+    assert_private_path,
+};
+use crate::worktree_copying::worktree_copy_repository_path::assert_safe_repository_path;
 use std::io::Write;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{

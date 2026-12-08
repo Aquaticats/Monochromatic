@@ -17,8 +17,8 @@
 
 use crate::foundation::diagnostic_log::warn;
 use crate::foundation::parallel_budget::HostResources;
-use crate::transaction::transaction_git::GitContext;
-use crate::worktree::add_timing::{
+use crate::transaction::transaction_git_request_and_reply_types::GitContext;
+use crate::worktree::add_timing_steps::{
     begin_step,
     end_step,
 };
@@ -93,12 +93,12 @@ pub(super) fn serve_clones(
     bound: &Bound,
     run_git: &mut dyn GitRunner,
     context: &GitContext,
-    entries: Option<Vec<crate::worktree::worktree_clean::StatEntry>>,
+    entries: Option<Vec<crate::worktree::worktree_clean_stat_verdicts::StatEntry>>,
 ) -> Result<String, String> {
     verify_association(bound)?;
     let target: Target = prepare_target(source, plan, context, bound)?;
     let (created, decided, pending): (
-        Vec<crate::worktree::worktree_clone::Created>,
+        Vec<crate::worktree::worktree_clone_paths::Created>,
         crate::worktree::worktree_clone_conversion_fence::Fence,
         Option<PendingIndex>,
     ) = clone_with_the_fence((
@@ -161,14 +161,14 @@ pub(super) fn serve_clones(
         let write_entered: bool = begin_step("writeConversions");
         let written: Result<(), String> = match pending.as_ref().map(|held| return held.path_in()) {
             Some(index) => {
-                crate::worktree::worktree_clone_conversion_fence::checkout_index_through_the_index_at(
+                crate::worktree::worktree_clone_conversion_fence_write::checkout_index_through_the_index_at(
                     (target.admin.as_path(), plan.destination.as_path(), context),
                     index,
                     decided.git_writes.as_slice(),
                     source.clean.hash_length,
                 )
             }
-            None => crate::worktree::worktree_clone_conversion_fence::write_through_git(
+            None => crate::worktree::worktree_clone_conversion_fence_write::write_through_git(
                 target.admin.as_path(),
                 plan.destination.as_path(),
                 context,
@@ -222,11 +222,11 @@ pub(super) fn clone_with_the_fence(
         &Path,
         &Bound,
         &GitContext,
-        Option<Vec<crate::worktree::worktree_clean::StatEntry>>,
+        Option<Vec<crate::worktree::worktree_clean_stat_verdicts::StatEntry>>,
     )
 ) -> Result<
     (
-        Vec<crate::worktree::worktree_clone::Created>,
+        Vec<crate::worktree::worktree_clone_paths::Created>,
         crate::worktree::worktree_clone_conversion_fence::Fence,
         Option<PendingIndex>,
     ),
