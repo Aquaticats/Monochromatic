@@ -7085,8 +7085,8 @@
         "log_generations_kept_to_a_bound"
       ],
       "log_lines_appended_without_a_lock": [
-        "text-time-and-log-line-formats",
-        "lines_printed_for_the_person",
+        "safe-file-saving",
+        "saving_files_so_a_crash_leaves_no_half_file",
         "log_lines_appended_without_a_lock"
       ],
       "loss_names": [
