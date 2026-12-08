@@ -7654,6 +7654,38 @@ its folder's files go to one target folder,
 so it moves whole,
 and whether its code leaves the index is a change of its own.
 
+### Round 7: two placements of test files the records named no place for
+
+Decided by the coordinating session at 2026-12-08T00:45:21-05:00,
+under the owner's "Make decisions yourself until after the split.",
+with the owner's veto open.
+
+A dry run of the tool that moves folders over every source folder of `main`,
+taken again by a read-only round on 2026-12-08,
+sorted what the tool refuses for want of a placement.
+Three briefs take it:
+the tool finds a subject for every test module the way the tree names it
+(the files of the built program's two test targets,
+and the test modules a folder's index declares);
+five files the move of the `policy/` folder left with no row get theirs,
+and sixteen planning rows whose file is gone leave the placements for a list of their own,
+each with the commit that shows why;
+and the source guards get one target folder.
+The round left two choices to the session.
+
+- The source guards' folder,
+  `native/source_guard`,
+  goes whole to one target folder of the program named `checking_the_source_tree_against_the_rules`.
+  The round ranked that name first of three:
+  it says what the folder's files do in the words the plan's own names use,
+  where the other two named a kind of file or needed the word "ledger" explained.
+- `native/candidate/candidate_consumer_tests.rs` goes to `scanning_those_bytes_for_forbidden_strings`,
+  beside the findings it checks.
+  Its folder's other files go to two target folders,
+  and no record named one for it;
+  the round ranked a folder of its own last,
+  as a name and two rows for one file.
+
 ### Round 9's real size: the folder loop, and the group level the move must create
 
 Decided by the coordinating session at 2026-12-07T22:39:43-05:00,

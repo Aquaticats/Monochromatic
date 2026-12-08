@@ -261,6 +261,13 @@ Entries of one folder the map does not hold:
   the stand-in that records each start,
   and the fixtures a control builds its repository with.
 
+A name not yet in the file,
+decided at 2026-12-08T00:45:21-05:00 for a round that is written and waits:
+
+- `checking_the_source_tree_against_the_rules`:
+  the one target folder of the source guards (`native/source_guard`),
+  the tests that read the crate's own source tree and fail when it breaks a rule.
+
 One folder moved between groups:
 the check of a setup left its own entry for the group `the_doctor_report_of_your_setup`.
 The nine library names are spelled as folders with underscores for hyphens;
