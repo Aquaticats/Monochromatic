@@ -1399,7 +1399,6 @@ dependencies = [
  "sha1",
  "sha2",
  "similar",
- "sysinfo",
  "tempfile",
  "tokio",
  "tower-service",
