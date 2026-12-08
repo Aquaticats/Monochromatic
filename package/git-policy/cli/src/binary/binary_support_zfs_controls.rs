@@ -47,9 +47,10 @@ use std::path::{
 use std::time::Duration;
 
 /// How long one fixture tool this file starts may take before the wait ends it:
-/// the supervisor's own wall-clock backstop, the bound `TIME_BOUND_SECONDS` states
-/// (`binary_supervisor_limits.rs`, `SHARED.backstop`), which only a command that is both
-/// not idle and not burning the processor ever reaches.
+/// the supervisor's own wall-clock backstop,
+/// the value `TIME_BOUND_SECONDS` states
+/// (`binary_supervisor_limits.rs`),
+/// which only a command that is both not idle and not burning the processor reaches.
 const COMMAND_CEILING: Duration = super::supervisor_limits::SHARED.backstop;
 
 /// The hostname of the throwaway guest whose datasets the arms may change.

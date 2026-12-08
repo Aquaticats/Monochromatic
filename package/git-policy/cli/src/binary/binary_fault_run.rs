@@ -71,9 +71,10 @@ use std::time::{
 pub(super) const STRAGGLER_SECONDS: u64 = 30;
 
 /// How long a watched wrapper may run before this control ends it whatever its tree shows:
-/// the supervisor's own wall-clock backstop, the bound `TIME_BOUND_SECONDS` states
-/// (`binary_supervisor_limits.rs`, `SHARED.backstop`), which only a command that is both
-/// not idle and not burning the processor ever reaches.
+/// the supervisor's own wall-clock backstop,
+/// the value `TIME_BOUND_SECONDS` states
+/// (`binary_supervisor_limits.rs`),
+/// which only a command that is both not idle and not burning the processor reaches.
 const WRAPPER_BACKSTOP: Duration = super::supervisor_limits::SHARED.backstop;
 
 /// How long a watched wrapper's process tree may show no sign of work before its group is ended:

@@ -63,8 +63,9 @@ use std::process::{
 use std::time::Duration;
 
 /// How long one query of real Git this fixture runs may take before the wait ends it:
-/// the seconds `NATIVE_GIT_BOUND_SECONDS` states (`binary_support_program_names_and_time_bound.rs`),
-/// which are the supervisor's own wall-clock backstop (`binary_supervisor_limits.rs`, `SHARED.backstop`).
+/// the seconds `NATIVE_GIT_BOUND_SECONDS` states,
+/// which are the supervisor's own wall-clock backstop
+/// (`binary_supervisor_limits.rs`).
 const GIT_CEILING: Duration = super::supervisor_limits::SHARED.backstop;
 
 /// Where one arm's slot and clone stand.

@@ -68,7 +68,8 @@ const PATIENCE_SECONDS: u64 = 300;
 /// which ended the command with `SIGKILL` and hid what the commit came to.
 const HELD_BOUND_SECONDS: u64 = 600;
 
-/// The held commit's bound in the type a wait takes, read from `HELD_BOUND_SECONDS`,
+/// The held commit's bound in the type a wait takes,
+/// read from `HELD_BOUND_SECONDS`,
 /// whose doc above gives the measurement it rests on.
 const HELD_BOUND: Duration = Duration::from_secs(HELD_BOUND_SECONDS);
 
