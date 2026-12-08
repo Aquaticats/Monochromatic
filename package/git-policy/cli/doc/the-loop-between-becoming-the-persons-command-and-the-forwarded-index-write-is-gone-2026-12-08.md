@@ -97,33 +97,44 @@ and `invocation/entry.rs` keeps the four writes it has to the other two files of
 
 ## The reading after
 
-`mise run //package/git-policy/cli:split:loops` on the round's tip exits 1,
+The reading below is of the round's tip with `origin/main`'s `50f3eba596` merged,
+which is the first lift of the crate split,
+and of `origin/main`'s own `50f3eba596` beside it,
+read twice from the same commit's command.
+
+`mise run //package/git-policy/cli:split:loops` exits 1 on both,
 because the four-file loop between `foundation` and `landing` files stands,
-and it prints:
+and on the round's tip it prints:
 
 ```text
-loops between files: 1 of two or more, holding 4 of the 2579 release files
+loops between files: 1 of two or more, holding 4 of the 2565 release files
   file loop 1: 4 files and 10 uses; foundation/a_private_scratch_folder_and_the_stale_entries_a_sweep_removes.rs, foundation/scratch_location.rs, foundation/wrapper_names_old_and_new.rs, ...
 ```
 
-The 3-file loop above is not among them,
-the 4-file one holds the same four files it held at the base,
-and no loop appears here that the base does not hold.
+`main`'s own reading prints `2 of two or more, holding 7 of the 2565 release files`,
+and its second loop is exactly the 3-file loop above.
+So the 3-file loop is not among the loops of the round's tip,
+the 4-file one holds the same four files on both,
+and no loop appears on the round's tip that `main` does not hold.
 
-The rest of the reading is equal on the base and on the tip:
+The rest of the reading is equal on the two trees:
+`4564` source files read,
 one loop between target folders,
-holding 111 of the 126 folders the placement data gives the release files;
+holding 111 of the 125 folders the placement data gives the release files;
 one loop between groups,
 holding 35 groups of that data;
-74 pairs of target folders that use each other;
+73 pairs of target folders that use each other;
 78 release files no placement row covers;
-and `24625` uses followed.
+and `24545` uses followed.
+The one count that differs is `pathsWritten`,
+`29723` on `main` and `29725` on the round's tip,
+which is the `ThePersonsEnding` name the step now writes.
 
 The word that ends a pair moves for eighteen pairs,
 and each of the eighteen holds `cli/what_happens_when_you_type_a_command`:
-`CODE` before and `ROW` after,
-so the tree reads `CODE ends 1` and `ROW ends 73`,
-where the base read `CODE ends 19` and `ROW ends 55`.
+`CODE` on `main` and `ROW` on the round's tip,
+so the round's tip reads `CODE ends 1` and `ROW ends 72`,
+where `main` reads `CODE ends 19` and `ROW ends 54`.
 The command reads a pair `CODE` when two of its files stand in one loop between files
 (the rule `pairsOf` of `bin/the-crate-split-loops-folder-pairs.ts`),
 so every mutual pair of that folder read `CODE` while this loop stood inside it,
