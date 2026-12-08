@@ -4,6 +4,8 @@
 //! and a lock no clean touched must not be written again.
 
 use super::*;
+#[cfg(test)]
+use crate::repair::package_repair_cargo_lock_names::DISPLACED_DIRECTORY;
 use crate::repair::package_repair_cargo_lock_names::LOCK_FILE;
 #[cfg(test)]
 use crate::repair::package_repair_cargo_lock_names::STAGING_SUFFIX;
@@ -17,6 +19,9 @@ use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
+/// The extension trait that adds a mode to a path's permissions, which the two controls below set.
+#[cfg(test)]
+use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 
 /// The bytes the checkout left,
@@ -691,5 +696,199 @@ fn a_lock_written_after_the_reading_stays_as_the_person_wrote_it() {
         words.contains(kept.display().to_string().as_str()),
         "{words}: the line names where the checked-out lock is kept"
     );
+    remove(root.as_path());
+}
+
+/// The mode the wrapper's policy gives every private folder it creates:
+/// the account that made it may read,
+/// write and search it,
+/// and nobody else may do any of the three (`0700` written in octal).
+/// Why:
+///  A control reads the folder a copy makes against the policy itself,
+///  which is a number of its own here rather than the constant the copy is written with,
+///  so a mode that drifted on both sides at once is still a finding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_WRAPPERS_PRIVATE_FOLDER_MODE = 0o700;
+/// ```
+const THE_WRAPPERS_PRIVATE_FOLDER_MODE: u32 = 0o700;
+
+/// The mode this control gives the Git directory before it asks for a copy:
+/// the account may do all three,
+/// the account's group may read and search it,
+/// and everyone else may do nothing (the `0751` of a folder made for a service to read).
+/// Why:
+///  It is deliberately not the private mode,
+///  so the control can tell a copy that leaves a folder it did not make alone from one that changes every folder on its way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_GIT_DIRECTORYS_OWN_MODE = 0o751;
+/// ```
+const THE_GIT_DIRECTORYS_OWN_MODE: u32 = 0o751;
+
+/// The mask of the nine permission bits a mode is read through:
+/// three for the account,
+/// three for the account's group and three for everyone else (`0777` in octal).
+/// Why:
+///  The number the system keeps for a mode also says what kind of entry the path is,
+///  so a control that compares modes has to cut it to these nine bits first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_NINE_PERMISSION_BITS = 0o777;
+/// ```
+const THE_NINE_PERMISSION_BITS: u32 = 0o777;
+
+/// The mode of a folder that no read permission stands on:
+/// the account may write into it and search it,
+/// and may not read it (`0300` in octal).
+/// Why:
+///  A handle can be got on a folder only with read permission,
+///  so this is the one state a host of a single filesystem can put the copy's flush step in at will,
+///  and a file can still be written into such a folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_FOLDER_NO_READ_PERMISSION_STANDS_ON = 0o300;
+/// ```
+const A_FOLDER_NO_READ_PERMISSION_STANDS_ON: u32 = 0o300;
+
+/// What:
+///  The permission bits of the folder at `path`,
+///  with the bits that say what kind of entry it is left out.
+/// Why:
+///  A folder's mode is what a control can read after the fact,
+///  and the standard library hands it with the entry's kind in the same number.
+///  `THE_NINE_PERMISSION_BITS` is the mask of the nine permission bits,
+///  the three of the account and the three each of the group and everyone else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const modeOf = (path: string) => statSync(path).mode & 0o777;
+/// ```
+fn mode_of(path: &Path) -> u32 {
+    // What: `metadata` reads what is on the disk now; `permissions().mode()` is the number the system keeps, and
+    //  `& THE_NINE_PERMISSION_BITS` cuts it to the nine permission bits.
+    // Why: a control compares a mode, so the file-kind bits in the same number would make every comparison fail.
+    // In TS: `return statSync(path).mode & 0o777;`
+    return std::fs::metadata(path)
+        .expect("the folder the copy made")
+        .permissions()
+        .mode()
+        & THE_NINE_PERMISSION_BITS;
+}
+
+/// What:
+///  A copy's folder is created with the wrapper's private mode,
+///  at every level the copy creates,
+/// and a folder the copy did not create keeps the mode its own maker gave it.
+/// Why:
+///  The bytes a clean displaced are a record of what that clean found,
+///  so the folder they are kept in must be the account's own,
+///  and the call that makes it hands the mode to the system's own creation rather than changing a mode afterwards.
+///  The Git directory stands under the worktree and is made before any copy is,
+///  so its mode is the one this control sets and reads back,
+///  which is what proves the copy's call changed no mode it did not create.
+#[test]
+fn a_kept_copy_makes_its_folder_private_and_leaves_a_folder_it_did_not_make_alone() {
+    let root: PathBuf = fixture("cargo-lock-the-copys-folder-mode");
+    let lock: PathBuf = root.join(LOCK_FILE);
+    let git_dir: PathBuf = git_directory(root.as_path());
+    std::fs::create_dir(git_dir.as_path()).expect("the Git directory");
+    // The Git directory is the control's own, so it carries a mode nothing but the control could have set.
+    std::fs::set_permissions(
+        git_dir.as_path(),
+        std::fs::Permissions::from_mode(THE_GIT_DIRECTORYS_OWN_MODE),
+    )
+    .expect("a mode of the control's own on the Git directory");
+    let parent_mode: u32 = mode_of(git_dir.as_path());
+    std::fs::write(lock.as_path(), CHECKED_OUT).expect("the checked-out lock");
+    let kept: PathBuf = keep_the_bytes(
+        git_dir.as_path(),
+        lock.as_path(),
+        ANOTHER_COMMAND,
+        write_exclusively_in_a_control,
+    )
+    .expect("the bytes that stood there are kept");
+    let copies: PathBuf = copies_directory(git_dir.as_path(), lock.as_path());
+    assert_eq!(
+        mode_of(copies.as_path()),
+        THE_WRAPPERS_PRIVATE_FOLDER_MODE,
+        "the folder the copy's own bytes stand in is private to the account"
+    );
+    assert_eq!(
+        mode_of(git_dir.join(DISPLACED_DIRECTORY).as_path()),
+        THE_WRAPPERS_PRIVATE_FOLDER_MODE,
+        "the repair's folder under the Git directory is private to the account too, and the copy made it as well"
+    );
+    assert_eq!(
+        mode_of(git_dir.as_path()),
+        parent_mode,
+        "the Git directory stood there before the copy, and a folder the copy did not make keeps its own mode"
+    );
+    assert_eq!(
+        std::fs::read(kept.as_path()).expect("the kept bytes"),
+        ANOTHER_COMMAND,
+        "the whole copy is there once the call answers"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A copy whose folder cannot be flushed is refused,
+///  and the bytes it wrote into it are there when the refusal is read.
+/// Why:
+///  Making the folder's entries durable is the step that runs after a copy's bytes are written and before the
+///  caller is told the copy is there,
+///  so a refusal of that step is answered with the folder's name and the file it wrote is already on the disk;
+///  a copy that answered without that step would leave the bytes in a file whose name a power cut may lose.
+///  A folder no read permission stands on cannot be opened for a handle, which is the flush's own first step,
+///  while a file can still be written into it;
+///  that reaches the step under test on a host of one filesystem, where no fault of the disk reaches it at will.
+///  A copy whose bytes were written and whose folder flush failed keeps its file,
+///  because the bytes are what no other place holds.
+#[test]
+fn a_copy_whose_folder_cannot_be_flushed_is_refused_after_its_bytes_are_written() {
+    let root: PathBuf = fixture("cargo-lock-the-folder-flush-refused");
+    let lock: PathBuf = root.join(LOCK_FILE);
+    let git_dir: PathBuf = git_directory(root.as_path());
+    let copies: PathBuf = copies_directory(git_dir.as_path(), lock.as_path());
+    std::fs::create_dir_all(copies.as_path()).expect("the folder a copy of this lock goes in");
+    // No read permission for the account is a folder that no handle can be got on, and one a file can still go into.
+    std::fs::set_permissions(
+        copies.as_path(),
+        std::fs::Permissions::from_mode(A_FOLDER_NO_READ_PERMISSION_STANDS_ON),
+    )
+    .expect("a folder no read permission stands on");
+    std::fs::write(lock.as_path(), CHECKED_OUT).expect("the checked-out lock");
+    let said: Result<PathBuf, String> = keep_the_bytes(
+        git_dir.as_path(),
+        lock.as_path(),
+        ANOTHER_COMMAND,
+        write_exclusively_in_a_control,
+    );
+    let reason: String =
+        said.expect_err("a folder that cannot be opened for its flush is a refusal");
+    assert!(
+        reason.contains(copies.display().to_string().as_str()),
+        "the line names the folder that could not be made durable: {reason}"
+    );
+    assert!(
+        reason.contains("could not be made durable"),
+        "the line says which step refused: {reason}"
+    );
+    assert_eq!(
+        std::fs::read(copies.join(LOCK_FILE)).expect("the copy written before the flush"),
+        ANOTHER_COMMAND,
+        "the bytes were written before the folder's flush was asked, so the copy that was refused is on the disk"
+    );
+    // The control puts the mode back so this folder can be read and the fixture removed.
+    std::fs::set_permissions(
+        copies.as_path(),
+        std::fs::Permissions::from_mode(THE_WRAPPERS_PRIVATE_FOLDER_MODE),
+    )
+    .expect("the mode the control can remove the fixture through");
     remove(root.as_path());
 }
