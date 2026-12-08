@@ -179,6 +179,7 @@ const FIXTURE_CONFIGURATION = `[
  */
 const FIXTURE_PLACEMENT_ROWS: Readonly<Record<string, readonly [string, string, string]>> = {
   shared: [FIXTURE_LIBRARY, PLACED_LIBRARY_FOLDER, 'shared',],
+  shared_by_a_test: [TEST_FOLDERS_LIBRARY, 'handing_out_folders', 'shared_by_a_test',],
   one_module: ['cli', PLACED_PROGRAM_FOLDER, 'one_module',],
   another_module: ['cli', CHECK_FOLDER, 'another_module',],
   every_test_wait_is_bounded: ['cli', CHECK_FOLDER, 'every_test_wait_is_bounded',],
@@ -458,6 +459,15 @@ index-item src/native/invocation/relay/mod.rs private-use-std::ffi::OsString
 const FIXTURE_FOLDER_RULE = `# The folder, link and file-list findings the allow list tolerates.
 # A round that writes a folder's real list deletes its line here.
 `;
+
+/**
+ The folder under the crate's source tree where the fixture's ledger files stand, which round 12 counts the entries of.
+
+ The ledger is one file for each source folder, so the round reads the folder rather than a file named for the whole
+ ledger, and a fixture that held one file would prove neither that the second file is read nor that a folder holding none
+ reads done.
+ */
+const LEDGER_FOLDER_PATH = `package/git-policy/cli/src/${OTHER_PROGRAM_GROUP}/${CHECK_FOLDER}/test_waits_not_yet_bounded`;
 
 /**
  The fixture's ledger of unbounded waits: notes and no entry, which is round 12 read done.
@@ -1366,6 +1376,47 @@ await describe({
     },),
 
     //endregion The unplanted fixture
+
+    //region The ledger folder round 12 reads
+
+    it({
+      name: 'round 12 counts the entries of every file of the ledger folder and names each file that holds one',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The readings of a copy whose ledger folder holds one entry in each of two files.
+         */
+        const readings = await withPlantedTree({
+          name: 'split-left-round-12-two-ledgers-',
+          plant: async function twoLedgers(root) {
+            await writeFixtureFile({
+              root,
+              path: `${LEDGER_FOLDER_PATH}/one_folder.txt`,
+              text: `${FIXTURE_WAIT_LEDGER}one_module.rs|thing|wait_with_output|the round that mends it has not run\n`,
+            },);
+            await writeFixtureFile({
+              root,
+              path: `${LEDGER_FOLDER_PATH}/another_folder.txt`,
+              text: `${FIXTURE_WAIT_LEDGER}one_module.rs|thing|wait_with_output|the round that mends it has not run\n`,
+            },);
+          },
+          read: readRounds,
+        },);
+        /**
+         Round 12's line, which names the ledger folder and each of its files that still holds an entry.
+         */
+        const reason = readings[11]?.reason
+          ?? '';
+        expect(notDone(readings,),).toEqual([12,],);
+        expect(readings[11]?.done,).toBe(false,);
+        expect(reason,).toContain('2 waits are given no bound in',);
+        expect(reason,).toContain(LEDGER_FOLDER_PATH,);
+        expect(reason,).toContain('one_folder.txt',);
+        expect(reason,).toContain('another_folder.txt',);
+      },
+    },),
+
+    //endregion The ledger folder round 12 reads
 
     //region One planted fault per round
 
