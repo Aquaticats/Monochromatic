@@ -10808,7 +10808,7 @@
       ],
       "stop_of_a_push_and_sweep_of_its_locks": [
         "cli",
-        "pushing_what_the_commit_service_saved",
+        "running_git_push_until_it_ends_or_stalls",
         "stop_of_a_push_and_sweep_of_its_locks"
       ],
       "stop_of_the_service_noticed_by_its_children": [
@@ -11680,6 +11680,11 @@
         "cli",
         "converting_a_linked_worktree",
         "worktree_convert_arguments"
+      ],
+      "worktree_convert_candidate": [
+        "cli",
+        "converting_the_main_checkout",
+        "worktree_convert_candidate"
       ],
       "worktree_convert_command": [
         "cli",
