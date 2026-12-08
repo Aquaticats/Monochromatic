@@ -17,6 +17,7 @@
 //! ```
 #![cfg(unix)]
 
+use crate::lock::push_lock_clearing::run_bounded_push;
 use crate::lock::stale_ref_lock_names::{
     LOCK_SUFFIX,
     PID_LOCK_SUFFIX,
@@ -28,7 +29,6 @@ use crate::process::stop_waits_while_a_member_cannot_be_interrupted::{
     STOP_CEILING,
     rules_for_this_thread,
 };
-use crate::push::bounded_push::run_bounded_push;
 use crate::push::child_watch_clock_marks_and_stopping::WatchTerms;
 use crate::push::child_watch_one_shot_run::output_watched;
 use crate::push::child_watch_step_bounds_and_errors::StepBound;

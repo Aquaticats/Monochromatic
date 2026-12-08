@@ -1,0 +1,46 @@
+# The child waits of this crate's test sources under `landing/` that are given no bound yet.
+#
+# One line per site, four fields cut at the `|`: the file's path relative to `src`, the function the
+# wait stands in, the call that waits as `WAIT_CALLS` spells it, and why the site is not moved onto the
+# bounded helper yet.  A line that begins with `#`, and a blank line, is a note.
+# The three names are what an edit does not move: a line's number is not read, because an edit above a wait
+# moves it.  A line is counted for the place it names, so a wait written into a function this file already
+# counts is a finding; a count of this whole ledger would cover it with a line naming another function.
+# `source_guard/every_test_wait_is_bounded_tests.rs` reads every file of this folder at run time, and fails on
+# a wait none of them names and on a line whose site the tree no longer holds, so moving a site means
+# deleting its line.  A site whose bound is the harness's own five minutes is not here: it is one line of
+# `BOUNDED_BY_THE_HARNESS` in that guard.  The folder `landing/` pays this file, by one round that
+# deletes it once it is empty; its name tells the rounds apart and is nothing the guard reads.
+landing/held_push_holder_and_verdict_tests.rs | a_command_that_ended_is_proven_gone | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+landing/push_record_waiting_for_its_programs_tests.rs | a_record_whose_command_ended_is_claimed | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+landing/service_handoff_tests.rs | a_command_that_has_ended | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+landing/service_index_claim_tests.rs | gone_marker | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+landing/service_index_lock_by_creation_tests.rs | a_stale_marked_lock_stays_where_no_claim_can_be_placed | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+landing/service_index_lock_tests.rs | dead_pid | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+landing/service_index_lock_tests.rs | drop | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+landing/service_index_lock_tests.rs | a_new_pid_namespace_over_the_old_proc_is_told_from_the_view | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+landing/service_index_reclaim_tests.rs | stale_lock_text | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+landing/service_index_unheld_removal_tests.rs | release | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+landing/service_index_unheld_removal_tests.rs | dead_pid | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+landing/service_index_unheld_removal_tests.rs | a_lock_with_content_is_never_removed_and_a_real_commit_in_its_editor_is_why | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+landing/service_land_client_gone_tests.rs | a_commit_whose_client_goes_away_while_the_index_lock_is_waited_for_is_not_made | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+landing/service_land_owed_index_tests.rs | index_text | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+landing/service_land_owed_index_tests.rs | a_path_with_conflict_stages_is_left_alone | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+landing/service_land_owed_index_tests.rs | index_run | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+landing/service_land_owed_index_tests.rs | a_check_that_cannot_be_made_still_leaves_the_moved_paths_out | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+landing/service_land_owed_index_tests.rs | index_run_in | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+landing/service_land_owed_index_tests.rs | index_run_text | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+landing/service_land_owed_index_tests.rs | a_staged_symlink_restoration_is_compared_by_its_target_text | .wait_with_output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+landing/service_land_owed_index_tests.rs | a_batch_withdrawn_at_the_index_lock_ceiling_owes_nothing | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+landing/service_land_owed_index_tests.rs | a_batch_that_waits_for_the_index_lock_owes_nothing_yet | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+landing/service_land_reference_lock_tests.rs | a_lock_a_live_process_has_open_is_named_and_left | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+landing/service_land_tests.rs | an_absent_pid_number_is_waited_for_and_changes_nothing | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+landing/service_land_tests.rs | git_with_index | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+landing/service_land_witness_tests.rs | conflicted_autostash | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+landing/service_land_witness_tests.rs | a_session_that_stages_between_the_stale_lock_and_the_restart_is_kept | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+landing/service_prepare_awaiting_tests.rs | staged_entries | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+landing/service_push_retry_tests.rs | git_logs_the_recorders_question | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+landing/service_round_tests.rs | push_awaiting | .wait( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+landing/unreachable_git_dir_proven_gone_tests.rs | the_mount_table_is_read_again_after_a_drive_is_mounted | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+landing/unreachable_git_dir_proven_gone_tests.rs | at | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`
+landing/unreachable_git_dir_proven_gone_tests.rs | drop | .output( | this file's wait has no bound of its own yet, and a later round moves the site onto `real_git_within`

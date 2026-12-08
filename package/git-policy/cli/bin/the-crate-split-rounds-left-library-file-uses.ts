@@ -35,21 +35,25 @@ import { CHAIN_SEPARATOR, } from './the-crate-split-rounds-left-path-characters.
 export type Use = 'program' | 'below' | 'above' | 'own' | 'unplaced';
 
 /**
- The beginning a path of a library file carries: one of the three words a path reaches a module of the file's own crate
- by, or a crate's own name, which is how a file standing in a lifted library's package reaches another crate.
+ The beginning a use of the program by a library carries: one of the three words a path reaches a module of the file's own
+ crate by, a crate's own name, which is how a file standing in a lifted library's package reaches another crate, or an
+ entry of the library's manifest, which names a dependency no line of any file has to write.
 
  A file standing in the program crate writes no crate name: the crates the crate holds are its own modules, so a path
  from there begins `crate::`, `super::` or `self::`. A file standing in a lifted library's package writes its own crate's
- modules the same way, and writes every other crate of the split by that crate's name.
+ modules the same way, and writes every other crate of the split by that crate's name. A manifest entry is neither: it is
+ the dependency cargo builds, whatever the files of the crate call it
+ (`the-crate-split-rounds-left-library-manifest-uses.ts`).
  */
-export type LibraryPathBeginning = PathBeginning | 'crateName';
+export type LibraryPathBeginning = PathBeginning | 'crateName' | 'manifestEntry';
 
 /**
- Every beginning a path of a library file may carry, in the order a line about them names them.
+ Every beginning a use of the program by a library may carry, in the order a line about them names them.
  */
 export const LIBRARY_PATH_BEGINNINGS: readonly LibraryPathBeginning[] = [
   ...PATH_BEGINNINGS,
   'crateName',
+  'manifestEntry',
 ];
 
 /**
@@ -60,6 +64,14 @@ export const LIBRARY_PATH_BEGINNINGS: readonly LibraryPathBeginning[] = [
  counted.
  */
 const CRATE_NAME_BEGINNING = 'a crate name::';
+
+/**
+ The word a line names one entry of a library's manifest by, which is no path of any file: the entry names a dependency
+ cargo builds, and the line names the manifest, the table and the key beside the count.
+
+ The word ends in the separator the other beginnings end in, so one count reads the same way whatever it counts.
+ */
+const MANIFEST_ENTRY_BEGINNING = 'a manifest entry::';
 
 /**
  The word a line names one beginning by, which is the text every path of that beginning follows.
@@ -76,7 +88,11 @@ const CRATE_NAME_BEGINNING = 'a crate name::';
 export function beginningLabelOf({ beginning, }: {
   readonly beginning: LibraryPathBeginning;
 },): string {
-  return beginning === 'crateName' ? CRATE_NAME_BEGINNING : beginningText({ beginning, },);
+  if (beginning === 'crateName')
+    return CRATE_NAME_BEGINNING;
+  if (beginning === 'manifestEntry')
+    return MANIFEST_ENTRY_BEGINNING;
+  return beginningText({ beginning, },);
 }
 
 /**
@@ -101,6 +117,7 @@ export function noPathsCounted(): CountsByBeginning {
   return {
     crate: 0,
     crateName: 0,
+    manifestEntry: 0,
     self: 0,
     super: 0,
   };
@@ -109,8 +126,9 @@ export function noPathsCounted(): CountsByBeginning {
 /**
  Every count one reading of round 5 prints, and the names it prints them under.
 
- The names a path is counted under: the five uses one path may make, how many paths were read at all, and how many of them
- were written as an entry of a brace list.
+ The names a use is counted under: the five uses one use may make, how many paths were read at all, and how many of them
+ were written as an entry of a brace list. A manifest entry is counted under the use it makes and under no path's count,
+ so a line about the paths a library's files write reads the same whatever a manifest stands beside them.
  */
 export type FoundPaths = Record<Use | 'brace' | 'all', CountsByBeginning>;
 
@@ -151,9 +169,17 @@ export function noUsesFound(): FoundPaths {
 export function countedBy({ counts, }: {
   readonly counts: CountsByBeginning;
 },): string {
-  return LIBRARY_PATH_BEGINNINGS.map(function named(beginning) {
-    return `${beginningLabelOf({ beginning, },)}${String(counts[beginning],)}`;
-  },)
+  return LIBRARY_PATH_BEGINNINGS
+    .filter(function printed(beginning) {
+      /**
+       A manifest entry is no path, so a line prints its count only when the reading counted one: a tree whose lifted
+       packages hold no manifest names the four beginnings a path may carry and no other.
+       */
+      return (beginning !== 'manifestEntry') || (counts[beginning] !== 0);
+    },)
+    .map(function named(beginning) {
+      return `${beginningLabelOf({ beginning, },)}${String(counts[beginning],)}`;
+    },)
     .join(', ',);
 }
 

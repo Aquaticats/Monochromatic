@@ -442,8 +442,21 @@ pub fn scan_proc_fd_holders_stopping_with(
 
 /// What:
 ///  Text without surrounding whitespace.
+///  The whitespace removed is Rust's own set,
+///  every character `char::is_whitespace` answers for,
+///  which is what a process's name can carry:
+///  `/proc/<pid>/comm` holds at most fifteen bytes of whatever name the process set,
+///  and the kernel writes one line feed after them.
 /// Why:
 ///   A named function keeps `map` free of closures.
+///   It is no longer JavaScript's `String.prototype.trim`,
+///  and it is not meant to be:
+///  the owner answered that text identical to JavaScript output is not needed
+///  (`doc/planning/cli-git-source-layout-target-tree.md`,
+///  section "The owner's words and the rules that bind this"),
+///  and a name the kernel reports keeps the `U+FEFF` that set removed
+///  and loses the `U+0085` that set kept,
+///  which is the name the process set.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -451,5 +464,18 @@ pub fn scan_proc_fd_holders_stopping_with(
 /// ```
 #[cfg(unix)]
 fn trimmed(text: String) -> String {
+    // What: `.trim()` hands back a borrowed `&str` slice of `text` with the whitespace cut from both of its ends, and
+    //       `String::from` copies that slice into an owned `String` the caller keeps.
+    // Why:  the name is stored in a `Holder` that outlives this call.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return text.trim();
+    // ```
     return String::from(text.trim());
 }
+
+/// Controls on the scan stay out of the release executable.
+#[cfg(test)]
+#[path = "proc_fd_holder_scan_tests.rs"]
+mod tests;
