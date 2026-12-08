@@ -1848,6 +1848,8 @@ No task here names a backend,
 and no task counts the project's machines:
 the provider's quota in each region is the bound,
 and a round keeps one machine at a time.
+The two questions a round's `destroy` and a round's create ask are about the machines of that round's own prefix,
+which are that round's and no other round's.
 
 ### What one call does
 
@@ -1993,7 +1995,7 @@ The machine keeps its build folder until it is destroyed,
 and it bills by the second until then,
 so a round ends with `native:rented:destroy`.
 A machine an interrupted call left behind is deleted by the same task,
-by its name.
+whose line the call printed.
 
 That task ends every machine whose name begins the round's prefix,
 not only the machine it was given,
@@ -2001,7 +2003,7 @@ because one call ends every machine of a name and reaches no other
 (`package/mvm/cli/src/backend/ovh/destroy-target.ts`,
 and the owner's answer in
 `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-"Rented machines that share a name (`mvm`, OVHcloud)").
+"Rented machines that share a name").
 It lists the round's machines with the word `mvm` reads for a listing,
 `mise exec -- mvm --backend ovh list --prefix <the round's prefix>`,
 runs the guest recipe's destroy step once for each name that listing holds,
