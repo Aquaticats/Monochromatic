@@ -63,7 +63,7 @@ CITATIONS = [
     (MODULE + 'worktree_removal_a_worktree_inside_keeps_the_outer_one_tests.rs', 166, 'a registration that cannot be read keeps the outer worktree'),
     (MODULE + 'worktree_removal_a_worktree_inside_keeps_the_outer_one_tests.rs', 182, 'assert_eq!('),
     (MODULE + 'worktree_removal_a_worktree_inside_keeps_the_outer_one_tests.rs', 262, 'a worktree registered inside the one being removed keeps it'),
-    (BINARY + 'binary_worktree_removal_around_a_volume_tests.rs', 667, 'assert_eq!('),
+    (BINARY + 'binary_worktree_removal_around_a_volume_tests.rs', 673, 'assert_eq!('),
 ]
 
 # Citations whose cited line did not hold their needle, or whose page citation no entry holds.

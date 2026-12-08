@@ -79,7 +79,7 @@ and not as this control's red.
 The wider fault is the one that takes the behaviour away.
 
 The assertion stands on the line
-`package/git-policy/cli/src/binary/binary_worktree_removal_around_a_volume_tests.rs:667`,
+`package/git-policy/cli/src/binary/binary_worktree_removal_around_a_volume_tests.rs:673`,
 and the log is `keep/red-4-the-executables-volume-control-with-both-asks-taken-out.log`,
 one test run of one,
 none passed.
