@@ -313,11 +313,17 @@ await describe({
           fn: async () => {
             await using folder = await makeFolder();
             await mkdir(join(folder.path, 'a-1',), { recursive: true, },);
-            await writeFile(join(folder.path, 'a-1', 'summary.json',), JSON.stringify({ sessionStats: { sessionFile: '/s.jsonl', }, },),);
+            /**
+             The session file that summary names, which a start hands Pi only when it is an ordinary file: Pi opens a path that is
+             not there as a new, empty session, so a file that is gone is no session to continue.
+             */
+            const sessionFile = join(folder.path, 'a-session.jsonl',);
+            await writeFile(sessionFile, `${JSON.stringify({ type: 'session', version: 3, id: 'a', cwd: folder.path, },)}\n`,);
+            await writeFile(join(folder.path, 'a-1', 'summary.json',), JSON.stringify({ sessionStats: { sessionFile, }, },),);
             expect(await sessionFileOfRun({
               runsFolder: folder.path,
               runFolder: 'a-1',
-            },),).toBe('/s.jsonl',);
+            },),).toBe(sessionFile,);
             try {
               await sessionFileOfRun({
                 runsFolder: folder.path,
