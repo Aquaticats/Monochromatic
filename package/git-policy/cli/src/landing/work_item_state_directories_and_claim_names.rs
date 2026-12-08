@@ -51,8 +51,7 @@ pub const FAILED: &str = "failed";
 /// Directory,
 /// under the service instance's journal,
 /// that holds the plan of the pushes waiting for a new try,
-/// so that a restarted
-/// service keeps trying them.
+/// so that a restarted service keeps trying them.
 pub const PLAN_DIRECTORY: &str = "push-retries";
 
 /// The directory of one state.
