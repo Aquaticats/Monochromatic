@@ -267,6 +267,22 @@ pub fn paths_the_fixture_chose(fixture: &Fixture) -> Vec<PathBuf> {
     return paths;
 }
 
+/// How long one fixture's copy of the wrapper's bytes may take before this target gives the copy up.
+/// Why `PLUMBING_STEP_CEILING`:
+///  the crate's ceiling for one quick command step is two minutes,
+///  measured at twelve times the slowest read step of the service's 1,651 landings (9,663 ms)
+///  (`service/wait_ceilings.rs`),
+///  and a data copy of the wrapper's bytes is one such plumbing step.
+///  It is far above the copy this control makes on any host and far below the five minutes the test runner
+///  takes to end a test, so a `cp` that never returns fails this control by name first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const A_FIXTURE_COPY_IS_GIVEN_UP_AT = PLUMBING_STEP_CEILING;
+/// ```
+const A_FIXTURE_COPY_IS_GIVEN_UP_AT: Duration =
+    git_policy_cli::service::wait_ceilings::PLUMBING_STEP_CEILING;
+
 /// What:
 ///  Copy an executable through a child `cp` process,
 ///  keeping its mode.
@@ -289,7 +305,13 @@ pub fn paths_the_fixture_chose(fixture: &Fixture) -> Vec<PathBuf> {
 /// A data copy leaves the pages
 ///  it wrote in the cache,
 /// and a slow read of the original happens here,
-/// outside any bound.
+///  where the only bound over it is the crate's ceiling for one plumbing step and not the 5-second test hang guard.
+///  `cp` waits through `output_of_within_bound` at `A_FIXTURE_COPY_IS_GIVEN_UP_AT`,
+///  so a copy that never returns ends there and this control fails on the status it answered;
+///  the answer is the one `.status()` used to give, and the assertion on it is unchanged.
+///  What the bound gives up:
+///  `cp`'s own standard error is captured into an anonymous file and no longer reaches this test's output,
+///  so a refused copy is reported by the assertion's two paths alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -299,13 +321,30 @@ pub fn copy_executable(
     from: &Path,
     to: &Path,
 ) {
-    let copied: bool = Command::new("cp")
-        .arg("--reflink=never")
-        .arg("--")
-        .arg(from)
-        .arg(to)
-        .status()
+    // What: `Command::new("cp")` builds the copy command, and the four `.arg` calls hand it the two switches and the
+    //       two paths; `--` ends the switches so a path that begins with a dash is read as a path.
+    // Why:  the copy needs no shell, and `Command` hands the arguments to the program as they are.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = commandOf('cp');
+    // command.args.push('--reflink=never', '--', from, to);
+    // ```
+    let mut command: Command = Command::new("cp");
+    command.arg("--reflink=never").arg("--").arg(from).arg(to);
+    // What: `output_of_within_bound(...)` runs the copy and answers its status and two captured streams, or a
+    //       `TimedOut` error when the ceiling was reached; `.expect(...)` fails this control on a start that refused
+    //       and on that timeout, and `.status.success()` is the same answer `.status()` gave.
+    // Why:  a copy that never returns must fail this control instead of holding the test, and the assertion below
+    //       reads the copy's own status exactly as it read the bare wait's.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const copied = outputOfWithinBound(command, A_FIXTURE_COPY_IS_GIVEN_UP_AT).status.success;
+    // ```
+    let copied: bool = output_of_within_bound(&mut command, A_FIXTURE_COPY_IS_GIVEN_UP_AT)
         .expect("start fixture copy")
+        .status
         .success();
     assert!(copied, "fixture copy failed: {from:?} to {to:?}");
 }
