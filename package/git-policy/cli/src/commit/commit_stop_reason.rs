@@ -299,7 +299,7 @@ impl CommitStopReason {
     /// ```ts
     /// stopJson(reason) // '{"kind":"policy","policy":"final-newline"}'
     /// ```
-    fn json(&self) -> String {
+    pub(crate) fn json(&self) -> String {
         let mut members: Vec<String> = vec![format!("\"kind\":{}", quote(self.kind))];
         if let Some(policy) = self.policy.as_ref() {
             members.push(format!("\"policy\":{}", quote(policy.as_str())));

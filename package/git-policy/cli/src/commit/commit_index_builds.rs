@@ -102,6 +102,24 @@ pub fn note_index_build(
     });
 }
 
+/// What:
+///  Take every build kept and forget them,
+/// in the order built.
+/// Why:
+///   One record takes the builds of the command it describes;
+/// the next command starts from nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const builds = drainIndexBuilds();
+/// ```
+pub fn drain_index_builds() -> Vec<IndexBuild> {
+    let mut builds = BUILDS
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    return std::mem::take(&mut *builds);
+}
+
 /// The ledger,
 /// its order and its escaping are kept as controls in the test module beside it.
 #[cfg(test)]
