@@ -4,9 +4,8 @@ Status:
 cause found and a local rule applied,
 unapproved and non-final.
 Investigated and fixed on 2026-12-08 by a Claude Code session;
-nobody else has checked this.
-The window that lost its bus connection was still open when this was written,
-so the restart that brings it back had not been checked.
+the owner reported at 2026-12-08T10:19-05:00 that Dolphin works again,
+and nobody else has checked the diagnosis.
 
 ## Symptom
 
@@ -302,9 +301,22 @@ a new process opens its own connection on first use
 Tradeoff:
 its tabs and split views go with it,
 unless Dolphin is set to restore the previous session.
-Not yet checked:
-`busctl --user --list` should name the new pid,
-and a file should open from it.
+
+Two windows had the same title,
+`Telegram Desktop — Dolphin`,
+and on 2026-12-08 the owner closed three healthy windows while the broken one stayed open.
+It failed again at 08:14:56,
+08:36:15 and 09:05:22 (journal,
+pid 1614774).
+Close it by pid instead,
+after mapping pids to windows as shown below:
+at 2026-12-08T10:23:19-05:00,
+with the owner's go-ahead,
+`kill -TERM 1614774` ended it within a second,
+and `busctl --user --list` then named every remaining `dolphin` process (pids 462376,
+766668,
+2191305).
+
 To find which window a pid belongs to,
 ask KWin through its scripting interface:
 

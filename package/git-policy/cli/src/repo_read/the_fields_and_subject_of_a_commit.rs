@@ -21,12 +21,11 @@
 
 #![cfg(unix)]
 
-use crate::repo_read::repo_read_object_format::ObjectFormat;
+// Whether `byte` is a newline.
+// The answer is the shared one: `is_line_feed_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
-/// Whether `byte` is a newline.
-fn is_newline(byte: &u8) -> bool {
-    return *byte == b'\n';
-}
+use crate::repo_read::repo_read_object_format::ObjectFormat;
 
 /// The fields of a commit the readers use.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -67,7 +66,7 @@ pub fn parse_commit(
     let header: &[u8] = &bytes[..split];
     let mut tree: Option<Vec<u8>> = None;
     let mut parents: Vec<Vec<u8>> = Vec::new();
-    for (index, line) in header.split(is_newline).enumerate() {
+    for (index, line) in header.split(is_line_feed_byte).enumerate() {
         if let Some(text) = line.strip_prefix(b"tree ") {
             if index != 0 {
                 return None;
@@ -106,7 +105,7 @@ pub fn subject_of(message: &[u8]) -> Option<Vec<u8>> {
     }
     let mut subject: Vec<u8> = Vec::new();
     let mut started: bool = false;
-    for line in message.split(is_newline) {
+    for line in message.split(is_line_feed_byte) {
         let trimmed: &[u8] = line.trim_ascii_end();
         let blank: bool = trimmed.is_empty();
         if blank && !started {

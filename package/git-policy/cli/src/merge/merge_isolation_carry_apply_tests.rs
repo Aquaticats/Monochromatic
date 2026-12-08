@@ -14,6 +14,20 @@ use crate::merge::merge_isolation_carry_reads::changes_between;
 /// The ref of its own that keeps the capture's objects from `git gc`.
 use crate::merge::merge_isolation_carry_ref::keep_capture;
 use crate::merge::merge_isolation_carry_writes::LockWait;
+/// What:
+///  `wait_within` waits for a child this control started itself,
+///  for no longer than the ceiling it is given,
+///  and at that ceiling kills the child and answers an error naming what was left running.
+/// Why:
+///  A control that waited on a child with no ceiling held the whole suite when the child never ended
+///  (issue 6436),
+///  and the ceiling this helper is given is the crate's own instead of a number typed at the call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const status = waitWithin(child, ceiling); // throws when the ceiling is reached
+/// ```
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,
@@ -43,6 +57,21 @@ const LINES: &str = "one\ntwo\nthree\nfour\n";
 
 /// The line the person adds.
 const PERSON_LINE: &str = "the person's line";
+
+/// What:
+///  How long a control waits for a child of its own that it has just signalled.
+/// Why:
+///  A child that has been signalled ends at once on this machine,
+///  and the crate's own window for reaping a `SIGKILL`ed child is five seconds
+///  (`REAPING`,
+///  `testing/fixture_git_query_bounds.rs`),
+///  so this ceiling is six of those windows and only stops a hang.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_CEILING_OF_A_CONTROLS_WAIT = seconds(30);
+/// ```
+const THE_CEILING_OF_A_CONTROLS_WAIT: Duration = Duration::from_secs(30);
 
 /// A repository whose `main` and `feature` diverge on the first and third lines of `a.txt`,
 /// with a base commit before both.
@@ -765,7 +794,10 @@ fn a_save_through_a_descriptor_opened_before_the_take_is_kept_beside_the_carried
     drop(buffer);
     let mut stopped: std::process::Child = holder;
     let _killed = stopped.kill();
-    let _waited = stopped.wait();
+    // What: `wait_within` reaps the killed holder under a ceiling of this control's own, so a child the kernel delays
+    //       cannot hold the run.
+    let _waited: std::io::Result<std::process::ExitStatus> =
+        wait_within(stopped, THE_CEILING_OF_A_CONTROLS_WAIT);
     let kept: Vec<PathBuf> = files_that_hold(repo.as_path(), save);
     assert_eq!(
         kept.len(),
@@ -875,7 +907,9 @@ fn a_save_through_the_descriptor_of_a_process_nobody_can_read_is_kept() {
     drop(buffer);
     let mut stopped: std::process::Child = holder;
     let _killed = stopped.kill();
-    let _waited = stopped.wait();
+    // What: the killed holder is reaped under this control's own ceiling, as the reap above is.
+    let _waited: std::io::Result<std::process::ExitStatus> =
+        wait_within(stopped, THE_CEILING_OF_A_CONTROLS_WAIT);
     let kept: Vec<PathBuf> = files_that_hold(repo.as_path(), save);
     assert_eq!(
         kept.len(),
@@ -973,7 +1007,9 @@ fn a_save_through_a_descriptor_opened_before_the_take_of_a_deleted_file_is_kept(
     drop(buffer);
     let mut stopped: std::process::Child = holder;
     let _killed = stopped.kill();
-    let _waited = stopped.wait();
+    // What: the killed holder is reaped under this control's own ceiling, as the two reaps above are.
+    let _waited: std::io::Result<std::process::ExitStatus> =
+        wait_within(stopped, THE_CEILING_OF_A_CONTROLS_WAIT);
     let kept: Vec<PathBuf> = files_that_hold(repo.as_path(), save);
     assert_eq!(
         kept.len(),

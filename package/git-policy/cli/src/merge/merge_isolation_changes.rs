@@ -23,6 +23,12 @@
 //! const changes = parseRawChanges(await git(['diff-tree', '-r', '-z', '--raw', '--no-renames', '--no-abbrev', old, next]));
 //! ```
 
+// Whether one byte is the NUL byte that ends each field of a `-z` listing.
+// `&u8` borrows the byte,
+// as `split` hands it over.
+// The answer is the shared one: `is_nul_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+
 /// The one file look of each read handed to the blocking pool,
 /// so a disk that makes it wait holds no worker of the runtime
 /// (`doc/planning/git-policy-cli-full-tokio.md`,
@@ -83,13 +89,6 @@ impl Change {
     pub fn exists_after(&self) -> bool {
         return self.new_mode != "000000";
     }
-}
-
-/// Whether one byte is the NUL byte that ends each field of a `-z` listing.
-/// `&u8` borrows the byte,
-/// as `split` hands it over.
-fn is_nul_byte(byte: &u8) -> bool {
-    return *byte == 0;
 }
 
 /// What:
