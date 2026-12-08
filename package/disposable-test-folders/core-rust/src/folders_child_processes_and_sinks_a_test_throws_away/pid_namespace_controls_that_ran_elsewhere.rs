@@ -23,7 +23,7 @@
 //!  (`testing/pid_namespace_controls_that_ran_elsewhere_tests.rs`).
 //!  The unit tests reach this file as `super::pid_namespace_controls_that_ran_elsewhere`,
 //!  and the binary controls' own crate includes it by path
-//!  (`src/native/binary/binary_tests.rs`),
+//!  (`src/binary/binary_tests.rs`),
 //!  which cannot reach the library's test-only modules.
 //!
 //! In TS you'd write (pseudocode):
@@ -96,7 +96,7 @@ pub const THE_PIN_CONTROL: &str = "worktree_clone_forced_removal::blocker_end::t
 ///  gone,
 ///  as nextest names it inside the library's target.
 /// Why:
-///  `src/native/lock/stale_ref_locks_tests.rs` already names this control once,
+///  `src/lock/stale_ref_locks_tests.rs` already names this control once,
 ///  and it takes this constant instead of a second copy of the sentence.
 ///
 /// In TS you'd write (pseudocode):

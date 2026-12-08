@@ -222,7 +222,7 @@ const theConfigurationAsThePageWroteIt: string = '/root/step19-configuration-as-
 /**
  The crate's own builder of the section, which the one fault that drops a line patches.
  */
-const theSectionSource: string = `${cratePackage}/src/native/machine_route_facts/the_route_section.rs`;
+const theSectionSource: string = `${cratePackage}/src/machine_route_facts/the_route_section.rs`;
 
 /**
  Where the fault that drops a line keeps the source as the build step left it, so the file it patches starts from the

@@ -17,8 +17,8 @@
 //!  passes only when the run states that the absence is known (`ABSENT_ACKNOWLEDGED_VARIABLE`),
 //! the way the btrfs and ZFS
 //!  controls state a missing fixture root
-//! (`src/native/binary/binary_support_btrfs_controls.rs`,
-//! `src/native/binary/binary_support_zfs_controls.rs`).
+//! (`src/binary/binary_support_btrfs_controls.rs`,
+//! `src/binary/binary_support_zfs_controls.rs`).
 //! Nothing in this repository sets that
 //!  acknowledgement:
 //! the gate image installs `strace` (`native-test-base.Containerfile`) and
@@ -27,7 +27,7 @@
 //!  One copy serves both crates that need it:
 //! the unit tests reach it as `super::strace_the_controls_run_under`,
 //! and the binary controls' own crate includes this file by path
-//!  (`src/native/binary/binary_tests.rs`),
+//!  (`src/binary/binary_tests.rs`),
 //! as it includes `real_git_lfs_the_run_requires.rs`.
 //!
 //! In TS you'd write (pseudocode):

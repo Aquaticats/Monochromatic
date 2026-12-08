@@ -222,7 +222,7 @@
   {
     "name": "old-gate-scope",
     "files": [
-      "package/git-policy/cli/src/native/**/*.rs",
+      "package/git-policy/cli/src/**/*.rs",
       // The test-only test-folders library was carved out of `src/native` in round 10 and nothing else
       // changed about it: it is the same code the incumbent gate never ran, so the same scope exemption
       // follows it. The 43 doc comments it owes are named in that round's report for a later round.

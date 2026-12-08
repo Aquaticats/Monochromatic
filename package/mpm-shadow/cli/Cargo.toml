@@ -45,6 +45,15 @@ shadow_reuse = "deny"
 shadow_same = "deny"
 shadow_unrelated = "deny"
 
+[features]
+# The process table a control of the built program names (`MPM_SHADOW_TEST_PROCESS_TABLE`) is compiled out of the
+# release, because the prune keeps every copy a process of this account that hides what it runs may hold, and a
+# variable that could name another table would decide what a real run deletes. Every read goes through
+# `src/toolchain/the_process_table_this_run_reads.rs`, which answers the machine's own `/proc` without this feature;
+# the controls that name a table, and the gate that runs them, build with it, so the release and the controls are told
+# apart by the manifest and never by a variable (doc/decision/cli-git-test-only-switches-compiled-out-of-release.md).
+test-seams = []
+
 [lib]
 name = "mpm_shadow"
 path = "src/lib.rs"

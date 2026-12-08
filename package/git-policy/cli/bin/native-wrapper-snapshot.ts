@@ -89,7 +89,7 @@ const crateEntryNames = {
     // given the sources without it fails that control with "could not be read" where a checkout holds the path.
     'layout-allow-list',
     'layout-placement',
-    'src/native',
+    'src',
   ],
   'jsonc-edit/core-rust': [
     'Cargo.toml',

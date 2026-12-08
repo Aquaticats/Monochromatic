@@ -134,7 +134,7 @@ export function testContainerfile({
         'CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE=1',
         // The base image installs the real `git-lfs`, and this says so: a control that proves the upload against the
         // real program fails rather than skipping where `PATH` finds none, so an image built without it is red
-        // (`src/native/testing/real_git_lfs_the_run_requires.rs`).
+        // (`src/testing/real_git_lfs_the_run_requires.rs`).
         'CLI_GIT_REQUIRE_REAL_GIT_LFS=1',
         // The base image installs `strace`, so no acknowledgement of its absence is set here: a control that traces a
         // command under it fails when `PATH` finds none, and an image built without the tracer is then red instead of

@@ -125,12 +125,6 @@
     "file": "process_wide_state_child_test_support",
     "why": "It is test-only support that uses this library's budget of blocking jobs, and three files of this library call it; the test-folders library stands below every library and may use none of them."
   },
-  "native/testing/real_git_lfs_the_run_requires.rs": {
-    "crate": "cli",
-    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
-    "file": "real_git_lfs_the_run_requires",
-    "why": "Answers whether this run has the real `git-lfs`, and what a control does when it has none, so it stays with the program."
-  },
   "native/testing/recording_git.rs": {
     "crate": "cli",
     "folder": "the_real_git_and_the_stand_ins_a_control_starts",

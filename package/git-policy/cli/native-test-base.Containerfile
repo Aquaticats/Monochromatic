@@ -12,7 +12,7 @@
 #        these images). So Git is whatever pacman's current `git` is, and Node, pnpm, strace, Git LFS and
 #        cargo-nextest are pacman's current packages too; `mise run //package/git-policy/cli:test:git-image` prints the
 #        release of each the image got, and the compiler's own version line. The wrapper's MINIMUM_GIT_VERSION
-#        (src/native/invocation/git_version.rs) follows the Git release here.
+#        (src/invocation/git_version.rs) follows the Git release here.
 #        Rust is the one tool the distribution has no dated name for (`pacman --sync --info rust` names
 #        `1:1.100.0-1`), so the image takes pacman's `rustup` and gives it the name the lock records. Owner decision
 #        of 2026-11-15: "Everything nightly. This doesn't break "pacman for everything it has" if you're implying
