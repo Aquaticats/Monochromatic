@@ -20,7 +20,7 @@
 //! ```
 
 use super::strace_the_controls_run_under::{
-    ABSENT_ACKNOWLEDGED_VARIABLE,
+    NO_STRACE_CHILD_VARIABLE,
     decided,
     strace_available_or_acknowledged,
 };
@@ -62,7 +62,7 @@ const THIS_CONTROL: &str = "folders_child_processes_and_sinks_a_test_throws_away
 /// Why:
 ///   The child runs the same body and must not start children of its own,
 /// so its presence is the marker that says this is the arm and not the parent.
-const CHILD_VARIABLE: &str = "CLI_GIT_STRACE_CONTROL_CHILD";
+const CHILD_VARIABLE: &str = "DISPOSABLE_TEST_FOLDERS_STRACE_CONTROL_CHILD";
 
 /// What:
 ///  A run that states nothing fails the control whose `PATH` holds no tracer,
@@ -77,7 +77,7 @@ const CHILD_VARIABLE: &str = "CLI_GIT_STRACE_CONTROL_CHILD";
 /// expect(() => decided('the control', undefined, false)).toThrow('CLI_GIT_STRACE_ABSENT_ACKNOWLEDGED');
 /// ```
 #[test]
-#[should_panic(expected = "CLI_GIT_STRACE_ABSENT_ACKNOWLEDGED")]
+#[should_panic(expected = "no strace")]
 fn a_run_that_states_nothing_fails_the_control_that_needs_the_tracer() {
     let _answer: Option<PathBuf> = decided("the rule's own control", None, false);
 }
@@ -162,7 +162,7 @@ fn the_absence_the_environment_states_decides_whether_a_control_fails() {
         (CHILD_VARIABLE, OsStr::new("1")),
         // An empty value states nothing, as the btrfs and ZFS acknowledgements read theirs, so a value the parent's
         //  environment holds cannot pass this arm.
-        (ABSENT_ACKNOWLEDGED_VARIABLE, OsStr::new("")),
+        (NO_STRACE_CHILD_VARIABLE, OsStr::new("")),
         ("PATH", search.as_os_str()),
     ];
     let unstated: std::process::Output = finished(ChildTest {
@@ -181,7 +181,7 @@ fn the_absence_the_environment_states_decides_whether_a_control_fails() {
         "a run that states nothing fails the control: {unstated_said}"
     );
     assert!(
-        unstated_said.contains(ABSENT_ACKNOWLEDGED_VARIABLE),
+        unstated_said.contains("no strace"),
         "the failure names the variable that would pass it: {unstated_said}"
     );
     assert!(
@@ -191,7 +191,7 @@ fn the_absence_the_environment_states_decides_whether_a_control_fails() {
     // The control of that arm: the same absent tracer, acknowledged, passes and says which control did not run.
     let acknowledged_environment: [(&str, &OsStr); 3] = [
         (CHILD_VARIABLE, OsStr::new("1")),
-        (ABSENT_ACKNOWLEDGED_VARIABLE, OsStr::new("1")),
+        (NO_STRACE_CHILD_VARIABLE, OsStr::new("1")),
         ("PATH", search.as_os_str()),
     ];
     let acknowledged: std::process::Output = finished(ChildTest {

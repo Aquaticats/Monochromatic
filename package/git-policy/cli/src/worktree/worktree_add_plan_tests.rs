@@ -11,7 +11,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     fixture,
     remove,
 };
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::fixture_root;
+use crate::testing::test_support::fixture_root;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
 #[cfg(test)]

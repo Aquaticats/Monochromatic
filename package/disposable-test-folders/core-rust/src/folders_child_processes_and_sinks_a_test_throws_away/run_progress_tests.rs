@@ -542,7 +542,7 @@ fn the_readers_own_figure_moving_is_the_fault_these_controls_judge() {
 
 /// The variable that makes a run of the two-waits control its helper,
 /// where the figures it reads are one test's own.
-const TWO_WAITS_CHILD: &str = "CLI_GIT_RUN_PROGRESS_TWO_WAITS_CHILD";
+const TWO_WAITS_CHILD: &str = "DISPOSABLE_TEST_FOLDERS_RUN_PROGRESS_TWO_WAITS_CHILD";
 
 /// A thread inside two waits at once is one reader of the run:
 /// its readings are taken off once,
@@ -623,7 +623,7 @@ fn the_two_waits_verdict() -> Vec<String> {
 /// The variable that makes a run of the look-without-a-registration control its helper,
 /// where the figures it reads are one test's own.
 const LOOK_WITHOUT_A_REGISTRATION_CHILD: &str =
-    "CLI_GIT_RUN_PROGRESS_LOOK_WITHOUT_A_REGISTRATION_CHILD";
+    "DISPOSABLE_TEST_FOLDERS_RUN_PROGRESS_LOOK_WITHOUT_A_REGISTRATION_CHILD";
 
 /// What:
 ///  A look this thread takes without keeping a registration of its own does not count its own readings
@@ -762,7 +762,7 @@ fn the_ending_names_the_quiet_stretch_and_the_signs_it_read() {
 
 /// The variable that makes a run of the started-process control its helper,
 /// where the figures it reads are one test's own.
-const STARTED_PROCESS_CHILD: &str = "CLI_GIT_RUN_PROGRESS_STARTED_PROCESS_CHILD";
+const STARTED_PROCESS_CHILD: &str = "DISPOSABLE_TEST_FOLDERS_RUN_PROGRESS_STARTED_PROCESS_CHILD";
 
 /// The look counts this process and the processes it started,
 /// and this system can be read.
@@ -1129,7 +1129,7 @@ fn rename_this_thread(name: &[u8]) -> bool {
 
 /// The variable that makes a run of the own-stat-line control its helper,
 /// where the figures it reads are one test's own.
-const OWN_STAT_LINE_CHILD: &str = "CLI_GIT_RUN_PROGRESS_OWN_STAT_LINE_CHILD";
+const OWN_STAT_LINE_CHILD: &str = "DISPOSABLE_TEST_FOLDERS_RUN_PROGRESS_OWN_STAT_LINE_CHILD";
 
 /// A reader's own stat file is not the run's work.
 ///
@@ -1223,7 +1223,7 @@ fn the_own_stat_line_verdict() -> Vec<String> {
 
 /// The variable that makes a run of the undecodable-name control its helper,
 /// where the figures it reads are one test's own.
-const NOT_UTF8_NAME_CHILD: &str = "CLI_GIT_RUN_PROGRESS_NOT_UTF8_NAME_CHILD";
+const NOT_UTF8_NAME_CHILD: &str = "DISPOSABLE_TEST_FOLDERS_RUN_PROGRESS_NOT_UTF8_NAME_CHILD";
 
 /// A reader's own stat file is not the run's work,
 /// and neither is a stat file whose text cannot be decoded.

@@ -67,7 +67,7 @@ fn kill_without_directory_parses() {
 #[test]
 fn kill_and_pause_with_absolute_directory_parse() {
     let directory: PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::fixture_root();
+        crate::testing::test_support::fixture_root();
     let text: String = format!("merge-intent:kill:{}", directory.display());
     let signal = parse_phase_signal(&text).expect("valid kill");
     assert_eq!(signal.action, PhaseAction::Kill);

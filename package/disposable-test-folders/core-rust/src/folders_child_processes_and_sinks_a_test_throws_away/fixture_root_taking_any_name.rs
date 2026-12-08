@@ -52,7 +52,7 @@ const PROBE_NAME: &[u8] = b"not-text-\xff";
 ///  the variable is set in the child's environment only,
 ///  and the child is started for exactly one test (`--exact`),
 ///  so no other test of the same binary ever reads it.
-const INSIDE_VARIABLE: &str = "CLI_GIT_FIXTURE_ROOT_ANY_NAME";
+const INSIDE_VARIABLE: &str = "DISPOSABLE_TEST_FOLDERS_FIXTURE_ROOT_ANY_NAME";
 
 /// What:
 ///  Whether the caller may go on to make a fixture under `root` whose name is not UTF-8,

@@ -23,11 +23,9 @@
 //! const fixture = await mkdtemp(...); await symlink(wrapper, join(fixture, "bin/git"));
 //! ```
 
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::fixture_root;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::forbid_core_dumps;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::made_fixture_folder;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::remove_the_fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::run_fixture_root;
 use crate::support_fixture_service::Fixture;
 use crate::support_program_names_and_time_bound::WRAPPER;
 use crate::support_resource_limits::ServiceLaunch;
@@ -332,4 +330,46 @@ pub fn copy_executable(
         .expect("start fixture copy")
         .success();
     assert!(copied, "fixture copy failed: {from:?} to {to:?}");
+}
+
+/// The statements this program's test runs make about themselves,
+/// read from this program's own environment and handed to the test-folders library;
+/// the same file the unit tests use,
+/// which this crate includes because it holds no `testing` module of its own.
+#[path = "../testing/the_statements_of_the_run.rs"]
+pub(crate) mod the_statements_of_the_run;
+
+/// What:
+///  This run's shared fixture root,
+///  with this run's statements handed to the library first.
+/// Why:
+///  The library names no part of this program,
+///  so the six names of this program's statements are read by the file above
+///  and handed in here,
+///  once,
+///  before the library is asked anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function runFixtureRoot(): string { theRunStatesThis(); return theLibrary.runFixtureRoot(); }
+/// ```
+pub fn run_fixture_root() -> std::path::PathBuf {
+    the_statements_of_the_run::the_run_states_this();
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::run_fixture_root();
+}
+
+/// What:
+///  This run's own fixture root,
+///  the per-process folder every control's fixtures stand in,
+///  with this run's statements handed to the library first.
+/// Why:
+///  Same reason as `run_fixture_root` above.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function fixtureRoot(): string { theRunStatesThis(); return theLibrary.fixtureRoot(); }
+/// ```
+pub fn fixture_root() -> std::path::PathBuf {
+    the_statements_of_the_run::the_run_states_this();
+    return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::fixture_root();
 }

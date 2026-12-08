@@ -38,7 +38,7 @@ use super::child_test_process::{
 use std::ffi::OsStr;
 
 /// The environment variable that marks the child.
-const CHILD_VARIABLE: &str = "CLI_GIT_NO_THREADS_CHILD";
+const CHILD_VARIABLE: &str = "DISPOSABLE_TEST_FOLDERS_NO_THREADS_CHILD";
 
 /// What:
 ///  Refuse to change this process's limit on the processes and threads it starts,
@@ -58,7 +58,7 @@ const CHILD_VARIABLE: &str = "CLI_GIT_NO_THREADS_CHILD";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function refuseOutsideTheChild(state: string): void { assert(process.env.CLI_GIT_NO_THREADS_CHILD !== undefined, `${state} belongs to the whole process: set it in a child of runTheBodyWhereNoThreadCanStart's own`); }
+/// function refuseOutsideTheChild(state: string): void { assert(process.env.DISPOSABLE_TEST_FOLDERS_NO_THREADS_CHILD !== undefined, `${state} belongs to the whole process: set it in a child of runTheBodyWhereNoThreadCanStart's own`); }
 /// ```
 fn refuse_outside_the_child(state: &str) {
     assert!(

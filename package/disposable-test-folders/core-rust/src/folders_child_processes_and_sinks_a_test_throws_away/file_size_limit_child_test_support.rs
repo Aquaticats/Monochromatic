@@ -28,7 +28,7 @@ use std::ffi::OsStr;
 use std::process::ExitStatus;
 
 /// Variable that tells a child test the directory it works in.
-pub const LIMITED_DIRECTORY_VARIABLE: &str = "CLI_GIT_LIMITED_CHILD_DIRECTORY";
+pub const LIMITED_DIRECTORY_VARIABLE: &str = "DISPOSABLE_TEST_FOLDERS_LIMITED_CHILD_DIRECTORY";
 
 /// What:
 ///  Run one `#[ignore]` child test in a process that may write no file past `limit` bytes,

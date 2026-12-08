@@ -25,7 +25,7 @@ use super::child_test_process::{
 use std::ffi::OsStr;
 
 /// The environment variable that marks the child.
-const CHILD_VARIABLE: &str = "CLI_GIT_UMASK_CHILD";
+const CHILD_VARIABLE: &str = "DISPOSABLE_TEST_FOLDERS_UMASK_CHILD";
 
 /// What:
 ///  Runs `body` in a child of this test binary that starts under `mask`,

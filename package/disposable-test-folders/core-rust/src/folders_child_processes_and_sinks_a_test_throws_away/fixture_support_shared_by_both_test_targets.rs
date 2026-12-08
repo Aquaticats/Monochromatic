@@ -63,31 +63,6 @@ use std::sync::atomic::{
     Ordering,
 };
 
-/// What:
-///  The environment variable that moves every fixture root,
-///  for example onto a tmpfs for speed or onto a file system a control needs.
-/// Why:
-///  The container gate mounts a tmpfs and names it with this variable (`bin/native-gate-fixture-root.ts`),
-///  so both test targets must read the same name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const FIXTURE_ROOT_VARIABLE = 'CLI_GIT_TEST_ROOT';
-/// ```
-pub const FIXTURE_ROOT_VARIABLE: &str = "CLI_GIT_TEST_ROOT";
-
-/// What:
-///  The environment variable that keeps every fixture on disk after its test ends,
-///  for looking at a failure.
-/// Why:
-///  A person chasing a failing control sets it and reads the tree afterwards;
-///  the removal helpers below return early when it is set.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const KEEP_FIXTURES_VARIABLE = 'CLI_GIT_KEEP_FIXTURES';
-/// ```
-pub const KEEP_FIXTURES_VARIABLE: &str = "CLI_GIT_KEEP_FIXTURES";
 
 /// What:
 ///  Whether this run asked for every fixture to be kept after its test ends.
@@ -101,14 +76,14 @@ pub const KEEP_FIXTURES_VARIABLE: &str = "CLI_GIT_KEEP_FIXTURES";
 /// function keepingTheFixtures(): boolean; // env.CLI_GIT_KEEP_FIXTURES !== undefined
 /// ```
 pub fn keeping_the_fixtures() -> bool {
-    // What: `var_os` reads one environment variable as an operating-system string, and `is_some` answers whether it is set.
-    // Why: the variable's presence alone asks for the fixtures to be kept; its value means nothing.
+    // What: the program whose tests use this library reads its own variable and hands the answer in once.
+    // Why: the name of that variable belongs to the program, and this package names no part of a program.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return env.CLI_GIT_KEEP_FIXTURES !== undefined;
+    // return theStatementsOfThisRun().fixturesAreKept;
     // ```
-    return std::env::var_os(KEEP_FIXTURES_VARIABLE).is_some();
+    return super::the_statements_of_the_run::fixtures_are_kept();
 }
 
 /// What:
@@ -185,8 +160,7 @@ pub fn forbid_core_dumps() {
 /// const root = env.CLI_GIT_TEST_ROOT ?? join(targetDir(), 'test-fixtures');
 /// ```
 pub fn run_fixture_root() -> PathBuf {
-    // What: `map_or_else` answers from the first function when the variable is absent and from the second when it is
-    //  present; `var_os` reads one environment variable as an operating-system string, the form a path may hold.
+    // What: `map_or_else` answers from the first function when the run stated no root and from the second when it did.
     //  The closure syntax `|| { ... }` is TS's `() => { ... }`.
     // Why: a run that names a root keeps its fixtures there and every other run keeps them beside the build output.
     //
@@ -194,7 +168,7 @@ pub fn run_fixture_root() -> PathBuf {
     // ```ts
     // const base = env.CLI_GIT_TEST_ROOT !== undefined ? env.CLI_GIT_TEST_ROOT : targetDir();
     // ```
-    let base: PathBuf = std::env::var_os(FIXTURE_ROOT_VARIABLE).map_or_else(
+    let base: PathBuf = super::the_statements_of_the_run::fixture_root().map_or_else(
         || {
             // What: the target directory three levels above this test binary, read from the binary's own path.
             // Why: the build output is where the disk the build already uses is, and never the shared temporary one.

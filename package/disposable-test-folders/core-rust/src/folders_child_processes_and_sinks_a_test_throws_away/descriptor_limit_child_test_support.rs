@@ -59,11 +59,11 @@ use std::path::{
 
 /// The variable whose presence marks the child this file starts,
 /// which is the only process a control may lower a descriptor limit in.
-const CHILD_VARIABLE: &str = "CLI_GIT_DESCRIPTOR_LIMIT_CHILD";
+const CHILD_VARIABLE: &str = "DISPOSABLE_TEST_FOLDERS_DESCRIPTOR_LIMIT_CHILD";
 
 /// The variable that carries the fixture directory the child works in,
 /// set only by a control that works in one.
-const CHILD_DIRECTORY_VARIABLE: &str = "CLI_GIT_DESCRIPTOR_LIMIT_CHILD_DIRECTORY";
+const CHILD_DIRECTORY_VARIABLE: &str = "DISPOSABLE_TEST_FOLDERS_DESCRIPTOR_LIMIT_CHILD_DIRECTORY";
 
 /// What:
 ///  Whether this process is a child this file started,

@@ -13,7 +13,7 @@ use super::*;
 fn what_the_branch_shows_is_read_from_the_branch() {
     let root: std::path::PathBuf =
         crate::testing::test_support::fixture_repository_makers::repository(
-            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::fixture_root().as_path(),
+            crate::testing::test_support::fixture_root().as_path(),
             "service-commit-branch-shows",
         );
     let made: String =
@@ -74,7 +74,7 @@ fn what_the_branch_shows_is_read_from_the_branch() {
 fn a_commit_a_later_commit_sits_on_top_of_was_made() {
     let root: std::path::PathBuf =
         crate::testing::test_support::fixture_repository_makers::repository(
-            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::fixture_root().as_path(),
+            crate::testing::test_support::fixture_root().as_path(),
             "service-branch-shows-on-top",
         );
     let earlier: String =
@@ -200,7 +200,7 @@ fn the_silence_message_states_what_the_branch_shows() {
 fn a_silence_the_branch_shows_as_made_is_not_a_failure() {
     let root: std::path::PathBuf =
         crate::testing::test_support::fixture_repository_makers::repository(
-            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::fixture_root().as_path(),
+            crate::testing::test_support::fixture_root().as_path(),
             "service-branch-shows-made",
         );
     let made: String =

@@ -44,7 +44,6 @@
 /// ```ts
 /// const RAN_ELSEWHERE_VARIABLE = 'CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE';
 /// ```
-pub const RAN_ELSEWHERE_VARIABLE: &str = "CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE";
 
 /// What:
 ///  Where the four run when a gate's suite container states that they ran elsewhere:
@@ -74,9 +73,9 @@ pub const WHERE_THEY_RAN: &str = "the rented gate's own step on the machine, out
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_SIGNAL_CONTROL = 'worktree_clone_forced_removal::blocker_end::tests::a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number';
+/// const THE_SIGNAL_CONTROL = 'a::control::that::mounts::its::own::procfs::one';
 /// ```
-pub const THE_SIGNAL_CONTROL: &str = "worktree_clone_forced_removal::blocker_end::tests::a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number";
+pub const THE_SIGNAL_CONTROL: &str = "a::control::that::mounts::its::own::procfs::one";
 
 /// What:
 ///  `THE_PIN_CONTROL` is the name of the control that proves the pin names the process and not its number,
@@ -87,9 +86,9 @@ pub const THE_SIGNAL_CONTROL: &str = "worktree_clone_forced_removal::blocker_end
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_PIN_CONTROL = 'worktree_clone_forced_removal::blocker_end::tests::the_pin_names_the_process_and_not_its_number';
+/// const THE_PIN_CONTROL = 'a::control::that::mounts::its::own::procfs::two';
 /// ```
-pub const THE_PIN_CONTROL: &str = "worktree_clone_forced_removal::blocker_end::tests::the_pin_names_the_process_and_not_its_number";
+pub const THE_PIN_CONTROL: &str = "a::control::that::mounts::its::own::procfs::two";
 
 /// What:
 ///  `THE_WRITER_CONTROL` is the name of the control that proves a live writer of a nested PID namespace is not judged
@@ -101,10 +100,10 @@ pub const THE_PIN_CONTROL: &str = "worktree_clone_forced_removal::blocker_end::t
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_WRITER_CONTROL = 'lock::stale_ref_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone';
+/// const THE_WRITER_CONTROL = 'a::control::that::mounts::its::own::procfs::three';
 /// ```
 pub const THE_WRITER_CONTROL: &str =
-    "lock::stale_ref_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone";
+    "a::control::that::mounts::its::own::procfs::three";
 
 /// What:
 ///  `THE_COMMIT_CONTROL` is the name of the control that proves a commit from a client inside a PID namespace lands,
@@ -116,9 +115,9 @@ pub const THE_WRITER_CONTROL: &str =
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_COMMIT_CONTROL = 'service_commit::a_commit_from_a_pid_namespace_lands';
+/// const THE_COMMIT_CONTROL = 'a::control::that::mounts::its::own::procfs::four';
 /// ```
-pub const THE_COMMIT_CONTROL: &str = "service_commit::a_commit_from_a_pid_namespace_lands";
+pub const THE_COMMIT_CONTROL: &str = "a::control::that::mounts::its::own::procfs::four";
 
 /// What:
 ///  `THE_CONTROLS_IT_COVERS` lists the four names the suite container's statement covers,
@@ -176,10 +175,11 @@ pub const THE_CONTROLS_IT_COVERS: &[&str] = &[
 ///   return WHERE_THEY_RAN;
 /// }
 /// ```
-pub fn the_place_a_run_states(
+pub fn the_place_a_run_states<'a>(
     control: &str,
-    stated: Option<&str>,
-) -> Option<&'static str> {
+    stated: Option<&'a str>,
+    the_four: &[&str; 4],
+) -> Option<&'a str> {
     // What: `stated?` takes the value out of the statement and returns `None` from this function when there is none; `?`
     //       is the operator that does that on `Option` (as it does on `Result`), and the value is bound to `value`.
     // Why: a run that sets no value states nothing, and that is the ordinary case of every run but the gate's container.
@@ -208,7 +208,7 @@ pub fn the_place_a_run_states(
     // ```ts
     // if (!THE_CONTROLS_IT_COVERS.includes(control)) return undefined;
     // ```
-    if !THE_CONTROLS_IT_COVERS.contains(&control) {
+    if !the_four.contains(&control) {
         return None;
     }
     // What: `Some(WHERE_THEY_RAN)` is the present variant of `Option` holding the place, and a tail expression without a
@@ -219,7 +219,7 @@ pub fn the_place_a_run_states(
     // ```ts
     // return WHERE_THEY_RAN;
     // ```
-    return Some(WHERE_THEY_RAN);
+    return Some(value);
 }
 
 /// What:
@@ -246,53 +246,42 @@ pub fn the_place_a_run_states(
 /// }
 /// ```
 pub fn the_run_states_this_control_ran_elsewhere(control: &str) -> bool {
-    // What: `std::env::var` reads a variable as text and answers a `Result`; `.ok()` turns that into an `Option`, which
-    //       drops the error about a variable that is unset or not UTF-8, and `as_deref()` borrows the text inside.
-    // Why: the statement is read once per control and its value is only ever compared with the empty text.
+    // What: the program whose tests use this library reads its own variable and hands the answer in once,
+    //       together with the four tests its statement covers.
+    // Why: the names belong to the program, and this package names no part of a program.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const stated = process.env[RAN_ELSEWHERE_VARIABLE];
+    // const stated = theStatementsOfThisRun().pidNamespaceControlsRanElsewhere;
     // ```
-    let stated: Option<String> = std::env::var(RAN_ELSEWHERE_VARIABLE).ok();
-    // What: `the_place_a_run_states` is this file's own decision, and `stated.as_deref()` lends its text as `Option<&str>`.
+    let Some((stated, the_four)): Option<(String, [String; 4])> =
+        super::the_statements_of_the_run::pid_namespace_controls_ran_elsewhere()
+    else {
+        return false;
+    };
+    // What: `the_place_a_run_states` is this file's own decision, and it reads the statement's text and the four names.
     // Why: the decision is the one the control beside this file proves, so the line below cannot disagree with it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const place = thePlaceARunStates(control, stated);
+    // const place = thePlaceARunStates(control, stated, theFour);
     // ```
-    let place: Option<&'static str> = the_place_a_run_states(control, stated.as_deref());
+    let place: Option<&str> = the_place_a_run_states(
+        control,
+        Some(stated.as_str()),
+        &the_four.each_ref().map(String::as_str),
+    );
     // What: `let Some(running_at) = place else { ... }` binds the place under a name of its own and leaves through the
-    //       `else` when nothing was stated.
-    // Why: a run that states nothing reaches the code below only with a place, so the wording is decided in one branch.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (place === undefined) return false;
-    // ```
+    //       `else` when nothing was stated for this control.
+    // Why: a run that states nothing for this control reaches the code below only with a place.
     let Some(running_at) = place else {
         return false;
     };
-    // What: `eprintln!` writes one line to standard error, which libtest captures for a passing test and nextest prints
-    //       with `--success-output=final`.
+    // What: `eprintln!` writes one line to standard error, which libtest captures for a passing test.
     // Why: the gate's log has to say that this container did not run the control, and where the control ran instead.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // console.error(`PID NAMESPACE CONTROL NOT RUN: ${control} (${RAN_ELSEWHERE_VARIABLE} states it ran at ${place})`);
-    // ```
     eprintln!(
-        "PID NAMESPACE CONTROL NOT RUN: {control} (this container cannot mount a procfs of a PID namespace, and {} \
-         states that it ran at {running_at})",
-        RAN_ELSEWHERE_VARIABLE
+        "PID NAMESPACE CONTROL NOT RUN: {control} (this container cannot mount a procfs of a PID namespace, and this \
+         run states that it ran at {running_at})"
     );
-    // What: `true` is the plain boolean this function answers, and this last expression is its return value.
-    // Why: the caller returns from the control on this answer, so the control passes with the line above and no mount.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return true;
-    // ```
     return true;
 }

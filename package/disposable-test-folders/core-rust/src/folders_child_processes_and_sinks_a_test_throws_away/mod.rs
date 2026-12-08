@@ -11,6 +11,7 @@
 //!
 //! Files in this folder,
 //! each using only files listed before it:
+//! - `the_statements_of_the_run.rs`
 //! - `argument_limit.rs`
 //! - `child_ended_with_its_whole_group.rs`
 //! - `fixture_inode.rs`
@@ -54,6 +55,12 @@
 
 /// How many words one argument vector may hold,
 /// and the helpers a control proves it with.
+/// What a run states about itself,
+/// handed in by the program whose tests use this library;
+/// it uses nothing but `std`,
+/// so it stands first.
+pub mod the_statements_of_the_run;
+
 pub mod argument_limit;
 
 /// The ending of every process in a helper's group,

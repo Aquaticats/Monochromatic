@@ -21,7 +21,7 @@ use super::wrapper_store::{
     shared_copy_named,
     shared_copy_waiting,
 };
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::run_fixture_root;
+use crate::support_fixture_directories::run_fixture_root;
 use crate::support_fixture_directories::{
     fixture,
     fixture_in,
@@ -1401,10 +1401,8 @@ mod shared_by_a_run {
         ChildTest,
         passed,
     };
-    use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::{
-        FIXTURE_ROOT_VARIABLE,
-        fixture_root,
-    };
+    use crate::support_fixture_directories::fixture_root;
+    use crate::support_fixture_directories::the_statements_of_the_run::FIXTURE_ROOT_VARIABLE;
     use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::root_namespace_test_support::in_a_root_namespace;
     use crate::support_fixture_directories::fixture;
     use crate::support_fixture_service::Fixture;

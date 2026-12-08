@@ -72,7 +72,7 @@ use crate::fault_run_a_stand_in_for_the_manager::{
     with_the_fixtures_manager,
 };
 use crate::fault_run_a_sweep_of_fault_cases::in_batches;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::fixture_root;
+use crate::support_fixture_directories::fixture_root;
 use crate::support_btrfs_controls::ABSENT_ACKNOWLEDGED_VARIABLE;
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;

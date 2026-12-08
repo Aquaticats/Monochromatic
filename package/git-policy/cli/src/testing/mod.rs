@@ -216,3 +216,11 @@ pub(crate) mod the_destruction_plan_a_control_plants_tests;
 /// which names neither of the two readers.
 #[cfg(test)]
 pub(crate) mod the_copies_the_test_folders_library_keeps_tests;
+
+/// The statements this program's test runs make about themselves,
+/// read from this program's own environment and handed to the test-folders library;
+/// never part of the release executable,
+/// and included by path in the binary controls' crate,
+/// which reads the same six names.
+#[cfg(test)]
+pub(crate) mod the_statements_of_the_run;

@@ -45,7 +45,6 @@ const NAMESPACE_SWITCHES: &[&str] = &[
 ///  and the gate's verdict then says nothing about it;
 ///  the repository's btrfs controls fail unless the run acknowledges the missing capability,
 ///  and this is the same rule for the kernel's namespaces.
-pub const NO_USER_NAMESPACES_ACKNOWLEDGED_VARIABLE: &str = "CLI_GIT_TEST_NO_USER_NAMESPACES";
 
 /// The one request for a child of this test binary,
 /// the program that runs it,
@@ -124,13 +123,10 @@ pub fn this_host_makes_user_namespaces(
     let said: String = String::from_utf8_lossy(probe.stderr.as_slice())
         .trim()
         .to_string();
-    let acknowledged: bool = std::env::var_os(NO_USER_NAMESPACES_ACKNOWLEDGED_VARIABLE)
-        .is_some_and(|value| {
-            return !value.is_empty();
-        });
+    let acknowledged: bool = super::the_statements_of_the_run::no_user_namespaces_acknowledged();
     assert!(
         acknowledged,
-        "the control {test} needs an unprivileged user namespace, and this host refused one: {said}; set {NO_USER_NAMESPACES_ACKNOWLEDGED_VARIABLE}=1 to state that this host has none"
+        "the control {test} needs an unprivileged user namespace, and this host refused one: {said}; this run states that this host has none"
     );
     eprintln!(
         "NAMESPACE CONTROL NOT RUN: {test} (this host lets no unprivileged user namespace: {said})"

@@ -15,7 +15,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! test("thread_probe", () => {
-//!   if (!process.env.CLI_GIT_NO_THREADS_CHILD) return;
+//!   if (!process.env.DISPOSABLE_TEST_FOLDERS_NO_THREADS_CHILD) return;
 //!   console.log(canStartThread() ? "thread-started" : "thread-refused");
 //! });
 //! ```

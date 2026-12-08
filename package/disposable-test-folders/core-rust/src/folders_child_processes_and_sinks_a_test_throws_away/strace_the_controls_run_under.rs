@@ -47,7 +47,6 @@ use std::process::Command;
 /// and so does every host these tasks run on,
 /// so an image or a machine that lost the tracer fails the controls that need it
 /// instead of passing them unchecked.
-pub const ABSENT_ACKNOWLEDGED_VARIABLE: &str = "CLI_GIT_STRACE_ABSENT_ACKNOWLEDGED";
 
 /// The absolute path of `strace` on the test process's own `PATH`,
 /// or nothing when it is not installed.
@@ -99,9 +98,7 @@ fn runnable_strace() -> Option<PathBuf> {
 /// const acknowledged = (process.env.CLI_GIT_STRACE_ABSENT_ACKNOWLEDGED ?? '') !== '';
 /// ```
 fn the_run_acknowledges_the_absence() -> bool {
-    return std::env::var_os(ABSENT_ACKNOWLEDGED_VARIABLE).is_some_and(|value| {
-        return !value.is_empty();
-    });
+    return super::the_statements_of_the_run::no_strace_acknowledged();
 }
 
 /// What:
@@ -156,11 +153,11 @@ pub fn decided(
     assert!(
         acknowledged,
         "the control {control} needs strace, which is on no directory of PATH or cannot be started; install strace, or set \
-         {ABSENT_ACKNOWLEDGED_VARIABLE}=1 to state that this run has none, and then the control names itself and passes. The \
+         this run states that it has none, the control names itself and passes. The \
          container gate image installs strace, so this is an image or a machine that lost it."
     );
     eprintln!(
-        "STRACE CONTROL NOT RUN: {control} (no strace on PATH, and {ABSENT_ACKNOWLEDGED_VARIABLE} states that this run has \
+        "STRACE CONTROL NOT RUN: {control} (no strace on PATH, and this run states that it has \
          none; the container gate image installs strace)"
     );
     return None;

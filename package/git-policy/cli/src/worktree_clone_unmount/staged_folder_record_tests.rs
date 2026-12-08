@@ -113,7 +113,7 @@ fn a_foreign_shape_is_refused() {
 #[test]
 fn the_write_leaves_one_whole_record() {
     let root: std::path::PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::fixture_root()
+        crate::testing::test_support::fixture_root()
             .join("staging-record-write");
     std::fs::create_dir_all(root.as_path()).expect("the fixture folder is made");
     let cache: std::fs::File =
@@ -141,7 +141,7 @@ fn the_write_leaves_one_whole_record() {
 #[test]
 fn an_oversized_record_is_refused() {
     let root: std::path::PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::fixture_root()
+        crate::testing::test_support::fixture_root()
             .join("staging-record-oversized");
     std::fs::create_dir_all(root.as_path()).expect("the fixture folder is made");
     let cache: std::fs::File =
@@ -171,7 +171,7 @@ fn an_oversized_record_is_refused() {
 #[test]
 fn an_absent_record_is_nothing() {
     let root: std::path::PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::fixture_root()
+        crate::testing::test_support::fixture_root()
             .join("staging-record-absent");
     std::fs::create_dir_all(root.as_path()).expect("the fixture folder is made");
     let cache: std::fs::File =

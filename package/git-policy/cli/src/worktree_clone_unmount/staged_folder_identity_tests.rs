@@ -81,7 +81,7 @@ fn each_field_is_named_when_it_moves() {
 #[test]
 fn a_folder_descriptor_gives_its_identity() {
     let root: std::path::PathBuf =
-        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::fixture_root()
+        crate::testing::test_support::fixture_root()
             .join("staging-folder-identity");
     std::fs::create_dir_all(root.as_path()).expect("the fixture folder is made");
     let folder: std::fs::File =
