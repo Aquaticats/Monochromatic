@@ -45,6 +45,56 @@ the hold lifts on its exit 0 or the owner's word,
 and the owner is told that turn."
 
 
+## Waits until the wrapper's split is finished: whether `sshd` joins the programs a landed worktree's removal goes past (recorded 2026-12-08T05:30:08-05:00)
+
+Not asked yet:
+the owner's priority is the wrapper's split,
+and this question is off its path.
+
+What was measured.
+In one whole run of the executable's tests on a rented machine,
+a merge that landed a branch left the landed worktree in place and said why:
+a process of the account named `sshd`,
+whose working folder cannot be read,
+had started after the worktree was made.
+That is what `package/git-policy/cli/SPEC.md` decides for such a process,
+and the short list of programs a removal goes past holds `kscreenlocker_g` alone
+(issue 6321).
+The control that asked for the removal was mended to accept the kept worktree
+(issue 6345's round,
+read on 2026-12-08).
+Whose `sshd` it was is not measured.
+One candidate with a source behind it is the test driver itself,
+which asks the machine for a page of its log every two seconds.
+
+What the question is.
+Any machine driven over a login of the same account meets this:
+a landing leaves its worktree until that login ends,
+and a later sweep removes it then.
+
+- `sshd` joins the list.
+  How it works:
+  one more name in `PROGRAMS_WHOSE_HIDDEN_PROCESSES_DO_NOT_KEEP_A_WORKTREE`;
+  a landing goes past such a process and its notice names the program.
+  What it gives up:
+  the rule's own cost,
+  that a listed program which really works in the worktree loses that folder.
+  The session's reading,
+  not verified on this machine,
+  is that a login's `sshd` process never changes into a folder its shell visits.
+- The list stays as it is.
+  How it works:
+  no change;
+  the kept worktree is named in the merge's own words and removed by the sweep after the login ends.
+  What it gives up:
+  on a machine driven over a login,
+  every landing leaves a worktree for as long as that login lasts.
+
+Ranking:
+`sshd` joins the list > the list stays,
+because the cost of staying is met on every such machine at every landing,
+while the cost of joining needs `sshd` itself to work inside a worktree.
+
 ## Waits until the wrapper's split is finished: whether `cargo-shadow`'s repository-wide commands see a crate that stands at the catalog root (recorded 2026-12-08T04:46:15-05:00)
 
 Not asked yet:
@@ -458,6 +508,65 @@ under the section named.
   by the tests the placement rounds use;
   one of the three has a decided row for a library the plan lifts.
   The brief is `git-policy-cli-three-files-the-two-readers-of-the-placement-data-place-differently-get-one-row-each`.
+- Eight rounds of round 12 were started before the ledger's cut has merged
+  (section "Round 12 runs now:
+  the test waits do not wait for the move of every folder nor for the lifts",
+  its part "The eight rounds that wait only for the ledger's cut start before the cut has merged",
+  added 2026-12-08T04:52:33-05:00).
+  Each does its own work first and deletes its ledger lines after merging `main`.
+- A round of Rust that ends while the tree-wide commit has not merged gets a first read at once,
+  with no merge,
+  by a reader that writes no shared record.
+  Three such reads each found work the round still owed
+  (a tip that did not build;
+  test runs never made;
+  a control that failed the package's type check),
+  and each round was run again before the commit merged.
+- The package repair keeps the clone of a file when its library is lifted
+  (section "The repair is handed the program's copy of one file,
+  so the clone is kept",
+  added 2026-12-08T05:01:25-05:00).
+  The plan's older record named a plain copy as the library's own form;
+  the session has the program hand the repair its copy function on the request.
+- The briefs for the three other lifts are written,
+  one after another in the plan's order,
+  each waiting for the rounds that empty its library's count of paths that name the program.
+- The six rounds that pay the waits of the executable's test folder run side by side,
+  and the ledger's cut gives that folder seven files
+  (the amendment of 2026-12-08T05:30:08-05:00 in the part "The eight rounds that wait only for the ledger's cut start before the cut has merged").
+  They waited one after another for one shared ledger file and nothing else.
+- The repair's start directory is read by the program where it builds a repair's request,
+  not once
+  (the plan's line in "Round 5's rest:
+  the uses no change of the plan names,
+  decided",
+  amended 2026-12-08T05:30:08-05:00).
+- The older named move of `earlier_journals_in_state` is not made;
+  a control holds the folder's two spellings equal
+  (section "The earlier journals folder keeps its home,
+  and a control holds its two spellings equal").
+- A round of the split's command that a merge reader held for a shape no file of the tree has is run again,
+  not merged with a brief to follow:
+  round 13's reading of the manifest (six shapes of a dependency line)
+  and round 6's count (a file module declared inside an inline module),
+  both on 2026-12-08.
+- The lock repair keeps the fallback the owner chose on 2026-11-07 when its library is lifted:
+  the program hands the repair its exclusive write on the request
+  (the amendment of 2026-12-08T06:22:58-05:00 in the section "The repair is handed the program's copy of one file,
+  so the clone is kept").
+  A round had replaced it with a write that refuses on a disk with no hard links;
+  the session sent it back.
+- Two rounds of the split's libraries each made the package repair wait 600 seconds on a silent open connection where `main` waits 150;
+  both were sent back,
+  and the window becomes one more value the program fills on the repair's request.
+- A lifted library keeps its own small copy of a bounded file read,
+  of the test for a rename the file system does not support,
+  and of one size bound,
+  where it cannot call the program's:
+  the crate those stand in is folded into the program,
+  and within one library there is one copy.
+- `invocation/real_git.rs` loses three helpers to `real_git_candidate.rs` in the round that ended its loop,
+  which takes it under the line budget.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 

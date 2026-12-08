@@ -54,7 +54,6 @@ const packageDirectory = join(
 const RUST_STATEMENT_FILE = join(
   packageDirectory,
   'src',
-  'native',
   'testing',
   'pid_namespace_controls_that_ran_elsewhere.rs',
 );
