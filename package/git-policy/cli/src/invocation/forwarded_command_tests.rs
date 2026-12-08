@@ -29,9 +29,9 @@ use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };
+use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::testing::test_support::fixture_executable::executable;
 use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
-use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,
     git_output,

@@ -9,9 +9,9 @@ use crate::testing::test_support::fixture_git_commands::bounded_query::real_git_
 use crate::testing::test_support::fixture_git_commands::query_answer::QueryAnswer;
 use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
-use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git_text;
 use crate::testing::test_support::fixture_repository_makers::repository;
 use crate::testing::test_support::git_context;
+use crate::testing::test_support::git_text;
 
 /// Two NUL-separated entries read into their sides.
 #[test]

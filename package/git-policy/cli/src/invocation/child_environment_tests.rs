@@ -57,7 +57,7 @@ use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 /// ```ts
 /// const QUERY_BOUND = FIXTURE_GIT_BOUND; // 60 s
 /// ```
-use crate::testing::test_support::FIXTURE_GIT_BOUND;
+use crate::testing::test_support::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use std::ffi::OsString;
 use std::path::Path;
 use std::process::Command;
