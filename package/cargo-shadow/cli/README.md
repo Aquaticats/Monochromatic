@@ -1007,21 +1007,27 @@ a compiled program's loader is not there,
 a mode,
 or a file another process holds open for writing.
 
-A start that did not happen prints two parts on standard error,
+A start that did not happen prints three parts on standard error,
 each on its own line,
 in that order:
 
 - `cargo-shadow: <what the check found>`,
   or `cargo-shadow: could not start <the program the lookup chose>: <what the kernel found>`,
   which names the program and what refused it;
+- `cargo-shadow: what to do: <the repair>`,
+  which names the way out of the state the first part describes;
 - `cargo-shadow: exit status: <what the number means>`,
   which says that the command reports `126` rather than an exit status of cargo's own,
   and that nothing of cargo ran.
 
-The second part has `pnpm-shadow`'s words for the same event
+The second part follows `pnpm-shadow`'s for the same states,
+and the status part is that program's words with its own name in them
 (`package/pnpm-shadow/cli/README.md`,
 section "The three parts of a refused start"),
-so a person meets the same sentence whichever shadow refuses.
+so a person meets the same three parts whichever shadow refuses.
+Where the kernel's words cannot say which file is missing,
+this crate keeps the kernel's cause and names the file in the repair,
+where `pnpm-shadow` names it in the cause instead.
 `126` is the shell's convention for a program that was found and could not be started,
 and every site of the shadow mode that reports a refused start returns it and prints that part,
 so a script that keys on a status reads a start that did not happen as one
@@ -1029,6 +1035,70 @@ so a script that keys on a status reads a start that did not happen as one
 A message that is not a start's keeps its own words and its own status:
 the install step's own start failure says `could not start <the real cargo>: ...` and ends `1`
 (`src/cargo_run.rs`).
+
+The repair is chosen by the state,
+and the arms are these:
+
+- a program that is,
+  or leads to,
+  a shadow,
+  including the path a swap made name this program itself:
+  put the real `cargo` before the shadows on `PATH`,
+  or remove the program on `PATH` that is or leads to a shadow,
+  then run the command again.
+- a program the check could not open because it went,
+  or a folder on the way to it went:
+  run the command again,
+  and if the line comes back,
+  install the real `cargo` again or put the folder that holds it before this one on `PATH`.
+- a file the check may not open,
+  even by path alone:
+  let this account search every folder above it and read the file,
+  and `ls -ld` on each names the mode that denies it.
+- a script whose first line names an interpreter that is not there:
+  the part names that interpreter,
+  and the repairs are an interpreter that is there on that line,
+  or a file this machine can run.
+- a compiled program whose loader is not there:
+  a build of the program made for this machine,
+  or the loader it was built against.
+- a program the kernel refuses for its mode
+  (`Permission denied`):
+  the file's own mode,
+  every folder on the way,
+  a script's interpreter,
+  and a `noexec` mount all answer it,
+  and `chmod u+x` on whichever denies this account is the repair.
+- a file another process holds open for writing
+  (`Text file busy`):
+  wait for that write to end,
+  which is what an install or an upgrade writing that file does,
+  and `lsof` on the path names the process holding it open.
+- a file this program may not read,
+  so it cannot name what the program needs:
+  `chmod u+r` on the file,
+  which lets the next run name the interpreter or loader that is missing,
+  or install the real `cargo` again,
+  which writes a whole new copy of the program into place.
+- any other answer of the system,
+  such as too many open files or an input/output error:
+  the first part is the system's own words,
+  and freeing or repairing what they name is the way out.
+
+The kernel answers `No such file or directory` for a program that went,
+a script whose interpreter is not there and a program whose loader is not there,
+so the first part names the program file in all three and only the repair part says which of them it is
+(`src/refused_start.rs`,
+`the_what_to_do_when_the_kernel_found_nothing`).
+The check's answer is a value rather than a sentence
+(`src/real_binary.rs`,
+`CheckRefusal`),
+so the repair for a check's refusal is chosen by what the check found;
+on the spawn path that value rides inside the error the start hands back,
+and the print reads it there instead of printing the check's sentence as the kernel's,
+which named the path twice
+(`src/shim.rs`,
+`run_program`).
 
 ## Limits
 

@@ -233,7 +233,8 @@ so it waits in `doc/handover/questions-for-the-owner.md` until the split is fini
   and the measuring round's 4549 holds them.
 - Round 7 is one source folder of 67 into its hand move,
   and how it runs from here is in `doc/planning/cli-git-source-layout-target-tree.md`,
-  section "How round 7 runs: one placement table and one mover".
+  section "How round 7 runs:
+  one placement table and one mover".
 
 ## State on 2026-12-07T19:20-05:00
 
