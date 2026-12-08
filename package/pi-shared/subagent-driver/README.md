@@ -4692,8 +4692,12 @@ a time `Date.parse` reads,
 such as `2026-11-12T10:00:00-05:00`;
 `--runs-folder`,
 `~/temp/agent/pi-runs` by default;
-and `--bound-milliseconds`,
-which is `120000` unless the caller names another.
+`--bound-milliseconds`,
+which is `120000` unless the caller names another;
+and `--print-every-left-out-name`,
+which prints every name the read left out,
+one to a line,
+where the command otherwise prints the count alone.
 
 ```text
 # --since=2026-12-08T01:18:47.379Z --runs-folder=<a folder the round's fixtures make>
@@ -4705,6 +4709,7 @@ the other half of the criterion, whether a run ended on a disk error, is list-ru
 
 A run is one whose feed was made since that time,
 oldest first,
+two runs whose feeds were made in the same millisecond being ordered by their names,
 and the line names when it started,
 its time to its first answer,
 and whether that answer is over the bound.
@@ -4728,8 +4733,10 @@ a level is judged on both,
 and a reader who wants the two reads both commands with the same `--since`.
 A name in the runs folder that is a batch list or a unit's output file is not a run,
 and neither is a run folder whose feed is not written yet:
-those are named in a line saying what the read left out,
-and none of them is a failure of the read.
+the line after the runs says how many of them the read left out, one count per reason it was left out for,
+and `--print-every-left-out-name` prints every one of those names instead,
+one to a line with the reason beside it.
+Neither is a failure of the read.
 The command writes no file:
 the readings a level's verdict rests on are the session's to write into the record it keeps.
 

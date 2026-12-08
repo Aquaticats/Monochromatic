@@ -7,6 +7,9 @@
  Nothing here ends or signals a run, and nothing here reads a run's `summary.json` for what it says: it reads the feeds under the
  runs folder, and the summary's being there is how it tells a run that ended from one still going.
 
+ The runs are printed oldest first by the creation time of their feeds, and two runs whose feeds were made in the same millisecond
+ are printed by their names, so the order of a reading is decided by this command and never by the order the file system lists.
+
  @module
  */
 
@@ -28,6 +31,7 @@ import {
   firstAnswerLineOf,
   firstAnswersSummaryLineOf,
   leftOutLineOf,
+  leftOutNameLinesOf,
   otherHalfLineOf,
 } from './the-lines-the-first-answers-print.ts';
 import { usageWasAsked, } from './usage-of-a-command.ts';
@@ -36,7 +40,7 @@ import { usageWasAsked, } from './usage-of-a-command.ts';
  The command's command line, for the error message.
  */
 const USAGE = 'the-first-answer-of-every-run-started-since-a-time --since=<ISO time> [--runs-folder=<folder>] '
-  + '[--bound-milliseconds=<number>]';
+  + '[--bound-milliseconds=<number>] [--print-every-left-out-name]';
 
 /**
  The option that names the time to read from.
@@ -52,6 +56,11 @@ const RUNS_FOLDER_OPTION = '--runs-folder=';
  The option that names the bound the criterion gives, for a caller whose search was judged by another.
  */
 const BOUND_OPTION = '--bound-milliseconds=';
+
+/**
+ The word that asks for every name the reading left out, one to a line, where the count alone is what the command prints.
+ */
+const PRINT_LEFT_OUT_NAMES_OPTION = '--print-every-left-out-name';
 
 /**
  A command line this command cannot use.
@@ -152,7 +161,20 @@ for (const run of read.runs) {
     },)}\n`,);
 }
 /**
- The line naming what the reading left out, which is empty when it left out nothing.
+ Whether the caller asked for every name the reading left out, one to a line.
+ */
+const printLeftOutNames = words.includes(PRINT_LEFT_OUT_NAMES_OPTION,);
+
+/**
+ Every left-out name, one to a line, which is empty when the caller did not ask for them.
+ */
+const leftOutNames = printLeftOutNames ? leftOutNameLinesOf({ leftOut: read.leftOut, },) : '';
+if (leftOutNames !== '') {
+  process.stdout
+    .write(`${leftOutNames}\n`,);
+}
+/**
+ The lines counting what the reading left out, one per reason, which are empty when it left out nothing.
  */
 const leftOut = leftOutLineOf({ leftOut: read.leftOut, },);
 if (leftOut !== '') {

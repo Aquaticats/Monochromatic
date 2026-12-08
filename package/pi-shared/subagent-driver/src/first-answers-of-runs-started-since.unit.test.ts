@@ -12,6 +12,7 @@
  */
 
 import {
+  link,
   mkdir,
   mkdtemp,
   rm,
@@ -82,6 +83,24 @@ async function makeFolder(): Promise<{
       await rm(path, { recursive: true, force: true, },);
     },
   };
+}
+
+/**
+ Names the lines of the names a reading left out, so a control that runs where they are not there fails on its own name and
+ assertion, as the reading's own guard does.
+ */
+function leftOutNamesOf() {
+  expect(packageEntry.leftOutNameLinesOf,).toBeTypeOf('function',);
+  return packageEntry.leftOutNameLinesOf;
+}
+
+/**
+ Names the ordering under test, so a control that runs where it is not there fails on its own name and assertion, as the reading's
+ own guard does.
+ */
+function orderingOf() {
+  expect(packageEntry.firstAnswersOldestFirst,).toBeTypeOf('function',);
+  return packageEntry.firstAnswersOldestFirst;
 }
 
 /**
@@ -211,6 +230,9 @@ await describe({
                 { t: inside, kind: 'assistant', stop: 'toolUse', },
               ],
             },);
+            // A wait between the two writes, so the pair asserts the order the command reads by time. Two feeds made in one
+            // millisecond are ordered by the runs' names, which is a control of its own below.
+            await wait(WAIT_FOR_A_LATER_CREATION_MILLISECONDS,);
             await writeRunFolder({
               runsFolder,
               name: 'over-1',
@@ -236,6 +258,56 @@ await describe({
           },
         },),
         it({
+          name: 'orders two runs whose feeds were made in the same millisecond by their names',
+          fn: async () => {
+        /**
+         The same moment written for two runs, which is what a pair of feeds made in one millisecond carries.
+         */
+            const sameMoment = BOUND;
+        /**
+         The ordering under test, given two runs of one moment whose names sort the other way round from the order they arrive in.
+         */
+            const ordered = orderingOf()({
+              runs: [
+                { folder: 'zeta-1', startedAtMilliseconds: sameMoment, reading: { kind: 'no answer, and the run ended', }, },
+                { folder: 'alpha-1', startedAtMilliseconds: sameMoment, reading: { kind: 'no answer, and the run ended', }, },
+              ],
+            },);
+            expect(ordered.map(function nameOf(run,) {
+              return run.folder;
+            },),).toEqual(['alpha-1', 'zeta-1',],);
+        /**
+         A runs folder whose two feeds are one file, so the file system itself gives them one creation time: no test can set a
+         creation time, and a hard link is how a reader gets the pair a busy machine makes by accident.
+         */
+            await using folder = await makeFolder();
+            const runsFolder = join(folder.path, 'runs',);
+            await writeRunFolder({
+              runsFolder,
+              name: 'zeta-2',
+              lines: [{ t: 1, kind: 'assistant', stop: 'toolUse', },],
+            },);
+            await mkdir(join(runsFolder, 'alpha-2',), { recursive: true, },);
+            await link(
+              join(runsFolder, 'zeta-2', FEED_FILE_NAME,),
+              join(runsFolder, 'alpha-2', FEED_FILE_NAME,),
+            );
+        /**
+         The creation times the two feeds carry, which must be one moment for this control to say anything about a tie.
+         */
+            const zetaBirth = (await stat(join(runsFolder, 'zeta-2', FEED_FILE_NAME,),)).birthtimeMs;
+            const alphaBirth = (await stat(join(runsFolder, 'alpha-2', FEED_FILE_NAME,),)).birthtimeMs;
+            expect(alphaBirth,).toBe(zetaBirth,);
+        /**
+         The reading of that folder, whose lines name the two runs in name order whatever order the file system lists them in.
+         */
+            const read = await readOf({ runsFolder, since: 0, },);
+            expect(linesOfRead(read,).map(function startOf(line,) {
+              return line.split('\t',)[1];
+            },),).toEqual(['alpha-2', 'zeta-2',],);
+          },
+        },),
+        it({
           name: 'says in one line that a run with no answer gave none, and says how long one still going has been up',
           fn: async () => {
             await using folder = await makeFolder();
@@ -256,6 +328,9 @@ await describe({
                 { t: 1, kind: 'turn_start', },
               ],
             },);
+            // A wait between the two writes, so this pair asserts the order the command reads by time rather than the order the
+            // file system lists two feeds made in one millisecond.
+            await wait(WAIT_FOR_A_LATER_CREATION_MILLISECONDS,);
             await writeRunFolder({
               runsFolder,
               name: 'ended-1',
@@ -362,13 +437,47 @@ await describe({
             expect(read.runs,).toHaveLength(1,);
             expect(lines,).toHaveLength(1,);
             expect(lines[0],).toContain('a-run-1\tfirst answer 1 ms, within the bound of ');
-            expect(packageEntry.leftOutLineOf({ leftOut: read.leftOut, },),)
-              .toBe('left out 1 name of the runs folder because it is no folder, so it is no run: a-batch.json\n'
-                + 'left out 1 name of the runs folder because its folder holds no feed yet, so no start of it can be read: '
-                + 'feed-not-written-1',);
+        /**
+         The line counting what the reading left out, which names no run: the names are the control below's.
+         */
+            const leftOutLine = packageEntry.leftOutLineOf({ leftOut: read.leftOut, },);
+            expect(leftOutLine,)
+              .toBe('left out 1 name of the runs folder because it is no folder, so it is no run\n'
+                + 'left out 1 name of the runs folder because its folder holds no feed yet, so no start of it can be read',);
+            expect(leftOutLine,).not.toContain('a-batch.json',);
+            expect(leftOutLine,).not.toContain('feed-not-written-1',);
             expect(
               packageEntry.firstAnswersSummaryLineOf({ read, since, boundMilliseconds: BOUND, },),
             ).toContain('1 Pi run started since ',);
+          },
+        },),
+        it({
+          name: 'counts the names it left out in one line per reason, and prints every one of them when the caller asks',
+          fn: async () => {
+        /**
+         What a reading left out: a batch list beside the runs, and a run folder whose feed is not written yet.
+         */
+            const leftOut = [
+              { folder: 'a-batch.json', why: 'it is no folder, so it is no run', },
+              { folder: 'feed-not-written-1', why: 'its folder holds no feed yet, so no start of it can be read', },
+            ];
+        /**
+         The lines the command prints for that reading.
+         */
+            const counted = packageEntry.leftOutLineOf({ leftOut, },);
+        /**
+         The names the caller can ask for instead of the count.
+         */
+            const named = leftOutNamesOf()({ leftOut, },);
+            expect(counted,)
+              .toBe('left out 1 name of the runs folder because it is no folder, so it is no run\n'
+                + 'left out 1 name of the runs folder because its folder holds no feed yet, so no start of it can be read',);
+            expect(counted,).not.toContain('a-batch.json',);
+            expect(named,)
+              .toBe('a-batch.json\tit is no folder, so it is no run\n'
+                + 'feed-not-written-1\tits folder holds no feed yet, so no start of it can be read',);
+            expect(packageEntry.leftOutLineOf({ leftOut: [], },),).toBe('',);
+            expect(leftOutNamesOf()({ leftOut: [], },),).toBe('',);
           },
         },),
         it({

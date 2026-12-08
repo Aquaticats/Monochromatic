@@ -1,7 +1,8 @@
 /**
  The lines the command `the-first-answer-of-every-run-started-since-a-time` prints: one per run, saying when it started, its name,
- its time to first answer or that it gave none, and whether that is over the bound the search's criterion gives; one naming what the
- reading left out of the runs folder; one holding the counts; and one naming the command that reads the other half of the criterion.
+ its time to first answer or that it gave none, and whether that is over the bound the search's criterion gives; one per reason
+ counting what the reading left out of the runs folder; one per left-out name when the caller asks for them; one holding the counts;
+ and one naming the command that reads the other half of the criterion.
 
  @module
  */
@@ -13,12 +14,6 @@ import {
   pastTheBound,
 } from './first-answers-of-runs-started-since.ts';
 import { ageTextOf, } from './turns-of-running-runs.ts';
-
-/**
- How many of the names a line left out it prints, enough for a reader to recognise the runs it did not read and short enough to stay
- one line a person reads. The count the line carries is the whole of what was left out.
- */
-const LEFT_OUT_NAMES_PRINTED = 8;
 
 /**
  Prints one run's line, which names when it started, its name, its time to first answer or that it gave none, and whether it is over
@@ -83,15 +78,16 @@ export function firstAnswerLineOf({
 }
 
 /**
- Prints the line saying what the reading left out of one runs folder.
+ Prints one line per reason, each holding how many names the reading left out for it and no name at all: a reader who wants the
+ names asks the command for them, and a count is what a level's hour is read by.
 
  @param leftOut - the names left out, and why each was
 
- @returns the line, or empty text when nothing was left out
+ @returns the lines, one per reason in the order the reasons first appear, or empty text when nothing was left out
 
  @example
  ```ts
- const line = leftOutLineOf({ leftOut: [{ folder: 'a-batch.json', why: 'it is no folder, so it is no run' }] });
+ const lines = leftOutLineOf({ leftOut: [{ folder: 'a-batch.json', why: 'it is no folder, so it is no run' }] });
  ```
  */
 export function leftOutLineOf({ leftOut, }: { readonly leftOut: readonly RunLeftOut[] },): string {
@@ -99,47 +95,49 @@ export function leftOutLineOf({ leftOut, }: { readonly leftOut: readonly RunLeft
     return '';
   }
   /**
-   The names left out, by the reason each was, in the order the file system gave them.
+   How many names were left out for each reason, in the order the reasons first appear.
    */
-  const byReason = new Map<string, string[]>();
+  const byReason = new Map<string, number>();
   for (const name of leftOut) {
     byReason.set(
       name.why,
-      [
-        ...(byReason.get(name.why,) ?? []),
-        name.folder,
-      ],
+      (byReason.get(name.why,) ?? 0) + 1,
     );
   }
   /**
    One line per reason, because a reason is what a reader acts on.
    */
   const lines: string[] = [];
-  for (const [why, folders,] of byReason) {
-    /**
-     The names printed on the line.
-     */
-    const printed = folders.slice(
-      0,
-      LEFT_OUT_NAMES_PRINTED,
-    );
-    /**
-     How many of the names the line does not print.
-     */
-    const rest = folders.length - printed.length;
+  for (const [why, count,] of byReason) {
     /**
      Whether the line speaks of one name or more.
      */
-    const names = `name${((folders.length === 1) ? '' : 's')}`;
-    /**
-     What the line says of the names it does not print.
-     */
-    const more = (rest === 0) ? '' : `, and ${String(rest,)} more`;
-    lines.push(
-      `left out ${String(folders.length,)} ${names} of the runs folder because ${why}: ${printed.join(', ',)}${more}`,
-    );
+    const names = `name${((count === 1) ? '' : 's')}`;
+    lines.push(`left out ${String(count,)} ${names} of the runs folder because ${why}`,);
   }
   return lines.join('\n',);
+}
+
+/**
+ Prints every name the reading left out, one to a line, each with the reason it was left out.
+
+ The command prints these only when its caller asks for them: a level's hour is read by the count, and a person who needs to know
+ which names they were names them here rather than reading them out of a line that also holds a count.
+
+ @param leftOut - the names left out, and why each was
+
+ @returns one line per name, tab-separated into the name and its reason, or empty text when nothing was left out
+
+ @example
+ ```ts
+ const lines = leftOutNameLinesOf({ leftOut: [{ folder: 'a-batch.json', why: 'it is no folder, so it is no run' }] });
+ ```
+ */
+export function leftOutNameLinesOf({ leftOut, }: { readonly leftOut: readonly RunLeftOut[] },): string {
+  return leftOut.map(function lineOf(name,) {
+    return `${name.folder}\t${name.why}`;
+  },)
+    .join('\n',);
 }
 
 /**

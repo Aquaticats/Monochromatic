@@ -8,6 +8,9 @@
  another command: whether a run ended, and why, is `list-runs-that-ended-since`'s line, so nothing here says anything of its own
  about an ending, and the summary's being there is read only to tell a run that ended from one still going.
 
+ The runs are given oldest first by the creation time of their feeds, and two runs whose feeds were made in the same millisecond are
+ ordered by their names, so the order of a reading is decided here rather than by the order the file system lists.
+
  The lines the command prints are `the-lines-the-first-answers-print.ts`.
 
  @module
@@ -462,6 +465,71 @@ async function runInFolder({
 }
 
 /**
+ Prints one name in the order names are compared by, as the bytes of the name, so two readings of one folder agree on a machine
+ whatever the locale.
+
+ @param left - one run's name
+
+ @param right - the other run's name
+
+ @returns a negative number when the first name sorts first, a positive one when the second does, and zero when they are the same
+
+ @example
+ ```ts
+ const order = nameOrderOf({ left: 'a-1', right: 'b-1' });
+ ```
+ */
+function nameOrderOf({
+  left,
+  right,
+}: {
+  readonly left: string;
+  readonly right: string;
+}): number {
+  if (left < right) {
+    return -1;
+  }
+  return (left > right) ? 1 : 0;
+}
+
+/**
+ Puts the runs in the order the command prints them: oldest first by the creation time of each feed, and two runs whose feeds were
+ made in the same millisecond by their names.
+
+ Two feeds made in one millisecond are common enough to meet: a pair a control writes back to back often lands in one millisecond,
+ and a run folder made beside another is not made a millisecond later. The order of such a pair must therefore be decided by
+ something a reader can see, which is the run's name, and never by the order the file system lists them.
+
+ @param runs - the runs the reading holds, in the order the file system gave them
+
+ @returns the same runs, oldest first, and by name where two started in the same millisecond
+
+ @example
+ ```ts
+ const ordered = firstAnswersOldestFirst({ runs: [{ folder: 'b-1', startedAtMilliseconds: 0, reading }, { folder: 'a-1', startedAtMilliseconds: 0, reading }] });
+ ```
+ */
+export function firstAnswersOldestFirst({ runs, }: { readonly runs: readonly RunStartedSince[] },): readonly RunStartedSince[] {
+  return runs.toSorted(function oldestFirst(
+    left,
+    right,
+  ) {
+    /**
+     How the two compare by the creation time of their feeds.
+     */
+    const byStart = (left.startedAtMilliseconds ?? 0) - (right.startedAtMilliseconds ?? 0);
+    /**
+     The two names, as the tie is decided by them.
+     */
+    const names = {
+      left: left.folder,
+      right: right.folder,
+    };
+    return (byStart === 0) ? nameOrderOf(names,) : byStart;
+  },);
+}
+
+/**
  Reads every run of a runs folder that started since a time.
 
  @param runsFolder - the folder the driver writes one run folder per run into
@@ -470,7 +538,8 @@ async function runInFolder({
 
  @param now - the clock the age of a run with no answer is counted from
 
- @returns the runs that started since then, oldest first, and the names left out
+ @returns the runs that started since then, oldest first and by name where two feeds were made in one millisecond, and the names
+ left out
 
  @example
  ```ts
@@ -550,12 +619,7 @@ export async function firstAnswersOfRunsStartedSince({
   }
   /* oxlint-enable eslint/no-await-in-loop */
   return {
-    runs: runs.toSorted(function oldestFirst(
-      left,
-      right,
-    ) {
-      return (left.startedAtMilliseconds ?? 0) - (right.startedAtMilliseconds ?? 0);
-    },),
+    runs: firstAnswersOldestFirst({ runs, },),
     leftOut,
   };
 }

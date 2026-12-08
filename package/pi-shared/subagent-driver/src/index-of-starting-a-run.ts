@@ -309,6 +309,7 @@ export {
   type RunStartedSince,
   FIRST_ANSWER_BOUND_MILLISECONDS,
   firstAnswerIn,
+  firstAnswersOldestFirst,
   firstAnswersOfRunsStartedSince,
   pastTheBound,
 } from './first-answers-of-runs-started-since.ts';
@@ -316,6 +317,7 @@ export {
   firstAnswerLineOf,
   firstAnswersSummaryLineOf,
   leftOutLineOf,
+  leftOutNameLinesOf,
   otherHalfLineOf,
 } from './the-lines-the-first-answers-print.ts';
 
