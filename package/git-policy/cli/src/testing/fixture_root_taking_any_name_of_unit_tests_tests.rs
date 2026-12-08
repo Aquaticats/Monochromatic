@@ -109,7 +109,7 @@ const NAMESPACE_ROOT_UID: libc::uid_t = 0;
 #[test]
 fn a_program_started_from_the_any_name_root_holds_no_capability() {
     if !in_a_fixture_root_taking_any_name(
-        "monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_root_taking_any_name_of_unit_tests::tests::a_program_started_from_the_any_name_root_holds_no_capability",
+        "crate::testing::fixture_root_taking_any_name_of_unit_tests::tests::a_program_started_from_the_any_name_root_holds_no_capability",
     ) {
         return;
     }
@@ -245,7 +245,7 @@ fn the_window_a_control_states_is_the_window_its_child_gets() {
     let caught: std::thread::Result<bool> = call_catching_panics((), |()| {
         return in_a_root_namespace_within(
             THE_CHILD_HALF,
-            "monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_root_taking_any_name_of_unit_tests::tests::the_window_a_control_states_is_the_window_its_child_gets",
+            "crate::testing::fixture_root_taking_any_name_of_unit_tests::tests::the_window_a_control_states_is_the_window_its_child_gets",
             THE_WINDOW,
         );
     });
