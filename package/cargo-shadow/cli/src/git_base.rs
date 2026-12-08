@@ -267,7 +267,9 @@ pub enum LockBaseRead {
 /// Both Git calls it makes read the lockfile's path from the folder they run in:
 /// the catalog root.
 /// So a catalog root below the top of the worktree still reads a lockfile the base holds,
-/// and the empty crate dir, which is the catalog root itself, is spelled without its prefix
+/// and the empty crate dir,
+/// which is the catalog root itself,
+/// is spelled without its prefix
 /// (see `lockfile_path_for_git`).
 /// Why:
 /// The base is resolved once,
