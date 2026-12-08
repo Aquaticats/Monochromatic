@@ -23,6 +23,13 @@ made from `main` at `6e6aee414c`.
 Every command below ran in that worktree,
 or on a rented machine the worktree's snapshot was pushed to.
 
+The crate's `src/native/` level went away on 2026-12-08,
+in `9741d0e94d` (2026-12-08T06:06:18-05:00),
+which stood every file of `src/native/<folder>/` at `src/<folder>/`.
+This page records what was measured before that move,
+so a path it writes with the level keeps the text it had,
+and the note beside it gives the path that path names today.
+
 ## The loop at the base
 
 The command is `mise run //package/git-policy/cli:split:loops`
@@ -33,6 +40,9 @@ and its eighth loop of the twelve is this one:
 ```text
   file loop 8: 2 files and 5 uses; native/invocation/real_git.rs, native/invocation/real_git_resolution.rs
 ```
+
+The two files that line names stand at `src/invocation/real_git.rs` and
+`src/invocation/real_git_resolution.rs` since 2026-12-08.
 
 The whole reading on that tree:
 
@@ -68,7 +78,8 @@ with the verdict the `PATH` candidate checks gave that path.
 It is a published struct of two fields,
 `record_file: PathBuf` and `candidate: SearchedCandidate`.
 
-Before the change it stood in `native/invocation/real_git_resolution.rs`:
+Before the change it stood in `native/invocation/real_git_resolution.rs`,
+which is `src/invocation/real_git_resolution.rs` since 2026-12-08:
 
 - its definition at line 72,
   with its doc block at lines 59 to 70;
@@ -90,9 +101,10 @@ Nothing else in the crate names it.
 
 `75afc2a2c3` moves the type and nothing else.
 It now stands in `native/invocation/real_git.rs`,
+which is `src/invocation/real_git.rs` since 2026-12-08,
 between `SearchedCandidate` and `RealGitNotFound`,
 where the failure that stores one stands.
-That file already named four items of `real_git_resolution.rs`,
+`real_git_resolution.rs` already named four items of `real_git.rs`,
 so the move adds no direction of use,
 and it takes the one that made the loop.
 The fallback controls name the type through `super::` now,
@@ -118,7 +130,8 @@ by word:
   read `CODE` at the base,
   because this loop held it,
   and reads `ROW` now,
-  ended by moving `native/worktree/worktree_convert_candidate.rs`.
+  ended by moving `native/worktree/worktree_convert_candidate.rs`,
+  which is `src/worktree/worktree_convert_candidate.rs` since 2026-12-08.
   That is a placement decision for a later round,
   and it is no loop;
 - the command still exits 1,
@@ -130,6 +143,9 @@ by word:
 `RecordedGit` is a name the library publishes,
 so `src/native/source_guard/items_nameable_from_outside_release.txt` holds three lines for it,
 and those lines move with it.
+That file is `src/source_guard/items_nameable_from_outside_release.txt` since 2026-12-08,
+and the three lines stand at its lines 3594,
+3595 and 3612.
 The move was committed first,
 so the surface control was red by name at `75afc2a2c3`:
 
@@ -152,18 +168,10 @@ PASS [ 1.784s] (1/1) monochromatic-git-policy-cli source_guard::nothing_becomes_
 Summary [ 1.796s] 1 test run: 1 passed, 12638 skipped
 ```
 
-## What ran on the rented machine
+## What the round's first run on a rented machine read
 
-Every build of this crate,
-its lint and its tests ran on a rented machine
-(`MVM_BACKEND=ovh` and `MVM_OVH_FLAVOR=c3-16-flex`),
-never on this workstation,
-and the machine was destroyed before the round ended.
-Each call ran in its own `systemd-run --user --scope --slice=agent-work.slice`,
-with a memory cap,
-a CPU quota,
-a task cap,
-`IOWeight=1` and a runtime bound.
+The first machine ran the guide's five calls in its order,
+and was destroyed after them.
 
 - `native:rented:check` at `75afc2a2c3`,
   exit 0,
@@ -173,18 +181,14 @@ a task cap,
   exit 0,
   whose cargo line ended `Finished` `dev` in 1m 33s,
   with 6308 MiB at its highest.
-  Both of these read the tree of `75afc2a2c3`.
-  `main`'s later merges brought 19 `.rs` paths of other rounds,
-  which this round's check and clippy never compiled.
-  The tip's whole library run compiled and passed them instead,
-  and no clippy ran on the tip;
+  Both of these read the tree of `75afc2a2c3`;
 - `native:rented:test` with the filter `invocation::real_git::`,
   at `ae865cbce3`,
   exit 0,
   `17 tests run: 17 passed, 12622 skipped`,
   which are 17 tests of the module this round changed:
-  nine of them in `invocation::real_git::tests`,
-  and eight in `invocation::real_git::fallback_tests`;
+  ten of them in `invocation::real_git::tests`,
+  and seven in `invocation::real_git::fallback_tests`;
 - `native:rented:test` with the filter `source_guard::` at `ae865cbce3`,
   exit 0,
   `287 tests run: 287 passed, 12352 skipped`;
@@ -194,13 +198,14 @@ a task cap,
   The one red is
   `worktree::worktree_removal_leavings_a_command_queues_again::tests::eight_commands_at_once_with_one_attempt_left_queue_the_delete_once`,
   which panicked at `src/native/worktree/worktree_removal_leavings_a_command_queues_again_tests.rs:507`,
+  which is `src/worktree/worktree_removal_leavings_a_command_queues_again_tests.rs` since 2026-12-08,
   with `owner=1:ended` and `tries=2`.
   It is nobody's file of this round:
   the same whole run on `main`'s tip `2970f733fa` passed it,
   and so did a second whole run of this branch at `0ae5070065`,
   both `12585 tests run: 12585 passed (1 slow), 61 skipped`.
-  So it is a control that alternates under a suite of this size,
-  and its own module is where that state is explained;
+  It was red once in four whole-library runs of that night,
+  and no one has measured its cause;
 - `native:rented:test:binary` with no filter at `0ae5070065`,
   `1557 tests run: 1554 passed (4 slow), 3 failed, 4 skipped`.
   The three reds are three of the six the round's brief names as red on `main`:
@@ -209,21 +214,34 @@ a task cap,
   and `service_pruned::content_removed_while_staged_fails_plainly_without_reading_the_worktree_again`.
   The other three the brief names passed in that run.
 
+The merges of `main` after `75afc2a2c3` brought 15 `.rs` paths of this crate,
+and 4 of `package/mpm-shadow/cli`,
+which this crate does not build,
+which this crate does not build,
+so those two calls never compiled them.
+The whole-library runs of `0fb0ffd04e` and of the later tip compiled and passed them instead.
+
 ## The lines added and removed outside test files
 
-`75afc2a2c3` adds 29 lines and removes 28 outside test files,
-of which six added and six removed are code as the linter counts code,
-the rest being the doc block that travels with the type.
+`75afc2a2c3` changes seven code lines and adds or removes seven,
+the doc block travelling with the type uncounted.
+In the three Rust files,
+seven code lines are removed,
+of which one is in the sidecar,
+and seven are added,
+of which one is in the sidecar.
 What the added code says:
 `#[derive(Clone, Debug, Eq, PartialEq)]`,
 `pub struct RecordedGit {`,
 its two field lines,
 its closing brace,
-and `RecordedGit,` in the `super::{...}` list of the fallback controls.
+and `RecordedGit,` in the `real_git::{...}` import list of `real_git_resolution.rs`.
 What the removed code says:
 `use crate::invocation::real_git_resolution::RecordedGit;`,
-the same five lines of the definition from the file it left,
-and the `RecordedGit,` of the `real_git_resolution` import there.
+and the same five lines of the definition from the file it left.
+The sidecar's own line moves too,
+from the `real_git_resolution` import list to the `super::{...}` one,
+which is one removed and one added line there and no line of the release code.
 
 `ae865cbce3` adds three lines and removes three,
 which are the three ledger lines and nothing else.
@@ -237,13 +255,17 @@ and the `pub mod` chain that publishes it is unchanged.
 ## Every file this round touched, and why
 
 - `src/native/invocation/real_git.rs`,
-  where the type arrives beside the failure that stores one;
+  where the type arrives beside the failure that stores one,
+  and which is `src/invocation/real_git.rs` since 2026-12-08;
 - `src/native/invocation/real_git_resolution.rs`,
-  which now names the type from the module that owns it;
+  which now names the type from the module that owns it,
+  and which is `src/invocation/real_git_resolution.rs` since 2026-12-08;
 - `src/native/invocation/real_git_fallback_tests.rs`,
-  whose two controls reach the type through `super::`;
+  whose two controls reach the type through `super::`,
+  and which is `src/invocation/real_git_fallback_tests.rs` since 2026-12-08;
 - `src/native/source_guard/items_nameable_from_outside_release.txt`,
-  whose three lines move with the name they name;
+  whose three lines move with the name they name,
+  and which is `src/source_guard/items_nameable_from_outside_release.txt` since 2026-12-08;
 - this page.
 
 No placement row is written,
@@ -265,51 +287,85 @@ and the way taken is to leave the count alone and report it.
   four code lines larger than `main` had it.
 - The way not taken is a split of that file into a sibling,
   which the folder rule refuses.
-  `native/invocation` holds a child folder (`typed_network_command_relay`),
+  The folder `src/invocation` holds a child folder (`typed_network_command_relay`),
   so `rust/folder-uses-links` reads it as a group folder,
   and a group folder holds only child folders and its `mod.rs`.
   The measurement is a sibling added,
   with the repository linter run on the files it touches,
   which answered
-  `src/native/invocation holds the file real_git_path_spelling.rs, but a group folder holds only its child folders and its mod.rs`.
+  `src/native/invocation holds the file real_git_path_spelling.rs, but a group folder holds only its child folders and its mod.rs`,
+  whose current spelling is
+  `src/invocation holds the file real_git_path_spelling.rs, but a group folder holds only its child folders and its mod.rs`.
   Its 52 module files are 52 lines of `layout-allow-list/folder-rule.txt`,
   and a round may neither add one of those nor grow a tolerated loop.
   The sibling was removed before the first commit.
-- The second way not taken is a move of three path-spelling helpers,
-  those of `real_git.rs` into `real_git_candidate.rs`,
+- The second way not taken is the move the coordinating session ruled on 2026-12-08,
+  of `trimmed_root`,
+  `lexically_tidied` and `candidate_identity`,
+  which stand in `real_git.rs`,
+  to `real_git_candidate.rs`,
   which holds `same_file` and the identity checks today.
-  That brings `real_git.rs` to 291 code lines,
-  adds no use and changes no published name,
-  and it is a split of another file,
-  which the round's brief does not ask for.
-  It is named here for the session rather than done.
+  The ruling is to make the move if and only if `split:loops` shows no loop,
+  and no pair new for it,
+  and to leave the three and say why otherwise.
+  This run made the move and measured it,
+  and left it out.
+  The next section is the measurement.
 
-## What this round did not do, and what stands
+## The ruled move, made and measured, and why it is not here
 
-- The loop between target folders and the loop between groups stand,
-  as do eleven loops between files,
-  which are other rounds' places.
-- `rust/max-lines` on `real_git.rs` stands,
-  four code lines larger than `main` had it,
-  as the section above says.
-- The repository linter's folder findings,
-  its index-item findings and its dead allow-list entries stand as `main` has them.
-  This round's files add no finding of either rule,
-  and the semantic-line-break warnings on `real_git.rs` are the same sixteen `main` wrote,
-  at the same texts.
-- No file of the executable's test target changed,
-  and its three reds are three of the six the brief names.
-- The label of the rented machine this round used is not written here:
-  a label may be written only after `mvm destroy` answered done,
-  and `mise exec -- mvm --backend ovh list --prefix if-` answered
-  `no VM begins this round's prefix` after that destroy.
+The three helpers were moved into `real_git_candidate.rs`,
+with `pub(super)` visibility,
+and the `real_git_candidate::{...}` list of `real_git.rs` gained one line per name.
+That is 27 code lines out of `real_git.rs` and three import lines in,
+so the file reads about 284 code lines with the move.
 
-## The reading at the branch's tip, after the last merge of `main`
+`split:loops` on the tree with the move and on the same tree without it,
+each as data and compared by a script,
+whose logs are `split-loops-at-merged-tip-before-the-plant.log` and
+`split-loops-with-the-three-helper-move-planted.log`:
 
-The last merge is `a9b183e238`.
-It brought 16 commits of `main`.
-All of them are TypeScript under `bin/` or pages under `doc/`,
-and none is a `.rs` file.
+- four uses are added:
+  `real_git.rs` naming `candidate_identity`,
+  `lexically_tidied` and `trimmed_root` in `real_git_candidate.rs`,
+  and `real_git_candidate.rs` naming `Platform` in `real_git.rs`,
+  which is the use that turns the arrow back;
+- the 24-file loop of `config` and `repo_read` becomes a **33-file** loop,
+  holding 110 release files instead of 101,
+  because it takes in `real_git.rs`,
+  `real_git_candidate.rs`,
+  `real_git_record.rs`,
+  `repository_selection.rs`,
+  `landing/service_route.rs`,
+  `lock/stopped_git_locks.rs`,
+  `push/sweeping_the_locks_a_stopped_step_left.rs`,
+  `repo_read/git_directory_roots.rs`,
+  and `worktree/worktree_convert_candidate.rs`,
+  so nine files are newly in a loop;
+- two pairs of target folders change their word from `ROW` to `CODE`,
+  `cli/clearing_leftover_reference_locks` with
+  `starting-and-watching-programs/starting_programs_catching_signals_and_keeping_their_output`,
+  and `cli/converting_a_linked_worktree` with `cli/finding_the_real_git_program`.
+
+So the ruling's condition fails on its first clause,
+because a loop is new for the move,
+and nine files join one.
+The move was reverted,
+both files are byte equal to the commit before it,
+and `real_git.rs` keeps its 308 code lines.
+The three helpers would leave the file only if `Platform` moved with them,
+which is a wider change than the ruling names.
+
+## The reading at the branch's tip at `21af9d2ff8`
+
+The last merge before those runs is `a9b183e238`.
+It brought 16 commits of `main`:
+14 files under `package/git-policy/cli/bin`,
+which are the split command's TypeScript,
+and 2 pages under `doc/`,
+and no `.rs` file at all.
+`1b562afa09` later brought 2 more files under `bin`
+and no `.rs` file either.
 
 - 4572 source files read,
   2574 of them compiled by the build.
@@ -330,15 +386,14 @@ and none is a `.rs` file.
 - The command exits 1,
   as it does while any loop of any kind stands.
 
-Because those 16 commits touch no Rust file,
-the runs recorded above read the same crate sources the tip holds,
-and no file under `package/git-policy/cli/src` or `bin` differs between them.
+No `.rs` file and nothing under `src` differs between the tree those runs read
+and that tip;
+the files under `bin` that differ are the split command's TypeScript,
+which the crate does not compile.
 
-## The runs after the last merge, at the branch's tip
+## The runs at `21af9d2ff8`, after that merge
 
 A second machine ran the three selections that read the files this round changed.
-It ran them on the tip `21af9d2ff8`,
-which is the last merge of `main` and this page.
 
 - `native:rented:test` with the filter `invocation::real_git::`,
   exit 0,
@@ -350,14 +405,29 @@ which is the last merge of `main` and this page.
 - `native:rented:test` with no filter,
   exit 0,
   `12585 tests run: 12585 passed (1 slow), 61 skipped`,
-  so the whole library is green on this tip,
-  and the alternating control of the section above passed here too.
+  so the whole library is green on that tip,
+  and the control that was red once passed here too.
 
-That machine was destroyed after them.
-`mise exec -- mvm --backend ovh list --prefix if-` answered `no VM begins this round's prefix`.
-No `.rs` file differs between that tip and the branch's tip.
-The last merge of `main` after it is `1b562afa09`,
-and it brought pages,
-two TypeScript files of the split's command,
-and the handover's questions,
-which are nothing the crate compiles.
+That machine was destroyed after them,
+and `mise exec -- mvm --backend ovh list --prefix if-` answered `no VM begins this round's prefix`.
+
+## What this round did not do, and what stands
+
+- The loop between target folders and the loop between groups stand,
+  as do eleven loops between files,
+  which are other rounds' places.
+- `rust/max-lines` on `real_git.rs` stands,
+  four code lines larger than `main` had it,
+  as the section above says,
+  and the ruled move that would take it under the limit is refused by the measurement above.
+- The repository linter's folder findings,
+  its index-item findings and its dead allow-list entries stand as `main` has them.
+  This round's files add no finding of either rule,
+  and the semantic-line-break warnings on `real_git.rs` are the same sixteen `main` wrote,
+  at the same texts.
+- No file of the executable's test target changed,
+  and its three reds are three of the six the brief names.
+- The label of the rented machine this round used is not written here:
+  a label may be written only after `mvm destroy` answered done,
+  and `mise exec -- mvm --backend ovh list --prefix if-` answered
+  `no VM begins this round's prefix` after that destroy.
