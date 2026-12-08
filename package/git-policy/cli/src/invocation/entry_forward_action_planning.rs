@@ -29,7 +29,7 @@ use crate::invocation::action::{
 use crate::invocation::forwarded_command::{ResolvedCommand, Route, creates_worktrees, resolve_forwarded_command, the_command_git_runs, the_directory_a_commands_operands_are_read_from};
 use crate::invocation::forwarded_command_without_autocorrection::without_autocorrection;
 use crate::lock::index_writer_commands::is_index_writer;
-use crate::lock::index_writer_forward::CoordinatedForward;
+use crate::lock::index_writer_forward_run_types::CoordinatedForward;
 /// The linter the executable gives the Markdown policy.
 /// The shipped checks and their constructor.
 use crate::running_every_check_in_order::the_list_of_checks_every_commit_runs::the_list_of_shipped_checks::ShippedChecks;

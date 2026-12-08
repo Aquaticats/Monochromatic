@@ -47,6 +47,7 @@ export {
   placeholdersIn,
 } from './template-with-placeholders.ts';
 export {
+  EVERY_SCRIPT_AND_SEARCH_IS_BOUNDED,
   NO_SYNTHETIC_HOST_LOAD,
   RULES_FILE_IN_THE_CHECKOUT,
   rulesFileIn,
