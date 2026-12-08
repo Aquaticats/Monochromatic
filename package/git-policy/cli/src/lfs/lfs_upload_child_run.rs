@@ -49,15 +49,15 @@ use crate::lfs::lfs_pre_push::{
 use crate::lfs::lfs_upload_explanations::MAX_RELAYED_BYTES;
 /// What to upload.
 use crate::lfs::lfs_upload_plan_itself::UploadPlan;
-/// The locks a stopped child leaves,
-/// none of which the upload claims.
-use crate::lock::stopped_git_locks::LockLedger;
 /// The child held until it is reaped,
 /// awaited on its pidfd.
 use crate::process::child_awaited_through_a_pidfd::{
     OwnedChild,
     adopt,
 };
+/// The library's own stop of a child its caller owns,
+/// which ends the whole tree the child started.
+use crate::process::child_awaited_through_a_pidfd_stopping_the_child_and_the_processes_it_started::stop_owned_child;
 /// Relays signals to the child,
 /// which starts it and hands it over still published.
 use crate::process::signal_relay::SignalGuard;
@@ -65,19 +65,15 @@ use crate::process::signal_relay_relayed_child::RelayedChild;
 /// The coordinator's Git the commands are made for.
 use crate::push::auto_push_single_flight::PushGit;
 use crate::push::bounded_push::command_label;
-/// The grace a stopped child gets,
-/// what ended it,
+/// What ended the upload's child,
 /// the wait a stalled child is ended by,
 /// the least traffic the upload's connection must carry,
 /// and the line that says how a longer one is allowed.
-use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use crate::push::push_deadline_and_patience_settings::connected_window;
 use crate::push::push_deadline_and_patience_settings::push_patience;
 use crate::push::push_minimum_rate::push_minimum_rate_bytes;
 use crate::push::push_wait_until_done::wait_until_done_noting;
 use crate::push::stop_cause_and_words::StopCause;
-/// The end of a stopped child.
-use crate::push::stop_of_a_push_and_sweep_of_its_locks::stop_push;
 /// Owned OS text for arguments.
 use std::ffi::OsString;
 /// Reading the captured standard error back.
@@ -339,7 +335,7 @@ pub(crate) fn shortened_relay_notice() -> String {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const relayed = await guard.startRelayed(command); const child = relayed.takeChild();
-/// const ended = await waitUntilDoneOrStalled(child, captured, patience); if (ended.stopped) await stopPush(child, grace);
+/// const ended = await waitUntilDoneOrStalled(child, captured, patience); if (ended.stopped) await stopOwnedChild(child);
 /// return ended;
 /// ```
 async fn await_upload(
@@ -366,8 +362,6 @@ async fn await_upload(
     let mut child: OwnedChild = adopt(started);
     let label: String = command_label(command);
     let mut waits: Vec<crate::push::push_progress_meter::WaitReport> = Vec::new();
-    // The upload leaves no reference lock, so the ledger the stop sweeps is empty.
-    let locks: LockLedger = LockLedger::none();
     let patience = push_patience(environment);
     let ended: Result<ExitStatus, StopCause> = match wait_until_done_noting(
         &mut child,
@@ -389,8 +383,9 @@ async fn await_upload(
         // `outcome_of` maps the status the way the wrapper's exit and its notices read it, a death by a signal included.
         Ok(status) => UploadEnd::Finished(outcome_of(status)),
         Err(cause) => {
-            // The upload is ended with the grace every stopped child gets, and what it started goes with it.
-            stop_push(child, STOP_GRACE, locks).await;
+            // The upload's child is ended by the library's own stop, which gives it the grace every stopped child gets and
+            //  ends what it started with it; an upload leaves nothing to run once both are gone, so the stop takes no value.
+            stop_owned_child(child, None).await;
             UploadEnd::Stopped(cause)
         }
     };

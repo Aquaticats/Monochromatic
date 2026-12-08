@@ -24,10 +24,14 @@
 /// their clock and their record.
 use super::{
     MAX_PREPARE_PARTS,
-    PreparePart,
     PreparePartClock,
     drain_prepare_parts,
     note_prepare_part,
+};
+/// The stretch the record states and the line it is written as,
+/// which both stand beside the service's record shape now.
+use crate::service::service_timing_records::{
+    PreparePart,
     prepare_parts_json,
 };
 use crate::transaction::transaction_step_durations::note_step;

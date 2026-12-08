@@ -27,9 +27,7 @@
 //! ```ts
 //! await appendFile(join(commonDir, 'monochromatic-git-policy-cli-commit-timing.jsonl'), JSON.stringify(timing) + '\n');
 //! ```
-use crate::commit::commit_accounting::Accounting;
 use crate::commit::commit_index_builds::IndexBuild;
-use crate::commit::commit_prepare_part_durations::PreparePart;
 /// Why this commit did not land,
 /// which the record states beside how it went and what it exited with.
 use crate::commit::commit_stop_reason::CommitStopReason;
@@ -43,14 +41,15 @@ use crate::commit::commit_timing_submit::SubmitTrace;
 /// by name,
 /// as its sites note it.
 use crate::commit::prepare_work_spans::PrepareSpan;
-/// What the notice of the scratch `git commit` saw while the step ran,
-/// one entry per build.
-use crate::commit::scratch_commit_step::ScratchStepFacts;
 use crate::foundation::common_directory_of_a_git_directory::common_directory_of;
 /// What the command paid outside its phases.
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::time_spent_outside_the_phases::OutsideThePhases;
 use crate::foundation::wrapper_names_old_and_new::COMMIT_TIMING_LOG;
 use crate::service::service_instance::instance_of;
+use crate::service::service_timing_records::PreparePart;
+/// What the notice of the scratch `git commit` saw while the step ran,
+/// one entry per build.
+use crate::service::service_timing_records::ScratchStepFacts;
 use crate::transaction::transaction_step_durations::StepFigure;
 /// `Path` is a borrowed filesystem path;
 /// `Duration` is an elapsed stretch and `Instant` a monotonic reading.
@@ -461,6 +460,45 @@ impl CommitTiming {
             + self.handoff
             + self.closing;
         return total.saturating_sub(covered);
+    }
+}
+
+/// What:
+///  How much of a command's total the record's phases name,
+///  and how much they leave unnamed.
+/// Why:
+///   A reader of a slow commit asks which phase spent the time;
+///  a remainder that is not small says the record cannot answer,
+///  and those are the two figures that say so.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Accounting = { named: number; unnamed: number };
+/// ```
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct Accounting {
+    /// Time the phases' names cover.
+    pub named: Duration,
+    /// Time no phase covers.
+    pub unnamed: Duration,
+}
+
+impl Accounting {
+    /// What:
+    ///  Whether the record accounts for its own total within the tolerance a control states.
+    /// Why:
+    ///  The tolerance belongs to the control,
+    ///  because only the control knows what its own fixture's remaining file work costs.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// accounting.within(TOLERANCE)
+    /// ```
+    pub fn within(
+        &self,
+        tolerance: Duration,
+    ) -> bool {
+        return self.unnamed <= tolerance;
     }
 }
 

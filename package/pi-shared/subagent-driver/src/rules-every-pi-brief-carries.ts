@@ -32,13 +32,15 @@ export const NO_SYNTHETIC_HOST_LOAD: string =
 
 /**
  The sentence every brief quotes about the memory a command may hold: a run's unit caps the memory and the swap its whole cgroup may
- hold, the kernel kills the process that ran past both, the unit goes on, and the command's tool result says it was killed.
+ hold, a unit at both caps has its largest process ended by the kernel, the unit goes on, and the command's tool result says it was
+ killed.
 
  It is what tells a run's agent to bound every script and search it starts, and how to read the one that was killed: a `Killed` line
- and exit status 137 in its tool result are the cap working, not the run failing.
+ and exit status 137 in its tool result are the cap working, not the run failing. The victim is the unit's largest process rather
+ than a process that itself ran past the cap, so the sentence says what the unit reached, which is what a reader can act on.
  */
 export const EVERY_SCRIPT_AND_SEARCH_IS_BOUNDED: string = 'Every script and search a round starts is bounded, and a command '
-  + 'killed for memory was holding more than the unit\'s cap; write a smaller one and go on.';
+  + 'killed for memory died as its unit reached both caps and the kernel ended its largest process: write a smaller one and go on.';
 
 /**
  Reads the rules file's path in one checkout.
