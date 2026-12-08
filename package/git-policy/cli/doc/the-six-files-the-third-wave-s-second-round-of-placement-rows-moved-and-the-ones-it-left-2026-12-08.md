@@ -81,7 +81,7 @@ and two of them are gone now:
 the log lines with the commit command,
 and the log lines with the name of one worktree's service.
 `cli/after_commit_work_of_the_service` with `cli/log_lines_of_the_commit_service` was already gone at the round's start,
-where the round that gave `landing/service_journal_restored_at_start.rs` the push folder ended it.
+where the round that gave `service/service_journal_restored_at_start.rs` the push folder ended it.
 The other two stand,
 and their entries are in the section on the files this round left.
 
