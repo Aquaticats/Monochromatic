@@ -24,6 +24,12 @@ The scratch folder expires a day after its last change,
 so what must outlast the round is in this page and in the commits
 it names.
 
+The round that taught the mover the whole path a file takes,
+the shelf,
+the crate's name and the crate root's level,
+wrote its own page beside this one:
+`the-mover-places-a-file-at-its-whole-path-groups-and-the-crate-root-2026-12-08.md`.
+
 ## The commits
 
 Each line is a commit of the branch,

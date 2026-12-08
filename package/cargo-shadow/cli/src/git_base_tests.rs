@@ -369,6 +369,127 @@ fn a_catalog_root_below_the_top_of_the_worktree_reads_the_lockfile_the_base_hold
     );
 }
 
+/// A repository whose crate is the catalog root:
+/// `Cargo.toml` and `Cargo.lock` sit at the top of the work tree,
+/// the first commit holds the manifest alone,
+/// and the second holds the lockfile too.
+/// Returns the scratch folder,
+/// the work tree,
+/// the commit before the lockfile and the commit that holds it.
+/// Why:
+/// The update hands the catalog root over as the empty crate dir
+/// (`src/shadow_step.rs`,
+/// `find_cargo_root` minus the catalog root's prefix),
+/// so a control for that layout names the crate root as the empty text.
+fn repository_whose_crate_is_the_catalog_root() -> (tempfile::TempDir, PathBuf, String, String) {
+    let root = scratch();
+    // Typed binding: `work: PathBuf`.
+    let work: PathBuf = root.path().join("work");
+    // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
+    std::fs::create_dir_all(&work).expect("work dir");
+    // Borrow `&work`: lends the value without copying or giving it away.
+    git(&work, &["init", "--quiet"]);
+    // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
+    std::fs::write(
+        work.join("Cargo.toml"),
+        "[package]\nname = \"at-the-root\"\n",
+    )
+    .expect("manifest");
+    // Borrow `&work`: lends the value without copying or giving it away.
+    git(&work, &["add", "--", "Cargo.toml"]);
+    // Borrow `&work`: lends the value without copying or giving it away.
+    git(
+        &work,
+        &["commit", "--quiet", "-m", "the crate, no lockfile yet"],
+    );
+    // Typed binding: `before: String`.
+    let before: String = git(&work, &["rev-parse", "HEAD"]);
+    // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
+    std::fs::write(work.join("Cargo.lock"), "version = 4\n").expect("lock");
+    // Borrow `&work`: lends the value without copying or giving it away.
+    git(&work, &["add", "--", "Cargo.lock"]);
+    // Borrow `&work`: lends the value without copying or giving it away.
+    git(&work, &["commit", "--quiet", "-m", "the lockfile"]);
+    // Typed binding: `with: String`.
+    let with: String = git(&work, &["rev-parse", "HEAD"]);
+    // Borrow `&work`: lends the value without copying or giving it away.
+    return (root, work, before, with);
+}
+
+/// A crate whose folder is the catalog root,
+/// and a base commit that holds no lockfile:
+/// the reader is pointed at the work tree's top and asked for the crate root there,
+/// which is the empty text.
+/// The base holds no lockfile for it,
+/// so the answer is `Absent` and no line is printed.
+/// The child does the read,
+/// because the line would be written to the process's own standard error,
+/// and the outer half reads what the child wrote there.
+#[test]
+fn a_crate_at_the_catalog_root_whose_base_holds_no_lockfile_is_read_as_absent() {
+    // What: `is_the_child()` says whether this is the half the outer one started.
+    // Why: the child does the read and returns, and the outer half reads its standard error.
+    if is_the_child() {
+        // What: `std::env::var(name)` reads one variable of this process as text.
+        // Why: the outer half made the fixture and resolved its base, and the child reads both from these two variables.
+        let work: PathBuf =
+            PathBuf::from(std::env::var(FIXTURE_FOLDER_VARIABLE).expect("the fixture folder"));
+        let commit: String = std::env::var(BASE_COMMIT_VARIABLE).expect("the base commit");
+        // Borrow `&work`: lends the value without copying or giving it away.
+        let read = git_lock_reader_at(&work, &commit);
+        // What: the empty text names the crate root itself, which is the work tree's top here.
+        // Why: that is the crate dir the update hands over for this layout.
+        let answer: LockBaseRead = read("");
+        // Macro `assert_eq!`: builds or prints text (or a list) from a template.
+        assert_eq!(
+            answer,
+            LockBaseRead::Absent,
+            "a lockfile the base does not hold for the crate at the catalog root is not read as absent: {answer:?}"
+        );
+        return;
+    }
+    let (_root, work, before, _with) = repository_whose_crate_is_the_catalog_root();
+    // What: `the_same_test_in_a_child(limit, environment)` runs this test again with the variables given and hands back what it wrote.
+    // Why: the child reads the fixture this half made, and a line about that read would be on the child's standard error.
+    let heard: String = the_same_test_in_a_child(
+        Duration::from_secs(180),
+        &[
+            (FIXTURE_FOLDER_VARIABLE, work.to_str().expect("utf8")),
+            (BASE_COMMIT_VARIABLE, before.as_str()),
+        ],
+    );
+    // Macro `assert!`: builds or prints text (or a list) from a template.
+    assert!(
+        !heard.contains("the lockfile of the verification base could not be read"),
+        "a lockfile the base does not hold was reported as one that could not be read: {heard}"
+    );
+    // Macro `assert!`: builds or prints text (or a list) from a template.
+    assert!(
+        !heard.contains("not treated as absent"),
+        "a lockfile the base does not hold was reported as one that is not an absence: {heard}"
+    );
+}
+
+/// The same layout with the lockfile committed:
+/// the reader is pointed at the work tree's top and asked for the crate root there,
+/// and the base holds that lockfile,
+/// so the answer is its own text.
+/// This is the case the repair must not break.
+#[test]
+fn a_crate_at_the_catalog_root_reads_the_lockfile_its_base_holds() {
+    let (_root, work, _before, with) = repository_whose_crate_is_the_catalog_root();
+    // Borrow `&work`: lends the value without copying or giving it away.
+    let read = git_lock_reader_at(&work, &with);
+    // Borrow `&read`: lends the value without copying or giving it away.
+    let answer: LockBaseRead = read("");
+    // `matches!`: says whether a value is one variant, and can bind that variant's parts for a further test.
+    // Macro `assert!`: builds or prints text (or a list) from a template.
+    assert!(
+        matches!(&answer, LockBaseRead::Text(text) if text.starts_with("version = 4")),
+        "the lockfile the base holds for the crate at the catalog root is not read as its own text: {answer:?}"
+    );
+}
+
 /// The variable that names the folder the stand-in `git` of the control below lives in,
 /// for the child half of that control.
 /// Why:

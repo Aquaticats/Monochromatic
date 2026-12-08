@@ -1285,7 +1285,7 @@ import { readFileSync } from 'node:fs';
 
 const RECORD = 'doc/decision/cli-git-zfs-forced-removal-authority-and-reach.md';
 const ANSWERS = 'doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md';
-const FORCED = 'package/git-policy/cli/src/native/worktree_clone_forced_removal/';
+const FORCED = 'package/git-policy/cli/src/worktree_clone_forced_removal/';
 
 const AMENDED = [
   {
