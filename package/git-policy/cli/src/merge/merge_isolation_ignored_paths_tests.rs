@@ -4,7 +4,7 @@
 //! Each control that needs a repository runs real Git in a disposable one.
 
 use super::*;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };

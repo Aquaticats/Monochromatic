@@ -164,7 +164,7 @@ fn another_mount_at_the_slot_is_something_else() {
 fn an_unreadable_table_names_why_it_was_not_read() {
     // The slot path exists here, so the only refusal in play is the table's.
     let root: PathBuf =
-        crate::testing::disposable_test_folders::fixture("slot-state-unreadable-table");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("slot-state-unreadable-table");
     let table: ScriptedMountTable = ScriptedMountTable::unreadable("permission denied");
     let slot_mount: SlotMount = slot_mount_of(&table, root.as_path());
     assert_eq!(

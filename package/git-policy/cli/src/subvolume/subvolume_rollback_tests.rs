@@ -27,7 +27,7 @@ use crate::subvolume::subvolume_test_support_fixtures::{
     run_command,
 };
 use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
-use crate::testing::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::testing::test_support::git_text;
 use std::cell::RefCell;
 use std::fs::File;
@@ -1866,7 +1866,7 @@ fn a_rollback_empties_a_subvolume_that_holds_read_only_directories() {
 #[test]
 fn subvolumes_nested_several_levels_deep_are_destroyed_deepest_first() {
     let platform: Recording = recording(false);
-    let parent: PathBuf = crate::testing::disposable_test_folders::fixture("rollback-deep-nesting");
+    let parent: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("rollback-deep-nesting");
     let top: PathBuf = parent.join("top");
     platform.create_subvolume(top.as_path()).expect("top");
     platform

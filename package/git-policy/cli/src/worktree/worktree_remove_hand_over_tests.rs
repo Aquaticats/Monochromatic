@@ -35,14 +35,14 @@ use crate::subvolume::fs_btrfs_ioctl::{
     subvolume_id,
 };
 use crate::subvolume::fs_btrfs_test_support::btrfs_fixture;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     an_empty_process_table,
     fixture,
     remove,
 };
 use crate::testing::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
 use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
-use crate::testing::test_support::fixture_inode::the_same_object;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_inode::the_same_object;
 use crate::testing::test_support::git_context;
 use crate::worktree::worktree_command_facts::RemovePlan;
 use crate::worktree::worktree_removal_holds_the_worktree::Held;
@@ -268,7 +268,7 @@ fn a_removal_hands_the_subvolume_over_and_does_not_destroy_it_here() {
         ],
     );
     let target: PathBuf = std::fs::canonicalize(written.as_path()).expect("canonical");
-    crate::testing::disposable_test_folders::age(target.join("tracked.txt").as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::age(target.join("tracked.txt").as_path());
     crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         target.as_path(),
         &["update-index", "--refresh"],
@@ -778,7 +778,7 @@ fn a_repository_with_a_linked_worktree(name: &str) -> Linked {
         crate::testing::test_support::fixture_repository_makers::repository(root.as_path(), "repo");
     let tracked: PathBuf = repo.join("tracked.txt");
     std::fs::write(tracked.as_path(), b"tracked\n").expect("tracked");
-    crate::testing::disposable_test_folders::age(tracked.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::age(tracked.as_path());
     crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["add", "tracked.txt"],
@@ -832,8 +832,8 @@ fn a_repository_with_a_linked_worktree_and_ignore_rules(
     std::fs::write(tracked.as_path(), b"tracked\n").expect("tracked");
     let ignored: PathBuf = repo.join(".gitignore");
     std::fs::write(ignored.as_path(), rules.as_bytes()).expect("the ignore rules");
-    crate::testing::disposable_test_folders::age(tracked.as_path());
-    crate::testing::disposable_test_folders::age(ignored.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::age(tracked.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::age(ignored.as_path());
     crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["add", "--", "tracked.txt", ".gitignore"],
@@ -1614,7 +1614,7 @@ fn the_service_keeps_a_commit_held_after_the_hand_over_on_a_side_reference() {
     let tracked: PathBuf = linked.worktree.join("tracked.txt");
     std::fs::write(tracked.as_path(), b"tracked, edited in the worktree\n")
         .expect("a tracked file");
-    crate::testing::disposable_test_folders::age(tracked.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::age(tracked.as_path());
     crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         linked.worktree.as_path(),
         &["add", "--", "tracked.txt"],
@@ -2377,7 +2377,7 @@ fn a_failed_record_that_is_a_named_pipe_is_answered_at_once() {
         .expect("a named pipe where a removal record goes");
     let inside: PathBuf = common.clone();
     let answered =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
             return requeue_removals_an_earlier_release_refused(inside.as_path());
         });
     let Some(said) = answered else {

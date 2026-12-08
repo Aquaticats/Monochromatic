@@ -17,7 +17,7 @@ use crate::subvolume::subvolume_test_support_fixtures::{
     checkout_with_worktree,
 };
 use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -581,7 +581,7 @@ fn a_process_holding_the_old_tree_keeps_it() {
         .0
         .is_err()
     );
-    let mut child: std::process::Child = crate::testing::test_process_owner::spawn_owned(
+    let mut child: std::process::Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         std::process::Command::new("sleep")
             .arg("30")
             .current_dir(&converting),
@@ -815,7 +815,7 @@ fn finishes<T: Send + 'static>(
         monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::run_progress::Reading::begin();
     loop {
         match receiver
-            .recv_timeout(crate::testing::test_support::test_support_wait_bounds::WAIT_LOOK_EVERY)
+            .recv_timeout(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::WAIT_LOOK_EVERY)
         {
             Ok(answer) => return answer,
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {

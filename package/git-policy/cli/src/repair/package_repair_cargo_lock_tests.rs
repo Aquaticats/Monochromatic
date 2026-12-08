@@ -13,7 +13,7 @@ use crate::repair::package_repair_cargo_lock_names::copies_directory;
 use crate::repair::package_repair_cargo_lock_never_replacing::BETWEEN_THE_READING_AND_THE_RESTORE;
 #[cfg(test)]
 use crate::repair::package_repair_cargo_lock_never_replacing::THE_NEXT_EXCHANGE_FINDS_ANOTHER_FILESYSTEM;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };

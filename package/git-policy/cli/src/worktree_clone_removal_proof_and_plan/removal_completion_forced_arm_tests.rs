@@ -54,8 +54,8 @@ use crate::process::child_waited_for_within_a_ceiling::wait_within;
 /// ```
 use crate::subvolume::subvolume_command::REFUSED_EXIT_CODE;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::own_group_of_number;
-use crate::testing::test_process_owner::spawn_owned;
-use crate::testing::test_support::test_support_wait_bounds::finished_within;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within;
 use crate::worktree_clone_binding_record::binding_inventory::EntryKind;
 use crate::worktree_clone_binding_record::registration_home::{
     claim_prefix,
@@ -552,7 +552,7 @@ const THE_HOLD_A_HOLDER_KEEPS: &str = "120";
 ///  the helper in ///  `worktree_clone_forced_removal/blocker_end_tests.rs` says why a read taken at once could name ///  this process's own.
 fn a_holder_holding_the_clone(name: &str) -> AHolderHoldingTheClone {
     use std::os::unix::process::CommandExt as _;
-    let mount: PathBuf = crate::testing::disposable_test_folders::fixture(name).join("the-clone");
+    let mount: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(name).join("the-clone");
     std::fs::create_dir_all(mount.as_path()).expect("the clone's own folder");
     let mut command: std::process::Command = std::process::Command::new(UNSHARE);
     command.args(A_NAMESPACE_OF_ITS_OWN);
@@ -635,7 +635,7 @@ fn the_holders_own_mount_namespace(pid: i32) -> String {
             // A link this account may not read is not a namespace of the holder's own.
             .unwrap_or(false);
     };
-    let waited: bool = crate::testing::test_support::test_support_wait_bounds::wait_until(&differs);
+    let waited: bool = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until(&differs);
     // What: the namespace the holder's link names once the wait is over, or what the link refused with.
     // Why: the assertion names the read that decided it, so a failure says which link answered what.
     //
@@ -825,11 +825,11 @@ fn an_unmount_the_slot_refuses_stops_the_removal_before_the_act_is_asked() {
 #[test]
 fn two_forces_hand_a_holder_of_the_removal_s_own_unit_to_the_child() {
     let ready: PathBuf =
-        crate::testing::disposable_test_folders::fixture("forced-act-a-task-no-reader-looks-into")
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("forced-act-a-task-no-reader-looks-into")
             .join("it-hid-itself");
     let mut hidden: Child = a_task_no_reader_may_look_into(ready.as_path());
     assert!(
-        crate::testing::test_support::test_support_wait_bounds::wait_until(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until(
             &|| return ready.exists()
         ),
         "the task this control plants says it hid itself"
@@ -1116,13 +1116,13 @@ impl AHolderNamespacesTasks for AWalkAControlStatesAndTheKernelsReads {
 /// ```
 #[test]
 fn a_task_the_kernel_refuses_to_describe_refuses_the_read_of_holders() {
-    let ready: PathBuf = crate::testing::disposable_test_folders::fixture(
+    let ready: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(
         "forced-act-a-task-no-reader-looks-into-read",
     )
     .join("it-hid-itself");
     let mut hidden: Child = a_task_no_reader_may_look_into(ready.as_path());
     assert!(
-        crate::testing::test_support::test_support_wait_bounds::wait_until(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until(
             &|| return ready.exists()
         ),
         "the task this control plants says it hid itself"
@@ -2007,7 +2007,7 @@ fn a_removal_that_gave_up_waiting_for_its_child_leaves_the_slots_claim_to_that_c
     );
     let clone_guid: DatasetGuid = whole.fixture.recorded().clone_guid;
     let number_file: PathBuf =
-        crate::testing::disposable_test_folders::fixture(name).join("the-held-childs-number");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(name).join("the-held-childs-number");
     let window: TimeoutWindow =
         TimeoutWindow::of_the_constants().expect("this build's three waits are set");
     // What: the pipe the held child waits on, made after the holder started.
@@ -2358,7 +2358,7 @@ fn a_sentence_that_says_the_act_may_be_running_names_the_lock_two_forces_deleted
     // const numberFile = join(fixture(name), 'the-held-childs-number');
     // ```
     let number_file: PathBuf =
-        crate::testing::disposable_test_folders::fixture(name).join("the-held-childs-number");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(name).join("the-held-childs-number");
     // What: the three waits this build ships, whose give-up window the planted hold is a multiple of.
     // Why:  a hold sized from a number here would stop holding when the code's own bound moved.
     //
@@ -2478,7 +2478,7 @@ fn a_sentence_that_says_the_act_may_be_running_after_no_act_of_force_names_none(
         ScriptedHolders::in_order(vec![before_the_unmount, before_the_act, a_clear_scan()]),
     );
     let number_file: PathBuf =
-        crate::testing::disposable_test_folders::fixture(name).join("the-held-childs-number");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(name).join("the-held-childs-number");
     let window: TimeoutWindow =
         TimeoutWindow::of_the_constants().expect("this build's three waits are set");
     let hold: AHoldTheControlEnds = AHoldTheControlEnds::made();
@@ -4041,7 +4041,7 @@ fn the_names_one_reading_has_more_of(
 /// ```
 fn the_threads_at_the_fork_in_both_arms() -> (TheThreadsOfOneArm, TheThreadsOfOneArm) {
     let here: PathBuf =
-        crate::testing::disposable_test_folders::fixture("the-threads-at-the-hand-over-fork");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("the-threads-at-the-hand-over-fork");
     let reading_without: PathBuf = here.join("without-the-runtime.txt");
     let reading_with: PathBuf = here.join("with-the-runtime.txt");
     let without_the_runtime: TheThreadsOfOneArm = the_threads_of_one_removal_at_the_fork(

@@ -12,7 +12,7 @@ use crate::foundation::path_bytes_in_records::{
     hex_of_bytes,
     hex_of_path,
 };
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -827,7 +827,7 @@ fn a_split_removal_where_no_thread_can_start_removes_the_whole_tree() {
         "a_split_removal_where_no_thread_can_start_removes_the_whole_tree",
         || {
             let root: std::path::PathBuf =
-                crate::testing::disposable_test_folders::fixture("journal-removal-no-threads");
+                monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("journal-removal-no-threads");
             let tree: std::path::PathBuf = root.join("stage");
             for branch in 0..4 {
                 let deep: std::path::PathBuf = tree.join(format!("a{branch}/b/c/d"));
@@ -836,7 +836,7 @@ fn a_split_removal_where_no_thread_can_start_removes_the_whole_tree() {
             }
             remove_tree_split(tree.as_path()).expect("every subtree is removed here");
             assert!(!tree.exists());
-            crate::testing::disposable_test_folders::remove(root.as_path());
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
         },
     );
 }

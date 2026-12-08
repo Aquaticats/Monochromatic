@@ -18,7 +18,7 @@ use crate::merge::pull_untracked_paths_in_the_way_kept::{
 };
 use crate::merge::pull_untracked_paths_in_the_way_kept_copies::KEPT_FOLDER_NAME;
 use crate::merge::pull_untracked_paths_in_the_way_words::recovery_words;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };

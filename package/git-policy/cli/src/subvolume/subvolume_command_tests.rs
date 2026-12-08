@@ -14,7 +14,7 @@ use crate::subvolume::subvolume_test_support_fixtures::{
     run_command,
 };
 use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -110,7 +110,7 @@ fn a_named_pipe_where_the_gitfile_belongs_is_refused_at_once() {
     crate::subvolume::subvolume_sync_attrs_fifo::make_fifo(start.join(".git").as_path(), 0o600)
         .expect("named pipe");
     let discovery =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
             return main_checkout_root(start.as_path());
         });
     let Some(outcome) = discovery else {
@@ -144,7 +144,7 @@ fn a_named_pipe_where_the_commondir_belongs_is_refused_at_once() {
         .expect("named pipe");
     let start: PathBuf = parent.join("linked");
     let discovery =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
             return main_checkout_root(start.as_path());
         });
     let Some(outcome) = discovery else {

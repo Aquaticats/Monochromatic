@@ -15,7 +15,7 @@ use crate::subvolume::subvolume_test_support_fixtures::{
 };
 use crate::subvolume::subvolume_test_support_hooked_platform::Hooked;
 use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
-use crate::testing::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::git_text;
 use crate::worktree::worktree_convert_candidate::Candidate;
@@ -406,7 +406,7 @@ fn each_refusal_leaves_the_worktree_untouched() {
     );
     std::fs::remove_dir_all(converting_path(worktree.as_path())).expect("remove foreign");
     // A process with its working directory inside.
-    let mut child: std::process::Child = crate::testing::test_process_owner::spawn_owned(
+    let mut child: std::process::Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         std::process::Command::new("sleep")
             .arg("30")
             .current_dir(&worktree),
@@ -838,7 +838,7 @@ impl Sleeper {
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null());
         return Sleeper(
-            crate::testing::test_process_owner::spawn_owned(&mut command)
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command)
                 .expect("the sleeper starts"),
         );
     }
@@ -1019,7 +1019,7 @@ fn a_process_inside_stops_the_swap_of_a_resumed_conversion() {
         &Interrupt::at("verified", 0),
     );
     assert!(killed.is_err());
-    let mut child: std::process::Child = crate::testing::test_process_owner::spawn_owned(
+    let mut child: std::process::Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         std::process::Command::new("sleep")
             .arg("30")
             .current_dir(&worktree),

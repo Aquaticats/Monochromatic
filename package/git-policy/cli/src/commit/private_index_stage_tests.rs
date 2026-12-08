@@ -4,7 +4,7 @@
 
 use super::*;
 /// The fixtures and the repository makers.
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -55,7 +55,7 @@ fn a_pass_of_corrections_writes_its_blobs_and_entries_in_two_starts() {
     // bytes a request feeds its child, because the fixture's own Git starts before any repository is known.
     let (mut recording, log): (GitContext, PathBuf) = recording_context(root.as_path());
     recording.common_dir =
-        Some(crate::testing::fixture_support_shared_by_both_test_targets::fixture_root());
+        Some(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::fixture_root());
     let stage: PrivateStage<'_> = PrivateStage {
         context: &recording,
         cwd: repo.as_path(),

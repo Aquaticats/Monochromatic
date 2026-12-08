@@ -180,7 +180,7 @@ fn the_kernel_names_the_source_of_one_mount_by_its_unique_number() {
         return;
     }
     let root: std::path::PathBuf =
-        crate::testing::disposable_test_folders::fixture("standing-mount-source");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("standing-mount-source");
     let folder: std::path::PathBuf = root.join("slot");
     std::fs::create_dir_all(folder.as_path()).expect("the folder is made");
     mount_tmpfs(THE_SOURCE_THE_RELEASE_CONTROL_MOUNTS, folder.as_path());
@@ -234,7 +234,7 @@ fn the_answer_reads_its_strings_at_the_offsets_it_names() {
         return;
     }
     let root: std::path::PathBuf =
-        crate::testing::disposable_test_folders::fixture("standing-mount-source-offsets");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("standing-mount-source-offsets");
     let folder: std::path::PathBuf = root.join("slot");
     std::fs::create_dir_all(folder.as_path()).expect("the folder is made");
     mount_tmpfs(THE_SOURCE_THE_LAYOUT_CONTROL_MOUNTS, folder.as_path());

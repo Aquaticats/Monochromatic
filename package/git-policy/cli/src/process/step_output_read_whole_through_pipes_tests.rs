@@ -129,7 +129,7 @@ fn the_ceiling_of_a_query_that_could_not_be_ended_says_it_was_left_running() {
         let pipes: StepPipes = attach_pipes_awaiting(&mut command)
             .await
             .expect("the pipes of the query");
-        let child: Child = crate::testing::test_process_owner::spawn_owned(&mut command)
+        let child: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command)
             .expect("the query starts");
         release_write_ends(&mut command);
         let pid: u32 = child.id();
@@ -295,7 +295,7 @@ fn a_step_that_writes_more_than_a_pipe_holds_is_read_while_it_writes() {
             .await
             .expect("the pipes of the step");
         let child: Child =
-            crate::testing::test_process_owner::spawn_owned(&mut command).expect("the step starts");
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("the step starts");
         release_write_ends(&mut command);
         let carried: CarriedCeiling =
             carried_by(PIPE_CONTROL_CEILING, CeilingWhy::TheQueryIsBounded);

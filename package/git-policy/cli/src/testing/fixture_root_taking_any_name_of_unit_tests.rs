@@ -19,7 +19,7 @@
 //! ```
 
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_root_taking_any_name::in_a_root_taking_any_name;
-use crate::testing::fixture_support_shared_by_both_test_targets::fixture_root;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::fixture_root;
 
 /// What:
 ///  Whether this run may go on to make a fixture whose name is not valid UTF-8,

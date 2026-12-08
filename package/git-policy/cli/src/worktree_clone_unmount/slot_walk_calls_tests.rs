@@ -22,7 +22,7 @@ use super::{
 /// A checkout with `.claude/worktrees/one`.
 fn checkout(name: &str) -> std::path::PathBuf {
     let root: std::path::PathBuf =
-        crate::testing::fixture_support_shared_by_both_test_targets::fixture_root().join(name);
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::fixture_root().join(name);
     std::fs::create_dir_all(root.join(".claude/worktrees/one").as_path())
         .expect("the fixture slot is made");
     return root;

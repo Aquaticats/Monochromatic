@@ -96,7 +96,7 @@ fn ended_pid() -> i64 {
     let mut command: Command = Command::new("true");
     // Owned, so even this short-lived stand-in is the test thread's if an assertion unwinds before it is reaped.
     let mut child: Child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("start true");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("start true");
     let pid: i64 = i64::from(child.id());
     child.wait().expect("reap true");
     return pid;
@@ -108,7 +108,7 @@ fn sleeper() -> Helper {
     command.arg("120").stdin(Stdio::null());
     // Owned: the stand-in leads a group of its own, which the test thread's fixtures kill when the thread ends.
     return Helper(
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("start sleep"),
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("start sleep"),
     );
 }
 
@@ -299,7 +299,7 @@ fn a_lock_that_a_process_holds_open_stays_though_its_pid_file_names_a_gone_proce
         .arg(lock.as_os_str());
     // Owned, so the `sleep` behind this shell goes with the test whichever way the control ends.
     let holder: Helper = Helper(
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("start the holder"),
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("start the holder"),
     );
     let holder_pid: i64 = holder.pid();
     let descriptors: PathBuf = PathBuf::from(format!("/proc/{holder_pid}/fd"));
@@ -451,7 +451,7 @@ fn a_process_named_like_this_program_is_not_git(program: &str) {
     command.arg("120").stdin(Stdio::null());
     // Owned, so this copy under the executable's name is ended with the test that started it.
     let other: Helper = Helper(
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("start the copy"),
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("start the copy"),
     );
     let comm: String = std::fs::read_to_string(format!("/proc/{}/comm", other.pid()))
         .expect("comm")
@@ -1192,7 +1192,7 @@ fn a_staging_file_that_a_process_holds_open_stays() {
         .arg(stage.packed_staging().as_os_str());
     // Owned, so the `sleep` behind this shell goes with the test whichever way the control ends.
     let holder: Helper = Helper(
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("start the holder"),
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("start the holder"),
     );
     let descriptors: PathBuf = PathBuf::from(format!("/proc/{}/fd", holder.pid()));
     let staging: PathBuf = stage.packed_staging();

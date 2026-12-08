@@ -8,7 +8,7 @@
 use super::*;
 use crate::subvolume::fs_beneath_identity::identity_at;
 use crate::subvolume::fs_beneath_open::open_root;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -473,7 +473,7 @@ fn a_trash_removal_leaves_one_place_for_a_step_that_answers_a_client() {
             });
             // A removal has started, so the round holds the places it is allowed to take.
             assert!(
-                crate::testing::test_support::test_support_wait_bounds::wait_until(&|| {
+                monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until(&|| {
                     return entered.load(Ordering::SeqCst) > 0;
                 }),
                 "no removal of the trash started"

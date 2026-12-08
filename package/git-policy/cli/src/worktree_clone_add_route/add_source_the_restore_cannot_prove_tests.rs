@@ -19,7 +19,7 @@
 //!  a question that declined it would send an add to the ladder for no reason.
 
 use super::reasons_the_restore_cannot_prove;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -257,7 +257,7 @@ fn a_clean_checkout_is_asked_nothing() {
     let repo: PathBuf =
         std::fs::canonicalize(repository(root.as_path(), "main")).expect("the checkout's path");
     std::fs::write(repo.join("tracked.txt"), b"first\n").expect("the tracked file");
-    crate::testing::disposable_test_folders::age(repo.join("tracked.txt").as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::age(repo.join("tracked.txt").as_path());
     git(repo.as_path(), &["add", "--", "tracked.txt"]);
     git(repo.as_path(), &["commit", "--quiet", "--message=first"]);
     git(repo.as_path(), &["update-index", "--refresh"]);

@@ -23,7 +23,7 @@ use crate::service::service_instance::{
     socket_path,
     socket_path_suffix_bytes,
 };
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -174,7 +174,7 @@ fn two_spellings_of_one_directory_are_one_name_and_a_directory_to_be_made_keeps_
         .join("link-to-the-runtime-directory");
     std::os::unix::fs::symlink(runtime.as_path(), &linked)
         .expect("a link to the runtime directory");
-    crate::testing::disposable_test_folders::track_for_this_thread(linked.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::track_for_this_thread(linked.as_path());
     let dotted: PathBuf = runtime
         .join("..")
         .join(runtime.file_name().expect("a name"));

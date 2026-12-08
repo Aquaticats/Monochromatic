@@ -28,7 +28,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     strace_available_or_acknowledged,
     strace_program,
 };
-use crate::testing::disposable_test_folders::{fixture, remove};
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{fixture, remove};
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::{git_context, git_text};
 use crate::testing::test_support::fixture_repository_makers::repository;
@@ -674,7 +674,7 @@ mod a_commit_reads_each_corrected_copy_once {
             refusal = refusal,
             real_git = crate::testing::test_support::REAL_GIT,
         );
-        crate::testing::test_support::fixture_executable::executable(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
             shim.as_path(),
             script.as_bytes(),
         );

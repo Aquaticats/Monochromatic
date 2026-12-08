@@ -18,12 +18,12 @@ use crate::process::signal_relay_descriptor::{
     RELAY_FD,
     ensure_relay_descriptor,
 };
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
 use crate::testing::fixture_environment_naming_a_cache_place::isolated_overlay;
-use crate::testing::test_support::fixture_executable::executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use std::path::{
     Path,
     PathBuf,
@@ -638,7 +638,7 @@ fn the_relay_descriptor_names_the_child_while_it_runs_and_nothing_after() {
     command.arg("30");
     // Owned, so a control that failed before it ended its child does not leave it running.
     let mut child: Child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("sleep starts");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("sleep starts");
     let published: bool = publish(child.id());
     assert!(published, "the child is published");
     assert!(

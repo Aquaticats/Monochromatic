@@ -8,7 +8,7 @@
 
 use super::*;
 use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -128,7 +128,7 @@ fn a_stage_another_live_process_is_filling_is_kept() {
     let mut command: std::process::Command = std::process::Command::new("sleep");
     command.arg(THE_HOLD_SECONDS);
     let mut filler: std::process::Child =
-        crate::testing::disposable_test_folders::spawn_owned_quiet(&mut command)
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::spawn_owned_quiet(&mut command)
             .expect("a filler process");
     let filler_pid: i64 = i64::from(filler.id());
     let owner: CopyOwner =

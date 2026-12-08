@@ -31,7 +31,7 @@ use crate::lock::lock_holder_records::{
     record_text,
 };
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
     spawn_owned_quiet,
@@ -254,7 +254,7 @@ fn a_record_of_a_finished_command_is_swept_and_one_a_lock_needs_is_kept() {
     //  this thread late (issue 6574). Quiet, because nothing reads its output and a stream left open holds this run's own
     //  output open after the control ended.
     let mut helper: std::process::Child =
-        crate::testing::disposable_test_folders::spawn_owned_quiet(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::spawn_owned_quiet(
             std::process::Command::new("sleep").arg(HELPER_HOLD_SECONDS),
         )
         .expect("a helper starts");

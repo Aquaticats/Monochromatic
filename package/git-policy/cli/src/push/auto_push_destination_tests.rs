@@ -4,7 +4,7 @@
 use super::*;
 use crate::push::auto_push_destination_settings::Destination;
 use crate::push::auto_push_destination_settings::NamedPush;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };

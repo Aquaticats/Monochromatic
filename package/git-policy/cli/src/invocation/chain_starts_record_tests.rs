@@ -35,7 +35,7 @@ use std::path::{
 
 /// A directory under the build directory for a fixture.
 fn fixture(name: &str) -> PathBuf {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture(name);
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(name);
     std::fs::create_dir_all(&root).expect("fixture root");
     return root;
 }
@@ -173,7 +173,7 @@ fn the_lookup_finds_the_record_by_the_name_it_carries() {
         None,
         "a table that cannot be read"
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:

@@ -6,7 +6,7 @@
 use super::*;
 use crate::invocation::action::PushForward;
 use crate::push::auto_push_single_flight::PushGit;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -314,7 +314,7 @@ fn an_integration_that_stops_on_a_failed_command_names_it_for_the_person() {
     commit_file(&race.local, "local.txt", "local\n");
     let before = oid(&race.remote, &race.default);
     let signer: PathBuf = race.root.join("failing-signer");
-    crate::testing::test_support::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         signer.as_path(),
         format!("#!/bin/sh\necho '{SIGNER_WORDS}' >&2\nexit 1\n").as_bytes(),
     );
@@ -511,7 +511,7 @@ fn a_push_whose_git_a_signal_ended_keeps_the_signal() {
     if std::env::var_os(PUSH_SIGNAL_CHILD_VARIABLE).is_some() {
         let root: PathBuf = fixture("push-signal");
         let stand_in: PathBuf = root.join("git");
-        crate::testing::test_support::fixture_executable::executable(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
             stand_in.as_path(),
             b"#!/bin/sh\nkill -TERM $$\n",
         );

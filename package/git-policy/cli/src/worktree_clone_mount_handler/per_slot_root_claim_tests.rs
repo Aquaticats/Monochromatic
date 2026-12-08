@@ -40,7 +40,7 @@ use crate::process::process_identity::{
     current_birth_identity,
     process_birth_identity,
 };
-use crate::testing::disposable_test_folders::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -241,7 +241,7 @@ fn a_dead_owners_claim_is_taken_over() {
 #[test]
 fn a_killed_claimant_blocks_nothing() {
     let directory: SlotClaimDirectory = claims("claim-killed");
-    let mut child: std::process::Child = crate::testing::test_process_owner::spawn_owned(
+    let mut child: std::process::Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         std::process::Command::new("sleep").arg("60"),
     )
     .expect("the stand-in claimant starts");

@@ -21,7 +21,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     ChildTest,
     finished,
 };
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -274,7 +274,7 @@ fn an_identity_file_that_is_a_named_pipe_lets_the_command_go_on_at_once() {
         .expect("a named pipe where the identity file goes");
     let inside: PathBuf = home.clone();
     let answered =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
             let probe: Arc<FixtureProbe> = probe_over(folder_world());
             return link_gate_with_probe(probe, Some(inside.as_path()), &[PathBuf::from(LINK)]);
         });

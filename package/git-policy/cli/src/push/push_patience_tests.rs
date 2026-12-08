@@ -33,7 +33,7 @@ use crate::push::push_progress::{
     push_patience,
 };
 use crate::push::stop_cause_and_words::STOPPED_EXIT_CODE;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };

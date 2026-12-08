@@ -289,7 +289,7 @@ impl Fixture {
     /// Build the fixture under this run's own temporary root.
     fn build(name: &str) -> Self {
         let root: PathBuf =
-            crate::testing::disposable_test_folders::fixture(format!("sweep-run-{name}").as_str());
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(format!("sweep-run-{name}").as_str());
         let checkout: PathBuf = root.join("checkout");
         let parent: PathBuf = checkout.join(".claude").join("worktrees");
         for slot in ["mounting", "quiet", "malformed"] {

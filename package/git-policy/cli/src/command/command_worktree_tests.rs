@@ -14,7 +14,7 @@
 /// The fact under test and the real-Git fixture helpers.
 use super::changes_worktree_registrations;
 use crate::command::command_test_support::os_arguments;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };

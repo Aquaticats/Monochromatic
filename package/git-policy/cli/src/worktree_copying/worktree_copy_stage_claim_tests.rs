@@ -8,7 +8,7 @@ use crate::foundation::a_record_made_durable_with_a_sync::syncs_test_support::{
 use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
 use crate::foundation::json_record::quote;
 use crate::invocation::escape_hatch::WORKTREE_ENFORCEMENT_ESCAPE_HATCH;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -2290,7 +2290,7 @@ fn a_record_whose_named_git_still_runs_is_kept_while_its_destination_is_absent()
         .stdout(Stdio::null())
         .stderr(Stdio::null());
     let mut git: std::process::Child =
-        crate::testing::test_process_owner::spawn_owned(&mut command).expect("a real Git starts");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command).expect("a real Git starts");
     claim.remember_running_child(destination.as_path(), git.id());
     let kept: Vec<String> = reap_abandoned_stages(common.as_path()).expect("reap");
     assert!(

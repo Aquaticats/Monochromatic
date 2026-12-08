@@ -24,7 +24,7 @@ use crate::subvolume::subvolume_index_refresh_of_every_worktree::{
     refresh_all_indexes_with,
 };
 use crate::subvolume::subvolume_test_support_fixtures::make_checkout;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };

@@ -20,7 +20,7 @@ use super::{
 use crate::command::command_test_support::fixture;
 use crate::conflict::conflict_sides::SavedCopy;
 use crate::conflict::where_discarded_copies_live::SAVED_DIRECTORY;
-use crate::testing::disposable_test_folders::remove;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use std::path::{
     Path,
     PathBuf,

@@ -70,7 +70,7 @@ const CONTROL_PLACES: usize = 2;
 /// What a connection of a control shares,
 /// and the end where the landing thread would read its queue.
 fn shared_in(name: &str) -> (ConnectionShared, UnboundedReceiver<Job>) {
-    let journal: PathBuf = crate::testing::disposable_test_folders::fixture(name);
+    let journal: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(name);
     let (queue, jobs) = unbounded_channel::<Job>();
     let (work, _wakes) = unbounded_channel::<Wake>();
     let board: Arc<LandingBoard> = LandingBoard::new(journal, Duration::from_secs(60));
@@ -844,7 +844,7 @@ fn with_threads_a_commit_naming_another_worktree_is_rejected() {
 #[test]
 fn a_question_for_a_drawn_shadow_is_answered_while_the_landing_thread_holds_a_batch() {
     let root: PathBuf =
-        crate::testing::disposable_test_folders::fixture("connection-shadow-answer");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("connection-shadow-answer");
     let git_dir: PathBuf = root.join("gitdir");
     let drawn: PathBuf =
         crate::shadow::shadow_drawn::drawn_root_for(root.as_path(), git_dir.as_path())
@@ -930,7 +930,7 @@ fn a_question_for_a_drawn_shadow_is_answered_while_the_landing_thread_holds_a_ba
         jobs.try_recv().is_err(),
         "the question took no place in the landing's queue"
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// The next message a client reads on either half of a connection.

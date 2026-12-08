@@ -27,11 +27,11 @@ use super::{
     search_path_for_real_git,
 };
 use crate::invocation::real_git_candidate::CandidateKind;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
-use crate::testing::test_support::fixture_executable::executable;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use std::ffi::{
     OsStr,
     OsString,
@@ -380,7 +380,7 @@ fn host_platform_is_unix_on_linux() {
 #[test]
 fn process_inputs_combine_environment_and_process_identity() {
     let directory: PathBuf =
-        crate::testing::disposable_test_folders::fixture("process-inputs-directory");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("process-inputs-directory");
     let start: crate::foundation::start_directory::StartDirectory =
         crate::foundation::start_directory::StartDirectory::at(directory.as_path());
     let from_environment: ResolutionInputs = process_resolution_inputs(
@@ -393,7 +393,7 @@ fn process_inputs_combine_environment_and_process_identity() {
     assert_eq!(from_environment.path_extensions, OsString::from(".X"));
     assert_eq!(
         from_environment.own_executable,
-        crate::testing::fixture_support_shared_by_both_test_targets::this_test_binary()
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::this_test_binary()
             .expect("current executable")
     );
     assert_eq!(
@@ -410,5 +410,5 @@ fn process_inputs_combine_environment_and_process_identity() {
         unset.path_extensions,
         OsString::from(DEFAULT_WINDOWS_PATH_EXTENSIONS)
     );
-    crate::testing::disposable_test_folders::remove(directory.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(directory.as_path());
 }

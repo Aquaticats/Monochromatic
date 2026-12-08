@@ -52,7 +52,7 @@ use crate::landing::work_item_state_directories_and_claim_names::{
     NAME_SEPARATOR,
     take_listings,
 };
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -1395,7 +1395,7 @@ fn a_claim_whose_record_is_a_named_pipe_is_answered_at_once() {
     let id: String = waiting.id();
     let inside: PathBuf = work.clone();
     let answered =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
             return claim_next_stamped(
                 inside.as_path(),
                 &clock(),
@@ -1421,7 +1421,7 @@ fn a_claim_whose_record_is_a_named_pipe_is_answered_at_once() {
     // The read the bound above guards, made the plain way on the same name, so the bound is shown to see a wait.
     let pointer: PathBuf = state_directory(work.as_path(), CLAIMED).join(&claimed[0]);
     let waited =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
             return std::fs::read_to_string(pointer).ok();
         });
     assert!(
@@ -2005,7 +2005,7 @@ fn a_queued_record_that_is_a_named_pipe_is_answered_at_once() {
         .expect("a named pipe where a record goes");
     let inside: PathBuf = work.clone();
     let answered =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
             return claim_next(inside.as_path(), &clock());
         });
     let Some(claimed) = answered else {
@@ -2042,7 +2042,7 @@ fn a_recovering_claim_that_is_a_named_pipe_is_answered_at_once() {
         .expect("a named pipe where a claim goes");
     let inside: PathBuf = work.clone();
     let answered =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
             return requeue_expired(
                 inside.as_path(),
                 &clock().advanced(LEASE * 2),

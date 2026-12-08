@@ -40,7 +40,7 @@ use crate::candidate::candidate_record::CandidateChange;
 use crate::candidate::candidate_version::Candidate;
 /// Import the request the commit transaction asks its candidates with.
 use crate::commit::commit_transaction::staged_at_base;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };

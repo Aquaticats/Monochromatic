@@ -24,11 +24,11 @@ use super::{
     record_name,
 };
 use crate::push::push_failure_notice_shown_then_removed::Notice;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
-use crate::testing::test_support::fixture_inode::the_same_object;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_inode::the_same_object;
 use crate::testing::test_support::shown_notices;
 use std::path::{
     Path,
@@ -242,7 +242,7 @@ fn a_kept_notice_that_is_a_named_pipe_is_answered_at_once() {
     .expect("a named pipe where a notice goes");
     let inside: PathBuf = root.clone();
     let answered =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
             return shown(inside.as_path());
         });
     let Some(texts) = answered else {
@@ -520,7 +520,7 @@ fn a_name_that_cannot_be_read_as_a_record_is_left_as_it_is() {
         .expect("a named pipe where a notice goes");
     let inside: PathBuf = worktree.clone();
     let refused: String =
-        crate::testing::test_support::test_support_wait_bounds::finished_within(move || {
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within(move || {
             return record_kept_worktree(root.as_path(), inside.as_path(), BRANCH, A_LOCK_KEEPS_IT);
         })
         .expect("a name that cannot be read answers at once")

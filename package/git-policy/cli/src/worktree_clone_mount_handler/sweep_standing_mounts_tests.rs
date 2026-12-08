@@ -234,7 +234,7 @@ impl ShapedSlot {
     /// with the tmpfs carrying both enforced flags.
     fn build(name: &str) -> Self {
         let checkout: PathBuf =
-            crate::testing::disposable_test_folders::fixture(name).join("checkout");
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(name).join("checkout");
         let slot: PathBuf = checkout.join(".claude").join("worktrees").join("one");
         std::fs::create_dir_all(slot.as_path()).expect("the slot folder is made");
         mount_tmpfs(
@@ -582,7 +582,7 @@ fn the_real_poll_is_quiet_until_a_change_and_quiet_again_after_it() {
     ) {
         return;
     }
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("standing-poll-quiet");
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("standing-poll-quiet");
     let slot: PathBuf = root.join("slot");
     std::fs::create_dir_all(slot.as_path()).expect("the folder is made");
     let watch: LiveMountTableSource = LiveMountTableSource::open();

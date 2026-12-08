@@ -408,7 +408,7 @@ fn a_connected_push_is_not_stopped_for_time_however_long_it_waits() {
 #[test]
 fn a_tree_with_no_connection_is_a_stall() {
     let owned: Owned = Owned(
-        crate::testing::test_process_owner::spawn_owned(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
             Command::new("sleep").arg("600").stdin(Stdio::null()),
         )
         .expect("sleep"),

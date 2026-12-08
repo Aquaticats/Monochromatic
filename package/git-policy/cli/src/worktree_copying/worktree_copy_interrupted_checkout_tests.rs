@@ -14,7 +14,7 @@
 //! ```
 
 use super::*;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -288,7 +288,7 @@ fn a_lock_a_process_holds_open_stops_the_checkout() {
     std::fs::write(lock.as_path(), b"a live writer's lock").expect("the lock");
     // A child that keeps the lock open, and says so once it has it.
     let ready: PathBuf = root.join("held");
-    let mut holder: std::process::Child = crate::testing::test_process_owner::spawn_owned(
+    let mut holder: std::process::Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         std::process::Command::new("sh").arg("-c").arg(format!(
             "exec 9>>{}; : > {}; sleep 60",
             lock.display(),

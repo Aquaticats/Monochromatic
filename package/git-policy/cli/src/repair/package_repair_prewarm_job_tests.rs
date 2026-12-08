@@ -8,7 +8,7 @@ use crate::repair::package_repair_prewarm_job::names::staging_of;
 #[cfg(test)]
 use crate::repair::package_repair_prewarm_job::names::target_of;
 use crate::repair::package_repair_prewarm_job::staged_state::Staged;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -329,7 +329,7 @@ fn a_staged_state_the_add_moved_aside_is_cleaned_and_published() {
         ..entry.clone()
     };
     let cargo: PathBuf = root.join("cargo");
-    crate::testing::test_support::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         cargo.as_path(),
         b"#!/bin/sh\nexit 0\n",
     );
@@ -976,7 +976,7 @@ fn cargo_that_takes_the_persons_lock_as_it_runs(root: &Path) -> PathBuf {
         resolved = THE_RESOLUTIONS_LOCK,
         persons = THE_PERSONS_LOCK,
     );
-    crate::testing::test_support::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         program.as_path(),
         body.as_bytes(),
     );
@@ -1117,7 +1117,7 @@ fn a_lock_that_is_current_costs_no_resolution_and_is_never_written() {
         "#!/bin/sh\necho \"$*\" >> '{record}'\nexit 0\n",
         record = record.display()
     );
-    crate::testing::test_support::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         program.as_path(),
         body.as_bytes(),
     );
@@ -1153,7 +1153,7 @@ fn a_lock_that_is_current_costs_no_resolution_and_is_never_written() {
 /// for a control that is not about the clean.
 fn cargo_that_succeeds(root: &Path) -> PathBuf {
     let program: PathBuf = root.join("cargo-that-succeeds");
-    crate::testing::test_support::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         program.as_path(),
         b"#!/bin/sh\nexit 0\n",
     );
@@ -1272,7 +1272,7 @@ fn a_published_filling_leaves_no_target_directory_of_its_own() {
     .expect("the dependency");
     // A clean that makes the target directory it is given, as a real Cargo does.
     let program: PathBuf = root.join("cargo-that-cleans");
-    crate::testing::test_support::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         program.as_path(),
         b"#!/bin/sh\nmkdir --parents \"$CARGO_TARGET_DIR/debug\"\necho cleaned > \"$CARGO_TARGET_DIR/debug/state\"\nexit 0\n",
     );
@@ -1413,7 +1413,7 @@ fn the_worktrees_own_cargo_link_is_found_from_the_worktree_root_for_a_nested_wor
     let own: PathBuf = worktree.join(".cache/toolchain-bin/cargo");
     std::fs::create_dir_all(own.parent().expect("the link has a directory"))
         .expect("the toolchain directory");
-    crate::testing::test_support::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         own.as_path(),
         b"#!/bin/sh\nexit 0\n",
     );
@@ -1522,7 +1522,7 @@ fn a_named_pipe_at_the_marker_name_never_holds_the_filling() {
     named_pipe_at(marker.as_path());
     let covered: PathBuf = root.clone();
     let waiting: Option<Result<Filled, String>> =
-        crate::testing::test_support::test_support_wait_bounds::finished_within_at(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::finished_within_at(
             FILLING_DEADLINE,
             move || {
                 let fill: Fill = Fill {
@@ -1730,7 +1730,7 @@ fn a_prewarmed_worktree(name: &str) -> APrewarmedWorktree {
     //  a program the service could not find.
     let bin: PathBuf = root.join("bin");
     std::fs::create_dir_all(bin.as_path()).expect("the service's own search path");
-    crate::testing::test_support::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         bin.join("cargo").as_path(),
         b"#!/bin/sh\nexit 0\n",
     );

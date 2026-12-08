@@ -248,7 +248,7 @@ impl Write for LineSignal {
 fn a_wait_past_the_bound_is_announced_then_the_child_is_stopped() {
     let sink: SharedSink = SharedSink::default();
     let mut child: Child =
-        crate::testing::test_process_owner::spawn_owned(Command::new("sleep").arg("30"))
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(Command::new("sleep").arg("30"))
             .expect("sleeper");
     let watch: ChildWatch = ChildWatch::start(
         "the sleeper",
@@ -287,7 +287,7 @@ fn a_wait_past_the_bound_is_announced_then_the_child_is_stopped() {
 fn a_wait_that_ends_inside_the_grace_prints_nothing() {
     let sink: SharedSink = SharedSink::default();
     let mut child: Child =
-        crate::testing::test_process_owner::spawn_owned(Command::new("sleep").arg("30"))
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(Command::new("sleep").arg("30"))
             .expect("sleeper");
     let watch: ChildWatch = ChildWatch::start(
         "the sleeper",
@@ -331,7 +331,7 @@ fn a_wait_that_has_ended_is_announced_no_more() {
     let shared: SharedSink = SharedSink::default();
     let (sender, receiver) = std::sync::mpsc::channel::<()>();
     let mut child: Child =
-        crate::testing::test_process_owner::spawn_owned(Command::new("sleep").arg("30"))
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(Command::new("sleep").arg("30"))
             .expect("sleeper");
     let watch: ChildWatch = ChildWatch::start(
         "the sleeper",
@@ -398,7 +398,7 @@ fn each_wait_is_announced_from_its_own_start() {
     let shared: SharedSink = SharedSink::default();
     let (sender, receiver) = std::sync::mpsc::channel::<()>();
     let mut child: Child =
-        crate::testing::test_process_owner::spawn_owned(Command::new("sleep").arg("30"))
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(Command::new("sleep").arg("30"))
             .expect("sleeper");
     let watch: ChildWatch = ChildWatch::start(
         "the sleeper",
@@ -440,14 +440,14 @@ fn each_wait_is_announced_from_its_own_start() {
 #[test]
 fn a_command_that_runs_long_is_announced_and_its_output_is_kept() {
     let shared: SharedSink = SharedSink::default();
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("child-watch-long");
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("child-watch-long");
     let release: PathBuf = root.join("release");
     let mut command: Command = Command::new("sh");
     command
         .arg("-c")
         .arg(format!(
             "while [ ! -e \"$1\" ] && {}; do sleep 0.02; done; printf out; printf err >&2",
-            crate::testing::test_alive::while_test_lives(root.as_path())
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_alive::while_test_lives(root.as_path())
         ))
         .arg("sh")
         .arg(&release)
@@ -483,7 +483,7 @@ fn a_command_that_runs_long_is_announced_and_its_output_is_kept() {
         ),
         "{text}"
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// A command that outlasts the bound is stopped and reported as a timeout that names it,
@@ -556,7 +556,7 @@ fn helper_is_running(pid: i32) -> bool {
 /// and this makes it deterministic.
 #[test]
 fn a_killed_process_that_is_not_yet_reaped_is_not_running() {
-    let mut child: std::process::Child = crate::testing::test_process_owner::spawn_owned(
+    let mut child: std::process::Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         Command::new("sleep").arg("30").stdin(Stdio::null()),
     )
     .expect("a process");
@@ -593,7 +593,7 @@ fn a_killed_process_that_is_not_yet_reaped_is_not_running() {
 ///  so the wait for the output outlasts the bound by as long as the helper lives.
 #[test]
 fn a_command_past_the_bound_is_stopped_with_the_processes_it_started() {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("child-watch-tree");
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("child-watch-tree");
     let helper_file: PathBuf = root.join("helper-pid");
     let helper_seconds: u64 = 25;
     let sink: SharedSink = SharedSink::default();
@@ -645,7 +645,7 @@ fn a_command_past_the_bound_is_stopped_with_the_processes_it_started() {
         !helper_alive,
         "the helper the step started is still running after the step was stopped"
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:
@@ -661,7 +661,7 @@ fn a_command_past_the_bound_is_stopped_with_the_processes_it_started() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_root_that_could_not_be_pinned_is_not_signalled() {
-    let mut sleeper: Child = crate::testing::test_process_owner::spawn_owned(
+    let mut sleeper: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         Command::new("sleep").arg("600").stdin(Stdio::null()),
     )
     .expect("a sleeper");
@@ -752,7 +752,7 @@ fn the_root_is_pinned_when_its_child_starts() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_root_pinned_at_its_start_never_follows_the_number() {
-    let mut child: Child = crate::testing::test_process_owner::spawn_owned(
+    let mut child: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         Command::new("sleep").arg("600").stdin(Stdio::null()),
     )
     .expect("a child of this control");
@@ -800,7 +800,7 @@ fn a_root_pinned_at_its_start_never_follows_the_number() {
 ///  so a wait that outlasts the step shows.
 #[test]
 fn a_pipe_a_program_the_step_started_holds_ends_the_wait_and_is_named() {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("child-watch-held-output");
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("child-watch-held-output");
     let holder_file: PathBuf = root.join("holder-pid");
     let sink: SharedSink = SharedSink::default();
     let mut command: Command = Command::new("sh");
@@ -860,7 +860,7 @@ fn a_pipe_a_program_the_step_started_holds_ends_the_wait_and_is_named() {
         crate::process::step_output_held_open_by_a_program_the_step_started::OUTPUT_DRAIN_AFTER_EXIT,
         crate::process::process_use_targets_and_answers::PROCESS_SCAN_CEILING
     );
-    crate::testing::disposable_test_folders::remove(root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
 /// What:
@@ -1305,7 +1305,7 @@ fn a_child_that_keeps_working_is_never_ended_however_long_it_runs() {
 #[test]
 fn a_silent_child_is_ended_after_the_quiet_window_and_a_sibling_is_left_alone() {
     let sink: SharedSink = SharedSink::default();
-    let mut sibling: Child = crate::testing::test_process_owner::spawn_owned(
+    let mut sibling: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         Command::new("sleep").arg("31").stdin(Stdio::null()),
     )
     .expect("sibling");
@@ -1481,7 +1481,7 @@ impl Write for AWriteTheControlHolds {
 #[test]
 fn a_step_whose_watch_is_held_back_is_still_ended_at_its_ceiling() {
     let directory: PathBuf =
-        crate::testing::disposable_test_folders::fixture("child-watch-held-back");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("child-watch-held-back");
     let pid_file: PathBuf = directory.join("pid");
     let (began, held): (std::sync::mpsc::Sender<()>, std::sync::mpsc::Receiver<()>) =
         std::sync::mpsc::channel();
@@ -1520,7 +1520,7 @@ fn a_step_whose_watch_is_held_back_is_still_ended_at_its_ceiling() {
         .recv_timeout(Duration::from_secs(120))
         .expect("the step ended; a wait that never ends is reported here");
     let _joined = step.expect("the control's thread").join();
-    crate::testing::disposable_test_folders::remove(directory.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(directory.as_path());
     let error: std::io::Error = result.expect_err("a step past its ceiling is not an answer");
     assert_eq!(error.kind(), std::io::ErrorKind::TimedOut, "{error}");
     assert!(is_ceiling(&error), "{error}");
@@ -1571,7 +1571,7 @@ fn a_step_with_no_ceiling_is_waited_for_until_it_ends_by_itself() {
 fn a_step_that_outlasts_its_bound_and_the_extra_wait_is_left_running() {
     let sink: SharedSink = SharedSink::default();
     let directory: PathBuf =
-        crate::testing::disposable_test_folders::fixture("child-watch-left-running");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("child-watch-left-running");
     let pid_file: PathBuf = directory.join("pid");
     let mut command: Command = Command::new("sh");
     command.args([
@@ -1614,7 +1614,7 @@ fn a_step_that_outlasts_its_bound_and_the_extra_wait_is_left_running() {
     assert_eq!(unsafe { libc::kill(pid, 0) }, 0, "the step was not ended");
     // SAFETY: the control ends the process it started, by the number it recorded.
     let _ended = unsafe { libc::kill(pid, libc::SIGKILL) };
-    crate::testing::disposable_test_folders::remove(directory.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(directory.as_path());
 }
 
 /// A step that ends within the extra wait is not an error:
@@ -1708,7 +1708,7 @@ fn left_running_helper() {
 #[test]
 fn a_step_left_running_survives_the_exit_of_the_command_that_left_it() {
     let directory: PathBuf =
-        crate::testing::disposable_test_folders::fixture("child-watch-survives-exit");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("child-watch-survives-exit");
     let release: PathBuf = directory.join("release");
     let finished: PathBuf = directory.join("finished");
     let pid_file: PathBuf = directory.join("pid");
@@ -1771,7 +1771,7 @@ fn a_step_left_running_survives_the_exit_of_the_command_that_left_it() {
         );
         std::thread::sleep(Duration::from_millis(50));
     }
-    crate::testing::disposable_test_folders::remove(directory.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(directory.as_path());
 }
 
 /// What a step wrote is released once it is read (sol-1 round 3,
@@ -1811,7 +1811,7 @@ fn the_output_of_a_step_is_released_once_it_is_read() {
 #[cfg(target_os = "linux")]
 #[test]
 fn the_wait_after_the_kill_is_bounded() {
-    let mut sleeper: Child = crate::testing::test_process_owner::spawn_owned(
+    let mut sleeper: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         Command::new("sleep").arg("600").stdin(Stdio::null()),
     )
     .expect("a sleeper");
@@ -1942,7 +1942,7 @@ fn a_step_the_watch_cannot_end_is_ended_at_its_ceiling() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_member_in_uninterruptible_io_cannot_hold_the_stop_past_its_ceiling() {
-    let mut sleeper: Child = crate::testing::test_process_owner::spawn_owned(
+    let mut sleeper: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         Command::new("sleep").arg("600").stdin(Stdio::null()),
     )
     .expect("a sleeper");
@@ -2173,7 +2173,7 @@ fn each_stream_is_found_by_its_own_pipe() {
     );
     // A program of this control holds the write end of one pipe as its standard error and writes nothing into it.
     let (error_read, error_write) = std::io::pipe().expect("a pipe");
-    let mut holder: Child = crate::testing::test_process_owner::spawn_owned(
+    let mut holder: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         Command::new("sleep")
             .arg("6")
             .stdin(Stdio::null())
@@ -2220,7 +2220,7 @@ fn each_stream_is_found_by_its_own_pipe() {
 #[test]
 fn the_tree_of_a_root_that_has_ended_is_not_read() {
     // A control process with a child of its own: the tree a reused number could offer.
-    let mut shell: Child = crate::testing::test_process_owner::spawn_owned(
+    let mut shell: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         Command::new("sh")
             .args(["-c", "sleep 600 & echo $!; wait"])
             .stdin(Stdio::null())
@@ -2235,7 +2235,7 @@ fn the_tree_of_a_root_that_has_ended_is_not_read() {
     .expect("the child's number");
     let shell_pid: i32 = i32::try_from(shell.id()).expect("a process number");
     // A child of this control, pinned at its start and then ended and reaped: its pin names a process that has gone.
-    let mut gone_child: Child = crate::testing::test_process_owner::spawn_owned(
+    let mut gone_child: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         Command::new("sleep").arg("600").stdin(Stdio::null()),
     )
     .expect("a child");
@@ -2292,7 +2292,7 @@ fn the_tree_of_a_root_that_has_ended_is_not_read() {
 fn a_watcher_whose_child_has_ended_waits_for_a_mark_instead_of_taking_its_ceiling_again() {
     // A child this control started and then ended and reaped: the pin taken at its start reports it gone, which is the state
     //  a step that finished before its ceiling leaves.
-    let mut child: Child = crate::testing::test_process_owner::spawn_owned(
+    let mut child: Child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(
         Command::new("sleep").arg("600").stdin(Stdio::null()),
     )
     .expect("a child of this control");
@@ -2382,7 +2382,7 @@ fn a_step_ended_at_the_ceiling_its_wait_carried_takes_the_processes_it_started_w
             let refused: crate::foundation::lazy_runtime::RefusalForTheControl =
                 crate::foundation::lazy_runtime::a_control_refuses_every_task();
             let directory: PathBuf =
-                crate::testing::disposable_test_folders::fixture("child-watch-tree-at-the-ceiling");
+                monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("child-watch-tree-at-the-ceiling");
             let helper_file: PathBuf = directory.join("helper");
             let sink: SharedSink = SharedSink::default();
             let mut command: Command = Command::new("sh");
@@ -2423,7 +2423,7 @@ fn a_step_ended_at_the_ceiling_its_wait_carried_takes_the_processes_it_started_w
                 // SAFETY: `kill` takes two integers and touches no memory; the number is the helper this control started.
                 let _ended = unsafe { libc::kill(helper, libc::SIGKILL) };
             }
-            crate::testing::disposable_test_folders::remove(directory.as_path());
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(directory.as_path());
             assert!(
                 failure
                     .to_string()
@@ -2454,7 +2454,7 @@ fn a_step_ended_at_the_ceiling_its_wait_carried_takes_the_processes_it_started_w
 #[test]
 fn a_step_left_running_whose_waiter_thread_is_refused_is_still_collected() {
     let directory: PathBuf =
-        crate::testing::disposable_test_folders::fixture("child-watch-refused-waiter");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("child-watch-refused-waiter");
     let pid_file: PathBuf = directory.join("pid");
     let release: PathBuf = directory.join("release");
     let script: PathBuf = directory.join("step.sh");
@@ -2517,7 +2517,7 @@ fn a_step_left_running_whose_waiter_thread_is_refused_is_still_collected() {
         //  ignores it.
         let _ended = unsafe { libc::kill(pid, libc::SIGKILL) };
     }
-    crate::testing::disposable_test_folders::remove(directory.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(directory.as_path());
     assert!(
         failure
             .to_string()
@@ -2555,7 +2555,7 @@ fn a_step_left_running_whose_waiter_thread_is_refused_is_still_collected() {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_step_left_running_whose_waiter_is_refused_names_the_limit() {
-    let directory: PathBuf = crate::testing::disposable_test_folders::fixture(
+    let directory: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(
         "child-watch-refused-waiter-names-the-limit",
     );
     let pid_file: PathBuf = directory.join("pid");
@@ -2612,7 +2612,7 @@ fn a_step_left_running_whose_waiter_is_refused_names_the_limit() {
             let _ended = unsafe { libc::kill(pid, libc::SIGKILL) };
         }
     }
-    crate::testing::disposable_test_folders::remove(directory.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(directory.as_path());
     let failure: std::io::Error =
         refused.expect_err("no thread could be started to wait for the step");
     let said: String = failure.to_string();

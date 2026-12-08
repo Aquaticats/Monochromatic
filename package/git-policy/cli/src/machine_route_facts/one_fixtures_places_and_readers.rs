@@ -62,7 +62,7 @@ use crate::health::doctor_zfs_route::route_test_facts_names::{
 };
 /// One fixture folder of the run's own,
 /// removed when the test thread ends.
-use crate::testing::disposable_test_folders::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
 /// A mount table whose text a control writes,
 /// which is the reader a control hands a gather.
 use crate::testing::mounted_dataset_table::ScriptedMountTable;

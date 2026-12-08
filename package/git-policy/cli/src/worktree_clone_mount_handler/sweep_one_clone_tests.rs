@@ -309,7 +309,7 @@ struct Fixture {
 impl Fixture {
     /// Build the fixture under this run's own temporary root.
     fn build(name: &str) -> Self {
-        let root: PathBuf = crate::testing::disposable_test_folders::fixture(
+        let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(
             format!("sweep-one-clone-{name}").as_str(),
         );
         let checkout: PathBuf = root.join("checkout");
@@ -2287,7 +2287,7 @@ fn a_mount_whose_flags_change_in_place_is_read_again_after_the_poll() {
     ) {
         return;
     }
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture("standing-poll-flags");
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("standing-poll-flags");
     let slot: PathBuf = root
         .join("checkout")
         .join(".claude")

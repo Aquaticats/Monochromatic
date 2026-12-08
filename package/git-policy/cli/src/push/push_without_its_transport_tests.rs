@@ -27,7 +27,7 @@ struct World {
 
 /// Build the world of one control.
 fn world(name: &str) -> World {
-    let root: PathBuf = crate::testing::disposable_test_folders::fixture(name);
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(name);
     let origin: PathBuf = root.join("origin.git");
     crate::testing::test_support::fixture_git_commands::with_no_account_setting::git(
         root.as_path(),
@@ -140,7 +140,7 @@ fn the_words_name_the_push_and_the_command_that_makes_it() {
         format!("git push --set-upstream origin refs/heads/main:refs/heads/main"),
         "the command is the one this push would have run: the branch, its remote and the upstream a branch without one takes"
     );
-    crate::testing::disposable_test_folders::remove(world.root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(world.root.as_path());
 }
 
 /// What:
@@ -187,7 +187,7 @@ fn the_command_that_is_printed_pushes_the_branch() {
         world.commit,
         "the remote holds the commit the stopped push would have sent"
     );
-    crate::testing::disposable_test_folders::remove(world.root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(world.root.as_path());
 }
 
 /// What:
@@ -209,7 +209,7 @@ fn a_branch_with_nowhere_to_go_names_no_command() {
         !words.contains("git push"),
         "no command is printed: {words}"
     );
-    crate::testing::disposable_test_folders::remove(world.root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(world.root.as_path());
 }
 
 /// What:
@@ -242,7 +242,7 @@ fn the_words_name_a_value_that_could_not_travel_apart_from_a_restart() {
         last.starts_with(&format!("Run this in {}: ", world.repo.display())),
         "the command is printed: {last}"
     );
-    crate::testing::disposable_test_folders::remove(world.root.as_path());
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(world.root.as_path());
 }
 
 /// What:

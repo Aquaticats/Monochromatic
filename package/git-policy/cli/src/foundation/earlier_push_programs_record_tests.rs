@@ -8,7 +8,7 @@ use super::*;
 /// with the folder that record lived in.
 fn git_directory_with_the_folder(name: &str) -> PathBuf {
     let git_dir: PathBuf =
-        crate::testing::disposable_test_folders::fixture_with_prefix("native-earlier-record", name);
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture_with_prefix("native-earlier-record", name);
     std::fs::create_dir_all(git_dir.join(FOLDER)).expect("the folder the work records use");
     return git_dir;
 }
@@ -79,7 +79,7 @@ fn nothing_else_in_the_folder_is_touched() {
 /// so the ordinary case costs one listing of a folder that may not be there.
 #[test]
 fn a_worktree_without_the_record_is_unchanged() {
-    let bare: PathBuf = crate::testing::disposable_test_folders::fixture_with_prefix(
+    let bare: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture_with_prefix(
         "native-earlier-record",
         "none",
     );
@@ -106,7 +106,7 @@ fn a_worktree_without_the_record_is_unchanged() {
 #[test]
 fn a_link_of_that_name_is_removed_and_not_what_it_names() {
     let git_dir: PathBuf = git_directory_with_the_folder("link");
-    let elsewhere: PathBuf = crate::testing::disposable_test_folders::fixture_with_prefix(
+    let elsewhere: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture_with_prefix(
         "native-earlier-record",
         "elsewhere",
     );

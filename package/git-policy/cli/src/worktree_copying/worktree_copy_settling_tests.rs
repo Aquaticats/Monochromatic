@@ -4,7 +4,7 @@
 //! and an entry that a neighbouring copy keeps rewriting.
 
 use super::*;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
@@ -725,7 +725,7 @@ fn the_copy_answered<T: Send + 'static>(
     // const stoppedShowingWork = !waitUntil(() => answered.value || began.elapsed() >= COPY_CEILING);
     // ```
     let stopped_showing_work: bool =
-        !crate::testing::test_support::test_support_wait_bounds::wait_until(&|| {
+        !monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until(&|| {
             return answered.load(Ordering::Acquire) || began.elapsed() >= COPY_CEILING;
         });
     if answered.load(Ordering::Acquire) {
@@ -757,7 +757,7 @@ fn the_copy_answered<T: Send + 'static>(
     let held_by_a_reader: bool = writer.is_some();
     // The copy's answer after that release, which is the proof that the open was the wait.
     let freed: bool = held_by_a_reader
-        && crate::testing::test_support::test_support_wait_bounds::wait_until(&|| {
+        && monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::wait_until(&|| {
             return answered.load(Ordering::Acquire);
         });
     drop(writer);
@@ -766,7 +766,7 @@ fn the_copy_answered<T: Send + 'static>(
     let ending: String = if stopped_showing_work {
         format!(
             "and the run showed no sign of work for the {} s window a control's wait allows",
-            crate::testing::test_support::test_support_wait_bounds::STILL_WORKING_WINDOW.as_secs()
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::STILL_WORKING_WINDOW.as_secs()
         )
     } else {
         format!(

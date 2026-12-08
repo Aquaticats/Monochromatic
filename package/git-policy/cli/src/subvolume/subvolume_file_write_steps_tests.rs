@@ -21,7 +21,7 @@ use crate::subvolume::subvolume_test_support_fixtures::{
 };
 use crate::subvolume::subvolume_test_support_flushing_platform::Flushing;
 use crate::subvolume::subvolume_test_support_plain_platform::PlainPlatform;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };

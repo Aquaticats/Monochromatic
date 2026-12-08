@@ -48,13 +48,13 @@ use crate::push::push_retry_waiting_branches::{
 };
 use crate::service::service_server_work_loop::work_loop;
 use crate::service::service_server_work_loop_awaiting::work_loop_awaiting;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
 use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
 use crate::testing::test_support::fixture_repository_makers::repository;
-use crate::testing::test_support::test_support_wait_bounds::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::{
     WaitingFor,
     wait_until,
     wait_until_for,
@@ -338,7 +338,7 @@ fn a_push_refused_for_an_unknown_host_key_is_retried_with_the_way_to_add_the_key
         real = crate::testing::test_support::REAL_GIT,
     );
     let stand_in: PathBuf = stage.root.join("git-stand-in");
-    crate::testing::test_support::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         stand_in.as_path(),
         script.as_bytes(),
     );
@@ -897,16 +897,16 @@ const RESTART_PATIENCE: Duration = LONGEST_CONTENDED_PUSH
 #[test]
 fn the_controls_window_covers_the_longest_push_measured_under_the_suite() {
     assert!(
-        crate::testing::test_support::test_support_wait_bounds::STILL_WORKING_WINDOW
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::STILL_WORKING_WINDOW
             > LONGEST_CONTENDED_PUSH,
         "{:?} is not above the {LONGEST_CONTENDED_PUSH:?} a contended push measured",
-        crate::testing::test_support::test_support_wait_bounds::STILL_WORKING_WINDOW
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::STILL_WORKING_WINDOW
     );
     assert!(
-        crate::testing::test_support::test_support_wait_bounds::STILL_WORKING_WINDOW
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::STILL_WORKING_WINDOW
             > RESTART_PATIENCE,
         "{:?} is not above the {RESTART_PATIENCE:?} main allowed a delivery",
-        crate::testing::test_support::test_support_wait_bounds::STILL_WORKING_WINDOW
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_bounds_a_controls_wait_gives_up_under::STILL_WORKING_WINDOW
     );
 }
 
@@ -2103,7 +2103,7 @@ fn recorder(
     log: &Path,
 ) -> PathBuf {
     let program: PathBuf = root.join("recorded-askpass");
-    crate::testing::test_support::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         program.as_path(),
         format!(
             "#!/bin/sh\nprintf '%s\\n' \"$1\" >> '{}'\nprintf 'probe-user\\n'\n",
@@ -2268,7 +2268,7 @@ fn a_background_lfs_upload_never_starts_the_hosts_askpass_program() {
     let seen: PathBuf = stage.root.join("lfs-terminal-prompt");
     let bin: PathBuf = stage.root.join("bin");
     std::fs::create_dir_all(bin.as_path()).expect("bin directory");
-    crate::testing::test_support::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         bin.join("git-lfs").as_path(),
         format!("#!/bin/sh\nprintf '%s' \"$GIT_TERMINAL_PROMPT\" > '{}'\nasker=\"${{GIT_ASKPASS-$SSH_ASKPASS}}\"\nif [ -n \"$asker\" ]; then \"$asker\" 'Username for \"http://127.0.0.1\"' > /dev/null; fi\nexit 2\n", seen.display()).as_bytes(),
     );
@@ -4507,7 +4507,7 @@ fn a_network_failure_at_an_address_that_can_never_be_a_remote_keeps_its_plan() {
         real = crate::testing::test_support::REAL_GIT,
     );
     let stand_in: PathBuf = stage.root.join("git-stand-in");
-    crate::testing::test_support::fixture_executable::executable(
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
         stand_in.as_path(),
         script.as_bytes(),
     );

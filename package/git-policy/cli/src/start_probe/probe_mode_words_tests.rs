@@ -79,7 +79,7 @@ fn the_refusal_words_ask_for_sentences_that_name_the_rows_and_the_key() {
     assert_eq!(refusal_word(&ProbeReport::new()), None);
 
     let fixture: std::path::PathBuf =
-        crate::testing::disposable_test_folders::fixture("probe-refusal-sentence");
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture("probe-refusal-sentence");
     let missing: std::path::PathBuf = fixture.join("nothing.jsonc");
     let rows: Vec<String> = vec![
         crate::testing::mounted_dataset_table::row(

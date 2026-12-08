@@ -4,11 +4,11 @@
 #![cfg(target_os = "linux")]
 
 use super::*;
-use crate::testing::disposable_test_folders::{
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
     remove,
 };
-use crate::testing::test_process_owner::spawn_owned;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 /// `MetadataExt` gives the device and inode a file has.
 use std::os::unix::fs::MetadataExt as _;
 /// `PathBuf` is an owned filesystem path.

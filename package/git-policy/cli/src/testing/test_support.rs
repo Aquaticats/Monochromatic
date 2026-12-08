@@ -146,7 +146,7 @@ use crate::testing::test_support::fixture_git_commands::with_no_account_setting:
 
 /// The owner helper the shared writer starts its child through: a private `use`, not a re-export,
 /// so the file both crates compile reaches it as `super::spawn_owned`.
-use crate::testing::test_process_owner::spawn_owned;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
 
 #[cfg(unix)]
 pub(crate) use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;

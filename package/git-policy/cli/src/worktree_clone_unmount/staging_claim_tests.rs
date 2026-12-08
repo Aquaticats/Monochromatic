@@ -84,7 +84,7 @@ fn a_foreign_shape_is_refused() {
 /// One whole claim is written and read back.
 #[test]
 fn one_whole_claim_is_written() {
-    let root: PathBuf = crate::testing::fixture_support_shared_by_both_test_targets::fixture_root()
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::fixture_root()
         .join("staging-claim-write");
     std::fs::create_dir_all(root.as_path()).expect("the claim folder is made");
     let directory: std::fs::File =
@@ -100,7 +100,7 @@ fn one_whole_claim_is_written() {
 /// An absent claim is no claim.
 #[test]
 fn an_absent_claim_is_nothing() {
-    let root: PathBuf = crate::testing::fixture_support_shared_by_both_test_targets::fixture_root()
+    let root: PathBuf = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::fixture_root()
         .join("staging-claim-absent");
     std::fs::create_dir_all(root.as_path()).expect("the claim folder is made");
     let directory: std::fs::File =
