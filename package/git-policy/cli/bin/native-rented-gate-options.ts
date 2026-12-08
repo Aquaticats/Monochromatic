@@ -5,8 +5,11 @@
  The prefix is a word of the call and no constant of any source file: every round names its own, so no round edits this
  package to run a gate. A machine's name begins with that prefix and no round has used it before: a released branch frees
  its label, and a machine of that name would then be adopted by the next round and destroyed with it. So a call that gives
- no prefix is refused with a sentence saying what to give, and a name outside the prefix it gave is refused, both before
- anything reaches a provider rather than at a create that would make a machine this round does not own.
+ no prefix is refused with a sentence saying what to give, a word that is not the round's two lowercase Latin letters
+ (with the hyphen after them if the call gives one) is refused, and a name outside the prefix it gave is refused, all
+ before anything reaches a provider rather than at a create that would make a machine this round does not own.
+ The word's own bound is read by `gatePrefixVerdict`: a longer word bounds no machine, because the destroy of a machine
+ ends every machine whose name begins the round's two letters and the hyphen.
 
  The size is a word the provider's catalogue names (`mise exec -- mvm --backend ovh sizes` prints them), and `mvm` reads
  it out of `MVM_OVH_FLAVOR` for the create this call makes. A call that names none takes the provider's own order.
@@ -19,6 +22,7 @@
  @module
  */
 
+import { isALowerCaseLetter, } from './native-rented-machine-machines-of-a-round.ts';
 import { RentedMachineError, } from './native-rented-machine-error.ts';
 
 /**
@@ -31,7 +35,7 @@ export const RENTED_GATE_STEPS: readonly string[] = [
 ];
 
 /**
- The step a call takes when it names none, which is the whole gate: `--flavor c3-16-flex xb-r1` is one command for one
+ The step a call takes when it names none, which is the whole gate: `--flavor c3-16-flex sample-r1` is one command for one
  run, and the two shorter steps are named where a round asks for them.
  */
 export const DEFAULT_RENTED_GATE_STEP = 'gate';
@@ -50,9 +54,20 @@ const FLAVOR_WORD = '--flavor';
  The flag that names the round's own machine-name prefix, which every gate call gives.
 
  The word is `mvm`'s own for a listing's prefix (`mise exec -- mvm --backend ovh list --prefix <word>`), so a person reads
- one word for one thing on both command lines.
+ one word for one thing on both command lines. It is judged before anything reaches a provider (`gatePrefixVerdict`).
  */
 const PREFIX_WORD = '--prefix';
+
+/**
+ How many lowercase Latin letters a round's prefix holds, which is the whole of a `--prefix` word besides the hyphen
+ `mvm` writes after them.
+ */
+const PREFIX_LETTER_COUNT = 2;
+
+/**
+ The character a round's prefix ends with in a machine's name, which a `--prefix` word may also carry.
+ */
+const PREFIX_END = '-';
 
 /**
  The flag that names how long one TypeScript check may run, in seconds.
@@ -122,17 +137,17 @@ type NamedValue = {
 };
 
 /**
- What a machine's name came to: a name this round may make, or the sentence a refusal prints.
+ What one word of a call's command line came to: a word this call may use, or the sentence a refusal prints.
  */
-type NameVerdict = {
+type WordVerdict = {
 
   /**
-   Marks a name this round may make.
+   Marks a word this call may use.
    */
   readonly kind: 'allowed';
 } | {
   /**
-   Marks a name this round may not make.
+   Marks a word this call may not use.
    */
   readonly kind: 'refused';
   /**
@@ -182,7 +197,7 @@ function isWholeSeconds({ word, }: { readonly word: string; },): boolean {
 
  @example
  ```ts
- gateNameVerdict({ name: 'xb-r1', prefix: 'xb-' }); // { kind: 'allowed' }
+ gateNameVerdict({ name: 'sample-r1', prefix: 'sample' }); // { kind: 'allowed' }
  ```
  */
 export function gateNameVerdict({
@@ -191,12 +206,68 @@ export function gateNameVerdict({
 }: {
   readonly name: string;
   readonly prefix: string;
-}): NameVerdict {
+}): WordVerdict {
   if (name.startsWith(prefix,))
     return { kind: 'allowed', };
   return {
     kind: 'refused',
     problem: `'${name}' does not begin with this round's prefix '${prefix}', so it is no machine of this round: a standing machine is matched to its round by that prefix, and a name outside it belongs to another round.`,
+  };
+}
+
+/**
+ What is wrong with one `--prefix` word, or that it names the round's prefix.
+
+ Every machine of a round begins the round's two lowercase Latin letters and the hyphen after them, and the destroy ends
+ every machine of the prefix it reads out of the machine's own name. So a word longer than those two letters and the
+ hyphen bounds nothing: `--prefix ab-r` names a bound of four characters, while the call still ends every machine of
+ `ab-`, and a caller who believed the longer word left another machine of the round billing. A word that is not two
+ lowercase Latin letters, with the hyphen after them if the call gives it, is therefore refused before anything reaches a
+ provider.
+
+ @param prefix - the word the command line gave
+
+ @returns the verdict on that word
+
+ @example
+ ```ts
+ gatePrefixVerdict({ prefix: 'ab' }); // { kind: 'allowed' }
+ gatePrefixVerdict({ prefix: 'ab-' }); // { kind: 'allowed' }
+ ```
+ */
+export function gatePrefixVerdict({ prefix, }: { readonly prefix: string; },): WordVerdict {
+  /**
+   The two characters before the hyphen, which are the round's letters when the word names a round's prefix.
+   */
+  const letters = prefix.slice(
+    0,
+    PREFIX_LETTER_COUNT,
+  );
+  /**
+   The character after those letters, which is the hyphen of a round's prefix when the word carries it.
+   */
+  const afterLetters = prefix.charAt(PREFIX_LETTER_COUNT,);
+  /**
+   Whether the word is those two letters and nothing else.
+   */
+  const isTheLetters = prefix.length === PREFIX_LETTER_COUNT;
+  /**
+   Whether the word is those two letters and the hyphen after them and nothing else.
+   */
+  const isTheLettersAndTheHyphen = (prefix.length === (PREFIX_LETTER_COUNT + 1))
+    && (afterLetters === PREFIX_END);
+  /**
+   Whether the word names a round's prefix: two lowercase Latin letters of the Latin alphabet, and the hyphen after them
+   if the word gives one.
+   */
+  const namesARoundsPrefix = (isTheLetters || isTheLettersAndTheHyphen)
+    && isALowerCaseLetter({ character: letters.charAt(0,), },)
+    && isALowerCaseLetter({ character: letters.charAt(1,), },);
+  if (namesARoundsPrefix)
+    return { kind: 'allowed', };
+  return {
+    kind: 'refused',
+    problem: `'${prefix}' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters`,
   };
 }
 
@@ -252,12 +323,15 @@ function takeFlagValue({
 
  @returns the step, the name, the size and the deadline
 
- @throws RentedMachineError when the step is unknown, a flag has no value, no prefix was given, a word follows the
-   machine's name, the name is outside the prefix the call gave, or the deadline is not a whole number of seconds
+ @throws RentedMachineError when the step is unknown, a flag has no value, no prefix was given, the prefix is not the
+   round's two lowercase Latin letters with the hyphen after them if it gives one, a word follows the machine's name, the
+   name is outside the prefix the call gave, or the deadline is not a whole number of seconds
 
  @example
  ```ts
- rentedGateOptionsOf({ argv: ['gate', '--backend', 'ovh', '--prefix', 'xb-', '--flavor', 'c3-16-flex', 'xb-r1'] });
+ // The sample names and the sample prefix word are refused on purpose (`native-rented-machine.unit.test.ts` reads every
+ // page of this package), so a pasted example reaches no provider.
+ rentedGateOptionsOf({ argv: ['gate', '--backend', 'ovh', '--prefix', 'sample', '--flavor', 'c3-16-flex', 'sample-r1'] });
  ```
  */
 export function rentedGateOptionsOf({ argv }: { readonly argv: readonly string[]; },): RentedGateOptions {
@@ -325,7 +399,7 @@ export function rentedGateOptionsOf({ argv }: { readonly argv: readonly string[]
    What every refusal of a call that gives no usable prefix says, which is the one word the call owes and what happens
    without it.
    */
-  const prefixAdvice = `give the round's own prefix with '${PREFIX_WORD} <the round's prefix>', as 'native:rented:gate -- ${PREFIX_WORD} <the round's prefix> [${RENTED_GATE_STEPS.join('|')}] <machine>' does, because a standing machine is matched to its round by that prefix and a name outside it belongs to another round`;
+  const prefixAdvice = `give the round's own prefix with '${PREFIX_WORD} <the round's two letters>', as 'native:rented:gate -- ${PREFIX_WORD} <the round's two letters> [${RENTED_GATE_STEPS.join('|')}] <machine>' does, because a standing machine is matched to its round by the two lowercase Latin letters its name begins and the hyphen after them, and a name outside it belongs to another round`;
   // A call that names no prefix is answered before the machine is read, so no name is judged against a prefix this call
   // never gave.
   if (prefix.kind === 'absent')
@@ -336,8 +410,16 @@ export function rentedGateOptionsOf({ argv }: { readonly argv: readonly string[]
   const givenPrefix = prefix.value;
   if (givenPrefix.length === 0)
     throw new RentedMachineError(`the machine-name prefix this call gave is empty text: ${prefixAdvice}`);
+  /**
+   The verdict on the prefix word, which a refusal prints rather than reaching a provider: a word longer than the round's
+   two letters and the hyphen bounds no machine, because the destroy ends every machine whose name begins those three
+   characters.
+   */
+  const prefixVerdict = gatePrefixVerdict({ prefix: givenPrefix, },);
+  if (prefixVerdict.kind === 'refused')
+    throw new RentedMachineError(prefixVerdict.problem,);
   if (name.length === 0)
-    throw new RentedMachineError(`no machine named: give the machine after the step, as 'native:rented:gate -- ${PREFIX_WORD} <the round's prefix> [${RENTED_GATE_STEPS.join('|')}] <machine>' does`);
+    throw new RentedMachineError(`no machine named: give the machine after the step, as 'native:rented:gate -- ${PREFIX_WORD} <the round's two letters> [${RENTED_GATE_STEPS.join('|')}] <machine>' does`);
   if (rest.length > 0)
     throw new RentedMachineError(`${step} takes one machine and no words after it, and this call gave ${rest.map(function quoted(word: string,): string {
       return `'${word}'`;
