@@ -20,7 +20,14 @@ use names the module that defines the name, is not satisfied. The section
   branch `refactor/git-policy-cli-no-file-outside-an-index-reexports-a-name-in-either-target-and-every-use-names-the-defining-module`.
 - The branch's base was `01cb13a82c`; `origin/main` was merged before the first edit,
   fast-forwarding to `4e43eff366`, and every reading below is against that tree.
-- Tip at the time of writing: `7c4a740f2e`.
+- Tip at the time of writing: `d0a179ac4e`, then the merge of `origin/main` at
+  `de5c32cc2b`, which is `4d9bae2094`.
+  The merge brought split round 5's sizing page, the commit index file's split,
+  the lock holder parsers, the process identity and start files, the quiet ledger,
+  a `source_guard` module line and a new `source_guard` control; six of those files
+  are ones this round rewrote, and the wrapper's own word-level merge resolved the
+  one conflict (`commit_index_named_worktree_entries_tests.rs`) and finished the
+  merge clean. `format:rust -- --check` answers exit 0 on the merged tree.
 - Machine prefix `im-`: one machine, `im-r1`, made, used for five `native:rented:check`
   calls and one guard run, and destroyed. The listing of the prefix answers
   `no VM begins this round's prefix` (`keep/rented-destroy.log`).
