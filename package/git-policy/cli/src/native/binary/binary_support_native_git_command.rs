@@ -157,12 +157,22 @@ pub fn native_git_output(
     // Why:  the monitor aborts the process over a kill nobody claims, and this thread is the one that
     //       claims it, however long this host takes to schedule the thread.
     let _waiting: Occupied = waiting_for(id);
-    // What: `wait_within` waits for this read of native Git under the bound its own command line states,
-    //       which `line_bound_of` reads from the `/usr/bin/timeout --signal=KILL <seconds>` the assert above requires.
-    // Why:  `Child::wait` has no bound of its own, and a Git that never answers must fail the control by name.
-    let ceiling: std::time::Duration =
+    // What: `wait_within` waits for this read of native Git, with a ceiling of the bound its own command line states
+    //       (which `line_bound_of` reads from the `/usr/bin/timeout --signal=KILL <seconds>` the assert above requires)
+    //       plus `REAPING`, the window this harness gives a command it ended.
+    // Why:  the line's `timeout` and this wait would otherwise come due at the same instant, and the status the assertion
+    //       below reads, which names the command and the bound, would be lost to this wait's own `TimedOut`.
+    let line_bound: std::time::Duration =
         crate::support_observation_bound::line_bound_of(command).kept;
-    let status: ExitStatus = wait_within(child, ceiling).expect("native Git is reaped");
+    let grace: std::time::Duration = crate::support_observation_bound::REAPING;
+    let status: ExitStatus = match wait_within(child, line_bound + grace) {
+        Ok(status) => status,
+        Err(error) => panic!(
+            "native Git {line} in {} was not reaped within its {bound} s bound and {} s more: {error}",
+            directory.display(),
+            grace.as_secs()
+        ),
+    };
     // The supervisor ended it: a loop or a tree that showed nothing, with the reason and the tasks of the tree.
     if let Some(message) = take_kill(id) {
         panic!("{message}");
