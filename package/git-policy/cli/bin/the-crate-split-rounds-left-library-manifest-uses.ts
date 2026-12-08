@@ -48,9 +48,10 @@ import {
  */
 export type LibraryManifestUse = {
   /**
-   Which of the two forbidden uses the entry makes.
+   Which use the entry makes: one of the two forbidden ones, or one this reading cannot place, because the entry opens
+   an inline table it does not close on its line and so writes its `package` key where the reading cannot see it.
    */
-  readonly use: 'program' | 'below';
+  readonly use: 'program' | 'below' | 'unplaced';
   /**
    The manifest's path, as a line about the tree names it.
    */
@@ -170,6 +171,18 @@ function usesOfManifest({
    */
   const uses: LibraryManifestUse[] = [];
   for (const entry of entries) {
+    // An entry whose inline table does not close on its line writes its `package` key where this reading cannot see it,
+    // so it is a use that cannot be placed, counted and named like one the reading can place.
+    if (entry.spansLines === true) {
+      uses.push({
+        use: 'unplaced',
+        manifest,
+        table: entry.table,
+        key: entry.crate,
+        package: entry.package,
+      },);
+      continue;
+    }
     /**
      Which of the five uses this entry makes.
      */

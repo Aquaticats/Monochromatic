@@ -347,6 +347,13 @@
       "children": [
         "the_real_git_and_the_stand_ins_a_control_starts"
       ]
+    },
+    "checking_the_source_tree_against_the_rules": {
+      "kind": "entry",
+      "purpose": "Checks the source text of this program's files, and of the packages beside it, for shapes the project forbids, such as a test that waits with no bound.",
+      "children": [
+        "checking_the_source_tree_against_the_rules"
+      ]
     }
   },
   "target_folders": {
@@ -398,6 +405,13 @@
       "stands_under": "rules_about_what_a_command_may_do",
       "why": "Holds the repository link answer, gate and probe, whether the repository path is a usable link right now, which is a rule about where a command may run.",
       "what_it_holds": "The Rust copy of the repository link check: whether the repository path is a usable link to the 860 drive right now."
+    },
+    "cli/checking_the_source_tree_against_the_rules": {
+      "crate": "cli",
+      "folder": "checking_the_source_tree_against_the_rules",
+      "stands_under": "checking_the_source_tree_against_the_rules",
+      "why": "Holds the source-text controls that scan the crate's own sources and the sibling packages' sources for a forbidden shape, an entry of one folder because they police the whole family and the program is the only package that sees all of it.",
+      "what_it_holds": "Checks the source text of this program's files, and of the packages beside it, for shapes the project forbids, such as a test that waits with no bound."
     },
     "cli/checking_version_bumps_in_a_commit": {
       "crate": "cli",
