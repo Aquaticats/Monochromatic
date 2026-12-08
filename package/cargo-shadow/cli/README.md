@@ -1020,10 +1020,14 @@ in that order:
   which says that the command reports `126` rather than an exit status of cargo's own,
   and that nothing of cargo ran.
 
-The two sentences a person acts on are `pnpm-shadow`'s for the same events
+The second part follows `pnpm-shadow`'s for the same states,
+and the status part is that program's words with its own name in them
 (`package/pnpm-shadow/cli/README.md`,
 section "The three parts of a refused start"),
-so a person meets the same repair whichever shadow refuses.
+so a person meets the same three parts whichever shadow refuses.
+Where the kernel's words cannot say which file is missing,
+this crate keeps the kernel's cause and names the file in the repair,
+where `pnpm-shadow` names it in the cause instead.
 `126` is the shell's convention for a program that was found and could not be started,
 and every site of the shadow mode that reports a refused start returns it and prints that part,
 so a script that keys on a status reads a start that did not happen as one
