@@ -20,9 +20,15 @@
 //! const plan = classify(names); const input = buildReviewInput({ commit });
 //! ```
 
+// What:
+//  Whether `byte` is the line feed that ends a line of a commit's patch.
+// Why:
+//  The patch is read line by line, and a line of it ends at the line feed alone.
+//
+// The answer is the shared one: `is_line_feed_byte`.
+use crate::foundation::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 use crate::standards_review::standards_review_patch::{
     NewSpan,
-    is_line_feed_byte,
     new_spans,
 };
 use crate::standards_review::standards_review_text::{

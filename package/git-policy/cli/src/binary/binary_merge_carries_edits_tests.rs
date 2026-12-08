@@ -34,12 +34,17 @@ use super::commit::{
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_directories::fixture_executable::executable;
 use crate::support_fixture_service::Fixture;
-use crate::support_native_git_command::direct;
+/// A read of real Git under the bound of one fixture command,
+/// which ends it at the figure its own line states.
+use crate::support_native_git_command::native_git_within;
 use crate::support_observation::{
     Observed,
     observe,
     without_wait_notices,
 };
+/// The text `timeout` takes for one native Git command,
+/// which is the shared backstop.
+use crate::support_program_names_and_time_bound::NATIVE_GIT_BOUND_SECONDS;
 use crate::support_running_a_command_and_reading_the_answer::{
     git,
     repository,
@@ -199,11 +204,12 @@ pub(super) fn head_object(
     repo: &Path,
     path: &str,
 ) -> String {
-    let output = direct(fixture)
-        .current_dir(repo)
-        .args(["rev-parse", "--quiet", "--verify", &format!("HEAD:{path}")])
-        .output()
-        .expect("the oracle starts");
+    let output: std::process::Output = native_git_within(
+        fixture,
+        repo,
+        &["rev-parse", "--quiet", "--verify", &format!("HEAD:{path}")],
+        NATIVE_GIT_BOUND_SECONDS,
+    );
     return String::from_utf8_lossy(output.stdout.as_slice())
         .trim()
         .to_owned();
@@ -290,11 +296,12 @@ pub(super) fn assert_merged(
     );
     assert_eq!(records(repo), "", "{label}: no merge record is left");
     assert_eq!(side_refs(fixture, repo), "", "{label}: no side ref is left");
-    let fsck = direct(fixture)
-        .current_dir(repo)
-        .args(["fsck", "--strict", "--no-dangling"])
-        .output()
-        .expect("fsck starts");
+    let fsck: std::process::Output = native_git_within(
+        fixture,
+        repo,
+        &["fsck", "--strict", "--no-dangling"],
+        NATIVE_GIT_BOUND_SECONDS,
+    );
     assert!(
         fsck.status.success(),
         "{label}: git fsck: {}",
