@@ -21,7 +21,7 @@
 use crate::subvolume::fs_beneath_directory_chain::DirectoryChain;
 use crate::subvolume::fs_beneath_entries::entry_metadata_at;
 use crate::subvolume::fs_beneath_names::plain_components;
-use crate::subvolume::subvolume_index_files::fields_of;
+use crate::subvolume::subvolume_index_file_stat_fields::fields_of;
 use crate::subvolume::subvolume_index_rewrite_contract::StatFields;
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;

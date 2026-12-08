@@ -4,7 +4,7 @@
 //! and the private name the fallback fills and leaves nothing of.
 
 use super::*;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

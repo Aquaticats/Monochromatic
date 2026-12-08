@@ -34,12 +34,9 @@ use crate::running_every_check_in_order::running_policies_and_settling_their_cor
     ScriptedFacts,
     scripted_facts,
 };
-use crate::testing::test_support::{
-    fixture,
-    git,
-    remove,
-    repository,
-};
+use crate::testing::disposable_test_folders::{fixture, remove};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 use std::ffi::OsString;
 use std::path::{
     Path,

@@ -20,7 +20,7 @@ use super::*;
 /// import { fixture, spawnOwnedQuiet } from './testing/test_support.js';
 /// ```
 use crate::process::child_waited_for_within_a_ceiling::wait_within;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     spawn_owned_quiet,
 };

@@ -20,10 +20,8 @@ use crate::landing::the_names_of_the_index_lock::{
     Announcer,
 };
 use crate::service::service_journal_file_names::OPEN_EXTENSION;
-use crate::testing::test_support::{
-    git_text,
-    remove,
-};
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::git_text;
 use std::path::Path;
 use std::sync::atomic::{
     AtomicUsize,
@@ -124,11 +122,11 @@ fn hold_the_index(
 ) -> (PathBuf, std::process::Child) {
     let lock: PathBuf = world.repo.join(".git/index.lock");
     let script: PathBuf = world.root.join("hold-the-index.sh");
-    crate::testing::test_support::executable(
+    crate::testing::test_support::fixture_executable::executable(
         script.as_path(),
         b"#!/bin/sh\nexec 9>\"$1\"\nwhile [ ! -e \"$2\" ]; do /usr/bin/sleep 0.02; done\nrm -f \"$1\"\n".as_slice(),
     );
-    let holder: std::process::Child = crate::testing::test_support::spawn_owned(
+    let holder: std::process::Child = crate::testing::test_process_owner::spawn_owned(
         std::process::Command::new(script.as_path())
             .arg(lock.as_path())
             .arg(release),

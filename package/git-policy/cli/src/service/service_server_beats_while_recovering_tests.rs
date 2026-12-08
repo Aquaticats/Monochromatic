@@ -30,10 +30,8 @@ use crate::service::service_protocol_messages_and_name_checks::{
 };
 use crate::service::service_server_batch_and_idle_limits::IDLE_EXIT;
 use crate::service::service_server_serve_settings::ServeSettings;
-use crate::testing::test_support::{
-    git_text,
-    repository,
-};
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_text;
 use std::io::{
     BufReader,
     Write,
@@ -82,7 +80,7 @@ fn world(label: &str) -> World {
         .join(format!("sbr-{}-{label}", std::process::id()));
     let _stale = std::fs::remove_dir_all(&socket_directory);
     std::fs::create_dir_all(&socket_directory).expect("short directory");
-    let root: PathBuf = crate::testing::test_support::fixture(
+    let root: PathBuf = crate::testing::disposable_test_folders::fixture(
         format!("service-beats-while-recovering-{label}").as_str(),
     );
     let repo: PathBuf = repository(root.as_path(), "repo");

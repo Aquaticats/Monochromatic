@@ -49,8 +49,6 @@
 /// which the list keeps,
 /// and the seam a control kills a service through.
 use super::push_retry_waiting_branches::Waiting;
-#[cfg(test)]
-pub(crate) use super::push_retry_waiting_branches::stop_after_in_a_control;
 /// Import the push item a plan pushes again.
 use crate::landing::work_item_record::WorkItem;
 use crate::push::push_retry_pauses::RETRY_VARIABLE;
