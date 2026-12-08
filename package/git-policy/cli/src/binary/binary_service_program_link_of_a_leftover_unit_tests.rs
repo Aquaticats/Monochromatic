@@ -3,10 +3,7 @@
 //!  the manager still holds the commit service's units an earlier release wrote,
 //!  their `ExecStart=` names the per-user program link,
 //!  and that link names a release folder the update deleted.
-//!  A commit runs,
-//!  and where the product's own start wait ran out before that commit was served,
-//!  the same commit runs once more,
-//!  which the product's own advice says is safe.
+//!  A commit runs once.
 //! Why:
 //!  The link exists so that a unit's text never names a release
 //!  (`service_instance.rs`'s `PROGRAM_LINK`,
@@ -21,40 +18,51 @@
 //!  which is not a rule about running it again.
 //!  So this control asks one thing of one commit:
 //!  it lands,
-//!  served by the program the unit's link leads to,
-//!  and where the product's own start wait ended that attempt,
-//!  the second attempt lands.
+//!  on its first attempt,
+//!  served by the program the unit's link leads to.
 //!  A stand-in plays the manager,
 //!  because a control may start no service manager
 //!  (`AGENTS.md` rule `MHX`) and the machine that runs these controls has none to give a throwaway unit to:
 //!  it holds the worktree's address,
 //!  and it starts the program the unit's `ExecStart=` names on a connection,
 //!  as a socket-activated manager does.
-//!  The one way it differs from systemd is named where it is written.
+//!  The ways it differs from systemd are named where it is written.
+//!  A commit that does not land fails this control,
+//!  as it did before the round shaped this file,
+//!  and its failure carries what each side did:
+//!  the client's own sentence,
+//!  the length of the attempt,
+//!  the service's lines with their times,
+//!  the stand-in's record,
+//!  and the connections the command's timing record counts.
+//!  No line of it says the machine was loaded,
+//!  and none of it accepts a commit that did not land.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const first = observe(wrappedCommit(fixture, repo, ['commit', '--message=subject', '--', 'a.txt']));
-//! const again = isTheStartWaitsEnd(first) ? observe(wrappedCommit(fixture, repo, [...])) : undefined;
-//! expect((again ?? first).code).toBe(0);
+//! const observed = observe(wrappedCommit(fixture, repo, ['commit', '--message=subject', '--', 'a.txt']));
+//! expect(observed.code).toBe(0);
 //! ```
 
 use super::binary_support_an_edited_repository_with_a_short_runtime_directory::{
+    PATIENCE,
     finish,
     prepared,
     subject,
 };
 use super::commit::wrapped_commit;
 use crate::support_fixture_service::Fixture;
-use crate::support_fixture_service_start::{
-    journal_nobody_listens_at,
-    the_stream_a_fixture_service_writes_to,
+use crate::support_fixture_service_log::{
+    kept_stderr_pipe,
+    service_log,
 };
+use crate::support_fixture_service_start::journal_nobody_listens_at;
 use crate::support_observation::{
     Observed,
     observe,
 };
 use crate::test_process_owner::spawn_owned;
+use git_policy_cli::commit::commit_timing::TIMING_FILE;
 use git_policy_cli::foundation::wrapper_names_old_and_new::SERVICE_UNIT;
 use git_policy_cli::service::service_instance::{
     SOCKET_DIRECTORY,
@@ -245,10 +253,13 @@ fn the_units_program(
 ///  and a service given no address refuses to start.
 ///  The child is started through `spawn_owned`,
 ///  so it leads a group of its own and dies with the stand-in's thread however the control ends.
+///  Its standard error is handed to it by the control,
+///  which gives the service a stream of its own so that a failure carries the service's lines
+///  (`support_fixture_service_log.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const startTheUnitsProgram = (program, words, address, home, runtime, state) => spawnOwned(child(program, [...words, '--path', address], { env, stdio: 'null' }));
+/// const startTheUnitsProgram = (program, words, address, home, runtime, state, stderr) => spawnOwned(child(program, [...words, '--path', address], { env, stdio: ['ignore', 'ignore', stderr] }));
 /// ```
 fn start_the_units_program(
     program: &Path,
@@ -257,6 +268,7 @@ fn start_the_units_program(
     home: &Path,
     runtime: &Path,
     state: &Path,
+    stderr: &std::os::fd::OwnedFd,
 ) -> std::io::Result<Child> {
     let mut command: Command = Command::new(program);
     command
@@ -277,7 +289,14 @@ fn start_the_units_program(
         .env_remove(git_policy_cli::service::journald_native_the_sink::STREAM_VARIABLE)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(the_stream_a_fixture_service_writes_to())
+        // What: a copy of the stream this control gave the service, so every attempt says its lines where the control reads them.
+        // Why:  the stand-in may start the program more than once, and a stream moved into one start cannot serve the next.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // stdio: ['ignore', 'ignore', stderr.try_clone()]
+        // ```
+        .stderr(Stdio::from(stderr.try_clone()?))
         .current_dir(home);
     return spawn_owned(&mut command);
 }
@@ -297,10 +316,19 @@ fn start_the_units_program(
 ///  After the program starts,
 ///  the address belongs to it and this thread only keeps the program's group owned
 ///  until the control ends.
+///  A real socket-activated manager hands its listening descriptor to the service it starts,
+///  so a connection that was queued before the service ran is accepted by the service itself;
+///  this stand-in accepts the one connection that asks for a start,
+///  closes it at once,
+///  and drops its listener once the program runs,
+///  so a connection that arrives in that window is reset and the client dials again.
+///  That difference costs a client one try and never a whole start wait,
+///  and it is kept because a control cannot pass a manager's descriptor to a program it starts:
+///  the program is given the address with `--path` instead.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function standIn(unit, record, address, ...) { const listener = bind(address); while (!stop) { const c = accept(listener); try { spawnOwned(unitProgram); return; } catch (e) { append(record, 'status=203/EXEC'); if (++failures === 5) { append(record, 'start-limit-hit'); return; } } } }
+/// function standIn(unit, record, address, ..., stderr) { const listener = bind(address); while (!stop) { const c = accept(listener); try { spawnOwned(unitProgram, stderr); return; } catch (e) { append(record, 'status=203/EXEC'); if (++failures === 5) { append(record, 'start-limit-hit'); return; } } } }
 /// ```
 fn stand_in_for_the_unit(
     unit: &Path,
@@ -311,6 +339,7 @@ fn stand_in_for_the_unit(
     state: &Path,
     instance: &str,
     stop: &AtomicBool,
+    stderr: std::os::fd::OwnedFd,
 ) {
     let (program, words) = the_units_program(unit, instance, state);
     let listener: UnixListener =
@@ -333,7 +362,9 @@ fn stand_in_for_the_unit(
             // ```
             Ok((connection, _)) => {
                 drop(connection);
-                match start_the_units_program(&program, &words, address, home, runtime, state) {
+                match start_the_units_program(
+                    &program, &words, address, home, runtime, state, &stderr,
+                ) {
                     Ok(child) => {
                         record_a_line(record, "started the program the unit's ExecStart= names");
                         // A `Child` that goes out of scope keeps running: the group this thread owns is what ends it.
@@ -393,37 +424,68 @@ fn record_a_line(
 }
 
 /// What:
-///  One commit through this fixture's wrapper,
-///  in the short runtime directory the control made and the state folder the stand-in's unit names.
+///  What the command's own timing record says the client did to reach the service:
+///  the connections it made,
+///  how many of them greeted nothing,
+///  the whole reach and the start wait,
+///  and the outcome the command ended with.
 /// Why:
-///  The control makes that commit a second time when the first attempt spent the product's start wait,
-///  and two copies of these lines would drift apart.
+///  A failure that names these numbers says whether a silent address was dialled again or dialled once,
+///  and it never guesses about the host;
+///  the command writes them itself
+///  (`src/commit/commit_timing_record_line.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function aCommit(fixture: Fixture, repo: Path, runtime: Path, state: Path): Observed
+/// function theReachTheRecordStates(repo): string { const text = readFileSync(join(repo, '.git', TIMING_FILE), 'utf8'); const record = JSON.parse(text.trim().split('\n').at(-1)); return `connectTries=${record.connectTries} refusedConnects=${record.refusedConnects} startWaitMs=${record.startWaitMs} reachMs=${record.reachMs} outcome=${record.outcome}`; }
 /// ```
-fn a_commit(
-    fixture: &Fixture,
-    repo: &Path,
-    runtime: &Path,
-    state: &Path,
-) -> Observed {
-    // What: the wrapper's own command for one commit of `a.txt`, under the commit bound the helpers state.
-    // Why:  the wrapper is the program under test here, and the bound is the control's own patience.
-    let mut command: Command = wrapped_commit(
-        fixture,
-        repo,
-        &["commit", "--message=subject", "--", "a.txt"],
+fn the_reach_the_record_states(repo: &Path) -> String {
+    let file: PathBuf = repo.join(".git").join(TIMING_FILE);
+    // What: the record's whole text, or the sentence that says the command wrote none.
+    // Why:  a command that never reached its record must not hide the failure this function explains.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const text = readItOrSayItIsAbsent();
+    // ```
+    let Ok(text) = std::fs::read_to_string(file.as_path()) else {
+        return String::from("the command wrote no timing record");
+    };
+    let Some(last) = text.lines().last() else {
+        return String::from("the command's timing record holds no line");
+    };
+    // What: the last line as JSON, or the line itself when it does not parse.
+    // Why:  a record that cannot be read is still evidence, and a panic here would take the failure's place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const record = parseOrQuietAndShown(last);
+    // ```
+    let Ok(record) = serde_json::from_str::<serde_json::Value>(last) else {
+        return format!("the command's timing record is not one JSON line: {last}");
+    };
+    // What: a whole number the record states under `name`, or nothing.
+    // Why:  a field the record does not hold is shown as absent and never read as a zero.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const number = (name) => typeof record[name] === 'number' ? record[name] : undefined;
+    // ```
+    return format!(
+        "the command's timing record says: connectTries={:?} refusedConnects={:?} startWaitMs={:?} reachMs={:?} outcome={:?} exitCode={:?}",
+        record
+            .get("connectTries")
+            .and_then(serde_json::Value::as_u64),
+        record
+            .get("refusedConnects")
+            .and_then(serde_json::Value::as_u64),
+        record
+            .get("startWaitMs")
+            .and_then(serde_json::Value::as_u64),
+        record.get("reachMs").and_then(serde_json::Value::as_u64),
+        record.get("outcome").and_then(serde_json::Value::as_str),
+        record.get("exitCode").and_then(serde_json::Value::as_i64)
     );
-    // What: the runtime directory the wrapper looks for a service in, and the state folder the unit's `%S` names.
-    // Why:  both make the wrapper reach the address the stand-in holds, which is the state this control is about.
-    command
-        .env("XDG_RUNTIME_DIR", runtime)
-        .env("XDG_STATE_HOME", state);
-    // What: `observe` runs the command under its own bound and answers its status and both streams.
-    // Why:  the answer's words are what the control reads, so nothing of either stream is dropped.
-    return observe(&mut command, b"");
 }
 
 /// What:
@@ -434,8 +496,9 @@ fn a_commit(
 ///  A third arm holds every other answer,
 ///  which is neither of those two.
 /// Why:
-///  The product answers the second state in its own words and adds its own advice to run the commit again,
-///  so a control that reads which state it met reads the product's answer and not a failure of it.
+///  The product answers the second state in its own words,
+///  so a control that fails can say which state it met instead of leaving a reader to guess from the prose,
+///  and it accepts no attempt that did not land.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -457,15 +520,16 @@ enum WhatTheFirstAttemptAnswered {
     ///  The product waited its whole start wait at an address that took the connection and greeted nothing,
     ///  and the sentence it printed names the address it waited at.
     /// Why:
-    ///  the control reads that answer as the product's own words and not as a failed assertion,
-    ///  and keeps the address so it can compare the one the sentence named with the one its fixture holds.
+    ///  the control's failure prints the state it met,
+    ///  with the address the sentence named,
+    ///  so a reader knows which wait ran out and where.
     NothingAnswered {
         /// What:
         ///  The address the product's sentence names,
         ///  copied out of that sentence.
         /// Why:
-        ///  a control compares the address it read with the one its fixture holds,
-        ///  which proves the sentence was read.
+        ///  the failure prints it beside the client's own sentence,
+        ///  so a reader compares it with the address the fixture holds without a second read.
         address: String,
     },
     /// What:
@@ -477,53 +541,54 @@ enum WhatTheFirstAttemptAnswered {
 }
 
 /// What:
-///  The sentence the product printed when its start wait ran out,
-///  copied from the red run of 2026-12-08 at commit `81945fcb44`
-///  (a whole run of the executable's target,
-///  1,562 tests,
-///  this one 10.622 s),
-///  with that run's own worktree address in it.
-/// Why:
-///  The reader below must read the sentence a real run met and not one written to fit it:
-///  `nothing_answered` builds that sentence
+///  The sentence the product prints when its start wait runs out,
+///  built the way `nothing_answered` builds it
 ///  (`src/landing/service_messages_of_a_service_that_stopped.rs:65`),
-///  whose format holds these words exactly,
-///  and the seconds in it are the bound that run's product held.
-///  Nothing here makes the reader depend on that number:
-///  any number of whole seconds reads the same way.
+///  with an address this control made up.
+/// Why:
+///  The reader below reads the product's sentence and not one written to fit it,
+///  and the address it names has the shape a worktree's service answers at:
+///  a socket below the runtime directory.
+///  The address is made up because a red run's own socket path lies in a rented account's home folder,
+///  which no file here carries.
+///  The seconds in the sentence are the product's own bound at the time this shape was taken,
+///  and the reader takes any whole number of them:
+///  nothing here compares the number with a bound of the control's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_START_WAITS_SENTENCE_A_REAL_RUN_MET: string = "Nothing has answered at the commit service's address ...";
+/// const THE_SENTENCE_THE_PRODUCT_PRINTS: string = "Nothing has answered at the commit service's address ...";
 /// ```
-const THE_START_WAITS_SENTENCE_A_REAL_RUN_MET: &str = "Nothing has answered at the commit service's address for this worktree (/home/ubuntu/temp/agent/rn-3157690-0/monochromatic-git-policy-cli/06816f42d6f7f94720597dc83782ff07.sock) for 10 seconds, so this commit was not made: the request was never sent, and nothing of it can land later by itself. Your staged changes and your working files are as they were. Nothing in the repository changed.";
+const THE_SENTENCE_THE_PRODUCT_PRINTS: &str = "Nothing has answered at the commit service's address for this worktree (/run/user/1000/monochromatic-git-policy-cli/one-worktree.sock) for 10 seconds, so this commit was not made: the request was never sent, and nothing of it can land later by itself. Your staged changes and your working files are as they were. Nothing in the repository changed.";
 
 /// What:
-///  The address the sentence a real run met names,
-///  which is that run's socket path for its worktree.
+///  The address the sentence names,
+///  which is the socket a worktree's service answers at.
 /// Why:
 ///  The first unit control reads that very sentence and compares the address it read with this one,
 ///  so a reader that answered without reading the sentence fails there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_ADDRESS_A_REAL_RUN_NAMED: string = "/home/ubuntu/temp/agent/rn-3157690-0/monochromatic-git-policy-cli/06816f42d6f7f94720597dc83782ff07.sock";
+/// const THE_ADDRESS_THE_SENTENCE_NAMES: string = "/run/user/1000/monochromatic-git-policy-cli/one-worktree.sock";
 /// ```
-const THE_ADDRESS_A_REAL_RUN_NAMED: &str = "/home/ubuntu/temp/agent/rn-3157690-0/monochromatic-git-policy-cli/06816f42d6f7f94720597dc83782ff07.sock";
+const THE_ADDRESS_THE_SENTENCE_NAMES: &str =
+    "/run/user/1000/monochromatic-git-policy-cli/one-worktree.sock";
 
 /// What:
-///  The socket path another worktree of another red run of that day held,
+///  The socket path of another worktree,
 ///  which is the address the second unit control puts into the same sentence.
 /// Why:
-///  The control's decision is the sentence's shape and never one worktree's address,
+///  The reader's decision is the sentence's shape and never one worktree's address,
 ///  and this is the address that proves it:
 ///  the sentence is read the same way with another one in it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_ADDRESS_OF_ANOTHER_WORKTREE: string = "/home/ubuntu/temp/agent/rn-1388013-0/monochromatic-git-policy-cli/f1df7d575e2cf4aed2af4fe64475a0d3.sock";
+/// const THE_ADDRESS_OF_ANOTHER_WORKTREE: string = "/run/user/1000/monochromatic-git-policy-cli/another-worktree.sock";
 /// ```
-const THE_ADDRESS_OF_ANOTHER_WORKTREE: &str = "/home/ubuntu/temp/agent/rn-1388013-0/monochromatic-git-policy-cli/f1df7d575e2cf4aed2af4fe64475a0d3.sock";
+const THE_ADDRESS_OF_ANOTHER_WORKTREE: &str =
+    "/run/user/1000/monochromatic-git-policy-cli/another-worktree.sock";
 
 /// What:
 ///  How the sentence begins
@@ -735,21 +800,26 @@ fn a_commit_lands_when_the_unit_an_earlier_release_left_names_a_program_link_tha
     let address: PathBuf = socket_path(runtime.as_path(), instance.as_str());
     let record: PathBuf = fixture.root.join("the-managers-record.txt");
     let stop: AtomicBool = AtomicBool::new(false);
-    // What: the first commit, how long it took, the state its answer came to, and the commit made again when that state
-    //       was the spent start wait. `Duration` is a length of time and `Instant` is a moment of the monotonic clock.
-    // Why:  the second attempt is a fact the control reads and not an assumption,
-    //       and both attempts must be over before the stand-in's thread ends, so all four leave the scope together.
+    // What: the service's own standard error, kept in a file beside the fixture and copied to this test's stream, and the
+    //       event that says the copy of it has ended.
+    // Why:  the service's lines say when it started and when it was ready, which is what a failure carries,
+    //       and a panic would lose them with the fixture.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const [first, firstTook, answered, again] = threadScope(() => { startTheStandIn(); const first = aCommit(); const took = since(t0); const answered = whatTheFirstAttemptAnswered(first); const again = answered.kind === 'nothing-answered' ? aCommit() : undefined; return [first, took, answered, again]; });
+    // const { writer, copyEnded } = keptStderrPipe(fixture.root);
     // ```
-    let (first, first_took, answered, again): (
-        Observed,
-        Duration,
-        WhatTheFirstAttemptAnswered,
-        Option<Observed>,
-    ) = std::thread::scope(|scope| {
+    let (service_stream, copy_ended): (std::os::fd::OwnedFd, std::sync::mpsc::Receiver<()>) =
+        kept_stderr_pipe(fixture.root.as_path()).expect("a pipe for the service's log");
+    // What: the one commit and the length it took, taken around that one call. `Duration` is a length of time and
+    //       `Instant` is a moment of the monotonic clock.
+    // Why:  the control makes one attempt and reads it; the answer's words and its length are what a failure carries.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [first, firstTook] = threadScope(() => { startTheStandIn(); const started = now(); const first = aCommit(); return [first, since(started)]; });
+    // ```
+    let (first, first_took): (Observed, Duration) = std::thread::scope(|scope| {
         scope.spawn(|| {
             stand_in_for_the_unit(
                 units.join(THE_SERVICE_UNIT_FILE).as_path(),
@@ -760,110 +830,50 @@ fn a_commit_lands_when_the_unit_an_earlier_release_left_names_a_program_link_tha
                 state.as_path(),
                 instance.as_str(),
                 &stop,
+                service_stream,
             );
         });
         let _ends_the_stand_in = EndsTheStandInOnDrop(&stop);
-        // What: the moment the first commit starts and the length it took, taken around that one call.
-        // Why:  the control says what it measured, and never how long the product's bound ought to be.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const started = now(); const first = aCommit(...); const firstTook = since(started);
-        // ```
         let started: Instant = Instant::now();
-        let first: Observed =
-            a_commit(&fixture, repo.as_path(), runtime.as_path(), state.as_path());
-        let first_took: Duration = started.elapsed();
-        // What: what the first attempt answered, read once, and the commit made again when that answer is the product's
-        //       spent start wait.
-        // Why:  the product's own third step says running the same commit again is safe,
-        //       so the control makes that attempt while the stand-in still holds the address.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const answered = whatTheFirstAttemptAnswered(first);
-        // const again = answered.kind === 'nothing-answered' ? aCommit(...) : undefined;
-        // ```
-        let answered: WhatTheFirstAttemptAnswered = what_the_first_attempt_answered(&first);
-        let again: Option<Observed> = match answered {
-            WhatTheFirstAttemptAnswered::NothingAnswered {
-                ..
-            } => {
-                let second: Observed =
-                    a_commit(&fixture, repo.as_path(), runtime.as_path(), state.as_path());
-                Some(second)
-            }
-            WhatTheFirstAttemptAnswered::Landed | WhatTheFirstAttemptAnswered::SomethingElse => {
-                None
-            }
-        };
-        return (first, first_took, answered, again);
+        let mut command: Command = wrapped_commit(
+            &fixture,
+            repo.as_path(),
+            &["commit", "--message=subject", "--", "a.txt"],
+        );
+        command
+            .env("XDG_RUNTIME_DIR", runtime.as_path())
+            .env("XDG_STATE_HOME", state.as_path());
+        let first: Observed = observe(&mut command, b"");
+        return (first, started.elapsed());
     });
-    let told: String = std::fs::read_to_string(record.as_path()).unwrap_or_default();
-    let first_stderr: String = String::from_utf8_lossy(first.stderr.as_slice()).into_owned();
-    // What: which of the product's two answers the first attempt gave, with the commit made again when it was the
-    //       second of them.
-    // Why:  the state the product's words name is read as that state and not as a failed assertion,
-    //       the state success is read as it always was,
-    //       and any other answer fails here with its own words.
+    // What: the wait for the copy of the service's stream to end, which is what says the file holds all the service wrote.
+    // Why:  the service ends with the stand-in's group, and its words are read after that and never raced.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // switch (answered.kind) { case 'nothing-answered': assertSecondAttemptLanded(); break; case 'landed': assertFirstLanded(); break; default: assertFirstLanded(); }
+    // const copied = await waitFor(copyEnded, PATIENCE);
     // ```
-    match (answered, again) {
-        (
-            WhatTheFirstAttemptAnswered::NothingAnswered {
-                address: named,
-            },
-            Some(second),
-        ) => {
-            // What: whether the address the sentence names is the one this control's stand-in held.
-            // Why:  a sentence about another worktree's address is no answer about the state this control made.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // assertEquals(named, address.toString());
-            // ```
-            assert_eq!(
-                named,
-                address
-                    .to_str()
-                    .expect("the address the stand-in holds is text"),
-                "the sentence names this worktree's own address, which is the one the stand-in held"
-            );
-            // What: the second attempt's answer, which is the commit the control's claim rests on once the first
-            //       attempt spent the product's start wait.
-            // Why:  a first attempt the product refused with its own true words leaves the commit unmade and the
-            //       working files as they were, and it is the second attempt that must land.
-            let second_stderr: String =
-                String::from_utf8_lossy(second.stderr.as_slice()).into_owned();
-            assert_eq!(
-                second.code,
-                Some(0),
-                "the first attempt spent the product's own start wait at {named}: the control measured {:.3} s, and the \
-                 product's own words say the request was never sent and nothing changed, and that running the same commit \
-                 again is safe. The second attempt came to {:?}: {second_stderr}\nthe stand-in manager recorded:\n{told}",
-                first_took.as_secs_f64(),
-                second.code
-            );
-        }
-        (WhatTheFirstAttemptAnswered::Landed, _) => {
-            assert_eq!(
-                first.code,
-                Some(0),
-                "a commit lands on its first attempt, and this one came to {:?}: {first_stderr}\nthe stand-in manager recorded:\n{told}",
-                first.code
-            );
-        }
-        (_, _) => {
-            assert_eq!(
-                first.code,
-                Some(0),
-                "the first attempt came to an answer this control reads as neither of the product's two states: {first_stderr}\nthe stand-in manager recorded:\n{told}"
-            );
-        }
-    }
+    let _copy_ended: Result<(), std::sync::mpsc::RecvTimeoutError> =
+        copy_ended.recv_timeout(PATIENCE);
+    let said: String = service_log(fixture.root.as_path());
+    let told: String = std::fs::read_to_string(record.as_path()).unwrap_or_default();
+    let first_stderr: String = String::from_utf8_lossy(first.stderr.as_slice()).into_owned();
+    // What: which of the product's answers this attempt came to, read from the answer itself.
+    // Why:  a failure that prints the state it met says whether the product's start wait ran out
+    //       or the commit met something else, without a reader having to guess from the prose.
+    let answered: WhatTheFirstAttemptAnswered = what_the_first_attempt_answered(&first);
+    // What: what the command's own timing record says the client did to reach the service.
+    // Why:  the connections the client made, and how many of them greeted nothing, are what tells a silent address from one
+    //       that was never dialled again.
+    let reached: String = the_reach_the_record_states(repo.as_path());
+    assert_eq!(
+        first.code,
+        Some(0),
+        "a commit lands on its first attempt, and this one came to {:?} after {:.3} s, meeting {answered:?}. \
+         The client said:\n{first_stderr}\n{said}the stand-in manager recorded:\n{told}\n{reached}",
+        first.code,
+        first_took.as_secs_f64()
+    );
     assert!(
         !told.contains("203/EXEC"),
         "the unit's program was there, so no start of it failed: {told}"
@@ -898,16 +908,16 @@ fn a_commit_lands_when_the_unit_an_earlier_release_left_names_a_program_link_tha
 }
 
 /// What:
-///  The sentence the product prints when its start wait ran out is read as that wait's end,
+///  The sentence the product prints when its start wait runs out is read as that wait's end,
 ///  with the address that sentence names.
 /// Why:
-///  A whole run of the executable meets that sentence under load,
-///  and the control above must read it as the product's answer rather than as a failed assertion.
-///  This control is that decision without a run:
-///  it feeds the reader the sentence a real run met.
+///  The control above fails when a commit does not land,
+///  and its failure says which state the answer came to:
+///  this reading is that sentence,
+///  and this control feeds it the product's own words without a run of the executable.
 #[test]
-fn the_sentence_a_real_run_met_is_read_as_the_start_waits_end() {
-    // What: one observed command, built by hand: the exit status the red runs answered with,
+fn the_sentence_the_product_prints_is_read_as_the_start_waits_end() {
+    // What: one observed command, built by hand: the exit status the product answers a commit it did not make with,
     //       no standard output, and the product's sentence on standard error.
     //       `Some(1)` is the present arm of `Option` holding `1`; `Vec::new()` is an empty growable byte array;
     //       `.as_bytes()` lends the sentence's bytes and `.to_vec()` copies them into an owned `Vec<u8>`.
@@ -915,25 +925,25 @@ fn the_sentence_a_real_run_met_is_read_as_the_start_waits_end() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const answered = { code: 1, stdout: new Uint8Array(), stderr: new TextEncoder().encode(THE_START_WAITS_SENTENCE_A_REAL_RUN_MET) };
+    // const answered = { code: 1, stdout: new Uint8Array(), stderr: new TextEncoder().encode(THE_SENTENCE_THE_PRODUCT_PRINTS) };
     // ```
     let answered: Observed = Observed {
         code: Some(1),
         stdout: Vec::new(),
-        stderr: THE_START_WAITS_SENTENCE_A_REAL_RUN_MET.as_bytes().to_vec(),
+        stderr: THE_SENTENCE_THE_PRODUCT_PRINTS.as_bytes().to_vec(),
     };
     // What: what the reader answered, and the state this control expects of that sentence.
     // Why:  naming the expected arm is what makes a reader that forgot the sentence fail here.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(whatTheFirstAttemptAnswered(answered)).toEqual({ kind: 'nothing-answered', address: THE_ADDRESS_A_REAL_RUN_NAMED });
+    // expect(whatTheFirstAttemptAnswered(answered)).toEqual({ kind: 'nothing-answered', address: THE_ADDRESS_THE_SENTENCE_NAMES });
     // ```
     let read: WhatTheFirstAttemptAnswered = what_the_first_attempt_answered(&answered);
     assert_eq!(
         read,
         WhatTheFirstAttemptAnswered::NothingAnswered {
-            address: THE_ADDRESS_A_REAL_RUN_NAMED.to_owned(),
+            address: THE_ADDRESS_THE_SENTENCE_NAMES.to_owned(),
         },
         "the sentence a real run met is the product's start wait ending, and it names the address it waited at: {read:?}"
     );
@@ -953,10 +963,10 @@ fn the_same_sentence_with_another_worktrees_address_is_read_the_same_way() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const anotherWorktree = THE_START_WAITS_SENTENCE_A_REAL_RUN_MET.replace(THE_ADDRESS_A_REAL_RUN_NAMED, THE_ADDRESS_OF_ANOTHER_WORKTREE);
+    // const anotherWorktree = THE_SENTENCE_THE_PRODUCT_PRINTS.replace(THE_ADDRESS_THE_SENTENCE_NAMES, THE_ADDRESS_OF_ANOTHER_WORKTREE);
     // ```
-    let another_worktree: String = THE_START_WAITS_SENTENCE_A_REAL_RUN_MET.replace(
-        THE_ADDRESS_A_REAL_RUN_NAMED,
+    let another_worktree: String = THE_SENTENCE_THE_PRODUCT_PRINTS.replace(
+        THE_ADDRESS_THE_SENTENCE_NAMES,
         THE_ADDRESS_OF_ANOTHER_WORKTREE,
     );
     // What: the same observed command as the first control, holding that sentence instead.
