@@ -19,11 +19,13 @@ use super::{
     check_nested_reachability,
     nested_mounts,
 };
-use crate::health::doctor_zfs_route::route_test_facts::{
-    CHECKOUT,
-    CHECKOUT_DATASET,
+use crate::health::doctor_zfs_route::route_test_facts_mounts_and_staging_folder::{
     healthy_mounts,
     mount_row,
+};
+use crate::health::doctor_zfs_route::route_test_facts_names::{
+    CHECKOUT,
+    CHECKOUT_DATASET,
 };
 use crate::subvolume::fs_mount_options::parse_mount_table;
 use std::path::PathBuf;
@@ -45,7 +47,7 @@ fn with_extra(row: String) -> MountCheckFacts {
 /// The healthy table with several extra rows.
 fn with_extras(extra: &[String]) -> MountCheckFacts {
     let mut rows: Vec<String> =
-        crate::health::doctor_zfs_route::route_test_facts::healthy_mount_text()
+        crate::health::doctor_zfs_route::route_test_facts_mounts_and_staging_folder::healthy_mount_text()
             .lines()
             .map(String::from)
             .collect();

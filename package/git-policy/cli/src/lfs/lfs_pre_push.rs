@@ -26,13 +26,7 @@
 
 /// Whether the configuration snapshot holds LFS keys.
 use crate::config::config_snapshot::ConfigSnapshot;
-/// The lines of a transcript the program wrote itself,
-/// which the key-failure reading below still asks for,
-/// and the opening words of the sentence for a host key this machine does not know.
-pub(crate) use crate::lfs::lfs_pre_push_host_key_refusal::{
-    HOST_KEY_NOT_KNOWN_SENTENCE_OPENING,
-    own_lines_of,
-};
+use crate::lfs::lfs_pre_push_host_key_refusal::own_lines_of;
 /// Owned operating-system text for the arguments.
 use std::ffi::{
     OsStr,

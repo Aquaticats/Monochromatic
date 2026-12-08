@@ -4,7 +4,7 @@
 //! each answered in disposable folders of its own.
 
 use super::*;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture_with_prefix,
     remove,
 };

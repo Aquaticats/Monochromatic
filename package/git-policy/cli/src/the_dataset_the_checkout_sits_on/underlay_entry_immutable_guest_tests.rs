@@ -36,7 +36,7 @@
 //! expect(verify(new LiveEntryReader().read(underlayCheckout), uid).isProtected()).toBe(true);
 //! ```
 
-use crate::testing::test_support::spawn_owned;
+use crate::testing::test_process_owner::spawn_owned;
 use crate::the_dataset_the_checkout_sits_on::underlay_entry_read::{
     CoveredEntryFacts,
     EntryReader,

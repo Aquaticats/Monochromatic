@@ -5,14 +5,14 @@
 //! and the cost an add states for a read it never used.
 
 use super::*;
+use crate::testing::disposable_test_folders::remove;
 use crate::testing::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
-use crate::testing::test_support::{
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
     git,
-    git_context,
     git_output,
-    remove,
-    repository,
 };
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_context;
 use crate::worktree::add_timing::{
     ADD_TIMING_FILE,
     finish as finish_timing,
@@ -20,11 +20,23 @@ use crate::worktree::add_timing::{
 use crate::worktree::add_timing_steps::begin as begin_timing;
 use crate::worktree::worktree_clone_conversion_fence::fence_the_clone;
 use crate::worktree::worktree_clone_conversion_size_read_answer::SizeReadBesideTheCheck;
+#[cfg(test)]
+use crate::worktree::worktree_clone_conversion_size_read_answer::deadline::a_control_shortens_the_deadline_to;
+#[cfg(test)]
+use crate::worktree::worktree_clone_conversion_size_read_answer::free::answered_maps_freed_for_a_control;
+#[cfg(test)]
+use crate::worktree::worktree_clone_conversion_size_read_answer::free::the_answer_was_sent_for_a_control;
+#[cfg(test)]
+use crate::worktree::worktree_clone_conversion_size_read_seams::a_control_holds_the_read;
+#[cfg(test)]
+use crate::worktree::worktree_clone_conversion_size_read_seams::a_control_holds_the_sizes_after_the_wait;
+#[cfg(test)]
+use crate::worktree::worktree_clone_conversion_size_read_seams::a_control_makes_the_read_die;
+#[cfg(test)]
+use crate::worktree::worktree_clone_conversion_size_read_seams::the_sizes_hold_was_reached;
 use crate::worktree::worktree_clone_conversion_size_read_start::start_beside_the_check;
-use crate::worktree::worktree_ladder_run::{
-    Ladder,
-    Rung,
-};
+use crate::worktree::worktree_ladder_run::Ladder;
+use crate::worktree::worktree_ladder_run_rung_and_refusal::Rung;
 use crate::worktree::worktree_ladder_test_support::{
     commit_all,
     main_identity,
@@ -48,8 +60,8 @@ use std::path::{
 /// const root = mkdtemp(join(fixtureRoot(), 'size-read-settled'));
 /// ```
 fn fixture(name: &str) -> PathBuf {
-    let root: PathBuf =
-        crate::testing::test_support::fixture_root().join(format!("size-read-{name}"));
+    let root: PathBuf = crate::testing::fixture_support_shared_by_both_test_targets::fixture_root()
+        .join(format!("size-read-{name}"));
     let _gone = std::fs::remove_dir_all(root.as_path());
     std::fs::create_dir_all(root.as_path()).expect("the fixture root");
     return root;
@@ -661,7 +673,7 @@ fn age_every_file(root: &Path) {
             }
             continue;
         }
-        crate::testing::test_support::age(path.as_path());
+        crate::testing::disposable_test_folders::age(path.as_path());
     }
 }
 
@@ -1455,7 +1467,7 @@ fn an_abandoned_read_ends_its_child_and_its_record_is_swept() {
             .expect("an executable");
             // The positive control: this test starts the fake itself, and the probe finds it alive. The fake is owned
             //  like every other helper, so a failing assertion before the kill leaves nothing holding the run's output.
-            let mut held = crate::testing::test_support::spawn_owned(
+            let mut held = crate::testing::test_process_owner::spawn_owned(
                 std::process::Command::new(fake.as_path()).args(["ls-tree", "HEAD"]),
             )
             .expect("the fake starts");
@@ -1938,7 +1950,7 @@ fn the_clear_keeps_an_abandon_that_comes_before_it() {
                 std::os::unix::fs::PermissionsExt::from_mode(0o755),
             )
             .expect("an executable");
-            let hold = crate::push::child_watch_one_shot_run::a_control_holds_the_clear();
+            let hold = crate::push::child_watch_one_shot_clear_hold::a_control_holds_the_clear();
             let started: SizeReadBesideTheCheck = start_beside_the_check(
                 &a_context_whose_git_holds_the_read(fake.as_path()),
                 &main_identity(repo.as_path()),
@@ -1947,13 +1959,13 @@ fn the_clear_keeps_an_abandon_that_comes_before_it() {
             let cell: std::sync::Arc<std::sync::atomic::AtomicI32> =
                 started.child_cell_for_a_control();
             let deadline = std::time::Instant::now() + Duration::from_secs(5);
-            while !crate::push::child_watch_one_shot_run::the_clear_hold_was_reached()
+            while !crate::push::child_watch_one_shot_clear_hold::the_clear_hold_was_reached()
                 && std::time::Instant::now() < deadline
             {
                 std::thread::sleep(Duration::from_millis(5));
             }
             assert!(
-                crate::push::child_watch_one_shot_run::the_clear_hold_was_reached(),
+                crate::push::child_watch_one_shot_clear_hold::the_clear_hold_was_reached(),
                 "the runner reached the seam before its clear"
             );
             let published: i32 = cell.load(std::sync::atomic::Ordering::SeqCst);

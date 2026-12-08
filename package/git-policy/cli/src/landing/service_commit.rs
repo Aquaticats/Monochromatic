@@ -48,12 +48,8 @@ use crate::commit::commit_transaction::{
     TransactionResult,
     TransactionStop,
 };
-use crate::landing::service_amend_replayed::{
-    AmendedCommit,
-    AmendsTree,
-    amended_fields,
-    the_amends_tree,
-};
+use crate::landing::service_amend_replayed_the_commit_made_again::AmendedCommit;
+use crate::landing::service_amend_replayed::{AmendsTree, amended_fields, the_amends_tree};
 use crate::landing::service_branch_shows::refused_when_the_branch_switched;
 use crate::landing::service_commit_args::parse_service_commit;
 use crate::landing::service_commit_attempt_values::{

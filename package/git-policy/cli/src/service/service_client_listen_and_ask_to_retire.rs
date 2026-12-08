@@ -459,20 +459,7 @@ fn listen_one_line(reader: &mut BufReader<UnixStream>) -> Heard {
         }
     }
 }
-
-/// What became of writing one line into the connection,
-/// and the write itself:
-/// the two names a caller that writes a request needs,
-/// lent through this door so every caller keeps one path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Wrote, writeWithin } from './service_client_listen_and_ask_to_retire_write_within';
-/// ```
-pub(crate) use crate::service::service_client_listen_and_ask_to_retire_write_within::{
-    Wrote,
-    write_within,
-};
+use crate::service::service_client_listen_and_ask_to_retire_write_within::write_within;
 
 /// What:
 ///  Whether a line from the service has already arrived:

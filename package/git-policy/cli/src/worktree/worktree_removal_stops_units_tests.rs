@@ -14,12 +14,12 @@ use crate::service::service_instance::{
     instance_of,
     socket_path,
 };
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
     remove,
-    repository,
 };
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
 
 /// A repository with one linked worktree whose instance has a socket,
 /// and the runtime and state directories that hold it.

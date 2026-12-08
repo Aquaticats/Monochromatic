@@ -35,15 +35,15 @@ use super::tests::{
     text,
 };
 use crate::invocation::action::Action;
+use crate::testing::disposable_test_folders::{
+    fixture,
+    remove,
+};
 /// The child a control runs its body in when the control needs an environment of its own.
 use crate::testing::process_wide_state_child_test_support::run_the_body_with_an_environment_of_its_own;
-use crate::testing::test_support::{
-    fixture,
-    git,
-    git_text,
-    remove,
-    repository,
-};
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_text;
 use std::ffi::OsString;
 use std::path::{
     Path,

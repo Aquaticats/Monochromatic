@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::repository_link_check::repository_link_identity::LinkPhase;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

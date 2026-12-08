@@ -45,12 +45,10 @@ use super::fault_run::{
     spawn_watched,
     unbounded_wrapper,
 };
-use super::support::{
-    Fixture,
-    executable,
-    fixture,
-    stalling_editor,
-};
+use super::support::stalling_editor;
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_directories::fixture_executable::executable;
+use crate::support_fixture_service::Fixture;
 use std::os::unix::process::CommandExt;
 use std::path::{
     Path,
@@ -120,7 +118,7 @@ exec /usr/bin/git \"$@\"
     // Last, because the condition holds a path that no other name may be looked for in.
     .replace(
         "LIVES",
-        &super::support::while_test_lives(fixture.root.as_path()),
+        &crate::support_fixture_service::test_alive::while_test_lives(fixture.root.as_path()),
     );
     executable(directory.join("git").as_path(), script.as_bytes());
     return directory;
@@ -182,7 +180,7 @@ fn relayed_to_git(
     // SAFETY: between fork and exec only `setrlimit`, an async-signal-safe call, runs.
     unsafe {
         command.pre_exec(|| {
-            return super::support::LimitKind::CoreFile.apply(0, 0);
+            return crate::support_resource_limits::LimitKind::CoreFile.apply(0, 0);
         });
     }
     let mut running = spawn_watched(&fixture, &mut command);

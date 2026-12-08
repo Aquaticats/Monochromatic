@@ -6,27 +6,33 @@
 //!  and replays or fails a commit that lost a landing race.
 //! Every control runs the built executable on a disposable repository with the host's Git.
 
-use super::support::in_a_fixture_root_taking_any_name;
 use super::support::{
-    Fixture,
-    NATIVE_GIT_BOUND_SECONDS,
-    Observed,
     bounded_for,
-    direct,
-    direct_held,
-    fixture,
-    git,
-    git_within,
-    observe,
-    porcelain,
-    remove,
-    repository,
-    run_direct,
-    spawn_owned,
-    stderr_of,
-    stderr_without_wait_notices,
     wrapper_first_path,
 };
+use crate::support_fixture_directories::in_a_fixture_root_taking_any_name;
+use crate::support_fixture_directories::fixture;
+use crate::support_fixture_directories::remove;
+use crate::support_fixture_service::Fixture;
+use crate::support_native_git_command::{
+    direct,
+    direct_held,
+};
+use crate::support_observation::{
+    Observed,
+    observe,
+};
+use crate::support_program_names_and_time_bound::NATIVE_GIT_BOUND_SECONDS;
+use crate::support_running_a_command_and_reading_the_answer::{
+    git,
+    git_within,
+    porcelain,
+    repository,
+    run_direct,
+    stderr_of,
+    stderr_without_wait_notices,
+};
+use crate::test_process_owner::spawn_owned;
 use std::ffi::OsStr;
 /// The two times one file of a fixture is given,
 /// which `set_times` takes as one value.
@@ -1461,7 +1467,9 @@ fn the_maintenance_a_landing_hands_to_the_service_runs_once_the_work_settled() {
         &["commit", "--message=second", "a.txt"],
     );
     assert_eq!(landed.code, Some(0), "{}", stderr_of(&landed));
-    super::support::settle_service_work(repo.as_path());
+    crate::support_observation_waiting_for_the_after_commit_work::settle_service_work(
+        repo.as_path(),
+    );
     let counts: String = git_text(&fixture, repo.as_path(), &["count-objects", "-v"]);
     assert!(
         counts.contains("count: 0\n"),

@@ -2,14 +2,16 @@
 //! which command lines and settings make it a merge the wrapper completes.
 
 use super::*;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
-    git,
-    git_context,
-    git_output,
     remove,
-    repository,
 };
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::{
+    git,
+    git_output,
+};
+use crate::testing::test_support::fixture_repository_makers::repository;
+use crate::testing::test_support::git_context;
 use std::path::PathBuf;
 
 /// Command-line words as the owned text a command holds.

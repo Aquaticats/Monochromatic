@@ -5,7 +5,7 @@
 //! and the run-record toggle.
 
 use super::*;
-use crate::testing::test_support::{
+use crate::testing::disposable_test_folders::{
     fixture,
     remove,
 };

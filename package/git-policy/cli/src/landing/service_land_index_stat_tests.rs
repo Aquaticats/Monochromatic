@@ -12,14 +12,14 @@ use super::tests::{
 use super::*;
 use crate::landing::service_land_context::LandContext;
 use crate::landing::service_land_outcomes::Outcome;
+use crate::testing::disposable_test_folders::remove;
+use crate::testing::test_support::fixture_executable::executable;
+use crate::testing::test_support::fixture_git_commands::with_no_account_setting::git;
+use crate::testing::test_support::fixture_inode::renew_inode;
 use crate::testing::test_support::{
     REAL_GIT,
-    executable,
-    git,
     git_context,
     git_text,
-    remove,
-    renew_inode,
 };
 
 /// The file a control makes stale before it lands:
@@ -200,7 +200,7 @@ fn a_landing_whose_refresh_is_ended_at_its_ceiling_still_installs_its_index() {
     let world: World = world("service-land-index-stat-ceiling");
     make_the_index_stale(&world);
     let shimmed: World = with_a_shimmed_git(world, "sleep 600");
-    crate::transaction::transaction_git::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
+    crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
         cell.set(Some(STEP_CEILING));
     });
     let answered = land_batch(
@@ -208,7 +208,7 @@ fn a_landing_whose_refresh_is_ended_at_its_ceiling_still_installs_its_index() {
         1,
         &[request(&shimmed, "one", "one.txt", "one\n")],
     );
-    crate::transaction::transaction_git::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
+    crate::transaction::transaction_git_step_bounds::STEP_CEILING_FOR_THIS_THREAD.with(|cell| {
         cell.set(None);
     });
     let outcomes = answered.expect("a refresh the ceiling ended must not fail the landing");

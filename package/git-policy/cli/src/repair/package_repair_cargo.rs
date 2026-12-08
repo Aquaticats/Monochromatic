@@ -103,14 +103,10 @@ use self::hand_over::hand_the_filling_over;
 /// Import the program the person's environment resolves.
 use crate::repair::package_repair_cargo_clean_arguments::PROGRAM;
 use crate::repair::package_repair_cargo_clean_arguments::manual_command;
+use crate::repair::package_repair_cargo_one_workspace::CargoTool;
+use crate::repair::package_repair_cargo_one_workspace::Done;
 /// Import the tag every line of this repair's diagnostic log carries.
 use crate::repair::package_repair_cargo_one_workspace::TAG;
-/// Import the repair of one workspace and what it came to,
-/// so the paths this file already names are unchanged.
-pub(super) use crate::repair::package_repair_cargo_one_workspace::{
-    CargoTool,
-    Done,
-};
 /// Import the owned,
 /// platform-native string a search path is.
 use std::ffi::OsString;

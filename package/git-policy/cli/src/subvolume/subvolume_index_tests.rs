@@ -10,6 +10,10 @@
 //! the lookup is a closure.
 
 use super::*;
+use crate::subvolume::subvolume_index_bytes::HEADER;
+use crate::subvolume::subvolume_index_bytes::Located;
+use crate::subvolume::subvolume_index_bytes::be32;
+use crate::subvolume::subvolume_index_bytes::walk_entries;
 use crate::subvolume::subvolume_index_file_zeroed_stat::with_zeroed_stat;
 use crate::subvolume::subvolume_index_rewrite_contract::IndexOutcome;
 use crate::subvolume::subvolume_index_rewrite_contract::RewriteContext;
