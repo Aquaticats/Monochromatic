@@ -7355,6 +7355,10 @@ it says which branch a step still needs.
   the program crate as what is left:
   nothing to do until step 10 lifts something.
 
+Read from the tree at 2026-12-07T20:41:46-05:00 for the section "Next":
+3 of the 13 rounds read done,
+and the whole of the command's output is in `doc/planning/cli-git-source-layout-the-splits-rounds-read-from-the-tree.md`.
+
 ### How the tests and scripts follow
 
 - Sidecars follow their subject and their `#[path]` line;
