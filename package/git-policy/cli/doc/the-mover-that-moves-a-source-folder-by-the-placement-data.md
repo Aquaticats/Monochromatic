@@ -891,9 +891,64 @@ The checks after that merge:
   nothing printed,
   no `Diff in` line.
 
+### The second merge of main, and the checks after it
+
+`origin/main` moved again while this page was written,
+and `da1c7c73e4` merged it (`5ac025d1a5`) with no conflict.
+That merge brought 27 Rust files of other rounds,
+under `binary`,
+`foundation`,
+`testing`,
+`worktree_clone_forced_removal`,
+`worktree_clone_mount_protocol`,
+`worktree_clone_removal_cancel`,
+`worktree_clone_removal_finish_pass` and `worktree_clone_removal_proof_and_plan`,
+none in a module this round touched,
+and 51 files under this package in all,
+the round-reading task among them.
+
+The checks on that merged tree,
+on a second machine of the round's prefix (`gf-r2`):
+
+- `rented-check-gf-r2-after-the-second-merge-of-main.log`:
+  exit 0,
+  `Checking monochromatic-git-policy-cli v0.6.1-alpha.67`,
+  `Finished `dev` profile ... in 49.12s`.
+- `rented-test-gf-r2-after-the-second-merge-of-main.log`:
+  exit 0,
+  `Summary [62.698s] 2452 tests run: 2452 passed, 10166 skipped`,
+  no `FAIL` line.
+  The filters were this round's five plus the modules that merge changed (`worktree_clone_removal_proof_and_plan`,
+  `worktree_clone_forced_removal`,
+  `worktree_clone_mount_protocol`,
+  `worktree_clone_removal_cancel`,
+  `worktree_clone_removal_finish_pass`,
+  `foundation::`,
+  `testing::` and `binary::`).
+  PASS lines:
+  `source_guard` 272,
+  `the_dataset_the_checkout_sits_on` 15,
+  `health::doctor_zfs_route` 313,
+  `machine_route_facts` 81,
+  `worktree_clone_mount_handler` 285,
+  `worktree_clone_removal_proof_and_plan` 323,
+  `worktree_clone_forced_removal` 377.
+- `format-rust-check-after-the-second-merge-of-main.log`:
+  exit 0,
+  nothing printed.
+- `lint-types-after-the-second-merge-of-main.log`:
+  exit 0,
+  and both unit test files pass on the merged tree
+  (`unit-test-placement-after-the-second-merge-of-main.log`,
+  `unit-test-move-after-the-second-merge-of-main.log`).
+
+`gf-r2` was destroyed by `mise run //package/git-policy/cli:native:rented:destroy -- gf-r2`
+(`rented-destroy-gf-r2.log`),
+and the prefix's listing answers `no VM begins this round's prefix` again.
+
 The commits after that merge change this page and nothing else,
 so the Rust those logs compiled is the tip's Rust;
-a Markdown page is no input of any of the three checks.
+a Markdown page is no input of any of the checks above.
 
 ## Nothing of this round is left running
 
