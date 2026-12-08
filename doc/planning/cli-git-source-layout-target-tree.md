@@ -7837,6 +7837,74 @@ Every round that changes the crate's Rust and is running when the level goes mer
 Git carries its changes to the renamed files,
 and a file it added under `src/native/` is moved by hand.
 
+### Round 12 runs now: the test waits do not wait for the move of every folder nor for the lifts
+
+Decided by the coordinating session at 2026-12-08T03:01:59-05:00,
+under the owner's "Make decisions yourself until after the split.",
+and under their standing question "Can we parallelize better?",
+with the owner's veto open.
+
+The fifteen briefs of round 12 were written to start last:
+the first,
+which cuts the ledger of test waits given no bound into one file for each source folder,
+waited for the move of every folder,
+and the fourteen that pay the waits waited for that brief,
+for the move,
+for the lift of the test-folders library and for the lift of `starting-and-watching-programs`;
+seven of them also waited for one another in a chain.
+The record of why is `package/git-policy/cli/doc/`,
+the page on the fifteen briefs for the test waits,
+dated 2026-12-07:
+three of the four helpers a bounded wait is moved onto leave the program crate with those lifts,
+so a test rewritten today imports a name a lift then moves;
+and a ledger folder cut before the move stands beside a guard the move later takes elsewhere.
+
+Both are true,
+and neither is worth the order they bought.
+Read on 2026-12-08,
+the move of every folder is four rounds of its tool away,
+and the lift of `starting-and-watching-programs` is the last of the lifts,
+so the fourteen rounds,
+each a round of Rust on a rented machine,
+with seven of them one after another,
+would have started when everything else had ended.
+
+What changes:
+
+- The brief that cuts the ledger runs now,
+  where the single file stands,
+  with one file for each source folder as the folders stand today.
+  A file's name is only how rounds stay out of one another's way;
+  the guard reads the lines.
+  The round that gives the source guards their target folder carries the ledger folder with the other data files the guards read.
+- The fourteen briefs start when that one has merged,
+  side by side.
+  The seven over the executable's test folder no longer wait for one another:
+  the first of them,
+  which bounds the folder's test-support files,
+  runs with the seven over the program's folders,
+  and the other six start when it has merged.
+  Those six share one ledger file;
+  a round whose merge of `main` meets another round's deleted lines keeps both deletions,
+  and the guard,
+  which fails on a wait no line names and on a line whose site is gone,
+  says whether the result is right.
+- Each wait is moved onto the helper at the path it has today.
+  A lift rewrites the path of every caller of what it lifts,
+  as it does for the callers that stand already,
+  so the lifts gain call sites to rewrite and no new kind of work.
+  A round that merges `main` after a lift follows the new path.
+- A line of the ledger still follows its file when a lift takes the file
+  (section "What the split's command reads once a library has left the crate").
+
+What this costs,
+stated:
+fifteen more rounds of Rust run beside the tree-wide rewrites,
+so each merges `main` before its last runs and some merge it twice;
+the lifts and the move rewrite more lines;
+and if a round of the fourteen is still open at the move,
+its ledger file keeps the name of a folder that no longer stands until its last line is paid.
+
 ### What the split's command reads once a library has left the crate
 
 Decided by the coordinating session at 2026-12-08T02:33:03-05:00,
@@ -7897,6 +7965,14 @@ and the session decides:
 - Round 11 also reads that each lifted file stands at the path its placement names inside its package,
   as round 7 reads it for the program.
   A lift that wrote its files elsewhere would otherwise leave the tree short of the plan with the command at exit 0.
+
+The second command,
+`mise run //package/git-policy/cli:split:loops`,
+keeps the program crate as its subject and is not widened to the lifted packages
+(decided 2026-12-08,
+after the second read-only round on these readings asked):
+inside a lifted package the two layout rules with the package's own allow lists report a loop,
+and between crates the build refuses one.
 
 What this costs,
 stated:
