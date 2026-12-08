@@ -16,6 +16,8 @@
 //! const dead = await deadCopyOwner(); // { pid, birthIdentity, pidNamespace } of a killed child
 //! ```
 
+use crate::process::child_waited_for_within_a_ceiling::wait_within;
+use crate::push::child_watch_clock_marks_and_stopping::STOP_GRACE;
 use crate::testing::test_process_owner::spawn_owned;
 use std::process::Command;
 
@@ -48,7 +50,9 @@ pub(crate) fn dead_copy_owner() -> crate::worktree_copying::worktree_copy_owner:
         .expect("identity readable")
         .expect("the child runs");
     child.kill().expect("child is killed");
-    child.wait().expect("child is reaped");
+    // The reap is the crate's own stop grace: a `SIGKILL`ed child is reaped at once, so the bound only covers the
+    //  kernel and the scheduler, and the file no longer waits for a child the host never lets go.
+    wait_within(child, STOP_GRACE).expect("child is reaped within the stop grace");
     return crate::worktree_copying::worktree_copy_owner::CopyOwner {
         pid,
         birth_identity: birth,
