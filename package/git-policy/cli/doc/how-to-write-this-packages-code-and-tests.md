@@ -1814,10 +1814,15 @@ A round types these,
 in this order,
 from the repository top level.
 The machine's name is the round's own:
-it begins with the round's letters,
-and no round has used it before,
+it begins with two letters and a hyphen,
+which are the round's prefix,
+and no earlier round has used those two letters,
 because a released branch frees its label,
-and a machine of that name would then be adopted by the next round and destroyed with it.
+and a machine any earlier round left standing under the same two letters would then be destroyed with this round's machines.
+Every machine whose name begins those two letters and the hyphen is this round's,
+which is the rule `package/mvm/cli/src/machines-of-round.ts` states,
+and `bin/native-rented-machine.ts` reads the prefix from the machine's own name,
+so every command line below keeps the shape it has.
 
 ```sh
 # package/git-policy/cli: the backend and the size the decision fixes, for every call below
@@ -1843,10 +1848,12 @@ No task here names a backend,
 and no task counts the project's machines:
 the provider's quota in each region is the bound,
 and a round keeps one machine at a time.
+The two questions a round's `destroy` and a round's create ask are about the machines of that round's own prefix,
+which are that round's and no other round's.
 
 ### What one call does
 
-The first call makes the machine when no machine of that name is listed,
+The first call makes the machine when the listing holds no machine of the round's prefix,
 through the ZFS guest recipe's own `create`
 (`package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts`,
 which refuses a name a listing holds,
@@ -1988,7 +1995,38 @@ The machine keeps its build folder until it is destroyed,
 and it bills by the second until then,
 so a round ends with `native:rented:destroy`.
 A machine an interrupted call left behind is deleted by the same task,
-by its name.
+whose line the call printed.
+
+That task ends every machine whose name begins the round's prefix,
+not only the machine it was given,
+because one call ends every machine of a name and reaches no other
+(`package/mvm/cli/src/backend/ovh/destroy-target.ts`,
+and the owner's answer in
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"Rented machines that share a name").
+It lists the round's machines with the word `mvm` reads for a listing,
+`mise exec -- mvm --backend ovh list --prefix <the round's prefix>`,
+runs the guest recipe's destroy step once for each name that listing holds,
+and lists the prefix again.
+Its last line says nothing of the prefix is left standing only once that second listing named none;
+while a name of the prefix stands the call ends nonzero,
+and its line names the prefix,
+the count left and the line that ends them.
+`bin/native-rented-machine-destroy-of-the-round.ts` is those steps.
+
+A call that would make a machine lists the round's prefix before it asks a provider for anything.
+The machine of this call's own name listed is the machine the call uses,
+as before,
+and no create runs.
+Any other name of the prefix standing is refused,
+with a line naming that machine and the line that ends it,
+and no machine is made,
+because a round keeps one machine at a time.
+A round may still destroy and make another later:
+that create finds none of the prefix standing.
+A machine name that does not begin with two letters and a hyphen is refused before anything reaches a provider,
+because those three characters are what say which machines the call may end.
+`bin/native-rented-machine-machines-of-a-round.ts` reads the prefix and writes those lines.
 
 ### Two calls on one machine at once, and what they share
 

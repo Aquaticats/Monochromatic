@@ -144,7 +144,7 @@ pub struct QueryOutput {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// Clock.start(pid, { stall: windowMs }) // the wall fallback kept
+/// Clock.start(pid, { stall: windowMs, connected: CONNECTED_PUSH_QUIET_WINDOW }) // the wall fallback kept
 /// ```
 pub fn query_clock(
     pid: u32,

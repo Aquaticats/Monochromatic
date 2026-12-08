@@ -1381,6 +1381,8 @@ fn says_while_the_wait_lasts(
             lines: Some(the_lines),
             lines_about_the_step: words,
         },
+        // A step this control stops leaves nothing for a sweep, and no control of this file runs one.
+        None,
     ))
     .expect("the runtime")
     .expect("the wait answers");

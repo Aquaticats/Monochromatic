@@ -41,9 +41,18 @@ use std::time::Duration;
 pub const PHASE_SIGNAL_VARIABLE: &str = "CLI_GIT_TEST_ONLY_PHASE_SIGNAL";
 
 /// Poll interval while paused.
-use crate::service::wait_ceilings::PHASE_PATIENCE;
-
 const RELEASE_POLL: Duration = Duration::from_millis(20);
+
+/// The longest a test marker's wait for its release file lasts:
+///  the call that waits stands in the release executable
+///  and the read of the variable does not
+///  (`foundation/test_only_switches.rs` answers nothing for it in a build without the `test-only-switches` feature),
+///  so no release build ever waits here.
+/// Five minutes is the longest any test may run (`.config/nextest.toml`:
+/// a test is stopped after
+///  `slow-timeout` 60 s times `terminate-after` 5),
+/// so the marker never outlives the control that armed it.
+pub const PHASE_PATIENCE: Duration = Duration::from_secs(5 * 60);
 
 /// What:
 ///  One phase a marker can name.
