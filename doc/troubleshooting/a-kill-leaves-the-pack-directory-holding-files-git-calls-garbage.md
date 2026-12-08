@@ -188,15 +188,24 @@ and on the planted state it exited 128 here.
 
 ## What this means for the fault controls
 
-`assert_nothing_left` (`package/git-policy/cli/src/native/binary/binary_commit_tests.rs`) reads
-`git count-objects -v` at the end of `verify_recovery_with`
-(`package/git-policy/cli/src/native/binary/binary_fault_support.rs:398`).
+`assert_nothing_left` (`package/git-policy/cli/src/binary/binary_commit_tests.rs`) reads
+`git count-objects -v` at the end of `verify_recovery_with_the_packs_before`
+(`package/git-policy/cli/src/binary/binary_fault_support.rs`:
+its `assert` is the read).
 Until 2026-12-07 it failed on any count above zero,
 so a kill that landed inside Git's own packing failed a control that had already proved the repository recovers:
 the next command,
 the branch's commits,
 `git fsck`,
 a further staged file and a further commit all passed before that line was reached.
+Two of them read the count for two scopes since 2026-12-08.
+`assert_nothing_left`,
+which the eighty callers that plant no fault use,
+requires `garbage: 0` and excuses no name:
+a repository with a commit landed and no fault has no writer a fault could have cut.
+`assert_nothing_left_with_the_packs_before`,
+the sweeps' read,
+is the one that excuses the names above.
 
 The read sets aside the shapes this page lists,
 taken from Git's source,
@@ -228,24 +237,58 @@ which each caller reads as `packs_a_directory_holds_complete` (`binary_commit_te
   `fault_trace::a_service_killed_at_each_rename`,
   case 1 of 12,
   counted `pack-9a74….pack` with no `.idx` where   the listing had held the pack whole.
-- a pack with no index that the earlier listing never held complete is a new pack,
-  which either a repack's install or this wrapper's own commit writer leaves,
+- a pack with no index whose checksum also stands under a repack's own temporary name,
+  `.tmp-<pid>-pack-<checksum><ext>`,
+  is the pack that repack was installing:
+  it renames the pack into place before its index,
+  and this wrapper's own writer never writes a `.tmp-<pid>-pack-` name
+  (`commit_objects_pack.rs` writes `tmp-<name>`),
+  so that shape proves Git wrote the pack.
+  The read sets it aside and says so,
+  and one whole run met it twice:
+  `fault_trace::a_service_killed_at_each_renameat2`,
+  case 2 of 5,
+  and its `..._ftruncate`,
+  case 4 of 4.
+- a pack with no index that neither of those describes is a new pack nothing here wrote,
   and the read reports it with those words.
-- a caller that passes no listing,
-  which is `assert_nothing_left` and every control that only ever lands a   commit,
-  sets nothing of that shape aside,
-  so a lone pack fails it.
+- a caller that passes no listing sets nothing of that shape aside,
+  so a lone pack fails it,
+  and that is the sweeps' read with an empty listing rather than the strict read below.
 
-The sweep that kills at each `renameat2` aims at that second window,
+The sweep that kills at each `renameat2` aims at that last window,
 so `a_new_pack_with_no_index_is_reported_when_no_listing_is_given` and the fifth shape of
 `a_leftover_the_wrapper_owns_is_still_reported` hold it,
+`a_new_pack_a_repack_was_installing_is_not_a_leftover` holds the repack's own window,
 and `a_pack_a_fault_had_installed_whole_is_left_alone_when_its_index_goes` holds the first.
+
+A writer alive at the read is waited for,
+not judged.
+The sweeps' recovery runs commands with `run_unsettled`,
+so the service those start can still be packing when the last read comes:
+its repack renames a pack before its index and takes the multi-pack-index lock while it works,
+and a count taken then names files the next instant's listing no longer holds.
+`read_the_pack_directory` (`binary_commit_tests.rs`) therefore reads the pack directory before the count and after it,
+and looks again while the two disagree,
+for twenty seconds at most;
+a directory that still moves at the bound is judged once more and its failure carries the line
+`the pack directory changed while the count ran and still changed after …`,
+so a reader knows a writer was alive.
+Before 2026-12-08 the count and the listing were two instants and disagreed in every red of that day.
 
 The limit this comes with:
 a Git whose temporary names change makes the read count them again,
 and the controls stay red until the name table in `binary_commit_tests.rs` is brought to that Git's source.
 Nothing detects that change by itself,
 which is why the table names the file and line of each shape.
+
+## The paths this page names, and the level the crate lost
+
+Every path here was written while the crate's sources stood under `package/git-policy/cli/src/native/`.
+On 2026-12-08 that level was taken out (`9741d0e94d`),
+so `src/native/binary/binary_commit_tests.rs` is now `src/binary/binary_commit_tests.rs`,
+and the citations above were re-pointed the same day.
+A measurement this page records from before the move keeps the text it was written with.
 
 ## The record this stands beside
 
