@@ -187,9 +187,67 @@ fn the_line_the_merge_kept_it_with(said: &str) -> Option<String> {
 /// const record = theProcessTheMergeNamed(said); // '<ppid> <lstart> <command line>' | undefined
 /// ```
 fn the_process_the_merge_named(said: &str) -> Option<String> {
+    // What: the line the merge kept the worktree with, or nothing when it printed none.
+    // Why:  a merge that kept the worktree itself says so on a line of its own, and a merge that handed the removal
+    //       over printed a line about it that names no process at all.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const line = theLineTheMergeKeptItWith(said);
+    // if (line === undefined) return undefined;
+    // ```
     let line: String = the_line_the_merge_kept_it_with(said)?;
-    let after: &str = line.split("process ").nth(1)?;
+    // What: the record of the first process that line names.
+    // Why:  the line names the process, and the record adds its parent, its start and its whole command line.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return theProcessNamedIn(line);
+    // ```
+    return the_process_named_in(line.as_str());
+}
+
+/// What:
+///  The record `ps` prints for the first process a text names,
+///  or nothing when the text names no process or the process had gone by then.
+/// Why:
+///   A kept worktree's reason names the process that kept it,
+///  and the product says that reason in two places:
+///  on the merge's own line when the merge kept the worktree,
+///  and in the repository's record when the service kept it.
+///  So this reading takes the text the reason stands in and never the merge's line alone.
+///  `ps` names a process that has ended by answering nonzero,
+///  which is why an empty answer is not a failure here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = theProcessNamedIn(text); // '<ppid> <lstart> <command line>' | undefined
+/// ```
+fn the_process_named_in(text: &str) -> Option<String> {
+    // What: the text after its first `process `, which is where the reason names the process's number.
+    // Why:  the words name the number first and everything else about the process after it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const after = text.split('process ')[1];
+    // if (after === undefined) return undefined;
+    // ```
+    let after: &str = text.split("process ").nth(1)?;
+    // What: the number itself, which is the text up to the first space.
+    // Why:  a number is what `ps` is asked about, and a word that is no number names no process here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pid = after.trim().split(/\s+/)[0];
+    // ```
     let pid: &str = after.split_whitespace().next()?;
+    // What: every character of that word is a decimal digit, and the word is not empty.
+    // Why:  `ps --pid` reads a word that is no number as a question about another process table.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (pid === '' || !/^[0-9]+$/.test(pid)) return undefined;
+    // ```
     if pid.is_empty()
         || !pid
             .chars()
@@ -197,16 +255,52 @@ fn the_process_the_merge_named(said: &str) -> Option<String> {
     {
         return None;
     }
+    // What: the command `ps` is asked to run, holding the fields this control compares.
+    // Why:  the parent and the start are what tells one `sshd` from another, and the command line names the program.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = ['ps', '--pid', pid, '--format', 'ppid=,lstart=,args='];
+    // ```
     let mut command: Command = Command::new("ps");
     command.args(["--pid", pid, "--format", "ppid=,lstart=,args="]);
+    // What: the answer `ps` gave within this control's ceiling, or nothing when the bound passed.
+    // Why:  a `ps` that never answered must not hold the control, and a process that has ended answers nonzero.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = outputOfWithinBound(command, PROCESS_RECORD_CEILING);
+    // if (output === undefined) return undefined;
+    // ```
     let output: std::process::Output =
         output_of_within_bound(&mut command, PROCESS_RECORD_CEILING).ok()?;
+    // What: `ps` answers nonzero for a process that has ended.
+    // Why:  an ended process is the usual state of the reason a whole run recorded, and not a failure here.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (output.status !== 0) return undefined;
+    // ```
     if !output.status.success() {
         return None;
     }
+    // What: the bytes `ps` wrote, read as text, trimmed.
+    // Why:  the bytes may hold anything a program's command line holds, and only the fields are wanted.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const recorded = output.stdout.toString('utf8').trim();
+    // ```
     let recorded: String = String::from_utf8_lossy(output.stdout.as_slice())
         .trim()
         .to_string();
+    // What: the text when `ps` named anything, and nothing when it named nothing.
+    // Why:  `ps` given a process number that has gone answers success and writes no line.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return recorded === '' ? undefined : recorded;
+    // ```
     return (!recorded.is_empty()).then_some(recorded);
 }
 
@@ -250,6 +344,207 @@ fn the_merge_kept_it_for_a_process_it_could_not_see_into(said: &str) -> bool {
     return KEPT_FOR_A_PROCESS_IT_COULD_NOT_SEE
         .iter()
         .any(|part| return line.contains(part));
+}
+
+/// What:
+///  The records this repository holds of worktrees a removal kept,
+///  each as the text the next command of the repository shows.
+/// Why:
+///   A landing merge hands a landed worktree's removal to the commit service and returns,
+///  so a removal the service kept names its reason in that record
+///  and never on the merge's own standard error
+///  (`worktree_kept_notices.rs`,
+///  the notice that sends a person to the record).
+///  The folder is the one every record of this repository lives in,
+///  which is the listing this control's own failure prints,
+///  because the name one record takes is made by `record_name`, which the library keeps to itself.
+///  The fixture this control makes holds one linked worktree,
+///  so the listing names the worktree the waiting removal was about and no other.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const recorded = theRecordsOfKeptWorktrees(scene); // string[]
+/// ```
+fn the_records_of_kept_worktrees(scene: &HeldScene) -> Vec<String> {
+    // What: the folder this repository's kept-worktree records live in.
+    // Why:  the notice's own reader of kept names spells it, so this reading visits the folder the product wrote to.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const directory = keptNoticeDirectory(scene.common);
+    // ```
+    let directory: PathBuf =
+        git_policy_cli::worktree::worktree_kept_notices::kept_notice_directory(scene.common.as_path());
+    // What: one text per record the folder holds, and none when the folder is not there at all.
+    // Why:  a repository that recorded nothing kept no worktree, and a folder that is not there is that state.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const recorded: string[] = readDir(directory)
+    //   .flatMap((entry) => readTextFile(entry.path()) ?? [])
+    //   .filter((text) => text !== undefined);
+    // ```
+    return match std::fs::read_dir(directory.as_path()) {
+        Ok(listing) => listing
+            .flatten()
+            .filter_map(|entry| return std::fs::read_to_string(entry.path()).ok())
+            .collect(),
+        Err(_unreadable) => Vec::new(),
+    };
+}
+
+/// What:
+///  Whether the reason a landed sweep kept this worktree,
+///  in either of the two places the product says it,
+///  names a process of this account that the kernel hides.
+/// Why:
+///   Two whole runs of 2026-12-08 were red here on a state the product answers on purpose:
+///  the merge handed the removal over and printed a line that names no reason,
+///  and the service then kept the worktree and wrote the reason into the repository's record.
+///  A control that asks the merge's own standard error alone accepts that decision only when the merge itself made it,
+///  and the product's hand-over line sends a person to the record for the reason.
+///  The record is read for the one reason this control accepts and for no other:
+///  a worktree kept for a lock, for an ignored file or for a process really working there is still this control's failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const keptByAnUnseenProcess = (said: string, recorded: string[]): boolean => theMergeKeptItForAProcessItCouldNotSeeInto(said) || recorded.some((text) => KEPT_FOR_A_PROCESS_IT_COULD_NOT_SEE.some((part) => text.includes(part)));
+/// ```
+fn the_kept_reason_names_a_process_the_kernel_hides(
+    said: &str,
+    recorded: &[String],
+) -> bool {
+    // What: the decision the control made until now: the merge's own line, when the merge itself kept the worktree.
+    // Why:  a merge that kept it says so on a line of its own, and that line is the first place the reason stands.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (theMergeKeptItForAProcessItCouldNotSeeInto(said)) return true;
+    // ```
+    if the_merge_kept_it_for_a_process_it_could_not_see_into(said) {
+        return true;
+    }
+    // What: `recorded` is handed here and read by nothing yet: this is the decision the control had before this round.
+    // Why:  the record is the place a handed-over removal says its reason, and this reading does not look there yet,
+    //       which is the red the deterministic control below keeps by name.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // void recorded; // the record is not read by this decision yet
+    // ```
+    let _not_read_by_this_decision: &[String] = recorded;
+    return false;
+}
+
+/// The line a landing merge prints when it hands a landed worktree's removal to the commit service,
+/// built the way the producer builds it
+/// (`worktree_landed_sweep_notice.rs`, its `handed_over` line)
+/// with this control's own paths,
+/// and holding no reason why the worktree would stand.
+/// Why:
+///  This is the reading two whole runs of 2026-12-08 met: the merge's own answer about a handed-over removal,
+///  which names where the outcome is read and never why the worktree stayed.
+const THE_LINE_A_MERGE_HANDS_A_REMOVAL_OVER_WITH: &str = "monochromatic-git-policy-cli: handed the removal of the worktree /a-fixture/linked to the commit service, though its branch refs/heads/feature is now on main: removing it is Git's own reading of every tracked file there, and no merge waits for that. The branch stays. What became of it is the record /a-fixture/repo/.git/monochromatic-git-policy-cli/work carries the record subvolume-delete-3efd90824bb0468ca1c0431224bcaa03f52d2c40-958552f9ff61507f: `done` under it means the worktree is gone, and `failed` means it was kept, with the reason on your next command's standard error. If nothing there is yours and you want it gone now, `git worktree remove -- /a-fixture/linked` removes it.";
+
+/// The words a repository's record holds when a service kept the worktree for a process of this account whose working
+/// folder the kernel refuses,
+/// which the producer writes (`worktree_process_inside_answers.rs`, its `Unreadable` arm)
+/// and which a whole run of 2026-12-08 recorded.
+/// Why:
+///  This is the one reason this control accepts a kept worktree for, and a record holding it proves the product decided
+///  the state nothing of the repository decided.
+const THE_REASON_A_RECORD_HOLDS_FOR_A_PROCESS_THE_KERNEL_HIDES: &str = "process 4242 (which the kernel no longer shows, having ended) belongs to this account, and hides its working folder, so the kernel refuses this account every answer that would say where it stands: its working folder, its root, the program it runs, the files it holds open and its mount namespace. Nothing the kernel still answers about it shows it outside this worktree, and nothing shows it started before this worktree was made, so it may be working in it. What the kernel does answer is what it runs and when it started, and `ps --pid 4242 --format lstart=,args=` shows both to a person. End that program and run the command again; unlocking the screen ends the screen locker";
+
+/// The words a repository's record holds when a service kept the worktree for a process that really works in it,
+/// which the producer writes (`worktree_process_inside_answers.rs`, its `Inside` arm)
+/// and which is a reason this control must still refuse.
+/// Why:
+///  The table of processes a whole run shares holds every other control's children,
+///  so a process really working in the worktree is the repository's own answer and this control's failure.
+const THE_REASON_A_RECORD_HOLDS_FOR_A_PROCESS_WORKING_THERE: &str = "process 4242 is working in it";
+
+/// What:
+///  The decision over the texts a kept worktree's reason stands in,
+///  fed the reading a whole run really met,
+///  the same record with another keep reason,
+///  and no record at all.
+/// Why:
+///   Two whole runs of 2026-12-08 were red on a worktree the service kept for a process the kernel hides,
+///  because the merge's own standard error held the hand-over line and the reason stood in the repository's record.
+///  The three readings are handed to the decision here, with no repository and no process of the machine behind them,
+///  so the answer this control must give is shown whatever the machine's process table holds.
+#[test]
+fn a_kept_reason_is_accepted_only_for_a_process_the_kernel_hides() {
+    // What: the reason a product's record holds for a process whose working folder the kernel refuses.
+    // Why:  a real whole run recorded this sentence, and this control accepts it wherever it stands.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const recorded: string[] = [THE_REASON_A_RECORD_HOLDS_FOR_A_PROCESS_THE_KERNEL_HIDES];
+    // ```
+    let recorded: Vec<String> = vec![String::from(
+        THE_REASON_A_RECORD_HOLDS_FOR_A_PROCESS_THE_KERNEL_HIDES,
+    )];
+    // What: the decision over the merge's hand-over line and that record.
+    // Why:  this is the reading two whole runs of 2026-12-08 met, and the state the product decided is accepted.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(theKeptReasonNamesAProcessTheKernelHides(THE_LINE_A_MERGE_HANDS_A_REMOVAL_OVER_WITH, recorded));
+    // ```
+    assert!(
+        the_kept_reason_names_a_process_the_kernel_hides(
+            THE_LINE_A_MERGE_HANDS_A_REMOVAL_OVER_WITH,
+            recorded.as_slice()
+        ),
+        "the reason a record holds for a process the kernel hides is the decision this control accepts, read from the record: {recorded:?}"
+    );
+    // What: the same record with the reason a service gives for a process that really works in the worktree.
+    // Why:  that state is the repository's own answer, and a control that took it would pass a removal nobody should make.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const another: string[] = [THE_REASON_A_RECORD_HOLDS_FOR_A_PROCESS_WORKING_THERE];
+    // ```
+    let another: Vec<String> = vec![String::from(
+        THE_REASON_A_RECORD_HOLDS_FOR_A_PROCESS_WORKING_THERE,
+    )];
+    // What: the decision over the same hand-over line and that record.
+    // Why:  no part of the accepted constant stands in it, so the control refuses it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(!theKeptReasonNamesAProcessTheKernelHides(THE_LINE_A_MERGE_HANDS_A_REMOVAL_OVER_WITH, another));
+    // ```
+    assert!(
+        !the_kept_reason_names_a_process_the_kernel_hides(
+            THE_LINE_A_MERGE_HANDS_A_REMOVAL_OVER_WITH,
+            another.as_slice()
+        ),
+        "a worktree kept for a process really working in it keeps failing this control: {another:?}"
+    );
+    // What: no record at all.
+    // Why:  a hand-over that recorded nothing proves nothing about the worktree, so the control refuses it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const none: string[] = [];
+    // ```
+    let none: Vec<String> = Vec::new();
+    // What: the decision over the same hand-over line and no record.
+    // Why:  the merge's line names no reason, so nothing proves the worktree may stay.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // assert(!theKeptReasonNamesAProcessTheKernelHides(THE_LINE_A_MERGE_HANDS_A_REMOVAL_OVER_WITH, none));
+    // ```
+    assert!(
+        !the_kept_reason_names_a_process_the_kernel_hides(
+            THE_LINE_A_MERGE_HANDS_A_REMOVAL_OVER_WITH,
+            none.as_slice()
+        ),
+        "a hand-over that recorded nothing is refused, because nothing proves the worktree may stay"
+    );
 }
 
 /// What one fixture holds:
@@ -1520,26 +1815,76 @@ fn the_landing_merge_control(
     let kept: bool = match waited {
         Ok(()) => false,
         Err(why) => {
+            // What: the records this repository holds of worktrees a removal kept, which is the second place the
+            //       product says why a worktree stood.
+            // Why:  the merge hands a landed removal to the commit service and returns, so the reason the service kept
+            //       the worktree is written there and never on the merge's own line
+            //       (`worktree_landed_sweep_notice.rs`, the hand-over line).
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const recorded = theRecordsOfKeptWorktrees(scene);
+            // ```
+            let recorded: Vec<String> = the_records_of_kept_worktrees(scene);
             // What: the same two checks `if kept` makes below, run before the state is accepted: the merge kept the
-            //       worktree, and it is still there with its registration.
+            //       worktree for the one reason this control accepts, wherever the product said it, and it is still
+            //       there with its registration.
             // Why:  a control that accepted a missing worktree here would pass a removal it never saw removed.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // assert(theKeptReasonNamesAProcessTheKernelHides(said, recorded), `...: ${why}`);
+            // ```
             assert!(
-                the_merge_kept_it_for_a_process_it_could_not_see_into(said.as_str()),
+                the_kept_reason_names_a_process_the_kernel_hides(said.as_str(), recorded.as_slice()),
                 "the worktree stood and the merge kept it for a reason this control does not accept: {why}"
             );
             assert!(
                 scene.linked.exists() && scene.common.join(LINKED_REGISTRATION).exists(),
                 "a worktree the merge kept stands with its registration: {said}"
             );
+            // What: the line the merge kept the worktree with, when it printed one at all.
+            // Why:  a merge that kept the worktree itself says the reason on its own line, and a merge that handed the
+            //       removal over printed a line that names no reason.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const mergeLine = theLineTheMergeKeptItWith(said);
+            // ```
+            let merge_line: Option<String> = the_line_the_merge_kept_it_with(said.as_str());
+            // What: where this control read the reason, and the words it read there.
+            // Why:  the trace a reader of a whole run compares is made of these lines, and the red runs of 2026-12-08
+            //       printed the hand-over line here, which named no reason at all.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const [place, reason] = mergeLine !== undefined
+            //   ? ["the merge's own standard error", mergeLine]
+            //   : ["the record this repository made of the kept worktree", recorded.join(' ')];
+            // ```
+            let (place, reason): (&str, String) = match merge_line {
+                Some(line) => ("the merge's own standard error", line),
+                None => (
+                    "the record this repository made of the kept worktree",
+                    recorded.join(" "),
+                ),
+            };
+            // What: the place and the words the decision above accepted, printed for the reader of a whole run.
+            // Why:  a failure says the same in its own sentence, and a passing run prints nothing about a state that
+            //       was not its subject unless this line says so.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // eprintln(`[handed-over-removal] the merge kept the worktree, and the reason this control accepted stands in ${place}: ${reason}`);
+            // ```
             eprintln!(
-                "[handed-over-removal] the merge kept the worktree and named the process it could not see into: {}",
-                the_line_the_merge_kept_it_with(said.as_str()).unwrap_or_default()
+                "[handed-over-removal] the merge kept the worktree, and the reason this control accepted stands in {place}: {reason}"
             );
-            // The process the line names, read while this control still has it: a later reader of a whole run compares
-            // this record with the line, and neither says whose the process is.
+            // The process the reason names, read while this control still has it: a later reader of a whole run compares
+            // this record with those words, and neither says whose the process is.
             eprintln!(
                 "[handed-over-removal] that process: {}",
-                the_process_the_merge_named(said.as_str())
+                the_process_named_in(reason.as_str())
                     .unwrap_or_else(|| return String::from("it had gone when this reading asked"))
             );
             true
