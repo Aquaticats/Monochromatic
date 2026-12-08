@@ -214,7 +214,7 @@ Measured with this branch's reading and `main`'s at `78765d701d` reading the sam
   17 release files are placed by a planning row whose file stands where they stand,
   11 by a decided row whose file stands where they stand,
   and four are placed by their own decided row at their path where the split rule over every module had overruled it;
-- 196 files change the crate round 5 counts them in:
+- 191 files change the crate round 5 counts them in:
   182 from no placement into a crate,
   6 from the program to no placement,
   2 from the program into a library,
