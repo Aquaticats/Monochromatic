@@ -166,6 +166,32 @@ const BYTE_TESTS_FOLDER = 'reading_the_bytes';
 const BYTE_TESTS_MODULE = 'the_bytes_of_a_line';
 
 /**
+ The file the crate's published names stand in, which round 8 reads a published name's one line against.
+ */
+const PUBLISHED_NAMES_PATH = 'package/git-policy/cli/src/source_guard/items_nameable_from_outside_release.txt';
+
+/**
+ The module path the fixture's published name is listed under: the module of the file that declares it, read from the
+ crate's library root, which a fixture with no `lib.rs` reads as its whole source root.
+ */
+const PUBLISHED_NAME_MODULE_PATH = `${PROGRAM_GROUP}::${PLACED_PROGRAM_FOLDER}::${PLACED_PROGRAM_MODULE}`;
+
+/**
+ The fixture's list of published names: the one name a release publishes out of the module beside it, kept as one line that
+ calls the shared byte test.
+
+ The list is what round 8 excuses a declaration by, so the fixture holds one: a fixture that excused nothing would prove
+ exit 0 on a tree short of the plan's end, which keeps three published names as one-line calls.
+ */
+const FIXTURE_PUBLISHED_NAMES = `# The names another crate can reach, which this release publishes.\n${PUBLISHED_NAME_MODULE_PATH} fn is_slash\n`;
+
+/**
+ The name of the module a case writes into the program crate's `src` while the placement gives it to a lifted library, which
+ is the state of a tree before that library's lift.
+ */
+const TRANSIT_MODULE = 'a_holder_of_a_file';
+
+/**
  The name of the module that holds step 2's and step 4's named shapes, which rounds 1 and 4 read them from.
  */
 const SHAPES_MODULE = 'the_shapes_of_a_command';
@@ -659,8 +685,10 @@ pub fn from_variables(
     };
 }
 
-/// The copy of a file that never overwrites one.
-pub fn copy_file_exclusive() {}
+/// The copy of a file that never overwrites one, which step 2 gives the error type the plan names.
+pub fn copy_file_exclusive() -> Result<(), std::io::Error> {
+    return Ok(());
+}
 
 /// The rename that refuses to replace what stands at the destination.
 pub fn rename_noreplace() {}
@@ -673,6 +701,14 @@ pub fn push_hint_field() {}
 
 /// The facts a worktree command states.
 pub mod worktree_command_facts {}
+
+/// The action a caller builds to run after a stopped step, which is step 4's fifth call change.
+pub trait AfterTheStop {
+    fn after_the_stop(&self);
+}
+
+/// The watcher of a stopped step, which takes the action its caller builds.
+pub fn watch(waiting_for: String, after_the_stop: Option<&dyn AfterTheStop>) {}
 `;
 
 /**
@@ -696,6 +732,11 @@ pub fn version() -> u8 {
 /// The controls of this module, named here because a sidecar follows its subject.
 #[path = "one_module_tests.rs"]
 mod one_module_tests;
+
+/// The published name the release keeps, as one line that calls the shared byte test, which the plan excuses.
+pub fn is_slash(byte: &u8) -> bool {
+    return crate::${BYTE_TESTS_GROUP}::${BYTE_TESTS_FOLDER}::${BYTE_TESTS_MODULE}::is_slash(byte);
+}
 `;
 
 /**
@@ -851,6 +892,18 @@ pub const ASKED: u8 = 1;
 `;
 
 /**
+ The binstall metadata step 11 keeps in the program's manifest, which a case takes away to show that the reading finds it
+ gone.
+
+ It is a table of the manifest rather than a line, because a reading that asked for the word `binstall` anywhere in the file
+ would read a comment about it as the table itself.
+ */
+const FIXTURE_BINSTALL_SECTION = `[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/v{ version }/{ name }-{ target }-v{ version }.tar.gz"
+
+`;
+
+/**
  The fixture's program manifest: the sections step 11 keeps, a line for each lifted library a program file names, and no
  line for a crate only a lifted library's file names.
  */
@@ -865,7 +918,7 @@ path = "src/main.rs"
 ${FIXTURE_TEST_TARGETS.map(function testTarget(path, index) {
   return `[[test]]\nname = "test_target_${String(index,)}"\npath = "${path}"\n`;
 },).join('\n',)}
-[dependencies]
+${FIXTURE_BINSTALL_SECTION}[dependencies]
 serde = "1"
 monochromatic-${VERSION_LIBRARY} = "=0.0.0"
 
@@ -975,6 +1028,57 @@ function liftedLibraryRoot({ library, }: {
 }
 
 /**
+ One lifted package's manifest, which step 10 gives a path dependency pinned to one version for every library crate its
+ files name, and which names no crate of the program.
+
+ The version-bump library's file names the parallel-work library's crate, so its manifest owes that crate an entry; every
+ other package's files name their own crate alone.
+
+ @param library - the library whose manifest this is
+
+ @returns the manifest's whole text
+ */
+function liftedLibraryManifest({ library, }: {
+  readonly library: string;
+},): string {
+  /**
+   The dependency the library's files owe an entry for, and no entry for a package whose files name no other library.
+   */
+  const dependencies = library === VERSION_LIBRARY
+    ? `\n[dependencies]\nmonochromatic-${PARALLEL_LIBRARY} = { path = "../../${PARALLEL_LIBRARY}/core-rust", version = `
+      + `"=0.0.0" }\n`
+    : '';
+  return `[package]\nname = "monochromatic-${library}"\nversion = "0.0.0"\n${dependencies}`;
+}
+
+/**
+ One lifted package's page, whose first paragraph step 10 asks to be the library's job line.
+
+ @param library - the library whose page this is
+
+ @returns the page's whole text
+ */
+function liftedLibraryReadme({ library, }: {
+  readonly library: string;
+},): string {
+  return `# monochromatic-${library}\n\nThe job the ${library} library does, in one paragraph.\n`;
+}
+
+/**
+ One lifted package's task file, which step 10 asks for like a sibling package's.
+
+ @param library - the library whose task file this is
+
+ @returns the file's whole text
+ */
+function liftedLibraryMise({ library, }: {
+  readonly library: string;
+},): string {
+  return `[tasks.lint]\ndescription = "cargo check the monochromatic-${library} crate (no codegen)"\n`
+    + 'run = "cargo check"\n';
+}
+
+/**
  The path one lifted package's manifest stands at.
 
  @param library - the library whose package it is
@@ -1064,6 +1168,10 @@ function fixtureFiles(): readonly FixtureFile[] {
       text: FIXTURE_PROGRAM_MAIN,
     },
     {
+      path: PUBLISHED_NAMES_PATH,
+      text: FIXTURE_PUBLISHED_NAMES,
+    },
+    {
       path: `package/git-policy/cli/src/${PROGRAM_GROUP}/${PLACED_PROGRAM_FOLDER}/${PLACED_PROGRAM_MODULE}.rs`,
       text: FIXTURE_PROGRAM_SOURCE,
     },
@@ -1137,7 +1245,15 @@ function fixtureFiles(): readonly FixtureFile[] {
       return [
         {
           path: liftedLibraryManifestPath({ library, },),
-          text: `[package]\nname = "monochromatic-${library}"\nversion = "0.0.0"\n`,
+          text: liftedLibraryManifest({ library, },),
+        },
+        {
+          path: `package/${library}/core-rust/README.md`,
+          text: liftedLibraryReadme({ library, },),
+        },
+        {
+          path: `package/${library}/core-rust/mise.toml`,
+          text: liftedLibraryMise({ library, },),
         },
         {
           path: liftedLibraryRootPath({ library, },),
@@ -1224,6 +1340,11 @@ use crate::LIFTED;
 /// One program this module starts.
 pub fn starting_a_program() -> u8 {
     return LIFTED;
+}
+
+/// The library's own copy of one byte test, which the plan lets a lifted library keep.
+pub fn is_space(byte: &u8) -> bool {
+    return *byte == b' ';
 }
 `,
     },
@@ -1474,6 +1595,19 @@ function overTheBudget(): string {
 }
 
 /**
+ The fixture's program manifest without the binstall metadata step 11 keeps, which a case plants to show that the reading
+ finds the table's absence.
+
+ @returns the manifest's whole text
+ */
+function programManifestWithoutBinstall(): string {
+  return FIXTURE_PROGRAM_MANIFEST.replace(
+    FIXTURE_BINSTALL_SECTION,
+    '',
+  );
+}
+
+/**
  The thirteen faults, one for each round of the order.
 
  Two of them are round 5's, because that line counts two kinds of use a library file may write, and each is planted in a
@@ -1537,7 +1671,7 @@ const PLANTED_FAULTS: readonly PlantedFault[] = [
   {
     round: 5,
     breaks: 'a file the placing gives a lifted library names the program',
-    red: [5,],
+    red: [5, 11,],
     async plant(root) {
       await writeFixtureFile({
         root,
@@ -1564,7 +1698,7 @@ pub fn total_memory() -> u64 {
   {
     round: 5,
     breaks: 'a file the placing gives a lifted library names a library the order puts below its own',
-    red: [5,],
+    red: [5, 11,],
     async plant(root) {
       await writeFixtureFile({
         root,
@@ -1681,6 +1815,158 @@ pub fn version_of_a_dependency() -> u8 {
       },);
     },
   },
+  {
+    round: 1,
+    breaks: 'one of step 2\'s names stands only in a comment, so no line of the code declares it',
+    red: [1,],
+    async plant(root) {
+      await writeFixtureFile({
+        root,
+        path: `package/git-policy/cli/src/${PROGRAM_GROUP}/${PLACED_PROGRAM_FOLDER}/${SHAPES_MODULE}.rs`,
+        text: FIXTURE_SHAPES_SOURCE.replace(
+          'pub mod worktree_command_facts {}',
+          '// worktree_command_facts is not declared here any more: this line only spells the name.',
+        ),
+      },);
+    },
+  },
+  {
+    round: 4,
+    breaks: 'the after-stop action the caller builds is renamed',
+    red: [4,],
+    async plant(root) {
+      await writeFixtureFile({
+        root,
+        path: `package/git-policy/cli/src/${PROGRAM_GROUP}/${PLACED_PROGRAM_FOLDER}/${SHAPES_MODULE}.rs`,
+        text: FIXTURE_SHAPES_SOURCE.replaceAll('AfterTheStop', 'AfterStopX',)
+          .replaceAll('after_the_stop', 'after_stop_x',),
+      },);
+    },
+  },
+  {
+    round: 5,
+    breaks: 'a lifted file names a module of the program through its own crate root',
+    red: [5,],
+    async plant(root) {
+      await writeFixtureFile({
+        root,
+        path: liftedLibraryFilePath({
+          library: PACKAGES_LIBRARY,
+          folder: PACKAGES_LIBRARY_FOLDER,
+          module: PACKAGES_LIBRARY_MODULE,
+        },),
+        text: `//! The module the packages library's package holds.
+
+use crate::${PROGRAM_GROUP}::${PLACED_PROGRAM_FOLDER}::${PLACED_PROGRAM_MODULE}::ONE;
+
+/// One package this module relinks.
+pub fn relinking_a_package() -> u8 {
+    return ONE;
+}
+`,
+      },);
+    },
+  },
+  {
+    round: 10,
+    breaks: 'the test-folders library holds no README.md beside its manifest',
+    red: [10, 11,],
+    async plant(root) {
+      await rm(join(
+        root,
+        `package/${TEST_FOLDERS_LIBRARY}/core-rust`,
+        'README.md',
+      ),);
+    },
+  },
+  {
+    round: 11,
+    breaks: 'a library\'s manifest holds no path dependency pinned to one version for a crate its files name',
+    red: [11,],
+    async plant(root) {
+      await writeFixtureFile({
+        root,
+        path: liftedLibraryManifestPath({ library: VERSION_LIBRARY, },),
+        text: `[package]\nname = "monochromatic-${VERSION_LIBRARY}"\nversion = "0.0.0"\n`,
+      },);
+    },
+  },
+  {
+    round: 11,
+    breaks: 'a library\'s manifest depends on the program',
+    red: [5, 11,],
+    async plant(root) {
+      await writeFixtureFile({
+        root,
+        path: liftedLibraryManifestPath({ library: PACKAGES_LIBRARY, },),
+        text: `${liftedLibraryManifest({ library: PACKAGES_LIBRARY, },)}\n`
+          + '[dependencies.monochromatic-git-policy-cli]\npath = "../.."\n',
+      },);
+    },
+  },
+  {
+    round: 11,
+    breaks: 'a file of a lifted package writes the program crate\'s name',
+    red: [5, 11,],
+    async plant(root) {
+      await writeFixtureFile({
+        root,
+        path: liftedLibraryFilePath({
+          library: PACKAGES_LIBRARY,
+          folder: PACKAGES_LIBRARY_FOLDER,
+          module: PACKAGES_LIBRARY_MODULE,
+        },),
+        text: `//! The module the packages library's package holds.
+
+use monochromatic_git_policy_cli::${PROGRAM_GROUP}::${PLACED_PROGRAM_FOLDER}::${PLACED_PROGRAM_MODULE}::ONE;
+
+/// One package this module relinks.
+pub fn relinking_a_package() -> u8 {
+    return ONE;
+}
+`,
+      },);
+    },
+  },
+  {
+    round: 12,
+    breaks: 'a lift wrote a ledger folder of its own into its package',
+    red: [12,],
+    async plant(root) {
+      await writeFixtureFile({
+        root,
+        path: `package/${PROGRAMS_LIBRARY}/core-rust/src/source_guard/test_waits_not_yet_bounded/one_folder.txt`,
+        text: 'one_module.rs|thing|wait_with_output|a ledger nothing reads\n',
+      },);
+    },
+  },
+  {
+    round: 13,
+    breaks: 'the program\'s manifest lost the binstall metadata step 11 keeps',
+    red: [13,],
+    async plant(root) {
+      await writeFixtureFile({
+        root,
+        path: PROGRAM_MANIFEST,
+        text: programManifestWithoutBinstall(),
+      },);
+    },
+  },
+  {
+    round: 8,
+    breaks: 'a published name keeps a body of its own instead of one line that calls the shared test',
+    red: [8,],
+    async plant(root) {
+      await writeFixtureFile({
+        root,
+        path: `package/git-policy/cli/src/${PROGRAM_GROUP}/${PLACED_PROGRAM_FOLDER}/${PLACED_PROGRAM_MODULE}.rs`,
+        text: FIXTURE_PROGRAM_SOURCE.replace(
+          `return crate::${BYTE_TESTS_GROUP}::${BYTE_TESTS_FOLDER}::${BYTE_TESTS_MODULE}::is_slash(byte);`,
+          'return *byte == b\'/\';',
+        ),
+      },);
+    },
+  },
 ];
 
 /**
@@ -1718,7 +2004,7 @@ const CLOSED_GAPS: readonly PlantedFault[] = [
   {
     round: 7,
     breaks: 'a program file stands under a folder of the right name in the wrong group',
-    red: [7,],
+    red: [7, 8,],
     async plant(root) {
       await rm(join(
         root,
@@ -2206,7 +2492,8 @@ await describe({
         },);
         expect(notDone(readings,),).toEqual([],);
         expect(readings[11]?.done,).toBe(true,);
-        expect(readings[11]?.reason,).toBe('the ledger of unbounded waits is empty and its guard stands',);
+        expect(readings[11]?.reason,).toBe('the ledger of unbounded waits is empty and its guard stands; '
+          + 'it does not read whether the guard\'s scan reaches the lifted packages\' sources',);
       },
     },),
 
@@ -2278,6 +2565,92 @@ await describe({
           expect(readings[fault.round - 1]?.reason.length,).toBeGreaterThan(0,);
         },
       },);
+    },),
+
+    it({
+      name: 'round 8 reads done on a declaration that stands in a file the placing gives a lifted library, and names '
+        + 'the excuse',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The readings of a copy in which one file of the program crate's `src` is one the placing gives a lifted library,
+         which is the state of a tree before that library's lift: the plan lets such a file keep its own byte test.
+         */
+        const readings = await withPlantedTree({
+          name: 'split-left-round-8-library-site-',
+          plant: async function aLibrarySite(root) {
+            /**
+             The plan's placement data, with the row that gives one program file to a lifted library.
+             */
+            const data = JSON.parse(FIXTURE_PLACEMENTS,) as {
+              after_the_reformat: { placements: Record<string, readonly string[]> }
+            };
+            data.after_the_reformat.placements[TRANSIT_MODULE] = [
+              PROGRAMS_LIBRARY,
+              PROGRAMS_LIBRARY_FOLDER,
+              TRANSIT_MODULE,
+            ];
+            await writeFixtureFile({
+              root,
+              path: PLACEMENT_DATA,
+              text: `${JSON.stringify(
+                data,
+                undefined,
+                2,
+              )}\n`,
+            },);
+            await writeFixtureFile({
+              root,
+              path: `package/git-policy/cli/src/${OTHER_PROGRAM_GROUP}/${CHECK_FOLDER}/${TRANSIT_MODULE}.rs`,
+              text: `//! A file the placing gives a lifted library, whose own copy of one byte test the plan excuses.\n\n`
+                + `/// One copy of a byte test.\npub fn is_space(byte: &u8) -> bool {\n    return *byte == b' ';\n}\n`,
+            },);
+          },
+          read: readRounds,
+        },);
+        expect(readings[7]?.done,).toBe(true,);
+        expect(readings[7]?.reason,).toContain('declaration stands in a file the placement gives a library the split lifts',);
+      },
+    },),
+
+    it({
+      name: 'every line whose reading leaves a part of its round unread ends with that part named',
+      timeout: CASE_TIMEOUT_MS,
+      async fn() {
+        /**
+         The readings of an untouched copy, whose every line is the one the command prints.
+         */
+        const readings = await withPlantedTree({ name: 'split-left-unread-parts-', read: readRounds, },);
+        /**
+         The unread part each line ends with, by the round its line is.
+         */
+        const endings: readonly (readonly [number, string])[] = [
+          [1, 'it reads a declaration of each name and not where a moved item stands',],
+          [3, 'it does not read the index-item entries of the same lists, which no step of the plan names',],
+          [4, 'it does not read that the watcher\'s signature lost its lock ledger',],
+          [5, 'it does not read whether a lifted package builds without the program',],
+          [6, 'it does not read a pub use inside an index file',],
+          [9, 'it reads the allow lists and not the folders\' file lists, the uses/ links and the group summaries '
+            + 'themselves, which the folder rule reports',],
+          [10, 'it does not read whether the package builds, lints and passes its tests from its own manifest, nor '
+            + 'whether its README states its job without naming the wrapper',],
+          [11, 'it does not read whether the package builds, lints and passes its tests from its own manifest, nor '
+            + 'whether its README states its job without naming the wrapper',],
+          [12, 'it does not read whether the guard\'s scan reaches the lifted packages\' sources',],
+          [13, 'it does not read that the test target it finds is the one the built program\'s tests run in, nor what '
+            + 'the sections it finds hold',],
+        ];
+        for (const [round, ending,] of endings) {
+          expect([
+            round,
+            readings[round - 1]?.reason.trim()
+              .endsWith(ending,),
+          ],).toEqual([
+            round,
+            true,
+          ],);
+        }
+      },
     },),
 
     it({

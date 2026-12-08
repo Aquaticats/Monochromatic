@@ -279,14 +279,14 @@ mod tests;
 ///  so the statements this run makes are handed to it here,
 ///  once,
 ///  before it is asked anything
-///  (`crate::testing::the_statements_of_the_run`).
+///  (`monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_statements_of_the_run`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export function fixtureRoot(): string { theRunStatesThis(); return theLibrary.fixtureRoot(); }
 /// ```
 pub(crate) fn fixture_root() -> std::path::PathBuf {
-    crate::testing::the_statements_of_the_run::the_run_states_this();
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_statements_of_the_run::the_run_states_this();
     return the_librarys_fixture_root();
 }
 
@@ -297,14 +297,14 @@ pub(crate) fn fixture_root() -> std::path::PathBuf {
 ///  Every test of this crate makes its fixtures through this file,
 ///  and the library names no part of this program,
 ///  so this is where the run states what it was given
-///  (`crate::testing::the_statements_of_the_run`).
+///  (`monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_statements_of_the_run`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export function fixture(name: string): string { theRunStatesThis(); return theLibrary.fixture(name); }
 /// ```
 pub(crate) fn fixture(name: &str) -> std::path::PathBuf {
-    crate::testing::the_statements_of_the_run::the_run_states_this();
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_statements_of_the_run::the_run_states_this();
     return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture(name);
 }
 
@@ -322,6 +322,6 @@ pub(crate) fn fixture_with_prefix(
     prefix: &str,
     name: &str,
 ) -> std::path::PathBuf {
-    crate::testing::the_statements_of_the_run::the_run_states_this();
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::the_statements_of_the_run::the_run_states_this();
     return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture_with_prefix(prefix, name);
 }
