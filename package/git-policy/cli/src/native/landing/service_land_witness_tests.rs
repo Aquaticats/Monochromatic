@@ -390,6 +390,10 @@ fn conflicted_autostash(
         .expect("stdin")
         .write_all(lines.as_bytes())
         .expect("stages");
+    // What: the child is the `git update-index` this control started and fed on its standard input, so it is waited for
+    //       by `wait_within` under the crate's bound for one query of a control.
+    // Why: a `Command` handed whole to `output_of_within_bound` cannot be fed while it runs, and a child waited on with no
+    //      end would hold the control.
     assert!(
         wait_within(child, FIXTURE_GIT_BOUND)
             .expect("update-index ends")

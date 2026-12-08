@@ -128,6 +128,9 @@ fn holder_of(lock: &Path) -> std::process::Child {
 
 /// Ends a holder started by `holder_of`.
 fn release(mut child: std::process::Child) {
+    // What: the holder is this control's own child and is reaped by `wait_within` under a ceiling.
+    // Why: the `Command` below it is started with `spawn_owned` and not handed whole to a helper because the control writes
+    //      a file while that child runs, so a child waited on with no end would hold the control.
     child.kill().expect("the holder ends");
     wait_within(child, A_CHILD_ENDS_WITHIN).expect("reaped");
 }

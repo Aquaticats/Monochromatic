@@ -114,6 +114,9 @@ impl Drop for LetsGoOnEveryPath<'_> {
 /// The number of a process that has exited and been reaped,
 /// so nothing runs under it.
 fn dead_pid() -> i64 {
+    // What: the child is this control's own and is waited for by `wait_within`, which ends it at a ceiling, while the
+    //       probe below hands a program it builds to `output_of_within_bound` because it answers a `Command`.
+    // Why: a child waited on with no end would hold the control, and the number must name no process.
     let child = crate::testing::test_support::spawn_owned(&mut std::process::Command::new("true"))
         .expect("a short process");
     let pid: i64 = i64::from(child.id());

@@ -435,6 +435,9 @@ fn a_path_with_conflict_stages_is_left_alone() {
             .write_all(listing.as_bytes())
             .expect("the stages are fed");
     }
+    // What: the child is this control's own, so it is waited for by `wait_within` under a ceiling, while the queries of
+    //       `index_text` and `index_run` above build a `Command` each and are handed whole to `output_of_within_bound`.
+    // Why: a child waited on with no end would hold the control.
     assert!(
         wait_within(child, FIXTURE_GIT_BOUND)
             .expect("git ends")

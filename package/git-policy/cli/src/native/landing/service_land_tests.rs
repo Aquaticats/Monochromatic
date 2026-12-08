@@ -1066,6 +1066,9 @@ fn an_absent_pid_number_is_waited_for_and_changes_nothing() {
     let gone = crate::testing::test_support::spawn_owned(&mut std::process::Command::new("true"))
         .expect("a short process");
     let gone_pid: u32 = gone.id();
+    // What: the child is this control's own and is waited for by `wait_within` under a ceiling, while `git_with_index`
+    //       below hands a built `Command` to `output_of_within_bound`.
+    // Why: a child waited on with no end would hold the control.
     wait_within(gone, A_CHILD_ENDS_WITHIN).expect("it ends");
     std::fs::write(
         crate::transaction::recovery_files::lock_pid_path(world.repo.join(".git/index").as_path()),
