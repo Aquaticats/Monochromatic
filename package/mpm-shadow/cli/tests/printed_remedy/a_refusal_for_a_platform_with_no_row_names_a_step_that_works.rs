@@ -12,17 +12,15 @@
 //! (`src/toolchain/update_github_assets.rs`, the guard that answers a `-musl` platform no asset whose name says no `musl`),
 //! so every machine writes the same rows;
 //! and `src/toolchain/model_decode/the_artifacts_and_their_digests.rs` refuses a row keyed by any platform id but the
-//! four Linux ones,
-//! so no plan edit adds a platform.
+//! four Linux ones, so no plan edit adds a platform.
 //! The step this control requires is the one a stand-in release shows working:
 //! a version whose release carries a build the platform can take,
 //! written into the plan's request, gives that platform a row
 //! (`update_resolve_tests`, `a_pinned_version_whose_release_names_a_musl_build_gives_a_musl_platform_its_row`).
 //! A second step names no artifact row at all,
 //! which is what a platform a lock never records needs,
-//! and which the routes of `src/toolchain/install.rs` other than archive,
-//! bin-sourced,
-//! android-sdk and a `uv` wheel bootstrap take:
+//! and which the routes of `src/toolchain/install.rs` other than archive, bin-sourced, android-sdk and a `uv` wheel
+//! bootstrap take:
 //! they install from a package registry and read no artifact row.
 //!
 //! In TS you'd write (pseudocode):
@@ -82,7 +80,8 @@ fn message(error: &ToolchainError) -> String {
     return error.text();
 }
 
-/// The fixture's lock, parsed,
+/// The fixture's lock,
+/// parsed,
 /// with the tool it holds.
 fn the_tool() -> LockedTool {
     let parsed: ParsedLock =

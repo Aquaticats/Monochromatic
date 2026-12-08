@@ -536,12 +536,11 @@ or a Java major line such as `21`).
 
 - A downloaded tool is recorded for the four Linux platforms only
   (the repository's Linux-only stopgap).
-  A run on any other platform
-  (macOS,
+  Every other platform has no row for it:
+  macOS,
   Windows,
-  a Linux CPU outside those four)
-  has no row for a downloaded tool,
-  and `install` there prints the refusal that names the platform and the two steps:
+  and a Linux CPU those four do not name.
+  `install` there prints the refusal that names the platform and the two steps:
   a version whose release carries a build it can take,
   or an install that reads no artifact row.
 - Zig,

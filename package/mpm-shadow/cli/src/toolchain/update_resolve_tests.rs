@@ -744,7 +744,8 @@ fn chosen(
 /// section "Four choices from the read-only rounds of 2026-12-07 on open tasks",
 /// "`mpm-shadow`'s toolchain plan refuses a `musl` platform when no asset names `musl`")
 /// refuses the platform rather than guess from a name,
-/// so the key is left out, and what `install` answers for it is the refusal that names the platform and the two steps
+/// so the key is left out,
+/// and what `install` answers for it is the refusal that names the platform and the two steps
 /// that settle it.
 /// What the rule rests on is a glibc archive not starting on a musl machine;
 /// no run measured that for the archives of these names,
@@ -1113,7 +1114,8 @@ fn a_brand_new_downloaded_tool_resolves_with_no_lock_at_all() {
 }
 
 /// What:
-/// The step the refusal for a platform with no artifact row names, worked out against a stand-in release:
+/// The step the refusal for a platform with no artifact row names,
+/// worked out against a stand-in release:
 /// the plan's request pinned to a version whose release does name `musl` builds gives both `musl` platforms a row,
 /// where the newest release of the same repository left them out.
 /// Why:
