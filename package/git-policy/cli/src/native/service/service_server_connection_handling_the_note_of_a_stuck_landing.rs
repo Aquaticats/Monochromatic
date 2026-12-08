@@ -87,7 +87,7 @@ type NoteFromTheBoard = Result<
 ///   The note is read from the journal on every beat,
 /// and its read is the one job a beat starts,
 ///  so its words cost a beat a read and never the beat itself
-/// (`write_a_beat_and_its_note`).
+/// (`write_the_interval` in `service_reply.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,6 +1,7 @@
 //! What:
 //!  The two answers a `git worktree remove` this route serves asks before Git may take a worktree:
 //!  the refusal of a typed removal whose destroy would leave Git work named by nothing,
+//!  or take a worktree this repository registers inside the one it names,
 //!  and the removal this route performs by destroying a subvolume.
 //! Why:
 //!  One `git worktree remove` asks both of them at one seam of `run_served` in `worktree_copy_forward.rs`:
@@ -85,13 +86,20 @@ use std::path::Path;
 
 /// What:
 ///  The refusal of a typed `git worktree remove` whose destroy would leave Git work named by nothing,
+///  or take a worktree this repository registers inside the one it names,
 ///  in the forms of the command this program does not plan,
 ///  or nothing when Git may have it.
 /// Why:
 ///  The planned form asks through the removal itself.
 ///  Every other spelling of a removal reaches real Git,
 ///  whose own removal deletes a commit only the worktree's `HEAD` names and an edit a mark hides without a word,
-///  and the decision holds for the person's own command as it does for the two landed routes.
+///  and takes a worktree this repository registers inside the one named with that worktree's own record,
+///  so the decision holds for the person's own command as it does for the two landed routes
+///  (`doc/decision/cli-git-wrapper-owner-answers-2026-11-12.md`,
+///  "How far the protection of a worktree being removed reaches",
+///  and the owner's amendment of 2026-12-07).
+///  The worktree inside is asked first,
+///  because that reading costs no Git start and a spelling Git adds later must not reopen the loss.
 ///  A worktree Git itself would refuse is no question here:
 ///  this program answers nothing for a directory no registration names,
 ///  and Git words that refusal itself.
@@ -127,13 +135,30 @@ pub(super) fn a_typed_removal_of_git_work_refused(
             common_dir: Some(common.to_path_buf()),
             step_record: CurrentStepRecord::nothing(),
         };
-    let reason: String =
-        crate::worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
-            &context,
-            common,
-            target,
-            registration.admin.as_path(),
-        )?;
+    // What:     the reason this removal keeps the worktree: a worktree this repository registers inside the
+    //           one named, asked first, or else the Git work its destroy would leave named by nothing.
+    // Why:      the worktree inside is read from the registrations alone, so an ordinary removal pays no Git
+    //           start for it, and both reasons print the words one typed removal prints.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const reason = aWorktreeInsideKeepsTheOuterOne(common, target) ?? gitWorkItWouldDestroy(context, common, target, registration.admin);
+    // ```
+    let inside: Option<String> =
+        crate::worktree::worktree_removal_a_worktree_inside_keeps_the_outer_one::a_worktree_inside_keeps_the_outer_one(
+            common, target,
+        );
+    let reason: String = match inside {
+        Some(found) => found,
+        None => {
+            crate::worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy(
+                &context,
+                common,
+                target,
+                registration.admin.as_path(),
+            )?
+        }
+    };
     let report: String = crate::worktree::worktree_removal_git_work_it_would_destroy::typed_refusal(
         target,
         reason.as_str(),
@@ -289,3 +314,8 @@ pub(super) fn remove_by_subvolume(
         }
     }
 }
+
+/// Controls of the two answers a removal asks stay out of the release executable.
+#[cfg(all(test, unix, target_os = "linux"))]
+#[path = "worktree_copy_forward_the_removal_a_command_serves_tests.rs"]
+mod tests;

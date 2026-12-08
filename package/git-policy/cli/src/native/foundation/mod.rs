@@ -107,6 +107,9 @@
 //! - `ref_name.rs`:
 //!   a reference name as the bytes Git printed,
 //!   with the spelling each reader of it takes.
+//! - `a_path_inside_a_printed_command.rs`:
+//!   a path as the one word a shell reads back,
+//!   for a command this program prints for a person to paste.
 //! - `runtime_limits.rs`:
 //!   what is left of the limits a process that starts threads lives under:
 //!   address space,
@@ -486,6 +489,10 @@ pub mod path_bytes_in_records;
 /// A reference name as the bytes Git printed,
 /// with the spelling each reader of it takes.
 pub mod ref_name;
+
+/// A path as the one word a shell reads back,
+/// for a command this program prints for a person to paste.
+pub mod a_path_inside_a_printed_command;
 
 /// How many workers independent items may use together,
 /// from the CPUs allowed,
