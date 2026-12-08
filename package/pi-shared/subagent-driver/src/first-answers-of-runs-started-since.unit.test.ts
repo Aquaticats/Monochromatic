@@ -47,7 +47,7 @@ const FEED_FILE_NAME = 'feed.jsonl';
 /**
  The file the driver writes last, which every reader of the runs folder takes as the mark that a run ended.
  */
-const SUMMARY_FILE_NAME = packageEntry.SUMMARY_FILE_NAME;
+const {SUMMARY_FILE_NAME} = packageEntry;
 
 /**
  One line of a feed: the milliseconds since the run started, and what the driver noted then.
@@ -276,7 +276,7 @@ await describe({
         expect(lines,).toHaveLength(2,);
         expect(lines[0],).toContain('going-1\tno answer yet, up ',);
         expect(lines[0],).toContain(`, over the bound of ${String(BOUND,)} ms`,);
-        expect(lines[1],).toContain('ended-1\tno answer, and the run ended: list-runs-that-ended-since names how it ended',);
+        expect(lines[1],).toContain('ended-1\tno answer, and the run ended: list-runs-that-ended-since names when and how it ended',);
       },
     },),
     it({
@@ -356,13 +356,16 @@ await describe({
          The lines of the runs it read, and the line saying what it left out.
          */
         const lines = linesOfRead(read,);
-        expect(lines,).toHaveLength(2,);
-        expect(lines[1],).toContain('feed-not-written-1\tno feed yet: nothing of this run has been written',);
+        expect(read.runs,).toHaveLength(1,);
+        expect(lines,).toHaveLength(1,);
+        expect(lines[0],).toContain('a-run-1\tfirst answer 1 ms, within the bound of ');
         expect(packageEntry.leftOutLineOf({ leftOut: read.leftOut, },),)
-          .toBe('left out 2 names that are not a run: 1 file, 1 folder with no feed',);
+          .toBe('left out 1 name of the runs folder because it is no folder, so it is no run: a-batch.json\n'
+            + 'left out 1 name of the runs folder because its folder holds no feed yet, so no start of it can be read: '
+            + 'feed-not-written-1',);
         expect(
           packageEntry.firstAnswersSummaryLineOf({ read, since, boundMilliseconds: BOUND, },),
-        ).toContain('2 Pi runs started since ',);
+        ).toContain('1 Pi run started since ',);
       },
     },),
     it({
