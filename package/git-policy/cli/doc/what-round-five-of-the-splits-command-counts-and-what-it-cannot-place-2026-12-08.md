@@ -37,8 +37,11 @@ whatever word it begins with:
 An entry of a brace list is a path of its own:
 `use super::{ONE, TWO}` writes two paths,
 and a list inside an entry is read as the entries it holds.
-A glob entry names every item of a module and no module of its own,
-so it is left out.
+A glob entry,
+`use super::{*}`,
+names every item of the module its own names spell,
+so that module is a path of its own,
+which is also how `use super::*;` is read.
 
 The modules a file stands inside are what `moduleChainOf` answers:
 the folders it sits in,
@@ -120,6 +123,13 @@ The line reads not done while any path it cannot place stands,
 because a use nothing can place is a use nothing can prove safe.
 The 56 on this tree are:
 
+A path whose first name is a module the tree holds and the plan places nowhere is one of them too,
+and none stands in a library file today:
+`super::second_inside::THING`,
+where the sibling module has no row,
+is no item of the module the path started from but a module nothing places.
+The other 56 are:
+
 - 7 `crate::` paths that name an item and not a module:
   `crate::service_error`,
   the macro a library file calls twice,
@@ -167,11 +177,12 @@ which is why the count fell from 53 to 49 when the subject of a sidecar came fro
 
 ## How it was proved able to fail
 
-`bin/the-crate-split-rounds-left-round-five-path-beginnings.unit.test.ts` holds eleven cases,
+`bin/the-crate-split-rounds-left-round-five-path-beginnings.unit.test.ts` holds thirteen cases,
 each reading a fixture tree of its own:
 a path that stays in its own crate,
 one that reaches the program through `super::`,
 one through a `super::` brace list,
+one through a glob entry of a `super::` brace list,
 one through a `crate::` brace list,
 one through `self::`,
 one from a sidecar whose subject the file above it declares,
@@ -179,8 +190,9 @@ one inside a macro call,
 one into a library the order puts below its own,
 one into a library above it,
 one whose module the plan places nowhere,
+one whose first name is a module the tree holds and no row places,
 and one whose list of lifted libraries cannot be read.
 
-All eleven read red by name against the three files `main` holds,
-ten from a failed assertion and the lift-list case from the refusal `main`'s reading raises instead of a reason,
-and all eleven read PASS on this branch.
+All thirteen read red by name against the three files `main` holds,
+twelve from a failed assertion and the lift-list case from the refusal `main`'s reading raises instead of a reason,
+and all thirteen read PASS on this branch.
