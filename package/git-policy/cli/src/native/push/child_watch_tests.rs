@@ -17,8 +17,6 @@ use crate::push::child_watch_one_shot_run::{
     output_watched,
     output_watched_within,
 };
-#[cfg(test)]
-use crate::push::child_watch_running_task::refuse_the_next_left_running_waiter;
 use crate::push::child_watch_step_bounds_and_errors::is_ceiling;
 use crate::push::child_watch_step_bounds_and_errors::is_not_known;
 use crate::push::child_watch_step_bounds_and_errors::watched_timeout_text;

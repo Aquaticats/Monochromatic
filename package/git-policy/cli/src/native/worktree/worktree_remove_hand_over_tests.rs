@@ -49,11 +49,6 @@ use crate::worktree::worktree_removal_holds_the_worktree::Held;
 use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::DELETING_PREFIX;
 use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::deleting_name;
 use crate::worktree::worktree_removal_leaves_a_subvolume_for_the_service::removal_item;
-use crate::worktree::worktree_remove_hand_over as test_support;
-#[cfg(test)]
-use crate::worktree::worktree_remove_hand_over_begun_record::BEGUN_FOLDER;
-#[cfg(test)]
-use crate::worktree::worktree_remove_hand_over_begun_record::record_begun;
 use crate::worktree::worktree_remove_hand_over_queue_and_wake::ToldOfHandOver;
 #[cfg(test)]
 use crate::worktree::worktree_remove_hand_over_queue_and_wake::WORKTREE_REMOVAL_REFERENCE;
@@ -65,8 +60,6 @@ use crate::worktree::worktree_remove_hand_over_queue_and_wake::pending_record_pa
 use crate::worktree::worktree_remove_hand_over_queue_and_wake::requeue_removals_an_earlier_release_refused;
 #[cfg(test)]
 use crate::worktree::worktree_remove_hand_over_queue_and_wake::worktree_removal_item;
-#[cfg(test)]
-use crate::worktree::worktree_remove_hand_over_records_beside_the_registration::identity_standing_there;
 #[cfg(test)]
 use crate::worktree::worktree_remove_hand_over_service_removal::delete_subvolume_of;
 #[cfg(test)]

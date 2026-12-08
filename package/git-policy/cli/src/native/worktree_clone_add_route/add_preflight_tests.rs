@@ -64,7 +64,6 @@ use super::Preflight;
 use super::TheDeviceOpened;
 use super::preflight_the_add;
 use super::refuse_a_container_that_cannot_serve_clones;
-use crate::health::doctor_zfs_route::route_test_facts;
 use crate::health::doctor_zfs_route::route_test_facts_datasets::DatasetBuilder;
 use crate::health::doctor_zfs_route::route_test_facts_names::CONTAINER_DATASET;
 use crate::health::doctor_zfs_route::{

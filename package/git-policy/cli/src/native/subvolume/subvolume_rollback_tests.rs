@@ -6,7 +6,6 @@
 //!  and the deletion of the old tree with and without unreadable files.
 //! They run on the stand-in platform.
 
-use super::*;
 use crate::subvolume::fs_kind::FilesystemKind;
 use crate::subvolume::fs_primitive_error::PrimitiveError;
 use crate::subvolume::subvolume_arguments::{

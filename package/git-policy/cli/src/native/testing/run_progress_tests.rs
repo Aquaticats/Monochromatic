@@ -13,7 +13,6 @@
 //! because a look adds up every task of this process and a threaded run shares it (issue 6486).
 
 use super::one_look::look;
-use super::*;
 use crate::process::thread_quiet::current_thread_id;
 use crate::push::push_progress_meter::SAMPLE_INTERVAL;
 use crate::testing::disposable_test_folders::{

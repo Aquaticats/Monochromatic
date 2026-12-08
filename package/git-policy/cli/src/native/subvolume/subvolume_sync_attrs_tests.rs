@@ -3,7 +3,6 @@
 //! a named pipe,
 //! and a link.
 
-use super::*;
 #[cfg(test)]
 use crate::subvolume::subvolume_sync_attrs_extended::Handle;
 #[cfg(test)]

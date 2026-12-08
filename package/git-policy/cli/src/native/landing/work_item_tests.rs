@@ -6,7 +6,6 @@
 //! cannot take another instance's claim,
 //! and refusal of bad records.
 
-use super::*;
 use crate::foundation::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 use crate::landing::claim_time::ClaimTime;
 use crate::landing::work_item_claim_taking::claim_next;

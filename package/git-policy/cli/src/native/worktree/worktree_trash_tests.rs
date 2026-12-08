@@ -59,7 +59,6 @@ use crate::worktree::worktree_trash_ignore_rule::trash_location_is_ignored;
 use crate::worktree::worktree_trash_manifest::TrashManifest;
 use crate::worktree::worktree_trash_manifest::entry_name;
 use crate::worktree::worktree_trash_manifest::is_trash_name;
-use crate::worktree::worktree_trash_set_aside::Trash;
 use crate::worktree_copying::worktree_copy_stage_prefix::STAGE_PREFIX;
 
 /// Write a file,

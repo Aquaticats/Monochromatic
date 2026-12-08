@@ -4,23 +4,10 @@
 //! and what it never replaces.
 
 use super::*;
-#[cfg(test)]
-use crate::repair::package_repair_prewarm_job::filling::publish;
-#[cfg(test)]
-use crate::repair::package_repair_prewarm_job::filling::what_to_do_next;
-#[cfg(test)]
-use crate::repair::package_repair_prewarm_job::names::marker_of;
 use crate::repair::package_repair_prewarm_job::names::staging_of;
 #[cfg(test)]
 use crate::repair::package_repair_prewarm_job::names::target_of;
-#[cfg(test)]
-use crate::repair::package_repair_prewarm_job::names::write_marker;
-#[cfg(test)]
-use crate::repair::package_repair_prewarm_job::staged_state::EXCLUDED_STAGING_PATTERNS;
 use crate::repair::package_repair_prewarm_job::staged_state::Staged;
-#[cfg(test)]
-use crate::repair::package_repair_prewarm_job::staged_state::exclude_the_staging_names;
-use crate::repair::package_repair_prewarm_job::staged_state::stage_the_worktrees_own_state;
 use crate::testing::disposable_test_folders::{
     fixture,
     remove,

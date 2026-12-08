@@ -21,7 +21,6 @@ use crate::push::push_failure_notice_record_text::record_name;
 use crate::push::push_failure_notice_shown_then_removed::Notice;
 use crate::push::push_failure_notice_words::PushOutcome;
 use crate::push::push_failure_notice_words::push_failure_text;
-use crate::push::push_failure_notice_words::worded;
 use crate::push::push_failure_notice_worktrees::CommitNamer;
 use crate::push::push_failure_notice_worktrees::Worktrees;
 use crate::push::push_failure_notice_worktrees::branch_of_head;

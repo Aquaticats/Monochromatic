@@ -5,7 +5,6 @@ use super::*;
 use crate::testing::disposable_test_folders::QUIET_WINDOW;
 use crate::testing::disposable_test_folders::fixture;
 use crate::testing::disposable_test_folders::remove;
-use crate::testing::fixture_support_shared_by_both_test_targets;
 use crate::testing::fixture_support_shared_by_both_test_targets::FIXTURE_ROOT_VARIABLE;
 use crate::testing::fixture_support_shared_by_both_test_targets::fixture_root;
 use crate::testing::fixture_support_shared_by_both_test_targets::restore_owner_access;
