@@ -4520,6 +4520,68 @@ await describe({
     },),
 
     it({
+      name: 'rewrites the data\'s item rows for a module it renames, so no row names a module the tree no longer holds',
+      fn: async () => {
+        const fixture = await makeFixture();
+        /**
+         The data, whose notes folder\'s `other` module the move sends to `renamed_other`, and one row of an item of it.
+         */
+        await writeFile(
+          fixture.dataPath,
+          `${JSON.stringify({
+            after_the_reformat: {
+              placements: {
+                first_module: ['cli', 'target_folder', 'first_module',],
+                second_module: ['cli', 'target_folder', 'second_module',],
+                other: ['cli', 'the_notes', 'renamed_other',],
+                sorts_after: ['cli', 'the_notes', 'sorts_after',],
+              },
+              folder_placement: {
+                'native/source_folder': [{ target: 'cli/target_folder', files: 2, },],
+                'native/notes_folder': [{ target: 'cli/the_notes', files: 2, },],
+              },
+              new_target_folders: {},
+              rows_whose_file_is_gone: [],
+            },
+            items: {
+              'other::Other': 'the_notes',
+            },
+          }, null, 2,)}\n`,
+        );
+        await moveSourceFolder(moveOptions({
+          fixture,
+          sourceFolder: 'native/notes_folder',
+          message: 'refactor(cli): the fixture notes folder renames its module',
+        },),);
+        /**
+         The data as the commit left it, and the refusal the next folder\'s reading gave, which is the empty text when it
+         refused nothing.
+         */
+        const data: string = await readFile(
+          fixture.dataPath,
+          'utf8',
+        );
+        let refusal = '';
+        try {
+          await readPlacement({
+            crateRoot: fixture.root,
+            sourceFolder: 'native/source_folder',
+            dataPath: fixture.dataPath,
+            decidedPath: fixture.decidedPath,
+            liftsPath: fixture.liftsPath,
+            groupPath: fixture.groupPath,
+          },);
+        }
+        catch (error) {
+          refusal = (error as Error).message;
+        }
+        expect(data,).toContain('"renamed_other::Other"',);
+        expect(data,).not.toContain('"other::Other"',);
+        expect(refusal,).toBe('',);
+      },
+    },),
+
+    it({
       name: 'lists a target folder\'s files in the order each uses the one before it, and names no test-only sidecar',
       fn: async () => {
         const fixture = await makeFixture();
