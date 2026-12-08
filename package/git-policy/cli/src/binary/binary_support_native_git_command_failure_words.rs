@@ -6,10 +6,12 @@
 //!  Two ends stand over one read of native Git:
 //!  the `/usr/bin/timeout --signal=KILL <seconds>` the command's own line carries,
 //!  which ends Git and leaves a status naming the command and the bound,
-//!  and the harness's own wait, which gives that line `REAPING` seconds more
+//!  and the harness's own wait,
+//!  which gives that line `REAPING` seconds more
 //!  and answers `TimedOut` when it comes due first.
 //!  That answer is the same whether the command the harness ended was already gone
-//!  or still running, and only its `left_running` and its own sentence tell the two apart.
+//!  or still running,
+//!  and only its `left_running` and its own sentence tell the two apart.
 //!  Six controls of this target read that answer and ask it to name the command and the bound
 //! (`doc/the-two-endings-of-a-bounded-read-of-native-git-and-what-each-promises-2026-12-08.md`),
 //!  so one place writes each sentence and one place says which end a sentence names:
@@ -22,9 +24,11 @@
 //! const promised = whatTheAnswerPromises(answer); // what a control may do with an answer of the wait
 //! ```
 
-/// The answer of a wait that met its ceiling, read here for the two facts that decide what it promises.
+/// The answer of a wait that met its ceiling,
+/// read here for the two facts that decide what it promises.
 use git_policy_cli::process::child_waited_for_within_a_ceiling::AtTheCeiling;
-/// The directory a read of native Git ran in, which every sentence here names.
+/// The directory a read of native Git ran in,
+/// which every sentence here names.
 use std::path::Path;
 
 /// What:
@@ -56,7 +60,8 @@ pub const THE_HARNESS_COULD_NOT_END_IT: &str =
 ///  The failure of a read the `timeout` in the command's own line ended,
 ///  whose status names the command and the bound.
 /// Why:
-///  One place writes this sentence, so the words a control reads and the mark above cannot drift apart.
+///  One place writes this sentence,
+///  so the words a control reads and the mark above cannot drift apart.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -204,7 +209,8 @@ pub enum WhatTheAnswerPromises {
     /// the command and the bound must come from the sentence this support writes.
     OnlyTheHarnessesWords,
     /// A wait that failed:
-    /// the command was left running, or the answer is no ceiling of a wait at all.
+    /// the command was left running,
+    /// or the answer is no ceiling of a wait at all.
     AWaitThatFailed,
 }
 
