@@ -45,6 +45,60 @@ the hold lifts on its exit 0 or the owner's word,
 and the owner is told that turn."
 
 
+## Waits until the wrapper's split is finished: whether `cargo-shadow`'s repository-wide commands see a crate that stands at the catalog root (recorded 2026-12-08T04:46:15-05:00)
+
+Not asked yet:
+the owner's priority is the wrapper's split,
+and this question is off its path.
+Nobody has met the state on a real repository.
+
+What was measured.
+The coordinating session ran the installed `cargo-shadow 0.1.5-alpha.40` in two scratch repositories,
+each with the trust catalog and one dependency.
+With the crate one folder below the catalog,
+`cargo generate-lockfile` through the shim fetched from the registry,
+checked the policy and wrote the lockfile.
+With the crate at the catalog root it was refused,
+because the tool handed Git the lockfile's path with a leading slash.
+A brief mends that for the shim's routes
+(`cargo-shadow-cli-a-crate-whose-folder-is-the-catalog-root-has-its-base-lockfile-read`).
+
+What the question is.
+The three repository-wide commands,
+`cargo-shadow install`,
+`cargo-shadow update` and `cargo-shadow verify`,
+find crates by walking `package/` two and three folders deep
+(`package/cargo-shadow/cli/src/crates.rs`,
+and the README says so).
+In a repository with one crate at its top they find no crate at all,
+and nothing says so.
+That scope was written for this repository's layout,
+and widening it is the owner's to decide.
+
+- The commands take the catalog root as a crate root when it holds a `Cargo.toml` and a `Cargo.lock`.
+  How it works:
+  one more candidate at depth zero,
+  with the crate's folder spelled `.`;
+  the README's sentence gains the catalog root,
+  and the stamp and the journal name it as the shim's install step would.
+  What it gives up:
+  the commands' notion of a first-party crate grows from this repository's layout to any repository the tool is installed in.
+- The documented scope stays.
+  How it works:
+  no change of code;
+  one README sentence says that a repository whose crate is the catalog root is checked by the shim's install step only.
+  What it gives up:
+  a person with a single crate gets no whole-repository command,
+  which is most of what `install` and `update` are for.
+
+Ranking:
+the first over the second,
+because both leave the shim's check in place,
+and the first also makes the three commands work in the layout where they find nothing today.
+The round that drafted this is recorded in
+`package/cargo-shadow/cli/doc/the-two-briefs-after-the-second-pass-read-of-0.1.5-alpha.40-and-one-sentence-for-each-finding-with-no-brief-measured-2026-12-08.md`.
+
+
 ## Wait until the wrapper's split is finished: three questions the rounds of the night of 2026-12-07 made ready (recorded 2026-12-07T22:52:37-05:00)
 
 None of them is on the split's path,
@@ -404,6 +458,29 @@ under the section named.
   by the tests the placement rounds use;
   one of the three has a decided row for a library the plan lifts.
   The brief is `git-policy-cli-three-files-the-two-readers-of-the-placement-data-place-differently-get-one-row-each`.
+- Eight rounds of round 12 were started before the ledger's cut has merged
+  (section "Round 12 runs now:
+  the test waits do not wait for the move of every folder nor for the lifts",
+  its part "The eight rounds that wait only for the ledger's cut start before the cut has merged",
+  added 2026-12-08T04:52:33-05:00).
+  Each does its own work first and deletes its ledger lines after merging `main`.
+- A round of Rust that ends while the tree-wide commit has not merged gets a first read at once,
+  with no merge,
+  by a reader that writes no shared record.
+  Three such reads each found work the round still owed
+  (a tip that did not build;
+  test runs never made;
+  a control that failed the package's type check),
+  and each round was run again before the commit merged.
+- The package repair keeps the clone of a file when its library is lifted
+  (section "The repair is handed the program's copy of one file,
+  so the clone is kept",
+  added 2026-12-08T05:01:25-05:00).
+  The plan's older record named a plain copy as the library's own form;
+  the session has the program hand the repair its copy function on the request.
+- The briefs for the three other lifts are written,
+  one after another in the plan's order,
+  each waiting for the rounds that empty its library's count of paths that name the program.
 
 ### The sentences of seventeen target folders that a round wrote or mended (added 2026-12-08T01:44:13-05:00)
 
