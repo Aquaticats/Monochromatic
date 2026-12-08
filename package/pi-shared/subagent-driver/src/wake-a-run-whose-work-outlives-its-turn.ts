@@ -44,6 +44,30 @@ export const WAKE_LIMIT = 5;
 export const WORK_POLL_MILLISECONDS = 30_000;
 
 /**
+ Seconds this step waits, once the run's unit has ended, for the work the run left running: five minutes, which is the "minutes"
+ `WORK_POLL_MILLISECONDS` sizes a build or a reproduction at, counted in ten looks.
+
+ The wait is not the run's own wall clock. On 2026-12-08 a round's launcher held its run's name for an hour after the run's
+ summary was written and its unit was gone, because that is what the run's wall clock then allowed: the resumed run of that round
+ was started with `--wall-seconds=112800`, so this step could have waited thirty-one hours and twenty minutes for a lock-holding
+ process a test of the run had left in its worktree, and nothing would have read what it waited for. Only a stopgap of the
+ coordinating session ended it, and a resume of the round was refused `ALREADY RUNNING` meanwhile.
+
+ What the step exists for still fits: work the agent left running is read, and the session is resumed with the note that says
+ whether it ended. Past this grace the step says the work still runs and resumes anyway, which is what it did after waiting out the
+ wall clock before.
+ */
+export const OWN_WORK_GRACE_SECONDS = 300;
+
+/**
+ The variable that gives this step a grace of the caller's own, in seconds, which is the seam a test of a launcher's own exit uses:
+ a control that named the shipped five minutes could not be run beside the other cases of its file. It sits beside the package's
+ other seams (`PI_RUNS_PROCESS_FOLDER`, `PI_RUNS_FREE_SPACE_BYTES`, `PI_RUNS_FLEX_FLOOR_MILLISECONDS`) and no launcher sets it
+ for a run of this machine.
+ */
+export const OWN_WORK_GRACE_VARIABLE = 'PI_RUNS_OWN_WORK_GRACE_SECONDS';
+
+/**
  The starts a review's run name carries: this package's own `review-`, and the `kimi-review-` of the scratch runs it replaced.
  Each names the review and not the code the review reads, and a review keeps its scratch folder under that name.
  */
@@ -425,19 +449,66 @@ export function wakeResumeWordsOf({
 }
 
 /**
- Says how long a wait for a run's own work may last: the run's wall clock, so no wait outlives the work it waits for.
+ Reads the grace this step gets: the shipped one, or the one the environment names for a test.
 
- @param wallSeconds - how long a run may last, in seconds
+ @param environment - the launcher's own environment
+
+ @returns the grace, in seconds
+
+ @example
+ ```ts
+ const grace = ownWorkGraceSecondsOf({ environment: process.env, },);
+ ```
+ */
+export function ownWorkGraceSecondsOf({
+  environment,
+}: {
+  readonly environment: Readonly<NodeJS.ProcessEnv>
+},): number {
+  /**
+   What the environment names, when it names anything.
+   */
+  const named = environment[OWN_WORK_GRACE_VARIABLE]
+    ?.trim();
+  if ((named === undefined) || (named === '')) {
+    return OWN_WORK_GRACE_SECONDS;
+  }
+  /**
+   The grace as a number, which a word that is no number does not make.
+   */
+  const asked = Number(named,);
+  // A grace that is not a positive, finite number of seconds is no bound, so the shipped one stands rather than a wait that could
+  // outlast the work it waits for or not wait at all.
+  return ((Number.isFinite(asked,)) && (asked > 0)) ? asked : OWN_WORK_GRACE_SECONDS;
+}
+
+/**
+ Says how long a wait for a run's own work may last: this step's grace, and never longer than the run's own wall clock, so no wait
+ outlives the run whose work it waits for.
+
+ The run's wall clock is no bound of its own: it is the clock of a run that has ended, and it can be a day, which is what a
+ launcher waited for the work a finished run had left on 2026-12-08.
+
+ @param request - the launcher's environment, and how long the run was allowed to last, in seconds
 
  @returns how long the wait may last, in milliseconds
 
  @example
  ```ts
- const wait = workWaitMillisecondsOf({ wallSeconds: 600, },);
+ const wait = workWaitMillisecondsOf({ environment: {}, wallSeconds: 600, },);
  ```
  */
-export function workWaitMillisecondsOf({ wallSeconds, }: { readonly wallSeconds: number },): number {
-  return wallSeconds * MILLISECONDS_PER_SECOND;
+export function workWaitMillisecondsOf({
+  environment,
+  wallSeconds,
+}: {
+  readonly environment: Readonly<NodeJS.ProcessEnv>;
+  readonly wallSeconds: number;
+},): number {
+  return Math.min(
+    wallSeconds,
+    ownWorkGraceSecondsOf({ environment, },),
+  ) * MILLISECONDS_PER_SECOND;
 }
 
 /**
@@ -494,7 +565,7 @@ export type WakeOutcome =
 
  @param runName - the run's name
 
- @param wallSeconds - how long the run may last, which bounds the wait
+ @param wallSeconds - how long the run may last, which the wait never outlasts
 
  @param wakesSoFar - how many times this run's name has been resumed already
 
@@ -509,6 +580,8 @@ export type WakeOutcome =
  @param resume - starts the launch that resumes the session
 
  @param pollMilliseconds - how long between two looks at the run's own work
+
+ @param waitMilliseconds - how long the wait may last, which the launcher sizes from its grace and the run's wall clock
 
  @returns what the step found and did
 
@@ -527,6 +600,7 @@ export async function wakeIfItsOwnWorkOutlivesItsTurn({
   now,
   resume,
   pollMilliseconds = WORK_POLL_MILLISECONDS,
+  waitMilliseconds,
 }: {
   readonly runName: string;
   readonly wallSeconds: number;
@@ -537,6 +611,7 @@ export async function wakeIfItsOwnWorkOutlivesItsTurn({
   readonly now: () => number;
   readonly resume: (request: { readonly stillWorking: readonly string[] }) => Promise<WakeResumeAnswer>;
   readonly pollMilliseconds?: number;
+  readonly waitMilliseconds?: number;
 },): Promise<WakeOutcome> {
   /**
    What the run's own work still runs now.
@@ -568,11 +643,19 @@ export async function wakeIfItsOwnWorkOutlivesItsTurn({
     readOwnWork,
     wait,
     now,
-    deadline: now() + workWaitMillisecondsOf({ wallSeconds, },),
+    deadline: now() + (waitMilliseconds ?? workWaitMillisecondsOf({
+      environment: {},
+      wallSeconds,
+    },)),
     pollMilliseconds,
   },);
   if (leftRunning.length > 0) {
-    report(`${runName}: its work still runs after ${String(wallSeconds,)} s (${leftRunning.slice(
+    report(`${runName}: its work still runs after ${String(Math.round(
+      (waitMilliseconds ?? workWaitMillisecondsOf({
+        environment: {},
+        wallSeconds,
+      },)) / MILLISECONDS_PER_SECOND,
+    ),)} s (${leftRunning.slice(
       0,
       OWN_WORK_NAMED_IN_A_NOTE,
     )

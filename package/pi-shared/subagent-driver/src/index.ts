@@ -226,9 +226,12 @@ export {
 export {
   WAKE_LIMIT,
   WORK_POLL_MILLISECONDS,
+  OWN_WORK_GRACE_SECONDS,
+  OWN_WORK_GRACE_VARIABLE,
   type ProcessAtAFolder,
   isOwnFolder,
   ownComponentOf,
+  ownWorkGraceSecondsOf,
   processesAtTheirFolders,
   OWN_WORK_NAMED_IN_A_NOTE,
   type WakeOutcome,

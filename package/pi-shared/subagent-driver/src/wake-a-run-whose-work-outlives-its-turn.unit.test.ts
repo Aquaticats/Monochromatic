@@ -26,6 +26,8 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
+  OWN_WORK_GRACE_SECONDS,
+  OWN_WORK_GRACE_VARIABLE,
   WAKE_LIMIT,
   WORK_POLL_MILLISECONDS,
   type ProcessAtAFolder,
@@ -33,6 +35,7 @@ import {
   type WorktreeLauncherOptions,
   isOwnFolder,
   ownComponentOf,
+  ownWorkGraceSecondsOf,
   parseWorktreeLauncherOptions,
   processesAtTheirFolders,
   processesStillWorkingFor,
@@ -1073,13 +1076,48 @@ await describe({
       name: workWaitMillisecondsOf.name,
       children: [
         it({
-          name: 'bounds the wait for a run own work by that run own wall clock',
+          name: 'bounds the wait for a run own work by the grace, and never by a wall clock longer than it',
           fn: async () => {
-            expect(workWaitMillisecondsOf({ wallSeconds: 600, },),).toBe(600_000,);
+            // The case a real run met on 2026-12-08: a resumed run's wall clock was 112800 seconds, and a launcher that waited it
+            // out held the round's name, and its slot, for thirty-one hours after the run's summary was written.
+            const A_WALL_CLOCK_FAR_BEYOND_THE_GRACE = 112_800;
+            expect(workWaitMillisecondsOf({
+              environment: {},
+              wallSeconds: A_WALL_CLOCK_FAR_BEYOND_THE_GRACE,
+            },),).toBe(OWN_WORK_GRACE_SECONDS * 1_000,);
+            // A run allowed less than the grace is never outwaited by its own work.
+            const A_WALL_CLOCK_BELOW_THE_GRACE = OWN_WORK_GRACE_SECONDS - 1;
+            expect(workWaitMillisecondsOf({
+              environment: {},
+              wallSeconds: A_WALL_CLOCK_BELOW_THE_GRACE,
+            },),).toBe(A_WALL_CLOCK_BELOW_THE_GRACE * 1_000,);
             expect(WAKE_LIMIT,).toBeGreaterThan(0,);
             expect(WORK_POLL_MILLISECONDS,).toBeGreaterThan(0,);
+            expect(OWN_WORK_GRACE_SECONDS,).toBeGreaterThan(0,);
           },
         },),
+        it({
+          name: 'reads the grace a test names, and keeps the shipped one for a word that is no grace',
+          fn: async () => {
+            /**
+             The grace a test names.
+             */
+            const A_GRACE_A_TEST_NAMES = 2;
+            expect(ownWorkGraceSecondsOf({
+              environment: { [OWN_WORK_GRACE_VARIABLE]: String(A_GRACE_A_TEST_NAMES,) },
+            },),).toBe(A_GRACE_A_TEST_NAMES,);
+            // No word, an empty word and a word that is no positive number all leave the shipped grace standing, so a mistaken
+            // setting can never make a launcher wait forever or not at all.
+            for (const word of ['', 'soon', '0', '-1',]) {
+              expect(ownWorkGraceSecondsOf({
+                environment: { [OWN_WORK_GRACE_VARIABLE]: word },
+              },),).toBe(OWN_WORK_GRACE_SECONDS,);
+            }
+            expect(ownWorkGraceSecondsOf({ environment: {}, },),).toBe(OWN_WORK_GRACE_SECONDS,);
+            // The word a launcher's own test writes as a literal, so a control can run against a build that does not read it yet.
+            expect(OWN_WORK_GRACE_VARIABLE,).toBe('PI_RUNS_OWN_WORK_GRACE_SECONDS',);
+          },
+        }),
       ],
     },),
   ],

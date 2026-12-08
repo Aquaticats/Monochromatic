@@ -43,6 +43,7 @@ import {
   wakeIfItsOwnWorkOutlivesItsTurn,
   wakePromptOf,
   wakeResumeWordsOf,
+  workWaitMillisecondsOf,
 } from './wake-a-run-whose-work-outlives-its-turn.ts';
 
 /**
@@ -312,6 +313,13 @@ export async function finishTheRun(request: FinishRequest,): Promise<FinishedRun
       runName: request.runName,
       wallSeconds: request.wallSeconds,
       wakesSoFar: request.wakesSoFar,
+      // The wait is this step's own grace and never the run's wall clock: the run has ended, its record is written and its unit is
+      // gone, so a process it left working may not hold the launcher, and the round's name, for the hours a wall clock allows
+      // (`wake-a-run-whose-work-outlives-its-turn.ts`, `OWN_WORK_GRACE_SECONDS`).
+      waitMilliseconds: workWaitMillisecondsOf({
+        environment: request.environment,
+        wallSeconds: request.wallSeconds,
+      },),
       readOwnWork: async function readOwnWork() {
         return await ownWorkStillRunning(request,);
       },
