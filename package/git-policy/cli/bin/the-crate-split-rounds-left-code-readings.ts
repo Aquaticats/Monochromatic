@@ -1,6 +1,6 @@
 /**
  Rounds 1 and 6 of the crate split, read out of the crate's own code: the named changes of step 2 that round 1 places and
- re-points, and the re-exports outside an index file that round 6 deletes the last of.
+ re-points, and the re-exports round 6 deletes the last of, which stand in every file but a folder's `mod.rs`.
 
  Round 6 reads the crate and, beside it, the packages a lift has taken a library into, because a re-export line that left
  the crate with the file it stands in has not been deleted
@@ -23,7 +23,6 @@ import {
 } from './the-crate-split-rounds-left-lines.ts';
 import {
   type CrateSources,
-  INDEX_FILE_NAMES,
   type ReadingContext,
   type RoundReading,
 } from './the-crate-split-rounds-left-reading.ts';
@@ -172,12 +171,28 @@ export function roundOne({
 }
 
 /**
- What round 6's line says it did not read, which every run ends with: a `pub use` inside an index file is no re-export the
- line counts, and the plan says two things about a lifted library's `lib.rs`
- (`doc/planning/cli-git-source-layout-target-tree.md`, "no library `lib.rs` re-exports anything", and the decision that
- names the defect "a re-export outside an index file"). The page the command's readings are written on quotes both.
+ What round 6's line ends every run with, saying what it reads and what it leaves alone: the crate root's `lib.rs`, of the
+ program and of each lifted package, is read, and a folder's `mod.rs` is the one file a re-export is left alone in.
+
+ The plan gives a `lib.rs` its own sentence (`doc/planning/cli-git-source-layout-target-tree.md`, "no library `lib.rs`
+ re-exports anything (measured above: a re-export in the root makes the root use the folder)", and "So every `lib.rs` in
+ the target tree holds only `mod` lines and its top doc, with no re-exports"), and its decision excuses a re-export inside
+ an index file. The project's own guard names an index file as the library root `lib.rs` or a folder's `mod.rs` and bans a
+ re-export in either (`src/source_guard/no_file_outside_an_index_re_exports_a_name_tests.rs`, line 28), so the command
+ leaves alone only the folder's `mod.rs`, which holds that folder's `mod` lines and its public re-exports.
  */
-const UNREAD_RE_EXPORTS = 'it does not read a pub use inside an index file';
+const UNREAD_RE_EXPORTS = 'it reads a pub use in a lib.rs, the crate\'s root or a lifted package\'s, and not one inside '
+  + 'a mod.rs';
+
+/**
+ The one file name a re-export is left alone in: a folder's `mod.rs`, whose job is to hold that folder's `mod` lines and
+ its public re-exports.
+
+ A `lib.rs` is no such file, whatever a list of index-file names says: the plan bans a re-export in every `lib.rs` of the
+ target tree, and so does the project's own guard. The program's entry file, `main.rs`, is counted for the same reason: a
+ re-export there is the same hidden use the round deletes, and it is no folder's door.
+ */
+const RE_EXPORTS_LEFT_ALONE_IN: readonly string[] = ['mod.rs',];
 
 /**
  One file of one of the two places a file of the split stands in, as the line counts it: the name the line prints for it,
@@ -214,8 +229,8 @@ type ReExportsOfAPlace = {
 
  @param text - the whole text of one file of the crate or of a lifted package
 
- @returns how many of its lines re-export another file's name, an index file's line counted too: the caller asks
- whether the file is an index file
+ @returns how many of its lines re-export another file's name, a `mod.rs`'s line counted too: the caller asks whether
+ the file is one round 6 leaves alone
 
  @example
  ```ts
@@ -259,7 +274,7 @@ function reExportLinesOf({ text, }: {
 /**
  How many re-export lines one place's files hold, and which of them hold one.
 
- @param files - each file of one place that is no index file, with the name the line prints for it and its text
+ @param files - each file of one place that round 6 counts, with the name the line prints for it and its text
 
  @returns the count of re-export lines there, and the files that hold one
 
@@ -311,8 +326,12 @@ function reExportsOfAPlace({ files, }: {
  Two lines are no re-export of another file's name and are not counted: a line inside a string, raw string, character
  literal or comment, which is the text a fixture is given or a note about it rather than a statement, and a path that
  stays inside the module bodies this file declares around the line, which names no other file and cannot go. The rule
- for the second is in `reExportsANameOfAnInlineModule`'s own doc. A lifted package's files are read by the same rule and
- the same index-file names, so a `lib.rs` of a package is no finding as the crate's own is none.
+ for the second is in `reExportsANameOfAnInlineModule`'s own doc.
+
+ Every file is counted but a folder's `mod.rs`, and a lifted package's files are read by the same rule: the plan bans a
+ re-export in every `lib.rs` of the target tree, so the crate's own root and each lifted package's root are read, and the
+ program's entry file is read too. The one file a `pub use` is left alone in, and the line says so on every run, is a
+ folder's `mod.rs` (`RE_EXPORTS_LEFT_ALONE_IN`).
 
  The count is every Rust source the line read, in the crate and in the packages, and the sentence says how many
  re-export lines stand in how many files of each place. A tree on which no lifted package's file was read reads what the
@@ -322,7 +341,7 @@ function reExportsOfAPlace({ files, }: {
 
  @param sources - the crate's sources, read once for every predicate
 
- @returns the reading, done when no file but an index file re-exports a name, in the crate or in a lifted package
+ @returns the reading, done when no file but a folder's `mod.rs` re-exports a name, in the crate or in a lifted package
 
  @example
  ```ts
@@ -356,8 +375,8 @@ export async function roundSix({
    */
   const cratePlace = reExportsOfAPlace({
     files: crateSources
-      .filter(function notAnIndexFile(path) {
-        return !INDEX_FILE_NAMES.includes(basename(path,),);
+      .filter(function counted(path) {
+        return !RE_EXPORTS_LEFT_ALONE_IN.includes(basename(path,),);
       },)
       .map(function named(path) {
         return {
@@ -376,8 +395,8 @@ export async function roundSix({
    */
   const packagePlace = reExportsOfAPlace({
     files: packageFiles
-      .filter(function notAnIndexFile(file) {
-        return !INDEX_FILE_NAMES.includes(basename(file.file,),);
+      .filter(function counted(file) {
+        return !RE_EXPORTS_LEFT_ALONE_IN.includes(basename(file.file,),);
       },)
       .map(function named(file) {
         return {
@@ -449,17 +468,17 @@ export async function roundSix({
   const said: string[] = [];
   if (lines === 0) {
     said.push(packageFiles.length === 0
-      ? 'no re-export stands outside an index file'
-      : `no re-export stands outside an index file, in ${String(crateSources.length,)} files of the crate and ${
+      ? 'no re-export stands outside a mod.rs'
+      : `no re-export stands outside a mod.rs, in ${String(crateSources.length,)} files of the crate and ${
         String(packageFiles.length,)
       } files of the lifted packages`);
   }
   else if (packageFiles.length === 0) {
-    said.push(`${String(lines,)} re-export lines in ${String(holding,)} files stand outside an index file`,);
+    said.push(`${String(lines,)} re-export lines in ${String(holding,)} files stand outside a mod.rs`,);
   }
   else {
     said.push(
-      `${String(lines,)} re-export lines in ${String(holding,)} files stand outside an index file: ${
+      `${String(lines,)} re-export lines in ${String(holding,)} files stand outside a mod.rs: ${
         String(crateLines,)
       } in ${String(crateHolding.length,)} files of the crate and ${String(packageLines,)} in ${
         String(packagesHolding.length,)

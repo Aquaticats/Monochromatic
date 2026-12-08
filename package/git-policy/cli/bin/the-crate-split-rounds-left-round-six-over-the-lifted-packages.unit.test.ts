@@ -541,7 +541,13 @@ await describe({
             },);
             expect(reading.done,).toBe(true,);
             expect(reading.toolFailure,).toBeUndefined();
-            expect(reading.reason,).toBe(`${NOTHING_FOUND_IN_TWO_PLACES}${RE_EXPORTS_UNREAD}`,);
+            /**
+             The sentence this tree prints: the folder's `mod.rs` the case wrote is one more file of the crate, and its
+             `pub use` is no finding.
+             */
+            const said = `no re-export stands outside a mod.rs, in ${String(CRATE_SOURCES + 1,)} files of the crate and `
+              + `${String(PACKAGE_SOURCES,)} files of the lifted packages`;
+            expect(reading.reason,).toBe(`${said}${RE_EXPORTS_UNREAD}`,);
             expect(reading.read.count,).toBe((CRATE_SOURCES + PACKAGE_SOURCES) + 1,);
           },
         },),
