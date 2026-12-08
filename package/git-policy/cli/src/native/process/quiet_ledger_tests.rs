@@ -109,9 +109,12 @@ fn a_step_name_is_quoted_as_json_quotes_it_and_never_trimmed() {
     for name in names {
         figures.push((String::from(*name), Duration::from_millis(1)));
     }
-    // What the record text is, read back by the same crate's JSON reader.
+    // What the record text is, read back by `serde_json` itself, the crate this record is written for.
     let written: String = object_json(figures.as_slice());
-    let parsed = crate::foundation::json_record::parse_object(written.as_str())
+    let parsed = serde_json::from_str::<serde_json::Value>(written.as_str())
+        .expect("the record text is one JSON document")
+        .as_object()
+        .cloned()
         .expect("the record text is one JSON object");
     assert_eq!(
         parsed.len(),

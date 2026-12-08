@@ -804,7 +804,7 @@ fn a_planted_name_is_a_finding_only_where_the_plan_places_the_file_in_a_lifted_l
     ];
     let plan: ThePlan = ThePlan::of(planning, lifted, crate_folder.as_path(), files.as_slice())
         .expect("the planted documents");
-    let planted: &str = "use crate::foundation::js_text::trim_javascript;\n// a comment naming `json_record` is no use\n";
+    let planted: &str = "let a_name: &str = js_text::trim_javascript(text);\n// a comment naming `json_record` is no use\n";
     let sources: Vec<(String, String)> = files
         .iter()
         .map(|relative| return (relative.clone(), String::from(planted)))
