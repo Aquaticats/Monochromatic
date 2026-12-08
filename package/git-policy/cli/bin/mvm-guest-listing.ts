@@ -38,3 +38,57 @@ export function holdsGuestName({
   }
   return false;
 }
+
+/**
+ Every machine one round's prefix holds in a listing, in the order the listing printed them.
+
+ The prefix is what says which machines are the round's, and a listing a call asked for by prefix holds only those. The
+ name is each row's first word, because `mvm list` writes `<name><padding><state>`: the counts and places after the state
+ are separated from it by whitespace, and a name holds none.
+
+ @param listing - what `mvm list --prefix <prefix>` printed, one machine per row
+
+ @param prefix - the round's own prefix, two letters and a hyphen
+
+ @returns each distinct name the listing holds under that prefix, in the listing's own order
+
+ @example
+ ```ts
+ namesOfThePrefixInAListing({ listing: 'zh-r1                  active\nzh-r2                  active\n', prefix: 'zh-' });
+ // ['zh-r1', 'zh-r2']
+ ```
+ */
+export function namesOfThePrefixInAListing({
+  listing,
+  prefix,
+}: {
+  readonly listing: string;
+  readonly prefix: string;
+},): readonly string[] {
+  /**
+   The names collected so far, in the listing's own order and each one once.
+   */
+  const names: string[] = [];
+  for (const line of listing.split('\n',)) {
+    /**
+     The row without its leading whitespace.
+     */
+    const trimmed = line.trimStart();
+    /**
+     The row's first word, which is the machine's name: `mvm list` writes the name, then the padding that fills the
+     column, then the state, so a single space is what ends the name and no pattern is needed to find it.
+     */
+    const [firstWord,] = trimmed.split(
+      ' ',
+      1,
+    );
+    if (firstWord === undefined)
+      continue;
+    if (!firstWord.startsWith(prefix,))
+      continue;
+    if (names.includes(firstWord,))
+      continue;
+    names.push(firstWord,);
+  }
+  return names;
+}
