@@ -39,12 +39,10 @@ use std::path::Path;
 
 /// What:
 ///  The words this act's stop uses for the unit it stopped,
-///  which the sentence it prints and the guest arm that reads that sentence
-///  both spell the same way.
+///  which the sentence it prints and the guest arm that reads that sentence both spell the same way.
 /// Why:
 ///  The arm judges the report by these words rather than by a copy of them,
-///  so a change to the sentence reaches the arm instead of leaving it judging
-///  words the stop no longer writes.
+///  so a change to the sentence reaches the arm instead of leaving it judging words the stop no longer writes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
