@@ -247,7 +247,14 @@ pub(crate) fn current_pid_scope() -> Option<&'static str> {
 /// What:
 ///  Whether a byte is the space that separates the fields of `/proc/self/stat`.
 /// Why:
-///  `pid_of_stat` splits the record at spaces and takes the first field.
+///  `pid_of_stat` splits the record at spaces and takes the first field,
+///  and this file belongs to a library the plan lifts out of the program crate,
+///  so it asks its own question rather than naming a file of the program
+///  (`doc/planning/cli-git-source-layout-target-tree.md`,
+///  section "Round 8,
+///  the byte tests:
+///  three decisions taken ahead of its brief",
+///  second decision).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

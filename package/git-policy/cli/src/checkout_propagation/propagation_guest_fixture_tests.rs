@@ -14,8 +14,19 @@
 //! const fixture = Fixture.fromEnvironment('the_propagation_guest_arm_tests');
 //! ```
 
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use std::path::PathBuf;
 use std::process::Output;
+use std::time::Duration;
+
+/// How long one command of a phase here is given.
+/// Why 120 s:
+///  each call is one OpenZFS command or one kernel call that answers at once,
+///  and this is the same window the boot-unit arm beside this folder gives its own guest commands
+///  (`COMMAND_DEADLINE` in `checkout_boot_units/boot_unit_guest_tests.rs`),
+///  which exist to end a mount that waits for a device;
+///  a phase that hung had held the whole arm until the harness ended it.
+const A_COMMAND_IS_GIVEN_UP_AT: Duration = Duration::from_secs(120);
 
 /// The environment the arm reads,
 /// so it never runs anywhere but the guest the driver made.
@@ -145,10 +156,12 @@ impl Fixture {
         program: &str,
         arguments: &[&str],
     ) -> (bool, String) {
-        let output: Result<Output, std::io::Error> = std::process::Command::new(program)
-            .args(arguments)
-            .env("PATH", self.search_path())
-            .output();
+        let mut command: std::process::Command = std::process::Command::new(program);
+        command.args(arguments).env("PATH", self.search_path());
+        // The command is waited for within `A_COMMAND_IS_GIVEN_UP_AT`, so a phase whose command never answers says so
+        //  instead of holding the arm.
+        let output: Result<Output, std::io::Error> =
+            output_of_within_bound(&mut command, A_COMMAND_IS_GIVEN_UP_AT);
         return match output {
             Ok(answer) => (
                 answer.status.success(),
@@ -158,7 +171,12 @@ impl Fixture {
                     String::from_utf8_lossy(answer.stderr.as_slice()).trim()
                 ),
             ),
-            Err(error) => (false, format!("`{program}` could not start: {error}")),
+            Err(error) => (
+                false,
+                format!(
+                    "`{program}` could not start or outlived {A_COMMAND_IS_GIVEN_UP_AT:?}: {error}"
+                ),
+            ),
         };
     }
 }
