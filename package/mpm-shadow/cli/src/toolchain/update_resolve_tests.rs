@@ -13,6 +13,7 @@ use super::hash::sha256_hex;
 use super::model::{
     Artifact,
     Declaration,
+    LockedTool,
     Request,
 };
 use super::update_android_conda::{
@@ -44,6 +45,7 @@ use super::update_registry::{
 };
 use super::update_resolve::{
     LINUX_PLATFORMS,
+    Resolution,
     ResolveError,
     resolve_tool,
 };
@@ -731,9 +733,23 @@ fn chosen(
 /// the shape `caddy`'s,
 /// `cmake`'s and `opentofu`'s releases have in today's lock.
 /// Why:
-/// A musl platform must have no row rather than a row holding a glibc archive,
-/// because the archive it would be handed cannot start on that machine;
-/// leaving the key out is what makes `install` answer the sentence naming the platform.
+/// The chooser reads asset names and nothing else,
+/// and a name that says no C library says neither that the program inside is linked against glibc nor that it is linked
+/// statically:
+/// `caddy` and `opentofu` are Go programs,
+/// and a Go build without cgo is statically linked and starts on a musl machine,
+/// while `cmake` is built against glibc and does not.
+/// The rule the owner chose on 2026-12-07
+/// (`doc/handover/questions-for-the-owner.md`,
+/// section "Four choices from the read-only rounds of 2026-12-07 on open tasks",
+/// "`mpm-shadow`'s toolchain plan refuses a `musl` platform when no asset names `musl`")
+/// refuses the platform rather than guess from a name,
+/// so the key is left out,
+/// and what `install` answers for it is the refusal that names the platform and the two steps
+/// that settle it.
+/// What the rule rests on is a glibc archive not starting on a musl machine;
+/// no run measured that for the archives of these names,
+/// so the refusal's reason is the name and not a measured program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1094,6 +1110,139 @@ fn a_brand_new_downloaded_tool_resolves_with_no_lock_at_all() {
     assert_eq!(
         platforms(&resolution.artifacts),
         vec!["linux-arm64", "linux-x64"]
+    );
+}
+
+/// What:
+/// The step the refusal for a platform with no artifact row names,
+/// worked out against a stand-in release:
+/// the plan's request pinned to a version whose release does name `musl` builds gives both `musl` platforms a row,
+/// where the newest release of the same repository left them out.
+/// Why:
+/// `src/toolchain/install_support/the_artifact_row_of_this_host.rs` tells a person to write such a version into the plan's
+/// request and run the named `update`,
+/// so a step a refusal prints is worth printing only if a resolution then fills the row;
+/// the lock keeps an exact request's own rows without a lookup,
+/// and a version the lock does not hold yet is looked up like any other request,
+/// so the pin has to name a different version than the one the lock holds for the step to reach a release.
+/// The release is a stand-in the fake network serves;
+/// it is built by `release_json` from the names below and stands for no real repository.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const newest = resolveTool(ctx, declarationAt('latest'), undefined);
+/// expect(platforms(newest.artifacts)).toEqual(['linux-arm64', 'linux-x64']);
+/// const current = { declaration: declarationAt('latest'), version: newest.version, artifacts: newest.artifacts };
+/// const pinned = resolveTool(ctx, declarationAt('9.1.0'), current);
+/// expect(platforms(pinned.artifacts)).toEqual(['linux-arm64', 'linux-arm64-musl', 'linux-x64', 'linux-x64-musl']);
+/// ```
+#[test]
+fn a_pinned_version_whose_release_names_a_musl_build_gives_a_musl_platform_its_row() {
+    let rig = Rig::new();
+    // What: the newest release's plan entry, which is the sample lock's `pnpm` declaration with its request pointed at
+    //  the stand-in repository `o/r`; the route and the bins are the sample's and do not decide a version.
+    // Why: the request is what a resolver reads, and a stand-in release is served under `o/r` alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const atTheNewest = { ...rig.tool('pnpm').declaration, request: Request.parse('github:o/r@latest') };
+    // ```
+    let at_the_newest: Declaration = {
+        let mut copy: Declaration = rig.tool("pnpm").declaration;
+        copy.request = Request::parse("github:o/r@latest").expect("the newest request parses");
+        copy
+    };
+    // What: the same plan entry with a version written into its request, which is the edit the refusal tells a person
+    //  to make; `Request::parse` splits the origin from that version.
+    // Why: the lock keeps the rows of a request it already holds, so a step that changed nothing would be kept as it is
+    //  and never reach a release; a version the lock does not hold is looked up.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const atThePin = { ...atTheNewest, request: Request.parse('github:o/r@9.1.0') };
+    // ```
+    let at_the_pin: Declaration = {
+        let mut copy: Declaration = at_the_newest.clone();
+        copy.request = Request::parse("github:o/r@9.1.0").expect("the pinned request parses");
+        copy
+    };
+    // What: the glibc builds the newest release names for both CPUs, and no build whose name says `musl`.
+    // Why: that is the state the refusal is printed for, so the same test shows the row missing and then appearing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const newestNames = ['tool-1.0.0-linux-amd64.tar.gz', 'tool-1.0.0-linux-arm64.tar.gz'];
+    // ```
+    let names_of_the_newest: [&str; 2] = [
+        "tool-1.0.0-linux-amd64.tar.gz",
+        "tool-1.0.0-linux-arm64.tar.gz",
+    ];
+    rig.http.serve(
+        "https://api.github.com/repos/o/r/releases/latest",
+        release_json("v1.0.0", &names_of_the_newest).as_bytes(),
+    );
+    let newest: Resolution =
+        resolve_tool(&rig.context(), &at_the_newest, None).expect("the newest release resolves");
+    assert_eq!(newest.version, "1.0.0");
+    assert_eq!(
+        platforms(&newest.artifacts),
+        vec!["linux-arm64", "linux-x64"],
+        "the newest release names no musl build, so both musl keys are absent"
+    );
+    // What: the lock entry the pin is resolved against: the newest declaration, its version and its two rows.
+    // Why: that is what the lock holds when the refusal is printed on a musl machine, so the step is carried out on the
+    //  state that met it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const current = { declaration: atTheNewest, version: newest.version, artifacts: newest.artifacts };
+    // ```
+    let current: LockedTool = LockedTool {
+        declaration: at_the_newest.clone(),
+        version: newest.version.clone(),
+        artifacts: newest.artifacts.clone(),
+    };
+    // What: a stand-in release at the pinned version whose asset names do say `musl` for both CPUs.
+    // Why: this is the release the step's "a version whose release carries a build this platform can take" names, and
+    //  the name is the only thing the chooser reads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pinnedNames = ['tool-9.1.0-linux-amd64.tar.gz', 'tool-9.1.0-linux-arm64.tar.gz',
+    //   'tool-9.1.0-linux-amd64-musl.tar.gz', 'tool-9.1.0-linux-arm64-musl.tar.gz'];
+    // ```
+    let names_of_the_pin: [&str; 4] = [
+        "tool-9.1.0-linux-amd64.tar.gz",
+        "tool-9.1.0-linux-arm64.tar.gz",
+        "tool-9.1.0-linux-amd64-musl.tar.gz",
+        "tool-9.1.0-linux-arm64-musl.tar.gz",
+    ];
+    rig.http.serve(
+        "https://api.github.com/repos/o/r/releases/tags/v9.1.0",
+        release_json("v9.1.0", &names_of_the_pin).as_bytes(),
+    );
+    let pinned: Resolution = resolve_tool(&rig.context(), &at_the_pin, Some(&current))
+        .expect("the pinned version resolves");
+    assert_eq!(pinned.version, "9.1.0");
+    assert_eq!(
+        platforms(&pinned.artifacts),
+        vec![
+            "linux-arm64",
+            "linux-arm64-musl",
+            "linux-x64",
+            "linux-x64-musl"
+        ],
+        "the pinned release names a musl build for each CPU, so both musl keys are filled"
+    );
+    assert_eq!(
+        row(&pinned.artifacts, "linux-x64-musl").url,
+        "https://github.com/o/r/releases/download/v9.1.0/tool-9.1.0-linux-amd64-musl.tar.gz",
+        "the musl key holds the build whose name says musl"
+    );
+    assert_eq!(
+        row(&pinned.artifacts, "linux-x64").url,
+        "https://github.com/o/r/releases/download/v9.1.0/tool-9.1.0-linux-amd64.tar.gz",
+        "the glibc key still prefers the build whose name says no musl"
     );
 }
 
