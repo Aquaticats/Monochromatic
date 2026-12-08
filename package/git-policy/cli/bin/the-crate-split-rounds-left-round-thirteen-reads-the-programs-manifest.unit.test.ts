@@ -465,7 +465,7 @@ async function makeFixture({
   readonly manifest?: string;
   readonly plant?: (root: string,) => Promise<void>;
 },): Promise<string> {
-  await Promise.all(fixtureFiles({ ...(manifest === undefined ? {} : { manifest, }), },).map(async function written(file) {
+  await Promise.all(fixtureFiles(manifest === undefined ? {} : { manifest, },).map(async function written(file) {
     await writeFixtureFile({
       root: where,
       path: file.path,
