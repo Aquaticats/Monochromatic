@@ -7,8 +7,7 @@
 //!  and the file that decides the pull half of it and the file that watches the second pass
 //!  both name these records from their own files;
 //!  the records stand in a file that imports none of those three,
-//!  so the file that runs a command and the files that read what it left
-//!  never use each other in a loop
+//!  so the file that runs a command and the files that read what it left never use each other in a loop
 //!  (`AGENTS.md` rule `LYF`).
 //!
 //! In TS you'd write (pseudocode):
@@ -46,11 +45,13 @@ use std::path::PathBuf;
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CoordinatedForward {
     /// Real Git executable,
-    /// as an owned `PathBuf` rather than a borrowed `Path`, because the action outlives the plan that read it.
+    /// as an owned `PathBuf` rather than a borrowed `Path`,
+    /// because the action outlives the plan that read it.
     pub real_git: PathBuf,
     /// Arguments Git receives,
     ///  as the caller gave them.
-    ///  `Vec<OsString>` is a growable list of owned byte strings (sibling `&[OsString]` borrows one).
+    ///  `Vec<OsString>` is a growable list of owned byte strings (sibling `&[OsString]` borrows one),
+    ///  and the arguments stay the caller's own bytes because Git reads them as the operating system gives them.
     pub arguments: Vec<OsString>,
     /// Environment variables added to Git's inherited environment.
     pub overlay: Vec<(OsString, OsString)>,
