@@ -73,3 +73,55 @@ fn the_json_is_one_object() {
     assert_eq!(object_json(&[]), "{}");
     assert_eq!(longest_healthy(&[]), "0.000");
 }
+
+/// A step name is quoted by `serde_json` itself,
+///  which is the serializer the record's reader parses with,
+///  and every name comes back as it went in.
+///
+/// What:
+///  The names below are the ones that need escaping:
+///  a quote,
+///  a backslash,
+///  a control character,
+///  and the two characters JavaScript's trim and Rust's trim disagree about.
+/// Why:
+///  Before this round the quoting came from `json_record::quote`,
+///  which was `serde_json::to_string` under another name,
+///  so the bytes are the same and this control passes the same input on both sides.
+///  A name that ends in one of the two whitespace characters comes back with it,
+///  because a record quotes a name and never trims one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const written = objectJson([['git \u0001"\\', 1000], ['pnpm \uFEFF', 2000]]);
+/// expect(Object.keys(JSON.parse(written))).toEqual(['git \u0001"\\', 'pnpm \uFEFF']);
+/// ```
+#[test]
+fn a_step_name_is_quoted_as_json_quotes_it_and_never_trimmed() {
+    // The names a step can be given that need escaping, and the two characters the trim sets disagree about.
+    let names: &[&str] = &[
+        "git \u{1}\"\\",
+        "pnpm\u{feff}",
+        "cargo\u{85}",
+        "tee \"quoted\"",
+    ];
+    let mut figures: Vec<(String, Duration)> = Vec::<(String, Duration)>::new();
+    for name in names {
+        figures.push((String::from(*name), Duration::from_millis(1)));
+    }
+    // What the record text is, read back by the same crate's JSON reader.
+    let written: String = object_json(figures.as_slice());
+    let parsed = crate::foundation::json_record::parse_object(written.as_str())
+        .expect("the record text is one JSON object");
+    assert_eq!(
+        parsed.len(),
+        names.len(),
+        "a name whose quote or backslash were not escaped would change the object's own text: {written}"
+    );
+    for name in names {
+        assert!(
+            parsed.contains_key(*name),
+            "the name {name:?} came back changed, and the record text is {written}"
+        );
+    }
+}

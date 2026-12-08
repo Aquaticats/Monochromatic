@@ -141,6 +141,78 @@ fn restart_manager_lines_are_parsed() {
     );
 }
 
+/// The stdout of the Restart Manager script for one process,
+/// as its producer prints it.
+///
+/// The script writes `ProcessId`,
+/// a tab and `AppName` for each process it lists,
+/// one per line
+/// (`src/native/lock/index_lock_restart_manager.ps1`,
+/// `Query`),
+/// and `AppName` is the marshalled `PROCESS_INFO.szAppName` field.
+const RESTART_MANAGER_LINE_OF_ONE_PROCESS: &str = "4242\tgit.exe\r\n";
+
+/// The fields one `lsof -F pcDi` process record prints,
+/// as its producer writes them.
+const LSOF_RECORD_OF_ONE_PROCESS: &str = "p42\ncgit\nf3\nD0x1000011\ni77\n";
+
+/// Where the two whitespace sets disagree,
+///  and that no input of these parsers carries either character.
+///
+/// What:
+///  The sets are JavaScript's `String.prototype.trim` set and Rust's own,
+///  and they differ in exactly two characters:
+///  `U+FEFF` is trimmed by the JavaScript set and kept by Rust's,
+///  and `U+0085` is kept by the JavaScript set and trimmed by Rust's.
+/// Why:
+///  This control passes each parser the same input before and after the round that moved these readers onto the
+///  standard library,
+///  so a reader whose input can carry one of the two characters would show a changed answer here and nowhere else.
+///  The records above are what the producers actually print.
+///  `lsof -F pcDi` writes the PID and the device and inode numbers as decimal or `0x`-prefixed digits
+///  (`lsof(8)`,
+///  "OUTPUT FOR OTHER PROGRAMS"),
+///  so a field of it holds no whitespace at all.
+///  The Restart Manager script writes the `ProcessId` integer,
+///  a tab and the application name,
+///  so the number before the tab holds no whitespace either.
+///  The one input that could carry a disagreeing character is an application name that ends with one,
+///  a name a person's own file system can hold.
+///  The one caller of that parser is `scan_restart_manager_holders`,
+///  which carries `#[cfg(windows)]`,
+///  and the crate does not build for Windows (README,
+///  Requirements),
+///  so no build of this crate reads such a name from a scan at all.
+///  What the answer is here is therefore the answer a run met:
+///  the trimming each parser does is of digits,
+///  of a tab and of a `\r\n` end of line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(parseRestartManagerOutput('4242\tgit.exe\r\n')).toEqual([{ pid: 4242, command: 'git.exe' }]);
+/// expect(parseLsofFields('p42\ncgit\nf3\nD0x1000011\ni77\n')[0].pid).toBe(42);
+/// ```
+#[test]
+fn a_scans_already_formatted_fields_read_the_same_through_the_standard_librarys_trim() {
+    assert_eq!(
+        parse_restart_manager_output(RESTART_MANAGER_LINE_OF_ONE_PROCESS),
+        vec![Holder {
+            pid: 4242,
+            command: Some(String::from("git.exe")),
+        }]
+    );
+    let record: Vec<LsofProcess> = parse_lsof_fields(LSOF_RECORD_OF_ONE_PROCESS);
+    assert_eq!(record.len(), 1);
+    assert_eq!(record[0].pid, Some(42));
+    assert_eq!(record[0].command, Some(String::from("git")));
+    assert_eq!(record[0].files, vec![(Some(0x1000011), Some(77))]);
+    // A field of a scan is written without padding, so the standard library's trim and the JavaScript set agree on
+    // every one of them: neither set finds a character to cut.
+    assert_eq!(parse_lsof_number("42"), Some(42));
+    assert_eq!(parse_lsof_number(" 42 \n"), Some(42));
+    assert_eq!(parse_lsof_number(""), Some(0));
+}
+
 /// The mount number the fake descriptor records name,
 /// which is not the identity of any file:
 /// the answer about a fake descriptor comes from the file its link names.
