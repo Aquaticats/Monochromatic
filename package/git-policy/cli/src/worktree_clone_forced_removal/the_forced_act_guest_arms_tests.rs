@@ -53,6 +53,7 @@ use super::the_forced_act_guest_fixture::{
     the_table_of_the_process,
     the_versions,
 };
+use crate::process::captured_child_run_to_its_end::output_of_within_bound;
 use crate::worktree_clone_forced_removal::blocker_end::{
     Blocker,
     EndResult,
@@ -131,6 +132,11 @@ const A_HARNESSES_TERMINATION_WAIT: Duration = Duration::from_secs(10);
 /// The heartbeat one run of this arm uses,
 /// which is the harness's provisional value and not a shipped one.
 const A_HARNESSES_HEARTBEAT: Duration = Duration::from_secs(1);
+/// The wait one command this arm runs in the guest is given,
+/// which only stops a hang:
+///  the guest's own `systemctl` answers at once,
+///  and no promise of the release's sizes this wait.
+const A_HARNESSES_COMMAND_DEADLINE: Duration = Duration::from_secs(30);
 /// The reserved name way 7's directory carries here,
 /// which the release derives from the clone's GUID.
 const THE_RESERVED_NAME: &str = ".git-worktree-clone-removal-0";
@@ -1225,9 +1231,16 @@ fn phase_another_accounts_task(fixture: &Fixture) -> String {
 fn the_system_units_task(unit: &str) -> i32 {
     let deadline: std::time::Instant = std::time::Instant::now() + Duration::from_secs(10);
     while std::time::Instant::now() < deadline {
-        let (read, text) = Command::new("systemctl")
-            .args(["show", "--property=MainPID", "--value", unit])
-            .output()
+        // What: the question this look puts to the guest's manager, run under the arm's own command wait.
+        // Why:  a manager that never answered would hold the phase, and the wait's bound is what ends it instead.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const command = new Command('systemctl', ['show', '--property=MainPID', '--value', unit]);
+        // ```
+        let mut command: Command = Command::new("systemctl");
+        command.args(["show", "--property=MainPID", "--value", unit]);
+        let (read, text) = output_of_within_bound(&mut command, A_HARNESSES_COMMAND_DEADLINE)
             .map(|answer| {
                 return (
                     answer.status.success(),
@@ -1255,9 +1268,16 @@ fn the_system_units_task(unit: &str) -> i32 {
 ///  and the kind's cost says so,
 ///  so the phase states whether the manager brought it back inside the phase.
 fn the_unit_is_active(unit: &str) -> bool {
-    let answer = Command::new("systemctl")
-        .args(["is-active", unit])
-        .output()
+    // What: whether the manager still lists the unit as active, asked under the arm's own command wait.
+    // Why:  a manager that never answered would hold the phase, and a control waits for its child with a bound.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = new Command('systemctl', ['is-active', unit]);
+    // ```
+    let mut command: Command = Command::new("systemctl");
+    command.args(["is-active", unit]);
+    let answer = output_of_within_bound(&mut command, A_HARNESSES_COMMAND_DEADLINE)
         .expect("the guest's systemctl answers");
     return String::from_utf8_lossy(answer.stdout.as_slice()).trim() == "active";
 }
