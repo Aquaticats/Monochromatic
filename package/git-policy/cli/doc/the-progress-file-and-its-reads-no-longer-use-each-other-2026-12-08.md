@@ -27,6 +27,16 @@ One of them held two files and three uses:
 - `package/git-policy/cli/src/native/worktree_clone_forced_removal/removal_progress_file.rs`
 - `package/git-policy/cli/src/native/worktree_clone_forced_removal/the_progress_file_reads.rs`
 
+The two paths above are the ones the loop stood at when it was measured.
+The level `native/` left the crate's sources in `9741d0e94d`
+(2026-12-08T06:06:18-05:00).
+From that commit on the two files stand at:
+
+- `package/git-policy/cli/src/worktree_clone_forced_removal/removal_progress_file.rs`
+- `package/git-policy/cli/src/worktree_clone_forced_removal/the_progress_file_reads.rs`
+
+Their module paths carry no level and are the same either way.
+
 The three uses,
 each followed to the file that defines the item:
 
@@ -61,6 +71,10 @@ documented,
 owned and published where it was,
 so nothing of the library's published surface changed,
 and `src/native/source_guard/items_nameable_from_outside_release.txt` keeps every line it held.
+The list moved with its folder too.
+Its rows are module paths,
+so the move changed no row of it,
+and the file stands at `src/source_guard` from `9741d0e94d` on.
 No file was added and no placement row changed.
 No `pub use`,
 `pub(crate) use` or `pub(super) use` was added:
