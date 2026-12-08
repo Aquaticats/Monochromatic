@@ -733,6 +733,7 @@ await describe({
           fixture,
           sourceFolder: 'native/source_folder',
           dryRun: true,
+          message: 'refactor(cli): a dry run, which owes its commit no message and is given one anyway',
         },),);
         expect(report.placements.map(function line(placement): string {
           return `${placement.source} -> ${placement.target}`;

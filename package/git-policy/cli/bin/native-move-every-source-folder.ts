@@ -9,10 +9,22 @@
  rewrites the paths its children stand under. The tree holds one loop of folders, and no order can satisfy a loop: a
  folder already on the walk's own stack is left where the walk found it, and the run prints the order it took.
 
+ The `mise` task that starts it is `native:move:every-source-folder` in `package/git-policy/cli/mise.toml`, and the
+ task for one folder is `native:move:source-folder`.
+
  One folder's move is whole or undone (`bin/native-source-folder-move.ts`): it refuses before its first write when a path
  it will write holds an uncommitted change, it puts every path it wrote back to the commit it started from when it stops,
- and it makes the folder's one commit. So this command stops at the first refusal or failed check and leaves every folder
- it had finished committed and every folder it had not started untouched.
+ and it makes the folder's one commit. So this command ends at the first refusal or failed check, having moved and
+ committed nothing after it, and leaves every folder it had finished committed and every folder it had not started
+ untouched.
+
+ Before its first folder, and before each folder, it reads the tree through `refuseDirtyTree`, which refuses a source root
+ or allow list that holds a path differing from `HEAD` or standing untracked and prints the commands that put the tree
+ back: a kill between a move's renames and its commit leaves a folder a later run would read as finished.
+
+ A folder the data's placement table does not name and the order therefore never visits is printed as `UNNAMED <path>`,
+ and the run ends with a status that is not 0 while one stands, so no sweep can end "nothing left" with folders it never
+ looked at.
 
  The words are `--dry-run`, `--check-command <words>`, the five paths a fixture names (`--crate-root`,
  `--repository-root`, `--data`, `--decided`, `--target-tree-files`, and `--lifts`), `--beside-the-crate <path>` for a
