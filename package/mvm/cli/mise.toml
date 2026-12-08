@@ -32,8 +32,8 @@ extends = "lint:types"
 # statement or as the built launcher, counted 2026-11-29, so it passes or fails by what was last built rather than by the sources it is
 # asked about: in this worktree, whose `dist` was a copy of the main checkout's, it failed with 46 errors in 12 files, every one a name
 # the copy does not export (issue 6707). `build:js:node` is the task that writes that folder, named as the sibling package
-# `package/pi-shared/subagent-driver` names it for its own type check.
-depends = ["build:js:node"]
+# `package/pi-shared/subagent-driver` names it for its own type check. A caller that needs it fresh runs `buildAndLint:types`,
+# whose `build` reaches `build:js:node` through `build:js`; this check builds nothing itself.
 
 [tasks."buildAndLint:types"]
 extends = "buildAndLint:types"
