@@ -47,6 +47,14 @@ export const TYPE_CHECK_TASK_NAME = 'lint:types';
 export const BUILD_TASK_NAME = 'build';
 
 /**
+ Prefix mise task names here give a step that writes a source file the package's own sources import, such as
+ `generate:pi-fallback-limits`.
+
+ A step named this way writes before a check exactly as a build does, so the guard reads it as one.
+ */
+export const GENERATING_TASK_NAME = 'generate';
+
+/**
  The exit status the fixture build ends with when a case asks for a failing build.
 
  A status no successful mise run shares, so a template that swallows the build's failure cannot look like a build that
