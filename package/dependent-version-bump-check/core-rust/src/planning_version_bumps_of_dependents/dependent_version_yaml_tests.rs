@@ -18,7 +18,7 @@ use super::{
     parse_yaml_document,
 };
 /// The problem type and the line reader the blocks build on.
-use crate::dependent_version::dependent_version_yaml_lines::{
+use crate::planning_version_bumps_of_dependents::dependent_version_yaml_lines::{
     GENERATED_MAX_INDENT,
     YamlProblem,
 };

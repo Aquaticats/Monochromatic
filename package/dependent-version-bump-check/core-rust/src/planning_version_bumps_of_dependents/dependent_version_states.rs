@@ -31,7 +31,7 @@
 /// ```ts
 /// import { readManifestFacts, strictText } from './dependent_version_manifest.ts';
 /// ```
-use crate::dependent_version::dependent_version_content::{
+use crate::planning_version_bumps_of_dependents::dependent_version_content::{
     PlanError,
     TrackedMode,
     TrackedPath,
@@ -39,14 +39,14 @@ use crate::dependent_version::dependent_version_content::{
     WorkspaceContent,
 };
 /// Strict decoding and fact extraction of one manifest.
-use crate::dependent_version::dependent_version_manifest::{
+use crate::planning_version_bumps_of_dependents::dependent_version_manifest::{
     ManifestFacts,
     read_manifest_facts,
     strict_text,
 };
 /// Which tracked paths are manifests,
 /// and their package directories.
-use crate::dependent_version::dependent_version_paths::{
+use crate::planning_version_bumps_of_dependents::dependent_version_paths::{
     is_workspace_manifest_path,
     package_directory,
 };
@@ -65,23 +65,23 @@ use std::collections::HashMap;
 /// type ManifestState = { file: WorkspaceManifestFile; directory: string; current: ManifestDependencyFacts; baseVersion?: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct ManifestState {
+pub(crate) struct ManifestState {
     /// The manifest path.
-    pub path: Vec<u8>,
+    pub(crate) path: Vec<u8>,
     /// Its mode in the candidate state.
-    pub mode: TrackedMode,
+    pub(crate) mode: TrackedMode,
     /// The package directory.
-    pub directory: Vec<u8>,
+    pub(crate) directory: Vec<u8>,
     /// The exact candidate bytes.
-    pub bytes: Vec<u8>,
+    pub(crate) bytes: Vec<u8>,
     /// The decoded candidate text,
     /// without a leading byte-order mark.
-    pub text: String,
+    pub(crate) text: String,
     /// Facts parsed from that text.
-    pub facts: ManifestFacts,
+    pub(crate) facts: ManifestFacts,
     /// The version at the base;
     /// nothing for a new manifest or one without a version there.
-    pub base_version: Option<Vec<u16>>,
+    pub(crate) base_version: Option<Vec<u16>>,
 }
 
 /// What:
@@ -118,7 +118,7 @@ struct RawManifest {
 /// ```ts
 /// function readManifestStates(content, tracked): ManifestState[];
 /// ```
-pub fn read_manifest_states(
+pub(crate) fn read_manifest_states(
     content: &mut dyn WorkspaceContent,
     tracked: &[TrackedPath],
 ) -> Result<Vec<ManifestState>, PlanError> {
@@ -188,7 +188,7 @@ fn manifest_state(manifest: RawManifest) -> Result<ManifestState, WhatMakesAPoli
 /// ```ts
 /// states.filter(s => s.baseVersion !== undefined && s.current.version !== s.baseVersion).map(s => s.current.name);
 /// ```
-pub fn bumped_names(states: &[ManifestState]) -> Vec<String> {
+pub(crate) fn bumped_names(states: &[ManifestState]) -> Vec<String> {
     let mut names: Vec<String> = Vec::new();
     for state in states {
         if state.base_version.is_some() && state.facts.version != state.base_version {
@@ -212,7 +212,7 @@ pub fn bumped_names(states: &[ManifestState]) -> Vec<String> {
 /// ```ts
 /// function duplicateName(states: ManifestState[]): WhatMakesAPolicyCheckIncomplete | undefined;
 /// ```
-pub fn duplicate_name(states: &[ManifestState]) -> Option<WhatMakesAPolicyCheckIncomplete> {
+pub(crate) fn duplicate_name(states: &[ManifestState]) -> Option<WhatMakesAPolicyCheckIncomplete> {
     // `HashMap` remembers the first state that declared each name, so one manifest costs one lookup.
     let mut first_owner: HashMap<&str, &ManifestState> = HashMap::with_capacity(states.len());
     for later in states {
