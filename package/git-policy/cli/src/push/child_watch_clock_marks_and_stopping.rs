@@ -330,7 +330,8 @@ pub trait AfterTheStop: Send + Sync {
 /// interface NoteTheChildStarted { noteTheChildStarted(pid: number): void }
 /// ```
 pub trait NoteTheChildStarted: Send + Sync {
-    /// Write down that this process started `pid`, before its number can reach a client that ends it.
+    /// Write down that this process started `pid`,
+    /// before its number can reach a client that ends it.
     fn note_the_child_started(
         &self,
         pid: u32,

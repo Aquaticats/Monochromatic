@@ -193,23 +193,29 @@ fn the_one_shot_run_that_ends_at_a_ceiling_no_longer_blocks_a_thread_on_the_chil
 
 /// What:
 ///  `no_library_file_names_the_lock_records_of_a_child` fails on a code line of either watched-run file that names
-///  `lock_holder_records`, the program's record of the children this process started.
+///  `lock_holder_records`,
+///  the program's record of the children this process started.
 /// Why:
 ///  The plan lifts the files the placement data puts in `starting-and-watching-programs` into a library that must
-///  stand alone, and the split's check refuses a library file that names a program file
+///  stand alone,
+///  and the split's check refuses a library file that names a program file
 ///  (`doc/planning/cli-git-source-layout-target-tree.md`,
 ///  section "The crate split").
-///  The watched run starts the child and takes the note of that child from its caller as a value, so these two files
-///  name no program file and the library can stand.
+///  The watched run starts the child and takes the note of that child from its caller as a value,
+///  so these two files name no program file and the library can stand.
 /// Scope:
-///  the two files this library's watched runs stand in, each named here and read with `include_str!`:
+///  the two files this library's watched runs stand in,
+///  each named here and read with `include_str!`:
 ///  `child_watch_one_shot_run.rs` and `child_watch_output_watched_on_the_runtime.rs`.
-///  What it cannot see: a third release file the placement data puts in this library that names the same module,
-///  because this control reads two files by name rather than the data, and the data's keys keep the level
-///  `native/` the tree no longer has; and a line whose first characters are `//` is no code line, so the module a
-///  comment names is no finding.
+///  What it cannot see:
+///  a third release file the placement data puts in this library that names the same module,
+///  because this control reads two files by name rather than the data,
+///  and the data's keys keep the level `native/` the tree no longer has;
+///  and a line whose first characters are `//` is no code line,
+///  so a module named only in a comment is no finding.
 /// Anchor:
-///  each file's text must hold `child.id()`, the number every note of a started child is given,
+///  each file's text must hold `child.id()`,
+///  the number every note of a started child is given,
 ///  so a file that moved or emptied stops this control instead of passing it.
 ///
 /// In TS you'd write (pseudocode):
@@ -274,11 +280,12 @@ fn no_library_file_names_the_lock_records_of_a_child() {
 /// Why:
 ///  The record of the children this process started is what explains a lock a killed Git left behind,
 ///  and the note must stand before the cell can hand the child's number to a client that ends it:
-///  an abandon signals the number it finds in the cell, and a note written after that signal names a process that
-///  has already exited, for which the platform reports no birth identity,
+///  an abandon signals the number it finds in the cell,
+///  and a note written after that signal names a process that has already exited,
+///  for which the platform reports no birth identity,
 ///  so the note is dropped and the record explains nothing (issue 6535).
-///  The step prints the number of the process the run started, so the number the note was given is proved to be that
-///  child's and not another one's.
+///  The step prints the number of the process the run started,
+///  so the number the note was given is proved to be that child's and not another one's.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -295,11 +302,11 @@ fn the_note_of_a_started_step_is_written_before_its_child_is_published() {
     use std::sync::atomic::Ordering;
 
     /// What:
-    ///  The note value this control hands the run, which keeps what the run asked it to note and what the cell held
-    ///  at that moment.
+    ///  The note value this control hands the run,
+    ///  which keeps what the run asked it to note and what the cell held at that moment.
     /// Why:
-    ///   The run writes the note and never reads it back, so the value the caller hands in is the only place the
-    ///  order of the note against the publication can be seen.
+    ///   The run writes the note and never reads it back,
+    ///  so this value alone can show the note's order against the publication.
     struct TheNoteThisControlKeeps {
         /// The cell the run publishes the number of the child it started into.
         cell: Arc<AtomicI32>,
@@ -310,10 +317,11 @@ fn the_note_of_a_started_step_is_written_before_its_child_is_published() {
     }
 
     /// What:
-    ///  The note `TheNoteThisControlKeeps` writes, which keeps both answers in the control's own cells.
+    ///  The note `TheNoteThisControlKeeps` writes,
+    ///  which keeps both answers in the control's own cells.
     /// Why:
-    ///   The run calls this between the child's start and the publication of its number, so a cell that still holds
-    ///  nothing here is the order the record needs.
+    ///   The run calls this between the child's start and the publication of its number,
+    ///  so the cell still holding nothing here is the order the record needs.
     impl NoteTheChildStarted for TheNoteThisControlKeeps {
         /// Keep the cell as it stands and the number the run asked to note.
         fn note_the_child_started(
@@ -327,12 +335,15 @@ fn the_note_of_a_started_step_is_written_before_its_child_is_published() {
         }
     }
 
-    /// The word both cells hold before anything is written, and the word a cell holds when no child is published.
+    /// The word both cells hold before anything is written,
+    /// and the word a cell holds when no child is published.
     const NOTHING_PUBLISHED: i32 = 0;
-    /// A word the note's cell starts at, which is neither the empty cell nor a number any process has, so a note the
-    /// run never wrote leaves it there.
+    /// A word the note's cell starts at,
+    /// which is neither the empty cell nor a number any process has,
+    /// so a note the run never wrote leaves it there.
     const NO_NOTE_WAS_WRITTEN: i32 = -1;
-    /// A word no process number is, so the cell never holds the abandoned marker and the step runs its whole length.
+    /// A word no process number is,
+    /// so the cell never holds the abandoned marker and the step runs its whole length.
     const NO_ABANDON: i32 = -7;
     // What:     the cell the run publishes its child into, and the two answers the note value keeps.
     // Why:      the control reads the cell's content at the moment of the note, so both must outlive the run.
