@@ -71,8 +71,7 @@ const THE_SCOPED_RULE: &str =
 /// ```ts
 /// const THE_OTHER_RESOLVERS = "the Zig resolver and the Android SDK and conda resolvers give a `musl` platform the glibc platform's file"
 /// ```
-const THE_OTHER_RESOLVERS: &str =
-    "the Zig resolver and the Android SDK and conda resolvers give a `musl` platform the glibc platform's file";
+const THE_OTHER_RESOLVERS: &str = "the Zig resolver and the Android SDK and conda resolvers give a `musl` platform the glibc platform's file";
 
 /// What:
 /// The wording both documents carried while the rule named no resolver.
