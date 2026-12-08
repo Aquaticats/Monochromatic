@@ -7,6 +7,7 @@
 //!  shell aliases and worktree creation.
 
 use super::*;
+use crate::invocation::forwarded_command_without_autocorrection::without_autocorrection;
 /// Where the landing a run serves writes the step it is inside.
 use crate::foundation::current_step_record::CurrentStepRecord;
 use crate::invocation::alias_value::lookup_alias;
