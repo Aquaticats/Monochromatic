@@ -238,19 +238,19 @@ function restOfTheLine({
 }
 
 /**
- Why this machine cannot run the trace cases, or `false` when it can.
+ Why this machine cannot run the trace cases, which is no reason at all where it can.
 
  The probe is one `strace` over `true`, which asks both questions at once: whether a tracer of that name starts here, and
  whether it may trace a child of this process.
 
- @returns `false` when the tracer works, or the sentence a skipped case prints
+ @returns one sentence per question the machine answered badly, and none where the tracer works
 
  @example
  ```ts
- const reason = await reasonTheTraceCannotRun();
+ const reasons = await reasonsTheTraceCannotRun();
  ```
  */
-async function reasonTheTraceCannotRun(): Promise<false | string> {
+async function reasonsTheTraceCannotRun(): Promise<readonly string[]> {
   /**
    What one `strace` over `true` answered.
    */
@@ -264,24 +264,31 @@ async function reasonTheTraceCannotRun(): Promise<false | string> {
     deadlineMilliseconds: TRACER_PROBE_MILLISECONDS,
   },);
   if (probe.timedOut) {
-    return `this machine's strace did not answer inside ${String(TRACER_PROBE_MILLISECONDS,)} ms, so the trap cannot be checked here`;
+    return [`this machine's strace did not answer inside ${String(TRACER_PROBE_MILLISECONDS,)} ms, so the trap cannot be checked here`];
   }
   if (probe.problem !== undefined) {
-    return `this machine has no strace this package's control can start (${probe.problem}), so the trap cannot be checked here`;
+    return [`this machine has no strace this package's control can start (${probe.problem}), so the trap cannot be checked here`];
   }
   if (probe.status !== 0) {
-    return `this machine's strace could not trace a child of this process (it ended ${String(probe.status,)} and said: ${probe.stderr.trim()}), so the trap cannot be checked here`;
+    return [`this machine's strace could not trace a child of this process (it ended ${String(probe.status,)} and said: ${probe.stderr.trim()}), so the trap cannot be checked here`];
   }
-  return false;
+  return [];
 }
 
 /**
- The reason the trace cases skip on this machine, or `false` when they run.
-
- The skip is the harness's own `skip` option, whose reason it prints, so a machine that cannot check the trap says which
- question it could not answer instead of turning the package's whole task red.
+ The reasons the trace cases skip on this machine, which is empty where they run.
  */
-const TRACE_CANNOT_RUN_REASON = await reasonTheTraceCannotRun();
+const TRACE_CANNOT_RUN_REASONS = await reasonsTheTraceCannotRun();
+
+/**
+ What the cases hand the harness's own `skip` option, whose reason it prints.
+
+ A machine that cannot check the trap says which question it could not answer instead of turning the package's whole task
+ red, and a machine that can check it hands `false`, which is the harness's own word for not skipping.
+ */
+const TRACE_SKIP = TRACE_CANNOT_RUN_REASONS.length === 0
+  ? false
+  : TRACE_CANNOT_RUN_REASONS.join(' ',);
 
 //endregion What this machine has to have
 
@@ -295,7 +302,7 @@ await describe({
       children: [
         it({
           name: 'names the process that sent the signal, in the line it keeps for it',
-          skip: TRACE_CANNOT_RUN_REASON,
+          skip: TRACE_SKIP,
           fn: async () => {
             await using scratch = await createGateScratchDirectory({ prefix: 'git-policy-signal-trace-', },);
             /**
@@ -360,7 +367,7 @@ await describe({
         },),
         it({
           name: 'holds no signal line for a call nothing signalled, and shows it traced that call',
-          skip: TRACE_CANNOT_RUN_REASON,
+          skip: TRACE_SKIP,
           fn: async () => {
             await using scratch = await createGateScratchDirectory({ prefix: 'git-policy-signal-trace-', },);
             /**
